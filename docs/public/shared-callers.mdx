@@ -11,7 +11,7 @@ keywords:
 icon: "combine"
 ---
 
-Kast can intersect the callers of `charge` with the callers of `refund`. This finds a function that calls both, even if the two calls appear on different lines. Two functions with the same name stay distinct.
+**Callers of `charge` ∩ callers of `refund`** gives the functions that call both. Kast compares the calling declarations, so two different functions named `checkout` cannot produce a false match.
 
 ## Select both functions
 

@@ -1,7 +1,7 @@
 ---
-title: "What can I ask Kast?"
-sidebarTitle: "Question guide"
-description: "Choose a question about Kotlin or Java code and see how to answer it with Kast. Find uses, trace calls, check a diff or investigate an empty result."
+title: "What can I delegate to my agent?"
+sidebarTitle: "Tasks for your agent"
+description: "Give your agent a review, a dependency check or a question about Kotlin or Java code. See which evidence to expect and where a conclusion would go too far."
 keywords:
   - "Kotlin"
   - "Java"
@@ -11,13 +11,16 @@ keywords:
 icon: "list-checks"
 ---
 
-Ask your agent in plain language or run queries from a [trusted Gradle project](/#first-query). Each question below opens a worked example or a procedure.
+Give your agent a decision, a scope and a way to check its work:
+
+> Can we remove the `legacy` dependency from `app`? Use Kast to check production code, including imports and type uses. Show me the remaining references or explain what rules them out. Don’t edit the build.
 
 ## Get started
 
-- [How do I install Kast?](/#set-up) Set up the CLI and run your first query.
-- [How do I connect my coding agent?](/agents) Install the plugin and check the connection.
-- <a id="read-an-answer" href="/answers">Can I conclude there are no matches?</a> Check completeness and scope before reporting “all” or “none.”
+- [Can I delete this function?](/find-uses#before-you-delete-a-function) Check calls and callable references for the exact declaration.
+- <a id="read-an-answer" href="/answers">Is that all of them?</a> Check completeness and scope before reporting “all” or “none.”
+- [What does text search miss?](/#measured-on-a-public-project) Compare the results with the Kotlin compiler on a public project.
+- [How do I try this on my code?](/#set-up) Connect your agent and [verify its first answer](/agents#verify-the-connection).
 
 ## Explore code
 
@@ -31,15 +34,15 @@ For a large project, <a id="narrow-the-search-or-show-more-detail" href="/find-u
 
 ## Review changes
 
-- <a id="review-a-change" href="/review-changes">Which uses did my diff leave untouched?</a> Check for callers that still pass the wrong arguments or <a id="what-the-report-includes-and-how-to-look-ahead" href="/review-changes#look-ahead-before-editing">look ahead before editing</a>.
-- [Which public functions have no direct test calls?](/test-calls) Compare production functions with the functions your tests call.
+- <a id="review-a-change" href="/review-changes">Which uses did my diff leave untouched?</a> Ask for the exact line that still passes arguments in the old order, or <a id="what-the-report-includes-and-how-to-look-ahead" href="/review-changes#look-ahead-before-editing">look ahead before editing</a>.
+- [Which public functions have no direct test calls?](/test-calls) Ask the agent to trace the remaining functions through helpers before proposing new tests.
 - [Does one module still use another?](/module-boundaries) Check imports, constructors and type uses.
 - <a id="check-compiler-diagnostics" href="/diagnostics">Does this Kotlin code have errors or warnings?</a> See which files the compiler examined.
 - <a id="make-a-supported-edit" href="/edits">What can my agent change through Kast?</a> Choose a target, check the receipt and verify the diff.
 
 ## Build queries
 
-- <a id="write-a-query-directly" href="/queries">How do I write a custom query?</a> Choose fields, <a id="follow-several-relationships" href="/queries#follow-several-relationships">follow several relationships</a> and read a retained result.
+- <a id="write-a-query-directly" href="/queries">How can the agent combine answers?</a> See how it can <a id="follow-several-relationships" href="/queries#follow-several-relationships">follow several relationships</a> and reuse an earlier result.
 - <a id="find-callers-that-two-functions-share" href="/shared-callers">Which callers do two functions share?</a> Intersect two sets of calling declarations.
 - [When do I need a declared effect set?](/callbacks) Check a rule against the implementation.
 

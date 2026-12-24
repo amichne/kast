@@ -20,12 +20,6 @@
 # overview-figures
 /docs/public/images/value/*.svg linguist-generated generator=overview-figures
 
-# simulator
-/docs/public/simulator.mdx linguist-generated generator=simulator
-
-# project-map
-/docs/public/project-map.mdx linguist-generated generator=project-map
-
 # platform-lines
 /kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
 /kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt linguist-generated generator=platform-lines

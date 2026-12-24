@@ -10,11 +10,9 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 
 | Sidebar | Route | Reader action |
 | --- | --- | --- |
-| Get started | [`/`](../public/index.mdx) | Check requirements, install Kast and run a first query. |
-| | [`/simulator`](../public/simulator.mdx) | Try Kast's answers in the browser before installing it. |
-| | [`/project-map`](../public/project-map.mdx) | Walk how Kast is built, one layer at a time. |
+| Get started | [`/`](../public/index.mdx) | Evaluate an agent’s review, connect the agent and verify its first answer. |
 | | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin and hook. |
-| | [`/use`](../public/use.mdx) | Choose a guide by question. |
+| | [`/use`](../public/use.mdx) | Choose a task to delegate and check the agent’s evidence. |
 | | [`/answers`](../public/answers.mdx) | Decide what a completeness summary proves in the requested scope. |
 | Guides → Explore code | [`/find-uses`](../public/find-uses.mdx) | Locate a declaration, distinguish uses from text matches and select an overload. |
 | | [`/callers`](../public/callers.mdx) | Follow incoming and outgoing calls. |
@@ -36,10 +34,6 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/stability`](../public/stability.mdx) | Check the 1.x compatibility policy and how Kast announces a break. |
 | | [`/migration`](../public/migration.mdx) | Update scripts and settings from stable 0.55.2 or a preview. |
 | | [`/fix-errors`](../public/fix-errors.mdx) | Diagnose setup, workspace and query failures. |
-
-`/simulator` replays documented answers in the browser and runs no Kast. Its page is generated; [the simulator guide](tooling/simulator/README.md) names its source and the guides its claims must match.
-`/project-map` is generated from [the project map sources](../project-map/README.md).
-The hosted site serves no HTML files, so a page that needs its own HTML is generated into MDX.
 
 ## Source authority
 

@@ -11,7 +11,13 @@ keywords:
 icon: "workflow"
 ---
 
-For a call to `target()` inside a lambda, Kast looks for the code that invokes the lambda. Here, `register` creates the lambda and `Steps.step` stores it. Only `Steps.run` invokes it later. Kast needs evidence for that last step before it can name a caller.
+```kotlin
+fun register(steps: Steps) {
+    steps.step { target() }
+}
+```
+
+The call to `target()` is written inside `register`. In this example, `Steps.step` stores the lambda and `Steps.run` invokes it later. Reading the enclosing function tells the agent where the call is written. Naming `Steps.run` as the caller requires evidence of invocation.
 
 <img src="/images/value/lambda-callers.svg" alt="register passes a lambda to Steps.step. Steps.run invokes it later. With a checked declared effect, Kast attributes target to Steps.run." />
 
@@ -27,24 +33,29 @@ If the result gives you the source locations you need, stop here. To identify an
 
 ## What Kast proves without a declared effect
 
-Kast can attribute ordinary calls, inline lambdas and some library callbacks on its own. For example, the function containing `list.map { target() }` runs the inline lambda. A stored lambda can run after that function returns.
-
-When the invoker is unknown, Kast counts the call in `excluded_callback_calls` and omits the caller row. The enclosing function tells you where to read the code. It cannot establish who runs it.
-
-An answer that omits a call which can run is not complete. `completeness.state` is `PARTIAL`, `completeness.cause` is `CALLBACK_GRAPH_UNPROVEN`, and the command exits `10`. Zero callers in such an answer do not show that the function has no caller. The same rule applies to `kast walk --relation callers`. A set difference or an anti join also refuses such a result as its right input.
-
-`kast callees` and `kast walk --relation callees` follow the same rule. If a function holds a lambda that can run, and Kast names no callee for the call in it, the answer is not complete. This includes a lambda that the function passes directly to another function:
+Compare the stored callback with a function that invokes its argument before returning:
 
 ```kotlin
 fun twice(block: () -> Int): Int = block() + block()
 fun entry(): Int = twice { target() }
 ```
 
-Kast reads `twice` and finds that it runs the lambda before it returns. `kast callers` of `target` names `entry`. `kast callees` of `entry` lists `twice` and `target`. Both answers are complete, and the row between `entry` and `target` has the attribution `CALLBACK_IN_PLACE`. A row means that a path runs the call: `twice` can run the lambda in one branch only.
+Kast reads `twice` and attributes the call to `entry` as `CALLBACK_IN_PLACE`. `callers` of `target` names `entry`. `callees` of `entry` lists `twice` and `target`. The relationship means a path can run the call, not that every execution does.
 
-The callees answer is partial when Kast cannot prove that the receiving function runs the lambda in place. This includes a function that stores the lambda, a function that an override can replace, and a lambda that a property with a `by lazy` delegate or a declared invoker runs later. To find the call, query the callers of `target`. The answer stays complete, without a row, when nothing runs the lambda. An example is a function that never invokes its parameter, also when it forwards the parameter to another such function.
+| What Kast establishes | What the agent can report |
+| --- | --- |
+| The lambda runs in place. | The enclosing function calls `target`. |
+| A known invoker runs it later. | Check `callers` of `target` for that invoker. The enclosing function’s `callees` can still be partial. |
+| Nothing invokes the lambda. | No caller row is needed for this use. |
+| The lambda can run, but the invoker is unknown. | The source location is known. The caller list is incomplete. |
 
-A lambda inside another lambda runs only when the outer lambda runs. In `twice { twice { target() } }`, both answers name the call. If nothing runs the outer lambda, no row names the call. If Kast cannot prove who runs the outer lambda, both answers are partial. The callers answer is also partial when `twice` runs the lambda and keeps it in a `lazy` value, because no row names the code that reads the value. With `--relation-in`, such an answer is partial even when `entry` is outside the directory, because the code that reads the value can be inside it.
+For an unresolved caller, Kast counts the excluded call in `excluded_callback_calls`. The answer reports `PARTIAL` with cause `CALLBACK_GRAPH_UNPROVEN` and exits `10`. The same completeness rule applies to caller and callee walks. Kast [rejects subtraction](/queries#combine-results) of an incomplete result.
+
+<Accordion title="When one lambda contains another">
+  In `twice { twice { target() } }`, Kast can establish both invocations. If nothing runs the outer lambda, there is no call to attribute. If the outer invocation is unknown, both the callers and callees answers are partial.
+
+  If a function both runs the lambda and keeps it in a `lazy` value, the caller list can still be incomplete: the reader of the value is unknown. Even when `entry` is outside `--relation-in`, the reader might be inside it.
+</Accordion>
 
 <Accordion title="A lambda that another declaration supplies">
   Kast names no caller for a lambda that is kept in a value and reaches its invoker from another declaration. Two examples follow.

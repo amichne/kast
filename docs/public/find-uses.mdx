@@ -11,7 +11,7 @@ keywords:
 icon: "search"
 ---
 
-Run `kast find` from any directory of your project with a function, class or property name. Kast groups compiler-resolved uses under each declaration and lists the remaining text matches separately.
+A name is a starting point. Kast groups uses by the declaration each one resolves to, then lists text matches the compiler couldn’t tie to a declaration or use.
 
 ```shell
 kast find deleteByPrefix
@@ -70,6 +70,20 @@ kast query --name submitOrder --kind function --in checkout \
 ```
 
 In `.document.items[]`, match the file, owner, receiver and parameter types on the same row. Copy that row’s `ref` unchanged. In your shell, set `ref='…'`, replacing `…` with the reference. To read that declaration, run `kast source read --ref "$ref"`.
+
+## Before you delete a function
+
+A function can have zero direct calls and still appear in a callable reference such as `checkout::submitOrder`. Once you know the declaration’s file and line, check both lists. Replace the name, path and line with yours:
+
+```shell
+kast uses --name submitOrder --file src/main/kotlin/shop/Checkout.kt --line 12
+```
+
+1. Check production and test uses, then the separate callable references. For a script, add `--json` and inspect both `uses` and `callable_reference_sites`.
+2. If the function overrides an interface member, [check calls through the interface](/implementations#include-calls-through-the-interface) too.
+3. Check [completeness and scope](/answers). Leave off `--relation-in` to include other modules in the workspace. A partial answer with no rows leaves the question open.
+
+Inspect any remaining text matches for reflective lookups. For a published API, check downstream consumers separately. Kast cannot rule out uses outside the imported model.
 
 ## Check it yourself
 

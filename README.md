@@ -1,6 +1,6 @@
 # Kast
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/amichne/kast)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-2454C6)](https://deepwiki.com/amichne/kast)
 
 **Ask your Kotlin and Java code questions that search cannot answer, and get answers you can check.**
 

@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "maple",
   "name": "Kast",
-  "description": "Give your coding agent compiler understanding of your Kotlin and Java code in Gradle projects.",
+  "description": "Give your coding agent IntelliJ IDEA’s compiler analysis of Kotlin and Java. Trace calls and values across functions, combine results and check what the evidence proves.",
   "colors": {
     "primary": "#3154C7",
     "light": "#8FA7FF",
@@ -32,11 +32,9 @@
         "group": "Get started",
         "pages": [
           "index",
-          "simulator",
-          "project-map",
-          "agents",
+          "answers",
           "use",
-          "answers"
+          "agents"
         ]
       },
       {
@@ -108,7 +106,7 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Set up Kast",
+      "label": "Connect your agent",
       "href": "/#set-up"
     }
   },
@@ -125,16 +123,16 @@
             "href": "/"
           },
           {
-            "label": "Connect an agent",
-            "href": "/agents"
+            "label": "Read an answer",
+            "href": "/answers"
           },
           {
-            "label": "Question guide",
+            "label": "Tasks for your agent",
             "href": "/use"
           },
           {
-            "label": "Read an answer",
-            "href": "/answers"
+            "label": "Connect an agent",
+            "href": "/agents"
           }
         ]
       },
@@ -210,8 +208,16 @@
   },
   "redirects": [
     {
+      "source": "/project-map",
+      "destination": "/use"
+    },
+    {
       "source": "/simulator.html",
-      "destination": "/simulator"
+      "destination": "/use"
+    },
+    {
+      "source": "/simulator",
+      "destination": "/use"
     },
     {
       "source": "/glossary",

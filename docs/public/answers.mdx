@@ -1,7 +1,7 @@
 ---
 title: "What does a complete answer prove?"
 sidebarTitle: "Read an answer"
-description: "Tell a complete result from a partial answer or a rejection. Check the search scope, completeness and omissions before saying that no uses exist."
+description: "Check whether the agent’s conclusion follows from the declaration, relationship and scope Kast examined."
 keywords:
   - "complete"
   - "not complete"
@@ -12,82 +12,72 @@ keywords:
 icon: "circle-check"
 ---
 
-Kast can rule out a match only when the answer is complete for the question you asked. Check completeness before saying “all” or “none.”
-
-<img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these. Complete and empty means none in scope. An incomplete answer establishes only the rows shown." />
+One resolved reference proves that a function has a use. Proving it has **no uses** takes more: Kast must cover the requested scope, account for every candidate and deliver the evidence without failures or omissions. A preview or a [single page](/queries#read-a-retained-result) cannot establish that.
 
 ## Match the claim to the answer
 
-| What you see | What you can say |
+<img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these matches. Complete and empty means none in scope. An incomplete answer establishes only the matches shown." />
+
+If Kast rejects the request, there is no answer to interpret. [Check the reason](/fix-errors#a-query-does-not-finish) before retrying.
+
+## Check what you asked for
+
+Suppose your agent reports “nothing uses `refund`.” Three choices determine what Kast actually proved:
+
+- **Declaration.** A result for `refund(Order)` says nothing about `refund(Invoice)`. Check the [overload](/find-uses#select-an-overload).
+- **Relationship.** `checkout::refund` can refer to a function without calling it there. A [list of callers](/callers) cannot replace a [list of uses](/find-uses#before-you-delete-a-function).
+- **Scope.** A search limited to `main` excludes tests. A Gradle included build can sit outside the imported workspace. Even a complete static search cannot rule out runtime lookups through reflection or dependency injection.
+
+If a call appears inside a lambda, check [who invokes it](/lambda-callers). If the answer relies on a rule, cite the [declared effect set and rule](/callbacks#what-a-declared-effect-changes). If a use appears missing, check text matches and [diagnostics](/diagnostics) for unresolved dependencies.
+
+## Accept a partial answer
+
+A partial list can tell your agent where to look. It cannot justify “none.” That distinction matters when the agent [combines results](/queries#combine-results): subtracting an incomplete list of test calls could make a tested function look untested. Kast requires a complete right side for both `--minus` and `--without`.
+
+By default, a command that knows an answer is partial before reading it refuses the request. `--accepted-completeness=partial` lets these commands return the rows they can prove:
+
+| Command | Evidence available |
 | --- | --- |
-| Complete with rows | These are all the matches in the requested scope. |
-| Complete and empty | There are no matches in that scope in the imported model. |
-| Not complete | Report the proven matches and what Kast could not establish. Zero proven matches leaves the question open. |
-| Rejected | Read the cause and [change the input or prerequisite](/fix-errors#a-query-does-not-finish) before trying again. |
+| `kast find` | Confirmed uses of each declaration. |
+| `kast callers` | Proven callers and, separately, source uses with no proven caller. |
+| `kast uses` | Confirmed uses. |
+| `kast affected` | Confirmed uses outside the diff. Declaration, supers and removal lists still require completeness. |
+| `kast impact` | Confirmed value paths. The flag also applies to the caller list that supplies starting calls. |
+
+`kast impact` can trace a proven call even without the flag. Check `seed_listing.completeness` separately to see whether other starting calls might exist.
 
 ## Read completeness in JSON
 
-With `--json`, each agent command prints one `completeness` object in its answer: `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check`.
+In text, the first line says `complete` or `not complete` and names any gaps. With `--json`, the agent commands `find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check` report a `completeness` object:
 
 ```json
 {"completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE"]}}
 ```
 
-- `state` is `COMPLETE` or `PARTIAL`.
-- `gaps` is empty for a complete answer. A partial answer names at least one gap. The gaps always have the order of this table:
+`COMPLETE` has no gaps and exits `0`. `PARTIAL` exits `10` and names at least one gap, in this order:
 
-| Gap | What Kast could not establish |
+| Gap | Meaning |
 | --- | --- |
 | `NOT_EXHAUSTIVE` | The search did not cover the whole scope. |
-| `FAILURES` | Some items failed, or Kast did not count the failures. |
-| `OMISSIONS` | Kast left out some items, or did not count the omissions. |
-| `EVIDENCE_INCOMPLETE` | Kast did not deliver all of the evidence for the rows. |
-| `PARTIAL_REPLY` | A reply was partial, or Kast kept the proven rows but could not prove the rest. It proves only the rows it lists. `cause` names why, where Kast names a reason. |
+| `FAILURES` | Some items failed, or Kast could not count the failures. |
+| `OMISSIONS` | Kast omitted items or could not count them. |
+| `EVIDENCE_INCOMPLETE` | Kast did not deliver all the evidence for the rows. |
+| `PARTIAL_REPLY` | The reply establishes only the rows shown. Read `cause` when present. |
 
-A list inside an answer, such as one declaration of `kast find` or one changed declaration of `kast affected`, has its own `completeness` object of the same shape. A partial page of [`kast query`](/queries) names its gaps with the same values. Its `qualification.limitations` gives the exact limits.
+Nested lists, such as uses of one changed declaration in `kast affected`, have their own `completeness` object. A partial `kast query` page uses the same gaps and records limits in `qualification.limitations`. For the schema, run `kast describe COMMAND --section output`.
 
-A complete answer exits with status `0`. A partial answer exits with status `10`, and `kast find` follows the same rule. A refusal has a `type` and a `failure` instead. It exits with status `2` for an invalid request, and with status `64` for a valid request that the command cannot answer.
+<Accordion title="Why a name with no declaration can still be partial">
+  `kast find` returns a complete empty answer only if the declaration search is exhaustive and the name occurs nowhere in scope. A comment, local or parameter can leave `NOT_EXHAUSTIVE`. Even `--locals` includes local functions, properties and objects but not parameters.
+</Accordion>
 
-For example, a refusal from `kast query plan` can look like this.
+<Accordion title="How to read a refusal">
+  Invalid requests exit `2`. Valid requests that Kast cannot answer exit `64`. For example, `kast query plan` can return:
 
-```json
-{"type":"REJECTED","failure":"RUN_REQUIRED"}
-```
+  ```json
+  {"type":"REJECTED","failure":"RUN_REQUIRED"}
+  ```
 
-When `kast query` returns `REJECTED_DOCUMENT`, look inside `document`. A CLI boundary failure names the boundary in `boundary` and the code in `failure`. A semantic rejection can give a more specific `rejection.reason` for its `rejection.type`. For example, an `EXECUTION_REJECTED` result with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED` means that a source root in the scope was created after the workspace import. A relation counts every source root of the workspace, so `kast uses` and `kast callers` can return it. A new source root outside `--relation-in` also counts, because a declaration there can decide a row inside the scope: as a supertype, as the type of a receiver, or as the supplier of a lambda. Read the roots in `unimported_source_roots`, run `recovery_command`, then ask again.
+  For `REJECTED_DOCUMENT`, look inside `document`. A CLI boundary failure names `boundary` and `failure`. A semantic rejection can include `rejection.reason` alongside `rejection.type`.
 
-For `kast find`, a name without a declaration is complete and empty only when the declaration search is exhaustive and the name occurs nowhere in its scope. If the name occurs in text, such as a comment, a local or a parameter, the answer is partial with the gap `NOT_EXHAUSTIVE`. This holds with `--locals` too: it searches local functions, properties and objects, but not parameters.
-
-For the JSON schema of a command, run `kast describe COMMAND --section output`, for example `kast describe find --section output`.
-
-In text, the first line says `complete` or `not complete`, followed by the gaps. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
-
-## Accept a partial answer
-
-By default, a command accepts only a complete answer. If Kast knows before the read that the answer is partial, the command refuses at once and names each gap.
-
-To read the rows that Kast can prove, add `--accepted-completeness=partial`. These commands accept the flag:
-
-| Command | What a partial read lists |
-| --- | --- |
-| `kast find` | The confirmed uses of each declaration. |
-| `kast callers` | The proven callers, and each source use with no proven caller. |
-| `kast uses` | The confirmed uses. |
-| `kast affected` | The confirmed uses of each use list that Kast cannot prove complete. |
-| `kast impact` | The confirmed value paths of a run that Kast cannot prove complete. The flag also applies to the callers query that supplies the seeds. |
-
-A partial read exits with status `10`. Its `completeness.state` is `PARTIAL`, and `gaps` names each reason.
-
-A partial answer can only add rows. Each row it lists is proven, but a row that it does not list can still exist. Do not use a partial answer to subtract rows or to prove absence. A set difference (`kast query --minus`), an anti join (`kast query --without`) and a list of declarations that a change does not affect need a complete answer.
-
-For this reason, the flag does not change the steps of `kast affected` that prove absence. Its declaration listings, its supers lists and its removed declarations stay complete-only, and each names its own reason when it is not proven. Do not report that a declaration has no uses outside the diff unless its list is complete.
-
-`kast impact` seeds from the callers that Kast proves, even without the flag. `seed_listing.completeness` says whether other calls can exist.
-
-## Check what you asked for
-
-For example, a [module boundary check](/module-boundaries) limited to `main` says nothing about uses in tests. Check the directories, source sets and kinds you selected. A Gradle included build can sit outside the imported workspace.
-
-If the source suggests a missing use, inspect the text matches and [check diagnostics](/diagnostics) for unresolved dependencies. For calls inside a lambda, [check who invokes it](/lambda-callers). If a rule contributed to the answer, cite the [declared effect set and rule](/callbacks#what-a-declared-effect-changes).
-
-Kast reports static relationships in the imported model. A complete answer cannot tell you what ran or exclude runtime uses through reflection or dependency injection.
+  For example, `EXECUTION_REJECTED` with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED` means a source root appeared after import. For `kast uses` and `kast callers`, even a root outside `--relation-in` can supply a supertype, receiver type or lambda that affects a match inside it. Read `unimported_source_roots`, run `recovery_command` and ask again.
+</Accordion>

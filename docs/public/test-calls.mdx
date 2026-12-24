@@ -11,28 +11,28 @@ keywords:
 icon: "flask-conical"
 ---
 
-Kast can subtract the functions your tests call from the public functions in production. In this example, tests call six of nine public functions in `orders`. That leaves `cancel`, `refund` and `reprice` to investigate.
+**Public functions in `orders` − functions called directly by its tests** leaves three candidates in this example. Before proposing a new test for `refund`, the agent can check whether an existing test reaches it through a helper.
 
 <img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 
 ## Collect the functions that tests call
 
-From the project root, replace `orders` with your module directory. Use the source set that holds your tests.
+Start with the functions in the `test` source set and follow their outgoing calls:
 
 ```shell
 kast recipe collect --all --kind function --in orders \
   --source-set test --relation callees
 ```
 
-Check that `Completeness:` says `complete`. Copy the reference after `Result:` into a shell variable named `tested`. For example, replace `…` in `tested='…'` with that reference.
+The agent checks that `Completeness:` says `complete` and saves the reference after `Result:` as `tested`. To reproduce the query yourself, replace `…` in `tested='…'` with that reference.
 
 If a Java test method leaves the first result incomplete, stop here. Kast cannot read that method’s callees. An incomplete set could make a function appear to have no test calls.
 
-A test can call production code in a lambda, such as `withOrder { cancel(it) }`. Kast lists `cancel` as a direct call when it proves that `withOrder` runs the lambda before it returns. Otherwise the result is incomplete. Read [what Kast proves about a lambda](/lambda-callers#what-kast-proves-without-a-pack).
+A test can call production code in a lambda, such as `withOrder { cancel(it) }`. Kast lists `cancel` as a direct call when it proves that `withOrder` runs the lambda in place. If the lambda can run but Kast cannot establish that relationship, the result is incomplete. Read [what Kast proves about a lambda](/lambda-callers#what-kast-proves-without-a-declared-effect).
 
 ## Subtract those functions
 
-Run this in the same shell, using the same module. The second command starts with public functions in `main` and removes the ones in `tested`.
+The agent selects the public functions in `main` and removes the ones in `tested`. Kast compares exact declarations, so a call to one overload cannot remove another.
 
 ```shell
 kast recipe collect --all --kind function --in orders \
