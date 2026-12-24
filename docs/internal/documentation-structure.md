@@ -1,6 +1,6 @@
 # Public documentation policy
 
-Give each major question one page. Put the reader’s question in the title and a short task label in the sidebar. Keep flags, variants and exceptions with the question they answer.
+Give each major question one page. Put the reader’s question in the title and a short task label in the sidebar. The overview is the exception: its title says what Kast is for. Keep flags, variants and exceptions with the question they answer.
 
 The [site configuration](../public/docs.json) owns navigation and redirects. Keep published routes and section bookmarks working when a guide moves. Link directly to the new guide from current pages.
 

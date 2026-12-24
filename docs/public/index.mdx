@@ -38,7 +38,7 @@ Ask in your own words. Your agent chooses the Kast commands, reads the code they
 
 ## What does that look like on a bug?
 
-This example comes from a small sample project. A customer is charged for the same order every night.
+Here’s an illustration. A customer is charged for the same order every night.
 
 > Order A1 was charged again last night. What can charge a card, and why would it happen twice?
 
@@ -89,7 +89,7 @@ Use an Apple silicon Mac or Linux x86-64 and a Gradle project. Kast includes Jav
     kast agent install
     ```
 
-    Check [hook permissions](/agents) and start a new agent session in a Gradle project whose build code you trust. Kast doesn’t show a separate trust prompt. The first query, including one from your agent, trusts that exact project root and runs its Gradle build with your permissions.
+    Check [hook permissions](/agents) and start a new agent session in a Gradle project whose build code you trust. The first query, including one from your agent, grants trust to that exact root. Gradle runs with your user permissions.
   </Step>
 
   <Step title="Give your agent a question you can verify" id="first-query">
@@ -102,7 +102,7 @@ Use an Apple silicon Mac or Linux x86-64 and a Gradle project. Kast includes Jav
 </Steps>
 
 <Accordion title="What runs on my machine?">
-  Installation and hooks grant no trust. The first query starts a private analysis Host for the project. It keeps the Gradle model and indexes ready, stops after 30 idle minutes by default and starts again on the next query. Queries see the edits you’ve saved. You can [change its memory limit](/workspace-settings#apply-a-change).
+  Installation and hooks grant no trust. The first query starts a private analysis Host for the project. It keeps the Gradle model and indexes ready, stops after 30 idle minutes by default and starts again on the next query. You can [change its memory limit](/workspace-settings#apply-a-change).
 
   Queries use the installed runtime without contacting release servers. Gradle may need network access and credentials. For CI or a cloud workspace, you can [reuse an index](/reuse-index).
 </Accordion>

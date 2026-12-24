@@ -58,7 +58,7 @@ Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
 
    > Use Kast to find every use of `submitOrder`, including tests. Show me the files and lines, and tell me if the list is complete.
 
-   Kast doesn’t show a separate trust prompt. The first query, including one from your agent, trusts that exact project root and runs Gradle with your permissions. Import and indexing can take several minutes. [Check that the answer includes your caller](https://kast.michne.com/agents#verify-the-connection).
+   The first query, including one from your agent, grants trust to that exact root and runs Gradle with your permissions. Import and indexing can take several minutes. [Check that the answer includes your caller](https://kast.michne.com/agents#verify-the-connection).
 
    To try Kast without an agent, run `kast find submitOrder` from the project root.
 

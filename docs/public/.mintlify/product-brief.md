@@ -16,7 +16,7 @@ The setup path supports a first installation without a checkout or an existing K
 
 ## Navigation and ownership
 
-Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. Keep options and exceptions with the task they support.
+Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. The overview title says what Kast is for instead. Keep options and exceptions with the task they support.
 
 Keep setup, the question guide, answer interpretation, the CLI reference and troubleshooting visible. Use nested groups under `Guides` for the other tasks. Match the group names and order in the question guide.
 
