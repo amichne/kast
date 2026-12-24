@@ -11,17 +11,13 @@ keywords:
 icon: "flask-conical"
 ---
 
-Ask your agent to narrow the test review before it writes any tests:
-
-> Use Kast to find public functions in `orders` that its tests don’t call directly. For each one, trace its callers and check whether a test reaches it through a helper. Show the evidence and any gaps. Don’t edit files.
-
-In this example, tests call six of nine public functions directly. That leaves `cancel`, `refund` and `reprice` to investigate. If a test calls a helper that calls `refund`, the agent should report both facts: no direct call, but a path through the helper.
+**Public functions in `orders` − functions called directly by its tests** leaves three candidates in this example. Before proposing a new test for `refund`, the agent can check whether an existing test reaches it through a helper.
 
 <img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 
 ## Collect the functions that tests call
 
-The agent needs two complete sets to give you the full list. To verify the first, check that it selected the right module and test source set. Here’s the query for `orders`:
+Start with the functions in the `test` source set and follow their outgoing calls:
 
 ```shell
 kast recipe collect --all --kind function --in orders \
@@ -32,7 +28,7 @@ The agent checks that `Completeness:` says `complete` and saves the reference af
 
 If a Java test method leaves the first result incomplete, stop here. Kast cannot read that method’s callees. An incomplete set could make a function appear to have no test calls.
 
-A test can call production code in a lambda, such as `withOrder { cancel(it) }`. Kast lists `cancel` as a direct call when it proves that `withOrder` runs the lambda before it returns. Otherwise the result is incomplete. Read [what Kast proves about a lambda](/lambda-callers#what-kast-proves-without-a-declared-effect).
+A test can call production code in a lambda, such as `withOrder { cancel(it) }`. Kast lists `cancel` as a direct call when it proves that `withOrder` runs the lambda in place. If the lambda can run but Kast cannot establish that relationship, the result is incomplete. Read [what Kast proves about a lambda](/lambda-callers#what-kast-proves-without-a-declared-effect).
 
 ## Subtract those functions
 

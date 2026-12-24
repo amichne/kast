@@ -11,11 +11,7 @@ keywords:
 icon: "search"
 ---
 
-A function name can match a call, a comment or a different overload. Ask your agent to show the difference:
-
-> Use Kast to find `deleteByPrefix` across this build. Group uses by declaration, include tests and show text matches that need a separate look. Is each list complete?
-
-To check the agent’s reasoning, compare its reply with the first lookup:
+A name is a starting point. Kast groups uses by the declaration each one resolves to, then lists text matches the compiler couldn’t tie to a declaration or use.
 
 ```shell
 kast find deleteByPrefix

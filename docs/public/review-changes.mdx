@@ -10,11 +10,9 @@ keywords:
 icon: "git-pull-request"
 ---
 
-Give your agent the base branch and ask it to check the code outside the diff:
-
 > Use Kast to review my branch against `main`. Check each unchanged use against the new declaration. For each bug, cite the file, line and behavior that changed. Report any gaps separately. Don’t edit files.
 
-A list of callers is a starting point. The agent still needs to read each use. In its tool activity, look for a comparison with the right base revision:
+Check the base revision in the agent’s tool activity:
 
 ```shell
 kast affected --base main

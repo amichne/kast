@@ -11,11 +11,7 @@ keywords:
 icon: "combine"
 ---
 
-Ask your agent to find the overlap between two sets of callers:
-
-> Use Kast to find functions that call both `charge` and `refund`. Show both call sites in each function and tell me whether both caller lists are complete.
-
-Kast can intersect the callers of `charge` with the callers of `refund`. This finds a function that calls both, even if the two calls appear on different lines. Two functions with the same name stay distinct.
+**Callers of `charge` ∩ callers of `refund`** gives the functions that call both. Kast compares the calling declarations, so two different functions named `checkout` cannot produce a false match.
 
 ## Select both functions
 

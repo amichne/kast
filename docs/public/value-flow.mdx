@@ -1,7 +1,7 @@
 ---
 title: "Where does this return value go?"
 sidebarTitle: "Follow a value"
-description: "Follow the value of one Kotlin call through arguments, returns and property reads. See where the compiler loses track of it and what that means for your answer."
+description: "Trace one Kotlin call’s result through local variables, function arguments and property reads. See where the evidence ends."
 keywords:
   - "kast impact"
   - "value flow"
@@ -11,36 +11,47 @@ keywords:
 icon: "route"
 ---
 
-Ask your agent to trace the result of one call, rather than list every place that mentions a customer:
+Does the customer’s email reach `Transport.send`? Searching for `customer` loses the trail as soon as the value changes names.
 
-> Use Kast to follow the customer returned by `loadCustomer` in checkout. Where does the email address go? Show each step and stop where the evidence ends.
+```kotlin
+fun checkout() {
+    val customer = loadCustomer()
+    render(customer)
+}
 
-In this example the agent can trace the email to `Transport.send`. It cannot tell you what the external service does with it.
+fun render(customer: Customer) {
+    val to = customer.email
+    Transport.send(to)
+}
+```
+
+Within `checkout`, Kast follows the return value into the local variable. Across the call to `render`, it connects the argument to the parameter. Inside `render`, it follows the `email` property through `to` to the send call.
+
+<img src="/images/value/value-flow.svg" alt="The value returned by loadCustomer passes through render. Its email reaches Transport.send, an external call." />
+
+## Read where the path stops
+
+Your agent can show that the email reaches the call site. It cannot say whether the external service stores the address or sends a message. The path stops at `EXTERNAL_CALL` because Kast cannot inspect that implementation.
+
+Each step has a source location. For an incomplete result, the agent should report where the paths stopped and how many stopped there. A complete trace from one call still says nothing about other calls to `loadCustomer`.
 
 ## Choose a call
 
-From the project root, find the function and [save its exact reference](/find-uses#select-an-overload) as `ref`.
+The agent starts from one invocation, not every value of type `Customer`. To reproduce the trace, [select the exact declaration](/find-uses#select-an-overload) and save its reference as `ref`.
 
 ```shell
 kast find loadCustomer --fields ref
 ```
 
-Use `--seed 1` for the first Kotlin call in the [caller results](/callers). Choose another call with `--seed N`.
-
 ```shell
 kast impact --ref "$ref" --seed 1
 ```
 
-<img src="/images/value/value-flow.svg" alt="The customer goes from loadCustomer to render. Its email goes to Transport.send, where the path stops at an external call." />
-
-## Read where the path stops
-
-Here `render` receives the customer and passes its email to `Transport.send`. Kast cannot resolve the next step of that external call. The value may travel further.
-
-A complete run reports a path count and a `Result:` reference. For an incomplete answer, report each place the paths stopped and how many stopped there. If Kast reports `PRODUCER_SEED_UNAVAILABLE`, the call has no usable starting point. Choose a call for which Kast can supply one.
+`--seed 1` selects the first Kotlin call in the [caller results](/callers). Check the location against `checkout` and use `--seed N` for a different call. `PRODUCER_SEED_UNAVAILABLE` means Kast cannot start a trace at that call.
 
 ## Narrow the investigation
 
-- Add `--relation-sources=production` to select the starting call from production callers. The number in `--seed N` counts only the remaining calls.
-- Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
+- `--relation-sources=production` limits the starting calls to production code. The seed number counts only those calls.
+- `--path N` shows one path step by step. `--findings` shows only where paths stop.
+- `--flow kotlin-java-forward-v2` follows supported Java static methods.
 - [Declared effects](/callbacks#what-a-declared-effect-changes) can change which callers supply a starting point. The value analysis itself uses compiler evidence only.

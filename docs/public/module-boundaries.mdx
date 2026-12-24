@@ -11,11 +11,7 @@ keywords:
 icon: "blocks"
 ---
 
-Before you remove a dependency, ask your agent to check the boundary in one direction:
-
-> Use Kast to check whether production code in `app` still refers to production declarations in `legacy`. Include imports, constructors and type uses. Show each file and line, or explain what a complete empty answer rules out.
-
-A single import breaks this rule even if nothing calls the imported code.
+`app` can still depend on `legacy` even if it calls none of its functions. A single import or a parameter typed as `LegacyClient` is enough. The agent needs to check references from `app` to declarations in `legacy`.
 
 ## Check the direction
 

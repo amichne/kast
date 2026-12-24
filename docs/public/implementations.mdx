@@ -11,11 +11,7 @@ keywords:
 icon: "git-fork"
 ---
 
-Before changing an implementation, ask your agent to include calls through the interface:
-
-> Use Kast to list the implementations of `Store.save`. Which calls bind to `DiskStore.save` directly, and which go through `Store.save`? Show the source locations separately.
-
-The compiler binds a call through `Store` to the interface. That call can reach `DiskStore.save` at runtime, but the binding alone does not prove which implementation ran.
+`store.save()` can reach `DiskStore.save` without naming `DiskStore`. If the receiver’s declared type is `Store`, the compiler binds the call to `Store.save`. Your agent needs both the interface and its implementations to review the change.
 
 ## Find the implementations
 

@@ -11,11 +11,9 @@ keywords:
 icon: "list-checks"
 ---
 
-Start with a read-only task in a [project you trust](/#first-query). Name the change, the scope and the evidence you want back. For example:
+Give your agent a decision, a scope and a way to check its work:
 
-> Use Kast to check whether we can remove `legacy` from `app`. Look for imports and type uses as well as calls. Show the files and lines that still depend on it. If the search is incomplete, tell me why. Don’t change the build.
-
-You can check a file and line yourself. For a claim that **nothing** depends on `legacy`, also check that the agent searched the right modules and that Kast reported a complete result.
+> Can we remove the `legacy` dependency from `app`? Use Kast to check production code, including imports and type uses. Show me the remaining references or explain what rules them out. Don’t edit the build.
 
 ## Get started
 
