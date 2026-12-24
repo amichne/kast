@@ -35,7 +35,7 @@ internal class NativeExtensionReceiverRuleTest : NativeDeclaredEffectSetFixtureT
         assertEquals(
             listOf(
                 "stdlib.associateWith" to
-                    DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                    DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                         DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
                         InPlaceProofKind.INLINE_PARAMETER,
                     )

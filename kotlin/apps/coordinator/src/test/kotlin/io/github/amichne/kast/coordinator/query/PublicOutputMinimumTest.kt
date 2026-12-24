@@ -30,7 +30,8 @@ class PublicOutputMinimumTest {
         val budget = PublicToolExecutionBudget(maxReturnedBytes = bytes)
         val action =
             when (val original = input.request) {
-                is PublicToolRunAction -> original.copy(executionBudget = budget)
+                is PublicToolRunAction ->
+                    original.copy(executionBudget = PublicToolRunExecutionBudget(maxReturnedBytes = bytes))
                 is PublicToolResumeAction -> original.copy(executionBudget = budget)
                 is PublicToolReadResultAction -> original.copy(executionBudget = budget)
                 is PublicToolReadSourceAction -> original.copy(executionBudget = budget)

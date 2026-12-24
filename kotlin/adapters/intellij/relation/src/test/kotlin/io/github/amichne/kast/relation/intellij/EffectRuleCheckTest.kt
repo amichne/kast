@@ -53,12 +53,12 @@ class EffectRuleCheckTest {
     @Test
     fun `a compiler proof names its source, and the rule changes nothing`() {
         assertEquals(
-            EffectRuleCheck.CompilerProven(InPlaceProofKind.COMPILER_SCAN),
+            EffectRuleCheck.AlreadyAnswered(InPlaceProofKind.COMPILER_SCAN),
             DeclaredCallbackEffectEvidence.Scanned(true, emptySet(), CallbackInvocationScan.EXHAUSTIVE)
                 .ruleCheck(exactlyOnce),
         )
         assertEquals(
-            EffectRuleCheck.CompilerProven(InPlaceProofKind.BINARY_CONTRACT),
+            EffectRuleCheck.AlreadyAnswered(InPlaceProofKind.BINARY_CONTRACT),
             DeclaredCallbackEffectEvidence.BinaryContract(CallbackDependencyInvocationKind.EXACTLY_ONCE)
                 .ruleCheck(exactlyOnce),
         )

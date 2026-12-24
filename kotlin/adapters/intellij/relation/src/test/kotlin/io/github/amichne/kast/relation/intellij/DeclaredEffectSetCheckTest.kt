@@ -135,9 +135,9 @@ class DeclaredEffectSetCheckTest {
         )
     }
 
-    /** A rule the compiler already proves changes nothing, so the check qualifies with its own cause. */
+    /** An already answered rule changes nothing, so the check qualifies with its own cause. */
     @Test
-    fun `every rule binds but one the compiler proves makes the check compiler proven`() {
+    fun `every rule binds but an already answered rule makes the check already answered`() {
         val run = bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE)
         val again = bound(steps, "steps-again", "Steps#parallel", 0, CallbackEffectRuleOrigin.WORKSPACE)
         val check =
@@ -146,18 +146,18 @@ class DeclaredEffectSetCheckTest {
                 listOf(run, again) to
                     mapOf(
                         run.declared.identity to EffectRuleCheck.Applies,
-                        again.declared.identity to EffectRuleCheck.CompilerProven(InPlaceProofKind.INLINE_PARAMETER),
+                        again.declared.identity to EffectRuleCheck.AlreadyAnswered(InPlaceProofKind.INLINE_PARAMETER),
                     ),
             )
 
         assertEquals(
-            DeclaredEffectSetCheck.CompilerProven(
+            DeclaredEffectSetCheck.AlreadyAnswered(
                 result(
                     admitted(
                         steps,
                         "steps-run" to workspace,
                         "steps-again" to
-                            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                            DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
                                 InPlaceProofKind.INLINE_PARAMETER,
                             ),
@@ -168,9 +168,9 @@ class DeclaredEffectSetCheckTest {
         )
     }
 
-    /** A refuted or unproven rule outranks a compiler-proven one: a `--declared-effects` run would not apply it. */
+    /** A refuted or unproven rule outranks an already answered one: a `--declared-effects` run would not apply it. */
     @Test
-    fun `a contradicted or unproven rule rejects the check beside a compiler proven rule`() {
+    fun `a contradicted or unproven rule rejects the check beside an already answered rule`() {
         val run = bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE)
         val again = bound(steps, "steps-again", "Steps#parallel", 0, CallbackEffectRuleOrigin.WORKSPACE)
         val every = bound(mocks, "mock-every", "every", 0, CallbackEffectRuleOrigin.LIBRARY)
@@ -180,7 +180,7 @@ class DeclaredEffectSetCheckTest {
                 listOf(run, again, every) to
                     mapOf(
                         run.declared.identity to EffectRuleCheck.Contradicted,
-                        again.declared.identity to EffectRuleCheck.CompilerProven(InPlaceProofKind.COMPILER_SCAN),
+                        again.declared.identity to EffectRuleCheck.AlreadyAnswered(InPlaceProofKind.COMPILER_SCAN),
                         every.declared.identity to
                             EffectRuleCheck.Unproven(
                                 DeclaredEffectsCheckRuleNotAppliedReasonDocument.WORK_LIMIT_REACHED
@@ -198,7 +198,7 @@ class DeclaredEffectSetCheckTest {
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE
                             ),
                         "steps-again" to
-                            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                            DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
                                 InPlaceProofKind.COMPILER_SCAN,
                             ),
