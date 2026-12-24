@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import io.github.amichne.kast.query.contract.QueryRelationObservation
@@ -55,10 +56,15 @@ internal class QueryCallbackEncodedSizeTest : CompleteOnlyCallbackQueryCase() {
                 )
             val outcome =
                 CanonicalQueryProtocol(script.operations, fixture.references)
-                    .execute(strict, fixture.authority, budget, policy())
+                    .execute(
+                        strict.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL),
+                        fixture.authority,
+                        budget,
+                        policy(),
+                    )
             val projected =
                 assertInstanceOf(
-                    ProjectedOperationOutcome.Complete::class.java,
+                    ProjectedOperationOutcome.Qualified::class.java,
                     CanonicalQueryCliDocuments.project(outcome),
                     "Callback projection must retain its admitted outcome: $outcome",
                 )

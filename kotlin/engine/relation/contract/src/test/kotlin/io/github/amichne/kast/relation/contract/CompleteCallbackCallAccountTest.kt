@@ -61,6 +61,59 @@ class CompleteCallbackCallAccountTest {
         assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.NotCallers), account.row)
     }
 
+    @Test
+    fun `a callee list has no account of a lambda argument that another function runs`() {
+        val observation = argument(listOf(invocation()))
+        assertInstanceOf(Refinement.Refined::class.java, CompleteStaticCallbackGraph.admit(observation))
+        assertEquals(
+            Refinement.Rejected(
+                StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
+            ),
+            CompleteCallbackCallAccount.admit(observation),
+        )
+    }
+
+    @Test
+    fun `a callee list accounts for a lambda argument that an exhaustive scan shows nothing runs`() {
+        val account = with(fixture) { CompleteCallbackCallAccount.admit(argument(emptyList())).value() }
+        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.NotCallers), account.row)
+    }
+
+    /** `nativeBoundary(project) { sink() }` in `read` passes the lambda to a function that can invoke it. */
+    private fun argument(invocations: List<CallbackParameterInvocation>): RelationCallbackObservation =
+        with(fixture) {
+            val flow =
+                CallbackInvocationFlow.fromCompiler(
+                        lease.identity,
+                        body,
+                        CallbackBindingEvidence.Bound(binding),
+                        invocations,
+                        emptySet(),
+                        CallbackInvocationScan.EXHAUSTIVE,
+                    )
+                    .value()
+            RelationCallbackObservation.fromNativeBoundary(
+                    request(RelationMeaning.Callees),
+                    occurrence(40, 41),
+                    sink.evidence,
+                    caller.evidence,
+                    occurrence(30, 60),
+                    CallbackNamedCallPolicy.Excluded(CallbackExclusionReason.NON_INLINE_ARGUMENT, occurrence(20, 80)),
+                    CallbackInvocationFlowRead.Observed(flow),
+                    CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN),
+                )
+                .value()
+        }
+
+    private fun invocation(): CallbackParameterInvocation =
+        with(fixture) {
+            CallbackParameterInvocation.fromCompiler(
+                    occurrence(320, 330),
+                    RelationCallableBody.Named.fromCompiler(target.evidence).value(),
+                )
+                .value()
+        }
+
     private enum class Use {
         INVOKED,
         UNUSED,

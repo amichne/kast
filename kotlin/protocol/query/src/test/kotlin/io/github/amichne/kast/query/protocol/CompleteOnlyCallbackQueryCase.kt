@@ -178,6 +178,22 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
         )
     }
 
+    /** `wrapper` never invokes its parameter, so nothing runs the lambda and a callee list may leave its call out. */
+    protected fun uninvokedFlow(): CallbackInvocationFlowRead {
+        val flow = (boundFlow() as CallbackInvocationFlowRead.Observed).flow
+        return CallbackInvocationFlowRead.Observed(
+            CallbackInvocationFlow.fromCompiler(
+                    flow.basis,
+                    flow.body,
+                    flow.binding,
+                    emptyList(),
+                    emptySet(),
+                    CallbackInvocationScan.EXHAUSTIVE,
+                )
+                .refined()
+        )
+    }
+
     protected fun wrapperEvidence(): CompilerGroundedSymbolEvidence {
         return CompilerGroundedSymbolEvidence.fromBoundary(
                 fixture.selector.file,
