@@ -55,6 +55,43 @@ class ChangeRunExplanationTest {
     }
 
     @Test
+    fun `an edit that Kast cannot compare sends the caller to another edit tool`() {
+        val unsupported =
+            ChangeRunExplanation.Verification(
+                ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED,
+                ChangeSourceState.RESTORED,
+            )
+
+        assertEquals(ChangeNextAction.USE_ANOTHER_EDIT_TOOL, unsupported.nextAction)
+        assertTrue("companion object" in unsupported.message, unsupported.message)
+    }
+
+    @Test
+    fun `a captured reference is a named cause that the caller corrects in the edit`() {
+        val captured =
+            ChangeRunExplanation.Verification(
+                ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED,
+                ChangeSourceState.RESTORED,
+            )
+
+        assertEquals(ChangeNextAction.CORRECT_EDIT, captured.nextAction)
+        assertTrue("resolves to the added declaration" in captured.message, captured.message)
+        assertEquals(ChangeSourceState.RESTORED, captured.source)
+    }
+
+    @Test
+    fun `an incomplete read of the references is not reported as a preserved binding`() {
+        val uncovered =
+            ChangeRunExplanation.Verification(
+                ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED,
+                ChangeSourceState.RESTORED,
+            )
+
+        assertEquals(ChangeNextAction.CHECK_WORKSPACE_STATUS, uncovered.nextAction)
+        assertTrue("could not read all references" in uncovered.message, uncovered.message)
+    }
+
+    @Test
     fun `an unconfirmed source always sends the caller to the source first`() {
         val source = ChangeSourceState.UNCONFIRMED
         val explanations =

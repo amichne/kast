@@ -23,6 +23,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 
@@ -80,6 +81,99 @@ class LiveAddDeclarationReceiptCodecTest {
                 )
             assertEquals(LiveReceiptFailure.APPROVAL_MISMATCH, rejected(altered))
         }
+    }
+
+    @Test
+    fun `a compared receipt stores the scope of its comparison under codec version three`() {
+        val receipt = historicalReceiptFixture(local = true, bindings = comparedBindingsFixture(references = 2))
+        val encoded = LiveAddDeclarationReceiptCodec.encode(receipt)
+        val content = Json.parseToJsonElement(encoded).jsonObject.getValue("content").jsonObject
+        assertEquals(JsonPrimitive(3), content.getValue("version"))
+        assertEquals(3, LiveAddDeclarationReceiptCodec.version(receipt))
+        val comparison = content.getValue("body").jsonObject.getValue("bindingComparison").jsonObject
+        assertEquals(setOf("scope", "introducedDeclarations", "referencesInsideAddedText"), comparison.keys)
+        assertEquals(JsonPrimitive("WORKSPACE_SOURCES"), comparison.getValue("scope"))
+        assertEquals(JsonPrimitive(1), comparison.getValue("introducedDeclarations"))
+        assertEquals(JsonPrimitive(2), comparison.getValue("referencesInsideAddedText"))
+        val restored = LiveAddDeclarationReceiptCodec.decode(paths, encoded).receiptRefined()
+        assertEquals(receipt.bindings, restored.bindings)
+        assertEquals(receipt.identity, restored.identity)
+        assertEquals(encoded, LiveAddDeclarationReceiptCodec.encode(restored))
+    }
+
+    @Test
+    fun `the published version three document keeps its identity and exact bytes`() {
+        val encoded = checkNotNull(javaClass.getResource("/live-add-declaration-receipt-v3.json")).readText().trim()
+        val restored = LiveAddDeclarationReceiptCodec.decode(paths, encoded).receiptRefined()
+        assertEquals(comparedBindingsFixture(references = 2), restored.bindings)
+        assertEquals(encoded, LiveAddDeclarationReceiptCodec.encode(restored))
+        assertEquals(
+            encoded,
+            LiveAddDeclarationReceiptCodec.encode(
+                historicalReceiptFixture(local = true, bindings = comparedBindingsFixture(references = 2))
+            ),
+        )
+    }
+
+    @Test
+    fun `a receipt that predates the comparison restores without one and keeps its bytes and identity`() {
+        val uncompared = historicalReceiptFixture(local = true)
+        val encoded = LiveAddDeclarationReceiptCodec.encode(uncompared)
+        assertEquals(2, LiveAddDeclarationReceiptCodec.version(uncompared))
+        val restored = LiveAddDeclarationReceiptCodec.decode(paths, encoded).receiptRefined()
+        assertEquals(HistoricalBindingComparison.NotRecorded, restored.bindings)
+        assertEquals(encoded, LiveAddDeclarationReceiptCodec.encode(restored))
+        val compared = historicalReceiptFixture(local = true, bindings = comparedBindingsFixture())
+        assertNotEquals(uncompared.identity, compared.identity)
+    }
+
+    @Test
+    fun `the stored comparison is bound to the receipt identity and to its codec version`() {
+        val encoded =
+            LiveAddDeclarationReceiptCodec.encode(
+                historicalReceiptFixture(local = true, bindings = comparedBindingsFixture())
+            )
+        val document = fixtureJson.decodeFromString<LiveReceiptDocumentV3>(encoded)
+        val body = document.content.body
+        fun altered(comparison: LiveReceiptBindingComparison) =
+            fixtureJson.encodeToString(
+                document.copy(content = document.content.copy(body = body.copy(bindingComparison = comparison)))
+            )
+        assertEquals(
+            LiveReceiptFailure.IDENTITY_MISMATCH,
+            rejected(altered(body.bindingComparison.copy(referencesInsideAddedText = 7))),
+        )
+        assertEquals(LiveReceiptFailure.MALFORMED, rejected(altered(body.bindingComparison.copy(scope = "ALL_CODE"))))
+        assertEquals(
+            LiveReceiptFailure.MALFORMED,
+            rejected(altered(body.bindingComparison.copy(introducedDeclarations = 0))),
+        )
+        assertEquals(
+            LiveReceiptFailure.MALFORMED,
+            rejected(altered(body.bindingComparison.copy(referencesInsideAddedText = -1))),
+        )
+        // A version 2 document cannot carry the comparison, and a version 3 document cannot omit it.
+        assertEquals(
+            LiveReceiptFailure.MALFORMED,
+            rejected(fixtureJson.encodeToString(document.copy(content = document.content.copy(version = 2)))),
+        )
+        val uncompared = LiveAddDeclarationReceiptCodec.encode(historicalReceiptFixture(local = true))
+        val relabelled = fixtureJson.decodeFromString<LiveReceiptDocumentV2>(uncompared)
+        assertEquals(
+            LiveReceiptFailure.MALFORMED,
+            rejected(fixtureJson.encodeToString(relabelled.copy(content = relabelled.content.copy(version = 3)))),
+        )
+    }
+
+    @Test
+    fun `a controller approved receipt cannot claim a comparison`() {
+        assertEquals(
+            LiveReceiptFailure.VERSION_UNSUPPORTED,
+            assertInstanceOf<Refinement.Rejected<LiveReceiptFailure>>(
+                    historicalReceiptRestoration(local = false, bindings = comparedBindingsFixture())
+                )
+                .failure,
+        )
     }
 
     @Test
@@ -220,7 +314,19 @@ class LiveAddDeclarationReceiptCodecTest {
 /**
  * Synthetic historical data for codec/storage checks. It is never admitted as live authority or verified application.
  */
-internal fun historicalReceiptFixture(local: Boolean = false): HistoricalLiveAddDeclarationReceipt {
+internal fun historicalReceiptFixture(
+    local: Boolean = false,
+    bindings: HistoricalBindingComparison = HistoricalBindingComparison.NotRecorded,
+): HistoricalLiveAddDeclarationReceipt = historicalReceiptRestoration(local, bindings).receiptRefined()
+
+internal fun comparedBindingsFixture(references: Int = 0): HistoricalBindingComparison.Compared =
+    HistoricalBindingComparison.Compared.restore(BindingComparisonScope.WORKSPACE_SOURCES, 1, references)
+        .receiptRefined()
+
+private fun historicalReceiptRestoration(
+    local: Boolean,
+    bindings: HistoricalBindingComparison,
+): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
     val plan =
         LiveAddDeclarationPlanCodec.decode(
                 checkNotNull(
@@ -238,29 +344,29 @@ internal fun historicalReceiptFixture(local: Boolean = false): HistoricalLiveAdd
             .receiptRefined()
     val postimage = receiptPostimageDigest()
     return HistoricalLiveAddDeclarationReceipt.restore(
-            plan = plan,
-            result =
-                HistoricalLiveSemanticResult(
-                    after = after,
-                    postimage = WorkspaceSourceContentHash.parse(postimage).receiptRefined(),
-                    anchor = plan.target.evidence,
-                    observedDelta = plan.expectedSemanticDelta,
-                    evidence = plan.evidence,
-                ),
-            execution = receiptExecutionFixture(plan, local),
-            recovery =
-                HistoricalLiveRecovery(
-                    plan.planId,
-                    HistoricalRecoveryRecordDigest.parse("a".repeat(64)).receiptRefined(),
-                    HistoricalRecoveryRecordDigest.parse("b".repeat(64)).receiptRefined(),
-                ),
-            obligations =
-                HistoricalLiveReceiptObligations(
-                    plan.requiredVerification.semanticObligations,
-                    plan.requiredVerification.liveObligations,
-                ),
-        )
-        .receiptRefined()
+        plan = plan,
+        result =
+            HistoricalLiveSemanticResult(
+                after = after,
+                postimage = WorkspaceSourceContentHash.parse(postimage).receiptRefined(),
+                anchor = plan.target.evidence,
+                observedDelta = plan.expectedSemanticDelta,
+                evidence = plan.evidence,
+                bindings = bindings,
+            ),
+        execution = receiptExecutionFixture(plan, local),
+        recovery =
+            HistoricalLiveRecovery(
+                plan.planId,
+                HistoricalRecoveryRecordDigest.parse("a".repeat(64)).receiptRefined(),
+                HistoricalRecoveryRecordDigest.parse("b".repeat(64)).receiptRefined(),
+            ),
+        obligations =
+            HistoricalLiveReceiptObligations(
+                plan.requiredVerification.semanticObligations,
+                plan.requiredVerification.liveObligations,
+            ),
+    )
 }
 
 private fun receiptExecutionFixture(

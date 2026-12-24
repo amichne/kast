@@ -19,6 +19,7 @@ internal data class HistoricalLiveSemanticResult(
     val anchor: CompilerGroundedSymbolEvidence,
     val observedDelta: ExpectedAddDeclarationDelta,
     val evidence: DurableAddDeclarationPlanningEvidence,
+    val bindings: HistoricalBindingComparison,
 )
 
 internal class HistoricalLiveReceiptObligations(
@@ -55,6 +56,10 @@ private constructor(
     val evidence: DurableAddDeclarationPlanningEvidence
         get() = result.evidence
 
+    /** The recorded comparison of reference targets, or the statement that this receipt predates it. */
+    val bindings: HistoricalBindingComparison
+        get() = result.bindings
+
     val source
         get() = plan.target.file
 
@@ -79,6 +84,7 @@ private constructor(
             obligations: HistoricalLiveReceiptObligations,
         ): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
             if (!execution.matches(plan)) return Refinement.Rejected(LiveReceiptFailure.APPROVAL_MISMATCH)
+            if (!execution.admits(result.bindings)) return Refinement.Rejected(LiveReceiptFailure.VERSION_UNSUPPORTED)
             when (val checked = validateHistoricalResult(plan, result)) {
                 is Refinement.Refined -> Unit
                 is Refinement.Rejected -> return checked
@@ -108,6 +114,17 @@ private constructor(
         }
     }
 }
+
+/** A controller-approved receipt exists only in codec version 1, which predates the comparison. */
+private fun HistoricalLiveExecution.admits(bindings: HistoricalBindingComparison): Boolean =
+    when (this) {
+        is HistoricalLiveApproval ->
+            when (bindings) {
+                HistoricalBindingComparison.NotRecorded -> true
+                is HistoricalBindingComparison.Compared -> false
+            }
+        is HistoricalLiveExecution.LocalEndpointOperation -> true
+    }
 
 private fun validateHistoricalResult(
     plan: LiveAddDeclarationChangePlan,

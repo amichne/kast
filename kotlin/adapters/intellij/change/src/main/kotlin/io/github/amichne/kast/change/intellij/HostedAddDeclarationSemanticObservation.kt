@@ -16,10 +16,14 @@ import io.github.amichne.kast.change.contract.AddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.AddDeclarationKind
 import io.github.amichne.kast.change.contract.ExpectedAddDeclarationDelta
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
+import io.github.amichne.kast.change.verify.AddedAliasUses
+import io.github.amichne.kast.change.verify.AddedImplicitReceiver
+import io.github.amichne.kast.change.verify.BindingComparisonScope
 import io.github.amichne.kast.change.verify.CompilerReobservedMutationAnchor
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticEvidence
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservation
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservationFailure
+import io.github.amichne.kast.change.verify.IntroducedDeclarations
 import io.github.amichne.kast.change.verify.ObservedAddDeclarationDelta
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
@@ -48,6 +52,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtFunctionType
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
@@ -157,10 +162,8 @@ private fun observeRead(
             declaration.name == prior.name.value && declaration.textRange.startOffset == prior.range.startInclusive
         } ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
     val added =
-        declarations.singleOrNull { declaration ->
-            declaration.name == expectedDelta.declarationName &&
-                declaration.addDeclarationKind() == expectedDelta.declarationKind
-        } ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
+        file.addedDeclaration(expectedDelta)
+            ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
     if (file.packageFqName.asString() != expectedDelta.packageName || added.name == null) {
         return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
     }
@@ -179,9 +182,11 @@ private fun observeRead(
     val evidence =
         anchor.compilerEvidence(currentFile)
             ?: return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
-    if (added.compilerEvidence(currentFile) == null) {
-        return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
-    }
+    val introduced =
+        when (val observed = added.introducedDeclarations(authority, currentFile)) {
+            is Refinement.Refined -> observed.value
+            is Refinement.Rejected -> return rejected(observed.failure)
+        }
     val reobserved =
         when (val admitted = CompilerReobservedMutationAnchor.admit(prior, evidence)) {
             is Refinement.Refined -> admitted.value
@@ -209,8 +214,69 @@ private fun observeRead(
                 constraints = input.constraints,
             ),
             delta,
+            introduced,
         )
     )
+}
+
+/** The one declaration of the file that has the name and the kind that the plan adds. */
+private fun KtFile.addedDeclaration(expected: ExpectedAddDeclarationDelta): KtNamedDeclaration? =
+    PsiTreeUtil.collectElementsOfType(this, KtNamedDeclaration::class.java).singleOrNull { declaration ->
+        declaration.name == expected.declarationName && declaration.addDeclarationKind() == expected.declarationKind
+    }
+
+/**
+ * The selectors that the binding comparison reads for the declaration that [expected] names in [source], as the
+ * verification of an applied edit observes them. [file] is the parsed source at [source]. Call it in a read action, in
+ * smart mode, on committed documents.
+ *
+ * A caller outside the verification uses it to run the same comparison on source that already holds the declaration.
+ */
+fun observeIntroducedDeclarations(
+    authority: SemanticReadAuthority,
+    file: KtFile,
+    source: SymbolDiscoveryFileIdentity.Workspace,
+    expected: ExpectedAddDeclarationDelta,
+): Refinement<IntroducedDeclarations, HostedAddDeclarationSemanticObservationFailure> {
+    val added =
+        file.addedDeclaration(expected)
+            ?: return Refinement.Rejected(
+                HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS
+            )
+    return added.introducedDeclarations(authority, source)
+}
+
+/** The selector that the binding comparison reads, and whether the declaration is a new implicit receiver. */
+private fun KtNamedDeclaration.introducedDeclarations(
+    authority: SemanticReadAuthority,
+    file: SymbolDiscoveryFileIdentity,
+): Refinement<IntroducedDeclarations, HostedAddDeclarationSemanticObservationFailure> =
+    compilerEvidence(file)?.let { evidence ->
+        Refinement.Refined(
+            IntroducedDeclarations(
+                added =
+                    SymbolSelector.issue(
+                        lease = authority,
+                        scope = BindingComparisonScope.WORKSPACE_SOURCES.search,
+                        evidence = evidence,
+                        constraints = SymbolDiscoveryConstraints.None,
+                    ),
+                receiver =
+                    if (this is KtObjectDeclaration && isCompanion()) AddedImplicitReceiver.COMPANION_OBJECT
+                    else AddedImplicitReceiver.NONE,
+                aliasUses = aliasUses(),
+            )
+        )
+    } ?: Refinement.Rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
+
+/**
+ * Only an alias of a function type certainly has no constructor and is no value. Kotlin permits a constructor call
+ * through an alias of a nullable class type.
+ */
+private fun KtNamedDeclaration.aliasUses(): AddedAliasUses {
+    val alias = this as? KtTypeAlias ?: return AddedAliasUses.LISTED
+    val aliased = alias.getTypeReference()?.typeElement
+    return if (aliased is KtFunctionType) AddedAliasUses.LISTED else AddedAliasUses.CONSTRUCTION_UNLISTED
 }
 
 internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdentity): CompilerGroundedSymbolEvidence? {

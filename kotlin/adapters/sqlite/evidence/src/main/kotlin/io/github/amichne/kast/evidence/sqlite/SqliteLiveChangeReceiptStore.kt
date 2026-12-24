@@ -239,7 +239,7 @@ private fun decode(
 ): LiveChangeReceiptLookup {
     if (row.version !is StoredInteger.Exact)
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
-    if (row.version.value !in 1L..2L)
+    if (row.version.value !in 1L..LiveAddDeclarationReceiptCodec.VERSION.toLong())
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.VERSION_UNSUPPORTED)
     if (digest(row.document) != row.digest)
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)

@@ -2,6 +2,8 @@ package io.github.amichne.kast.evidence.sqlite
 
 import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
+import io.github.amichne.kast.change.verify.BindingComparisonScope
+import io.github.amichne.kast.change.verify.HistoricalBindingComparison
 import io.github.amichne.kast.change.verify.HistoricalLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.LiveAddDeclarationReceiptCodec
 import io.github.amichne.kast.change.verify.LiveChangeReceiptIssuance
@@ -158,6 +160,39 @@ class SqliteLiveChangeReceiptStoreTest {
             LiveChangeReceiptStoreFailure.CORRUPT_RECORD,
             rejected(open(location).loadReceipt(planIdentity(receipt))),
         )
+        database(location) { connection ->
+            connection.createStatement().use { it.executeUpdate("UPDATE live_change_receipt SET codec_version = 3") }
+        }
+        assertEquals(
+            LiveChangeReceiptStoreFailure.CORRUPT_RECORD,
+            rejected(open(location).loadReceipt(planIdentity(receipt))),
+        )
+    }
+
+    @Test
+    fun `a receipt with a stored binding comparison survives replacement under codec version three`() {
+        val location = location()
+        val receipt =
+            LiveAddDeclarationReceiptCodec.decode(
+                    MutationPathSyntax(temporary.fileSystem),
+                    checkNotNull(javaClass.getResource("/live-add-declaration-receipt-v3.json")).readText().trim(),
+                )
+                .refined()
+        seed(location, receipt)
+        database(location) { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT codec_version FROM live_change_receipt").use { rows ->
+                    rows.next()
+                    assertEquals(3L, rows.getLong(1))
+                }
+            }
+        }
+        val restored =
+            assertInstanceOf<LiveChangeReceiptLookup.Found>(open(location).loadReceipt(planIdentity(receipt))).receipt
+                as HistoricalLiveAddDeclarationReceipt
+        assertEquals(receipt.identity, restored.identity)
+        val compared = assertInstanceOf<HistoricalBindingComparison.Compared>(restored.bindings)
+        assertEquals(BindingComparisonScope.WORKSPACE_SOURCES, compared.scope)
     }
 
     @Test
@@ -165,7 +200,7 @@ class SqliteLiveChangeReceiptStoreTest {
         val location = location()
         val receipt = fixture()
         seed(location, receipt)
-        for (version in listOf(3L, 4294967297L)) {
+        for (version in listOf(4L, 4294967297L)) {
             database(location) { connection ->
                 connection.prepareStatement("UPDATE live_change_receipt SET codec_version = ?").use { statement ->
                     statement.setLong(1, version)
