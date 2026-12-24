@@ -1,0 +1,117 @@
+{
+ "base_commit": "d0d6dd42e12a7a594a6bfd9f944254ef47812ddc",
+ "files": 4,
+ "fix_commit": "9a93ae997e01d13adfb428304ea7abcaeed87adc",
+ "hidden": 6,
+ "id": "integration-api-risk",
+ "indirect": 6,
+ "kast_ready_seconds": 15.0,
+ "must_migrate": 16,
+ "probe_seconds": 17.1,
+ "repository": "ministryofjustice/hmpps-integration-api",
+ "sites": 16,
+ "state": "ADMITTED",
+ "task": {
+  "base_commit": "d0d6dd42e12a7a594a6bfd9f944254ef47812ddc",
+  "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.hmppsintegrationapi.models.assessRisksAndNeeds.Risk (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/Risk.kt) to a new data class ArnRisk in the same package. Declare ArnRisk in a new file ArnRisk.kt as a copy of that class: the same five nullable String properties with null defaults and the same toRisk() function, which returns the other class models.hmpps.Risk. Each type reference and constructor call of assessRisksAndNeeds.Risk becomes the same use of ArnRisk. Keep the declaration of assessRisksAndNeeds.Risk itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "data class ",
+   "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/Risk.kt",
+   "header": "data class Risk(",
+   "jvm_names": [
+    "Risk"
+   ],
+   "line": 5,
+   "name": "Risk"
+  },
+  "fix_commit": "9a93ae997e01d13adfb428304ea7abcaeed87adc",
+  "id": "integration-api-risk",
+  "java_version": "17",
+  "oracle": {
+   "fix_text": {
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:10": "val vulnerability: ArnRisk = ArnRisk(),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:6": "val suicide: ArnRisk = ArnRisk(),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:7": "val selfHarm: ArnRisk = ArnRisk(),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:8": "val custody: ArnRisk = ArnRisk(),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:9": "val hostelSetting: ArnRisk = ArnRisk(),",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:12": "suicide = ArnRisk(risk = \"risk\"),",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:13": "selfHarm = ArnRisk(risk = \"risk\"),",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:14": "custody = ArnRisk(risk = \"risk\"),",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:15": "hostelSetting = ArnRisk(risk = \"risk\"),",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:16": "vulnerability = ArnRisk(risk = \"risk\"),"
+   },
+   "hidden": [
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28"
+   ],
+   "indirect": {
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28": [
+     "NAME_ABSENT"
+    ]
+   },
+   "must_migrate": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:6",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:7",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:8",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:9",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:10",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:12",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:13",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:14",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:15",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:16",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:6",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:7",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:8",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:9",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:10",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:12",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:13",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:14",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:15",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:16",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28"
+   ]
+  },
+  "repository": "ministryofjustice/hmpps-integration-api"
+ },
+ "warm_seconds": 62.1
+}

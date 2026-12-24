@@ -1,0 +1,23 @@
+{
+ "id": "forkhandles-value-invoke",
+ "repository": "fork-handles/forkhandles",
+ "base_commit": "67644899cd363cb7110584a34113d73c0b1ab330",
+ "fix_commit": "44c9f29a10344768ab2ccdb95cdb3352dfbf1a77",
+ "change": "Migrate every use of the operator function dev.forkhandles.values.ValueFactory.invoke(value: PRIMITIVE) (values4k/src/main/kotlin/dev/forkhandles/values/ValueFactory.kt) to a new member function of ValueFactory named `of`. Add `fun of(value: PRIMITIVE) = validate(value)` to ValueFactory, beside invoke. Each use of invoke, written as a call on a factory object such as `MyValue(\"hello\")`, becomes a call of `of` on the same object: `MyValue.of(\"hello\")`. Keep the declaration of invoke itself unchanged.",
+ "declaration": {
+  "name": "invoke",
+  "file": "values4k/src/main/kotlin/dev/forkhandles/values/ValueFactory.kt",
+  "line": 22,
+  "header": "    operator fun invoke(value: PRIMITIVE) = validate(value)",
+  "before": "operator fun ",
+  "jvm_names": [
+   "invoke"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "11"
+}

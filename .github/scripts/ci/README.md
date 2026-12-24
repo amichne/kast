@@ -456,6 +456,7 @@ Rolling installation selects a qualified developer build through its release tra
 
 `naturalTaskTest` runs the agent evaluation's unit tests in the pinned Python test environment.
 They cover the bytecode call-site oracle and the planning numbers; no model runs.
+`siteMigrationTest` runs the unit tests of the site-migration study in the same way.
 
 ## Source obligations and qualification
 

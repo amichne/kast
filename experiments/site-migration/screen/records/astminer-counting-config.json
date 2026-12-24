@@ -1,0 +1,9 @@
+{
+ "base_commit": "3e4af25a37c85641c3b8b07a8565112474fa7bbd",
+ "fix_commit": "4a06194574af7de2a4cdd43b65ef750fbcdd4509",
+ "id": "astminer-counting-config",
+ "reason": "BASE_DOES_NOT_BUILD: A problem occurred configuring root project 'astminer-counting-config'. | > Could not resolve all artifacts for configuration ':classpath'. | > Could not find org.jfrog.buildinfo:build-info-extractor:2.13.6. | Searched in the following locations: | - https://maven-central.storage-download.googleapis.com/maven2/org/jfrog/buildinfo/build-info-extractor/2.13.6/build-info-extractor-2.13.6.pom",
+ "repository": "JetBrains-Research/astminer",
+ "state": "REJECTED",
+ "warm_seconds": 38.6
+}

@@ -1,0 +1,23 @@
+{
+ "id": "hexagon-fields-get",
+ "repository": "hexagontk/hexagon",
+ "base_commit": "c4c353741ceae8aea532adc396d5622f7d8a107a",
+ "fix_commit": "b92914097b618592d28cd42a91a09eebc9442146",
+ "change": "X is the operator function `com.hexagonkt.http.model.HttpFields.get(key: String): String?` in http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt; it returns the first value of the field stored under `key`. Stop using it. First add an abstract property `val value: String?` to the interface `com.hexagonkt.http.model.HttpField` (HttpField.kt) and implement it in its three implementations `Header`, `QueryParameter` and `FormParameter` as `override val value: String? = values.firstOrNull()`. Then every use of X on some `fields` must read the field from the public map property and take its value: `fields.httpFields[key]?.value`. Keep the declaration of X itself unchanged.",
+ "declaration": {
+  "name": "get",
+  "file": "http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt",
+  "line": 39,
+  "header": "    operator fun get(key: String): String? =",
+  "before": "operator fun ",
+  "jvm_names": [
+   "get"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

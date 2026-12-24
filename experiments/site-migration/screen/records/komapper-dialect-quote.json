@@ -1,0 +1,215 @@
+{
+ "base_commit": "f09fc48c61185a6c16e6601f75dedbba54910b99",
+ "files": 12,
+ "fix_commit": "bac592ec78b2071c933b2c0602c62df0943e9e1d",
+ "hidden": 0,
+ "id": "komapper-dialect-quote",
+ "indirect": 24,
+ "kast_ready_seconds": 39.3,
+ "must_migrate": 31,
+ "probe_seconds": 28.4,
+ "repository": "komapper/komapper",
+ "sites": 31,
+ "state": "ADMITTED",
+ "task": {
+  "base_commit": "f09fc48c61185a6c16e6601f75dedbba54910b99",
+  "change": "Migrate every use of the interface function org.komapper.core.Dialect.quote(name: String): String (komapper-core/src/main/kotlin/org/komapper/core/Dialect.kt) to a new function enquote of the same interface. Add `fun enquote(name: String): String` to Dialect next to quote, and implement it in AbstractDialect (same file) with the same body as the existing override of quote. Each call `dialect.quote(x)` becomes `dialect.enquote(x)` and each reference to quote becomes a reference to enquote. Keep the declaration of quote itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "fun ",
+   "file": "komapper-core/src/main/kotlin/org/komapper/core/Dialect.kt",
+   "header": "    fun quote(name: String): String",
+   "jvm_names": [
+    "quote"
+   ],
+   "line": 31,
+   "name": "quote"
+  },
+  "fix_commit": "bac592ec78b2071c933b2c0602c62df0943e9e1d",
+  "id": "komapper-dialect-quote",
+  "java_version": "11",
+  "oracle": {
+   "fix_text": {
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:101": "buf.append(\" as ${dialect.enquote(expression.alias)}\")",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26": "val name = expression.getCanonicalTableName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53": "val name = expression.getCanonicalColumnName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56": "?: error(\"Alias is not found. table=${owner.getCanonicalTableName(dialect::enquote)}, column=$name ,sql=$buf\")",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52": "return expression.getCanonicalTableName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56": "return expression.getCanonicalColumnName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76": "return expression.getCanonicalColumnName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SelectStatementBuilderSupport.kt:123": "buf.append(\"${dialect.enquote(alias)} $sort\")",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69": "return expression.getCanonicalTableName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73": "return expression.getCanonicalColumnName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46": "return property.expression.getCanonicalColumnName(dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20": "val sequenceName = assignment.getCanonicalSequenceName(config.dialect::enquote)",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32": "val sequenceName = assignment.getCanonicalSequenceName(config.dialect::enquote)",
+    "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:44": "assertEquals(\"\\\"aaa\\\"\", dialect.enquote(\"aaa\"))",
+    "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:45": "assertEquals(\"\\\"aaa\\\"\", dialect.enquote(\"aaa\"))",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:39": "w.println(\"create schema if not exists ${dialect.enquote(name)};\")",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45": "w.println(\"create table if not exists ${e.getCanonicalTableName(dialect::enquote)} (\")",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47": "val columnName = p.getCanonicalColumnName(dialect::enquote)",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62": "w.println(\"create sequence if not exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)} start with 1 increment by ${idAssignment.incrementBy};\")",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68": "w.println(\"drop table if exists ${e.getCanonicalTableName(dialect::enquote)};\")",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75": "w.println(\"drop sequence if exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)};\")",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:37": "w.println(\"create schema if not exists ${dialect.enquote(name)};\")",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43": "w.println(\"create table if not exists ${e.getCanonicalTableName(dialect::enquote)} (\")",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45": "val columnName = p.getCanonicalColumnName(dialect::enquote)",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58": "w.println(\"drop table if exists ${e.getCanonicalTableName(dialect::enquote)};\")",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:39": "w.println(\"create schema if not exists ${dialect.enquote(name)};\")",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45": "w.println(\"create table if not exists ${e.getCanonicalTableName(dialect::enquote)} (\")",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47": "val columnName = p.getCanonicalColumnName(dialect::enquote)",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69": "w.println(\"create sequence if not exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)} start with 1 increment by ${idAssignment.incrementBy};\")",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75": "w.println(\"drop table if exists ${e.getCanonicalTableName(dialect::enquote)};\")",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82": "w.println(\"drop sequence if exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)};\")"
+   },
+   "hidden": [],
+   "indirect": {
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75": [
+     "CALLABLE_REFERENCE"
+    ],
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82": [
+     "CALLABLE_REFERENCE"
+    ]
+   },
+   "must_migrate": [
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:101",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SelectStatementBuilderSupport.kt:123",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32",
+    "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:44",
+    "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:45",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:39",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:37",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:39",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:101",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SelectStatementBuilderSupport.kt:123",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20",
+    "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32",
+    "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:44",
+    "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:45",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:39",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68",
+    "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:37",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45",
+    "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:39",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75",
+    "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82"
+   ]
+  },
+  "repository": "komapper/komapper"
+ },
+ "warm_seconds": 66.3
+}

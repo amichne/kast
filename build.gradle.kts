@@ -722,8 +722,19 @@ val answerTruthTest = tasks.register<Exec>("answerTruthTest") {
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/answer-truth", "-p", "test_*.py")
 }
 
+val siteMigrationTest = tasks.register<Exec>("siteMigrationTest") {
+    dependsOn(preparePythonTestEnvironment)
+    group = "verification"
+    description = "Checks the site-migration study's oracle wrapper, grader, runner, driver and analysis."
+    inputs.dir(layout.projectDirectory.dir("experiments/site-migration"))
+    // The study reuses the compiler oracle of the answer-truth suite and the credential projection of the natural-task runner.
+    inputs.dir(layout.projectDirectory.dir("experiments/answer-truth"))
+    inputs.file(layout.projectDirectory.file("experiments/natural-tasks/episode_runner.py"))
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/site-migration", "-p", "test_*.py")
+}
+
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

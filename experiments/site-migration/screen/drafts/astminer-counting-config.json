@@ -1,0 +1,23 @@
+{
+ "id": "astminer-counting-config",
+ "repository": "JetBrains-Research/astminer",
+ "base_commit": "3e4af25a37c85641c3b8b07a8565112474fa7bbd",
+ "fix_commit": "4a06194574af7de2a4cdd43b65ef750fbcdd4509",
+ "change": "Migrate every use of the data class astminer.storage.CountingPathStorageConfig (src/main/kotlin/astminer/storage/CountingPathStorage.kt) to a new data class astminer.storage.PathBasedStorageConfig. Declare PathBasedStorageConfig in the same file with the same five constructor properties, types and default values as CountingPathStorageConfig. Each constructor call and each type reference of CountingPathStorageConfig, in Kotlin and in Java, becomes PathBasedStorageConfig with the same arguments. Keep the declaration of CountingPathStorageConfig itself unchanged.",
+ "declaration": {
+  "name": "CountingPathStorageConfig",
+  "file": "src/main/kotlin/astminer/storage/CountingPathStorage.kt",
+  "line": 21,
+  "header": "data class CountingPathStorageConfig(",
+  "before": "data class ",
+  "jvm_names": [
+   "CountingPathStorageConfig"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "11"
+}

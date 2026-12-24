@@ -1,0 +1,23 @@
+{
+ "id": "integration-api-risk",
+ "repository": "ministryofjustice/hmpps-integration-api",
+ "base_commit": "d0d6dd42e12a7a594a6bfd9f944254ef47812ddc",
+ "fix_commit": "9a93ae997e01d13adfb428304ea7abcaeed87adc",
+ "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.hmppsintegrationapi.models.assessRisksAndNeeds.Risk (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/Risk.kt) to a new data class ArnRisk in the same package. Declare ArnRisk in a new file ArnRisk.kt as a copy of that class: the same five nullable String properties with null defaults and the same toRisk() function, which returns the other class models.hmpps.Risk. Each type reference and constructor call of assessRisksAndNeeds.Risk becomes the same use of ArnRisk. Keep the declaration of assessRisksAndNeeds.Risk itself unchanged.",
+ "declaration": {
+  "name": "Risk",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/Risk.kt",
+  "line": 5,
+  "header": "data class Risk(",
+  "before": "data class ",
+  "jvm_names": [
+   "Risk"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}
