@@ -27,6 +27,7 @@ DOCUMENTATION_PATHS = frozenset(
         "docs/public/edits.mdx",
         "docs/public/find-uses.mdx",
         "docs/public/fix-errors.mdx",
+        "docs/public/how-it-works.mdx",
         "docs/public/implementations.mdx",
         "docs/public/index.mdx",
         "docs/public/lambda-callers.mdx",

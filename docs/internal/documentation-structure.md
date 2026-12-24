@@ -8,9 +8,13 @@ The [site configuration](../public/docs.json) owns navigation and redirects. Kee
 
 Start the README and the overview with work the reader already does. They follow callers, implementations and usages in IntelliJ IDEA, while their agent searches text.
 
-- Name several activities before any command, measurement or compiler term. Include understanding code, investigating a bug, planning a change, testing and review.
+- Say what Kast is in one or two sentences, then what makes it different.
+- Support each difference with an example the reader can check: Kast follows declarations instead of words, reports whether a list is complete and lets one answer start the next question.
+- Say when text search is the better tool.
+- Put the concepts behind the answers in [How Kast works](../public/how-it-works.mdx), not in the introduction.
+- Name several activities before setup. Include understanding code, investigating a bug, planning a change, testing and review.
 - Do not let one activity, such as code review, become the introduction. Put its detail in its guide.
-- Keep measurements in the guide for the task they measured. Link to them after setup.
+- Keep measurements in the guide for the task they measured. After setup, give the headline result with its scope and link to the guide.
 - Separate what Kast establishes, what the agent infers and what the reader decides.
 
 ## Choose a page
@@ -22,6 +26,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | Get started | [`/`](../public/index.mdx) | See what a connected agent can look up during everyday work, set up Kast and verify the first answer. |
 | | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin and hook. |
 | | [`/use`](../public/use.mdx) | Choose a question to ask while understanding, changing or testing code. |
+| | [`/how-it-works`](../public/how-it-works.mdx) | Understand declarations, relationships, completeness and the Host. Compare Kast with IntelliJ IDEA actions. |
 | | [`/answers`](../public/answers.mdx) | Decide what a completeness summary proves in the requested scope. |
 | Guides → Understand code | [`/find-uses`](../public/find-uses.mdx) | Locate a declaration, distinguish uses from text matches and select an overload. |
 | | [`/callers`](../public/callers.mdx) | Follow incoming and outgoing calls. |

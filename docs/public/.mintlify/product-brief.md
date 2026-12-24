@@ -6,6 +6,7 @@ Kast lets a coding agent look up Kotlin and Java code the way a developer does i
 Developers follow callers, implementations and usages all day. Without Kast, their agent usually searches text and they do those lookups for it.
 Kast helps while the agent gets oriented, traces behavior, investigates a bug, plans a change, writes tests and reviews work. Code review is one application, not the introduction.
 The answers come from IntelliJ IDEA's compiler analysis.
+Three things set Kast apart from text search. It follows declarations instead of words, reports whether a list is complete and lets one answer start the next question.
 Users describe their work naturally. The agent runs Kast's commands.
 The native `kast` command is the primary interface, and `kast find` is the default lookup.
 

@@ -34,6 +34,7 @@
           "index",
           "agents",
           "use",
+          "how-it-works",
           "answers"
         ]
       },
@@ -129,6 +130,10 @@
           {
             "label": "Tasks for your agent",
             "href": "/use"
+          },
+          {
+            "label": "How Kast works",
+            "href": "/how-it-works"
           },
           {
             "label": "Read an answer",

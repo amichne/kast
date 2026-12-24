@@ -4,29 +4,29 @@
 
 **Let your coding agent ask IntelliJ IDEA.**
 
-When you work on Kotlin in IntelliJ IDEA, you don’t stop at a text search. You jump to the implementation, find the usages and see who calls a function, then decide what to do. Your coding agent usually has only the text search, so you end up doing the lookups for it.
+Kast is a command-line tool that gives coding agents IntelliJ IDEA’s analysis of your Kotlin and Java code. Your agent runs it like a search. It gets back what you’d expect from an IDE: the callers, implementations and uses of the code you mean, by file and line.
 
-With Kast, your agent can look up Kotlin and Java code itself. It works with Claude Code, Codex, GitHub Copilot and Pi. You don’t need to keep the IDE open.
+You rely on those answers whenever you read, debug or change Kotlin. If your agent works from text search, you end up filling in what the search can’t see. Kast gives it the answers directly. You don’t need to keep the IDE open.
 
-[Get started](#get-started) · [Read the docs](https://kast.michne.com)
+[Get started](#get-started) · [Read the docs](https://kast.michne.com) · [How Kast works](https://kast.michne.com/how-it-works)
 
-## What can I ask?
+## What makes Kast different?
 
-Ask in your own words, whatever you’re working on.
+**It finds uses that don’t contain the name.** In Kotlin, `order.total` can call a Java method named `getTotal()`. Text search misses that line and returns a comment, a string and another class’s getter.
 
-- **Finding your way around.** [What happens after someone submits an order?](https://kast.michne.com/callers#follow-outgoing-calls-or-inspect-uses)
-- **Tracing data.** [Where does the customer’s email address go?](https://kast.michne.com/value-flow)
-- **Chasing a bug.** [Which code runs this callback?](https://kast.michne.com/lambda-callers)
-- **Planning a change.** [What else has to change if `charge` takes another argument?](https://kast.michne.com/review-changes#look-ahead-before-editing)
-- **Removing a dependency.** [What in `app` still uses `legacy`?](https://kast.michne.com/module-boundaries)
-- **Writing tests.** [Which public functions do our tests never call directly?](https://kast.michne.com/test-calls)
-- **Getting ready to merge.** [What still depends on the code my branch changed?](https://kast.michne.com/review-changes)
+![Six lines of code. Text search for getTotal misses the Kotlin property order.total and matches a comment, a string and a different getter. Three lines use Order.getTotal.](docs/public/images/value/exact-vs-guess.svg)
 
-Take the customer’s email address. Its name changes as it moves between functions, so a search for `customer` loses it. Kast follows the value and shows where the trail ends.
+**It says when the list is complete.** An empty text search can’t tell you that nothing uses a function. Kast [says whether it accounted for all the code you asked about](https://kast.michne.com/answers), and marks the answer incomplete when it couldn’t.
 
-![The value returned by loadCustomer passes through render. Its email address reaches Transport.send, an external call.](docs/public/images/value/value-flow.svg)
+**It can build on an earlier answer.** Your agent can take the public functions in a module, remove the ones tests call and ask who calls the rest. If a list is incomplete, Kast refuses to subtract it.
 
-Your agent reads the code Kast points to and explains what it means. You decide what to change. If Kast can’t account for part of the code it searched, [the answer says so](https://kast.michne.com/answers).
+## What is Kast good at?
+
+- **Understanding code.** [What happens after someone submits an order?](https://kast.michne.com/callers#follow-outgoing-calls-or-inspect-uses) [Where does the customer’s email address go?](https://kast.michne.com/value-flow) [Which code runs this callback?](https://kast.michne.com/lambda-callers)
+- **Changing code.** [What else has to change if `charge` takes another argument?](https://kast.michne.com/review-changes#look-ahead-before-editing) [What in `app` still uses `legacy`?](https://kast.michne.com/module-boundaries)
+- **Testing and reviewing.** [Which public functions do our tests never call directly?](https://kast.michne.com/test-calls) [What still depends on the code my branch changed?](https://kast.michne.com/review-changes)
+
+As a rule of thumb, use Kast when the question is who, which or whether that’s all of them. Use text search for strings, comments and configuration files.
 
 ## Get started
 
