@@ -1,6 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryCompletionCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
@@ -8,10 +9,14 @@ import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
 import io.github.amichne.kast.protocol.contract.QueryResultInterpretationDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
+import io.github.amichne.kast.query.contract.QueryRelationObservation
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackResultProjection
+import io.github.amichne.kast.relation.contract.RelationBatchFailure
+import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationRequest
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -101,31 +106,27 @@ internal class CompleteOnlyCallbackQueryTest : CompleteOnlyCallbackQueryCase() {
     }
 
     @Test
-    fun `a callee list that leaves out the call in a lambda that runs is not complete`() = runTest {
-        val script =
-            Script(
-                listOf(emptyList()),
-                resultForPage = { rows, _ ->
-                    QueryResult(
-                        QueryRows.Symbols.of(rows),
-                        emptyList(),
-                        relationObservations = listOf(observation(true)),
-                    )
-                },
-            )
-        val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
-        val rejected = completionRejection(protocol.execute(strict, fixture.authority, budget, policy()))
+    fun `a callee list cannot leave out the row of a call in a lambda that runs in place`() {
+        val callback = observation(true).callbackObservations.single()
+        val request =
+            RelationRequest.start(fixture.selector, RelationMeaning.Callees, RelationPagingFixture.published().budget)
         assertEquals(
-            io.github.amichne.kast.protocol.contract.QueryCallbackGraphCauseDocument.Unavailable(
-                io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY
-            ),
-            rejected.callbackGraphFailure?.cause,
+            Refinement.Rejected(RelationBatchFailure.INVALID_CALLBACK_EXCLUSION),
+            callbackBatch(request, callback, facts = emptyList()),
         )
-        script.assertDrained()
+    }
+
+    @Test
+    fun `exhaustive bound callback graph admits complete static answer`() = runTest {
+        assertCompleteStaticAnswer(observation(true))
     }
 
     @Test
     fun `exhaustive bound callback graph of a lambda that nothing runs admits complete static answer`() = runTest {
+        assertCompleteStaticAnswer(observation(true, flow = ::uninvokedFlow))
+    }
+
+    private suspend fun assertCompleteStaticAnswer(observation: QueryRelationObservation) {
         val script =
             Script(
                 listOf(emptyList()),
@@ -133,7 +134,7 @@ internal class CompleteOnlyCallbackQueryTest : CompleteOnlyCallbackQueryCase() {
                     QueryResult(
                         QueryRows.Symbols.of(rows),
                         emptyList(),
-                        relationObservations = listOf(observation(true, flow = ::uninvokedFlow)),
+                        relationObservations = listOf(observation),
                     )
                 },
             )

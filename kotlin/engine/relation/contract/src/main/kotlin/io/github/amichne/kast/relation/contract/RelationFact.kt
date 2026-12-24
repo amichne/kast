@@ -263,9 +263,9 @@ private constructor(
          * RelationProvenance) -> Refinement<RelationFact, RelationFactFailure>`.
          *
          * Establishes one exact compiler-confirmed edge with closed orientation, subject lease and scope, exact
-         * occurrence, authority, provenance, and caller attribution. Only a caller fact can carry a callback
-         * attribution. [RelationFactFailure] is the closed expected failure. Native values may enter only through
-         * already-detached endpoints and occurrence evidence.
+         * occurrence, authority, provenance, and caller attribution. Only a call fact can carry a callback attribution.
+         * [RelationFactFailure] is the closed expected failure. Native values may enter only through already-detached
+         * endpoints and occurrence evidence.
          */
         fun create(
             request: RelationRequest,

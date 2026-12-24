@@ -97,7 +97,7 @@ internal class IntellijK2RelationSearch(
                 summaries,
                 resultProjection,
                 effects,
-                IntellijCallbackCallerRows(callbackEvidence.sources, projection, factEmitter, ::incompleteItem),
+                IntellijCallbackRows(callbackEvidence.sources, projection, factEmitter, ::incompleteItem),
             ) { limitation, element, range ->
                 incompleteItem(limitation, element, range)
             }

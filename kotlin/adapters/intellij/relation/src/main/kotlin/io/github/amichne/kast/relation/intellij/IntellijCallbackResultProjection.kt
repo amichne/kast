@@ -7,6 +7,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.AccountedCallbackRuns
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.CallbackResultMembership
@@ -104,7 +105,13 @@ internal class IntellijCallbackResultProjection(
             is CallbackResultProjectionRead.Unproven -> result
             CallbackResultProjectionRead.Excluded ->
                 when (CompleteStaticCallbackGraph.admit(value)) {
-                    is Refinement.Refined -> result
+                    is Refinement.Refined ->
+                        when (AccountedCallbackRuns.admit(value)) {
+                            is Refinement.Refined -> result
+                            // A run that the proof does not name can be inside the destination.
+                            is Refinement.Rejected ->
+                                CallbackResultProjectionRead.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
+                        }
                     is Refinement.Rejected ->
                         CallbackResultProjectionRead.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
                 }

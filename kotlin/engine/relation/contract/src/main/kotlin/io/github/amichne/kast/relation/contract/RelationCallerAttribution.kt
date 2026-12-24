@@ -1,9 +1,9 @@
 package io.github.amichne.kast.relation.contract
 
 /**
- * Why the source of one caller fact is a caller of its target. A fact whose occurrence runs in the body of its source
- * is [Lexical]. A callback fact names the declaration that runs the callback that contains the occurrence, and keeps
- * the evidence that proves it. Attribution is part of fact identity: two facts that differ only here are two facts.
+ * Why the source of one call fact is a caller of its target. A fact whose occurrence runs in the body of its source is
+ * [Lexical]. A callback fact names the declaration that runs the callback that contains the occurrence, and keeps the
+ * evidence that proves it. Attribution is part of fact identity: two facts that differ only here are two facts.
  */
 sealed interface RelationCallerAttribution {
     /** The source lexically contains the occurrence, and the occurrence runs in its own body. */
@@ -31,12 +31,15 @@ sealed interface CallbackInPlaceProof {
     data class DeclaredEffect(val rule: DeclaredCallbackEffectRuleIdentity) : CallbackInPlaceProof
 }
 
-/** Only a caller fact examines callbacks, so every other relation meaning is [RelationCallerAttribution.Lexical]. */
+/**
+ * A caller fact can name each declaration that runs a callback. A callee fact has the supplier as its source, so it can
+ * name only a callback that runs in place. Every other relation meaning is [RelationCallerAttribution.Lexical].
+ */
 internal fun RelationCallerAttribution.admittedBy(request: RelationRequest): Boolean =
     when (this) {
         RelationCallerAttribution.Lexical -> true
+        is RelationCallerAttribution.CallbackInPlace -> request.meaning is RelationMeaning.CallEdge
         is RelationCallerAttribution.CallbackInvoker,
-        is RelationCallerAttribution.CallbackInPlace,
         RelationCallerAttribution.CallbackDeferred -> request.meaning == RelationMeaning.Callers
     }
 

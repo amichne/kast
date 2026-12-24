@@ -28,7 +28,7 @@ Check that `Completeness:` says `complete`. Copy the reference after `Result:` i
 
 If a Java test method leaves the first result incomplete, stop here. Kast cannot read that method’s callees. An incomplete set could make a function appear to have no test calls.
 
-A test that calls production code in a lambda, such as `withOrder { cancel(it) }`, also leaves the result incomplete unless `withOrder` is inline. Read [why Kast names no callee](/lambda-callers#what-kast-proves-without-a-pack) for that call.
+A test can call production code in a lambda, such as `withOrder { cancel(it) }`. Kast lists `cancel` as a direct call when it proves that `withOrder` runs the lambda before it returns. Otherwise the result is incomplete. Read [what Kast proves about a lambda](/lambda-callers#what-kast-proves-without-a-pack).
 
 ## Subtract those functions
 

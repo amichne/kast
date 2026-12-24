@@ -3,14 +3,14 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.CallbackCallerRow
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackResultProjection
+import io.github.amichne.kast.relation.contract.CallbackRow
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationRequest
-import io.github.amichne.kast.relation.contract.callerRow
+import io.github.amichne.kast.relation.contract.callbackRow
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 
 /** All live ownership/target evidence detaches before the provider item is consumed. */
@@ -161,7 +161,7 @@ internal class IntellijCallbackObservationEmitter(
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
     private val resultProjection: IntellijCallbackResultProjection,
     effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects,
-    private val rows: IntellijCallbackCallerRows,
+    private val rows: IntellijCallbackRows,
     private val omit: (RelationLimitation, com.intellij.psi.PsiElement, com.intellij.openapi.util.TextRange) -> Boolean,
 ) {
     private val summaries =
@@ -218,7 +218,8 @@ internal class IntellijCallbackObservationEmitter(
     }
 
     /**
-     * A proven callback edge becomes a CALLERS fact through [rows]; every other observation stays callback evidence.
+     * A proven callback edge becomes a CALLERS or CALLEES fact through [rows]; every other observation stays callback
+     * evidence.
      */
     fun retain(reference: PsiReference, target: PsiNamedElement, policy: NativeCallbackPolicy): Boolean {
         val unavailable = (policy as? NativeCallbackPolicy.Unavailable)?.evidence?.limitation
@@ -233,11 +234,10 @@ internal class IntellijCallbackObservationEmitter(
                             reference.rangeInElement,
                         )
                     is NativeCallbackObservation.Observed ->
-                        when (val row = evidence.value.callerRow()) {
-                            is CallbackCallerRow.Named -> rows.emit(reference, target, evidence.value, row)
-                            CallbackCallerRow.AlreadyNamed,
-                            is CallbackCallerRow.None ->
-                                collector.acceptCallbackObservation(evidence.value, unavailable)
+                        when (val row = evidence.value.callbackRow()) {
+                            is CallbackRow.Named -> rows.emit(reference, target, evidence.value, row)
+                            CallbackRow.AlreadyNamed,
+                            is CallbackRow.None -> collector.acceptCallbackObservation(evidence.value, unavailable)
                         }
                 }
             is Refinement.Rejected -> omit(observed.failure, reference.element, reference.rangeInElement)

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
-/** Why the source of one caller fact is a caller of its target. Every fact that is not a callback edge is [Lexical]. */
+/** Why the source of one call fact is a caller of its target. Every fact that is not a callback edge is [Lexical]. */
 sealed interface RelationCallerAttributionDocument {
     /** The source lexically contains the occurrence, and the occurrence runs in its own body. */
     data object Lexical : RelationCallerAttributionDocument

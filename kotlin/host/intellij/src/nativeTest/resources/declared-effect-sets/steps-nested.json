@@ -1,0 +1,18 @@
+{
+  "format": 2,
+  "set": { "id": "acme-steps", "version": 1 },
+  "rules": [
+    {
+      "id": "steps.step",
+      "callable": { "owner": "steps.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "INVOKED_BY", "member": { "name": "run", "parameters": [] } }
+    },
+    {
+      "id": "steps.guard",
+      "callable": { "owner": "steps.Steps", "name": "guard", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+    }
+  ]
+}
