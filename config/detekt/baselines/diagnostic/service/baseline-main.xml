@@ -4,5 +4,11 @@
   <CurrentIssues>
     <ID>ComplexCondition:DiagnosticService.kt:batch.scope === scope &amp;&amp; coverage.analyzedFiles == scope.files &amp;&amp; batch.facts.all { fact -> fact.scope === scope &amp;&amp; fact.authority == scope.lease.identity &amp;&amp; fact.location.file in scope.files }</ID>
     <ID>ComplexCondition:DiagnosticService.kt:batch.scope === scope &amp;&amp; coverage.limitations.isNotEmpty() &amp;&amp; analyzed.intersect(limited).isEmpty() &amp;&amp; analyzed + limited == scope.files.toSet() &amp;&amp; batch.facts.all { fact -> fact.scope === scope &amp;&amp; fact.authority == scope.lease.identity &amp;&amp; fact.location.file in scope.files }</ID>
+    <ID>MultilineLambdaItParameter:DiagnosticScanService.kt:{ RETAINED_FACT_OVERHEAD + (it.message.value.length.toLong() + it.code.value.length + it.location.file.value.length) * RETAINED_CHARACTER_BYTES }</ID>
+    <ID>NamedArguments:DiagnosticScanService.kt:DetachedDiagnosticScan$DiagnosticScanPage( facts.toList(), analyzed.toList(), limitations.toSet(), inventory, knownDiagnosticCount, unimportedRoots, )</ID>
+    <ID>NamedArguments:DiagnosticScanService.kt:DiagnosticScanService$analyze(checkpoint, work, allowance.budget.copy(resultLimit = remaining.resultLimit), start)</ID>
+    <ID>NamedArguments:DiagnosticScanService.kt:DiagnosticScanService$validatePublication(checkpoint, advance(checkpoint, allowance, remaining, start), budget, start)</ID>
+    <ID>NamedArguments:DiagnosticService.kt:SourceRootsNotImported( batch, coverage.analyzedFiles, coverage.limitations, sources.roots, )</ID>
+    <ID>NamedArguments:DiagnosticService.kt:SourceRootsNotImported(batch, coverage.analyzedFiles, emptySet(), sources.roots)</ID>
   </CurrentIssues>
 </SmellBaseline>

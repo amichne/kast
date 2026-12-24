@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NamedArguments:EditedSourceErrorsTest.kt:EditedSourceErrorsTest$fromBoundary(scope, scope.files.single(), start, start + 1, severity, code, "Message.")</ID>
+  </CurrentIssues>
+</SmellBaseline>

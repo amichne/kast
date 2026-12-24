@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:ManagedHeadlessLaunch.kt:ManagedHeadlessLaunch.Companion$fun prepare: Refinement&lt;ManagedHeadlessLaunch, ManagedHeadlessLaunchFailure></ID>
+    <ID>LongParameterList:ManagedHeadlessLaunch.kt:ManagedHeadlessLaunch.Companion$private fun renderOptions: Refinement&lt;String, ManagedHeadlessLaunchFailure></ID>
+    <ID>NamedArguments:ManagedHeadlessLaunch.kt:ManagedHeadlessLaunch.Companion$ManagedHeadlessLaunch(runtime, options.value, heap, search, gradleEnvironment)</ID>
+  </CurrentIssues>
+</SmellBaseline>

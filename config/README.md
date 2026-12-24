@@ -4,31 +4,46 @@ Each child directory holds checked-in inputs that build and CI checks read: base
 
 ## Kotlin quality baselines
 
-Module `check` runs Spotless, one aggregate `Detekt` analysis, and Kotlin file-length
-checks. `Detekt` 2.0.0-alpha.6 resolves types across every Kotlin source set in that
-aggregate task, so the source-set-specific tasks remain available for focused
-diagnosis and baseline maintenance but are not duplicate `check` dependencies.
-Existing structural findings are recorded so the gates can reject new debt
-immediately. Formatting has no baseline.
+Module `check` runs Spotless, one type-resolved `Detekt` analysis for each compilation, and Kotlin file-length
+checks. The `detekt` task reads no source. It requires `detektMain`, `detektTest` and the task of each other
+compilation, because `Detekt` resolves types only there. Without types it skips each type-aware rule and still passes,
+so do not replace these tasks with one aggregate analysis.
+`DetektBaselineTest` plants a violation of a type-aware rule and requires `detekt`, which `check` runs, to fail.
+Formatting has no baseline.
 
-`detekt/baselines/<module>/baseline.xml` records finding identities for the
-aggregate `detekt` task used by `check`. The `baseline-main.xml` and
-`baseline-test.xml` siblings record source-set findings and take precedence when
-their corresponding focused tasks are invoked explicitly. New finding identities
-fail the gate; `Detekt` does not measure growth inside an already recorded finding.
-Remove entries as their findings are resolved. Generating baselines with
-`detektBaseline`, `detektBaselineMain`, or `detektBaselineTest` is an explicit
-debt-policy change, never a routine formatting or CI step.
+`detekt/baselines/<module>/baseline-<compilation>.xml` records finding identities. New finding identities fail the
+gate. `Detekt` does not measure growth inside an already recorded finding, and it does not reject an entry that no
+finding matches.
 
-The baselines are accepted debt, not a release blocker.
+### Existing findings never excuse a rule
+
+Do not disable, weaken, narrow or skip a rule because existing code breaks it. Do not add a suppression for that
+reason. When you turn a rule on:
+
+1. Repair each finding that has a mechanical repair, if the change stays reviewable.
+2. Record the other findings in the baseline, in the change that turns the rule on. The rule then applies to all new
+   code. This is the only time that a baseline can grow.
+3. Repair the recorded findings in their own changes, as described below.
+
+A rule that reports correct code is a different case. Correct the rule or its configuration, and state the reason.
+
+### Remove recorded findings
+
+Keep this work apart from feature changes.
+
+1. Count the entries with `git grep -hoE '<ID>[A-Za-z]+' -- config/detekt/baselines | sort | uniq -c`.
+   Choose one rule and one module.
+2. Write the repair as a template: the code that it matches, the facts that the compiler must confirm, and the
+   replacement. Apply it to each match. Repair a finding by hand only when no template fits.
+3. Run `mise run gradle <module>:detektBaselineMain`, or the task of the other compilation. Its diff must only delete
+   entries.
+4. Run `mise run module <module>`.
+
+The recorded findings are accepted debt, not a release blocker.
 
 - Owner: the repository maintainer. The baseline path names the module that holds each finding.
 - Target: no new entry, and no entry left for code that a change rewrites or deletes.
   A change that touches a recorded finding resolves it or keeps it unchanged, so each count can only fall.
-- Start with the largest: `coordinator`, then `workspace/intellij-read`, `cli` and `query/protocol`.
-
-To count the entries, run `git grep -c '<ID>' -- config/detekt/baselines`.
-Only the aggregate `baseline.xml` files bind `check`. The source-set files repeat nearly all their entries, so do not add the two together.
 
 `kotlin/file-length-baseline.tsv` records repository-relative Kotlin paths and
 their existing line counts, separated by one tab. Blank lines and `#` comments

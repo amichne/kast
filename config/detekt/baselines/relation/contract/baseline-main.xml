@@ -3,19 +3,209 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:RelationFact.kt:RevalidatedRelationEndpoint.Companion$endpoint.file == evidence.file &amp;&amp; endpoint.range == evidence.range &amp;&amp; endpoint.name == evidence.name &amp;&amp; endpoint.qualifiedIdentity == evidence.qualifiedIdentity &amp;&amp; endpoint.kind == evidence.kind &amp;&amp; endpoint.signature == evidence.signature &amp;&amp; endpoint.compilerIdentity == evidence.compilerIdentity</ID>
-    <ID>LongParameterList:RelationRequest.kt:RelationContinuation.Companion$fun restore: Refinement&lt;RelationContinuation, RelationContinuationRestorationFailure></ID>
+    <ID>HasPlatformType:CompleteNamedRelationPartition.kt:CompleteNamedRelationPartition$val sourceFiles = Collections.unmodifiableSet((endpoints.map { it.file } + facts.map { it.occurrence.file }).toSet())</ID>
+    <ID>ImplicitDefaultLocale:RelationProviderState.kt:RelationProviderState.Companion$"%02x".format(it)</ID>
+    <ID>LongParameterList:CallbackDeclaredInvoker.kt:CallbackDeclaredInvoker.Companion$fun fromDeclaredEffect: Refinement&lt;CallbackDeclaredInvoker, CallbackInvocationFlowFailure></ID>
+    <ID>LongParameterList:CallbackDependencyContract.kt:CallbackDependencyContract.Companion$fun fromCompiler: Refinement&lt;CallbackDependencyContract, CallbackInvocationFlowFailure></ID>
+    <ID>LongParameterList:CallbackInvocationFlow.kt:CallbackInvocationFlow.Companion$fun fromCompiler: Refinement&lt;CallbackInvocationFlow, CallbackInvocationFlowFailure></ID>
+    <ID>LongParameterList:CallbackParameterSummary.kt:CallbackParameterSummary.Companion$fun fromCompiler: Refinement&lt;CallbackParameterSummary, CallbackInvocationFlowFailure></ID>
+    <ID>LongParameterList:ImmutableCallbackInvocationFlow.kt:ImmutableCallbackInvocationFlow.Companion$fun fromCompiler: Refinement&lt;ImmutableCallbackInvocationFlow, ImmutableCallbackInvocationFlowFailure></ID>
+    <ID>LongParameterList:LocalBindingReferenceScan.kt:LocalBindingReferenceScan</ID>
+    <ID>LongParameterList:RelationBatch.kt:RelationBatch.Companion$fun create: Refinement&lt;RelationBatch, RelationBatchFailure></ID>
+    <ID>LongParameterList:RelationBatch.kt:RelationBatch.Companion$private fun admitCanonicalEncoding: Refinement&lt;Unit, RelationBatchFailure></ID>
+    <ID>LongParameterList:RelationCallbackObservation.kt:RelationCallbackObservation.Companion$fun fromNativeBoundary: Refinement&lt;RelationCallbackObservation, RelationCallbackObservationFailure></ID>
+    <ID>LongParameterList:RelationFact.kt:RelationFact.Companion$fun create: Refinement&lt;RelationFact, RelationFactFailure></ID>
+    <ID>LongParameterList:RelationReferenceOccurrence.kt:RelationReferenceOccurrence.Companion$fun confirmed: Refinement&lt;RelationReferenceOccurrence, RelationReferenceOccurrenceFailure></ID>
+    <ID>LongParameterList:RelationRequest.kt:RelationContinuation</ID>
+    <ID>LongParameterList:RelationRequest.kt:private fun relationContinuationFingerprint: RelationContinuationFingerprint</ID>
+    <ID>LongParameterList:ReviewedCallbackValueBinding.kt:ReviewedCallbackValueBinding</ID>
+    <ID>LongParameterList:ReviewedCallbackValueBinding.kt:ReviewedCallbackValueBinding.Companion$fun admit: Refinement&lt;ReviewedCallbackValueBinding, ReviewedCallbackValueFailure></ID>
+    <ID>LongParameterList:ValueBoundary.kt:BoundaryModel.Continuation.Companion$fun admit: Refinement&lt;Continuation, BoundaryModelFailure></ID>
+    <ID>LongParameterList:ValueFlowStep.kt:ValueFlowStep</ID>
+    <ID>LongParameterList:ValueFlowStep.kt:ValueFlowStep.Companion$fun fromCompiler: Refinement&lt;ValueFlowStep, ValueFlowStepFailure></ID>
+    <ID>LongParameterList:ValueFlowStep.kt:ValueFlowStep.Companion$fun fromEvidence: Refinement&lt;ValueFlowStep, ValueFlowStepFailure></ID>
+    <ID>LongParameterList:ValueFlowStep.kt:ValueFlowStep.Companion$private fun receipt: ValueFlowWorkReceipt</ID>
+    <ID>LongParameterList:ValueIntArithmetic.kt:ValueIntArithmetic.Companion$fun fromCompiler: Refinement&lt;ValueIntArithmetic, ValueTransferFailure></ID>
+    <ID>LongParameterList:ValueLocalVersion.kt:ValueLocalVersion.Defined.Companion$fun fromCompiler: Refinement&lt;Defined, ValueSiteFailure></ID>
+    <ID>LongParameterList:ValueSite.kt:ValueSite</ID>
+    <ID>LongParameterList:ValueSite.kt:ValueSite.Companion$fun fromCompiler: Refinement&lt;ValueSite, ValueSiteFailure></ID>
     <ID>MagicNumber:RelationFact.kt:0xff</ID>
     <ID>MagicNumber:RelationFact.kt:16</ID>
-    <ID>MagicNumber:RelationRequest.kt:0xff</ID>
-    <ID>MagicNumber:RelationRequest.kt:16</ID>
+    <ID>MultilineLambdaItParameter:CallbackFactoryBodyAdmission.kt:{ it is CallbackFactoryBodyCall.Boundary &amp;&amp; it.disposition == SourceLessCallableDisposition.LIBRARY_POLICY_EXCLUDED }</ID>
+    <ID>MultilineLambdaItParameter:CallbackFactoryBodyAdmission.kt:{ it.binding.callable == formal.callable &amp;&amp; it.binding.position == formal.position &amp;&amp; it.binding.parameter == formal.parameter }</ID>
+    <ID>MultilineLambdaItParameter:CallbackInvocationFlow.kt:{ val owner = it.target.invocationOwner owner !is RelationCallableBody.Named || owner.compilerIdentity != it.source.callable.compilerIdentity }</ID>
+    <ID>MultilineLambdaItParameter:CallbackInvocationFlowCanonical.kt:{ field(it.kind.name) transferEvidence(it.evidence) site(it.source) site(it.target) }</ID>
+    <ID>MultilineLambdaItParameter:CallbackOwnerBindingAdmission.kt:{ val bindingMismatch = when (val binding = it.binding) { is CallbackBindingEvidence.Bound -> binding.binding.invocation.basis != basis is CallbackBindingEvidence.Default -> binding.binding.parameter.callable.lease.identity != basis is CallbackBindingEvidence.DeferredDependency -> binding.binding.basis != basis is CallbackBindingEvidence.DependencyContract -> binding.binding.basis != basis is CallbackBindingEvidence.DeclaredInvoker -> binding.binding.basis != basis is CallbackBindingEvidence.Direct -> binding.binding.basis != basis is CallbackBindingEvidence.Unavailable -> false } bindingMismatch || when (val execution = it.execution) { CallbackOwnerExecution.Unproven -> false is CallbackOwnerExecution.Observed -> execution.flow.basis != basis is CallbackOwnerExecution.Immutable -> execution.flow.basis != basis } }</ID>
+    <ID>MultilineLambdaItParameter:CallbackParameterForwarding.kt:CallbackParameterForwarding.Companion${ it.source.basis != source.callable.lease.identity || it.source.enclosing.valueIdentity != source.callable.valueIdentity || it.target.enclosing.valueIdentity != source.callable.valueIdentity }</ID>
+    <ID>MultilineLambdaItParameter:CallbackSummaryEndpoints.kt:CallbackSummaryEndpoints${ site(it.source) site(it.target) }</ID>
+    <ID>MultilineLambdaItParameter:CallbackWorkspaceAdmission.kt:CallbackWorkspaceFiles${ files += it.callable.file files += it.parameter.file }</ID>
+    <ID>MultilineLambdaItParameter:CompleteCallbackSupplierInventory.kt:CompleteCallbackSupplierInventory.Companion${ it.formal.callable.scope != root.callable.scope || it.formal.callable.constraints != root.callable.constraints }</ID>
+    <ID>MultilineLambdaItParameter:RepresentationProvenance.kt:RepresentationEvidence${ it.withHistory( RepresentationHistory.BoundaryModel( connection.model.reference, connection.source.reference, connection.target.reference, ), if (preserves) it.current else RepresentationCurrent.Unknown(RepresentationUnknownReason.BOUNDARY_PRESERVATION_UNPROVEN), ) }</ID>
+    <ID>MultilineLambdaItParameter:RepresentationProvenance.kt:RepresentationEvidence${ it.withHistory( RepresentationHistory.CompilerTransfer(transfer), if (transfer.kind in setOf(ValueTransferKind.FIELD_READ, ValueTransferKind.CONSTRUCTOR_FIELD)) RepresentationCurrent.Unknown(RepresentationUnknownReason.UNMODELED_TRANSFORMATION) else it.current, ) }</ID>
+    <ID>MultilineLambdaItParameter:RepresentationProvenance.kt:RepresentationEvidence${ it.withHistory( RepresentationHistory.Unmodeled(site.identity, output.identity), RepresentationCurrent.Unknown(RepresentationUnknownReason.UNMODELED_TRANSFORMATION), ) }</ID>
+    <ID>MultilineLambdaItParameter:ReviewedValueStateEvidence.kt:{ field(it.ordinal.value.toString()) range(it.range) field(it.value) }</ID>
+    <ID>MultilineLambdaItParameter:ValueFlowProofSharing.kt:ValueFlowProofSharing${ callable(it) executionOwner(it.executionOwner) }</ID>
+    <ID>MultilineLambdaItParameter:ValueSourceTransfer.kt:{ it is ValueCondition.DeclaredCallbackResult &amp;&amp; it.binding == binding &amp;&amp; it.origin.matches(source) &amp;&amp; it.useRange == target.range }</ID>
+    <ID>MultilineLambdaItParameter:ValueStateEvidence.kt:{ add(it.enclosing) add(it.callable) }</ID>
+    <ID>NamedArguments:CallbackArgumentBinding.kt:CallbackParameterInvocation.Companion$CallbackParameterInvocation( occurrence, owner, Collections.unmodifiableList(callableTransfers.toList()), Collections.unmodifiableList(forwardings.toList()), )</ID>
+    <ID>NamedArguments:CallbackBodyBinding.kt:CallbackBodyBinding$CallbackBodyBinding( body, supply, binding, Collections.unmodifiableSet(remaining.toSet()), CallbackOwnerExecution.Immutable(flow, owner), )</ID>
+    <ID>NamedArguments:CallbackBodyBinding.kt:CallbackBodyBinding$CallbackBodyBinding( body, supply, binding, Collections.unmodifiableSet(remaining.toSet()), CallbackOwnerExecution.Observed(normalized), )</ID>
+    <ID>NamedArguments:CallbackBodyBinding.kt:CallbackBodyBinding.Companion$CallbackBodyBinding(body, supply, binding, Collections.unmodifiableSet(obligations.toSet()))</ID>
+    <ID>NamedArguments:CallbackBodyBinding.kt:CallbackBodyBinding.Companion$admitBodySupply(body, supply, binding, obligations)</ID>
+    <ID>NamedArguments:CallbackDeclaredInvoker.kt:CallbackDeclaredInvoker.Companion$CallbackDeclaredInvoker(basis, occurrence, owner, target, rule.position, rule.identity, invoker)</ID>
+    <ID>NamedArguments:CallbackDeferredSupplier.kt:CallbackDeferredSupplier.Companion$admit(basis, occurrence, evidence, CallbackDeferredExecution.Accessor(kind, accessor))</ID>
+    <ID>NamedArguments:CallbackDeferredSupplier.kt:CallbackDeferredSupplier.Companion$admit(basis, occurrence, evidence, CallbackDeferredExecution.Declaration)</ID>
+    <ID>NamedArguments:CallbackDeferredSupplier.kt:CallbackDeferredSupplier.Companion$admit(basis, occurrence, evidence, CallbackDeferredExecution.Delegate)</ID>
+    <ID>NamedArguments:CallbackDeferredSupplier.kt:CallbackDeferredSupplier.Companion$admit(basis, occurrence, evidence, CallbackDeferredExecution.Initializer(initializer))</ID>
+    <ID>NamedArguments:CallbackDeferredSupplier.kt:CallbackDeferredSupplier.Companion$admit(route.basis, occurrence, route.owner.evidence, CallbackDeferredExecution.Invoked(route))</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler( call, previous.invocationOwner, previous.position, previous.parameter, )</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler( endpoints.authority.identity, previous.body, binding, invocations, obligations, previous.scan, forwarding, )</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler( formal, invocations, previous.obligations, owners, previous.scan, graph, )</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler( owner, previous.range, role, execution, previous.valuePath, previous.callStack, previous.conditions, )</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler( previous.body, previous.supply, binding, previous.obligations + CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION + listOfNotNull((binding as? CallbackBindingEvidence.Unavailable)?.cause), )</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler( root, formals, edges, CallbackInvocationScan.EXHAUSTIVE, )</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler(owner, previous.range, target, execution)</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler(previous.occurrence, previous.owner, transfers, edges)</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler(source, previous.argument, target, transfers)</ID>
+    <ID>NamedArguments:CallbackEvidenceReadmission.kt:CallbackEvidenceReadmission$fromCompiler(source, target, previous.kind, previous.evidence)</ID>
+    <ID>NamedArguments:CallbackFactoryReturn.kt:CallbackFactoryReturn.Companion$CallbackFactoryReturn( invocation, returnedValue, Collections.unmodifiableList(captures.sortedBy { it.binding.position.value }), bodyCalls, )</ID>
+    <ID>NamedArguments:CallbackFlowAdmission.kt:admitBoundCallbackFlow(basis, body, binding.binding, invocations)</ID>
+    <ID>NamedArguments:CallbackFlowAdmission.kt:admitDefaultCallbackFlow(basis, body, binding.binding, invocations)</ID>
+    <ID>NamedArguments:CallbackFlowAdmission.kt:admitDirectCallbackFlow(basis, body, binding.binding, invocations)</ID>
+    <ID>NamedArguments:CallbackFlowAdmission.kt:admitInvocationRoutes( basis, binding.parameter.callable, binding.parameter.position, binding.parameter.parameter, invocations, )</ID>
+    <ID>NamedArguments:CallbackFlowAdmission.kt:admitInvocationRoutes(basis, binding.callable, binding.position, binding.parameter, invocations)</ID>
+    <ID>NamedArguments:CallbackFlowAdmission.kt:admitSuppliedCallbackFlow(basis, body, binding.binding.basis, binding.binding.occurrence, invocations)</ID>
+    <ID>NamedArguments:CallbackFlowComposition.kt:CallbackFlowComposition$CallbackRouteContext( flow.basis, CallbackRouteTarget.Anonymous(flow.body), flow.ownerBindings, flow.forwarding, )</ID>
+    <ID>NamedArguments:CallbackFlowComposition.kt:CallbackFlowComposition$CallbackRouteContext(flow.basis, target, owners.distinctBy { it.body }, use.summary.forwarding)</ID>
+    <ID>NamedArguments:CallbackFlowComposition.kt:CallbackFlowComposition$ImmutableUses(actualOwner.callbackNode(), StaticCallbackNode.Anonymous(body), flow, use)</ID>
+    <ID>NamedArguments:CallbackFlowRoutes.kt:Invoke( source, StaticCallbackNode.Anonymous(target.body), invocation.owner.callbackNode(), invocation, )</ID>
+    <ID>NamedArguments:CallbackFlowRoutes.kt:Supply( binding.invocationOwner.callbackNode(), origin, StaticCallbackNode.Anonymous(target.body), binding, )</ID>
+    <ID>NamedArguments:CallbackOwnerBindingAdmission.kt:admitCallbackOwnerBindings(flow.basis, flow.scan, owners, bindings)</ID>
+    <ID>NamedArguments:CallbackParameterForwarding.kt:CallbackParameterForwarding.Companion$CallbackParameterForwarding( source, argument, target, Collections.unmodifiableList(callableTransfers.toList()), )</ID>
+    <ID>NamedArguments:CallbackParameterSummary.kt:CallbackParameterSummary$fromCompiler( formal.callable.lease.identity, body, binding, invocations, instanceObligations, scan, forwarding, )</ID>
+    <ID>NamedArguments:CallbackParameterSummary.kt:CallbackParameterSummary.Companion$CallbackParameterSummary( formal, Collections.unmodifiableList(invocations.toList()), Collections.unmodifiableSet(obligations.toSet()), Collections.unmodifiableList(ownerBindings.toList()), scan, forwarding, )</ID>
+    <ID>NamedArguments:CallbackParameterSummary.kt:CallbackParameterSummary.Companion$admitCallbackOwnerBindings(formal.callable.lease.identity, scan, owners, ownerBindings)</ID>
+    <ID>NamedArguments:CallbackParameterSummary.kt:admitInvocationRoutes( formal.callable.lease.identity, formal.callable, formal.position, formal.parameter, invocations, )</ID>
+    <ID>NamedArguments:CallbackResultProjection.kt:CallbackResultMembership.Companion$CallbackResultMembership( request.subject.fingerprint, request.subject.lease, request.scopeFingerprint, request.meaning, site, )</ID>
+    <ID>NamedArguments:CallbackSupplierOwnerAdmission.kt:admitCallbackOwnerBindings( formal.callable.lease.identity, CallbackInvocationScan.EXHAUSTIVE, bindings.map { it.invocationOwner }, owners, )</ID>
+    <ID>NamedArguments:CallbackSupplierReadmission.kt:CallbackSupplierReadmission$fromCompiler( formal, suppliers, incoming, CallbackInvocationScan.EXHAUSTIVE, owners, )</ID>
+    <ID>NamedArguments:CallbackSupplierReadmission.kt:CallbackSupplierReadmission$fromCompiler(invocation, returned, captures, bodyCalls)</ID>
+    <ID>NamedArguments:CallbackSupplierReadmission.kt:CallbackSupplierReadmission$fromCompiler(origin, source, uses, obligations, previous.scan, owners)</ID>
+    <ID>NamedArguments:CompleteCallbackForwardingGraph.kt:CompleteCallbackForwardingGraph$admitInvocationRoutes( root.callable.lease.identity, root.callable, root.position, root.parameter, invocations, )</ID>
+    <ID>NamedArguments:CompleteCallbackSupplierInventory.kt:CompleteCallbackSupplierPartition.Companion$CompleteCallbackSupplierPartition( formal, Collections.unmodifiableList(suppliers.toList()), Collections.unmodifiableList(incoming.toList()), Collections.unmodifiableList(ownerBindings.toList()), )</ID>
+    <ID>NamedArguments:CompleteCallbackSupplierInventory.kt:CompleteCallbackSupplierPartition.Companion$admitSupplierOwners(formal, suppliers, incoming, ownerBindings)</ID>
+    <ID>NamedArguments:CompleteNamedRelationPartition.kt:CompleteNamedRelationPartition.Companion$CompleteNamedRelationPartition( request.subject, request.meaning, request.scopeFingerprint, Collections.unmodifiableList(batch.facts.toList()), )</ID>
+    <ID>NamedArguments:CompleteNamedRelationPartition.kt:NamedRelationReadmissions$create(request, ordered, bytes.value, examined, count.value)</ID>
+    <ID>NamedArguments:CompleteNamedRelationPartition.kt:NamedRelationReadmissions$create(request, source, target, old.occurrence, old.provenance, producer, old.attribution)</ID>
+    <ID>NamedArguments:CompleteStaticCallbackGraph.kt:CompleteStaticCallbackGraph.Companion$BodyTarget( body, StaticCallbackNode.Named(target), observation.occurrence, observation.policy, )</ID>
+    <ID>NamedArguments:CompleteStaticCallbackGraph.kt:StaticCallbackGraphAdmission$BodyClassReference( body, admitted.value, observation.occurrence, observation.policy, )</ID>
+    <ID>NamedArguments:CompleteStaticCallbackGraph.kt:StaticCallbackGraphAdmission$BodyTarget( body, StaticCallbackNode.Named(admitted.value), observation.occurrence, observation.policy, )</ID>
+    <ID>NamedArguments:DeclaredCallbackValueBinding.kt:DeclaredCallbackValueBinding$fromCompiler( source, target, ValueTransferKind.SOURCE_CALL_RETURN, ValueSourceTransfer.fromCompiler(ValueSourceOperation.DeclaredCallbackResult(this)), )</ID>
+    <ID>NamedArguments:ImmutableCallbackInvocationFlow.kt:ImmutableCallbackInvocationFlow$admitCallbackOwnerBindings(basis, scan, uses.mapNotNull { it.executionOwner() }, ownerBindings)</ID>
+    <ID>NamedArguments:ImmutableCallbackInvocationFlow.kt:ImmutableCallbackInvocationFlow.Companion$ImmutableCallbackInvocationFlow( origin, source, Collections.unmodifiableList(uses.toList()), Collections.unmodifiableSet(obligations.toSet()), scan, Collections.unmodifiableList(ownerBindings.toList()), )</ID>
+    <ID>NamedArguments:ImmutableCallbackInvocationFlow.kt:ImmutableCallbackInvocationFlow.Companion$fromCompiler(origin, source, source, emptyList())</ID>
+    <ID>NamedArguments:ImmutableCallbackValue.kt:ImmutableCallbackValue.Companion$ImmutableCallbackValue(origin, source, destination, Collections.unmodifiableList(transfers.toList()))</ID>
+    <ID>NamedArguments:LocalBindingReadRemainder.kt:LocalBindingReadRemainder.Companion$LocalBindingReadRemainder( source, boundary, Collections.unmodifiableSet(LinkedHashSet(consumed)), Collections.unmodifiableSet(LinkedHashSet(emitted)), )</ID>
+    <ID>NamedArguments:LocalBindingReadRemainder.kt:ValueFlowWorkReceipt.Companion$ValueFlowWorkReceipt( domain, work, (RelationResultCount.parse(0) as Refinement.Refined).value, (RelationByteCount.parse(0) as Refinement.Refined).value, )</ID>
+    <ID>NamedArguments:LocalBindingReadRemainder.kt:ValueFlowWorkReceipt.Companion$start(owner, RelationMeaning.References, request.budget, request.boundary)</ID>
+    <ID>NamedArguments:LocalBindingReferenceScan.kt:LocalBindingReferenceScan$admit(request.source, request.boundary, consumed, emitted)</ID>
+    <ID>NamedArguments:LocalBindingReferenceScan.kt:LocalBindingReferenceScan$detachedByteCount(request.source, domain, edges + transfer.value, obligations)</ID>
+    <ID>NamedArguments:LocalBindingReferenceScan.kt:LocalBindingReferenceScan$detachedByteCount(request.source, domain, edges, obligations)</ID>
+    <ID>NamedArguments:LocalBindingReferenceScan.kt:LocalBindingReferenceScan$fromCompiler( request.source, edges, obligations, terminal, domain, count(), RelationByteCount.parse(remainder?.retainedBytes ?: 0L).value(), )</ID>
+    <ID>NamedArguments:RelationBatch.kt:RelationBatch.Companion$RelationBatch( request, java.util.Collections.unmodifiableList(facts.toList()), encodedBytes, examinedWorkUnits, resultCount, emptyList(), java.util.Collections.unmodifiableList(referenceOccurrences.toList()), java.util.Collections.unmodifiableList(scopeExclusions.toList()), java.util.Collections.unmodifiableList(callbackObservations.toList()), java.util.Collections.unmodifiableList(callableObservations.toList()), )</ID>
+    <ID>NamedArguments:RelationBatch.kt:RelationBatch.Companion$admitCanonicalEncoding( facts, referenceOccurrences, scopeExclusions, callbackObservations, callableObservations, encodedBytes, )</ID>
+    <ID>NamedArguments:RelationCallableBody.kt:RelationCallableBody.Anonymous.Companion$Anonymous(file, range, signature, CompilerSymbolIdentity.fromCanonicalSignature(signature))</ID>
+    <ID>NamedArguments:RelationCallableObservation.kt:RelationCallableObservation.Companion$RelationCallableObservation( request.subject.fingerprint, request.subject.lease, request.boundary, request.scopeFingerprint, request.meaning, occurrence, lexicalOwner, body, target, )</ID>
+    <ID>NamedArguments:RelationCallableObservation.kt:SourceLessCallable.Companion$SourceLessCallable( signature, kind, CompilerSymbolIdentity.fromCanonicalSignature(signature), origin, moduleKind, moduleName, )</ID>
+    <ID>NamedArguments:RelationCallbackObservation.kt:RelationCallbackObservation.Companion$RelationCallbackObservation( request.subject.fingerprint, request.subject.lease, request.boundary, request.scopeFingerprint, meaning, occurrence, target, lexicalOwner, callbackBody, policy, flow, resultProjection, )</ID>
+    <ID>NamedArguments:RelationCallbackObservation.kt:supportsCallback(request.meaning, occurrence, target, flow)</ID>
+    <ID>NamedArguments:RelationFact.kt:RelationEndpoint.Resolved$issue(lease, scope.subjectScope(), evidence, constraints)</ID>
     <ID>NamedArguments:RelationFact.kt:RelationEndpoint.Resolved.Companion$Resolved( lease, scope, constraints, evidence, relationEndpointFingerprint(lease, scope, evidence, constraints), )</ID>
-    <ID>NamedArguments:RelationOperations.kt:RelationBatch.Companion$RelationBatch( request, facts.toList(), encodedBytes, examinedWorkUnits, resultCount, )</ID>
-    <ID>NamedArguments:RelationRequest.kt:RelationContinuation.Companion$relationContinuationFingerprint( request.subject.fingerprint, request.meaning, scope, request.subject.lease.identity, nextProviderCursor, )</ID>
-    <ID>NamedArguments:RelationRequest.kt:RelationContinuation.Companion$relationContinuationFingerprint( subject, meaning, scope, authority, nextProviderCursor, )</ID>
+    <ID>NamedArguments:RelationOmissionEvidence.kt:RelationOmissionEvidence.Companion$RelationOmissionEvidence( provider, reason, RelationOmissionMeasurement.UnmeasuredOnPage, RelationOmissionSamples.Empty, RelationOmissionCause.Unattributed, )</ID>
+    <ID>NamedArguments:RelationOperations.kt:RelationIncompleteCoverage.Companion$issue( batch.request, nextProviderCursor, orderedLimitations, retained, )</ID>
+    <ID>NamedArguments:RelationProviderState.kt:RelationProviderState$RelationProviderState( providerCursor.advance(locators[nextLocator.value].descriptor), locators, nextLocator.advance(), locatorDigest, inventoryBytes, proof, )</ID>
+    <ID>NamedArguments:RelationProviderState.kt:RelationProviderState.Companion$RelationProviderState( cursor, snapshot, RelationInventoryOrdinal(0), inventoryDigest, REFERENCE_INVENTORY_STRUCTURE_BYTES + locatorBytes(snapshot), RelationProviderConsumption.Unconfirmed, )</ID>
+    <ID>NamedArguments:RelationReferenceOccurrence.kt:RelationReferenceOccurrence.Companion$RelationReferenceOccurrence( request.subject, request.meaning, occurrence, context, ownership, request.subject.lease.identity, provenance, )</ID>
+    <ID>NamedArguments:RelationRequest.kt:RelationContinuation.Companion$relationContinuationFingerprint( request.subject.fingerprint, request.meaning, scope, request.subject.lease.identity, nextProviderCursor, retained, providerState, )</ID>
     <ID>NamedArguments:RelationRequest.kt:RelationRequest.Companion$RelationRequest( RelationEndpoint.subject(selector), meaning, budget, RelationReadPosition.Start, boundary, )</ID>
     <ID>NamedArguments:RelationRequest.kt:RelationRequest.Companion$RelationRequest( subject, meaning, budget, RelationReadPosition.Resume(continuation), boundary, )</ID>
     <ID>NamedArguments:RelationRequest.kt:RelationRequest.Companion$RelationRequest( subject, meaning, budget, RelationReadPosition.Start, boundary, )</ID>
     <ID>NamedArguments:RelationRequest.kt:RelationRequest.Companion$admitResume( RelationEndpoint.subject(selector), meaning, budget, continuation, boundary, )</ID>
+    <ID>NamedArguments:RelationScopeExclusion.kt:RelationScopeExclusion.Companion$RelationScopeExclusion( request.subject.fingerprint, request.subject.lease, request.boundary, request.scopeFingerprint, request.searchScope, request.searchConstraints, occurrence, target, reason, )</ID>
+    <ID>NamedArguments:RepresentationProvenance.kt:RepresentationEvidence$Transfer(site, output, invocation, rule)</ID>
+    <ID>NamedArguments:RepresentationProvenance.kt:RepresentationEvidence$Transformation(site, output, invocation, rule)</ID>
+    <ID>NamedArguments:RepresentationProvenance.kt:RepresentationEvidence$admitModelCall(site, output, invocation, rule.input, rule.output)</ID>
+    <ID>NamedArguments:ReviewedCallbackReceiver.kt:ReviewedCallbackReceiver.Companion$ReviewedCallbackReceiver(composed.value, declared, kind, type)</ID>
+    <ID>NamedArguments:ReviewedCallbackValueBinding.kt:ReviewedCallbackValueBinding$ReviewedCallbackValueBinding( enclosing, body, occurrence, selected, artifact, ReviewedCallbackInvocationEvidence.Declared(binding), parent, )</ID>
+    <ID>NamedArguments:ReviewedCallbackValueBinding.kt:ReviewedLibraryArtifact.Companion$admitVersioned( binaryArtifact, sourceArtifact, ReviewedLibraryRule.KOTLIN_2_3_0_INT_MAX_V1, ReviewedLibraryRule.KOTLIN_2_4_21_INT_MAX_V1, )</ID>
+    <ID>NamedArguments:ReviewedCallbackValueBinding.kt:ReviewedLibraryArtifact.Companion$admitVersioned( binaryArtifact, sourceArtifact, ReviewedLibraryRule.KOTLIN_2_3_0_INT_MIN_V1, ReviewedLibraryRule.KOTLIN_2_4_21_INT_MIN_V1, )</ID>
+    <ID>NamedArguments:ReviewedCallbackValueBinding.kt:ReviewedLibraryArtifact.Companion$admitVersioned( binaryArtifact, sourceArtifact, ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_LIST_V1, ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_LIST_V1, )</ID>
+    <ID>NamedArguments:ReviewedCallbackValueBinding.kt:ReviewedLibraryArtifact.Companion$admitVersioned( binaryArtifact, sourceArtifact, ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_SET_V1, ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_SET_V1, )</ID>
+    <ID>NamedArguments:ReviewedDistinctStringKeys.kt:ReviewedDirectFormalKey.Companion$ReviewedDirectFormalKey( binding, resolvedFormal, tupleOrigin, keyUse.range, tupleOrigin.binding.invocation.range, )</ID>
+    <ID>NamedArguments:ReviewedDistinctStringKeys.kt:ReviewedDistinctStringKeys.Companion$ReviewedDistinctStringKeys(input, key, role.call, receiver.range)</ID>
+    <ID>NamedArguments:ReviewedEntryProjection.kt:ReviewedEntryResult.Companion$conditioned(source, ReviewedValueRelation.PreservedKey(entry), path, premise)</ID>
+    <ID>NamedArguments:ReviewedGroupBucket.kt:ReviewedGroupBucket.Companion$ReviewedGroupBucket( callbacks, placement, selection, source.range, source.executionOwner, source.callStack, )</ID>
+    <ID>NamedArguments:ReviewedInputCorrespondence.kt:ReviewedInputCorrespondence.Companion$mapEntry(binding, formal, entry, slot, emptyList())</ID>
+    <ID>NamedArguments:ReviewedInputCorrespondence.kt:ReviewedInputCorrespondence.Companion$mapEntry(binding, formal, entry, slot, source.valuePath.segments.drop(1))</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedCollection(receiver, file, "associate", 3)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedCollection(receiver, file, "filter", 1)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedCollection(receiver, file, "groupBy", 2)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedCollection(receiver, file, "groupBy", 3)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedCollection(receiver, file, "mapNotNull", 2)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedCollection(receiver, file, "sortedBy", 2)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedScope(receiver, file, "also", 1)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedScope(receiver, file, "apply", 1)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedScope(receiver, file, "let", 2)</ID>
+    <ID>NamedArguments:ReviewedLibraryCallable.kt:matchesReviewedScope(receiver, file, "run", 2)</ID>
+    <ID>NamedArguments:ReviewedMapEntryInput.kt:ReviewedInputEntryOrigin.Companion$ReviewedInputEntryOrigin( family.value, source.range, source.executionOwner, ReviewedEntrySelection.CONTENT, )</ID>
+    <ID>NamedArguments:ReviewedMapEntryInput.kt:ReviewedInputEntryOrigin.Companion$ReviewedInputEntryOrigin( family.value, source.range, source.executionOwner, source.reviewedEntrySelection(), )</ID>
+    <ID>NamedArguments:ReviewedMapEntryInput.kt:ReviewedPreservedKeyOrigin.Companion$ReviewedPreservedKeyOrigin( family.value, source.range, source.executionOwner, ReviewedEntrySelection.CONTENT, )</ID>
+    <ID>NamedArguments:ReviewedMapEntryInput.kt:ReviewedPreservedKeyOrigin.Companion$ReviewedPreservedKeyOrigin( family.value, source.range, source.executionOwner, source.reviewedEntrySelection(), )</ID>
+    <ID>NamedArguments:ReviewedStringListInput.kt:ReviewedStringListInput.Companion$ReviewedStringListInput( formal, artifact, rawActualArgumentCount, Collections.unmodifiableList(ranges), Collections.unmodifiableList(observed), )</ID>
+    <ID>NamedArguments:ReviewedValueAuthority.kt:ReviewedCallValueBinding.Companion$ReviewedCallValueBinding(invocation, selected, artifact, current.occurrence, order.value)</ID>
+    <ID>NamedArguments:ReviewedValueRelation.kt:ReviewedMapEntryCorrelation.Companion$ReviewedMapEntryCorrelation( binding, component.origin, source.range, source.executionOwner, source.callStack, keyEvidence, )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer$ReviewedValueTransfer(proofs.site(source), proofs.site(target), binding, relation)</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$ReviewedValueTransfer( source, target.value, composed, ReviewedValueRelation.CallbackCorrespondence( ReviewedValueSemantics.CONDITIONAL_RECEIVER_TO_CALL_RESULT ), )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$ReviewedValueTransfer( source, target.value, receiver.binding, ReviewedValueRelation.CallbackReceiverInput(receiver), )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$ReviewedValueTransfer(source, target.value, binding, correspondence.relation)</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$ReviewedValueTransfer(source, target.value, binding, relation)</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishInput(source, binding, formal, ReviewedInputCorrespondence.fromContent(source, binding, formal, slot))</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishInput(source, binding, formal, ReviewedInputCorrespondence.fromReviewed(source, binding, formal))</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishReviewed( source, admitted, ReviewedValueRelation.CallbackCorrespondence(semantics), path, source.conditions, )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishReviewed( source, binding, ReviewedValueRelation.IntExtremum(input.value), source.valuePath, source.conditions, )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishReviewed( source, binding, ReviewedValueRelation.MappedValue(result.value.entry), result.value.path, result.value.conditions, )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishReviewed( source, binding, ReviewedValueRelation.SingletonElement, path.value, source.conditions, )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishReviewed( source, binding, result.value.relation, result.value.path, result.value.conditions, )</ID>
+    <ID>NamedArguments:ReviewedValueTransfer.kt:ReviewedValueTransfer.Companion$finishReviewed(source, binding, result.value.relation, result.value.path, source.conditions)</ID>
+    <ID>NamedArguments:ValueBoundary.kt:BoundaryModel.Continuation.Companion$Continuation( reference, currentSource, currentTarget, Collections.unmodifiableSet(assumptions.toSet()), )</ID>
+    <ID>NamedArguments:ValueBoundary.kt:BoundaryPosition$BoundaryPositionReference(site.identity, site.basis, kind, contract, slot)</ID>
+    <ID>NamedArguments:ValueCondition.kt:ValueCondition.CastSuccess.Companion$CastSuccess( ValueConditionOrigin.fromSite(source), useRange, kind, originalType, targetType, )</ID>
+    <ID>NamedArguments:ValueCondition.kt:ValueCondition.ReviewedEntryComponentStable.Companion$ReviewedEntryComponentStable( ValueConditionOrigin.fromSite(source), binding.invocation.range, binding, admitted.value.entry, admitted.value.slot, )</ID>
+    <ID>NamedArguments:ValueCondition.kt:ValueCondition.ReviewedEntryPrefixNormal.Companion$ReviewedEntryPrefixNormal( ValueConditionOrigin.fromSite(source), binding.invocation.range, binding, admitted.value.entry, admitted.value.slot, )</ID>
+    <ID>NamedArguments:ValueCondition.kt:ValueCondition.StableLocal.Companion$StableLocal( ValueConditionOrigin.fromSite(source), useRange, version, originalType, refinedType, )</ID>
+    <ID>NamedArguments:ValueCondition.kt:ValueCondition.StableReceiver.Companion$StableReceiver( ValueConditionOrigin.fromSite(source), useRange, kind, originalType, refinedType, )</ID>
+    <ID>NamedArguments:ValueConditionOrigin.kt:ValueConditionOrigin.Companion$ValueConditionOrigin(site.executionOwner, site.range, site.role, site.valuePath, site.callStack)</ID>
+    <ID>NamedArguments:ValueFlow.kt:ValueTransfer$ValueTransfer(sharedSource, sharedTarget, kind, sharedEvidence)</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep$ValueFlowStep( sharedSource, domain, java.util.Collections.unmodifiableList(sharedTransfers), java.util.Collections.unmodifiableList(sharedObligations), terminal, examinedWorkUnits, receipts, java.util.Collections.unmodifiableList(sharedReviewed), stringConstructions, )</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep$ValueFlowStep( source, domain, Collections.unmodifiableList(transfers + page.transfers), Collections.unmodifiableList(allObligations), end, (RelationWorkCount.parse(work) as Refinement.Refined).value, allReceipts, Collections.unmodifiableList(reviewedTransfers + page.reviewedTransfers), Collections.unmodifiableList((stringConstructions + page.stringConstructions).distinct()), )</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep$ValueFlowStep( source, domain, transfers, obligations, terminal, examinedWorkUnits, listOf(receipt), reviewedTransfers, Collections.unmodifiableList(all), )</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep$ValueFlowWorkReceipt( domain, examinedWorkUnits, (RelationResultCount.parse(outputCount) as Refinement.Refined).value, (RelationByteCount.parse( detachedByteCount(source, domain, transfers, obligations, reviewedTransfers) .value .addBytes(addedBytes) ) as Refinement.Refined) .value, )</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep.Companion$ValueFlowStep( source, domain, Collections.unmodifiableList(transfers.toList()), Collections.unmodifiableList(obligations.toList()), terminal, examinedWorkUnits, listOf(receipt), Collections.unmodifiableList(reviewedTransfers.toList()), )</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep.Companion$ValueFlowWorkReceipt( domain, work, (RelationResultCount.parse(transfers.size + reviewedTransfers.size) as Refinement.Refined).value, (RelationByteCount.parse( detachedByteCount(source, domain, transfers, obligations, reviewedTransfers).value + remainderBytes.value ) as Refinement.Refined) .value, )</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep.Companion$fromEvidence( source, transfers, obligations, terminal, domain, examinedWorkUnits, emptyList(), remainderBytes, )</ID>
+    <ID>NamedArguments:ValueFlowStep.kt:ValueFlowStep.Companion$receipt(source, domain, transfers, obligations, examinedWorkUnits, remainderBytes, reviewedTransfers)</ID>
+    <ID>NamedArguments:ValueInvocation.kt:ValueInvocation$ValueInvocation(enclosing, range, shared.endpoint, owner, shared.operation)</ID>
+    <ID>NamedArguments:ValueInvocation.kt:ValueInvocation$ValueInvocationIdentity( enclosing.valueIdentity, basis, range, callable.valueIdentity, executionOwner.identity, )</ID>
+    <ID>NamedArguments:ValueSite.kt:ValueSite$ValueSite(enclosing, range, sharedRole, owner, valuePath, callStack, conditions, localVersion)</ID>
+    <ID>NamedArguments:ValueSite.kt:ValueSite$ValueSiteIdentity( enclosing.valueDeclarationIdentity(), basis, range, role, executionOwner.identity, valuePath, callStack, conditions, localVersion, )</ID>
+    <ID>NamedArguments:ValueSite.kt:ValueSite.Companion$ValueSite( invocation.enclosing, invocation.range, ValueRole.ExpressionResult, invocation.executionOwner, ValueAccessPath.Whole, ValueCallStack.Empty, ValueConditions.Unconditional, )</ID>
+    <ID>NamedArguments:ValueSiteRevalidation.kt:ValueSiteRevalidationRequest.Companion$admitInvocation(enclosing, anchor, role.invocationAnchor, callable)</ID>
+    <ID>NamedArguments:ValueSiteRevalidation.kt:ValueSiteRevalidationRequest.Companion$admitInvocation(enclosing, anchor, role.invocationAnchor, role.expectedCallable)</ID>
+    <ID>NamedArguments:ValueSourceTransfer.kt:ValueSourceTransfer$admitsReturn(op.frame, source, target, kind)</ID>
+    <ID>NamedArguments:ValueStringConstruction.kt:ValueStringConstruction.Companion$fromCompiler( templateRange, entryRange, inputRange, ValueStringContentInput.NULLABLE_STRING, )</ID>
+    <ID>NestedScopeFunctions:RelationProviderRetainedGraph.kt:RelationProviderRetainedGraph$let(::putAll)</ID>
+    <ID>NoNameShadowing:CallbackParameterSummary.kt:CallbackParameterSummary.Companion${ it.target.invocationOwner }</ID>
+    <ID>UnusedVariable:CallbackSupplierOwnerAdmission.kt:val admitted = admitCallbackOwnerBindings( formal.callable.lease.identity, CallbackInvocationScan.EXHAUSTIVE, bindings.map { it.invocationOwner }, owners, )</ID>
     <ID>UseOrEmpty:RelationRequest.kt:snapshot.libraries?.name ?: ""</ID>
     <ID>UseOrEmpty:RelationRequest.kt:snapshot.primary ?: ""</ID>
     <ID>UseOrEmpty:RelationRequest.kt:snapshot.secondary ?: ""</ID>

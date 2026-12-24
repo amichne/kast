@@ -13,6 +13,11 @@
     <ID>MagicNumber:SqliteMutationRecoveryRows.kt:3</ID>
     <ID>MagicNumber:SqliteMutationRecoveryRows.kt:4</ID>
     <ID>MagicNumber:SqliteMutationRecoveryRows.kt:5</ID>
+    <ID>MultilineLambdaItParameter:SqliteMutationRecoveryRows.kt:{ it.setString(1, binding.value) it.executeQuery().use { rows -> if (rows.next()) corrupt() else MutationRecoveryLoadResult.Absent(binding) } }</ID>
+    <ID>MultilineLambdaItParameter:SqliteMutationRecoveryRows.kt:{ it.setString(1, binding.value) it.executeQuery().use { rows -> rows.next() } }</ID>
+    <ID>MultilineLambdaItParameter:SqliteWithheldMutation.kt:{ it.setString(1, identity.value) it.executeQuery().use { rows -> rows.next() &amp;&amp; rows.getString(1) == digest } }</ID>
+    <ID>MultilineLambdaItParameter:SqliteWithheldMutation.kt:{ it.setString(1, identity.value) it.executeQuery().use { rows -> rows.next() } }</ID>
+    <ID>MultilineLambdaItParameter:SqliteWithheldMutation.kt:{ it.setString(1, proof.identity.value) it.setString(2, stored.digest) it.executeUpdate() }</ID>
     <ID>NestedBlockDepth:SqliteMutationRecoveryRows.kt:private fun Connection.loadPreparation: Refinement&lt;MutationRecoveryPreparation, SqlMutationRecoveryDecodeFailure></ID>
     <ID>NestedBlockDepth:SqliteMutationRecoveryRows.kt:private fun Connection.reconstructApplied: Refinement&lt;MutationRecoveryRecord.AppliedWritesDurable, SqlMutationRecoveryDecodeFailure></ID>
     <ID>TooGenericExceptionCaught:SqliteMutationRecoveryJournal.kt:SqliteMutationRecoveryJournal$failure: Throwable</ID>

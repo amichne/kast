@@ -2,5 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>NamedArguments:SharedDependencyCacheTest.kt:SharedDependencyCacheTest.Case$prepareSharedDependencyCache(home, staging, donor, report, copyFiles)</ID>
   </CurrentIssues>
 </SmellBaseline>

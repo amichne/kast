@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:QueryBranchLogFields.kt:QueryBranchLogFields</ID>
+    <ID>LongParameterList:QueryBranchLogFields.kt:QueryBranchLogFields.Companion$@EvidenceCodec fun forRead: QueryBranchLogFields</ID>
+    <ID>NamedArguments:EvidenceEnvelope.kt:LiveReadEvidence.Companion$LiveReadEvidence(workspaceRoot.spelling, host, epoch, contentView, version)</ID>
+    <ID>NamedArguments:QueryBranchLogFields.kt:QueryBranchLogFields.Companion$QueryBranchLogFields( readId, branch, source, authority.text(), effectiveExpansionDomain, scope, sourceKinds, generatedSources, reads, chargedWorkUnits, examinedWorkUnits, elapsedMillis, emittedFacts, outcome, limitations, )</ID>
+    <ID>NamedArguments:ReadRootSyntax.kt:ReadRootSyntax$create(root.value, host, epoch, contentView, version)</ID>
+    <ID>NamedArguments:SourceSelectorFrame.kt:SourceSelectorFrame(rootText, format, generationText, snapshot, this)</ID>
+    <ID>NamedArguments:SourceSelectorFrame.kt:SourceSelectorSnapshotFields(state, file, identity, length, scope)</ID>
+    <ID>UnusedPrivateProperty:QueryBranchLogFields.kt:QueryBranchLogFields$private val authority: String</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -350,7 +350,7 @@ Run the module's Gradle `scopedCheck` task. It continues after a failure to coll
 mise run module :distribution:cli
 ```
 
-The task includes formatting, both file-length guards, `Detekt`, and the module's unit tests.
+The task includes formatting, both file-length guards, type-resolved `Detekt` for each compilation, and the module's unit tests.
 It does not assemble the product or compile the native command.
 In `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted`, it also runs the module's complete native fixture suite.
 That suite starts the pinned IntelliJ Platform headless.

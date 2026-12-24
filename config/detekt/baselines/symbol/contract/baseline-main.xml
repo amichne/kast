@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:CanonicalCompilerSignature.kt:private fun decodeCanonicalFields: List&lt;String>?</ID>
     <ID>CognitiveComplexMethod:SymbolSearchScope.kt:SymbolSearchScope.Companion$private fun restore: Refinement&lt;SymbolSearchScope, SymbolSearchScopeRestorationFailure></ID>
     <ID>ComplexCondition:SymbolSearchScope.kt:SymbolSearchScope.Companion$captured.primary != project.buildRoot.value || parts.size != 2 || parts[0] != project.projectPath.value || parts[1] != sourceSet.value</ID>
     <ID>CyclomaticComplexMethod:SymbolSearchScope.kt:SymbolSearchScope.Companion$private fun restore: Refinement&lt;SymbolSearchScope, SymbolSearchScopeRestorationFailure></ID>
@@ -14,26 +13,34 @@
     <ID>InvalidPackageDeclaration:SymbolExactOperations.kt:package io.github.amichne.kast.symbol.contract</ID>
     <ID>InvalidPackageDeclaration:SymbolSearchScope.kt:package io.github.amichne.kast.symbol.contract</ID>
     <ID>InvalidPackageDeclaration:SymbolSelector.kt:package io.github.amichne.kast.symbol.contract</ID>
-    <ID>LongMethod:SymbolDiscoveryCandidate.kt:SymbolDiscoveryCandidate.Companion$fun fromBoundary: Refinement&lt;SymbolDiscoveryCandidate, SymbolDiscoveryCandidateFailure></ID>
     <ID>LongMethod:SymbolSearchScope.kt:SymbolSearchScope.Companion$private fun restore: Refinement&lt;SymbolSearchScope, SymbolSearchScopeRestorationFailure></ID>
     <ID>LongParameterList:CandidateSelector.kt:CandidateSelector.Companion$fun restoreRange: Refinement&lt;Range, CandidateSelectorFailure></ID>
+    <ID>LongParameterList:CanonicalCompilerSignature.kt:CanonicalCompilerSignature.Companion$fun localFunction: Refinement&lt;CanonicalCompilerSignature, CanonicalCompilerSignatureFailure></ID>
     <ID>LongParameterList:ExactDeclarationSelector.kt:ExactDeclarationEvidence.Companion$fun fromBoundary: Refinement&lt;ExactDeclarationEvidence, ExactDeclarationEvidenceFailure></ID>
-    <ID>LongParameterList:ExactDeclarationSelector.kt:ExactDeclarationSelector</ID>
+    <ID>LongParameterList:ExactRevalidation.kt:ExactRevalidationLocator</ID>
+    <ID>LongParameterList:LocalDeclarationAddress.kt:LocalDeclarationAddress.Companion$fun create: Refinement&lt;LocalDeclarationAddress, LocalDeclarationAddressFailure></ID>
     <ID>LongParameterList:SymbolDiscoveryCandidate.kt:SymbolDiscoveryCandidate.Companion$fun fromBoundary: Refinement&lt;SymbolDiscoveryCandidate, SymbolDiscoveryCandidateFailure></ID>
+    <ID>LongParameterList:SymbolDiscoveryOutcome.kt:SymbolDiscoveryBatch.Companion$fun create: Refinement&lt;SymbolDiscoveryBatch, SymbolDiscoveryBatchFailure></ID>
+    <ID>LongParameterList:SymbolDiscoveryProgress.kt:SymbolDiscoveryRemainder.Companion$fun fromPendingInput: Refinement&lt;SymbolDiscoveryRemainder, SymbolDiscoveryRemainderFailure></ID>
     <ID>LongParameterList:SymbolSelector.kt:CompilerGroundedSymbolEvidence.Companion$fun fromBoundary: Refinement&lt;CompilerGroundedSymbolEvidence, CompilerGroundedSymbolEvidenceFailure></ID>
     <ID>LongParameterList:SymbolSelector.kt:CompilerGroundedSymbolEvidence.Companion$fun restoreBoundary: Refinement&lt;CompilerGroundedSymbolEvidence, CompilerGroundedSymbolEvidenceFailure></ID>
     <ID>LongParameterList:SymbolSelector.kt:SymbolSelector</ID>
-    <ID>MagicNumber:ExactDeclarationFingerprint.kt:0xff</ID>
+    <ID>LongParameterList:SymbolTextMatch.kt:SymbolTextMatch.Companion$fun fromBoundary: Refinement&lt;SymbolTextMatch, SymbolTextMatchFailure></ID>
+    <ID>MultilineLambdaItParameter:CanonicalCompilerSignatureEncoding.kt:{ appendCanonicalField(it.startInclusive.toString()) appendCanonicalField(it.endExclusive.toString()) }</ID>
     <ID>MultilineLambdaItParameter:SymbolDiscoveryCandidate.kt:SymbolDiscoveryCandidate.Companion${ when (val location = it.location) { is SymbolDiscoveryCandidateLocation.File -> -1 is SymbolDiscoveryCandidateLocation.Declaration -> location.offset.value is SymbolDiscoveryCandidateLocation.Text -> location.range.startInclusive.value } }</ID>
+    <ID>MultilineLambdaItParameter:SymbolNameRelevance.kt:{ when (val location = it.location) { is SymbolDiscoveryCandidateLocation.Declaration -> location.offset.value is SymbolDiscoveryCandidateLocation.Text -> location.range.startInclusive.value is SymbolDiscoveryCandidateLocation.File -> -1 } }</ID>
     <ID>NamedArguments:CandidateSelector.kt:CandidateSelector.Companion$Range(lease, file, start, end, scope, constraints)</ID>
-    <ID>NamedArguments:CandidateSelector.kt:CandidateSelector.Companion$restoreFile(batch.lease, file, batch.scope, batch.constraints)</ID>
-    <ID>NamedArguments:CandidateSelector.kt:CandidateSelector.Companion$restoreRange( batch.lease, file, location.range.startInclusive.value, location.range.endExclusive.value, batch.scope, batch.constraints, )</ID>
-    <ID>NamedArguments:CandidateSelector.kt:CandidateSelector.Companion$restoreRange( candidate.lease, file, location.range.startInclusive.value, location.range.endExclusive.value, )</ID>
-    <ID>NamedArguments:CanonicalCompilerSignature.kt:CanonicalCompilerSignature.Companion$property( qualifiedIdentity, receiverType, contextReceivers, returnType, )</ID>
-    <ID>NamedArguments:CanonicalCompilerSignature.kt:String(bytes, lengthStart, offset - lengthStart, StandardCharsets.US_ASCII)</ID>
-    <ID>NamedArguments:ExactDeclarationSelector.kt:ExactDeclarationSelector.Companion$exactDeclarationFingerprint( selection.lease, selection.scope, evidence, selection.constraints, )</ID>
-    <ID>NamedArguments:ExactDeclarationSelector.kt:RevalidatedExactDeclaration.Companion$exactDeclarationFingerprint( selector.lease, selector.scope, evidence, selector.constraints, )</ID>
-    <ID>NamedArguments:SymbolDiscoveryRequest.kt:SymbolDiscoveryRequest.Companion$SymbolDiscoveryRequest( scope, target, budget, SymbolDiscoveryConstraints.None, )</ID>
+    <ID>NamedArguments:CanonicalCompilerSignature.kt:CanonicalCompilerSignature.Companion$LocalFunction( address, receiver, contexts, parameters, CanonicalTypeParameterCount(rawTypeParameterCount), result, )</ID>
+    <ID>NamedArguments:CanonicalCompilerSignatureEncoding.kt:String(bytes, offset, separator - offset, StandardCharsets.US_ASCII)</ID>
+    <ID>NamedArguments:CanonicalCompilerSignatureEncoding.kt:create(file, kind, location, owner, enclosing, lexical)</ID>
+    <ID>NamedArguments:CanonicalCompilerSignatureEncoding.kt:localFunction(address, receiver, contexts, parameters, count, result)</ID>
+    <ID>NamedArguments:CanonicalCompilerSignatureEncoding.kt:property( qualifiedIdentity, receiverType, contextReceivers, returnType, )</ID>
+    <ID>NamedArguments:ExactRevalidation.kt:ExactRevalidationLocator.Companion$ExactRevalidationLocator( live.workspaceRoot, live.reference.host, live.reference.epoch, selector.scope, selector.constraints, CompilerGroundedSymbolEvidence.fromSelector(selector), owner, text, )</ID>
+    <ID>NamedArguments:LocalDeclarationAddress.kt:LocalDeclarationAddress.Companion$LocalDeclarationAddress( file, kind, range, ownerIdentity, ownerRange, java.util.List.copyOf(lexicalOwners), )</ID>
+    <ID>NamedArguments:SymbolDiscoveryCandidate.kt:SymbolDiscoveryCandidate.Companion$SymbolDiscoveryCandidate(lease, kind, name, location, null)</ID>
+    <ID>NamedArguments:SymbolDiscoveryCandidateIdentity.kt:SymbolDiscoveryCandidateIdentity.Companion$SymbolDiscoveryCandidateIdentity(candidate.lease, candidate.kind, candidate.name, candidate.location)</ID>
+    <ID>NamedArguments:SymbolDiscoveryProgress.kt:SymbolDiscoveryRemainder.Companion$SymbolDiscoveryRemainder( request.scope.lease, request.scope.scope, target, request.constraints, SymbolDiscoveryProviderOrder.FILE_SOURCE_V3, java.util.Collections.unmodifiableList(frontier.toList()), active, inputRevision, discoveredFiles, completedFiles, java.util.Collections.unmodifiableSet(permanentQualifications.toSet()), )</ID>
+    <ID>NamedArguments:SymbolDiscoveryRequest.kt:SymbolDiscoveryRequest.Companion$SymbolDiscoveryRequest( scope, target, budget, SymbolDiscoveryConstraints.None, null, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SourceSet( project, sourceSet, captured.sourceKinds, captured.generatedSources, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SymbolSearchScopeSnapshot( SymbolSearchScopeKind.EXACT_FILE, scope.file.value, null, scope.sourceKinds, scope.generatedSources, null, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SymbolSearchScopeSnapshot( SymbolSearchScopeKind.GRADLE_PROJECT, scope.project.buildRoot.value, scope.project.projectPath.value, scope.sourceKinds, scope.generatedSources, null, )</ID>
@@ -42,8 +49,10 @@
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SymbolSearchScopeSnapshot( SymbolSearchScopeKind.WORKSPACE, null, null, scope.sourceKinds, scope.generatedSources, scope.libraries, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$restore( root, sourceRoot.owner.module, sourceRoot.owner.project, sourceRoot.owner.sourceSet, captured, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$restore(model.workspaceRoot, owner.module, owner.project, owner.sourceSet, captured)</ID>
-    <ID>NamedArguments:SymbolSelector.kt:RevalidatedSymbolSelector.Companion$symbolSelectorFingerprint( selector.lease, selector.scope, evidence, selector.constraints, )</ID>
     <ID>NamedArguments:SymbolSelector.kt:SymbolSelector.Companion$issue(selection.lease, selection.scope, evidence, selection.constraints)</ID>
+    <ID>NamedArguments:SymbolTextMatch.kt:SymbolTextMatch.Companion$SymbolTextMatch(word, lease, file, range, owner, rawContext, contextRange, rawLine)</ID>
+    <ID>NamedArguments:SymbolTextMatch.kt:SymbolTextMatch.Companion$contextMatchesWord(rawContext, rawContextStartInclusive, range, word)</ID>
+    <ID>UnusedPrivateProperty:ExactDeclarationFingerprint.kt:private const val HEX_RADIX = 16</ID>
     <ID>UseOrEmpty:SymbolDiscoveryRequest.kt:directory?.containment?.name ?: ""</ID>
     <ID>UseOrEmpty:SymbolDiscoveryRequest.kt:directory?.directory?.value ?: ""</ID>
     <ID>UseOrEmpty:SymbolDiscoveryRequest.kt:packageName?.containment?.name ?: ""</ID>

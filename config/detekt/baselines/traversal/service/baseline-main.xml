@@ -6,18 +6,23 @@
     <ID>CyclomaticComplexMethod:TraversalService.kt:TraversalService$override suspend fun run: TraversalResult</ID>
     <ID>LargeClass:TraversalService.kt:TraversalService : TraversalOperations</ID>
     <ID>LongMethod:TraversalService.kt:TraversalService$override suspend fun run: TraversalResult</ID>
-    <ID>NamedArguments:RelationBackedTraversal.kt:resume( subject, meaning, budget, oneHopPosition.continuation, )</ID>
-    <ID>NamedArguments:RelationBackedTraversal.kt:resume( subject.selector, meaning, budget, oneHopPosition.continuation, )</ID>
-    <ID>NamedArguments:TraversalEngineState.kt:MutableTraversalState.Companion$MutableTraversalState( checkpoint.frontier.toMutableList(), checkpoint.visited.toMutableSet(), checkpoint.pending, checkpoint.terminalRelationLimitations.toMutableSet(), )</ID>
-    <ID>NamedArguments:TraversalEngineState.kt:TraversalAccounting$fromBoundary( plan, records.sorted(), encodedBytes, examinedWorkUnits, elapsedMillis, expandedFrontier, )</ID>
-    <ID>NamedArguments:TraversalService.kt:TraversalService$attenuatedBudget( plan.budget.oneHop, remainingRecords, remainingBytes, remainingWork, remainingTime, )</ID>
+    <ID>LongParameterList:TraversalEngineState.kt:TraversalAccounting</ID>
+    <ID>MultilineLambdaItParameter:TraversalEngineState.kt:TraversalAccounting${ it.fact.occurrence == observation.reference.occurrence &amp;&amp; it.fact.target == observation.reference.target }</ID>
+    <ID>NamedArguments:RelationBackedTraversal.kt:resume( subject, meaning, budget, oneHopPosition.continuation, expansion, )</ID>
+    <ID>NamedArguments:RelationBackedTraversal.kt:resume( subject.selector, meaning, budget, oneHopPosition.continuation, expansion, )</ID>
+    <ID>NamedArguments:RelationBackedTraversal.kt:start(subject, meaning, budget, expansion)</ID>
+    <ID>NamedArguments:RelationBackedTraversal.kt:start(subject.selector, meaning, budget, expansion)</ID>
+    <ID>NamedArguments:TraversalEngineState.kt:MutableTraversalState.Companion$MutableTraversalState( checkpoint.frontier, checkpoint.visited.toMutableSet(), checkpoint.pending, checkpoint.terminalRelationLimitations.toMutableSet(), checkpoint.retainedOmissions.toMutableList(), )</ID>
+    <ID>NamedArguments:TraversalEngineState.kt:TraversalAccounting$fromBoundary( plan, records.sorted(), encodedBytes, examinedWorkUnits, elapsedMillis, expansions, progress, partialExpansions, inheritedOmissions, referenceOccurrences.sorted(), scopeExclusions.sorted(), callbackObservations.sorted(), callableObservations.sorted(), )</ID>
+    <ID>NamedArguments:TraversalReadAdmission.kt:attenuatedBudget( plan.budget.oneHop, when (val strategy = plan.strategy) { TraversalStrategy.BreadthFirst -> remainingRecords is TraversalStrategy.BoundedFanOut -> minOf(remainingRecords, strategy.maximumEdgesPerNode.value) }, remainingBytes, plan.budget.resources, accounting, )</ID>
+    <ID>NamedArguments:TraversalService.kt:TraversalService$create( plan, entry, relationResult, remainder, )</ID>
     <ID>NamedArguments:TraversalService.kt:TraversalService$create( plan, entry.node.fingerprint, nextDepth, fact, )</ID>
-    <ID>NamedArguments:TraversalService.kt:TraversalService$create( plan, state.frontier.sorted(), state.visited, state.pending, state.terminalRelationLimitations, )</ID>
-    <ID>NamedArguments:TraversalService.kt:TraversalService$resumable( plan, state, accounting, setOf(TraversalLimitation.ONE_HOP_INCOMPLETE), state.terminalRelationLimitations + relationResult.coverage.limitations, )</ID>
+    <ID>NamedArguments:TraversalService.kt:TraversalService$create( plan, state.frontierSnapshot(), state.visited, state.pending, state.terminalRelationLimitations, page.progress, state.retainedOmissions, )</ID>
     <ID>NamedArguments:TraversalService.kt:TraversalService$resumable( plan, state, accounting, state.limitationsWith(admission.limitation), state.terminalRelationLimitations, )</ID>
+    <ID>NamedArguments:TraversalService.kt:TraversalService$retainReadCompletion(plan, entry, batch, read.elapsedMillis)</ID>
+    <ID>NamedArguments:TraversalService.kt:TraversalService$terminalIncomplete( plan, accounting, limitations + TraversalLimitation.NO_PROGRESS, relationLimitations, )</ID>
     <ID>NamedArguments:TraversalService.kt:TraversalService$terminalIncomplete( plan, accounting, setOf(TraversalLimitation.ONE_HOP_INCOMPLETE), state.terminalRelationLimitations, )</ID>
-    <ID>NamedArguments:TraversalService.kt:TraversalService$terminalIncomplete( plan, accounting, state.limitationsWith(TraversalLimitation.DEPTH_LIMIT_REACHED), state.terminalRelationLimitations, )</ID>
-    <ID>NamedArguments:TraversalService.kt:TraversalService$terminalIncomplete( plan, accounting, state.limitationsWith(admission.limitation), state.terminalRelationLimitations, )</ID>
+    <ID>NamedArguments:TraversalService.kt:TraversalService$terminalIncomplete( plan, accounting, state.limitationsWith(TraversalLimitation.DEPTH_REPRESENTATION_EXHAUSTED), state.terminalRelationLimitations, )</ID>
     <ID>NestedBlockDepth:TraversalService.kt:TraversalService$override suspend fun run: TraversalResult</ID>
   </CurrentIssues>
 </SmellBaseline>

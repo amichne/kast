@@ -2,6 +2,11 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>NamedArguments:ExecutionBudgetTest.kt:ExecutionBudgetTest$RequestedExecutionBudget( ExecutionAllowance.Requested(ElapsedTimeLimitMillis.parse(500).proven()), ExecutionAllowance.Requested(WorkUnitLimit.parse(500).proven()), ExecutionAllowance.Requested(ResultLimit.parse(500).proven()), ExecutionAllowance.Requested(ReturnedByteLimit.parse(500).proven()), )</ID>
+    <ID>NamedArguments:ExecutionBudgetTest.kt:ExecutionBudgetTest$admit( RequestedExecutionBudget(), resources(100), bytes(100), resources(400), bytes(400), capacity, )</ID>
+    <ID>NamedArguments:ExecutionBudgetTest.kt:ExecutionBudgetTest$admit( RequestedExecutionBudget(work = ExecutionAllowance.Requested(WorkUnitLimit.parse(1).proven())), resources(100), bytes(100), resources(400), bytes(400), capacity, )</ID>
+    <ID>NamedArguments:ExecutionBudgetTest.kt:ExecutionBudgetTest$admit( request, resources(100), bytes(100), resources(400), bytes(400), ExecutionBudgetCapacity( ElapsedTimeLimitMillis.parse(300).proven(), ResultLimit.parse(200).proven(), bytes(250), ), )</ID>
+    <ID>UnusedPrivateFunction:ValidationTest.kt:ValidationTest$private fun &lt;Strong, Failure> Validation&lt;Strong, Failure>.rejectedFailures: List&lt;Failure></ID>
     <ID>WildcardImport:ReadLimitsTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:NativeCoordinatorProbe.kt:NativeCoordinatorProbe$3</ID>
+    <ID>NamedArguments:ManagedDeploymentFixture.kt:ManagedDeploymentFixture$Headless( state, io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.Disabled, io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+  </CurrentIssues>
+</SmellBaseline>

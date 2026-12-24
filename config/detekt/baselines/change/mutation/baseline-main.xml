@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NamedArguments:PreservedBindings.kt:PreservedBindings.Companion$compare(plan.target.file, plan.expectedSemanticDelta, introduced, reads)</ID>
+    <ID>NamedArguments:PreservedBindings.kt:PreservedBindings.Companion$usesInside(scope, added, introduced.added, read)</ID>
+  </CurrentIssues>
+</SmellBaseline>
