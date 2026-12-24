@@ -1,0 +1,23 @@
+{
+ "id": "astminer-labelling-result",
+ "repository": "JetBrains-Research/astminer",
+ "base_commit": "edef56514bc95ac9c7934a1792069ee3ae753608",
+ "fix_commit": "6a2a3d07902451d9cd0280b13bfb13df81e26b30",
+ "change": "Migrate every use of the data class astminer.storage.LabellingResult (src/main/kotlin/astminer/storage/LabelingResult.kt) to a new data class astminer.cli.LabeledResult. Declare `data class LabeledResult<T : Node>(val root: T, val label: String, val filePath: String)` in src/main/kotlin/astminer/cli/LabelExtractors.kt. Each constructor call and each type reference of LabellingResult, in Kotlin and in Java, becomes LabeledResult with the same type arguments and arguments. Keep the declaration of LabellingResult itself unchanged.",
+ "declaration": {
+  "name": "LabellingResult",
+  "file": "src/main/kotlin/astminer/storage/LabelingResult.kt",
+  "line": 13,
+  "header": "data class LabellingResult<T : Node>(val root: T, val label: String, val filePath: String)",
+  "before": "data class ",
+  "jvm_names": [
+   "LabellingResult"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "11"
+}

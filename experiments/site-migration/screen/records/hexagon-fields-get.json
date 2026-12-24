@@ -1,0 +1,715 @@
+{
+ "base_commit": "c4c353741ceae8aea532adc396d5622f7d8a107a",
+ "files": 18,
+ "fix_commit": "b92914097b618592d28cd42a91a09eebc9442146",
+ "hidden": 97,
+ "id": "hexagon-fields-get",
+ "indirect": 97,
+ "kast_ready_seconds": 47.8,
+ "must_migrate": 97,
+ "probe_seconds": 29.6,
+ "repository": "hexagontk/hexagon",
+ "sites": 97,
+ "state": "ADMITTED",
+ "task": {
+  "base_commit": "c4c353741ceae8aea532adc396d5622f7d8a107a",
+  "change": "X is the operator function `com.hexagonkt.http.model.HttpFields.get(key: String): String?` in http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt; it returns the first value of the field stored under `key`. Stop using it. First add an abstract property `val value: String?` to the interface `com.hexagonkt.http.model.HttpField` (HttpField.kt) and implement it in its three implementations `Header`, `QueryParameter` and `FormParameter` as `override val value: String? = values.firstOrNull()`. Then every use of X on some `fields` must read the field from the public map property and take its value: `fields.httpFields[key]?.value`. Keep the declaration of X itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "operator fun ",
+   "file": "http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt",
+   "header": "    operator fun get(key: String): String? =",
+   "jvm_names": [
+    "get"
+   ],
+   "line": 39,
+   "name": "get"
+  },
+  "fix_commit": "b92914097b618592d28cd42a91a09eebc9442146",
+  "id": "hexagon-fields-get",
+  "java_version": "17",
+  "oracle": {
+   "fix_text": {
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30": "headers[\"user-agent\"]?.value",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33": "headers[\"referer\"]?.value",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36": "headers[\"origin\"]?.value",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23": "assertEquals(\"b\", fields[\"a\"]?.value)",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45": "assertNull(fields[\"a\"]?.value)",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103": "val methodHeader = request.headers[REQUEST_METHOD]?.value",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111": "val accessControlRequestHeaders = request.headers[REQUEST_HEADERS]?.value",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109": "author = queryParameters[\"author\"]?.value ?: book.author,",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110": "title = queryParameters[\"title\"]?.value ?: book.title",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143": "val author = queryParameters[\"author\"]?.value ?: return@post missingField(\"author\")",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144": "val title = queryParameters[\"title\"]?.value ?: return@post missingField(\"title\")",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165": "author = queryParameters[\"author\"]?.value ?: book.author,",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166": "title = queryParameters[\"title\"]?.value ?: book.title",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32": "val author = queryParameters[\"author\"]?.value ?: return@post missingField(\"author\")",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33": "val title = queryParameters[\"title\"]?.value ?: return@post missingField(\"title\")",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53": "author = queryParameters[\"author\"]?.value ?: book.author,",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54": "title = queryParameters[\"title\"]?.value ?: book.title",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88": "val author = queryParameters[\"author\"]?.value ?: return@post missingField(\"author\")",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89": "val title = queryParameters[\"title\"]?.value ?: return@post missingField(\"title\")",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64": "assertEquals(\"error message\", response.headers[\"error\"]?.value)",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70": "val runtimeError = response.headers[\"runtime-error\"]?.value",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34": "assertEquals(\"no-cache\", response.headers[\"cache-control\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114": "author = queryParameters[\"author\"]?.value ?: book.author,",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115": "title = queryParameters[\"title\"]?.value ?: book.title",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148": "val author = queryParameters[\"author\"]?.value ?: return@post badRequest(\"Missing author\")",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149": "val title = queryParameters[\"title\"]?.value ?: return@post badRequest(\"Missing title\")",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170": "author = queryParameters[\"author\"]?.value ?: book.author,",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171": "title = queryParameters[\"title\"]?.value ?: book.title",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37": "val author = queryParameters[\"author\"]?.value ?: return@post badRequest(\"Missing author\")",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38": "val title = queryParameters[\"title\"]?.value ?: return@post badRequest(\"Missing title\")",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58": "author = queryParameters[\"author\"]?.value ?: book.author,",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59": "title = queryParameters[\"title\"]?.value ?: book.title",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93": "val author = queryParameters[\"author\"]?.value ?: return@post badRequest(\"Missing author\")",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94": "val title = queryParameters[\"title\"]?.value ?: return@post badRequest(\"Missing title\")",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168": "assertEquals(ContentType(JSON).text, response.headers[\"ct\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190": "assertEquals(\"qp=qpValue\", getResponse.headers[\"query-parameters\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191": "assertEquals(\"qp=qpValue\", response.headers[\"query-parameters\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321": "assert(headers[\"body\"]?.value?.isNotEmpty() ?: false)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41": "if (queryParameters[\"cookieValue\"]?.value != cookieValue) internalServerError()",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110": "assertEquals(\"example.org\", result.headers[\"access-control-allow-origin\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111": "assert(result.headers[\"vary\"]?.value?.contains(\"Origin\") ?: false)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112": "assertEquals(\"true\", result.headers[\"access-control-allow-credentials\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113": "assertEquals(\"head\", result.headers[\"access-control-expose-headers\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137": "assertEquals(\"example.org\", result.headers[\"access-control-allow-origin\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193": "assertEquals(\"example.org\", headers[\"access-control-allow-origin\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203": "assertEquals(\"example.org\", headers[\"access-control-allow-origin\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204": "assertEquals(\"10\", headers[\"access-control-max-age\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85": "assertEquals(\"*\", it.headers[\"access-control-allow-origin\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86": "assert(it.headers[\"vary\"]?.value?.contains(\"Origin\")?.not() ?: true)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93": "assertEquals(\"example.org\", result.headers[\"access-control-allow-origin\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94": "assert(result.headers[\"vary\"]?.value?.contains(\"Origin\") ?: false)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95": "assertEquals(\"true\", result.headers[\"access-control-allow-credentials\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86": "assertEquals(\"error message\", response.headers[\"error\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92": "val runtimeError = response.headers[\"runtime-error\"]?.value",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108": "assertEquals(\"queryName:queryValue\", response.headers[\"query-params\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109": "assert(!(response.headers[\"query-params\"]?.value?.contains(\"name:value\") ?: true))",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110": "assert(response.headers[\"form-params\"]?.value?.contains(\"name:value\") ?: false)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111": "assert(!(response.headers[\"form-params\"]?.value?.contains(\"queryName:queryValue\") ?: true))",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165": "assertEquals(\"index.html\", response.headers[\"submitted-file\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214": "request.headers // The HTTP headers map request.headers[\"BAR\"]?.value // First value of BAR header request.headers[\"BAR\"]?.values // List of values of BAR header",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278": "request.queryParameters[\"FOO\"]?.value // Value of FOO query param",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289": "request.formParameters[\"FOO\"]?.value // Value of FOO form param",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545": "val fakeHeader = request.headers[\"fake\"]?.value",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45": "assertEquals(\"no-cache\", response.headers[\"cache-control\"]?.value)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45": "assert(headers[\"content-encoding\"]?.value?.contains(\"gzip\") ?: false)",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121": "call.request.headers[securityScheme.name]?.value.isNullOrBlank()",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131": "call.request.headers[\"authorization\"]?.value?.let { authString ->",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136": "call.request.headers[\"authorization\"]?.value?.let { authString ->",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220": "if (call.request.headers[parameter.name]?.value.isNullOrBlank()) {",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56": "exampleName = request.headers[\"x-mock-response-example\"]?.value"
+   },
+   "hidden": [
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224"
+   ],
+   "indirect": {
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30": [
+     "NAME_ABSENT"
+    ],
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33": [
+     "NAME_ABSENT"
+    ],
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36": [
+     "NAME_ABSENT"
+    ],
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39": [
+     "NAME_ABSENT"
+    ],
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23": [
+     "NAME_ABSENT"
+    ],
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24": [
+     "NAME_ABSENT"
+    ],
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45": [
+     "NAME_ABSENT"
+    ],
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93": [
+     "NAME_ABSENT"
+    ],
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224": [
+     "NAME_ABSENT"
+    ],
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56": [
+     "NAME_ABSENT"
+    ]
+   },
+   "must_migrate": [
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36",
+    "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45",
+    "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103",
+    "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107",
+    "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220",
+    "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224"
+   ]
+  },
+  "repository": "hexagontk/hexagon"
+ },
+ "warm_seconds": 55.6
+}

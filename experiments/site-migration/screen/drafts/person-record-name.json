@@ -1,0 +1,23 @@
+{
+ "id": "person-record-name",
+ "repository": "ministryofjustice/hmpps-person-record",
+ "base_commit": "118b77e764a4ce1eb191f1bf753542508c29cbd5",
+ "fix_commit": "7bf1c34b72bf2e5496d98ed85eaf26820582a0f0",
+ "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.personrecord.client.model.offender.Name (src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/client/model/offender/Name.kt) to a new data class ProbationCaseName in the same package. Declare ProbationCaseName in a new file ProbationCaseName.kt with the same three nullable String properties, defaults and @JsonProperty names as Name. Each type reference and constructor call of the old class becomes the same use of ProbationCaseName. Keep the declaration of offender.Name itself unchanged.",
+ "declaration": {
+  "name": "Name",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/client/model/offender/Name.kt",
+  "line": 5,
+  "header": "data class Name(",
+  "before": "data class ",
+  "jvm_names": [
+   "Name"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "21"
+}

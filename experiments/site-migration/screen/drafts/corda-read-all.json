@@ -1,0 +1,23 @@
+{
+ "id": "corda-read-all",
+ "repository": "corda/corda",
+ "base_commit": "10e005b072688a6ea97da998ddfebc6547172e62",
+ "fix_commit": "61a05a90ebb5f0635024f686db6ef078e1ac7b41",
+ "change": "Migrate every use of the extension function net.corda.core.internal.readAll (`fun Path.readAll(): ByteArray` in core/src/main/kotlin/net/corda/core/internal/PathUtils.kt) to the Kotlin standard library function kotlin.io.path.readBytes, which has the same receiver and result. Each call `path.readAll()` becomes `path.readBytes()` and each reference to readAll becomes a reference to readBytes, with the import changed from net.corda.core.internal.readAll to kotlin.io.path.readBytes. Keep the declaration of readAll itself unchanged.",
+ "declaration": {
+  "name": "readAll",
+  "file": "core/src/main/kotlin/net/corda/core/internal/PathUtils.kt",
+  "line": 141,
+  "header": "fun Path.readAll(): ByteArray = Files.readAllBytes(this)",
+  "before": "fun ",
+  "jvm_names": [
+   "readAll"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

@@ -1,0 +1,1938 @@
+{
+ "development": [
+  {
+   "base_commit": "65e67f6d12337f50ef82d28e9cf4786dc293e8e6",
+   "change": "Migrate every use of the Kotlin property org.jetbrains.lincheck.LincheckSettings.ScenarioGeneration.actorsPerThread (lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt) to a new property operationsPerThread of the same class. Add operationsPerThread next to it: a `var operationsPerThread: Int` with the same initial value as actorsPerThread and a setter that requires the value to be positive (message \"operationsPerThread must be positive, but was $value\") before it stores the value. Each read or write of actorsPerThread, from Kotlin or from Java, must become a read or write of operationsPerThread. Keep the declaration of actorsPerThread itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "var ",
+    "file": "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt",
+    "header": "        var actorsPerThread: Int = DEFAULT_ACTORS_PER_THREAD",
+    "jvm_names": [
+     "getActorsPerThread",
+     "setActorsPerThread"
+    ],
+    "line": 207,
+    "name": "actorsPerThread"
+   },
+   "fix_commit": "eec1892be68569ceec0c46b914f804c8ac9aa5e2",
+   "id": "lincheck-actors-per-thread",
+   "java_version": "17",
+   "oracle": {
+    "fix_text": {
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/AbstractLincheckIntegrationTest.kt:74": "operationsPerThread = 2",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/SingleWriterHashTableTest.kt:71": "operationsPerThread = 2",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/quiescent/LockFreeTaskQueueTest.kt:41": "operationsPerThread = 3",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/serializable/SerializableQueueTest.kt:33": "operationsPerThread = 2",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/guide/ConcurrentMapTest.kt:33": "operationsPerThread = 1",
+     "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64": "threadGens.add(new ThreadGen(t, settings.getScenarioGeneration().getOperationsPerThread()));",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218": "fun operationsPerThread(value: Int) = apply { operationsPerThread = value }",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357": "it.operationsPerThread = operationsPerThread",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373": "\"operationsPerThread\".takeIf { operationsPerThread != defaults.operationsPerThread },",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250": "it.operationsPerThread = actorsPerThread",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183": "\"operationsPerThread\" to { operationsPerThread = 1 },",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221": "{ generation.operationsPerThread = 0 } to { generation.operationsPerThread(0) },",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306": "operationsPerThread = 1"
+    },
+    "hidden": [
+     "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64"
+    ],
+    "indirect": {
+     "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64": [
+      "JAVA_CALLER",
+      "NAME_ABSENT"
+     ]
+    },
+    "must_migrate": [
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/AbstractLincheckIntegrationTest.kt:74",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/SingleWriterHashTableTest.kt:71",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/quiescent/LockFreeTaskQueueTest.kt:41",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/serializable/SerializableQueueTest.kt:33",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/guide/ConcurrentMapTest.kt:33",
+     "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/AbstractLincheckIntegrationTest.kt:74",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/SingleWriterHashTableTest.kt:71",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/quiescent/LockFreeTaskQueueTest.kt:41",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/serializable/SerializableQueueTest.kt:33",
+     "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/guide/ConcurrentMapTest.kt:33",
+     "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306"
+    ]
+   },
+   "repository": "JetBrains/lincheck"
+  }
+ ],
+ "not_selected": [
+  {
+   "id": "hexagon-fields-class",
+   "reason": "REPOSITORY_LIMIT: the repository has 2 tasks with as many or more indirect sites",
+   "repository": "hexagontk/hexagon"
+  }
+ ],
+ "schema": "kast.eval.site-migration.tasks.v1",
+ "tasks": [
+  {
+   "base_commit": "68bd3887c70c57c2a3aaeaf812a39dbb46f01d15",
+   "change": "Migrate every use of the member function Allocation.deallocateNow() (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/Allocation.kt) to a new member function Allocation.deallocateNowOn(date: LocalDate). Add deallocateNowOn next to it: it has the body of deallocateNow, but takes the deallocation date as its parameter where deallocateNow reads LocalDate.now(), and first requires that the date is not after today (message \"Allocation '$allocationId' cannot be deallocated with the future date '$date'\"). Each use of deallocateNow becomes a use of deallocateNowOn with LocalDate.now() as the date, so the behaviour of every caller stays the same. Keep the declaration of deallocateNow itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "  fun ",
+    "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/Allocation.kt",
+    "header": "  fun deallocateNow() =",
+    "jvm_names": [
+     "deallocateNow"
+    ],
+    "line": 217,
+    "name": "deallocateNow"
+   },
+   "fix_commit": "4fc6bec20f0a68f0aa716143959a5aa29c41761a",
+   "id": "activities-deallocate-now",
+   "java_version": "21",
+   "oracle": {
+    "fix_text": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103": "allocations(excludeEnded = true).onEach { allocation -> allocation.deallocateNowOn(date) }.map(Allocation::allocationId)",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108": ".onEach { allocation -> allocation.deallocateNowOn(date) }",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:243": "reason?.let { allocation.deallocateNowWithReason(reason) } ?: allocation.deallocateNowOn(LocalDate.now())",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:1184": ").deallocateNowOn(TimeSource.today())",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:910": "val originalAllocation = schedule.allocations().first().also { it.deallocateNowOn(TimeSource.today()) }",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:102": "allocation.deallocateNowOn(TimeSource.today())",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:369": "assertDoesNotThrow { allocation.deallocateNowOn(TimeSource.today()) }",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:692": "val allocation = allocation().deallocateNowOn(TimeSource.today())",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:88": "allocation.deallocateNowOn(TimeSource.today())",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AuditableEntityListenerTest.kt:72": "listener.onUpdate(allocation.deallocateNowOn(TimeSource.today()))",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:107": "deallocateNowOn(TimeSource.today())",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:752": ").deallocateNowOn(TimeSource.today())",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/util/AuditTransformationsTest.kt:20": "val allocation = allocation().deallocateNowOn(TimeSource.today())"
+    },
+    "hidden": [],
+    "indirect": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103": [
+      "CALLABLE_REFERENCE"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108": [
+      "CALLABLE_REFERENCE"
+     ]
+    },
+    "must_migrate": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:243",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:910",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:1184",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:88",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:102",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:369",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:692",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AuditableEntityListenerTest.kt:72",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:107",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:752",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/util/AuditTransformationsTest.kt:20"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:243",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:910",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:1184",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:88",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:102",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:369",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:692",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AuditableEntityListenerTest.kt:72",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:107",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:752",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/util/AuditTransformationsTest.kt:20"
+    ]
+   },
+   "repository": "ministryofjustice/hmpps-activities-management-api"
+  },
+  {
+   "base_commit": "0c4387b7dc99bce2512b06bb1abe62042aed07b4",
+   "change": "Migrate every use of the enum class uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementApplicationDecision (src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt) to a new enum class uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.PlacementApplicationDecisionDto. Declare PlacementApplicationDecisionDto in a new file src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/dto/PlacementApplicationDecisionDto.kt with the same four entries and JSON values, the same @get:JsonValue property and the same @JvmStatic @JsonCreator forValue function in its companion (returning the new type), and annotate the class with @Schema(name = \"PlacementApplicationDecision\") from io.swagger.v3.oas.annotations.media. Each type reference and each entry reference of the old enum becomes the same reference on PlacementApplicationDecisionDto. Keep the declaration of api.model.PlacementApplicationDecision itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "enum class ",
+    "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt",
+    "header": "enum class PlacementApplicationDecision(@get:JsonValue val value: String) {",
+    "jvm_names": [
+     "PlacementApplicationDecision"
+    ],
+    "line": 7,
+    "name": "PlacementApplicationDecision"
+   },
+   "fix_commit": "7c2ef14abfdfea14e37500d38a769e9d85581718",
+   "id": "approved-premises-decision",
+   "java_version": "25",
+   "oracle": {
+    "fix_text": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt:18": "",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecisionEnvelope.kt:7": "@get:JsonProperty(\"decision\", required = true) val decision: PlacementApplicationDecisionDto,",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationTask.kt:45": "@get:JsonProperty(\"outcome\") val outcome: PlacementApplicationDecisionDto? = null,",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:213": "enum class PlacementApplicationDecision(val apiValue: PlacementApplicationDecisionDto) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214": "ACCEPTED(PlacementApplicationDecisionDto.accepted),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215": "REJECTED(PlacementApplicationDecisionDto.rejected),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233": "WITHDRAW(PlacementApplicationDecisionDto.withdraw),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236": "WITHDRAWN_BY_PP(PlacementApplicationDecisionDto.withdrawnByPp),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:240": "fun valueOf(apiValue: PlacementApplicationDecisionDto): PlacementApplicationDecision? {",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementMatchingOutcomesV2ReportTest.kt:793": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementReportTest.kt:661": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:492": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:569": "decision = PlacementApplicationDecisionDto.rejected,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:904": "decision: PlacementApplicationDecisionDto,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1009": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1060": "decision = PlacementApplicationDecisionDto.rejected,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:882": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:900": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:925": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:953": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:977": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:540": "decision = PlacementApplicationDecisionDto.accepted,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:580": "value = PlacementApplicationDecisionDto::class,",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:584": "fun `Rejecting sends a notification and returns successfully`(decision: PlacementApplicationDecisionDto) {",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:614": "PlacementApplicationDecisionDto.accepted -> PlacementApplicationDecision.ACCEPTED",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:615": "PlacementApplicationDecisionDto.rejected -> PlacementApplicationDecision.REJECTED",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:616": "PlacementApplicationDecisionDto.withdraw -> PlacementApplicationDecision.WITHDRAW",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:617": "PlacementApplicationDecisionDto.withdrawnByPp -> PlacementApplicationDecision.WITHDRAWN_BY_PP"
+    },
+    "hidden": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455"
+    ],
+    "indirect": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455": [
+      "NAME_ABSENT"
+     ]
+    },
+    "must_migrate": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt:18",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecisionEnvelope.kt:7",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationTask.kt:45",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:213",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:240",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementMatchingOutcomesV2ReportTest.kt:793",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementReportTest.kt:661",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:492",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:569",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:904",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:882",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:900",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:925",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:953",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:977",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1009",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1060",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:21",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:34",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:540",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:580",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:584",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:614",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:615",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:616",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:617"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt:18",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecisionEnvelope.kt:7",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationTask.kt:45",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:213",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:240",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementMatchingOutcomesV2ReportTest.kt:793",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementReportTest.kt:661",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:492",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:569",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:904",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:882",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:900",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:925",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:953",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:977",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1009",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1060",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:21",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:34",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:540",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:580",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:584",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:614",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:615",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:616",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:617"
+    ]
+   },
+   "repository": "ministryofjustice/hmpps-approved-premises-api"
+  },
+  {
+   "base_commit": "c0c08d4d0f1bf0a3cfd048cbeaca323bd2224bd4",
+   "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2v2ApplicationSummary (src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/model/Cas2v2ApplicationSummary.kt) to a new data class Cas2ApplicationSummary in the same package. Declare Cas2ApplicationSummary in a new file cas2/model/Cas2ApplicationSummary.kt as a copy of the old class: the same constructor properties in the same order with the same types, defaults and @get:JsonProperty annotations. Each type reference and constructor call of the old class becomes the same use of Cas2ApplicationSummary. Keep the declaration of Cas2v2ApplicationSummary itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "data class ",
+    "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/model/Cas2v2ApplicationSummary.kt",
+    "header": "data class Cas2v2ApplicationSummary(",
+    "jvm_names": [
+     "Cas2v2ApplicationSummary"
+    ],
+    "line": 11,
+    "name": "Cas2v2ApplicationSummary"
+   },
+   "fix_commit": "ef82d9b49c00948617e6dc67cfd003e6e0cf9fea",
+   "id": "approved-premises-summary",
+   "java_version": "25",
+   "oracle": {
+    "fix_text": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/transformer/Cas2ApplicationsTransformer.kt:67": "): Cas2ApplicationSummary = Cas2ApplicationSummary(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1087": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1689": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:297": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:416": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:499": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:557": "jsonMapper.readValue(rawResponseBodyPage1, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:579": "jsonMapper.readValue(rawResponseBodyPage2, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:660": "private fun isOrderedByCreatedAtDescending(responseBody: List<Cas2ApplicationSummary>): Boolean {",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:810": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:844": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:871": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:894": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})"
+    },
+    "hidden": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188"
+    ],
+    "indirect": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188": [
+      "NAME_ABSENT"
+     ],
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66": [
+      "NAME_ABSENT"
+     ]
+    },
+    "must_migrate": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/transformer/Cas2ApplicationsTransformer.kt:67",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:297",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:416",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:499",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:557",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:579",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:660",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:810",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:844",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:871",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:894",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1087",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1689"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/transformer/Cas2ApplicationsTransformer.kt:67",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:297",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:416",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:499",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:557",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:579",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:660",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:810",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:844",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:871",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:894",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1087",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1689"
+    ]
+   },
+   "repository": "ministryofjustice/hmpps-approved-premises-api"
+  },
+  {
+   "base_commit": "c4c353741ceae8aea532adc396d5622f7d8a107a",
+   "change": "X is the operator function `com.hexagonkt.http.model.HttpFields.get(key: String): String?` in http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt; it returns the first value of the field stored under `key`. Stop using it. First add an abstract property `val value: String?` to the interface `com.hexagonkt.http.model.HttpField` (HttpField.kt) and implement it in its three implementations `Header`, `QueryParameter` and `FormParameter` as `override val value: String? = values.firstOrNull()`. Then every use of X on some `fields` must read the field from the public map property and take its value: `fields.httpFields[key]?.value`. Keep the declaration of X itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "operator fun ",
+    "file": "http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt",
+    "header": "    operator fun get(key: String): String? =",
+    "jvm_names": [
+     "get"
+    ],
+    "line": 39,
+    "name": "get"
+   },
+   "fix_commit": "b92914097b618592d28cd42a91a09eebc9442146",
+   "id": "hexagon-fields-get",
+   "java_version": "17",
+   "oracle": {
+    "fix_text": {
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30": "headers[\"user-agent\"]?.value",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33": "headers[\"referer\"]?.value",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36": "headers[\"origin\"]?.value",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23": "assertEquals(\"b\", fields[\"a\"]?.value)",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45": "assertNull(fields[\"a\"]?.value)",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103": "val methodHeader = request.headers[REQUEST_METHOD]?.value",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111": "val accessControlRequestHeaders = request.headers[REQUEST_HEADERS]?.value",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109": "author = queryParameters[\"author\"]?.value ?: book.author,",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110": "title = queryParameters[\"title\"]?.value ?: book.title",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143": "val author = queryParameters[\"author\"]?.value ?: return@post missingField(\"author\")",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144": "val title = queryParameters[\"title\"]?.value ?: return@post missingField(\"title\")",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165": "author = queryParameters[\"author\"]?.value ?: book.author,",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166": "title = queryParameters[\"title\"]?.value ?: book.title",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32": "val author = queryParameters[\"author\"]?.value ?: return@post missingField(\"author\")",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33": "val title = queryParameters[\"title\"]?.value ?: return@post missingField(\"title\")",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53": "author = queryParameters[\"author\"]?.value ?: book.author,",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54": "title = queryParameters[\"title\"]?.value ?: book.title",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88": "val author = queryParameters[\"author\"]?.value ?: return@post missingField(\"author\")",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89": "val title = queryParameters[\"title\"]?.value ?: return@post missingField(\"title\")",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64": "assertEquals(\"error message\", response.headers[\"error\"]?.value)",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70": "val runtimeError = response.headers[\"runtime-error\"]?.value",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34": "assertEquals(\"no-cache\", response.headers[\"cache-control\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114": "author = queryParameters[\"author\"]?.value ?: book.author,",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115": "title = queryParameters[\"title\"]?.value ?: book.title",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148": "val author = queryParameters[\"author\"]?.value ?: return@post badRequest(\"Missing author\")",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149": "val title = queryParameters[\"title\"]?.value ?: return@post badRequest(\"Missing title\")",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170": "author = queryParameters[\"author\"]?.value ?: book.author,",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171": "title = queryParameters[\"title\"]?.value ?: book.title",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37": "val author = queryParameters[\"author\"]?.value ?: return@post badRequest(\"Missing author\")",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38": "val title = queryParameters[\"title\"]?.value ?: return@post badRequest(\"Missing title\")",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58": "author = queryParameters[\"author\"]?.value ?: book.author,",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59": "title = queryParameters[\"title\"]?.value ?: book.title",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93": "val author = queryParameters[\"author\"]?.value ?: return@post badRequest(\"Missing author\")",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94": "val title = queryParameters[\"title\"]?.value ?: return@post badRequest(\"Missing title\")",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168": "assertEquals(ContentType(JSON).text, response.headers[\"ct\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190": "assertEquals(\"qp=qpValue\", getResponse.headers[\"query-parameters\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191": "assertEquals(\"qp=qpValue\", response.headers[\"query-parameters\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321": "assert(headers[\"body\"]?.value?.isNotEmpty() ?: false)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41": "if (queryParameters[\"cookieValue\"]?.value != cookieValue) internalServerError()",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110": "assertEquals(\"example.org\", result.headers[\"access-control-allow-origin\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111": "assert(result.headers[\"vary\"]?.value?.contains(\"Origin\") ?: false)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112": "assertEquals(\"true\", result.headers[\"access-control-allow-credentials\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113": "assertEquals(\"head\", result.headers[\"access-control-expose-headers\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137": "assertEquals(\"example.org\", result.headers[\"access-control-allow-origin\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193": "assertEquals(\"example.org\", headers[\"access-control-allow-origin\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203": "assertEquals(\"example.org\", headers[\"access-control-allow-origin\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204": "assertEquals(\"10\", headers[\"access-control-max-age\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85": "assertEquals(\"*\", it.headers[\"access-control-allow-origin\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86": "assert(it.headers[\"vary\"]?.value?.contains(\"Origin\")?.not() ?: true)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93": "assertEquals(\"example.org\", result.headers[\"access-control-allow-origin\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94": "assert(result.headers[\"vary\"]?.value?.contains(\"Origin\") ?: false)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95": "assertEquals(\"true\", result.headers[\"access-control-allow-credentials\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86": "assertEquals(\"error message\", response.headers[\"error\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92": "val runtimeError = response.headers[\"runtime-error\"]?.value",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108": "assertEquals(\"queryName:queryValue\", response.headers[\"query-params\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109": "assert(!(response.headers[\"query-params\"]?.value?.contains(\"name:value\") ?: true))",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110": "assert(response.headers[\"form-params\"]?.value?.contains(\"name:value\") ?: false)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111": "assert(!(response.headers[\"form-params\"]?.value?.contains(\"queryName:queryValue\") ?: true))",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165": "assertEquals(\"index.html\", response.headers[\"submitted-file\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127": "val time = response.headers[\"time\"]?.value?.toLong() ?: 0",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214": "request.headers // The HTTP headers map request.headers[\"BAR\"]?.value // First value of BAR header request.headers[\"BAR\"]?.values // List of values of BAR header",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278": "request.queryParameters[\"FOO\"]?.value // Value of FOO query param",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289": "request.formParameters[\"FOO\"]?.value // Value of FOO form param",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545": "val fakeHeader = request.headers[\"fake\"]?.value",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45": "assertEquals(\"no-cache\", response.headers[\"cache-control\"]?.value)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45": "assert(headers[\"content-encoding\"]?.value?.contains(\"gzip\") ?: false)",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121": "call.request.headers[securityScheme.name]?.value.isNullOrBlank()",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131": "call.request.headers[\"authorization\"]?.value?.let { authString ->",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136": "call.request.headers[\"authorization\"]?.value?.let { authString ->",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190": "exampleName = call.request.headers[\"x-mock-response-example\"]?.value",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220": "if (call.request.headers[parameter.name]?.value.isNullOrBlank()) {",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56": "exampleName = request.headers[\"x-mock-response-example\"]?.value"
+    },
+    "hidden": [
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224"
+    ],
+    "indirect": {
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30": [
+      "NAME_ABSENT"
+     ],
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33": [
+      "NAME_ABSENT"
+     ],
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36": [
+      "NAME_ABSENT"
+     ],
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39": [
+      "NAME_ABSENT"
+     ],
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23": [
+      "NAME_ABSENT"
+     ],
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24": [
+      "NAME_ABSENT"
+     ],
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45": [
+      "NAME_ABSENT"
+     ],
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93": [
+      "NAME_ABSENT"
+     ],
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224": [
+      "NAME_ABSENT"
+     ],
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56": [
+      "NAME_ABSENT"
+     ]
+    },
+    "must_migrate": [
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:30",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:33",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:36",
+     "http/src/main/kotlin/com/hexagonkt/http/model/HttpRequest.kt:39",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:23",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:24",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:45",
+     "http/src/test/kotlin/com/hexagonkt/http/model/HttpFieldsTest.kt:46",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:84",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:103",
+     "http_server/src/main/kotlin/com/hexagonkt/http/server/callbacks/CorsCallback.kt:111",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:32",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:33",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:53",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:54",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:88",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:89",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:109",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:110",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:143",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:144",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:165",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/BooksTest.kt:166",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:64",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ErrorsTest.kt:70",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:86",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:93",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:100",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/FiltersTest.kt:107",
+     "http_server/src/test/kotlin/com/hexagonkt/http/server/examples/ServerSentEventsTest.kt:34",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:37",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:38",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:58",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:59",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:93",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:94",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:114",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:115",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:148",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:149",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:170",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/BooksTest.kt:171",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:168",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:190",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:191",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ClientTest.kt:321",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CookiesTest.kt:41",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:85",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:86",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:93",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:94",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:95",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:110",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:111",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:112",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:113",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:137",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:154",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:169",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:181",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:193",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:203",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/CorsTest.kt:204",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:86",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ErrorsTest.kt:92",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:108",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:109",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:110",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:111",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FilesTest.kt:165",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:101",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:109",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:118",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/FiltersTest.kt:127",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:214",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:278",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:289",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SamplesTest.kt:545",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/SseTest.kt:45",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:45",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:50",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:51",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:73",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:74",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:79",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/examples/ZipTest.kt:80",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:56",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:121",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:131",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:136",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:154",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:166",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:178",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:190",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:214",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:220",
+     "http_test/src/main/kotlin/com/hexagonkt/http/test/openapi/OpenApiHandler.kt:224"
+    ]
+   },
+   "repository": "hexagontk/hexagon"
+  },
+  {
+   "base_commit": "3d1b5ac30025999bf50a8db5c5989c38ad4dae06",
+   "change": "X is the top-level operator extension `com.hexagonkt.core.get`, declared as `operator fun Map<*, *>.get(vararg keys: Any): Any?` in core/src/main/kotlin/Helpers.kt; it walks nested maps and lists along a path of keys. Add beside it, in the same file, a function `fun <T : Any> Map<*, *>.keys(vararg keys: Any): T?` that does the same walk (a key that is a `KProperty1` counts as its `name`) and returns the found value cast with `as? T`, or null. Every use of X must become a call of the new function with the same keys in the same order, `map.keys<Any>(k1, k2)` or with the type the caller expects in place of `Any`; a spread call keeps the spread. Keep the declaration of X itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "operator fun ",
+    "file": "core/src/main/kotlin/Helpers.kt",
+    "header": "operator fun Map<*, *>.get(vararg keys: Any): Any? =",
+    "jvm_names": [
+     "get"
+    ],
+    "line": 243,
+    "name": "get"
+   },
+   "fix_commit": "3a7b637fe28401c8e776fa25037bf3f9eaa886da",
+   "id": "hexagon-map-get",
+   "java_version": "17",
+   "oracle": {
+    "fix_text": {
+     "core/src/main/kotlin/Helpers.kt:245": "fun <T : Any> Map<*, *>.keys(vararg keys: Any): T? { val mappedKeys = keys.map { when (it) { is KProperty1<*, *> -> it.name else -> it } } return mappedKeys .dropLast(1) .fold(this) { result, element -> val r = result as Map<Any, Any> when (val value = r[element]) { is Map<*, *> -> value is List<*> -> value.mapIndexed { ii, item -> ii to item }.toMap() else -> emptyMap<Any, Any>() } }[mappedKeys.last()] as? T } /** * [TODO](https://github.com/hexagonkt/hexagon/issues/271). * * @receiver . * @param keys . * @return . */ operator fun <T : Any> Map<*, *>.invoke(vararg keys: Any): T? = keys(*keys)",
+     "core/src/main/kotlin/Helpers.kt:267": "this.keys(*name) ?: error(\"$name required key not found\") /** * [TODO](https://github.com/hexagonkt/hexagon/issues/271). * * @param fields . * @return . */ fun <T : Any> fieldsMapOf(vararg fields: Pair<KProperty1<T, *>, *>): Map<String, *> = fields.associate { it.first.name to it.second }",
+     "core/src/test/kotlin/HelpersTest.kt:100": "assert(m.keys<String>(\"nested\", \"zulu\") == \"charlie\") assert(m.keys<Any>(\"nested\", \"zulu\", \"tango\") == null) assert(m.keys<Any>(\"nested\", \"empty\") == null) assert(m.keys<Any>(\"empty\") == null) assert(m.keys<String>(\"alpha\") == \"bravo\") assert(m.keys<Int>(0) == 1)",
+     "core/src/test/kotlin/HelpersTest.kt:98": "assert(m.keys<String>(\"nested\", \"zulu\") == \"charlie\") assert(m.keys<Any>(\"nested\", \"zulu\", \"tango\") == null) assert(m.keys<Any>(\"nested\", \"empty\") == null) assert(m.keys<Any>(\"empty\") == null) assert(m.keys<String>(\"alpha\") == \"bravo\") assert(m.keys<Int>(0) == 1)",
+     "core/src/test/kotlin/HelpersTest.kt:99": "assert(m.keys<String>(\"nested\", \"zulu\") == \"charlie\") assert(m.keys<Any>(\"nested\", \"zulu\", \"tango\") == null) assert(m.keys<Any>(\"nested\", \"empty\") == null) assert(m.keys<Any>(\"empty\") == null) assert(m.keys<String>(\"alpha\") == \"bravo\") assert(m.keys<Int>(0) == 1)",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:121": "val persons = m.keys<Map<*, *>>(Company::people.name, 0) ?: fail",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:147": "assertEquals(\"header\", collection.keys(\"bean\", \"id\"))",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:148": "assertEquals(2, (collection.keys(\"camelContext\", \"rest\", \"post\") as? List<*>)?.size)",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:149": "assertEquals(3, (collection.keys(\"camelContext\", \"rest\", \"get\") as? List<*>)?.size)",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:204": "assertEquals(\"b\", parse.keys(\"item\", 0, \"a\"))",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:89": "assertEquals(\"central\", collection(\"repositories\", \"repository\", \"id\"))",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:90": "assertEquals(\"junit-jupiter\", collection(\"dependencies\", \"dependency\", 0, \"artifactId\"))",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:91": "assertEquals(\"kotlin-test\", collection(\"dependencies\", \"dependency\", 1, \"artifactId\"))",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:92": "assertEquals(\"val\", collection(\"alien\", \"property\"))",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:93": "assertEquals(\"text\", collection(\"alien\", \"\"))"
+    },
+    "hidden": [
+     "core/src/main/kotlin/Helpers.kt:245",
+     "core/src/test/kotlin/HelpersTest.kt:98",
+     "core/src/test/kotlin/HelpersTest.kt:99",
+     "core/src/test/kotlin/HelpersTest.kt:100",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:121",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:122",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:123",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:88",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:89",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:90",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:91",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:92",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:93",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:147",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:148",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:204"
+    ],
+    "indirect": {
+     "core/src/main/kotlin/Helpers.kt:245": [
+      "NAME_ABSENT"
+     ],
+     "core/src/test/kotlin/HelpersTest.kt:100": [
+      "NAME_ABSENT"
+     ],
+     "core/src/test/kotlin/HelpersTest.kt:98": [
+      "NAME_ABSENT"
+     ],
+     "core/src/test/kotlin/HelpersTest.kt:99": [
+      "NAME_ABSENT"
+     ],
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:121": [
+      "NAME_ABSENT"
+     ],
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:122": [
+      "NAME_ABSENT"
+     ],
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:123": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:147": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:148": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:204": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:88": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:89": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:90": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:91": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:92": [
+      "NAME_ABSENT"
+     ],
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:93": [
+      "NAME_ABSENT"
+     ]
+    },
+    "must_migrate": [
+     "core/src/main/kotlin/Helpers.kt:245",
+     "core/src/main/kotlin/Helpers.kt:267",
+     "core/src/test/kotlin/HelpersTest.kt:98",
+     "core/src/test/kotlin/HelpersTest.kt:99",
+     "core/src/test/kotlin/HelpersTest.kt:100",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:121",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:122",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:123",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:88",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:89",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:90",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:91",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:92",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:93",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:147",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:148",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:149",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:204"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "core/src/main/kotlin/Helpers.kt:245",
+     "core/src/main/kotlin/Helpers.kt:267",
+     "core/src/test/kotlin/HelpersTest.kt:98",
+     "core/src/test/kotlin/HelpersTest.kt:99",
+     "core/src/test/kotlin/HelpersTest.kt:100",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:121",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:122",
+     "core/src/test/kotlin/converters/ConvertersManagerTest.kt:123",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:88",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:89",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:90",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:91",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:92",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:93",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:147",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:148",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:149",
+     "serialization_jackson_xml/src/test/kotlin/XmlTest.kt:204"
+    ]
+   },
+   "repository": "hexagontk/hexagon"
+  },
+  {
+   "base_commit": "d0d6dd42e12a7a594a6bfd9f944254ef47812ddc",
+   "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.hmppsintegrationapi.models.assessRisksAndNeeds.Risk (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/Risk.kt) to a new data class ArnRisk in the same package. Declare ArnRisk in a new file ArnRisk.kt as a copy of that class: the same five nullable String properties with null defaults and the same toRisk() function, which returns the other class models.hmpps.Risk. Each type reference and constructor call of assessRisksAndNeeds.Risk becomes the same use of ArnRisk. Keep the declaration of assessRisksAndNeeds.Risk itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "data class ",
+    "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/Risk.kt",
+    "header": "data class Risk(",
+    "jvm_names": [
+     "Risk"
+    ],
+    "line": 5,
+    "name": "Risk"
+   },
+   "fix_commit": "9a93ae997e01d13adfb428304ea7abcaeed87adc",
+   "id": "integration-api-risk",
+   "java_version": "17",
+   "oracle": {
+    "fix_text": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:10": "val vulnerability: ArnRisk = ArnRisk(),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:6": "val suicide: ArnRisk = ArnRisk(),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:7": "val selfHarm: ArnRisk = ArnRisk(),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:8": "val custody: ArnRisk = ArnRisk(),",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:9": "val hostelSetting: ArnRisk = ArnRisk(),",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:12": "suicide = ArnRisk(risk = \"risk\"),",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:13": "selfHarm = ArnRisk(risk = \"risk\"),",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:14": "custody = ArnRisk(risk = \"risk\"),",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:15": "hostelSetting = ArnRisk(risk = \"risk\"),",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:16": "vulnerability = ArnRisk(risk = \"risk\"),"
+    },
+    "hidden": [
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28"
+    ],
+    "indirect": {
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27": [
+      "NAME_ABSENT"
+     ],
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28": [
+      "NAME_ABSENT"
+     ]
+    },
+    "must_migrate": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:6",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:7",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:8",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:9",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:10",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:12",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:13",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:14",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:15",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:16",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:6",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:7",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:8",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:9",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelf.kt:10",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskTest.kt:11",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:12",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:13",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:14",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:15",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RiskToSelfTest.kt:16",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:24",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:25",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:26",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:27",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/assessRisksAndNeeds/RisksTest.kt:28"
+    ]
+   },
+   "repository": "ministryofjustice/hmpps-integration-api"
+  },
+  {
+   "base_commit": "f09fc48c61185a6c16e6601f75dedbba54910b99",
+   "change": "Migrate every use of the interface function org.komapper.core.Dialect.quote(name: String): String (komapper-core/src/main/kotlin/org/komapper/core/Dialect.kt) to a new function enquote of the same interface. Add `fun enquote(name: String): String` to Dialect next to quote, and implement it in AbstractDialect (same file) with the same body as the existing override of quote. Each call `dialect.quote(x)` becomes `dialect.enquote(x)` and each reference to quote becomes a reference to enquote. Keep the declaration of quote itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "fun ",
+    "file": "komapper-core/src/main/kotlin/org/komapper/core/Dialect.kt",
+    "header": "    fun quote(name: String): String",
+    "jvm_names": [
+     "quote"
+    ],
+    "line": 31,
+    "name": "quote"
+   },
+   "fix_commit": "bac592ec78b2071c933b2c0602c62df0943e9e1d",
+   "id": "komapper-dialect-quote",
+   "java_version": "11",
+   "oracle": {
+    "fix_text": {
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:101": "buf.append(\" as ${dialect.enquote(expression.alias)}\")",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26": "val name = expression.getCanonicalTableName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53": "val name = expression.getCanonicalColumnName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56": "?: error(\"Alias is not found. table=${owner.getCanonicalTableName(dialect::enquote)}, column=$name ,sql=$buf\")",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52": "return expression.getCanonicalTableName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56": "return expression.getCanonicalColumnName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76": "return expression.getCanonicalColumnName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SelectStatementBuilderSupport.kt:123": "buf.append(\"${dialect.enquote(alias)} $sort\")",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69": "return expression.getCanonicalTableName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73": "return expression.getCanonicalColumnName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46": "return property.expression.getCanonicalColumnName(dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20": "val sequenceName = assignment.getCanonicalSequenceName(config.dialect::enquote)",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32": "val sequenceName = assignment.getCanonicalSequenceName(config.dialect::enquote)",
+     "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:44": "assertEquals(\"\\\"aaa\\\"\", dialect.enquote(\"aaa\"))",
+     "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:45": "assertEquals(\"\\\"aaa\\\"\", dialect.enquote(\"aaa\"))",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:39": "w.println(\"create schema if not exists ${dialect.enquote(name)};\")",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45": "w.println(\"create table if not exists ${e.getCanonicalTableName(dialect::enquote)} (\")",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47": "val columnName = p.getCanonicalColumnName(dialect::enquote)",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62": "w.println(\"create sequence if not exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)} start with 1 increment by ${idAssignment.incrementBy};\")",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68": "w.println(\"drop table if exists ${e.getCanonicalTableName(dialect::enquote)};\")",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75": "w.println(\"drop sequence if exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)};\")",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:37": "w.println(\"create schema if not exists ${dialect.enquote(name)};\")",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43": "w.println(\"create table if not exists ${e.getCanonicalTableName(dialect::enquote)} (\")",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45": "val columnName = p.getCanonicalColumnName(dialect::enquote)",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58": "w.println(\"drop table if exists ${e.getCanonicalTableName(dialect::enquote)};\")",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:39": "w.println(\"create schema if not exists ${dialect.enquote(name)};\")",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45": "w.println(\"create table if not exists ${e.getCanonicalTableName(dialect::enquote)} (\")",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47": "val columnName = p.getCanonicalColumnName(dialect::enquote)",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69": "w.println(\"create sequence if not exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)} start with 1 increment by ${idAssignment.incrementBy};\")",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75": "w.println(\"drop table if exists ${e.getCanonicalTableName(dialect::enquote)};\")",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82": "w.println(\"drop sequence if exists ${idAssignment.getCanonicalSequenceName(dialect::enquote)};\")"
+    },
+    "hidden": [],
+    "indirect": {
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75": [
+      "CALLABLE_REFERENCE"
+     ],
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82": [
+      "CALLABLE_REFERENCE"
+     ]
+    },
+    "must_migrate": [
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:101",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SelectStatementBuilderSupport.kt:123",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32",
+     "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:44",
+     "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:45",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:39",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:37",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:39",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:26",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:53",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:56",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/BuilderSupport.kt:101",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:52",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityMultiInsertStatementBuilder.kt:56",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/EntityUpdateStatementBuilder.kt:76",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SelectStatementBuilderSupport.kt:123",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:69",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlInsertStatementBuilder.kt:73",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/builder/SqlUpdateStatementBuilder.kt:46",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityInsertQuerySupport.kt:20",
+     "komapper-core/src/main/kotlin/org/komapper/core/dsl/query/EntityUpsertQuerySupport.kt:32",
+     "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:44",
+     "komapper-core/src/test/kotlin/org/komapper/core/jdbc/AbstractDialectTest.kt:45",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:39",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:45",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:47",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:62",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:68",
+     "komapper-jdbc-h2/src/main/kotlin/org/komapper/jdbc/h2/H2SchemaStatementBuilder.kt:75",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:37",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:43",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:45",
+     "komapper-jdbc-mysql/src/main/kotlin/org/komapper/jdbc/mysql/MySqlSchemaStatementBuilder.kt:58",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:39",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:45",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:47",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:69",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:75",
+     "komapper-jdbc-postgresql/src/main/kotlin/org/komapper/jdbc/postgresql/PostgreSqlSchemaStatementBuilder.kt:82"
+    ]
+   },
+   "repository": "komapper/komapper"
+  },
+  {
+   "base_commit": "48d89f4ae1de456668c9ae7370bd7fe43abab70c",
+   "change": "Migrate every use of the function io.github.serpro69.kfaker.FakerConfig.Companion.create(block: Builder.() -> Unit) (core/src/main/kotlin/io/github/serpro69/kfaker/FakerConfig.kt) to the top-level function fakerConfig(block) of the same file. In Kotlin, `FakerConfig.create { ... }` becomes `fakerConfig { ... }`. The file is compiled with @file:JvmName(\"FakerConfigBuilder\"), so the Java name of the new target is `FakerConfigBuilder.fakerConfig(...)`. The function fakerConfig must not depend on create: its body becomes `FakerConfig.Builder().apply(block).build()`. Keep the declaration of create itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "fun ",
+    "file": "core/src/main/kotlin/io/github/serpro69/kfaker/FakerConfig.kt",
+    "header": "        fun create(block: Builder.() -> Unit): FakerConfig = Builder().apply(block).build()",
+    "jvm_names": [
+     "create"
+    ],
+    "line": 29,
+    "name": "create"
+   },
+   "fix_commit": "f18a28b190cd0a6f345d19361963767bba8a4ec8",
+   "id": "kotlin-faker-config-create",
+   "java_version": "11",
+   "oracle": {
+    "fix_text": {
+     "cli-bot/src/main/kotlin/io/github/serpro69/kfaker/app/subcommands/List.kt:37": "val fakerConfig = fakerConfig {",
+     "cli-bot/src/main/kotlin/io/github/serpro69/kfaker/app/subcommands/Lookup.kt:32": "val fakerConfig = fakerConfig {",
+     "core/src/main/kotlin/io/github/serpro69/kfaker/Faker.kt:13": "class Faker @JvmOverloads constructor(internal val fakerConfig: FakerConfig = fakerConfig { }) {",
+     "core/src/main/kotlin/io/github/serpro69/kfaker/FakerConfig.kt:68": "/** * Creates an instance of [FakerConfig] with the config properties that were passed to the function [block]. */ fun fakerConfig(block: FakerConfig.Builder.() -> Unit) = FakerConfig.Builder().apply(block).build()",
+     "core/src/test/java/io/github/serpro69/kfaker/FakerConfigTestJava.java:14": "FakerConfig fakerConfig = FakerConfigBuilder.fakerConfig(fromConsumer(builder -> {",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:15": "val fakerConfig = fakerConfig { random = Random(42) }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:25": "val otherFakerConfig = fakerConfig { random = Random(42) }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:61": "val fakerConfig = fakerConfig { random = Random(42) }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:71": "val otherFakerConfig = fakerConfig { random = Random(42) }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:88": "val otherFakerConfig = fakerConfig { random = Random(42) }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerIT.kt:110": "val config = fakerConfig { locale = \"nb-NO\" }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerIT.kt:157": "val config = fakerConfig { locale = it }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:18": "val config = fakerConfig { uniqueGeneratorRetryLimit = 100 }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:199": "val config = fakerConfig { uniqueGeneratorRetryLimit = 100 }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:403": "val config = fakerConfig { uniqueGeneratorRetryLimit = 100 }",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:41": "val config = fakerConfig { uniqueGeneratorRetryLimit = 100 }"
+    },
+    "hidden": [],
+    "indirect": {
+     "core/src/test/java/io/github/serpro69/kfaker/FakerConfigTestJava.java:14": [
+      "JAVA_CALLER"
+     ]
+    },
+    "must_migrate": [
+     "cli-bot/src/main/kotlin/io/github/serpro69/kfaker/app/subcommands/List.kt:37",
+     "cli-bot/src/main/kotlin/io/github/serpro69/kfaker/app/subcommands/Lookup.kt:32",
+     "core/src/main/kotlin/io/github/serpro69/kfaker/Faker.kt:13",
+     "core/src/main/kotlin/io/github/serpro69/kfaker/FakerConfig.kt:68",
+     "core/src/test/java/io/github/serpro69/kfaker/FakerConfigTestJava.java:14",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:15",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:25",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:61",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:71",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:88",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerIT.kt:110",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerIT.kt:157",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:18",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:41",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:199",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:403"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "cli-bot/src/main/kotlin/io/github/serpro69/kfaker/app/subcommands/List.kt:37",
+     "cli-bot/src/main/kotlin/io/github/serpro69/kfaker/app/subcommands/Lookup.kt:32",
+     "core/src/main/kotlin/io/github/serpro69/kfaker/Faker.kt:13",
+     "core/src/main/kotlin/io/github/serpro69/kfaker/FakerConfig.kt:68",
+     "core/src/test/java/io/github/serpro69/kfaker/FakerConfigTestJava.java:14",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:15",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:25",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:61",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:71",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerConfigTest.kt:88",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerIT.kt:110",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/FakerIT.kt:157",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:18",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:41",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:199",
+     "core/src/test/kotlin/io/github/serpro69/kfaker/UniqueDataProvierIT.kt:403"
+    ]
+   },
+   "repository": "serpro69/kotlin-faker"
+  },
+  {
+   "base_commit": "f692664e006def72b469d428fd5a45dee5ccf5e0",
+   "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias (src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/PrisonAlias.kt) to a new data class SyncPrisonAlias in the same package. Declare SyncPrisonAlias in a new file SyncPrisonAlias.kt as a copy of PrisonAlias: the same constructor properties in the same order with the same types, defaults and annotations. Each type reference, constructor call and extension receiver that names the old class becomes the same use of SyncPrisonAlias. Keep the declaration of PrisonAlias itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "data class ",
+    "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/PrisonAlias.kt",
+    "header": "data class PrisonAlias(",
+    "jvm_names": [
+     "PrisonAlias"
+    ],
+    "line": 14,
+    "name": "PrisonAlias"
+   },
+   "fix_commit": "ab577d69de33424eb9a213437cc9e8ff460f896e",
+   "id": "person-record-prison-alias",
+   "java_version": "25",
+   "oracle": {
+    "fix_text": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:43": "): SyncPrisonAlias = sysconSyncAliasesHandler.handleGet(prisonNumber, cprAliasId)",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:53": "@Valid @RequestBody requestBody: SyncPrisonAlias,",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:65": "@Valid @RequestBody requestBody: SyncPrisonAlias,",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:24": "fun handleUpdate(prisonNumber: String, cprAliasId: String, prisonAlias: SyncPrisonAlias) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:52": "fun handleGet(prisonNumber: String, cprAliasId: String): SyncPrisonAlias {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:59": "private fun PseudonymEntity.toPrisonAlias(prisonPseudonymEntity: PrisonPseudonymEntity?) = SyncPrisonAlias(",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:80": "private fun SyncPrisonAlias.updateFields(pseudonymEntity: PseudonymEntity) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:94": "private fun SyncPrisonAlias.updatePrisonFields(pseudonymEntity: PseudonymEntity) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:119": "private fun SyncPrisonAlias.findExistingElseNewPseudonymAndUpdateFields(personEntity: PersonEntity): PseudonymEntity {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:128": "private fun SyncPrisonAlias.findExistingElseNewPrisonPseudonymAndUpdateFields(pseudonymEntity: PseudonymEntity): PrisonPseudonymEntity {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:58": "private fun validateRequest(prisonNumber: String, pseudonyms: List<SyncPrisonAlias>) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:82": "pseudonyms: List<SyncPrisonAlias>,",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:112": "override fun handleInsert(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping = when (val person = personRepository.findByPrisonNumber(prisonNumber)) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:117": "private fun validateCreateRequest(prisonNumber: String, prisonPseudonym: SyncPrisonAlias) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:127": "private fun createPerson(prisonNumber: String, prisonPseudonym: SyncPrisonAlias): SysconAliasMapping {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:146": "private fun validateCreatePseudonymRequest(prisonNumber: String, prisonPseudonym: SyncPrisonAlias) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:153": "private fun createPseudonym(personEntity: PersonEntity, prisonPseudonym: SyncPrisonAlias): SysconAliasMapping = personService.processUpdateAndPublish(personEntity) { personEntity ->",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:167": "private fun savePseudonym(personEntity: PersonEntity, prisonPseudonym: SyncPrisonAlias): PseudonymEntity {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:21": "fun handleInsert(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:24": "fun SyncPrisonAlias.nameType() = if (isPrimary) NameType.PRIMARY else NameType.ALIAS",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:26": "fun PseudonymEntity.update(prisonAlias: SyncPrisonAlias, personEntity: PersonEntity): PseudonymEntity {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:45": "fun PrisonPseudonymEntity.update(prisonAlias: SyncPrisonAlias): PrisonPseudonymEntity {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:63": "override fun handleInsert(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:73": "private fun validateCreateRequest(prisonNumber: String, prisonAlias: SyncPrisonAlias) {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:83": "private fun createPerson(prisonNumber: String, prisonAlias: SyncPrisonAlias): SysconAliasMapping {",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/PrisonAliasesAndIdentifiersRequest.kt:8": "val aliases: List<@Valid SyncPrisonAlias>,",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/SyncReconciliation.kt:19": "val aliases: List<SyncPrisonAlias>,",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/SyncReconciliation.kt:48": "private fun PseudonymEntity.toPrisonAlias(prisonPseudonymEntity: PrisonPseudonymEntity?) = SyncPrisonAlias(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:67": "val responseBody = sendGetRequestAsserted<SyncPrisonAlias>(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:691": "private fun prisonPseudonym() = SyncPrisonAlias(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:730": "fun assertPrisonPseudonymMatches(request: SyncPrisonAlias, entity: PrisonPseudonymEntity) {",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:735": "fun assertPseudonymMatches(request: SyncPrisonAlias, entity: PseudonymEntity) {",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:84": "val responseBody = sendGetRequestAsserted<SyncPrisonAlias>(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:140": "SyncPrisonAlias(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:165": "SyncPrisonAlias(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:373": "private fun pseudonymMatcher(request: SyncPrisonAlias, entity: PseudonymEntity) = entity.firstName == request.firstName",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:375": "private fun pseudonymMatcher(request: SyncPrisonAlias, mapping: SysconAliasMapping) = mapping.nomisOffenderId == request.nomisOffenderId",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:397": "SyncPrisonAlias(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:438": "SyncPrisonAlias(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SysconSyncPseudonymHandlerTest.kt:30": "private val prisonAlias = SyncPrisonAlias(",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/service/PersonDomainEventPublisherE2ETest.kt:283": "body = SyncPrisonAlias("
+    },
+    "hidden": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/model/person/Alias.kt:54"
+    ],
+    "indirect": {
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/model/person/Alias.kt:54": [
+      "NAME_ABSENT"
+     ]
+    },
+    "must_migrate": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:43",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:53",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:65",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:24",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:52",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:59",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:80",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:94",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:58",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:82",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:119",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:128",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:21",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:24",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:26",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:45",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:63",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:73",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:83",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:112",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:117",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:127",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:146",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:153",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:167",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/PrisonAliasesAndIdentifiersRequest.kt:8",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/SyncReconciliation.kt:19",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/SyncReconciliation.kt:48",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/model/person/Alias.kt:54",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:67",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:84",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:691",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:730",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:735",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:140",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:165",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:373",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:375",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:397",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:438",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SysconSyncPseudonymHandlerTest.kt:30",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/service/PersonDomainEventPublisherE2ETest.kt:283"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:43",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:53",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIController.kt:65",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:24",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:52",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:59",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:80",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncAliasesHandler.kt:94",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:58",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:82",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:119",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPersonPseudonymsAndReferencesInsertHandler.kt:128",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:21",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:24",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:26",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:45",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:63",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:73",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:83",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:112",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:117",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:127",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:146",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:153",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SyncPseudonymHandler.kt:167",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/PrisonAliasesAndIdentifiersRequest.kt:8",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/SyncReconciliation.kt:19",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/SyncReconciliation.kt:48",
+     "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/model/person/Alias.kt:54",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:67",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:84",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:691",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:730",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesAPIControllerIntTest.kt:735",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:140",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:165",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:373",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:375",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:397",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/controller/prison/SysconSyncPrisonAliasesIdentifiersAPIControllerIntTest.kt:438",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/handler/syscon/SysconSyncPseudonymHandlerTest.kt:30",
+     "src/test/kotlin/uk/gov/justice/digital/hmpps/personrecord/service/PersonDomainEventPublisherE2ETest.kt:283"
+    ]
+   },
+   "repository": "ministryofjustice/hmpps-person-record"
+  },
+  {
+   "base_commit": "ab8495447a54c3abad32d09fb3758f4019538688",
+   "change": "Migrate every use of the annotation class app.cash.tempest.Ignore (tempest/src/main/kotlin/app/cash/tempest/Annotation.kt) to the JVM transient marker. In Kotlin the marker is the annotation @Transient (kotlin.jvm.Transient), which needs a backing field: a property with a `get() = expr` getter gets the initializer `= expr` instead. In Java the marker is the `transient` field modifier. Code of the library that looks up Ignore to decide if a property is skipped must test the marker instead: `Modifier.isTransient(javaField?.modifiers ?: 0)`. Keep the declaration of Ignore itself unchanged.",
+   "compile_tasks": [
+    "compileKotlin",
+    "compileTestKotlin",
+    "compileTestJava"
+   ],
+   "declaration": {
+    "before": "annotation class ",
+    "file": "tempest/src/main/kotlin/app/cash/tempest/Annotation.kt",
+    "header": "annotation class Ignore",
+    "jvm_names": [
+     "Ignore"
+    ],
+    "line": 37,
+    "name": "Ignore"
+   },
+   "fix_commit": "45381e53f08a5e23386f6bdc9dd6040de8a9588b",
+   "id": "tempest-ignore",
+   "java_version": "11",
+   "oracle": {
+    "fix_text": {
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32": "public final transient Key key;",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32": "public final transient Key key; public final transient Long track_number;",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34": "public final transient Key key; public final transient Long track_number;",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61": "public final transient Long track_number;",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:101": "@Transient val track_number = track_token.toLong(radix = 16)",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:111": "@Transient val track_number = if (track_token.isEmpty()) 0 else track_token.toLong(radix = 16)",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:55": "@Transient val key = Key(album_token)",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:97": "@Transient val key = Key(album_token, track_token)",
+     "samples/urlshortener/src/main/kotlin/app/cash/tempest/urlshortener/AliasTable.kt:31": "@Transient val key = Key(short_url)",
+     "tempest/src/main/kotlin/app/cash/tempest/internal/Reflections.kt:47": "get() = Modifier.isTransient(javaField?.modifiers ?: 0)"
+    },
+    "hidden": [],
+    "indirect": {
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32": [
+      "JAVA_CALLER"
+     ],
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32": [
+      "JAVA_CALLER"
+     ],
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34": [
+      "JAVA_CALLER"
+     ],
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61": [
+      "JAVA_CALLER"
+     ]
+    },
+    "must_migrate": [
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:55",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:97",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:101",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:111",
+     "samples/urlshortener/src/main/kotlin/app/cash/tempest/urlshortener/AliasTable.kt:31",
+     "tempest/src/main/kotlin/app/cash/tempest/internal/Reflections.kt:47"
+    ],
+    "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+    "sites": [
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34",
+     "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:55",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:97",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:101",
+     "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:111",
+     "samples/urlshortener/src/main/kotlin/app/cash/tempest/urlshortener/AliasTable.kt:31",
+     "tempest/src/main/kotlin/app/cash/tempest/internal/Reflections.kt:47"
+    ]
+   },
+   "repository": "cashapp/tempest"
+  }
+ ],
+ "toolchains": [
+  "8",
+  "11",
+  "17",
+  "21",
+  "25"
+ ]
+}

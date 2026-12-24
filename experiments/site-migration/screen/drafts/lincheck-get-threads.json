@@ -1,0 +1,23 @@
+{
+ "id": "lincheck-get-threads",
+ "repository": "JetBrains/lincheck",
+ "base_commit": "8578302563a629a247ec9f627645660882c14eaa",
+ "fix_commit": "9334d8551145c5433992e349ba7c8f40c92922fd",
+ "change": "Migrate every use of the Java method org.jetbrains.kotlinx.lincheck.execution.ExecutionScenario.getThreads() (src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/ExecutionScenario.java) to a new method getNThreads() of the same class. Add `public int getNThreads()` next to it; it returns parallelExecution.size(), the number of threads in the parallel part. Each use of the old accessor must read the new one instead, which Kotlin code writes as the property `nThreads`. Keep the declaration of getThreads() itself unchanged.",
+ "declaration": {
+  "name": "getThreads",
+  "file": "src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/ExecutionScenario.java",
+  "line": 58,
+  "header": "    public int getThreads() {",
+  "before": "public ",
+  "jvm_names": [
+   "getThreads"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

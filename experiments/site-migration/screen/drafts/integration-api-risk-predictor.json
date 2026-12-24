@@ -1,0 +1,23 @@
+{
+ "id": "integration-api-risk-predictor",
+ "repository": "ministryofjustice/hmpps-integration-api",
+ "base_commit": "172ca0200d5380c55a16fa92dc9768fa05ce6cd6",
+ "fix_commit": "62be9ceb4cdad287d1b36c960ca550273d1b7476",
+ "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.hmppsintegrationapi.models.RiskPredictor (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/RiskPredictor.kt) to a new data class RiskPredictorScore in the same package. Declare RiskPredictorScore in a new file models/RiskPredictorScore.kt with the same single property generalPredictorScore and the same default. Each type reference and constructor call of models.RiskPredictor becomes the same use of models.RiskPredictorScore. Keep the declaration of models.RiskPredictor itself unchanged.",
+ "declaration": {
+  "name": "RiskPredictor",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsintegrationapi/models/RiskPredictor.kt",
+  "line": 3,
+  "header": "data class RiskPredictor(",
+  "before": "data class ",
+  "jvm_names": [
+   "RiskPredictor"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

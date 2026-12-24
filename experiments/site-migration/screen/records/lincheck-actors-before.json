@@ -1,0 +1,13 @@
+{
+ "base_commit": "65e67f6d12337f50ef82d28e9cf4786dc293e8e6",
+ "files": 7,
+ "fix_commit": "eec1892be68569ceec0c46b914f804c8ac9aa5e2",
+ "hidden": 1,
+ "id": "lincheck-actors-before",
+ "probe_seconds": 47.4,
+ "reason": "FEWER_THAN_10_SITES: the compiler lists 9",
+ "repository": "JetBrains/lincheck",
+ "sites": 9,
+ "state": "REJECTED",
+ "warm_seconds": 11.0
+}

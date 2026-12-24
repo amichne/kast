@@ -1,0 +1,23 @@
+{
+ "id": "approved-premises-summary",
+ "repository": "ministryofjustice/hmpps-approved-premises-api",
+ "base_commit": "c0c08d4d0f1bf0a3cfd048cbeaca323bd2224bd4",
+ "fix_commit": "ef82d9b49c00948617e6dc67cfd003e6e0cf9fea",
+ "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2v2ApplicationSummary (src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/model/Cas2v2ApplicationSummary.kt) to a new data class Cas2ApplicationSummary in the same package. Declare Cas2ApplicationSummary in a new file cas2/model/Cas2ApplicationSummary.kt as a copy of the old class: the same constructor properties in the same order with the same types, defaults and @get:JsonProperty annotations. Each type reference and constructor call of the old class becomes the same use of Cas2ApplicationSummary. Keep the declaration of Cas2v2ApplicationSummary itself unchanged.",
+ "declaration": {
+  "name": "Cas2v2ApplicationSummary",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/model/Cas2v2ApplicationSummary.kt",
+  "line": 11,
+  "header": "data class Cas2v2ApplicationSummary(",
+  "before": "data class ",
+  "jvm_names": [
+   "Cas2v2ApplicationSummary"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "25"
+}

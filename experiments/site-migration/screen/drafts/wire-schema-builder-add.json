@@ -1,0 +1,23 @@
+{
+ "id": "wire-schema-builder-add",
+ "repository": "square/wire",
+ "base_commit": "95e9d8eec0790b0227eb82efae8710db04eca9f0",
+ "fix_commit": "7e71b4a6663b83bd14b148e61903598f021c3d99",
+ "change": "Migrate every use of the Kotlin function com.squareup.wire.SchemaBuilder.add(name: String, protoFile: String) (wire-library/wire-schema-tests/src/main/java/com/squareup/wire/SchemaBuilder.kt) to a new overload of the same class that takes the file name as an okio.Path. Add that overload next to it: `fun add(name: Path, protoFile: String): SchemaBuilder`, which requires that `name.toString()` ends with \".proto\" (same message), writes protoFile to `sourcePath / name` in the builder's file system after creating the parent directories, wraps an IOException in an AssertionError and returns this. Each call must pass a Path instead of a String: in Kotlin `\"x.proto\".toPath()` (okio.Path.Companion.toPath), in Java `Path.get(\"x.proto\")` (okio.Path). Keep the declaration of add(name: String, protoFile: String) itself unchanged.",
+ "declaration": {
+  "name": "add",
+  "file": "wire-library/wire-schema-tests/src/main/java/com/squareup/wire/SchemaBuilder.kt",
+  "line": 26,
+  "header": "  fun add(name: String, protoFile: String): SchemaBuilder {",
+  "before": "fun ",
+  "jvm_names": [
+   "add"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "11"
+}

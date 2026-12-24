@@ -1,0 +1,23 @@
+{
+ "id": "spring-security-asserting-party",
+ "repository": "spring-projects/spring-security",
+ "base_commit": "081c92a9e5de307fbc57cdd27c09e47176eb1d1d",
+ "fix_commit": "4d524b1fe14ac549753263b021e22f87e34d0f8c",
+ "change": "Migrate every use of the Java method org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration.getAssertingPartyDetails() (saml2/saml2-service-provider/src/main/java/org/springframework/security/saml2/provider/service/registration/RelyingPartyRegistration.java) to the existing method getAssertingPartyMetadata() of the same class. getAssertingPartyMetadata() returns the same object typed as the interface AssertingPartyMetadata, which offers the same getters (getEntityId(), getSingleSignOnServiceLocation(), and the rest), so each call, in Java or in Kotlin, switches to the new accessor and keeps what follows it. Keep the declaration of getAssertingPartyDetails() itself unchanged.",
+ "declaration": {
+  "name": "getAssertingPartyDetails",
+  "file": "saml2/saml2-service-provider/src/main/java/org/springframework/security/saml2/provider/service/registration/RelyingPartyRegistration.java",
+  "line": 362,
+  "header": "\tpublic AssertingPartyDetails getAssertingPartyDetails() {",
+  "before": "public ",
+  "jvm_names": [
+   "getAssertingPartyDetails"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

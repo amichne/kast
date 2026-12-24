@@ -1,0 +1,23 @@
+{
+ "id": "komapper-criterion-grater",
+ "repository": "komapper/komapper",
+ "base_commit": "719aec2ef220f48fa77b8d003e5fd536e8b2d9d4",
+ "fix_commit": "5651281febe302972c9b1c61a9c572d2c4571cbc",
+ "change": "Migrate every use of the class org.komapper.core.dsl.element.Criterion.Grater (komapper-core/src/main/kotlin/org/komapper/core/dsl/element/Criterion.kt) to a new class Greater. Add `data class Greater(val left: Operand, val right: Operand) : Criterion()` to the sealed class Criterion next to Grater. Each constructor call, constructor reference and type check that names Criterion.Grater must name Criterion.Greater instead. Keep the declaration of Grater itself unchanged.",
+ "declaration": {
+  "name": "Grater",
+  "file": "komapper-core/src/main/kotlin/org/komapper/core/dsl/element/Criterion.kt",
+  "line": 13,
+  "header": "    data class Grater(val left: Operand, val right: Operand) : Criterion()",
+  "before": "data class ",
+  "jvm_names": [
+   "Grater"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "11"
+}

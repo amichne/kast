@@ -1,0 +1,23 @@
+{
+ "id": "approved-premises-decision",
+ "repository": "ministryofjustice/hmpps-approved-premises-api",
+ "base_commit": "0c4387b7dc99bce2512b06bb1abe62042aed07b4",
+ "fix_commit": "7c2ef14abfdfea14e37500d38a769e9d85581718",
+ "change": "Migrate every use of the enum class uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementApplicationDecision (src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt) to a new enum class uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.PlacementApplicationDecisionDto. Declare PlacementApplicationDecisionDto in a new file src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/dto/PlacementApplicationDecisionDto.kt with the same four entries and JSON values, the same @get:JsonValue property and the same @JvmStatic @JsonCreator forValue function in its companion (returning the new type), and annotate the class with @Schema(name = \"PlacementApplicationDecision\") from io.swagger.v3.oas.annotations.media. Each type reference and each entry reference of the old enum becomes the same reference on PlacementApplicationDecisionDto. Keep the declaration of api.model.PlacementApplicationDecision itself unchanged.",
+ "declaration": {
+  "name": "PlacementApplicationDecision",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt",
+  "line": 7,
+  "header": "enum class PlacementApplicationDecision(@get:JsonValue val value: String) {",
+  "before": "enum class ",
+  "jvm_names": [
+   "PlacementApplicationDecision"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "25"
+}

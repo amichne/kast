@@ -1,0 +1,23 @@
+{
+ "id": "accredited-audience",
+ "repository": "ministryofjustice/hmpps-accredited-programmes-api",
+ "base_commit": "bfaac04040062b46afba11abbea30395801658ef",
+ "fix_commit": "02e2c9b0c48512b22059c6c955d91ed854f88617",
+ "change": "Migrate every use of the JPA entity class Audience (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsaccreditedprogrammesapi/course/domain/Audience.kt) to a new entity class AudienceEntity in the same package. Declare AudienceEntity in a new file AudienceEntity.kt as a copy of Audience (same constructor properties and column annotations, the same equals, hashCode and toString written for the new class name) and annotate it with @Entity and @Table(name = \"audience\") so that it maps to the table Audience maps to. Each type reference, constructor use and member or extension reference that names Audience becomes the same use of AudienceEntity. Keep the declaration of Audience itself unchanged.",
+ "declaration": {
+  "name": "Audience",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsaccreditedprogrammesapi/course/domain/Audience.kt",
+  "line": 10,
+  "header": "class Audience(",
+  "before": "class ",
+  "jvm_names": [
+   "Audience"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "19"
+}
