@@ -375,6 +375,9 @@ Read the request documents with `kast describe edit.add-declaration --section ex
 Select the exact target with `kast find NAME --fields ref` before a source change, and copy the ref unchanged.
 Source changes need the user's request and an issued exact target.
 Status `0` means a verified change receipt. Its `fresh_reference` names the replaced function for the next call.
+Kast rejects an added declaration that existing code would then call in place of its earlier target, and restores the file.
+Choose another name or place. The receipt of a verified added declaration names the compared scope in
+`application.binding_comparison`; the comparison does not cover libraries.
 Any other status means that Kast did not verify the edit. Read `error.explanation`: `message` gives the cause,
 `next_action` gives the next step, and `source` tells what the file holds now. `compiler_errors` lists the errors that the
 edit causes or that the file already had, at positions in the edited text.

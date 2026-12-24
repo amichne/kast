@@ -10,7 +10,9 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
+import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
+import io.github.amichne.kast.protocol.contract.ChangeNextAction
 import io.github.amichne.kast.protocol.contract.ChangePhaseFailure
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangeRecoverQualification
@@ -126,6 +128,34 @@ class ControlledEditExplanationTest {
         }
     }
 
+    @Test
+    fun `a captured reference and an uncovered scope are named and recovery restores the source`() {
+        for ((reason, action) in
+            listOf(
+                ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED to ChangeNextAction.CORRECT_EDIT,
+                ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED to ChangeNextAction.CHECK_WORKSPACE_STATUS,
+            )) {
+            val phases = mutableListOf<ControlledEditPhase>()
+            val tool = ControlledEdit { change ->
+                phases += change.phase()
+                when (change.phase()) {
+                    ControlledEditPhase.PLAN -> complete(ExplainedPlan())
+                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedBindings(reason.name))
+                    ControlledEditPhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.ROLLED_BACK)
+                }
+            }
+            val result = tool.invoke(admit(ExplainedIntent()))
+
+            assertInstanceOf(CliExit.OperationRejected::class.java, result)
+            assertEquals(
+                ChangeRunExplanation.Verification(reason, ChangeSourceState.RESTORED),
+                explanation(result),
+            )
+            assertEquals(action, explanation(result).nextAction)
+            assertEquals(ControlledEditPhase.RECOVER, phases.last())
+        }
+    }
+
     private fun reject(rejected: ControlledEditPhase, document: ExplainedPhaseRejection): CliExit =
         ControlledEdit { change ->
             if (change.phase() == rejected) CliExit.OperationRejected(document(document)) else complete(ExplainedPlan())
@@ -195,6 +225,13 @@ private data class ExplainedPlan(
 )
 
 @Serializable private data class ExplainedPhaseRejection(val reason: String, val status: String = "REJECTED")
+
+@Serializable
+private data class TestUnverifiedBindings(
+    val reason: String,
+    val status: String = "PARTIAL",
+    val state: String = "APPLIED_UNVERIFIED",
+)
 
 @Serializable
 private data class TestCompilerRejectedApplication(

@@ -28,6 +28,7 @@ fun interface LiveAddDeclarationReplay {
     suspend fun observe(
         plan: LiveAddDeclarationChangePlan,
         anchor: SymbolSelector,
+        introduced: IntroducedDeclarations,
     ): Refinement<LiveAddDeclarationReplayedEvidence, LiveVerificationFailure>
 }
 
@@ -41,16 +42,27 @@ enum class LiveVerificationFailure {
     TRAVERSAL_EVIDENCE_REJECTED,
     DIAGNOSTIC_EVIDENCE_REJECTED,
     SEMANTIC_DELTA_REJECTED,
+
+    /** A read of the references to an introduced declaration is absent, incomplete or not the required read. */
+    BINDING_SCOPE_NOT_COVERED,
+
+    /** A reference that existed before the edit resolves to a declaration that the edit introduced. */
+    EXISTING_BINDING_CAPTURED,
 }
 
+/**
+ * [captures] holds one `References` read for each introduced declaration, in the order of [IntroducedDeclarations.all].
+ */
 class LiveAddDeclarationReplayedEvidence(
     relations: List<RelationReadResult>,
     traversals: List<TraversalResult>,
     diagnostics: List<DiagnosticCheckResult>,
+    captures: List<RelationReadResult>,
 ) {
     val relations: List<RelationReadResult> = relations.toList()
     val traversals: List<TraversalResult> = traversals.toList()
     val diagnostics: List<DiagnosticCheckResult> = diagnostics.toList()
+    val captures: List<RelationReadResult> = captures.toList()
 }
 
 /** Fresh source and semantic observations obtained under one current native read authority. */
@@ -68,6 +80,7 @@ private data class LiveVerifiedSemanticEvidence(
     val delta: AcceptedAddDeclarationSemanticDelta,
     val replayed: LiveAddDeclarationReplayedEvidence,
     val historical: DurableAddDeclarationPlanningEvidence,
+    val bindings: PreservedBindings,
 )
 
 /** Current saved/committed post-state proof. Pre-write obligations remain owned by the applied-write proof. */
@@ -89,6 +102,10 @@ private constructor(
 
     val historicalEvidence: DurableAddDeclarationPlanningEvidence
         get() = semantics.historical
+
+    /** The proof that discharges the two binding obligations of the plan. */
+    val bindings: PreservedBindings
+        get() = semantics.bindings
 
     companion object {
         fun admit(
@@ -119,6 +136,11 @@ private constructor(
                     is Refinement.Rejected ->
                         return Refinement.Rejected(LiveVerificationFailure.SEMANTIC_DELTA_REJECTED)
                 }
+            val bindings =
+                when (val compared = preservedBindings(plan, input)) {
+                    is Refinement.Refined -> compared.value
+                    is Refinement.Rejected -> return compared
+                }
             return Refinement.Refined(
                 CompleteLiveAddDeclarationVerification(
                     plan = plan,
@@ -130,6 +152,7 @@ private constructor(
                             delta = delta,
                             replayed = input.evidence,
                             historical = historical,
+                            bindings = bindings,
                         ),
                 )
             )
@@ -221,6 +244,28 @@ private fun completeEvidence(
     ) {
         is Refinement.Refined -> captured
         is Refinement.Rejected -> Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE)
+    }
+}
+
+private fun preservedBindings(
+    plan: LiveAddDeclarationChangePlan,
+    input: LiveAddDeclarationVerificationInput,
+): Refinement<PreservedBindings, LiveVerificationFailure> {
+    val introduced = input.semantic.introduced
+    if (introduced.all.any { it.lease !== input.authority }) {
+        return Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE)
+    }
+    return when (val compared = PreservedBindings.compare(plan, introduced, input.evidence.captures)) {
+        is Refinement.Refined -> compared
+        is Refinement.Rejected ->
+            Refinement.Rejected(
+                when (compared.failure) {
+                    BindingComparisonFailure.SCOPE_NOT_COVERED,
+                    BindingComparisonFailure.READ_MISMATCH -> LiveVerificationFailure.BINDING_SCOPE_NOT_COVERED
+                    BindingComparisonFailure.EXISTING_REFERENCE_CAPTURED ->
+                        LiveVerificationFailure.EXISTING_BINDING_CAPTURED
+                }
+            )
     }
 }
 

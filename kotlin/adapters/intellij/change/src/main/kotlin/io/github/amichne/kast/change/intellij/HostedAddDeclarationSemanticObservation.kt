@@ -16,10 +16,12 @@ import io.github.amichne.kast.change.contract.AddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.AddDeclarationKind
 import io.github.amichne.kast.change.contract.ExpectedAddDeclarationDelta
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
+import io.github.amichne.kast.change.verify.BindingComparisonScope
 import io.github.amichne.kast.change.verify.CompilerReobservedMutationAnchor
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticEvidence
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservation
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservationFailure
+import io.github.amichne.kast.change.verify.IntroducedDeclarations
 import io.github.amichne.kast.change.verify.ObservedAddDeclarationDelta
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
@@ -157,10 +159,8 @@ private fun observeRead(
             declaration.name == prior.name.value && declaration.textRange.startOffset == prior.range.startInclusive
         } ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
     val added =
-        declarations.singleOrNull { declaration ->
-            declaration.name == expectedDelta.declarationName &&
-                declaration.addDeclarationKind() == expectedDelta.declarationKind
-        } ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
+        file.addedDeclaration(expectedDelta)
+            ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
     if (file.packageFqName.asString() != expectedDelta.packageName || added.name == null) {
         return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
     }
@@ -179,9 +179,9 @@ private fun observeRead(
     val evidence =
         anchor.compilerEvidence(currentFile)
             ?: return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
-    if (added.compilerEvidence(currentFile) == null) {
-        return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
-    }
+    val introduced =
+        added.introducedDeclarations(authority, currentFile)
+            ?: return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
     val reobserved =
         when (val admitted = CompilerReobservedMutationAnchor.admit(prior, evidence)) {
             is Refinement.Refined -> admitted.value
@@ -209,8 +209,66 @@ private fun observeRead(
                 constraints = input.constraints,
             ),
             delta,
+            introduced,
         )
     )
+}
+
+/** The one declaration of the file that has the name and the kind that the plan adds. */
+private fun KtFile.addedDeclaration(expected: ExpectedAddDeclarationDelta): KtNamedDeclaration? =
+    PsiTreeUtil.collectElementsOfType(this, KtNamedDeclaration::class.java).singleOrNull { declaration ->
+        declaration.name == expected.declarationName && declaration.addDeclarationKind() == expected.declarationKind
+    }
+
+/**
+ * The selectors that the binding comparison reads for the declaration that [expected] names in [source], as the
+ * verification of an applied edit observes them. [file] is the parsed source at [source]. Call it in a read action, in
+ * smart mode, on committed documents.
+ *
+ * A caller outside the verification uses it to run the same comparison on source that already holds the declaration.
+ */
+fun observeIntroducedDeclarations(
+    authority: SemanticReadAuthority,
+    file: KtFile,
+    source: SymbolDiscoveryFileIdentity.Workspace,
+    expected: ExpectedAddDeclarationDelta,
+): Refinement<IntroducedDeclarations, HostedAddDeclarationSemanticObservationFailure> {
+    val added =
+        file.addedDeclaration(expected)
+            ?: return Refinement.Rejected(
+                HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS
+            )
+    val introduced =
+        added.introducedDeclarations(authority, source)
+            ?: return Refinement.Rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
+    return Refinement.Refined(introduced)
+}
+
+/**
+ * The added declaration and, for a companion object, its direct members: the names that code outside the added text can
+ * see without a qualifier. Each selector searches the whole scope of the binding comparison.
+ */
+private fun KtNamedDeclaration.introducedDeclarations(
+    authority: SemanticReadAuthority,
+    file: SymbolDiscoveryFileIdentity,
+): IntroducedDeclarations? {
+    val members =
+        if (this is KtObjectDeclaration && isCompanion()) declarations.filterIsInstance<KtNamedDeclaration>()
+        else emptyList()
+    val selectors =
+        (listOf(this) + members).map { declaration ->
+            declaration.compilerEvidence(file)?.let { evidence ->
+                SymbolSelector.issue(
+                    lease = authority,
+                    scope = BindingComparisonScope.WORKSPACE_SOURCES.search,
+                    evidence = evidence,
+                    constraints = SymbolDiscoveryConstraints.None,
+                )
+            }
+        }
+    val issued = selectors.filterNotNull()
+    if (issued.size != selectors.size) return null
+    return IntroducedDeclarations(added = issued.first(), companionMembers = issued.drop(1))
 }
 
 internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdentity): CompilerGroundedSymbolEvidence? {

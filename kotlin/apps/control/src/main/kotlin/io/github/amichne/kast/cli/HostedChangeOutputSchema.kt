@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
+import io.github.amichne.kast.protocol.contract.ChangeBindingScope
 import kotlinx.serialization.json.JsonObject
 
 /** Schema projection preserves every write-effect state and its finite failure vocabulary. */
@@ -45,7 +46,29 @@ private fun verifiedApplicationProperties(): List<ServerSchemaProperty> =
     listOf(
         ServerSchemaProperty("state", constantSchema("VERIFIED", "Verified write effect.")),
         ServerSchemaProperty("receipt_identity", textSchema("Verified change receipt identity.")),
+        ServerSchemaProperty("binding_comparison", bindingComparisonSchema(), required = false),
         ServerSchemaProperty("changes", changeFilePreviewsSchema()),
+    )
+
+/** The comparison of reference targets that the receipt records, with the scope that it read completely. */
+private fun bindingComparisonSchema(): JsonObject =
+    unionSchema(
+        objectSchema(
+            ServerSchemaProperty(
+                "state",
+                constantSchema("NOT_RECORDED", "The receipt predates the comparison of reference targets."),
+            )
+        ),
+        objectSchema(
+            ServerSchemaProperty(
+                "state",
+                constantSchema("COMPARED", "No existing reference in the scope resolves to the added declaration."),
+            ),
+            ServerSchemaProperty(
+                "scope",
+                enumSchema(ChangeBindingScope.entries.map { it.name }, "Source that the comparison read completely."),
+            ),
+        ),
     )
 
 private fun unverifiedApplicationProperties(): List<ServerSchemaProperty> =
