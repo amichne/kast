@@ -1,0 +1,9 @@
+{
+ "base_commit": "edef56514bc95ac9c7934a1792069ee3ae753608",
+ "fix_commit": "6a2a3d07902451d9cd0280b13bfb13df81e26b30",
+ "id": "astminer-labelling-result",
+ "reason": "BASE_DOES_NOT_BUILD: A problem occurred configuring root project 'astminer-labelling-result'. | > Could not resolve all artifacts for configuration ':classpath'. | > Could not find org.jfrog.buildinfo:build-info-extractor:2.13.6. | Searched in the following locations: | - https://maven-central.storage-download.googleapis.com/maven2/org/jfrog/buildinfo/build-info-extractor/2.13.6/build-info-extractor-2.13.6.pom",
+ "repository": "JetBrains-Research/astminer",
+ "state": "REJECTED",
+ "warm_seconds": 10.2
+}

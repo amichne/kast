@@ -1,0 +1,33 @@
+// The repository setup under which each task passed the screen. pilot.py puts it in the study's own Gradle home.
+// Maven Central limits a machine that sends many requests (HTTP 429), so the builds read the same files from Google's mirror.
+// The plugin portal and jcenter redirect to Maven Central, so each plugin list starts with the mirror and ends with the portal.
+def MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
+def STUDY = ['studyMirror', 'studyPortal']
+def fix = { repos, boolean plugins ->
+    repos.all { repo ->
+        if (repo.name in STUDY) return
+        if (repo instanceof MavenArtifactRepository && repo.url.toString() ==~ /https?:\/\/(repo1?\.maven(\.apache)?\.org|jcenter\.bintray\.com)\/.*/) {
+            repo.url = MIRROR
+        }
+        if (plugins && !repos.names.contains('studyMirror')) {
+            def mirror = repos.maven { name = 'studyMirror'; url = MIRROR }
+            repos.maven { name = 'studyPortal'; url = "https://plugins.gradle.org/m2/" }
+            // First, so that a project that names the portal before Maven Central does not read Central through the redirect.
+            repos.remove(mirror)
+            repos.addFirst(mirror)
+        }
+    }
+}
+settingsEvaluated { s ->
+    def plugins = s.pluginManagement.repositories
+    if (plugins.isEmpty()) {
+        plugins.maven { name = 'studyMirror'; url = MIRROR }
+        plugins.gradlePluginPortal()
+    }
+    fix(plugins, true)
+    try { fix(s.dependencyResolutionManagement.repositories, false) } catch (ignored) {}
+}
+allprojects {
+    fix(buildscript.repositories, true)
+    fix(repositories, false)
+}

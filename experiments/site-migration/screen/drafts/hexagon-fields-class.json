@@ -1,0 +1,23 @@
+{
+ "id": "hexagon-fields-class",
+ "repository": "hexagontk/hexagon",
+ "base_commit": "b92914097b618592d28cd42a91a09eebc9442146",
+ "fix_commit": "e101afc781b50677171cb0a984c36d819f3cce81",
+ "change": "X is the generic data class `com.hexagonkt.http.model.HttpFields<T : HttpField>` in http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt. Replace every use of it by one of three new non-generic data classes that you add in the same package, one file each: `Headers` (elements `Header`), `QueryParameters` (elements `QueryParameter`) and `FormParameters` (elements `FormParameter`). Each new class has the same shape as X with T fixed: a primary constructor `(val httpFields: Map<String, E>)`, delegation `Map<String, E> by httpFields`, secondary constructors from `List<E>` and `vararg E`, `plus(element: E)`, `plus(element: <same class>)` and `minus(name: String)` returning the same class. In `Headers` only, names are case-insensitive: the list constructor keys by `it.name.lowercase()`, `minus` lowercases the name, and `get(key: String)` is overridden to look up `key.lowercase()`. A use of X with element type `Header` becomes `Headers`, with `QueryParameter` becomes `QueryParameters`, with `FormParameter` becomes `FormParameters` (also where the type argument is inferred); code that is generic over the element type must take the fields as a `Collection` or `Map` of `HttpField` instead. Keep the declaration of X itself unchanged.",
+ "declaration": {
+  "name": "HttpFields",
+  "file": "http/src/main/kotlin/com/hexagonkt/http/model/HttpFields.kt",
+  "line": 3,
+  "header": "data class HttpFields<T : HttpField>(",
+  "before": "class ",
+  "jvm_names": [
+   "HttpFields"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

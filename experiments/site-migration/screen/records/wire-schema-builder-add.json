@@ -1,0 +1,9 @@
+{
+ "base_commit": "95e9d8eec0790b0227eb82efae8710db04eca9f0",
+ "fix_commit": "7e71b4a6663b83bd14b148e61903598f021c3d99",
+ "id": "wire-schema-builder-add",
+ "reason": "BASE_DOES_NOT_BUILD: Could not resolve all files for configuration ':wire-library:wire-grpc-client:detachedConfiguration1'. | > Could not resolve :kotlin-native-prebuilt-linux-x86_64:1.6.10. | Required by: | project :wire-library:wire-grpc-client | > Could not resolve :kotlin-native-prebuilt-linux-x86_64:1.6.10.",
+ "repository": "square/wire",
+ "state": "REJECTED",
+ "warm_seconds": 32.8
+}

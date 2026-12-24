@@ -1,0 +1,23 @@
+{
+ "id": "komapper-dialect-quote",
+ "repository": "komapper/komapper",
+ "base_commit": "f09fc48c61185a6c16e6601f75dedbba54910b99",
+ "fix_commit": "bac592ec78b2071c933b2c0602c62df0943e9e1d",
+ "change": "Migrate every use of the interface function org.komapper.core.Dialect.quote(name: String): String (komapper-core/src/main/kotlin/org/komapper/core/Dialect.kt) to a new function enquote of the same interface. Add `fun enquote(name: String): String` to Dialect next to quote, and implement it in AbstractDialect (same file) with the same body as the existing override of quote. Each call `dialect.quote(x)` becomes `dialect.enquote(x)` and each reference to quote becomes a reference to enquote. Keep the declaration of quote itself unchanged.",
+ "declaration": {
+  "name": "quote",
+  "file": "komapper-core/src/main/kotlin/org/komapper/core/Dialect.kt",
+  "line": 31,
+  "header": "    fun quote(name: String): String",
+  "before": "fun ",
+  "jvm_names": [
+   "quote"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "11"
+}

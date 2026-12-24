@@ -1,0 +1,9 @@
+{
+ "base_commit": "10e005b072688a6ea97da998ddfebc6547172e62",
+ "fix_commit": "61a05a90ebb5f0635024f686db6ef078e1ac7b41",
+ "id": "corda-read-all",
+ "reason": "BASE_DOES_NOT_BUILD: A problem occurred configuring root project 'corda-project'. | > Could not resolve all files for configuration ':classpath'. | > Could not resolve net.corda.plugins:quasar-utils:5.1.1. | Required by: | project :",
+ "repository": "corda/corda",
+ "state": "REJECTED",
+ "warm_seconds": 31.1
+}
