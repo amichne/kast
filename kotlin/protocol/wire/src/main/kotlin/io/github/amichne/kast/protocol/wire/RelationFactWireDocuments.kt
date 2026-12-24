@@ -21,7 +21,7 @@ internal data class RelationFactWireDocument(
     val attribution: RelationCallerAttributionWireDocument,
 )
 
-/** Why the source of a caller fact is its caller; `lexical` for every fact that is not a callback edge. */
+/** Why the source of a call fact is a caller of its target; `lexical` for every fact that is not a callback edge. */
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface RelationCallerAttributionWireDocument {

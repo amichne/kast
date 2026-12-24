@@ -46,7 +46,7 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 
 - [RelationRequest.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt) - exact subjects and independent expansion domains.
 - [RelationReferenceOccurrence.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationReferenceOccurrence.kt) - target identity and declaration or file ownership.
-- [RelationCallbackObservation.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallbackObservation.kt) - callback observations, and the caller row that a proven callback edge names.
+- [RelationCallbackObservation.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallbackObservation.kt) - callback observations, and the caller or callee row that a proven callback edge names.
 - [CompleteStaticCallbackGraph.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt) - complete callback graph admission.
 - [CompleteCallbackCallAccount.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackCallAccount.kt) - the account that a caller list or a callee list needs of each callback call before it concludes an absence.
 - [CompleteCallbackSourceRelation.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSourceRelation.kt) - exact source relationships with explicit callback-effect gaps.

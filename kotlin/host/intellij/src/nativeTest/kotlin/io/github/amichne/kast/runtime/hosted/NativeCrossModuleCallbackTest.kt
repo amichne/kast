@@ -7,18 +7,13 @@ import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallableTargetDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodyDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackForwardingEvidenceDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackGraphCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackSupplierInventoryDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryImmutableCallbackValueOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
-import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
@@ -71,17 +66,26 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
         assertAnonymousCallback(result)
     }
 
-    /** `relay.deliver` runs the lambda of `client.supply`, and no callee row names `signal.pulse`. */
+    /**
+     * `relay.deliver` runs the lambda of `client.supply` in place, so a callee row of `supply` names `signal.pulse`.
+     */
     fun testScopedCalleesKeepTheOutsideCallbackOwner() = runBlocking {
         val result =
-            unprovenRelated(
+            related(
                 supply = CrossModuleCallbackSupply.ANONYMOUS,
                 root = CrossModuleCallbackUnit.CLIENT,
                 name = "supply",
                 relation = RelationKindDocument.CALLEES,
                 destination = CrossModuleCallbackRequests.domain(CrossModuleCallbackUnit.SIGNAL),
             )
-        assertTrue("A non-inline callback must not fabricate a named-call edge", result.items.values.isEmpty())
+        val row = result.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("signal.pulse", identity(checkNotNull(row.signature)))
+        val edge = row.connections.values.single()
+        assertEquals("supply", edge.source.name.value)
+        assertEquals(
+            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan),
+            edge.attribution,
+        )
         assertAnonymousCallback(result)
     }
 
@@ -174,28 +178,6 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
             outcome is OperationOutcome.Complete,
         )
         return (outcome as OperationOutcome.Complete).evidence.payload
-    }
-
-    /** The answer is not complete for the call in the lambda. The retained evidence still holds the callback path. */
-    private suspend fun unprovenRelated(
-        supply: CrossModuleCallbackSupply,
-        root: CrossModuleCallbackUnit,
-        name: String,
-        relation: RelationKindDocument,
-        destination: QueryExpansionScopeDocument,
-    ): QueryRunResult {
-        val read = prepared(supply)
-        val outcome = read.outcome(root = root, name = name, relation = relation, destination = destination)
-        assertTrue("Expected an unproven $relation: $outcome", outcome is OperationOutcome.Rejected)
-        val completion = (outcome as OperationOutcome.Rejected).reason as QueryRunRejection.CompletionUnproven
-        assertEquals(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN, completion.reason)
-        assertEquals(
-            QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY),
-            completion.callbackGraphFailure?.cause,
-        )
-        val retained = read.run((completion.evidence as QueryCompletionEvidenceDocument.Retained).readRequest())
-        assertTrue("The rejected answer must keep its evidence: $retained", retained is OperationOutcome.Qualified)
-        return (retained as OperationOutcome.Qualified).evidence.payload
     }
 
     private fun prepared(supply: CrossModuleCallbackSupply): CrossModuleRead {

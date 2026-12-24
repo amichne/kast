@@ -40,7 +40,11 @@ fun twice(block: () -> Int): Int = block() + block()
 fun entry(): Int = twice { target() }
 ```
 
-`kast callers` of `target` names `entry`, and that answer is complete. `kast callees` of `entry` lists `twice` but not `target`, so that answer is partial. To find the call, query the callers of `target`. The callees answer stays complete when `twice` is inline, because Kast then lists `target`. It also stays complete when the receiving function never invokes its parameter.
+Kast reads `twice` and finds that it runs the lambda before it returns. `kast callers` of `target` names `entry`. `kast callees` of `entry` lists `twice` and `target`. Both answers are complete, and the row between `entry` and `target` has the attribution `CALLBACK_IN_PLACE`. A row means that a path runs the call: `twice` can run the lambda in one branch only.
+
+The callees answer is partial when Kast cannot prove that the receiving function runs the lambda in place. This includes a function that stores the lambda, a function that an override can replace, and a lambda that a property with a `by lazy` delegate or a declared invoker runs later. To find the call, query the callers of `target`. The answer stays complete, without a row, when nothing runs the lambda. An example is a function that never invokes its parameter, also when it forwards the parameter to another such function.
+
+A lambda inside another lambda runs only when the outer lambda runs. In `twice { twice { target() } }`, both answers name the call. If nothing runs the outer lambda, no row names the call. If Kast cannot prove who runs the outer lambda, both answers are partial.
 
 <Accordion title="A lambda that another declaration supplies">
   Kast names no caller for a lambda that is kept in a value and reaches its invoker from another declaration. Two examples follow.
@@ -80,7 +84,7 @@ fun entry(): Int = twice { target() }
 </Accordion>
 
 <Accordion title="Interpret attribution in the JSON answer">
-  Each row’s `attribution.kind` describes the evidence for its caller.
+  Each row’s `attribution.kind` describes the evidence for its caller. A callees row has `LEXICAL` or `CALLBACK_IN_PLACE` only.
 
   - `lexical` identifies the function that runs the call in its body, including through an inline lambda.
   - `CALLBACK_IN_PLACE` identifies the function containing a lambda that runs before the callee returns. Check `proof.kind` for `COMPILER_SCAN`, `BINARY_CONTRACT` or `DECLARED_EFFECT`.

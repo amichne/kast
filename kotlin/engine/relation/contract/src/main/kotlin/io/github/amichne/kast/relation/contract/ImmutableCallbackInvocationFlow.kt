@@ -45,6 +45,9 @@ private constructor(
     val ownerBindings: List<CallbackBodyBinding>,
 ) {
     val basis = source.basis
+
+    /** Read once for each flow, because several routes can share one enclosing flow. */
+    internal val runner: CallbackRunner by lazy(LazyThreadSafetyMode.PUBLICATION) { provenRunner() }
     val hasStaticInvocation: Boolean
         get() = uses.any { use ->
             when (use) {

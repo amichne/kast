@@ -262,10 +262,10 @@ private fun RelationCallbackObservation.requiresSupportingFact(): Boolean =
         CallbackNamedCallPolicy.AdmittedDirect,
         CallbackNamedCallPolicy.AdmittedInline -> true
         is CallbackNamedCallPolicy.Excluded ->
-            when (callerRow()) {
-                is CallbackCallerRow.Named -> true
-                CallbackCallerRow.AlreadyNamed,
-                is CallbackCallerRow.None -> false
+            when (callbackRow()) {
+                is CallbackRow.Named -> true
+                CallbackRow.AlreadyNamed,
+                is CallbackRow.None -> false
             }
         is CallbackNamedCallPolicy.Unavailable -> false
     }

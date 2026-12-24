@@ -30,24 +30,34 @@ object CallbackResultSites {
         when (flow) {
             is CallbackInvocationFlowRead.Observed ->
                 when (val binding = flow.flow.binding) {
-                    is CallbackBindingEvidence.DeclaredInvoker -> {
-                        val invoker = binding.binding.invoker
-                        val site = RelationOccurrence.fromSource(invoker.file, invoker.range)
-                        listOf(CallbackResultSite.Occurrence(site))
-                    }
+                    is CallbackBindingEvidence.DeclaredInvoker -> listOf(invoker(binding.binding))
                     is CallbackBindingEvidence.Direct ->
-                        listOf(lexical, CallbackResultSite.DirectInvocation(binding.binding))
+                        enclosed(flow.flow, listOf(lexical, CallbackResultSite.DirectInvocation(binding.binding)))
                     is CallbackBindingEvidence.Bound,
                     is CallbackBindingEvidence.Default,
                     is CallbackBindingEvidence.DeferredDependency,
                     is CallbackBindingEvidence.DependencyContract,
                     is CallbackBindingEvidence.Unavailable ->
-                        listOf(lexical) + flow.flow.invocations.map(CallbackResultSite::Invocation)
+                        enclosed(flow.flow, listOf(lexical) + flow.flow.invocations.map(CallbackResultSite::Invocation))
                 }
             is CallbackInvocationFlowRead.Immutable -> listOf(lexical) + invocations(flow.flow)
             is CallbackInvocationFlowRead.Unavailable,
             is CallbackInvocationFlowRead.ContractRejected -> listOf(lexical)
         }
+
+    /** An enclosing lambda with a declared invoker gives that invoker as the only destination of [flow] too. */
+    private fun enclosed(flow: CallbackInvocationFlow, sites: List<CallbackResultSite>): List<CallbackResultSite> =
+        when (val runner = flow.runner) {
+            is CallbackRunner.Invoker -> listOf(invoker(runner.binding))
+            CallbackRunner.Direct,
+            is CallbackRunner.InPlace,
+            is CallbackRunner.Delegate,
+            CallbackRunner.Nobody,
+            is CallbackRunner.Unproven -> sites
+        }
+
+    private fun invoker(binding: CallbackDeclaredInvoker): CallbackResultSite =
+        CallbackResultSite.Occurrence(RelationOccurrence.fromSource(binding.invoker.file, binding.invoker.range))
 
     fun reference(meaning: RelationMeaning, reference: NamedCallbackReference): List<CallbackResultSite> =
         when (meaning) {

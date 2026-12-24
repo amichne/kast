@@ -6,6 +6,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.util.PsiUtilCore
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.CallbackRow
 import io.github.amichne.kast.relation.contract.RelationCallerAttribution
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationFact
@@ -52,15 +53,21 @@ internal class IntellijRelationFactEmitter(
             RelationCallerAttribution.Lexical,
         )
 
-    /** A proven callback edge names [source]; its observation proves [attribution]. */
+    /** A proven callback edge relates the subject to the other declaration of [row]; [callback] proves the edge. */
     fun emitCallbackRow(
-        source: CompilerGroundedSymbolEvidence,
+        row: CallbackRow.Named,
         occurrenceElement: PsiElement,
         relativeRange: TextRange,
         callback: io.github.amichne.kast.relation.contract.RelationCallbackObservation,
         producer: RelationProducer,
-        attribution: RelationCallerAttribution,
-    ): Boolean = emitEvidence(source, occurrenceElement, relativeRange, callback, producer, attribution)
+    ): Boolean {
+        val related =
+            when (callback.meaning) {
+                RelationMeaning.Callers -> row.source
+                RelationMeaning.Callees -> row.target
+            }
+        return emitEvidence(related, occurrenceElement, relativeRange, callback, producer, row.attribution)
+    }
 
     private fun emitEvidence(
         evidence: CompilerGroundedSymbolEvidence,
@@ -116,7 +123,14 @@ internal class IntellijRelationFactEmitter(
         attribution: RelationCallerAttribution,
     ) =
         if (request.meaning == RelationMeaning.Callees)
-            RelationFact.create(request, request.subject, endpoint, occurrence, provenance)
+            RelationFact.create(
+                request,
+                request.subject,
+                endpoint,
+                occurrence,
+                provenance,
+                attribution = attribution,
+            )
         else
             RelationFact.create(
                 request,

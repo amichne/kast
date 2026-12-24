@@ -7,16 +7,16 @@ import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.IndexingTestUtil
-import io.github.amichne.kast.relation.contract.CallbackCallerRow
-import io.github.amichne.kast.relation.contract.CallbackCallerRowAbsence
 import io.github.amichne.kast.relation.contract.CallbackInPlaceProof
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
+import io.github.amichne.kast.relation.contract.CallbackRow
+import io.github.amichne.kast.relation.contract.CallbackRowAbsence
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCallerAttribution
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
-import io.github.amichne.kast.relation.contract.callerRow
+import io.github.amichne.kast.relation.contract.callbackRow
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
 
@@ -24,8 +24,8 @@ import kotlinx.coroutines.runBlocking
  * A proven non-inline callback edge is a named CALLERS row with its attribution; an unproven edge stays callback
  * evidence and names no caller.
  */
-class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
-    override val fixtureSdkName = "callback-caller-row-jdk"
+class NativeCallbackRowTest : NativeReferenceFixtureTest() {
+    override val fixtureSdkName = "callback-row-jdk"
 
     override fun runInDispatchThread() = false
 
@@ -52,15 +52,15 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
         val batch = callers("val client = kotlin.lazy { proof.target() }")
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
         assertEquals(
-            CallbackCallerRow.None(CallbackCallerRowAbsence.DeferredOutsideDelegate),
-            batch.callbackObservations.single().callerRow(),
+            CallbackRow.None(CallbackRowAbsence.DeferredOutsideDelegate),
+            batch.callbackObservations.single().callbackRow(),
         )
     }
 
     fun testStoredLambdaNamesNoCaller() {
         val batch = callers("fun interface Gateway { fun open(): Int }\nfun build() = Gateway { proof.target() }")
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
-        assertTrue(batch.callbackObservations.single().callerRow() is CallbackCallerRow.None)
+        assertTrue(batch.callbackObservations.single().callbackRow() is CallbackRow.None)
     }
 
     fun testLambdaPassedToAMemberWithoutABodyNamesNoCaller() {
@@ -71,8 +71,8 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
             )
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
         assertEquals(
-            CallbackCallerRow.None(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE)),
-            batch.callbackObservations.single().callerRow(),
+            CallbackRow.None(CallbackRowAbsence.Flow(CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE)),
+            batch.callbackObservations.single().callbackRow(),
         )
     }
 
@@ -84,7 +84,7 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
                     "fun caller(r: Recorder) { every(r) { proof.target() } }"
             )
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
-        assertTrue(batch.callbackObservations.single().callerRow() is CallbackCallerRow.None)
+        assertTrue(batch.callbackObservations.single().callbackRow() is CallbackRow.None)
     }
 
     fun testLambdaPassedThroughAnInterfaceThatAnImplementationRunsNamesNoCaller() {
@@ -97,8 +97,8 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
         // The call resolves to the interface member, which has no body, although an implementation runs the lambda.
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
         assertEquals(
-            CallbackCallerRow.None(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE)),
-            batch.callbackObservations.single().callerRow(),
+            CallbackRow.None(CallbackRowAbsence.Flow(CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE)),
+            batch.callbackObservations.single().callbackRow(),
         )
     }
 
@@ -110,8 +110,8 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
             )
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
         assertEquals(
-            CallbackCallerRow.None(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.OVERRIDABLE_CALLEE)),
-            batch.callbackObservations.single().callerRow(),
+            CallbackRow.None(CallbackRowAbsence.Flow(CallbackInvocationFlowCause.OVERRIDABLE_CALLEE)),
+            batch.callbackObservations.single().callbackRow(),
         )
     }
 
