@@ -216,8 +216,11 @@ data class ChangeApplyRequest(@SerialName("plan_identity") val planIdentity: Pro
 sealed interface ChangeApplyResult : OperationResult {
     val changes: ChangeFilePreviewSet
 
-    data class Verified(val receiptIdentity: ProtocolText, override val changes: ChangeFilePreviewSet) :
-        ChangeApplyResult
+    data class Verified(
+        val receiptIdentity: ProtocolText,
+        override val changes: ChangeFilePreviewSet,
+        val bindings: ChangeBindingComparison,
+    ) : ChangeApplyResult
 
     data class VerifiedBody(
         val receiptIdentity: ProtocolText,
@@ -245,10 +248,28 @@ sealed interface ChangeApplyResult : OperationResult {
     ) : ChangeApplyResult
 
     companion object {
-        /** Existing installed callers have already issued a verified receipt. */
+        /**
+         * Existing installed callers have already issued a verified receipt. Such a receipt predates the comparison of
+         * reference targets.
+         */
         operator fun invoke(receiptIdentity: ProtocolText, changes: ChangeFilePreviewSet): Verified =
-            Verified(receiptIdentity, changes)
+            Verified(receiptIdentity, changes, ChangeBindingComparison.NotRecorded)
     }
+}
+
+/** What a verified added declaration states about the references that existed before the edit. */
+sealed interface ChangeBindingComparison {
+    /** The receipt predates the comparison. It states nothing about existing references. */
+    data object NotRecorded : ChangeBindingComparison
+
+    /** In [scope], no reference outside the added text resolves to a declaration that the edit introduced. */
+    data class Compared(val scope: ChangeBindingScope) : ChangeBindingComparison
+}
+
+/** The source that a comparison of reference targets read completely. */
+enum class ChangeBindingScope {
+    /** Each production, test and generated source root of the imported project model. Libraries are outside. */
+    WORKSPACE_SOURCES
 }
 
 enum class ChangeApplyUnverifiedReason {
@@ -264,6 +285,13 @@ enum class ChangeApplyUnverifiedReason {
     SEMANTIC_DELTA_REJECTED,
     RECEIPT_REJECTED,
     RECEIPT_PERSISTENCE_FAILED,
+
+    /** Kast could not read all references to the added declaration, so it cannot state that none was captured. */
+    BINDING_SCOPE_NOT_COVERED,
+
+    /** A reference that existed before the edit resolves to the added declaration. */
+    EXISTING_BINDING_CAPTURED,
+    BINDING_COMPARISON_UNSUPPORTED,
 }
 
 enum class ChangeApplyRecoveryReason {

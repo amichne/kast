@@ -344,6 +344,15 @@ private fun ChangeApplyUnverifiedReason.sentence(): String =
             "The edit changed other declarations than the plan states."
         ChangeApplyUnverifiedReason.RECEIPT_REJECTED -> "The verified edit did not match its receipt."
         ChangeApplyUnverifiedReason.RECEIPT_PERSISTENCE_FAILED -> "Kast could not store the receipt of the edit."
+        ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED ->
+            "Kast could not read all references to the added declaration in the workspace sources. " +
+                "Thus it cannot state that each existing reference keeps its target."
+        ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED ->
+            "A reference that was in the source before the edit resolves to the added declaration. " +
+                "The edit changes what existing code calls or reads."
+        ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED ->
+            "Kast cannot verify an added companion object or an added type alias that is not of a function type. " +
+                "Such a declaration can change what existing code calls, and Kast cannot list each of those calls."
     }
 
 private fun ChangeApplyUnverifiedReason.nextAction(): ChangeNextAction =
@@ -351,15 +360,18 @@ private fun ChangeApplyUnverifiedReason.nextAction(): ChangeNextAction =
         ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE,
         ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED,
         ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED,
-        ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED -> ChangeNextAction.CHECK_WORKSPACE_STATUS
+        ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED,
+        ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED -> ChangeNextAction.CHECK_WORKSPACE_STATUS
         ChangeApplyUnverifiedReason.ORIGINAL_OWNER_MISMATCH,
         ChangeApplyUnverifiedReason.MODEL_MOVED,
         ChangeApplyUnverifiedReason.CURRENT_STATE_UNAVAILABLE,
         ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH -> ChangeNextAction.FIND_TARGET_AGAIN
         ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED,
-        ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED -> ChangeNextAction.CORRECT_EDIT
+        ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED,
+        ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED -> ChangeNextAction.CORRECT_EDIT
         ChangeApplyUnverifiedReason.RECEIPT_REJECTED,
         ChangeApplyUnverifiedReason.RECEIPT_PERSISTENCE_FAILED -> ChangeNextAction.REPORT_FAILURE
+        ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED -> ChangeNextAction.USE_ANOTHER_EDIT_TOOL
     }
 
 private fun ChangeApplyRecoveryReason.sentence(): String =

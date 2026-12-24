@@ -43,7 +43,10 @@ internal suspend fun explainVerificationFailure(
         LiveVerificationFailure.ORIGINAL_OWNER_MISMATCH,
         LiveVerificationFailure.MODEL_MOVED,
         LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE,
-        LiveVerificationFailure.SOURCE_POSTIMAGE_MISMATCH -> unconfirmed
+        LiveVerificationFailure.SOURCE_POSTIMAGE_MISMATCH,
+        LiveVerificationFailure.BINDING_SCOPE_NOT_COVERED,
+        LiveVerificationFailure.EXISTING_BINDING_CAPTURED,
+        LiveVerificationFailure.BINDING_COMPARISON_UNSUPPORTED -> unconfirmed
         LiveVerificationFailure.COMPILER_OBSERVATION_REJECTED,
         LiveVerificationFailure.RELATION_EVIDENCE_REJECTED,
         LiveVerificationFailure.TRAVERSAL_EVIDENCE_REJECTED,
@@ -72,6 +75,10 @@ internal fun LiveVerificationFailure.unverifiedReason(): ChangeApplyUnverifiedRe
         LiveVerificationFailure.TRAVERSAL_EVIDENCE_REJECTED -> ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED
         LiveVerificationFailure.DIAGNOSTIC_EVIDENCE_REJECTED -> ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED
         LiveVerificationFailure.SEMANTIC_DELTA_REJECTED -> ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED
+        LiveVerificationFailure.BINDING_SCOPE_NOT_COVERED -> ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED
+        LiveVerificationFailure.EXISTING_BINDING_CAPTURED -> ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED
+        LiveVerificationFailure.BINDING_COMPARISON_UNSUPPORTED ->
+            ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED
     }
 
 internal fun EditedSourceErrors.protocolErrors(path: ChangePreviewPath): ChangeCompilerErrors =

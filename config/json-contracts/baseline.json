@@ -1226,7 +1226,7 @@
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
-        "sha256": "023fc3e2c44885e44efbe5b53d0b2bbe43559cc987179b2a447818f6b9603c23"
+        "sha256": "3416d634d5c1974264d6e048376e221cb798fe7b1526f963e39eb23d003912ef"
       },
       "count": 1,
       "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."

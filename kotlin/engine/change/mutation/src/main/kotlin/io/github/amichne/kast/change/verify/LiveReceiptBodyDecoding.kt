@@ -14,6 +14,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 internal fun decodeReceiptBody(
     body: LiveReceiptFacts,
     execution: HistoricalLiveExecution,
+    bindings: HistoricalBindingComparison,
 ): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
     val plan =
         when (val decoded = LiveAddDeclarationPlanCodec.decode(body.plan.toString())) {
@@ -21,7 +22,7 @@ internal fun decodeReceiptBody(
             is Refinement.Rejected -> return Refinement.Rejected(LiveReceiptFailure.PLAN_MISMATCH)
         }
     val result =
-        when (val decoded = decodeReceiptResult(plan, body)) {
+        when (val decoded = decodeReceiptResult(plan, body, bindings)) {
             is Refinement.Refined -> decoded.value
             is Refinement.Rejected -> return decoded
         }
@@ -47,6 +48,7 @@ internal fun decodeReceiptBody(
 private fun decodeReceiptResult(
     plan: LiveAddDeclarationChangePlan,
     body: LiveReceiptFacts,
+    bindings: HistoricalBindingComparison,
 ): Refinement<HistoricalLiveSemanticResult, LiveReceiptFailure> {
     val after =
         when (val decoded = decodeReceiptAfter(plan, body)) {
@@ -78,6 +80,7 @@ private fun decodeReceiptResult(
             anchor = anchor,
             observedDelta = delta,
             evidence = body.evidence,
+            bindings = bindings,
         )
     )
 }

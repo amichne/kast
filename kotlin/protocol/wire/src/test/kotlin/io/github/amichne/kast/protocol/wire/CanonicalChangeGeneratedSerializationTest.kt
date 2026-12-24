@@ -105,7 +105,7 @@ class CanonicalChangeGeneratedSerializationTest {
         assertEquals(
             wireJson.parseToJsonElement(
                 """{"state":"VERIFIED","receipt_identity":"receipt:1","changes":[{"path":"src/Target.kt",""" +
-                    """"kind":"UPDATE","diff":"-old\n+new"}]}"""
+                    """"kind":"UPDATE","diff":"-old\n+new"}],"binding_comparison":{"state":"NOT_RECORDED"}}"""
             ),
             CanonicalOperationWireBindings.changeApply.resultPayload(ChangeApplyResult(text("receipt:1"), preview())),
         )
@@ -189,7 +189,7 @@ class CanonicalChangeGeneratedSerializationTest {
     @Test
     fun `unverified and recovery effects round trip without manufacturing a receipt`() {
         val binding = CanonicalOperationWireBindings.changeApply
-        assertEquals("kast.change.apply.v5", binding.schema.value)
+        assertEquals("kast.change.apply.v6", binding.schema.value)
         val cases =
             ChangeApplyUnverifiedReason.entries.map {
                 ChangeApplyResult.AppliedUnverified(text("plan:1"), preview(), it)
@@ -228,7 +228,7 @@ class CanonicalChangeGeneratedSerializationTest {
                 )
             assertTrue(binding.decodeOutcome(counterfeit) is WireDecoding.Rejected)
             assertTrue(
-                binding.decodeOutcome(document.replace("kast.change.apply.v5", "kast.change.apply.v4"))
+                binding.decodeOutcome(document.replace("kast.change.apply.v6", "kast.change.apply.v5"))
                     is WireDecoding.Rejected
             )
         }

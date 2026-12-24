@@ -36,6 +36,34 @@ kast edit replace-body --request - --json < edit.json
 
 A verified edit exits with status `0`. Any other status means that Kast did not verify the edit. Read `error.explanation` in the result.
 
+## Check that existing code keeps its meaning
+
+A new declaration can change what existing code calls. For example, a new member `helper` in a class takes the place of an imported function `helper` in each call inside that class. The file still compiles, but those calls now run other code.
+
+After `kast edit add-declaration` writes the declaration, Kast reads every reference to it in the Kotlin and Java source of the workspace. A reference outside the added text is code that existed before the edit and now uses the new declaration. An import directive is not such a reference. Kast then rejects the edit and restores the file. The explanation names the cause:
+
+| Cause in `message` | `next_action` | What to do |
+| --- | --- | --- |
+| A reference that was in the source before the edit resolves to the added declaration. | `CORRECT_EDIT` | Choose another name or another place for the declaration. |
+| Kast could not read all references to the added declaration in the workspace sources. | `CHECK_WORKSPACE_STATUS` | Run `kast status`. Send the edit again when the workspace is ready. If the cause stays, a call can be ambiguous with the new declaration: choose another name. |
+| Kast cannot verify an added companion object or an added type alias that is not of a function type. | `USE_ANOTHER_EDIT_TOOL` | Use your own edit tool, then run `kast check`. |
+
+Kast does not verify two kinds of declaration, because they can change a call that the references to the new declaration do not show:
+
+- A companion object. The class then also resolves names against the companion, its supertypes and the extension functions that apply to it.
+- A type alias of any type that is not a function type. A constructor call through the alias refers to the aliased class. Kotlin also permits such a call through an alias of a nullable class. Kast verifies only an alias of a function type, such as `typealias Handler = (Int) -> Unit`.
+
+A verified receipt names what Kast compared in `application.binding_comparison`:
+
+| `state` | Meaning |
+| --- | --- |
+| `COMPARED` | Kast read every reference in `scope` and found none outside the added text. `scope` is `WORKSPACE_SOURCES`: the Kotlin and Java source of the workspace. |
+| `NOT_RECORDED` | The receipt is from an earlier build and records no comparison. |
+
+The comparison does not cover libraries or code outside the workspace.
+
+`kast edit replace-body` needs no such comparison. Names that a block body declares are not visible outside it. Kast rejects a body for an inline function, and a body that has a contract.
+
 ## Correct a rejected edit
 
 `error.explanation` tells why Kast rejected the edit and what to do next:

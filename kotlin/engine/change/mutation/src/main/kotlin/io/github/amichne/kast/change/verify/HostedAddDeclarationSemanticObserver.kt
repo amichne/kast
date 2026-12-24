@@ -9,6 +9,7 @@ import io.github.amichne.kast.workspace.contract.PublishedWorkspace
 data class HostedAddDeclarationSemanticEvidence(
     val anchor: SymbolSelector,
     val delta: ObservedAddDeclarationDelta,
+    val introduced: IntroducedDeclarations,
 )
 
 enum class CompilerReobservedMutationAnchorFailure {

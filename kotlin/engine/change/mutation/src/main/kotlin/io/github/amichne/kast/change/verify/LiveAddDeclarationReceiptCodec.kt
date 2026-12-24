@@ -3,29 +3,26 @@ package io.github.amichne.kast.change.verify
 import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
-import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 /** Versioned immutable historical receipt. Decoding cannot issue successful application or approval proof. */
 @OptIn(ReceiptCodec::class)
 object LiveAddDeclarationReceiptCodec {
-    const val VERSION = 2
-    private const val KIND = "LIVE_ADD_DECLARATION_RECEIPT"
-    private val json = Json {
-        encodeDefaults = true
-        explicitNulls = true
-        ignoreUnknownKeys = false
-    }
+    const val VERSION = 3
+    private const val UNCOMPARED_VERSION = 2
+    private const val KIND = LIVE_ADD_DECLARATION_RECEIPT_KIND
+    private val json = liveReceiptJson
 
     fun version(receipt: HistoricalLiveAddDeclarationReceipt): Int =
         when (receipt.execution) {
             is HistoricalLiveApproval -> 1
-            is HistoricalLiveExecution.LocalEndpointOperation -> VERSION
+            is HistoricalLiveExecution.LocalEndpointOperation ->
+                when (receipt.bindings) {
+                    HistoricalBindingComparison.NotRecorded -> UNCOMPARED_VERSION
+                    is HistoricalBindingComparison.Compared -> VERSION
+                }
         }
 
     @ReceiptCodec
@@ -34,7 +31,19 @@ object LiveAddDeclarationReceiptCodec {
             is HistoricalLiveApproval ->
                 json.encodeToString(LiveReceiptDocument(receipt.identity.spelling(), legacyContent(receipt, execution)))
             is HistoricalLiveExecution.LocalEndpointOperation ->
-                json.encodeToString(LiveReceiptDocumentV2(receipt.identity.spelling(), content(receipt, execution)))
+                when (val bindings = receipt.bindings) {
+                    HistoricalBindingComparison.NotRecorded ->
+                        json.encodeToString(
+                            LiveReceiptDocumentV2(receipt.identity.spelling(), content(receipt, execution))
+                        )
+                    is HistoricalBindingComparison.Compared ->
+                        json.encodeToString(
+                            LiveReceiptDocumentV3(
+                                receipt.identity.spelling(),
+                                comparedReceiptContent(receipt, execution, bindings),
+                            )
+                        )
+                }
         }
 
     @ReceiptCodec
@@ -52,7 +61,8 @@ object LiveAddDeclarationReceiptCodec {
             }
         return when (version) {
             1 -> decodeLegacy(encoded)
-            VERSION -> decodeCurrent(paths, encoded)
+            UNCOMPARED_VERSION -> decodeUncompared(paths, encoded)
+            VERSION -> decodeComparedReceipt(paths, encoded)
             else -> rejected(LiveReceiptFailure.VERSION_UNSUPPORTED)
         }
     }
@@ -75,7 +85,10 @@ object LiveAddDeclarationReceiptCodec {
                 is Refinement.Rejected -> return decoded
             }
         val restored =
-            when (val decoded = decodeReceiptBody(document.content.body, execution)) {
+            when (
+                val decoded =
+                    decodeReceiptBody(document.content.body, execution, HistoricalBindingComparison.NotRecorded)
+            ) {
                 is Refinement.Refined -> decoded.value
                 is Refinement.Rejected -> return decoded
             }
@@ -87,7 +100,12 @@ object LiveAddDeclarationReceiptCodec {
         val canonical =
             when (val execution = receipt.execution) {
                 is HistoricalLiveApproval -> json.encodeToString(legacyContent(receipt, execution))
-                is HistoricalLiveExecution.LocalEndpointOperation -> json.encodeToString(content(receipt, execution))
+                is HistoricalLiveExecution.LocalEndpointOperation ->
+                    when (val bindings = receipt.bindings) {
+                        HistoricalBindingComparison.NotRecorded -> json.encodeToString(content(receipt, execution))
+                        is HistoricalBindingComparison.Compared ->
+                            json.encodeToString(comparedReceiptContent(receipt, execution, bindings))
+                    }
             }
         return ChangeReceiptIdentity.fromContent(canonical)
     }
@@ -102,10 +120,10 @@ object LiveAddDeclarationReceiptCodec {
             KIND,
             LiveReceiptBody(
                 plan = plan,
-                after = afterDocument(receipt, plan),
+                after = receiptAfterDocument(receipt, plan),
                 source = receipt.source.path.value,
                 postimage = receipt.postimage.value,
-                anchor = anchorDocument(receipt.anchor),
+                anchor = receiptAnchorDocument(receipt.anchor),
                 delta =
                     LiveReceiptDelta(
                         receipt.observedDelta.packageName,
@@ -132,7 +150,7 @@ object LiveAddDeclarationReceiptCodec {
         )
     }
 
-    private fun decodeCurrent(
+    private fun decodeUncompared(
         paths: MutationPathSyntax,
         encoded: String,
     ): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
@@ -144,7 +162,7 @@ object LiveAddDeclarationReceiptCodec {
             } catch (_: IllegalArgumentException) {
                 return rejected(LiveReceiptFailure.MALFORMED)
             }
-        if (document.content.version != VERSION || document.content.kind != KIND)
+        if (document.content.version != UNCOMPARED_VERSION || document.content.kind != KIND)
             return rejected(LiveReceiptFailure.VERSION_UNSUPPORTED)
         val body = document.content.body
         val plan =
@@ -158,7 +176,7 @@ object LiveAddDeclarationReceiptCodec {
                 is Refinement.Rejected -> return decoded
             }
         val restored =
-            when (val decoded = decodeReceiptBody(body, execution)) {
+            when (val decoded = decodeReceiptBody(body, execution, HistoricalBindingComparison.NotRecorded)) {
                 is Refinement.Refined -> decoded.value
                 is Refinement.Rejected -> return decoded
             }
@@ -172,14 +190,14 @@ object LiveAddDeclarationReceiptCodec {
     ): LiveReceiptContentV2 {
         val plan = json.parseToJsonElement(LiveAddDeclarationPlanCodec.encode(receipt.plan)).jsonObject
         return LiveReceiptContentV2(
-            VERSION,
+            UNCOMPARED_VERSION,
             KIND,
             LiveReceiptBodyV2(
                 plan = plan,
-                after = afterDocument(receipt, plan),
+                after = receiptAfterDocument(receipt, plan),
                 source = receipt.source.path.value,
                 postimage = receipt.postimage.value,
-                anchor = anchorDocument(receipt.anchor),
+                anchor = receiptAnchorDocument(receipt.anchor),
                 delta =
                     LiveReceiptDelta(
                         receipt.observedDelta.packageName,
@@ -197,35 +215,6 @@ object LiveAddDeclarationReceiptCodec {
                 semanticObligations = receipt.semanticObligations.map { it.name },
                 liveObligations = receipt.liveObligations.map { it.name },
             ),
-        )
-    }
-
-    private fun afterDocument(receipt: HistoricalLiveAddDeclarationReceipt, plan: JsonObject): LiveReceiptAfter {
-        val reference = receipt.after.reference
-        return LiveReceiptAfter(
-            root = reference.workspaceRoot.value,
-            owner = reference.host.value.toString(),
-            epoch = reference.epoch.value,
-            contentView = reference.contentView.name,
-            version = reference.version,
-            model = plan.getValue("model"),
-        )
-    }
-
-    private fun anchorDocument(anchor: CompilerGroundedSymbolEvidence): LiveReceiptAnchor {
-        val qualified =
-            when (val identity = anchor.qualifiedIdentity) {
-                is ExactDeclarationQualifiedIdentity.Available -> identity.value
-                ExactDeclarationQualifiedIdentity.Unavailable -> null
-            }
-        return LiveReceiptAnchor(
-            start = anchor.range.startInclusive,
-            end = anchor.range.endExclusive,
-            name = anchor.name.value,
-            qualifiedIdentity = qualified,
-            kind = anchor.kind.name,
-            signature = anchor.signature.canonicalEncoding().value,
-            compilerIdentity = anchor.compilerIdentity.value,
         )
     }
 

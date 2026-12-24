@@ -5,6 +5,8 @@ import io.github.amichne.kast.change.contract.LiveChangeApplicationHistory
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
+import io.github.amichne.kast.change.verify.BindingComparisonScope
+import io.github.amichne.kast.change.verify.HistoricalBindingComparison
 import io.github.amichne.kast.change.verify.HistoricalLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.HistoricalLiveReplaceBodyReceipt
 import io.github.amichne.kast.change.verify.LiveChangeReplay
@@ -16,6 +18,8 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
+import io.github.amichne.kast.protocol.contract.ChangeBindingComparison
+import io.github.amichne.kast.protocol.contract.ChangeBindingScope
 
 internal sealed interface HostedApplicationHistory {
     data object Unattempted : HostedApplicationHistory
@@ -53,6 +57,7 @@ internal fun observeHostedApplication(
                                 ChangeApplyResult.Verified(
                                     hostedProtocolText(LiveReceiptEncoding.identity(stored)),
                                     stored.plan.protocolPreview(),
+                                    stored.bindings.protocolBindings(),
                                 )
                             is HistoricalLiveReplaceBodyReceipt ->
                                 ChangeApplyResult.VerifiedBody(
@@ -79,6 +84,18 @@ internal fun observeHostedApplication(
                 LiveChangeApplicationHistory.Missing ->
                     HostedApplicationHistory.Terminal(OperationOutcome.Rejected(ChangeApplyRejection.PLAN_NOT_FOUND))
             }
+    }
+
+/** A replayed receipt states the comparison that it stored, and never one that a later Host would make. */
+internal fun HistoricalBindingComparison.protocolBindings(): ChangeBindingComparison =
+    when (this) {
+        HistoricalBindingComparison.NotRecorded -> ChangeBindingComparison.NotRecorded
+        is HistoricalBindingComparison.Compared ->
+            ChangeBindingComparison.Compared(
+                when (scope) {
+                    BindingComparisonScope.WORKSPACE_SOURCES -> ChangeBindingScope.WORKSPACE_SOURCES
+                }
+            )
     }
 
 private fun interruptedApplication(plan: LiveChangePlan) =

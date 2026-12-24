@@ -155,6 +155,7 @@ private suspend fun completeHostedAddDeclarationApplication(
                     ChangeApplyResult.Verified(
                         hostedProtocolText(LiveReceiptEncoding.identity(issued.receipt)),
                         plan.protocolPreview(),
+                        receipt.historical.bindings.protocolBindings(),
                     ),
                 )
             )
