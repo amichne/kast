@@ -51,7 +51,7 @@ An answer that omits a call which can run is not complete. `completeness.state` 
 
   `kast callers` of `target` is not complete in both cases. `kast callees` of `wrapper` and of `make` is not complete either, and neither is a callees walk from `entry`. The rejection of a raw `kast query` has the cause `UNSUPPORTED_CALLBACK_SUPPLY` under `graph_failure`, and the callback observation has the same cause in `navigation`.
 
-  The count alone does not make an answer partial. In `fun entry(): Int = wrapper { 2 }`, no call uses the default value, so nothing runs `target`. The answer is complete with no caller, and `excluded_callback_calls` is `1`.
+  The count alone does not make an answer partial. In `fun entry(): Int = wrapper { 2 }`, no call uses the default value, so nothing runs `target`. The answer is complete with no caller, and `excluded_callback_calls` is `1`. The answer is also complete when a call omits the argument but the function never invokes its parameter.
 </Accordion>
 
 <Accordion title="Interpret attribution in the JSON answer">

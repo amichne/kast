@@ -101,6 +101,16 @@ internal class CallbackUnattributedSupplyCompletionTest : ForeignCallbackSupplie
         script.assertDrained()
     }
 
+    /** `wrapper` never invokes its parameter, so the supplied default value does not run and no caller is absent. */
+    @Test
+    fun `a supplied default value that nothing invokes leaves the callers read complete`() = runTest {
+        val supplied = callersRead(defaultValue(DefaultUse.NEVER_INVOKED))
+        val script = script(QueryResult(noRows, emptyList(), relationObservations = listOf(supplied)))
+        val result = protocol(script).execute(strict, fixture.authority, budget, policy())
+        assertTrue(result is OperationOutcome.Complete, "Expected a complete answer, received $result")
+        script.assertDrained()
+    }
+
     private val noRows = QueryRows.Symbols.of(emptyList())
 
     private fun omittedArgument() = callersRead(defaultValue(DefaultUse.OMITTED_ARGUMENT))

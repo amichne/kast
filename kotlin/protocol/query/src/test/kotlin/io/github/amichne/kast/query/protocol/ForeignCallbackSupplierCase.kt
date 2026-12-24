@@ -47,6 +47,9 @@ internal abstract class ForeignCallbackSupplierCase : CompleteOnlyCallbackQueryC
         /** A call in another declaration omits the argument, so `wrapper` runs the default value. */
         OMITTED_ARGUMENT,
 
+        /** A call omits the argument, but `wrapper` never invokes its parameter, so nothing runs the default value. */
+        NEVER_INVOKED,
+
         /** Each call supplies its own argument, so nothing runs the default value. */
         UNUSED,
     }
@@ -97,7 +100,8 @@ internal abstract class ForeignCallbackSupplierCase : CompleteOnlyCallbackQueryC
         val value = ImmutableCallbackValue.fromCompiler(origin, source, source, emptyList()).refined()
         val observed =
             when (use) {
-                DefaultUse.OMITTED_ARGUMENT -> omittedArgument(wrapper, value)
+                DefaultUse.OMITTED_ARGUMENT -> omittedArgument(wrapper, value, listOf(invocation()))
+                DefaultUse.NEVER_INVOKED -> omittedArgument(wrapper, value, emptyList())
                 DefaultUse.UNUSED -> ImmutableCallbackInvocationUse.Unused(value)
             }
         return ImmutableCallbackInvocationFlow.fromCompiler(
@@ -110,10 +114,19 @@ internal abstract class ForeignCallbackSupplierCase : CompleteOnlyCallbackQueryC
             .refined()
     }
 
-    /** The call of `wrapper` that omits the argument, and the one invocation of the parameter in `wrapper`. */
+    /** The one invocation of the parameter in `wrapper`. */
+    private fun invocation(): CallbackParameterInvocation =
+        CallbackParameterInvocation.fromCompiler(
+                occurrence(160, 170),
+                RelationCallableBody.Named.fromCompiler(wrapperEvidence()).refined(),
+            )
+            .refined()
+
+    /** The call of `wrapper` that omits the argument, and each invocation of the parameter in `wrapper`. */
     private fun omittedArgument(
         wrapper: RelationEndpoint.Resolved,
         value: ImmutableCallbackValue,
+        invocations: List<CallbackParameterInvocation>,
     ): ImmutableCallbackInvocationUse.Supplied {
         val supplier = CompilerGroundedSymbolEvidence.fromSelector(fixture.selector)
         val position = ValueArgumentPosition.parse(0).refined()
@@ -132,16 +145,10 @@ internal abstract class ForeignCallbackSupplierCase : CompleteOnlyCallbackQueryC
                 CallbackArgumentOmission.fromCompiler(omitted),
                 CallbackDefaultBinding.fromCompiler(formal, occurrence(120, 130)).refined(),
             )
-        val invocation =
-            CallbackParameterInvocation.fromCompiler(
-                    occurrence(160, 170),
-                    RelationCallableBody.Named.fromCompiler(wrapperEvidence()).refined(),
-                )
-                .refined()
         val summary =
             CallbackParameterSummary.fromCompiler(
                     formal,
-                    listOf(invocation),
+                    invocations,
                     emptySet(),
                     scan = CallbackInvocationScan.EXHAUSTIVE,
                 )

@@ -139,6 +139,24 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
         assertTrue("Expected Proven, received $navigation", navigation is QueryCallbackNavigationDocument.Proven)
     }
 
+    /**
+     * A call omits the argument, so the default value is supplied. But the function never invokes its parameter, so
+     * nothing runs the lambda. The compiler evidence shows that, and the answer stays complete.
+     */
+    fun testASuppliedDefaultThatNothingInvokesKeepsItsCompleteCallersAnswer(): Unit = runBlocking {
+        val fixture = fixture(NEVER_INVOKED)
+        val outcome = fixture.protocol().run(fixture, request())
+        assertTrue("Expected a complete answer, received $outcome", outcome is OperationOutcome.Complete)
+        val result = (outcome as OperationOutcome.Complete).evidence.payload
+        assertEquals(emptyList<QueryResultItemDocument>(), result.items.values)
+    }
+
+    fun testASuppliedDefaultThatNothingInvokesKeepsItsCompleteCalleesAnswer(): Unit = runBlocking {
+        val fixture = fixture(NEVER_INVOKED)
+        val outcome = fixture.protocol().run(fixture, callees("wrapper"))
+        assertTrue("Expected a complete answer, received $outcome", outcome is OperationOutcome.Complete)
+    }
+
     private fun assertUnproven(source: String): Unit = runBlocking {
         val failure = assertCallbackGraphUnproven(fixture(source), request()).callbackGraphFailure
         assertEquals(QueryCallbackObservationOrigin.RELATION, failure?.origin)
@@ -184,6 +202,8 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
                 "fun entry(): Int = wrapper(make())\n"
         const val UNUSED_DEFAULT =
             "fun wrapper(block: () -> Int = { proof.target() }): Int = block()\n" + "fun entry(): Int = wrapper { 2 }\n"
+        const val NEVER_INVOKED =
+            "fun wrapper(block: () -> Int = { proof.target() }): Int = 0\n" + "fun entry(): Int = wrapper()\n"
         val UNSUPPORTED_SUPPLY =
             QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY)
     }

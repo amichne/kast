@@ -74,7 +74,32 @@ private fun CompleteStaticCallbackGraph.unaccountedCallee(): StaticCallbackGraph
             }
     }
 
-/** Each use of an immutable value is an edge that runs the body. With no such edge, nothing runs the call. */
+/** An immutable value runs when one of its uses can invoke it. With no such use, nothing runs the call. */
 private fun CompleteStaticCallbackGraph.unnamedRun(): StaticCallbackGraphFailure? =
-    if (edges.none { it is StaticCallbackEdge.ImmutableUses }) null
+    if (edges.filterIsInstance<StaticCallbackEdge.ImmutableUses>().none { it.use.canInvoke() }) null
     else StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
+
+/**
+ * A supplied value does not run only when an exhaustive scan of the formal body finds no invocation, no obligation and
+ * no forwarding of the parameter. Each weaker fact keeps the conservative answer.
+ */
+private fun ImmutableCallbackInvocationUse.canInvoke(): Boolean =
+    when (this) {
+        is ImmutableCallbackInvocationUse.Direct -> true
+        is ImmutableCallbackInvocationUse.Unused -> false
+        is ImmutableCallbackInvocationUse.Supplied ->
+            when (summary.scan) {
+                CallbackInvocationScan.INCOMPLETE,
+                CallbackInvocationScan.NOT_APPLICABLE -> true
+                CallbackInvocationScan.EXHAUSTIVE ->
+                    summary.invocations.isNotEmpty() ||
+                        summary.obligations.isNotEmpty() ||
+                        summary.forwarding.forwards()
+            }
+    }
+
+private fun CallbackForwardingEvidence.forwards(): Boolean =
+    when (this) {
+        CallbackForwardingEvidence.InvocationRoutes -> false
+        is CallbackForwardingEvidence.ExhaustedGraph -> graph.forwardings.isNotEmpty()
+    }
