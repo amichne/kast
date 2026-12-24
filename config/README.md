@@ -67,7 +67,8 @@ contract module, with how the operation shows that its evidence sources were imp
 - `COVERAGE_CHECK` and `PROOF_IN_RESULT`: each constructor of the named result classes takes the proof.
 - `COVERED_BY`: the operation reads only through the named interfaces, and each has a row that carries the proof.
 - `NAMED_SOURCE` and `NO_SOURCE`: a reviewed statement that the operation lists no source that its request does not
-  name. A reviewer confirms each such row.
+  name, and proves no absence. A reviewer confirms each such row. A compiler check of one file proves an absence of
+  errors, which a declaration in any source root can decide, so it carries the proof.
 
 A new operation without a row fails the check, and so does a row without an operation. Only the coverage check of the
 IntelliJ symbol adapter can create the proof: a call from other code fails the check. Do not add a row to pass the

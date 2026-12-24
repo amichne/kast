@@ -280,6 +280,7 @@ dependencies {
     add(nativeTest.implementationConfigurationName, nativeIdeaLibraries)
     add(nativeTest.implementationConfigurationName, testFixtures(project(":evidence:read")))
     add(nativeTest.implementationConfigurationName, testFixtures(project(":workspace:contract")))
+    add(nativeTest.implementationConfigurationName, testFixtures(project(":workspace:intellij-read")))
     add(
         nativeTest.implementationConfigurationName,
         "org.jetbrains.kotlinx:kotlinx-coroutines-test:$nativeCoroutinesTestVersion",

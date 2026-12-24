@@ -47,17 +47,18 @@ class ControlledEditTest {
     @Test
     fun `one call plans and applies through existing transport and returns verified receipt`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool = ControlledEdit { change ->
-            phases += change.phase()
-            when (change) {
-                is DaemonChangeAction.Plan -> complete(TestPlan())
-                is DaemonChangeAction.Apply -> {
-                    assertEquals("plan:${"a".repeat(64)}", change.request.planIdentity.value)
-                    complete(TestApplication())
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                phases += change.phase()
+                when (change) {
+                    is DaemonChangeAction.Plan -> complete(TestPlan())
+                    is DaemonChangeAction.Apply -> {
+                        assertEquals("plan:${"a".repeat(64)}", change.request.planIdentity.value)
+                        complete(TestApplication())
+                    }
+                    is DaemonChangeAction.Recover -> error("verified apply must not recover")
                 }
-                is DaemonChangeAction.Recover -> error("verified apply must not recover")
             }
-        }
 
         val result = tool.invoke(admit(TestIntent()))
         val admission =
@@ -91,18 +92,19 @@ class ControlledEditTest {
         val admitted = PublicToolContract.admit(PublicToolIdentity.REPLACE_BODY, example)
         assertTrue(admitted is Refinement.Refined, admitted.toString())
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool = ControlledEdit { change ->
-            phases += change.phase()
-            when (change) {
-                is DaemonChangeAction.Plan -> {
-                    val intent = change.request.intent as ChangeIntentDocument.ReplaceBody
-                    assertEquals("{ return Unit }", intent.body.value)
-                    complete(TestPlan())
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                phases += change.phase()
+                when (change) {
+                    is DaemonChangeAction.Plan -> {
+                        val intent = change.request.intent as ChangeIntentDocument.ReplaceBody
+                        assertEquals("{ return Unit }", intent.body.value)
+                        complete(TestPlan())
+                    }
+                    is DaemonChangeAction.Apply -> complete(TestApplication())
+                    is DaemonChangeAction.Recover -> error("verified apply must not recover")
                 }
-                is DaemonChangeAction.Apply -> complete(TestApplication())
-                is DaemonChangeAction.Recover -> error("verified apply must not recover")
             }
-        }
 
         val result = tool.invoke((admitted as Refinement.Refined).value)
         assertInstanceOf(CliExit.Complete::class.java, result)
@@ -129,14 +131,15 @@ class ControlledEditTest {
 
     private fun assertProjectedRecovery(recoveryState: ChangeRecoveryDocumentState) {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool = ControlledEdit { change ->
-            phases += change.phase()
-            when (change) {
-                is DaemonChangeAction.Plan -> complete(TestPlan())
-                is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
-                is DaemonChangeAction.Recover -> projectedRecovery(recoveryState)
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                phases += change.phase()
+                when (change) {
+                    is DaemonChangeAction.Plan -> complete(TestPlan())
+                    is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
+                    is DaemonChangeAction.Recover -> projectedRecovery(recoveryState)
+                }
             }
-        }
 
         val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
@@ -155,14 +158,15 @@ class ControlledEditTest {
     @Test
     fun `lost apply response triggers recovery and cannot claim verified success`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool = ControlledEdit { change ->
-            phases += change.phase()
-            when (change) {
-                is DaemonChangeAction.Plan -> complete(TestPlan())
-                is DaemonChangeAction.Apply -> error("transport lost after attempted write")
-                is DaemonChangeAction.Recover -> projectedRecovery()
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                phases += change.phase()
+                when (change) {
+                    is DaemonChangeAction.Plan -> complete(TestPlan())
+                    is DaemonChangeAction.Apply -> error("transport lost after attempted write")
+                    is DaemonChangeAction.Recover -> projectedRecovery()
+                }
             }
-        }
 
         val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
@@ -176,14 +180,15 @@ class ControlledEditTest {
     @Test
     fun `cancellation during apply propagates without claiming write outcome`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool = ControlledEdit { change ->
-            phases += change.phase()
-            when (change) {
-                is DaemonChangeAction.Plan -> complete(TestPlan())
-                is DaemonChangeAction.Apply -> throw CancellationException("write outcome unknown")
-                is DaemonChangeAction.Recover -> error("caller owns cancellation settlement")
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                phases += change.phase()
+                when (change) {
+                    is DaemonChangeAction.Plan -> complete(TestPlan())
+                    is DaemonChangeAction.Apply -> throw CancellationException("write outcome unknown")
+                    is DaemonChangeAction.Recover -> error("caller owns cancellation settlement")
+                }
             }
-        }
 
         assertThrows(CancellationException::class.java) {
             tool.invoke(admit(TestIntent()))
@@ -193,13 +198,14 @@ class ControlledEditTest {
 
     @Test
     fun `qualified recovery remains unavailable even with a parseable document`() {
-        val tool = ControlledEdit { change ->
-            when (change) {
-                is DaemonChangeAction.Plan -> complete(TestPlan())
-                is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
-                is DaemonChangeAction.Recover -> projectedRecovery(ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                when (change) {
+                    is DaemonChangeAction.Plan -> complete(TestPlan())
+                    is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
+                    is DaemonChangeAction.Recover -> projectedRecovery(ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
+                }
             }
-        }
 
         val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
@@ -209,13 +215,14 @@ class ControlledEditTest {
 
     @Test
     fun `rejected recovery remains unavailable even with a parseable document`() {
-        val tool = ControlledEdit { change ->
-            when (change) {
-                is DaemonChangeAction.Plan -> complete(TestPlan())
-                is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
-                is DaemonChangeAction.Recover -> CliExit.OperationRejected(document(TestRecoveryRejection()))
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                when (change) {
+                    is DaemonChangeAction.Plan -> complete(TestPlan())
+                    is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
+                    is DaemonChangeAction.Recover -> CliExit.OperationRejected(document(TestRecoveryRejection()))
+                }
             }
-        }
 
         val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
@@ -226,10 +233,11 @@ class ControlledEditTest {
     @Test
     fun `planning rejection cannot enter the write path`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool = ControlledEdit { change ->
-            phases += change.phase()
-            CliExit.OperationRejected(document(TestPhaseRejection("stale")))
-        }
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                phases += change.phase()
+                CliExit.OperationRejected(document(TestPhaseRejection("stale")))
+            }
 
         val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)

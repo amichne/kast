@@ -7,6 +7,8 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilerPort
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilerRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticReadRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
+import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
@@ -17,25 +19,29 @@ import io.github.amichne.kast.workspace.contract.semanticReadValidation
 class DiagnosticService(
     private val authorities: SemanticReadValidationPort,
     private val compiler: DiagnosticCompilerPort,
+    private val coverage: DiagnosticScopeCoverage,
 ) : io.github.amichne.kast.diagnostic.contract.DiagnosticOperations {
     constructor(
         workspaces: WorkspaceInspectionOperations,
         compiler: DiagnosticCompilerPort,
-    ) : this(workspaces.semanticReadValidation(), compiler)
+        coverage: DiagnosticScopeCoverage,
+    ) : this(workspaces.semanticReadValidation(), compiler, coverage)
 
     /**
      * Proof transition: `(WorkspaceRuntimeState, DiagnosticCheckRequest, DiagnosticCompilation) ->
      * DiagnosticCheckResult`.
      *
-     * A complete or qualified result establishes that the exact scope lease remained current before and after compiler
-     * work and that compiler output retained identical scope ownership and coverage. [DiagnosticReadRejection] is the
-     * closed expected failure. Workspace observation and compiler execution are the only effects.
+     * A complete or qualified result establishes that every source root of the workspace is imported, that the exact
+     * scope lease remained current before and after compiler work and that compiler output retained identical scope
+     * ownership and coverage. [DiagnosticReadRejection] is the closed expected failure. Workspace observation and
+     * compiler execution are the only effects.
      */
     override suspend fun check(request: DiagnosticCheckRequest): DiagnosticCheckResult {
         when (val admission = admitCurrentLease(request.scope.lease, DiagnosticAdmissionPhase.INITIAL)) {
             DiagnosticLeaseAdmission.Admitted -> Unit
             is DiagnosticLeaseAdmission.Rejected -> return DiagnosticCheckResult.Rejected(admission.reason)
         }
+        val sources = coverage.cover()
         val compilation = compiler.check(request.scope)
         when (
             val admission =
@@ -50,14 +56,12 @@ class DiagnosticService(
         return when (compilation) {
             is DiagnosticCompilation.Complete ->
                 when (compilation.admitFor(request.scope)) {
-                    DiagnosticCompilerOutputAdmission.Admitted ->
-                        DiagnosticCheckResult.Complete(compilation.batch, compilation.coverage)
+                    DiagnosticCompilerOutputAdmission.Admitted -> compilation.over(sources)
                     DiagnosticCompilerOutputAdmission.Rejected -> contractRejected()
                 }
             is DiagnosticCompilation.Qualified ->
                 when (compilation.admitFor(request.scope)) {
-                    DiagnosticCompilerOutputAdmission.Admitted ->
-                        DiagnosticCheckResult.Qualified(compilation.batch, compilation.coverage)
+                    DiagnosticCompilerOutputAdmission.Admitted -> compilation.over(sources)
                     DiagnosticCompilerOutputAdmission.Rejected -> contractRejected()
                 }
             is DiagnosticCompilation.Rejected -> DiagnosticCheckResult.Rejected(compilation.reason.toPublicRejection())
@@ -149,6 +153,25 @@ private fun DiagnosticCompilation.Qualified.admitFor(scope: DiagnosticScope): Di
         DiagnosticCompilerOutputAdmission.Rejected
     }
 }
+
+private fun DiagnosticCompilation.Complete.over(sources: DiagnosticSourceCoverage): DiagnosticCheckResult =
+    when (sources) {
+        is DiagnosticSourceCoverage.Imported -> DiagnosticCheckResult.Complete(batch, coverage, sources.proof)
+        is DiagnosticSourceCoverage.NotImported ->
+            DiagnosticCheckResult.SourceRootsNotImported(batch, coverage.analyzedFiles, emptySet(), sources.roots)
+    }
+
+private fun DiagnosticCompilation.Qualified.over(sources: DiagnosticSourceCoverage): DiagnosticCheckResult =
+    when (sources) {
+        is DiagnosticSourceCoverage.Imported -> DiagnosticCheckResult.Qualified(batch, coverage, sources.proof)
+        is DiagnosticSourceCoverage.NotImported ->
+            DiagnosticCheckResult.SourceRootsNotImported(
+                batch,
+                coverage.analyzedFiles,
+                coverage.limitations,
+                sources.roots,
+            )
+    }
 
 private fun contractRejected(): DiagnosticCheckResult.Rejected =
     DiagnosticCheckResult.Rejected(DiagnosticReadRejection.COMPILER_CONTRACT_VIOLATION)

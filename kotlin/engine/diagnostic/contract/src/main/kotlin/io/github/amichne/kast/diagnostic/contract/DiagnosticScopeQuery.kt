@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
@@ -44,36 +45,36 @@ enum class DiagnosticScopeResolutionFailure {
     WORKSPACE_NOT_READY,
 }
 
-/** Whether the file index holds every owned source root that holds source inside one diagnostic scope. */
+/** Whether the IDE imported every owned source root of the workspace that holds source. */
 sealed interface DiagnosticSourceCoverage {
-    /** The index covers the scope; [proof] is the evidence of the check. */
+    /** Each source root is imported; [proof] is the evidence of the check. */
     data class Imported(val proof: ImportedSourceRoots) : DiagnosticSourceCoverage
 
-    /** [roots] names, in path order, each root inside the scope whose source no enumeration can reach. */
-    data class NotImported(val roots: List<CanonicalSourceRoot>) : DiagnosticSourceCoverage
+    /** [roots] names each root whose source no index and no compiler analysis can reach. */
+    data class NotImported(val roots: UnimportedSourceRoots) : DiagnosticSourceCoverage
 
-    /** The roots that a page reports: none for a covered scope. */
+    /** The roots that a page reports: none for a covered workspace. */
     fun unimportedRoots(): List<CanonicalSourceRoot> =
         when (this) {
             is Imported -> emptyList()
-            is NotImported -> roots
+            is NotImported -> roots.roots.map { it.sourceRoot }.distinct()
         }
 }
 
 /**
- * What an exhausted enumeration of one scope still leaves out. The enumeration reads the file index, which holds no
- * file of a source root that the IDE never imported. The sources that the completeness of a scan rests on are the
- * authored source roots under the path of its [DiagnosticScopeQuery].
+ * The coverage that each diagnostic answer rests on. A path selects the files that a check reads, but a declaration
+ * outside the path can decide a finding inside it: a new subclass makes a `when` over a sealed type not exhaustive. So
+ * this check takes no path, and a caller cannot make it narrower.
  */
 fun interface DiagnosticScopeCoverage {
-    suspend fun cover(query: DiagnosticScopeQuery): DiagnosticSourceCoverage
+    suspend fun cover(): DiagnosticSourceCoverage
 }
 
 /**
  * Resolves source membership under the same semantic lease; never imports or refreshes.
  *
  * The result lists the files under the path of [DiagnosticScopeQuery], so the caller first proves with
- * [DiagnosticScopeCoverage] that the source roots under that path were imported.
+ * [DiagnosticScopeCoverage] that every source root of the workspace was imported.
  */
 fun interface DiagnosticScopeResolver {
     suspend fun resolve(

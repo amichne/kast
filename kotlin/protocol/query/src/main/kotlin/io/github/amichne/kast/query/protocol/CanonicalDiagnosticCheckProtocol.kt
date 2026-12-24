@@ -69,7 +69,7 @@ class CanonicalDiagnosticCheckProtocol(
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return OperationOutcome.Rejected(admitted.failure)
             }
-        val unimported = coverage.cover(query).unimportedRoots()
+        val unimported = coverage.cover().unimportedRoots()
         val admission = checkpoints.admitRequest(query, request, unimported)
         val claim =
             when (admission) {

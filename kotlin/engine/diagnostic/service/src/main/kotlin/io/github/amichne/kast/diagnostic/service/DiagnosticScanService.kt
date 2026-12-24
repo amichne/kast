@@ -1,7 +1,6 @@
 package io.github.amichne.kast.diagnostic.service
 
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckRequest
-import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticEnumerationRequest
 import io.github.amichne.kast.diagnostic.contract.DiagnosticEnumerationResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticFact
@@ -56,7 +55,7 @@ class DiagnosticScanService(
                 is DiagnosticScanRequest.Resume ->
                     request.checkpoint as? DetachedDiagnosticScan ?: return scopeRejected()
             }
-        return coverage.settled(request.query, progress(checkpoint, budget, start))
+        return coverage.settled(progress(checkpoint, budget, start))
     }
 
     private suspend fun progress(
@@ -146,8 +145,7 @@ class DiagnosticScanService(
                     if (result.cursor.query != checkpoint.query) return scopeRejected()
                     DiagnosticScanWork.Enumerate(DiagnosticEnumerationRequest.Resume(result.cursor))
                 }
-                is DiagnosticEnumerationResult.Exhausted ->
-                    DiagnosticScanWork.Finished(coverage.cover(checkpoint.query))
+                is DiagnosticEnumerationResult.Exhausted -> DiagnosticScanWork.Finished(coverage.cover())
                 is DiagnosticEnumerationResult.Rejected -> return scopeRejected()
             }
         val updated = checkpoint.copy(work = if (files.isEmpty()) next else DiagnosticScanWork.Analyze(files, next))
@@ -182,35 +180,25 @@ class DiagnosticScanService(
             }
         val result = diagnostics.check(DiagnosticCheckRequest(scope))
         if (TimeUnit.NANOSECONDS.toMillis(clock() - start) >= budget.elapsedTimeLimit.value) return increaseBudget()
-        val facts =
-            when (result) {
-                is DiagnosticCheckResult.Complete -> result.batch.facts
-                is DiagnosticCheckResult.Qualified -> result.batch.facts
-                is DiagnosticCheckResult.Rejected ->
-                    return DiagnosticScanResult.Rejected(DiagnosticScanRejection.Compiler(result.reason))
+        val observed =
+            when (val admitted = result.analyzed()) {
+                is Refinement.Refined -> admitted.value
+                is Refinement.Rejected ->
+                    return DiagnosticScanResult.Rejected(DiagnosticScanRejection.Compiler(admitted.failure))
             }
         val count =
-            when (val admitted = checkpoint.knownDiagnosticCount.adding(facts)) {
+            when (val admitted = checkpoint.knownDiagnosticCount.adding(observed.facts)) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return scopeRejected()
             }
         val next = if (work.files.size == 1) work.next else work.copy(files = work.files.drop(1))
-        return when (result) {
-            is DiagnosticCheckResult.Rejected ->
-                DiagnosticScanResult.Rejected(DiagnosticScanRejection.Compiler(result.reason))
-            is DiagnosticCheckResult.Complete ->
-                checkpoint
-                    .copy(analyzed = checkpoint.analyzed + result.coverage.analyzedFiles, knownDiagnosticCount = count)
-                    .publish(result.batch.facts, next, budget.resultLimit.value)
-            is DiagnosticCheckResult.Qualified ->
-                checkpoint
-                    .copy(
-                        analyzed = checkpoint.analyzed + result.coverage.analyzedFiles,
-                        limitations = checkpoint.limitations + result.coverage.limitations,
-                        knownDiagnosticCount = count,
-                    )
-                    .publish(result.batch.facts, next, budget.resultLimit.value)
-        }
+        return checkpoint
+            .copy(
+                analyzed = checkpoint.analyzed + observed.files,
+                limitations = checkpoint.limitations + observed.limitations,
+                knownDiagnosticCount = count,
+            )
+            .publish(observed.facts, next, budget.resultLimit.value)
     }
 }
 
@@ -252,7 +240,7 @@ private sealed interface DiagnosticScanWork {
 
     data class Drain(val facts: List<DiagnosticFact>, val next: DiagnosticScanWork) : DiagnosticScanWork
 
-    /** The enumeration is exhausted; [coverage] says whether it reached every source root of the scope. */
+    /** The enumeration is exhausted; [coverage] says whether every source root of the workspace is imported. */
     data class Finished(val coverage: DiagnosticSourceCoverage) : DiagnosticScanWork
 }
 
@@ -275,8 +263,11 @@ private data class DetachedDiagnosticScan(
                 unimportedRoots.sumOf { RETAINED_NODE_OVERHEAD + it.value.length * RETAINED_CHARACTER_BYTES } +
                 work.retainedBytes()
 
-    /** An unimported root holds source, so a scope that meets one is incomplete, not empty. */
-    fun examinedNothing(): Boolean = analyzed.isEmpty() && limitations.isEmpty() && unimportedRoots.isEmpty()
+    /** An unimported root holds source, so a path that meets one is incomplete, not empty. */
+    fun examinedNothing(): Boolean =
+        analyzed.isEmpty() && limitations.isEmpty() && unimportedRoots.none { meetsPath(query.path.resolve(it.value)) }
+
+    private fun meetsPath(root: Path): Boolean = root.startsWith(query.path) || query.path.startsWith(root)
 
     fun admitsEnumeration(files: List<DiagnosticSourceFile>): Boolean {
         if (files != files.distinct().sortedBy { it.value }) return false
