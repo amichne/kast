@@ -214,7 +214,6 @@ class PublicToolTerminalContractTest {
                 "terminal_step",
                 "retention",
                 "execution_budget",
-                "execution_mode",
                 "declared_effects",
                 "accepted_completeness",
             ),
@@ -227,7 +226,6 @@ class PublicToolTerminalContractTest {
         assertEquals(JsonNull, run.getValue("steps"))
         assertEquals(JsonNull, run.getValue("retention"))
         assertEquals(JsonNull, run.getValue("execution_budget"))
-        assertEquals(JsonNull, run.getValue("execution_mode"))
     }
 
     private inline fun <reified T> admit(run: T): AdmittedPublicTool =

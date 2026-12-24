@@ -20,15 +20,6 @@ sealed interface PublicToolInputFailure {
     data class SourceAnchor(val cause: SourceReadAnchorDocumentFailure) : PublicToolInputFailure
 
     data class Parameter(val parameter: PublicToolParameter, val rule: PublicToolRule) : PublicToolInputFailure
-
-    /** A required first parameter makes the constraint's affected parameter set non-empty by construction. */
-    data class Constraint(
-        val firstParameter: PublicToolParameter,
-        val remainingParameters: Set<PublicToolParameter>,
-        val rule: PublicToolRule,
-    ) : PublicToolInputFailure {
-        val parameters: Set<PublicToolParameter> = setOf(firstParameter) + remainingParameters
-    }
 }
 
 @Serializable
@@ -41,8 +32,6 @@ enum class PublicToolParameter(val path: String) {
     SOURCE_PACKAGE("source.package_name"),
     DIAGNOSTIC_PATH("relative_path"),
     TERMINAL_STEP("terminal_step"),
-    EXECUTION_MODE("execution_mode"),
-    EXECUTION_BUDGET_MAX_WORK_UNITS("execution_budget.max_work_units"),
     EXECUTION_BUDGET_MAX_RETURNED_BYTES("execution_budget.max_returned_bytes"),
     DETAIL_RESULT("detail.result"),
     DETAIL_KIND("detail.kind"),
@@ -58,9 +47,6 @@ enum class PublicToolRule(val correction: String) {
     WORKSPACE_RELATIVE_PATH("Use a canonical workspace-relative path, or '.' for the root."),
     PACKAGE_NAME("Supply a Kotlin package name such as com.example.orders."),
     CANONICAL_STEP_LIMIT("Use at most 1000 steps before EMIT or 999 before the canonical TRACE suffix."),
-    RUNNER_CONTROLLED_WORK_LIMIT(
-        "RUNNER_CONTROLLED does not accept max_work_units; remove execution_budget.max_work_units or select BOUNDED."
-    ),
     OUTPUT_CONTROL_ALLOWANCE(
         "max_returned_bytes must be at least $PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES bytes. " +
             "Smaller requests use the protocol control allowance."
@@ -143,20 +129,19 @@ private constructor(
 }
 
 private fun PublicToolDocument.admitOutputAllowance(): Refinement<Unit, PublicToolInputFailure> {
-    val budget =
+    val bytes =
         when (this) {
             is PublicToolQuerySymbols ->
                 when (val action = request) {
-                    is PublicToolRunAction -> action.executionBudget
-                    is PublicToolResumeAction -> action.executionBudget
-                    is PublicToolReadResultAction -> action.executionBudget
-                    is PublicToolReadSourceAction -> action.executionBudget
+                    is PublicToolRunAction -> action.executionBudget?.maxReturnedBytes
+                    is PublicToolResumeAction -> action.executionBudget?.maxReturnedBytes
+                    is PublicToolReadResultAction -> action.executionBudget?.maxReturnedBytes
+                    is PublicToolReadSourceAction -> action.executionBudget?.maxReturnedBytes
                 }
             is PublicToolCheckDiagnostics,
             is PublicToolAddDeclaration,
             is PublicToolReplaceBody -> null
         }
-    val bytes = budget?.maxReturnedBytes
     return if (bytes != null && bytes < PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES)
         Refinement.Rejected(
             PublicToolInputFailure.Parameter(
@@ -233,7 +218,6 @@ fun PublicToolInputFailure.explanation(): String =
         PublicToolInputFailure.SyntaxRejected -> "Arguments violate the selected tool's bounded value grammar."
         is PublicToolInputFailure.SourceAnchor -> "candidate_ref: source anchor rejected (${cause.name})."
         is PublicToolInputFailure.Parameter -> "${parameter.path}: ${rule.correction}"
-        is PublicToolInputFailure.Constraint -> "${parameters.joinToString { it.path }}: ${rule.correction}"
     }
 
 class PublicToolRequestSerializer(private val identity: PublicToolIdentity) : KSerializer<AdmittedPublicTool> {

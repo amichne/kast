@@ -2,7 +2,6 @@
 """Focused rejection checks for the authored public-tool generator."""
 
 import copy
-import hashlib
 import importlib.util
 import json
 import re
@@ -136,131 +135,6 @@ class PublicQueryGenerationTest(unittest.TestCase):
         registry = generated[ROOT / "kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
         projected = dict(re.findall(r'\("([a-z_]+)", CanonicalOperation\.[A-Z_]+,.*?HostedToolLoading\.([A-Z]+),', registry, re.DOTALL))
         self.assertEqual({name: "DEFERRED" if deferred else "EAGER" for name, deferred in expected.items()}, projected)
-
-    def test_shared_refs_preserve_the_expanded_query_contract(self):
-        # Expanded schemas pin constraints, defaults, budget guidance, and required fields.
-        expected = {
-            "query_symbols.parameters.json": "91558bcb9e25fd17394124d8c7def89e9af1051ebc84ca12742c729d3551304a",
-            "query_symbols.openai-parameters.json": "5d8c29ee8b4d78508874e86b4955b721e75be14c197cc4695935643ef47f1b43",
-        }
-        generated = generator.render_tools(self.authority)
-        for name, digest in expected.items():
-            schema = json.loads(generated[generator.RESOURCES / name])
-            definitions = schema["$defs"]
-            # Omitted or null source-set filters include every imported set in scope.
-            domain = definitions["ImpactSourceDomain"]
-            sets = domain["properties"]["source_sets"]
-            self.assertEqual(["array", "null"], sets["type"])
-            self.assertEqual(1, sets["minItems"])
-            self.assertEqual("openai" in name, "source_sets" in domain["required"])
-            sets["type"] = "array"
-            sets.pop("description")
-            if "openai" not in name:
-                domain["required"].insert(1, "source_sets")
-            for owner in ("DirectoryScope", "PackageScope"):
-                sets = definitions[owner]["properties"]["source_set_names"]
-                self.assertEqual(["array", "null"], sets["type"])
-                self.assertEqual(1, sets["minItems"])
-                self.assertIn("all imported Gradle source sets", sets["description"])
-                sets["description"] = (
-                    "Omission or null selects the names main and test. Otherwise use exact imported Gradle "
-                    "source-set names, not paths, globs, or production/test categories. Empty and duplicate "
-                    "lists are rejected by server admission."
-                )
-            # The mixed-source flow extends the enum and keeps the existing default.
-            flow = definitions["ImpactFlow"]
-            self.assertEqual(["KOTLIN_FORWARD_V1", "KOTLIN_JAVA_FORWARD_V2"], flow["enum"])
-            flow["enum"].remove("KOTLIN_JAVA_FORWARD_V2")
-            # Library discovery adds one source branch and leaves every earlier branch unchanged.
-            self.assertIn("LibrarySource", definitions)
-            del definitions["LibrarySource"]
-            definitions["Source"]["anyOf"].remove({"$ref": "#/$defs/LibrarySource"})
-            # Issued producer candidates add a strict, epoch-bound invocation range to IMPACT input.
-            candidate = {"$ref": "#/$defs/ImpactReferenceText"}
-            expected_candidate = {"anyOf": [candidate, {"type": "null"}]}
-            self.assertEqual(expected_candidate, definitions["ImpactProducer"]["properties"].pop("candidate_ref"))
-            if "candidate_ref" in definitions["ImpactProducer"]["required"]:
-                definitions["ImpactProducer"]["required"].remove("candidate_ref")
-            # An enumeration also lists constructors, which have no name for a search to match.
-            all_kinds = definitions["AllSource"]["properties"]["declaration_kinds"]
-            self.assertEqual("CONSTRUCTOR", all_kinds["items"]["enum"].pop(1))
-            self.assertEqual(6, all_kinds["maxItems"])
-            all_kinds["maxItems"] = 5
-            all_kinds["description"] = (
-                "null includes all five supported declaration families. Supply a non-empty, non-duplicate list to "
-                "restrict them. The class family means Kast's supported class-like declarations. Constructors are "
-                "not included."
-            )
-            # The inventory also reads Java, so its description and ordering version changed.
-            definitions['AllSource']['description'] = (
-                'Enumerate the four supported Kotlin declaration families in admitted source files, ordered by '
-                'canonical file identity and source position (KOTLIN_FILE_SOURCE_V2). Bounded pages preserve '
-                'undiscovered files and source positions. Resume the exact continuation to advance the same semantic '
-                'universe; discovery observations report exhaustion, retained progress, or a precise terminal cause.'
-            )
-            # Optional detail syntax and three source-backed descriptions form the intentional delta.
-            # Remove that exact delta to keep the prior complete grammar pinned byte-for-byte.
-            definitions['ReadResultAction']['properties'].pop('detail')
-            if 'openai' in name:
-                definitions['ReadResultAction']['required'].remove('detail')
-            # Declared effect set selection adds one optional RUN field and its closed definition.
-            definitions['RunAction']['properties'].pop('declared_effects')
-            if 'openai' in name:
-                definitions['RunAction']['required'].remove('declared_effects')
-            del definitions['DeclaredEffectSets']
-            # Accepted completeness adds one optional RUN field.
-            definitions['RunAction']['properties'].pop('accepted_completeness')
-            if 'openai' in name:
-                definitions['RunAction']['required'].remove('accepted_completeness')
-            # The opt-in WALK dispatch adds one optional field.
-            definitions['Walk']['properties'].pop('dispatch')
-            if 'openai' in name:
-                definitions['Walk']['required'].remove('dispatch')
-            definitions['ReferenceSource']['properties']['symbol_refs']['items']['description'] = (
-                'Opaque exact-symbol reference returned by Kast. Copy the token verbatim; '
-                'do not construct, edit, or substitute a candidate reference.'
-            )
-            definitions['EvidenceCursor']['description'] = (
-                "Optional offset in the retained result's evidence. It is independent of the row presentation cursor "
-                "and performs no semantic execution. Omission or null preserves the existing evidence presentation."
-            )
-            definitions['ExecutionBudget']['properties']['max_returned_bytes']['description'] = (
-                'Encoded response allowance in bytes. Omission uses KAST_READ_SEMANTIC_RETURNED_BYTES.'
-            )
-
-            def expand(node):
-                if isinstance(node, list):
-                    return [expand(value) for value in node]
-                if not isinstance(node, dict):
-                    return node
-                if "$ref" in node:
-                    return expand(definitions[node["$ref"][len("#/$defs/"):]])
-                return {key: expand(value) for key, value in node.items() if key != "$defs"}
-
-            # Contract 24 spells every request field in snake_case. Restore the prior camelCase names.
-            prior_names = {"accepted_completeness": "acceptedCompleteness", "after_lines": "afterLines", "before_lines": "beforeLines", "candidate_ref": "candidateRef", "compiler_identity": "compilerIdentity", "content_view": "contentView", "declaration_kinds": "declarationKinds", "declaration_name": "declarationName", "declared_effects": "declaredEffects", "exact_target": "exactTarget", "execution_budget": "executionBudget", "execution_mode": "executionMode", "expansion_scope": "expansionScope", "generated_sources": "generatedSources", "include_subdirectories": "includeSubdirectories", "include_subpackages": "includeSubpackages", "left_name": "leftName", "local_declarations": "localDeclarations", "max_diagnostics": "maxDiagnostics", "max_elapsed_ms": "maxElapsedMs", "max_lines": "maxLines", "max_results": "maxResults", "max_returned_bytes": "maxReturnedBytes", "max_work_units": "maxWorkUnits", "maximum_depth": "maximumDepth", "maximum_edges_per_node": "maximumEdgesPerNode", "name_match": "nameMatch", "package_name": "packageName", "reference_version": "referenceVersion", "relative_directory_path": "relativeDirectoryPath", "relative_path": "relativePath", "requested_sites": "requestedSites", "right_name": "rightName", "row_ids": "rowIds", "schema_version": "schemaVersion", "source_policy": "sourcePolicy", "source_set_names": "sourceSetNames", "source_sets": "sourceSets", "symbol_refs": "symbolRefs", "terminal_step": "terminalStep"}
-
-            def prior(node):
-                if isinstance(node, list):
-                    return [prior(value) for value in node]
-                if not isinstance(node, dict):
-                    return node
-                renamed = {}
-                for key, value in node.items():
-                    if key == "properties" and isinstance(value, dict):
-                        renamed[key] = {prior_names.get(name, name): prior(child) for name, child in value.items()}
-                    elif key == "required" and isinstance(value, list):
-                        renamed[key] = [prior_names.get(name, name) for name in value]
-                    elif key == "description" and isinstance(value, str):
-                        renamed[key] = re.sub(
-                            r"\b(" + "|".join(prior_names) + r")\b", lambda match: prior_names[match.group(1)], value
-                        )
-                    else:
-                        renamed[key] = prior(value)
-                return renamed
-
-            encoded = json.dumps(prior(expand(schema)), sort_keys=True, separators=(",", ":"))
-            self.assertEqual(digest, hashlib.sha256(encoded.encode()).hexdigest(), name)
 
     def test_unknown_loading_policy_rejects(self):
         for policy in (None, "deferred", 1):

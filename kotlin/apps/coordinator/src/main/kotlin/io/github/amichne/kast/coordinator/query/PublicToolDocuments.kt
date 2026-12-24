@@ -12,7 +12,6 @@ import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
-import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
@@ -34,30 +33,6 @@ internal enum class PublicToolFields {
     @SerialName("LOCATION") LOCATION,
     @SerialName("SIGNATURE") SIGNATURE,
     @SerialName("SOURCE") SOURCE,
-}
-
-@Serializable
-internal enum class PublicToolValues {
-    @SerialName("PUBLIC") PUBLIC,
-    @SerialName("PROTECTED") PROTECTED,
-    @SerialName("INTERNAL") INTERNAL,
-    @SerialName("PRIVATE") PRIVATE,
-    @SerialName("LOCAL") LOCAL,
-}
-
-@Serializable
-internal enum class PublicToolField {
-    @SerialName("NAME") NAME,
-    @SerialName("KIND") KIND,
-    @SerialName("FILE") FILE,
-}
-
-@Serializable
-internal enum class PublicToolOperator {
-    @SerialName("EQUALS") EQUALS,
-    @SerialName("NOT_EQUALS") NOT_EQUALS,
-    @SerialName("STARTS_WITH") STARTS_WITH,
-    @SerialName("ENDS_WITH") ENDS_WITH,
 }
 
 @Serializable
@@ -225,6 +200,13 @@ internal data class PublicToolExecutionBudget(
 )
 
 @Serializable
+internal data class PublicToolRunExecutionBudget(
+    @SerialName("max_elapsed_ms") val maxElapsedMs: Long? = null,
+    @SerialName("max_results") val maxResults: Int? = null,
+    @SerialName("max_returned_bytes") val maxReturnedBytes: Long? = null,
+)
+
+@Serializable
 @SerialName("CONCAT")
 internal data class PublicToolConcat(
     val input: PublicToolCompositionInput,
@@ -262,8 +244,7 @@ internal data class PublicToolRunAction(
     val steps: BoundedProtocolList<PublicToolStep>? = null,
     @SerialName("terminal_step") val terminalStep: PublicToolTerminalStep,
     val retention: PublicToolRetention? = null,
-    @SerialName("execution_budget") val executionBudget: PublicToolExecutionBudget? = null,
-    @SerialName("execution_mode") val executionMode: QueryExecutionModeDocument? = null,
+    @SerialName("execution_budget") val executionBudget: PublicToolRunExecutionBudget? = null,
     @SerialName("declared_effects")
     val declaredEffects: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument? = null,
     @SerialName("accepted_completeness") val acceptedCompleteness: PublicToolAcceptedCompleteness? = null,
@@ -354,7 +335,6 @@ internal object PublicToolDefaults {
     const val sourceAfterLines = 5
     val nameMatch = PublicToolNameMatch.EXACT
     val localDeclarations = PublicToolLocalDeclarations.EXCLUDE
-    val executionMode = QueryExecutionModeDocument.RUNNER_CONTROLLED
     const val includeSubdirectories = true
     const val includeSubpackages = true
     const val maximumEdgesPerNode = 32
@@ -374,6 +354,7 @@ internal object PublicToolDefaults {
     val steps: BoundedProtocolList<PublicToolStep> = toolDefault(BoundedProtocolList.create(emptyList()))
     const val maxDiagnostics = 100
     val executionBudget = PublicToolExecutionBudget()
+    val runExecutionBudget = PublicToolRunExecutionBudget()
     val scope: PublicToolScope = PublicToolDirectoryScope(toolDefault(ProtocolText.parse(".")), true)
 }
 

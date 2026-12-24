@@ -153,7 +153,7 @@ class DeclaredEffectsCheckReplySchemaTest {
             CanonicalDeclaredEffectsCheckCliDocuments.project(OperationOutcome.Complete(envelope(listOf(admitted)))),
             partial(listOf(admitted, rejected), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED),
             partial(listOf(verdicts), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED),
-            partial(listOf(admitted), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN),
+            partial(listOf(admitted), DeclaredEffectsCheckQualification.RULES_ALREADY_ANSWERED),
             CanonicalDeclaredEffectsCheckCliDocuments.project(
                 OperationOutcome.Rejected(
                     DeclaredEffectsCheckRejection(
@@ -187,7 +187,7 @@ class DeclaredEffectsCheckReplySchemaTest {
                     listOf(
                         rule(
                             "flow.once",
-                            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                            DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
                                 InPlaceProofKind.COMPILER_SCAN,
                             ),

@@ -91,3 +91,27 @@ internal enum class PublicToolAllDeclarationKinds {
     @SerialName("PROPERTY") PROPERTY,
     @SerialName("TYPE_ALIAS") TYPE_ALIAS,
 }
+
+@Serializable
+internal enum class PublicToolValues {
+    @SerialName("PUBLIC") PUBLIC,
+    @SerialName("PROTECTED") PROTECTED,
+    @SerialName("INTERNAL") INTERNAL,
+    @SerialName("PRIVATE") PRIVATE,
+    @SerialName("LOCAL") LOCAL,
+}
+
+@Serializable
+internal enum class PublicToolField {
+    @SerialName("NAME") NAME,
+    @SerialName("KIND") KIND,
+    @SerialName("FILE") FILE,
+}
+
+@Serializable
+internal enum class PublicToolOperator {
+    @SerialName("EQUALS") EQUALS,
+    @SerialName("NOT_EQUALS") NOT_EQUALS,
+    @SerialName("STARTS_WITH") STARTS_WITH,
+    @SerialName("ENDS_WITH") ENDS_WITH,
+}

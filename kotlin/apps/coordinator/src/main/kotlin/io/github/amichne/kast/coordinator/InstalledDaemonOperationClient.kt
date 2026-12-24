@@ -238,7 +238,6 @@ private fun DaemonOperationInputFailure.diagnosticCode(): String =
         DaemonOperationInputFailure.SchemaRejected -> "daemon-operation-schema-rejected"
         DaemonOperationInputFailure.SyntaxRejected -> "daemon-operation-syntax-rejected"
         is DaemonOperationInputFailure.Parameter -> "daemon-operation-${parameter.name}-${rule.name}"
-        is DaemonOperationInputFailure.Constraint -> "daemon-operation-${rule.name}"
         is DaemonOperationInputFailure.SourceAnchor -> "daemon-operation-${cause.name}"
         is DaemonOperationInputFailure.RuntimeSettings -> "daemon-operation-runtime-settings-${reason.diagnosticCode()}"
     }

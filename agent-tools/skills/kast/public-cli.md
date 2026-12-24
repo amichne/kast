@@ -150,7 +150,8 @@ kast query --ref "$ref" --relation callers --declared-effects=acme-steps --json
 means all rules are `APPLIES`. Exit `10` can mean a missing manifest, a rejected file or any of these other outcomes.
 
 - `APPLIES` means the rule can supply missing evidence. A member that only clears a queue can still apply.
-- `COMPILER_PROVEN` means the compiler already answers the caller question. Verify invocation counts separately.
+- `ALREADY_ANSWERED` means Kast answers the caller question without the rule. `proof` names the evidence. A
+  `BINARY_CONTRACT` is a claim of the function's author that Kotlin does not verify. Verify invocation counts separately.
 - `CONTRADICTED`, `NOT_APPLIED` and `INVALID` mean the claim conflicts with evidence, cannot close the gap
   or does not bind to exactly one declaration. Read the reason and leave the unresolved part open.
 
@@ -275,8 +276,9 @@ kast query --all --kind function --in services/orders --source-set main --visibi
 
 `--relation-in DIR`, `--relation-source-set NAME`, `--relation-sources=production|test|all`, and `--relation-generated=exclude|include` lower to one `SOURCE_DOMAIN` expansion scope.
 That scope applies to every `EXPAND_RELATION` stage and to a `TRACE` terminal. It restricts destinations before native enumeration.
-Omit the source-set flags to include all imported source sets in scope. A `SOURCE_DOMAIN` includes test and generated
-sources unless the policy flags exclude them. The default workspace caller query excludes generated sources.
+With no relation scope flag, a hop searches every imported source set and follows the starting declaration on
+generated sources, which a search excludes. With any relation scope flag, test and generated sources are
+included unless a flag excludes them.
 Read `relation_observations[].effective_domain` for the scope Kast used.
 These flags reject when the query has no relation stage and no trace.
 

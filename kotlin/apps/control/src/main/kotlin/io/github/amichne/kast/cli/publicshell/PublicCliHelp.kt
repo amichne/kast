@@ -55,7 +55,9 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "complete right coverage.\n" +
                 "--relation-in DIR, --relation-source-set NAME, --relation-sources=production|test|all, and " +
                 "--relation-generated=exclude|include restrict every --relation hop and trace before enumeration; " +
-                "by default they span all imported source sets, with test and generated sources included.\n" +
+                "with any of them, test and generated sources are included unless a flag excludes them.\n" +
+                "With none of them, a hop searches every imported source set and follows the starting declaration on " +
+                "generated sources, which a search excludes.\n" +
                 "--then=trace ends the query with a trace; without it, the query emits its rows.\n" +
                 "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
                 "without spaces.\n" +
