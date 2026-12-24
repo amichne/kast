@@ -29,6 +29,7 @@ RESOLUTION_INPUTS = (
     "gradle/libs.versions.toml",
     "gradle/verification-metadata.xml",
     "gradle/wrapper/gradle-wrapper.properties",
+    "mise.lock",
     "mise.toml",
     "packaging/uv.lock",
 )
