@@ -99,6 +99,15 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(before, (self.root / "src/Api.kt").read_bytes())
         self.assertEqual(["src/B.kt:4", "src/C.java:2"], site_oracle.hidden(support.SITES, "old", site_oracle.reader(self.root)))
 
+    def test_probe_reports_a_use_in_a_file_that_suppresses_the_deprecation_warning(self):
+        kotlin = '@file:Suppress("UNUSED", "DEPRECATION")\npackage demo\n\nval s = old()\n'
+        java = 'class S {\n  @SuppressWarnings("deprecation")\n  int s = new Api().getOld();\n}\n'
+        (self.root / "src/S.kt").write_text(kotlin)
+        (self.root / "src/S.java").write_text(java)
+        result, _, _ = site_oracle.probe(self.root, self.declaration, self.command, os.environ)
+        self.assertEqual(sorted([*support.SITES, "src/S.java:3", "src/S.kt:4"], key=site_oracle.site_key), site_oracle.sites(result.uses))
+        self.assertEqual((kotlin, java), ((self.root / "src/S.kt").read_text(), (self.root / "src/S.java").read_text()))
+
     def test_each_probe_compiles_again(self):
         self.assertIn("--rerun-tasks", self.command)
         self.assertEqual(["--rerun-tasks", "compileKotlin"], self.command[-2:])

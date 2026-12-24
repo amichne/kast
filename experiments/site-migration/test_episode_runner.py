@@ -12,9 +12,14 @@ from episode_runner import Arm, End, Harness
 from site_oracle import TaskError
 
 LIMITS = {"time_seconds": 600, "total_tokens": 1000, "kast_ready_seconds": 5}
-CLAUDE_LINE = json.dumps({"type": "assistant", "message": {"id": "m1", "usage": {
-    "input_tokens": 3, "output_tokens": 5, "cache_read_input_tokens": 7, "cache_creation_input_tokens": 11},
+# Claude Code repeats an assistant line for each part of a response, with the usage of the response's start.
+# The response's whole usage is on the one message_delta line of the stream.
+CLAUDE_CALL = json.dumps({"type": "assistant", "message": {"id": "m1", "usage": {
+    "input_tokens": 3, "output_tokens": 1, "cache_read_input_tokens": 7, "cache_creation_input_tokens": 11},
     "content": [{"type": "tool_use", "name": "Bash", "input": {"command": "grep -rn old src"}}]}})
+CLAUDE_USAGE = json.dumps({"type": "stream_event", "event": {"type": "message_delta", "usage": {
+    "input_tokens": 3, "output_tokens": 5, "cache_read_input_tokens": 7, "cache_creation_input_tokens": 11}}})
+CLAUDE_LINE = CLAUDE_CALL + "\n" + CLAUDE_USAGE
 PI_LINE = json.dumps({"type": "message_end", "message": {"role": "assistant", "usage": {
     "input": 3, "output": 5, "cacheRead": 7, "cacheWrite": 11},
     "content": [{"type": "toolCall", "name": "bash", "arguments": {"command": "kast uses --name old"}}]}})
@@ -29,18 +34,20 @@ sed -i 's/val a = old()/val a = fresh()/' src/A.kt
 
 class TraceTest(unittest.TestCase):
     def test_each_harness_gives_the_same_step(self):
-        claude, pi = runner.read_step(Harness.CLAUDE_CODE, CLAUDE_LINE), runner.read_step(Harness.PI, PI_LINE)
-        self.assertEqual(runner.Usage(3, 5, 7, 11), claude.usage)
-        self.assertEqual(claude.usage, pi.usage)
-        self.assertEqual(26, claude.usage.total)
-        self.assertEqual((1, 1), (len(claude.tool_inputs), len(pi.tool_inputs)))
+        call, usage = runner.read_step(Harness.CLAUDE_CODE, CLAUDE_CALL), runner.read_step(Harness.CLAUDE_CODE, CLAUDE_USAGE)
+        pi = runner.read_step(Harness.PI, PI_LINE)
+        self.assertEqual((None, runner.Usage(3, 5, 7, 11)), (call.usage, usage.usage))
+        self.assertEqual(usage.usage, pi.usage)
+        self.assertEqual(26, pi.usage.total)
+        self.assertEqual((1, 0, 1), (len(call.tool_inputs), len(usage.tool_inputs), len(pi.tool_inputs)))
 
     def test_other_lines_add_nothing(self):
         for line in ("not json", "[]", '{"type": "system"}', '{"type": "result", "usage": {"input_tokens": 9}}'):
             self.assertEqual(runner.Step(None, ()), runner.read_step(Harness.CLAUDE_CODE, line))
 
     def test_claude_code_counts_a_response_once_and_each_tool_call(self):
-        summary = runner.summarize_trace(Harness.CLAUDE_CODE, "\n".join([CLAUDE_LINE, CLAUDE_LINE]))
+        summary = runner.summarize_trace(Harness.CLAUDE_CODE, "\n".join([CLAUDE_CALL, CLAUDE_CALL, CLAUDE_USAGE]))
+        self.assertEqual(5, summary["output_tokens"])
         self.assertEqual((1, 26, 2, 0), (summary["responses"], summary["total_tokens"], summary["tool_calls"], summary["kast_tool_calls"]))
 
     def test_a_kast_call_is_counted_and_a_longer_word_is_not(self):
@@ -170,7 +177,7 @@ class EpisodeTest(unittest.TestCase):
         self.assertEqual("MISSING_KAST", raised.exception.name)
 
     def test_the_token_limit_stops_the_harness(self):
-        second = CLAUDE_LINE.replace('"m1"', '"m2"')
+        second = CLAUDE_LINE
         self.tool("claude", AGENT.format(line=CLAUDE_LINE, extra=f"echo '{second}'\nsleep 30\n"))
         self.protocol.write_text(json.dumps({"limits": {**LIMITS, "total_tokens": 30}}))
         result = runner.episode(self.arguments("source"))

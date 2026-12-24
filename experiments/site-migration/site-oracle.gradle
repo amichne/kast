@@ -1,16 +1,27 @@
 // The site oracle marks one declaration as deprecated and reads the warnings.
 // javac needs the deprecation lint to report a use. A build that turns warnings into errors would stop at the
 // first module, so the probe switches that off, after the build has configured its tasks.
+// A build that switches all warnings off would hide each use, so the probe switches them on.
+// A compiler argument that hides the deprecation warning, or each warning.
+def silences = { String argument ->
+    argument == "-nowarn" || argument.startsWith("-Xwarning-level=DEPRECATION:") || argument.startsWith("-Xsuppress-warning=DEPRECATION")
+}
 gradle.taskGraph.whenReady { graph ->
     graph.allTasks.each { task ->
         if (task instanceof JavaCompile) {
-            task.options.compilerArgs.removeAll { it == "-Werror" }
+            task.options.compilerArgs.removeAll { it == "-Werror" || it == "-nowarn" || it == "-Xlint:-deprecation" }
+            task.options.warnings = true
             task.options.compilerArgs.add("-Xlint:deprecation")
         } else if (task.class.name.contains("KotlinCompile")) {
             try {
                 task.compilerOptions.allWarningsAsErrors.set(false)
+                task.compilerOptions.suppressWarnings.set(false)
+                def kept = task.compilerOptions.freeCompilerArgs.get().findAll { !silences(it) }
+                task.compilerOptions.freeCompilerArgs.set(kept)
             } catch (Exception ignored) {
                 task.kotlinOptions.allWarningsAsErrors = false
+                task.kotlinOptions.suppressWarnings = false
+                task.kotlinOptions.freeCompilerArgs = task.kotlinOptions.freeCompilerArgs.findAll { !silences(it) }
             }
         }
     }

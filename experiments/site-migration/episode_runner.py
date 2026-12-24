@@ -90,15 +90,19 @@ def read_step(harness: Harness, line: str) -> Step:
         return Step(None, ())
     match harness:
         case Harness.CLAUDE_CODE:
-            if event.get("type") != "assistant":
+            # An assistant line carries the tool calls and only the usage of the response's start.
+            # The response's whole usage is on its one message_delta line.
+            if event.get("type") == "assistant":
+                message = event.get("message") or {}
+                calls = tuple(json.dumps(part.get("input", {})) for part in message.get("content") or []
+                              if isinstance(part, dict) and part.get("type") == "tool_use")
+                return Step(None, calls)
+            inner = event.get("event") or {}
+            if event.get("type") != "stream_event" or inner.get("type") != "message_delta" or not inner.get("usage"):
                 return Step(None, ())
-            message = event.get("message") or {}
-            raw = message.get("usage") or {}
-            usage = Usage(int(raw.get("input_tokens", 0)), int(raw.get("output_tokens", 0)),
-                          int(raw.get("cache_read_input_tokens", 0)), int(raw.get("cache_creation_input_tokens", 0)))
-            calls = tuple(json.dumps(part.get("input", {})) for part in message.get("content") or []
-                          if isinstance(part, dict) and part.get("type") == "tool_use")
-            return Step(usage if raw else None, calls)
+            raw = inner["usage"]
+            return Step(Usage(int(raw.get("input_tokens", 0)), int(raw.get("output_tokens", 0)),
+                              int(raw.get("cache_read_input_tokens", 0)), int(raw.get("cache_creation_input_tokens", 0))), ())
         case Harness.PI:
             message = event.get("message") or {}
             if event.get("type") != "message_end" or message.get("role") != "assistant":
@@ -112,26 +116,15 @@ def read_step(harness: Harness, line: str) -> Step:
 
 
 def summarize_trace(harness: Harness, trace: str) -> dict[str, object]:
-    """Token totals and tool calls of a whole trace. Claude Code repeats a response's usage on each of its parts,
-    so a receipt counts once per message id there; Pi gives one receipt per response."""
+    """Token totals and tool calls of a whole trace. Each harness gives one usage receipt per response."""
     usages: list[Usage] = []
     tool_calls = kast_calls = 0
-    seen: set[str] = set()
     for line in trace.splitlines():
         step = read_step(harness, line)
         tool_calls += len(step.tool_inputs)
         kast_calls += sum(1 for text in step.tool_inputs if _KAST_WORD.search(text))
-        if step.usage is None:
-            continue
-        match harness:
-            case Harness.CLAUDE_CODE:
-                identity = str((json.loads(line).get("message") or {}).get("id"))
-                if identity in seen:
-                    continue
-                seen.add(identity)
-            case Harness.PI:
-                pass
-        usages.append(step.usage)
+        if step.usage is not None:
+            usages.append(step.usage)
     return {
         "responses": len(usages),
         "input_tokens": sum(usage.input for usage in usages),
@@ -238,7 +231,6 @@ def run_bounded(command: Sequence[str], cwd: Path, env: Mapping[str, str], trace
     """Run the harness, write its trace, and stop it at the time limit or the token limit."""
     started = time.monotonic()
     total = 0
-    seen: set[str] = set()
     with trace.open("w", encoding="utf-8") as out, stderr.open("w", encoding="utf-8") as err:
         process = subprocess.Popen(list(command), cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                    stderr=err, text=True, start_new_session=True)
@@ -259,10 +251,7 @@ def run_bounded(command: Sequence[str], cwd: Path, env: Mapping[str, str], trace
                 out.flush()
                 step = read_step(harness, line)
                 if step.usage is not None:
-                    identity = line if harness is Harness.PI else str((json.loads(line).get("message") or {}).get("id"))
-                    if identity not in seen:
-                        seen.add(identity)
-                        total += step.usage.total
+                    total += step.usage.total
                 if total > token_limit:
                     end = End.TOKEN_LIMIT
                     os.killpg(process.pid, signal.SIGTERM)

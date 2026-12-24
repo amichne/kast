@@ -3,6 +3,22 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 11:53: harness check ran; it found two defects in the study's own tools
+
+- The owner allowed the one command that starts the two harness-check episodes. Both ran on the development task
+  `lincheck-actors-per-thread` with harness `claude-code` 2.1.358 and model `claude-fable-5-2`. They are development evidence.
+- Both episodes ended `COMPLETED` and neither is void. The arm `source` trace holds no Kast call. Arm `source`: 220 seconds, 8 tool calls.
+  Arm `kast`: 67 seconds, 3 tool calls, 1 Kast call, and an account file.
+- Defect 1, token count. The runner read the usage on Claude Code's `assistant` lines, which is the usage at the start of a response:
+  it gave 27 output tokens for arm `source`. The whole usage is on the `message_delta` line of each response.
+  The runner now reads that line: 4,554 output tokens, equal to the harness's own `result` line.
+- Defect 2, oracle. The account of arm `kast` held 4 sites that the oracle did not hold. Each is a real use that the compiler did not report:
+  1 in a file with `@file:Suppress("DEPRECATION")`, and 3 in a test source set compiled with `-Xwarning-level=DEPRECATION:disabled`.
+  The probe now replaces each deprecation suppression in the sources for the time of its compile, and `site-oracle.gradle` removes
+  compiler arguments that hide the warning. The development task now has 13 sites, equal to the 13 distinct sites of that account.
+- Each task record is built again with the corrected oracle before the freeze.
+- This is not a Kast defect: Kast listed sites that the first oracle missed.
+
 ## 2026-12-24 10:15: the harness command was denied two times
 
 - The session's permission check denied the command that starts the two harness-check episodes, two times: once when it was first sent,

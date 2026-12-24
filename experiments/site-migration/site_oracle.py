@@ -201,8 +201,31 @@ def gradle_command(tasks: Sequence[str]) -> list[str]:
     return [*oracle.gradle_command([], INIT_SCRIPT, incremental=False), "--rerun-tasks", *tasks]
 
 
+# A file or a declaration can switch the deprecation warning off, and the compiler then reports no use there.
+# The probe replaces each such name with one of the same length that suppresses nothing, so no column moves.
+SUPPRESSIONS = {".kt": (b'"DEPRECATION"', b'"DEPRECATIO_"'), ".java": (b'"deprecation"', b'"deprecatio_"')}
+
+
+def unsuppress(checkout: Path) -> dict[Path, bytes]:
+    """Neutralize each deprecation suppression in the checkout's sources. Returns the original bytes of each changed file."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.kt", "*.java"],
+                            cwd=checkout, capture_output=True, check=True).stdout
+    changed: dict[Path, bytes] = {}
+    for name in listed.decode("utf-8").split("\0"):
+        path = checkout / name
+        if not name or not path.is_file():
+            continue
+        old, new = SUPPRESSIONS[path.suffix]
+        original = path.read_bytes()
+        if old in original:
+            changed[path] = original
+            path.write_bytes(original.replace(old, new))
+    return changed
+
+
 def probe(checkout: Path, declaration: Declaration, command: Sequence[str], env: Mapping[str, str]) -> tuple[Probe, float, str]:
-    """Mark the declaration where it now stands, compile, read the marked warnings, and put the file back."""
+    """Mark the declaration where it now stands, switch off each deprecation suppression, compile, read the marked
+    warnings, and put each file back."""
     path = checkout / declaration.file
     if not path.is_file():
         return NotAnnotatable(declaration.name), 0.0, f"{declaration.file} is not in the checkout"
@@ -216,10 +239,14 @@ def probe(checkout: Path, declaration: Declaration, command: Sequence[str], env:
     ending = "\r" if lines[line - 1].endswith("\r") else ""
     lines[line - 1] = marked + ending
     started = time.monotonic()
+    suppressed: dict[Path, bytes] = {}
     try:
+        suppressed = unsuppress(checkout)
         path.write_text("\n".join(lines), encoding="utf-8", newline="")
         completed = subprocess.run(list(command), cwd=checkout, capture_output=True, text=True, env=dict(env))
     finally:
+        for changed, content in suppressed.items():
+            changed.write_bytes(content)
         path.write_bytes(original)
     seconds = round(time.monotonic() - started, 1)
     output = completed.stdout + completed.stderr

@@ -14,11 +14,19 @@ GRADLEW = r"""#!/bin/sh
 root=$(pwd)
 if grep -rq DOES_NOT_COMPILE src; then echo "e: file://$root/src/Broken.kt:1:1 Unresolved reference" >&2; exit 1; fi
 grep -q '@Deprecated("kast-compiler-oracle")' src/Api.kt || exit 0
-grep -H -n -E 'old\(|\[' src/*.kt | grep -v 'fun old' | while IFS=: read -r file line rest; do
-  echo "w: file://$root/$file:$line:5 'fun old(): Int' is deprecated. kast-compiler-oracle"
+# As the real compilers do, report nothing in a file that suppresses the deprecation warning.
+for file in src/*.kt; do
+  grep -q '"DEPRECATION"' "$file" && continue
+  grep -H -n -E 'old\(|\[' "$file" | grep -v 'fun old' | while IFS=: read -r name line rest; do
+    echo "w: file://$root/$name:$line:5 'fun old(): Int' is deprecated. kast-compiler-oracle"
+  done
 done
-grep -H -n 'getOld(' src/*.java 2>/dev/null | while IFS=: read -r file line rest; do
-  echo "$root/$file:$line: warning: [deprecation] getOld() in Api has been deprecated"
+for file in src/*.java; do
+  [ -f "$file" ] || continue
+  grep -q '"deprecation"' "$file" && continue
+  grep -H -n 'getOld(' "$file" | while IFS=: read -r name line rest; do
+    echo "$root/$name:$line: warning: [deprecation] getOld() in Api has been deprecated"
+  done
 done
 exit 0
 """
