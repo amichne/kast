@@ -143,6 +143,9 @@ class ClosedFlowGuardTest {
                     // A suppression that names one rule shows its cost. Any other form hides rules.
                     "@Suppress(\"LongMethod\", \"MagicNumber\") fun f() = 1" to emptyList(),
                     "@file:Suppress(\"MagicNumber\") // Protocol constants." to emptyList(),
+                    "@Suppress(\"unused\", \"UNCHECKED_CAST\") fun f() = 1" to emptyList(),
+                    "@Suppress(\"unchecked_cast\") fun f() = 1" to listOf(HIDES_RULES),
+                    "@Suppress(\"Unchecked_Cast\") fun f() = 1" to listOf(HIDES_RULES),
                     "@Suppress(\"all\") fun f() = 1" to listOf(HIDES_RULES),
                     "@Suppress(\"LongMethod\", \"WARNINGS\") fun f() = 1" to listOf(HIDES_RULES),
                     "@Suppress(\"potential-bugs\") fun f() = 1" to listOf(HIDES_RULES),
