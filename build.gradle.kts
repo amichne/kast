@@ -6,8 +6,9 @@ import org.gradle.api.tasks.testing.Test
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
 import support.tasks.nativefixtures.requireSemanticReports
 import support.tasks.nativefixtures.semanticReportFiles
+import conventions.registerClosedFlowVerification
 import conventions.registerJsonContractVerification
-import conventions.jsoncontracts.JsonContractScanRequest
+import conventions.syntax.KotlinScanRequest
 import org.gradle.api.tasks.bundling.Compression
 import org.gradle.api.tasks.bundling.Tar
 import org.gradle.api.tasks.bundling.Zip
@@ -27,23 +28,21 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
 }
-// Parser dependencies are resolved only for the isolated verification process, never the KGP classloader.
-val jsonContractParser = configurations.create("jsonContractParser") {
+// Parser dependencies are resolved only for the isolated verification processes, never the KGP classloader.
+val kotlinSyntaxParser = configurations.create("kotlinSyntaxParser") {
     isCanBeConsumed = false
     isCanBeResolved = true
 }
 
 dependencies {
-    add(jsonContractParser.name, "org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.get()}")
-    add(jsonContractParser.name, libs.serialization.json)
+    add(kotlinSyntaxParser.name, "org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.get()}")
+    add(kotlinSyntaxParser.name, libs.serialization.json)
 }
 
-registerJsonContractVerification(
-    files(
-        JsonContractScanRequest::class.java.protectionDomain.codeSource.location,
-        jsonContractParser,
-    )
-)
+files(KotlinScanRequest::class.java.protectionDomain.codeSource.location, kotlinSyntaxParser).let { parser ->
+    registerJsonContractVerification(parser)
+    registerClosedFlowVerification(parser)
+}
 
 // Shared libraries retain the source version: a control rebuild cannot rename host dependencies.
 val controlVersion = providers.gradleProperty("controlVersion").orElse(provider { version.toString() })

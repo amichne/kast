@@ -3,7 +3,7 @@ import conventions.jsoncontracts.JsonContractAllowance
 import conventions.jsoncontracts.JsonContractBaselineDocument
 import conventions.jsoncontracts.JsonContractEvidence
 import conventions.jsoncontracts.JsonContractReport
-import conventions.jsoncontracts.JsonContractScanRequest
+import conventions.syntax.KotlinScanRequest
 import conventions.jsoncontracts.JsonContractViolation
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
-class JsonContractsTaskTest {
+class KotlinScanTaskTest {
     @TempDir lateinit var root: Path
 
     @Test
@@ -106,6 +106,21 @@ class JsonContractsTaskTest {
         assertEquals(listOf("gitless/src/main/kotlin/Contract.kt"), report().findings.map { it.fingerprint.path })
     }
 
+    @Test
+    fun `both root gates reject an open form until its exact count is recorded`() {
+        val runner = fixture()
+        baseline(emptyList())
+        write("src/main/kotlin/Open.kt", "fun f(a: Int?): Int? { val x = a ?: return null; return x }")
+        for (gate in listOf("check", "productBuildGate")) {
+            val rejected = runner.withArguments(gate, "--configuration-cache", "--console=plain").buildAndFail()
+            assertEquals(TaskOutcome.FAILED, rejected.task(":verifyClosedFlow")?.outcome)
+            assertTrue(rejected.output.contains("src/main/kotlin/Open.kt:1"))
+        }
+        write("config/closed-flow/baseline.tsv", "src/main/kotlin/Open.kt\tDISCARDS_REASON\t1\n")
+        val accepted = runner.withArguments("check", "--configuration-cache", "--console=plain").build()
+        assertEquals(TaskOutcome.SUCCESS, accepted.task(":verifyClosedFlow")?.outcome)
+    }
+
     private fun write(path: String, text: String) {
         val file = root.resolve(path)
         file.parent.createDirectories()
@@ -116,24 +131,27 @@ class JsonContractsTaskTest {
         val taskClasspath =
             listOf(
                     VerifyJsonContractsTask::class.java,
-                    JsonContractScanRequest::class.java,
+                    KotlinScanRequest::class.java,
                     Json::class.java,
                     KSerializer::class.java,
                 )
                 .map { Path.of(it.protectionDomain.codeSource.location.toURI()).toString() }
         val parserClasspath = System.getProperty("kast.jsonContractParserClasspath").split(java.io.File.pathSeparator)
-        root.resolve("settings.gradle").writeText("rootProject.name = 'json-contract-guard-fixture'\n")
+        root.resolve("settings.gradle").writeText("rootProject.name = 'kotlin-scan-fixture'\n")
         root
             .resolve("build.gradle")
             .writeText(
                 """
             buildscript { dependencies { classpath files(${groovyPaths(taskClasspath)}) } }
             apply plugin: 'base'
-            conventions.JsonContractVerificationKt.registerJsonContractVerification(project, files(${groovyPaths(parserClasspath)}))
+            def parser = files(${groovyPaths(parserClasspath)})
+            conventions.KotlinScanVerificationKt.registerJsonContractVerification(project, parser)
+            conventions.KotlinScanVerificationKt.registerClosedFlowVerification(project, parser)
             tasks.register('productBuildGate')
         """
                     .trimIndent()
             )
+        write("config/closed-flow/baseline.tsv", "")
         return GradleRunner.create().withProjectDir(root.toFile())
     }
 

@@ -27,6 +27,11 @@ extends = "fixed"
 description = "Check JSON contract syntax"
 run = "./gradlew verifyJsonContracts"
 
+[closed-flow]
+extends = "fixed"
+description = "Check that Kotlin lambdas, expressions and failures stay closed values"
+run = "./gradlew verifyClosedFlow"
+
 [frontend]
 extends = "fixed"
 description = "Run the Go frontend gate with the generated catalog"

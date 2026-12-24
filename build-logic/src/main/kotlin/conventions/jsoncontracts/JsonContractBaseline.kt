@@ -1,5 +1,6 @@
 package conventions.jsoncontracts
 
+import conventions.syntax.validKotlinPath
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -27,7 +28,7 @@ private constructor(val allowances: Map<JsonContractFingerprint, JsonContractAll
             for (entry in document.allowances) {
                 val fingerprint = entry.fingerprint
                 when {
-                    !validJsonContractPath(fingerprint.path) ->
+                    !validKotlinPath(fingerprint.path) ->
                         return Admission.Rejected(JsonContractBaselineFailure.INVALID_PATH)
                     fingerprint.scope.isBlank() ||
                         fingerprint.scope.length > 4096 ||
@@ -49,8 +50,3 @@ private constructor(val allowances: Map<JsonContractFingerprint, JsonContractAll
         }
     }
 }
-
-internal fun validJsonContractPath(path: String): Boolean =
-    (path.endsWith(".kt") || path.endsWith(".kts")) &&
-        path.none { it.isISOControl() || it == '\\' || it == ':' } &&
-        path.split('/').none { it.isEmpty() || it == "." || it == ".." }

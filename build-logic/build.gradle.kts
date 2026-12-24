@@ -25,60 +25,62 @@ repositories {
 private val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 // Compile PSI scanning separately: KGP embeds relocated compiler classes that must not bind this code.
-val jsonContracts = sourceSets.create("jsonContracts")
+val syntaxPackages = listOf("syntax", "jsoncontracts", "closedflow").map { "conventions/$it/**" }
+val syntaxTests = listOf("JsonContractGuardTest.kt", "ClosedFlowGuardTest.kt")
+val kotlinSyntax = sourceSets.create("kotlinSyntax")
 
-kotlin.sourceSets.named(jsonContracts.name) {
+kotlin.sourceSets.named(kotlinSyntax.name) {
     kotlin.srcDir("src/main/kotlin")
-    kotlin.include("conventions/jsoncontracts/**")
+    kotlin.include(syntaxPackages)
 }
 
-kotlin.sourceSets.named("main") { kotlin.exclude("conventions/jsoncontracts/**") }
+kotlin.sourceSets.named("main") { kotlin.exclude(syntaxPackages) }
 
 sourceSets.main {
-    compileClasspath += jsonContracts.output
-    runtimeClasspath += jsonContracts.output
+    compileClasspath += kotlinSyntax.output
+    runtimeClasspath += kotlinSyntax.output
 }
 
 sourceSets.test {
-    compileClasspath += jsonContracts.output
-    runtimeClasspath += jsonContracts.output
+    compileClasspath += kotlinSyntax.output
+    runtimeClasspath += kotlinSyntax.output
 }
 
-val jsonContractsTest = sourceSets.create("jsonContractsTest") {
-    compileClasspath += jsonContracts.output
-    runtimeClasspath += jsonContracts.output
+val kotlinSyntaxTest = sourceSets.create("kotlinSyntaxTest") {
+    compileClasspath += kotlinSyntax.output
+    runtimeClasspath += kotlinSyntax.output
 }
 
-kotlin.sourceSets.named(jsonContractsTest.name) {
+kotlin.sourceSets.named(kotlinSyntaxTest.name) {
     kotlin.srcDir("src/test/kotlin")
-    kotlin.include("JsonContractGuardTest.kt")
+    kotlin.include(syntaxTests)
 }
 
 kotlin.sourceSets.named("test") {
-    kotlin.exclude("JsonContractGuardTest.kt")
+    kotlin.exclude(syntaxTests)
 }
 
-configurations.named(jsonContractsTest.implementationConfigurationName) {
-    extendsFrom(configurations.getByName(jsonContracts.implementationConfigurationName))
+configurations.named(kotlinSyntaxTest.implementationConfigurationName) {
+    extendsFrom(configurations.getByName(kotlinSyntax.implementationConfigurationName))
 }
 
-val jsonContractsTestTask =
-    tasks.register<Test>("jsonContractsTest") {
-        testClassesDirs = jsonContractsTest.output.classesDirs
-        classpath = jsonContractsTest.runtimeClasspath
+val kotlinSyntaxTestTask =
+    tasks.register<Test>("kotlinSyntaxTest") {
+        testClassesDirs = kotlinSyntaxTest.output.classesDirs
+        classpath = kotlinSyntaxTest.runtimeClasspath
         useJUnitPlatform()
     }
 
-tasks.jar { from(jsonContracts.output) }
+tasks.jar { from(kotlinSyntax.output) }
 
 dependencies {
     add(
-        jsonContracts.implementationConfigurationName,
+        kotlinSyntax.implementationConfigurationName,
         "org.jetbrains.kotlin:kotlin-compiler-embeddable:${catalog.findVersion("kotlin").get().requiredVersion}",
     )
-    add(jsonContracts.implementationConfigurationName, catalog.findLibrary("serialization-json").get())
-    add(jsonContractsTest.implementationConfigurationName, catalog.findLibrary("junit-jupiter").get())
-    add(jsonContractsTest.runtimeOnlyConfigurationName, catalog.findLibrary("junit-platform-launcher").get())
+    add(kotlinSyntax.implementationConfigurationName, catalog.findLibrary("serialization-json").get())
+    add(kotlinSyntaxTest.implementationConfigurationName, catalog.findLibrary("junit-jupiter").get())
+    add(kotlinSyntaxTest.runtimeOnlyConfigurationName, catalog.findLibrary("junit-platform-launcher").get())
     implementation(project(":project-layout"))
     implementation(catalog.findLibrary("kotlin-gradle-plugin").get())
     implementation("org.jetbrains.kotlin:kotlin-metadata-jvm:" + catalog.findVersion("kotlin").get().requiredVersion)
@@ -99,10 +101,10 @@ dependencies {
 tasks.test {
     jvmArgumentProviders.add(
         objects.newInstance<JsonContractParserTestArguments>().apply {
-            parserClasspath.from(jsonContracts.runtimeClasspath)
+            parserClasspath.from(kotlinSyntax.runtimeClasspath)
         }
     )
     useJUnitPlatform()
 }
 
-tasks.check { dependsOn(jsonContractsTestTask, ":idea-libraries:check", ":project-layout:check") }
+tasks.check { dependsOn(kotlinSyntaxTestTask, ":idea-libraries:check", ":project-layout:check") }

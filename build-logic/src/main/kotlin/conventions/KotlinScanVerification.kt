@@ -7,12 +7,31 @@ import org.gradle.api.specs.Spec
 import org.gradle.api.tasks.TaskProvider
 
 /** Shared registration is exercised by TestKit, including both root gate dependencies and excluded outputs. */
-fun Project.registerJsonContractVerification(parserClasspath: FileCollection): TaskProvider<VerifyJsonContractsTask> {
+fun Project.registerJsonContractVerification(parserClasspath: FileCollection): TaskProvider<VerifyJsonContractsTask> =
+    registerScan("verifyJsonContracts", VerifyJsonContractsTask::class.java, parserClasspath) {
+        description =
+            "Rejects new, changed, duplicated, or stale manual JSON contract expressions using Kotlin PSI syntax evidence."
+        baselineFile.set(layout.projectDirectory.file("config/json-contracts/baseline.json"))
+        reportFile.set(layout.buildDirectory.file("reports/json-contracts/report.json"))
+    }
+
+fun Project.registerClosedFlowVerification(parserClasspath: FileCollection): TaskProvider<VerifyClosedFlowTask> =
+    registerScan("verifyClosedFlow", VerifyClosedFlowTask::class.java, parserClasspath) {
+        description =
+            "Rejects a jump that leaves a lambda or an expression, and a fallback that loses its reason, unless recorded."
+        baselineFile.set(layout.projectDirectory.file("config/closed-flow/baseline.tsv"))
+        reportFile.set(layout.buildDirectory.file("reports/closed-flow/report.txt"))
+    }
+
+private fun <T : KotlinScanTask> Project.registerScan(
+    name: String,
+    type: Class<T>,
+    parserClasspath: FileCollection,
+    configure: T.() -> Unit,
+): TaskProvider<T> {
     val verification =
-        tasks.register("verifyJsonContracts", VerifyJsonContractsTask::class.java) {
+        tasks.register(name, type) {
             group = "verification"
-            description =
-                "Rejects new, changed, duplicated, or stale manual JSON contract expressions using Kotlin PSI syntax evidence."
             repositoryDirectory.set(layout.projectDirectory)
             sourceFiles.from(
                 fileTree(layout.projectDirectory) {
@@ -29,9 +48,8 @@ fun Project.registerJsonContractVerification(parserClasspath: FileCollection): T
                     )
                 }
             )
-            baselineFile.set(layout.projectDirectory.file("config/json-contracts/baseline.json"))
-            reportFile.set(layout.buildDirectory.file("reports/json-contracts/report.json"))
             this.parserClasspath.from(parserClasspath)
+            configure()
         }
     tasks.matching { it.name == "check" || it.name == "productBuildGate" }.configureEach { dependsOn(verification) }
     return verification
