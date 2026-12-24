@@ -39,6 +39,7 @@
     {"id": "initializer-block", "claim": "initializers", "kind": "positive", "project": "jvm", "command": ["callers", "inStart@in-start"], "rows": ["legacy.Started@started-init"]},
     {"id": "initializer-delegate", "claim": "initializers", "kind": "positive", "project": "jvm", "command": ["callers", "inSlot@in-slot"], "rows": ["legacy.Started@started-slot"]},
     {"id": "initializer-lazy", "claim": "initializers", "kind": "positive", "project": "jvm", "command": ["callers", "inLazy@in-lazy"], "rows": ["legacy.Started.later@started-later"]},
+    {"id": "initializer-lazy-renamed", "claim": "initializers", "kind": "positive", "project": "jvm", "command": ["callers", "inRenamed@in-renamed"], "rows": ["legacy.Renamed.renamed@renamed"]},
     {"id": "initializer-in-place", "claim": "initializers", "kind": "refusal", "project": "jvm", "command": ["callers", "inPlaced@in-placed"], "rows": []},
     {"id": "initializer-lazy-value", "claim": "initializers", "kind": "refusal", "project": "jvm", "command": ["callers", "inStored@in-stored"], "rows": []},
     {"id": "initializer-object", "claim": "initializers", "kind": "positive", "project": "jvm", "command": ["callers", "inObject@in-object"], "rows": ["legacy.Holder.held@held"]},

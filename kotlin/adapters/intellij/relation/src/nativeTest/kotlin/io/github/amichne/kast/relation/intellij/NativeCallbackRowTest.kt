@@ -48,6 +48,12 @@ class NativeCallbackRowTest : NativeReferenceFixtureTest() {
         assertEquals(listOf("client" to RelationCallerAttribution.CallbackDeferred), batch.namedRows())
     }
 
+    fun testRenamedLazyDelegateOfAMemberNamesTheProperty() {
+        val batch =
+            callers("import kotlin.lazy as deferred\nclass Holder { val client by deferred { proof.target() } }")
+        assertEquals(listOf("client" to RelationCallerAttribution.CallbackDeferred), batch.namedRows())
+    }
+
     fun testLazyValueOutsideADelegateNamesNoCaller() {
         val batch = callers("val client = kotlin.lazy { proof.target() }")
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())

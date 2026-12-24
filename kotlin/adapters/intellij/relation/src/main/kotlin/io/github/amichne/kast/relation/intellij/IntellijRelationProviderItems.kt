@@ -20,6 +20,7 @@ import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
+import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
@@ -163,8 +164,12 @@ private fun KtCallExpression.initializedProperty(): KtProperty? {
 
 /** The name comes first, because it excludes almost every call without a resolution. */
 private fun KtCallExpression.callsLazy(): Boolean =
-    calleeExpression?.text == LAZY.callableName.asString() &&
-        analyze(this) { resolveToCall()?.successfulFunctionCallOrNull()?.symbol?.callableId == LAZY }
+    calleeExpression?.text.let { name ->
+        name == LAZY.callableName.asString() || name in containingKtFile.lazyAliases()
+    } && analyze(this) { resolveToCall()?.successfulFunctionCallOrNull()?.symbol?.callableId == LAZY }
+
+private fun KtFile.lazyAliases(): List<String> =
+    importDirectives.filter { it.importedFqName == LAZY.asSingleFqName() }.mapNotNull { it.aliasName }
 
 private val LAZY = CallableId(StandardClassIds.BASE_KOTLIN_PACKAGE, Name.identifier("lazy"))
 
