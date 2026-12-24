@@ -1,0 +1,21 @@
+{
+ "schema": "kast.eval.site-migration.kast-check-drafts.v1",
+ "sites": {
+  "lincheck-actors-before": [
+   "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/AbstractLincheckIntegrationTest.kt:72",
+   "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/SingleWriterHashTableTest.kt:69",
+   "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/quiescent/LockFreeTaskQueueTest.kt:38",
+   "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/serializable/SerializableQueueTest.kt:31",
+   "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/guide/ConcurrentMapTest.kt:32",
+   "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:47",
+   "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:237",
+   "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:358",
+   "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:374",
+   "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:251",
+   "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:184",
+   "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:222",
+   "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:237",
+   "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:304"
+  ]
+ }
+}

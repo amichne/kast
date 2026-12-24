@@ -80,6 +80,56 @@ The screen read 383 public repositories with `git log` from clones over github.c
 The three most frequent rejection reasons are: no site of a listed kind, a build that needs a host that this machine refuses,
 and fewer than 10 compiler sites.
 
+## Keep the study current with Kast
+
+The repositories are pinned, and Kast changes. [`kast_check.py`](kast_check.py) checks the installed Kast on the study's repositories.
+It starts no agent, calls no model and needs no Pi. For each task it builds the base commit, lets Kast prepare a second checkout and asks one `kast uses`.
+
+**The rule for the pilot tasks.** The protocol excludes repositories that were used to tune or test Kast.
+Until the pilot has ended, Kast is thus never asked about the migrated declaration of a pilot task, and never compared with its site list:
+
+| Check | Tasks until the pilot has ended | What it states |
+| --- | --- | --- |
+| `FULL` | The development task, and each draft in [`kast-check-drafts.json`](kast-check-drafts.json) whose repository has no pilot task | The sites of `kast uses` against the compiler's site list |
+| `READINESS` | Each task of a repository with a pilot task | If the workspace becomes ready, and if Kast answers about an unrelated declaration. It prints no row of the answer |
+
+The command derives the check from the commit. The pilot has ended when the commit holds `records/results.json`. All tasks then get `FULL`.
+No option changes this. A readiness rejection of a pilot repository goes to the owner. It is not a reason to change Kast before the pilot.
+
+**The control declaration.** `READINESS` asks about a declaration that this fixed rule selects.
+Take the tracked Kotlin files under the `src` directory that holds the migrated declaration, in path order, without test directories.
+Skip the declaration's own file and each file that holds its name as a word.
+The control is the first class, interface or object that starts at column 1 of the first file that has one.
+Kast proves for each relation query that each source root of the workspace is imported, so one answer covers the whole workspace.
+
+**The unit.** A site is a distinct `path:line`, as in the oracle. Two uses on one line are one site.
+Kast lists callable references apart from the other uses; the check joins the two lists.
+Neither side lists imports. Kast counts documentation links and does not list them; the compiler reports none.
+
+| Result | Meaning |
+| --- | --- |
+| `SAME_SITES`, `ANSWERED` | The best result of `FULL` and of `READINESS` |
+| `EXTRA_SITES` | A complete answer with each compiler site and one that the compiler list does not hold |
+| `NOT_COMPLETE`, `REJECTED` | Kast names the gap, or the reason and each source root that is not imported |
+| `UNREADABLE_ANSWER`, `NOT_READY`, `NOT_PREPARED` | Kast gave no known answer, the workspace did not become ready, or the base did not build |
+| `OMITS_SITES` | A complete answer that omits a compiler site. This is the worst result: a Kast defect |
+
+[`kast-check-expectations.json`](kast-check-expectations.json) records the known result of each task and check. A worse result, or a new fact in the same result, fails the run.
+A known problem stays in the table with its reason. A task without a record must give the best result.
+
+**Known problem.** `hexagon-map-get` is `REJECTED` with Kast 0.0.5869 and with 0.0.5852, the build of the screen ([issue 1894](https://github.com/amichne/kast/issues/1894)).
+Its workspace becomes ready, and Kast then rejects the query, because it finds no imported project for the module `hexagon.buildSrc`.
+The screen measured only that the workspace became ready, so it did not show this.
+The owner keeps the task in the pilot. Until the correction, arm `kast` gets no site list from Kast on this task.
+
+```
+python3 kast_check.py run --out RESULTS.json          # each task; add --task ID for one
+python3 kast_check.py record RESULTS.json             # make these results the expectations
+```
+
+`run` needs `SITE_MIGRATION_STATE` and the `JAVA_HOME_` values of [`RUNBOOK.md`](RUNBOOK.md), and `git` and `kast` on `PATH`.
+The workflow [`site-migration-kast.yml`](../../.github/workflows/site-migration-kast.yml) runs it on request with the newest published preview, one job for each task. Start it after a change of Kast that can change an answer.
+
 ## Run
 
 [`RUNBOOK.md`](RUNBOOK.md) holds the pilot: prerequisites, harness check, episodes, grading, resume and results.

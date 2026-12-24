@@ -1,0 +1,105 @@
+{
+ "schema": "kast.eval.site-migration.kast-check-expectations.v1",
+ "tasks": {
+  "activities-deallocate-now": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "approved-premises-decision": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "approved-premises-summary": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "hexagon-fields-get": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "hexagon-map-get": {
+   "READINESS": {
+    "details": [
+     "NAMED_SOURCE_SCOPE_REJECTED cause=OWNER_UNAVAILABLE module=hexagon.buildSrc reason=CACHED_PROJECT_UNAVAILABLE"
+    ],
+    "issues": [
+     "#1894"
+    ],
+    "kast": "0.0.5869",
+    "state": "REJECTED"
+   }
+  },
+  "integration-api-risk": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "komapper-dialect-quote": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "kotlin-faker-config-create": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "lincheck-actors-before": {
+   "FULL": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "SAME_SITES"
+   }
+  },
+  "lincheck-actors-per-thread": {
+   "FULL": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "SAME_SITES"
+   }
+  },
+  "person-record-prison-alias": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  },
+  "tempest-ignore": {
+   "READINESS": {
+    "details": [],
+    "issues": [],
+    "kast": "0.0.5869",
+    "state": "ANSWERED"
+   }
+  }
+ }
+}
