@@ -174,6 +174,11 @@ reference site does not become a named `CALLERS` or `CALLEES` edge.
 
 ## Immutable callback flow
 
+A complete graph of an immutable callback value does not prove a complete caller list.
+`CompleteCallbackCallerAccount` admits a `CALLERS` observation only when a row names the declaration that runs the call, or when no edge runs the value.
+A value that runs with no caller row rejects completion with `UNSUPPORTED_CALLBACK_SUPPLY`.
+A source-relationship answer that ends in `TRACE` keeps its own admission.
+
 Immutable callback transport now reuses the normal try/catch result proof owner.
 Forward use enumeration and backward supplier resolution retain each branch's
 exact try range, branch range, catch ordinal, and `NORMAL_COMPLETION` condition.

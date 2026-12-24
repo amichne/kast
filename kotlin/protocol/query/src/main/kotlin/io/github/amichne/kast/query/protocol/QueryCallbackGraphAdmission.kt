@@ -10,9 +10,9 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackObservationOrigin
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
 import io.github.amichne.kast.query.contract.QueryRelationObservation
 import io.github.amichne.kast.query.contract.QueryWalkObservation
+import io.github.amichne.kast.relation.contract.CompleteCallbackCallerAccount
 import io.github.amichne.kast.relation.contract.CompleteCallbackSourceRelation
 import io.github.amichne.kast.relation.contract.CompleteNamedCallbackSourceReference
-import io.github.amichne.kast.relation.contract.CompleteStaticCallbackGraph
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.admitCallbackWorkspace
@@ -78,7 +78,7 @@ private fun callbackGroupProof(
     callbacks.forEachIndexed { position, observation ->
         val source =
             when (completion) {
-                QueryCallbackCompletion.INVOCATION_GRAPH -> CompleteStaticCallbackGraph.admit(observation)
+                QueryCallbackCompletion.INVOCATION_GRAPH -> CompleteCallbackCallerAccount.admit(observation)
                 QueryCallbackCompletion.SOURCE_RELATIONSHIPS -> CompleteCallbackSourceRelation.admit(observation)
             }
         when (val admitted = source) {
