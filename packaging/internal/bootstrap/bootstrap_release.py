@@ -18,6 +18,6 @@ class BootstrapPin:
 
 # install.sh runs on Linux only. The Homebrew formula pins the macOS executable.
 BOOTSTRAP_PIN = BootstrapPin(
-    "bootstrap-09752a0ff091",
-    "f35829522abd0734968896f1f0ceaca11d233a637ce45d854409ce5de55d6ba1",
+    "bootstrap-4ee75fbfb454",
+    "3f32910162c0416e578ab269227ffc8499ad513b2bbc55ec21456f62abffe042",
 )
