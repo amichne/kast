@@ -13,10 +13,12 @@ import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationCompilerPort
 import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationEvidenceSources
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.relation.contract.evidenceSources
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -26,9 +28,9 @@ import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
 import io.github.amichne.kast.workspace.contract.semanticReadValidation
 
 /**
- * Current-authority admission owner for query and traversal one-hop relation reads. [sourceRoots] must cover a
- * request's search scope before the compiler enumerates it. A subject is one retained declaration, so its own scope
- * needs none.
+ * Current-authority admission owner for query and traversal one-hop relation reads. [sourceRoots] must cover the
+ * sources that a request's completeness rests on before the compiler enumerates them. A subject is one retained
+ * declaration, so its own scope needs none.
  */
 class RelationService(
     private val authorities: SemanticReadValidationPort,
@@ -48,7 +50,7 @@ class RelationService(
      *
      * A complete or qualified result establishes that the exact subject remained current before and after compiler work
      * and the detached output retained request ownership, meaning, authority, exact fact coverage, and continuation
-     * binding, and that every owned source root in the search scope that holds source was imported.
+     * binding, and that every owned root that holds source among its [RelationEvidenceSources] was imported.
      * [RelationReadRejection] and [RelationReadResult.SourceRootsNotImported] are the closed expected failures.
      * Workspace observation, source-root coverage and compiler execution are the only effects.
      */
@@ -68,7 +70,8 @@ class RelationService(
             RelationLeaseAdmission.Admitted -> Unit
             is RelationLeaseAdmission.Rejected -> return RelationReadResult.Rejected(admission.reason)
         }
-        when (val coverage = sourceRoots.cover(request.searchScope, request.searchConstraints)) {
+        val evidence = request.evidenceSources()
+        when (val coverage = sourceRoots.cover(evidence.scope, evidence.constraints)) {
             SourceRootCoverage.Imported -> Unit
             is SourceRootCoverage.NotImported -> return RelationReadResult.SourceRootsNotImported(coverage.roots)
         }
