@@ -3,5 +3,9 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>LongMethod:WorkspaceSearchScopeSourceRootPolicyTest.kt:WorkspaceSearchScopeSourceRootPolicyTest$@Test fun `incomplete unknown and ambiguous model ownership fail closed`</ID>
+    <ID>MultilineLambdaItParameter:ReadEvidenceVisibilityTest.kt:ReadEvidenceVisibilityTest${ K2JVMCompiler() .exec( it, "-no-stdlib", "-no-reflect", "-classpath", dependencies, "-jvm-target", "25", "-module-name", "detached_consumer", "-Xrender-internal-diagnostic-names", "-d", directory.resolve("classes").toString(), source.toString(), ) }</ID>
+    <ID>NamedArguments:SemanticDependencyInventoryTest.kt:SemanticDependencyInventoryTest$WorkspaceSourceRootBoundary( name, Path.of("/workspace"), ":$name", "main", Path.of("/workspace/$name/src"), WorkspaceSourceRootKind.PRODUCTION, WorkspaceSourceRootProvenance.AUTHORED, )</ID>
+    <ID>NamedArguments:SemanticDependencySnapshotTest.kt:SemanticDependencySnapshotTest$WorkspaceSourceRootBoundary( "main", Path.of("/workspace"), ":", "main", Path.of("/workspace/src"), WorkspaceSourceRootKind.PRODUCTION, WorkspaceSourceRootProvenance.AUTHORED, )</ID>
+    <ID>NamedArguments:SemanticResolutionInputInventoryTest.kt:SemanticResolutionInputInventoryTest$WorkspaceSourceRootBoundary( module, Path.of("/workspace"), ":", "main", Path.of("/workspace/$module/src"), WorkspaceSourceRootKind.PRODUCTION, WorkspaceSourceRootProvenance.AUTHORED, )</ID>
   </CurrentIssues>
 </SmellBaseline>

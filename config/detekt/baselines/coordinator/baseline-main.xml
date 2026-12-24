@@ -3,83 +3,40 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CognitiveComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
-    <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
-    <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$private fun admitParent: CoordinatorSocketParentAdmission</ID>
-    <ID>CognitiveComplexMethod:InstalledCoordinator.kt:InstalledCoordinator.Companion$suspend fun start: InstalledCoordinatorStart</ID>
-    <ID>CognitiveComplexMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledCoordinatorServerConfigurationFailure></ID>
-    <ID>CognitiveComplexMethod:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$internal fun admit: InstalledCoordinatorServerConfiguration</ID>
-    <ID>CognitiveComplexMethod:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$private suspend fun startTransport: KtorCoordinatorServerStart</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:CoordinatorServiceStartLock$fun withAcquired: CoordinatorServiceLockExecution</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$internal fun destructiveReset: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$internal fun stop: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun awaitReadiness: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun awaitRetirement: CoordinatorLaunchdServiceRetirement</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun ensurePresent: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun observeReadiness: CoordinatorReadinessObservation</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun reconcileAbsent: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun recoverInvalidReadiness: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CognitiveComplexMethod:PersistentCoordinatorService.kt:CoordinatorServiceLaunchCommand.Companion$fun resolve: CoordinatorServiceLaunchCommandResolution</ID>
-    <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$fun enroll: Refinement&lt;WorkspaceRegistrationAcknowledgement, EnrollmentFailure></ID>
-    <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
     <ID>ComplexCondition:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$!original.isRegularFile || original.isSymbolicLink || original.fileKey() != fileKey || readServiceState(managed.path) != state</ID>
-    <ID>ComplexCondition:PersistentCoordinatorService.kt:CoordinatorChildEnvironment.Companion$value.length > MAXIMUM_CHILD_ENVIRONMENT_VALUE_CHARACTERS || value.any { it == '\n' || it == '\r' || it == '\u0000' }</ID>
-    <ID>ComplexCondition:PersistentCoordinatorService.kt:CoordinatorExecutableSearchPath.Companion$directories.any { directory -> val raw = directory.toString() !directory.isAbsolute || directory.normalize() != directory || raw.isBlank() || raw.any(Char::isISOControl) || File.pathSeparatorChar in raw }</ID>
-    <ID>ComplexCondition:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$selector.isBlank() || selector.length > 4096 || !path.isAbsolute || path.normalize() != path</ID>
-    <ID>ComplexCondition:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$!destination.isAbsolute || destination.normalize() != destination || Files.isSymbolicLink(destination) || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent) || parent.toRealPath() != parent</ID>
-    <ID>CyclomaticComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
     <ID>CyclomaticComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun readEpoch: Refinement&lt;ThreadBindingOwner.Installation, InstallationStateFailure></ID>
-    <ID>CyclomaticComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
-    <ID>CyclomaticComplexMethod:CoordinatorStatus.kt:CoordinatorStatusSnapshot.Companion$fun admit: Refinement&lt;CoordinatorStatusSnapshot, WorkerControlFailure></ID>
     <ID>CyclomaticComplexMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledCoordinatorServerConfigurationFailure></ID>
-    <ID>CyclomaticComplexMethod:InstalledCoordinatorServer.kt:InstalledCoordinatorHost$suspend fun prepare: InstalledCoordinatorHostStart</ID>
-    <ID>CyclomaticComplexMethod:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$internal fun admit: InstalledCoordinatorServerConfiguration</ID>
     <ID>CyclomaticComplexMethod:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$private fun transition: CoordinatorReadinessTransition</ID>
-    <ID>CyclomaticComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$internal fun destructiveReset: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CyclomaticComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$internal fun stop: PersistentCoordinatorServiceAdmission</ID>
-    <ID>CyclomaticComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun observeReadiness: CoordinatorReadinessObservation</ID>
-    <ID>CyclomaticComplexMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun retireReadiness: CoordinatorReadinessRetirement</ID>
-    <ID>CyclomaticComplexMethod:PersistentCoordinatorService.kt:CoordinatorServiceLaunchCommand.Companion$fun resolve: CoordinatorServiceLaunchCommandResolution</ID>
-    <ID>CyclomaticComplexMethod:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$fun read: SavedConfigurationIngress</ID>
-    <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$fun enroll: Refinement&lt;WorkspaceRegistrationAcknowledgement, EnrollmentFailure></ID>
-    <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
-    <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$private fun retain: WorkspaceRegistryRetention</ID>
-    <ID>ImplicitDefaultLocale:InstalledWorkspaceConfigurationIngress.kt:InstalledWorkspaceConfigurationIngress$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:WorkspaceEnrollment.kt:CoordinatorWorkspaceId.Companion$"%02x".format(it)</ID>
-    <ID>InjectDispatcher:CoordinatorSocketProbe.kt:JdkCoordinatorSocketProbe$IO</ID>
-    <ID>InjectDispatcher:InstalledCoordinatorServer.kt:InstalledCoordinatorServer$Default</ID>
-    <ID>LargeClass:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost : PersistentCoordinatorServiceHost</ID>
-    <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinator.Companion$suspend fun start: InstalledCoordinatorStart</ID>
+    <ID>ImplicitDefaultLocale:CoordinatorWorkspaceId.kt:CoordinatorWorkspaceId.Companion$"%02x".format(it)</ID>
+    <ID>InjectDispatcher:PublicInvocationOperations.kt:PublicInvocationOperations$IO</ID>
+    <ID>InjectDispatcher:SemanticCoordinatorRetirement.kt:IO</ID>
     <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledCoordinatorServerConfigurationFailure></ID>
-    <ID>LongMethod:InstalledCoordinatorServer.kt:InstalledCoordinatorHost$suspend fun prepare: InstalledCoordinatorHostStart</ID>
-    <ID>LongMethod:InstalledCoordinatorServer.kt:InstalledCoordinatorServer.Companion$internal suspend fun start: InstalledCoordinatorServerStart</ID>
-    <ID>LongMethod:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$internal fun admit: InstalledCoordinatorServerConfiguration</ID>
     <ID>LongMethod:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$private fun transition: CoordinatorReadinessTransition</ID>
     <ID>LongMethod:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$private suspend fun startTransport: KtorCoordinatorServerStart</ID>
-    <ID>LongMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$internal fun destructiveReset: PersistentCoordinatorServiceAdmission</ID>
-    <ID>LongMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun observeReadiness: CoordinatorReadinessObservation</ID>
-    <ID>LongMethod:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun submit: CoordinatorLaunchdServiceSubmission</ID>
-    <ID>LongMethod:PersistentCoordinatorService.kt:CoordinatorServiceLaunchCommand.Companion$fun resolve: CoordinatorServiceLaunchCommandResolution</ID>
-    <ID>LongMethod:PublicToolMapping.kt:internal fun PublicToolDocument.lower: Refinement&lt;PublicToolCanonical, PublicToolInputFailure></ID>
-    <ID>LongMethod:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$fun read: SavedConfigurationIngress</ID>
-    <ID>LongMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$fun enroll: Refinement&lt;WorkspaceRegistrationAcknowledgement, EnrollmentFailure></ID>
-    <ID>LongMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
-    <ID>LongMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$private fun retain: WorkspaceRegistryRetention</ID>
-    <ID>LongParameterList:InstalledCoordinator.kt:InstalledCoordinatorOptions</ID>
-    <ID>LongParameterList:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$internal fun admit: InstalledCoordinatorServerConfiguration</ID>
-    <ID>LongParameterList:PersistentCoordinatorService.kt:CoordinatorServiceIdentity.Companion$internal fun derive: CoordinatorServiceIdentity</ID>
-    <ID>LongParameterList:PersistentCoordinatorService.kt:CoordinatorServiceLaunchCommand</ID>
-    <ID>LoopWithTooManyJumpStatements:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$for</ID>
-    <ID>MagicNumber:CoordinatorInstallationLayout.kt:CoordinatorInstallationLayout.Companion$16</ID>
-    <ID>MagicNumber:PersistentCoordinatorService.kt:CoordinatorLaunchdServiceLabel.Companion$32</ID>
+    <ID>LongParameterList:CoordinatorControl.kt:CoordinatorControl</ID>
+    <ID>LongParameterList:CoordinatorControl.kt:CoordinatorControl.Companion$fun create: Refinement&lt;CoordinatorControl, WorkerControlFailure></ID>
+    <ID>LongParameterList:DaemonManagement.kt:DaemonManagement</ID>
+    <ID>LongParameterList:IdeLifecycleClient.kt:IdeLifecycleClient</ID>
+    <ID>LongParameterList:IdeLifecycleDeployment.kt:private fun selectManagedLifecycleDeployment: Refinement&lt;SelectedLifecycleDeployment, IdeLifecycleFailure></ID>
+    <ID>LongParameterList:InstalledCoordinatorOptions.kt:InstalledCoordinatorOptions</ID>
+    <ID>LongParameterList:InstalledSemanticCoordinator.kt:InstalledSemanticCoordinator.Companion$internal suspend fun connect: Refinement&lt;InstalledSemanticCoordinator, SemanticCoordinatorStartupFailure></ID>
+    <ID>LongParameterList:NativePreparationAwaiter.kt:NativePreparationAwaiter</ID>
+    <ID>LongParameterList:PublicToolDiscoveryMapping.kt:internal fun searchSource: Refinement&lt;QueryFromDocument, PublicToolInputFailure></ID>
+    <ID>LongParameterList:SemanticCoordinatorPublication.kt:SemanticPublication</ID>
+    <ID>LongParameterList:WorkspacePreparations.kt:WorkspacePreparations</ID>
     <ID>MagicNumber:PublicQueryPackageName.kt:PublicQueryPackageName.Companion$1_048_576</ID>
-    <ID>MagicNumber:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$4096</ID>
     <ID>MagicNumber:WorkspaceRelativePath.kt:WorkspaceRelativePath.Companion$1_048_576</ID>
-    <ID>MaxLineLength:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$"$COORDINATOR_ENABLE_ENVIRONMENT=${if (command.host == CoordinatorHostSelection.Disabled) "0" else "1"}"</ID>
-    <ID>MaxLineLength:PublicToolDocuments.kt:PublicToolScopeSerializer$override</ID>
     <ID>MaxLineLength:PublicToolDocuments.kt:internal</ID>
     <ID>MultilineLambdaItParameter:CoordinatorInstallationState.kt:CoordinatorInstallationState${ val bytes = it.readNBytes(CoordinatorOperationalLimits.maximumEpochBytes + 1) if (bytes.size > CoordinatorOperationalLimits.maximumEpochBytes) return Refinement.Rejected(InstallationStateFailure.EPOCH_REJECTED) Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }</ID>
+    <ID>MultilineLambdaItParameter:SemanticServiceLaunch.kt:SemanticServiceLaunch.Companion${ it.declaration().disclosure != ConfigurationDisclosure.SECRET_PRESENCE &amp;&amp; it !in setOf( ConfigurationParameter.CONFIGURATION_FILE, ConfigurationParameter.GRADLE_IMPORT_VARIABLES, ) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspacePreparations.kt:WorkspacePreparations${ it.state.value is WorkspacePreparationOutcome.Terminal &amp;&amp; (entries[it.root] !== it || (it.root == root &amp;&amp; it.id == previous)) }</ID>
+    <ID>NamedArguments:CoordinatorControl.kt:CoordinatorControl$CoordinatorStatusDocument( CoordinatorServiceState.READY, owner.installationId.value, owner.stateEpoch.value.toString(), generation.value.toString(), coordinatorConfigurationIdentity(configuration), 0, 0, emptyList(), )</ID>
+    <ID>NamedArguments:CoordinatorControl.kt:CoordinatorControl$DaemonManagement( target, ::available, ::status, sessions, ManagedDaemonWorkspacePreparation(preparations), ::managementProjection, requestRetirement?.let { ::retire }, )</ID>
+    <ID>NamedArguments:CoordinatorControl.kt:CoordinatorControl$DaemonManagementTarget( owner.installationId.value, owner.stateEpoch.value.toString(), generation.value.toString(), coordinatorConfigurationIdentity(configuration), )</ID>
+    <ID>NamedArguments:CoordinatorControl.kt:CoordinatorControl$ManagementRuntimeProjection(loadedVersion, preparations.activeRoots(), connections, hostedServices())</ID>
+    <ID>NamedArguments:CoordinatorControl.kt:CoordinatorControl$encode( owner.installationId.value, owner.stateEpoch.value.toString(), generation.value.toString(), coordinatorConfigurationIdentity(configuration), )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$ConfigurationOperationalLimit(key, ":coordinator", value, unit, scope, "CoordinatorOperationalLimits.$property")</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.control.state.maximum_bytes", maximumControlStateBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.INSTALLATION, "maximumControlStateBytes", )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.epoch.maximum_bytes", maximumEpochBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.INSTALLATION, "maximumEpochBytes", )</ID>
@@ -102,50 +59,72 @@
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.tool.argument.maximum_bytes", maximumToolArgumentBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.REQUEST, "maximumToolArgumentBytes", )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.tool.result.maximum_bytes", maximumToolResultBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.REQUEST, "maximumToolResultBytes", )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.worker.control_handshake", workerControlHandshake.value, ConfigurationUnit.MILLISECONDS, ConfigurationScope.REQUEST, "workerControlHandshake", )</ID>
-    <ID>NamedArguments:InstalledCoordinator.kt:InstalledCoordinator.Companion$create( options.installationRoot, owner, generation, options.configuration, effects, lifecycle = WorkerControlLifecycle.Installed(options.serviceDirectory.resolve("stopped")), hostObservation = frontend::observe, sourceEnvironment = options.environment, )</ID>
-    <ID>NamedArguments:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$InstalledCoordinatorOptions( executable, user, environment.toMap(), root, socket, layout.coordinator, readiness, configuration, activitySink, )</ID>
-    <ID>NamedArguments:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$ManagedCodexUpstreamOptions( codex, codexHome, privateSocket, launcher, MAXIMUM_MESSAGE_BYTES, UPSTREAM_STARTUP_TIMEOUT_MILLIS, appServerArguments, )</ID>
-    <ID>NamedArguments:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$ManagedCodexUpstreamOptions( codex, codexHome, privateSocket, maximumMessageBytes = MAXIMUM_MESSAGE_BYTES, startupTimeoutMillis = UPSTREAM_STARTUP_TIMEOUT_MILLIS, appServerArguments = appServerArguments, )</ID>
-    <ID>NamedArguments:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$admit( codex, codexHome, protocolTemporary, processExecutor, maximumSchemaBytes = CoordinatorOperationalLimits.installedCodexSchemaBytes, maximumSchemaFiles = CoordinatorOperationalLimits.maximumCodexSchemaFiles, timeoutMillis = CoordinatorOperationalLimits.codexQualification.value, )</ID>
-    <ID>NamedArguments:InstalledCoordinatorServer.kt:InstalledCoordinatorServerConfiguration.Companion$admit( kast.path, canonicalUserHome, processExecutor, toolSelection = toolSelection, readLimits = configuration.readLimits, )</ID>
-    <ID>NamedArguments:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$Ready( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, managed.identity.value, managed.instanceId.toString(), COORDINATOR_VERSION, )</ID>
+    <ID>NamedArguments:CoordinatorOperations.kt:CoordinatorOperations$PublicInvocationOperations(target, available, admissions, it, bound.executor)</ID>
+    <ID>NamedArguments:CoordinatorServiceStartLock.kt:CoordinatorServiceStartLock$admit(installation, home, emptyMap(), readiness)</ID>
+    <ID>NamedArguments:CoordinatorStatus.kt:CoordinatorStatusProtocol$CoordinatorStatusDocument( CoordinatorServiceState.READY, installationId, stateEpoch, serviceGeneration, configurationIdentity, 0, 0, emptyList(), )</ID>
+    <ID>NamedArguments:DirectWorkspaceOperationClient.kt:DirectWorkspaceOperationClient$PreparedDirectWorkspace( directDemandClient(ready.value.demand), ready.value.host, ready.value.preparationId.value.toString(), ready.value.confirmReady, )</ID>
+    <ID>NamedArguments:DirectWorkspaceOperationClient.kt:DirectWorkspaceOperationClient( delegate, preparation.operations, preparation.lifecycle, config.workspacePreparationWait, preparation, )</ID>
+    <ID>NamedArguments:HostIncarnationObservation.kt:observeChild(child, incarnation, target, installation.state)</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$HostSocketClient( home, limits, exchangeMillis, debug, deployment, ::requiredHostedCompatibilityPolicy, )</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$Incompatible( root, descriptor, admission.failure, io.github.amichne.kast.protocol.contract.HostProvenance(version), )</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$JsonLineHostResponseObserver(descriptor, operation, System.err, debug)</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$exchange(target, operation, admitted.value, socket)</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$exchange(target.root, HostOperation.Status, descriptor, socket, incarnation)</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$exchange(target.root, operation, descriptor, socket, incarnation)</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$response(this, root, operation, descriptor)</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$responseWithEvidence(bytes, root, operation, descriptor)</ID>
+    <ID>NamedArguments:HostedEndpointDocuments.kt:DeclaredHostedEndpoint.Companion$DeclaredHostedEndpoint( root, socket, owner, java.util.UUID.fromString(document.host), document.application, )</ID>
+    <ID>NamedArguments:HostedServiceStatusProjection.kt:Compatible( observation.root.path.toString(), observation.descriptor.host.toString(), observation.descriptor.hostPid, observation.compatibility.provenance.version.value, )</ID>
+    <ID>NamedArguments:HostedServiceStatusProjection.kt:Incompatible( observation.root.path.toString(), observation.descriptor.host.toString(), observation.descriptor.hostPid, observation.provenance.version.value, projectCompatibilityFailure(observation.compatibilityFailure), )</ID>
+    <ID>NamedArguments:IdeLifecycleClient.kt:IdeLifecycleClient$admitWorkspaceLifecycleHost(home, host, command, selectedDeployment)</ID>
+    <ID>NamedArguments:IdeLifecycleClient.kt:IdeLifecycleClient$observeManagedHost(selected.installation, inspected, target, children.current())</ID>
+    <ID>NamedArguments:IdeLifecycleDeployment.kt:Headless( admitted.value, idleShutdown, maxHeap, readLimits, gradleEnvironment, )</ID>
+    <ID>NamedArguments:IdeLifecycleDeployment.kt:prepare( deployment.installation, path, deployment.idleShutdown, deployment.maxHeap, deployment.readLimits, deployment.gradleEnvironment, )</ID>
+    <ID>NamedArguments:IdeLifecycleDeployment.kt:selectManagedLifecycleDeployment( deployment.state, deployment.idleShutdown, deployment.maxHeap, deployment.readLimits, deployment.gradleEnvironment, userHome, selectedHome, )</ID>
+    <ID>NamedArguments:InstalledCoordinator.kt:InstalledCoordinator.Companion$create( options.installation, owner, generation, options.configuration, stoppedMarker = options.serviceDirectory.resolve("stopped"), sessions = CoordinatorSessions(), preparations = preparation.operations, hostedServices = { preparation.hostedServices(registryPath) }, privateEndpoint = true, semantic = semantic, requestRetirement = { retirement.complete(Unit) }, )</ID>
+    <ID>NamedArguments:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$InstalledCoordinatorOptions( executable, user, environment.toMap(), installation, socket, layout.coordinator, readiness, configuration, activitySink, )</ID>
+    <ID>NamedArguments:InstalledCoordinatorClient.kt:connectCodexUnixWebSocket( socket, CoordinatorStatusProtocol.maximumMessageBytes, OperationExecutionBudget.LOCAL_QUALIFICATION.value, CoordinatorControlRoute.RUNTIME, )</ID>
+    <ID>NamedArguments:InstalledCoordinatorServer.kt:CoordinatorServiceReadiness.Managed.Companion$Managed(admittedIdentity, CoordinatorServiceGeneration.fresh(), path, process)</ID>
+    <ID>NamedArguments:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$Ready( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, managed.identity.value, managed.instanceId.toString(), COORDINATOR_VERSION, semanticPeer, )</ID>
     <ID>NamedArguments:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$Rejected( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, managed.identity.value, managed.instanceId.toString(), COORDINATOR_VERSION, failure, )</ID>
-    <ID>NamedArguments:InstalledCoordinatorServer.kt:Starting( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, managed.identity.value, managed.instanceId.toString(), COORDINATOR_VERSION, )</ID>
-    <ID>NamedArguments:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$KtorCoordinatorServer(engine, owned, ownershipLease, frontend, runtimeControl)</ID>
-    <ID>NamedArguments:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$startTransport( options.publicSocket, options.maximumConnections, options.maximumMessageBytes, frontend, null, )</ID>
-    <ID>NamedArguments:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$startTransport( socket, CoordinatorOperationalLimits.maximumConnections, CoordinatorOperationalLimits.maximumMessageBytes, frontend, runtimeControl, )</ID>
-    <ID>NamedArguments:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$StartupRejected( identity, document.brokerVersion, instanceId, document.failure, )</ID>
-    <ID>NamedArguments:PersistentCoordinatorService.kt:CoordinatorServiceLaunchCommand.Companion$CoordinatorServiceLaunchCommand( host, kast, executableSearchPath, userHome, javaHome, javaExecutable, jvmUserHomeOption, codexHome, stateDirectory, stateDirectory.resolve("service-readiness.json"), installation.publicSocket, stateDirectory.resolve("service.log"), stateDirectory.resolve("launch-environment"), stateDirectory.resolve("service-start.lock"), identity, CoordinatorLaunchdServiceLabel.from(installation.root), toolSelection, childEnvironment, configuration, )</ID>
-    <ID>NamedArguments:PublicToolMapping.kt:QueryRunRequest( source, bounded(steps), QueryOutputDocument.Symbols(bounded(fields.map { it.lower() })), QueryExecutionDocument(QueryExecutionKindDocument.EXHAUSTIVE, QueryExecutionBudgetDocument.INTERACTIVE), )</ID>
-    <ID>NamedArguments:PublicToolMapping.kt:search( class_name, name_match, scope, listOf(PublicToolDeclarationKinds.CLASS), PublicToolParameter.CLASS_NAME, )</ID>
-    <ID>NamedArguments:PublicToolMapping.kt:search( declaration_name, name_match, scope, (declaration_kinds ?: PublicToolDefaults.declarationKinds).values, )</ID>
-    <ID>NamedArguments:PublicToolMapping.kt:search( function_name, name_match, scope, listOf(PublicToolDeclarationKinds.FUNCTION), PublicToolParameter.FUNCTION_NAME, )</ID>
-    <ID>NamedArguments:PublicToolMapping.kt:searchSource( declaration_name, name_match ?: PublicToolDefaults.nameMatch, scope ?: PublicToolDefaults.scope, (declaration_kinds ?: PublicToolDefaults.declarationKinds).values, PublicToolParameter.SOURCE_DECLARATION_NAME, )</ID>
-    <ID>NamedArguments:PublicToolMapping.kt:searchSource( name, match ?: PublicToolDefaults.nameMatch, scope ?: PublicToolDefaults.scope, kinds, parameter, )</ID>
-    <ID>NamedArguments:ThreadCatalogStore.kt:ThreadCatalogBinding.Companion$ThreadCatalogBinding( admittedThread, catalogDigest, admittedDirectory, WorkspaceRegistration(admittedRoot), owner, )</ID>
+    <ID>NamedArguments:InstalledCoordinatorServer.kt:Starting( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, managed.identity.value, managed.instanceId.toString(), COORDINATOR_VERSION, managed.process, )</ID>
+    <ID>NamedArguments:InstalledDaemonOperationClient.kt:InstalledDaemonOperationClient$DaemonOperationRequest(target, root.path.toString(), selection, settings.wire)</ID>
+    <ID>NamedArguments:InstalledDaemonOperationClient.kt:InstalledDaemonOperationClient$connectCodexUnixWebSocket( socket, DaemonOperationProtocol.maximumResponseBytes, CoordinatorOperationalLimits.workerControlHandshake.value, CoordinatorControlRoute.SEMANTIC, )</ID>
+    <ID>NamedArguments:InstalledSemanticCoordinator.kt:InstalledSemanticCoordinator.Companion$connect( installation, readinessPath(installation), controlRuntimeExecutable(), submit, CoordinatorOperationalLimits.serviceStartup.value, ) { delay(READINESS_POLL_MILLIS) }</ID>
+    <ID>NamedArguments:InstalledWorkspaceLifecycleClient.kt:IdeLifecycleClient( userHome, selection.path, exchangeTimer = LifecycleExchangeTimer.Native, nanoTime = System::nanoTime, children = children, deployment = IdeLifecycleDeployment.Headless( managedHeadlessState.path, configuration.hostIdleShutdown, configuration.hostMaxHeap, configuration.readLimits, configuration.gradleImportEnvironment, ), )</ID>
+    <ID>NamedArguments:InstalledWorkspacePreparation.kt:InstalledWorkspacePreparation$WorkspacePreparations( CoroutineScope(ioDispatcher), { request -> runInterruptible(ioDispatcher) { observeHostStage(HostStage.LIFECYCLE_PREPARATION) { lifecycle.execute(request, requester) } } }, observer = JsonLineWorkspacePreparationObserver(System.err, configuration.debug), budget = configuration.workspacePreparationWait.duration, )</ID>
+    <ID>NamedArguments:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$KtorCoordinatorServer(engine, owned, ownershipLease, runtimeControl)</ID>
+    <ID>NamedArguments:LifecycleExchangeAttempt.kt:LifecycleExchangeAttempt$IdeLifecycleExchangeFailure( operation, stage.get(), cause, (nanoTime() - started).coerceAtLeast(0) / NANOS_PER_MILLI, LifecycleExchangeTimer.LIMIT_MILLIS, )</ID>
+    <ID>NamedArguments:ManagedSemanticDeployment.kt:Headless( state.path, configuration.hostIdleShutdown, configuration.hostMaxHeap, configuration.readLimits, configuration.gradleImportEnvironment, )</ID>
+    <ID>NamedArguments:NativePreparationAwaiter.kt:NativePreparationAwaiter$WorkspacePreparationActivity( entry.id.value.toString(), WorkspacePreparationActivityOutcome.WaitingAfterExchangeDeadline( request.value.toString(), progress.host.toString(), ), preparation = entry.deadline.timing( entry.lastStage, WorkspacePreparationDeadlineOwner.PREPARATION_OWNER, nanoTime(), ), exchange = failure, )</ID>
+    <ID>NamedArguments:PublicInvocationOperations.kt:InProcessCoordinatorClient$admitCallResponse(result.response(target, root), target, root, call)</ID>
+    <ID>NamedArguments:PublicInvocationOperations.kt:PublicInvocationOperations$Completed(coordinator, outcome.exitCode, outcome.output, outcome.diagnostics)</ID>
+    <ID>NamedArguments:PublicInvocationOperations.kt:PublicInvocationOperations$InProcessCoordinatorClient(target, semantic, installation, environment)</ID>
+    <ID>NamedArguments:PublicToolExpansionScopeMapping.kt:Sources( sourceSets, directory?.let { QueryDirectoryScopeDocument(it, containment(includeSubdirectories)) }, sourcePolicy.document(), generatedSources.document(), packageName?.let { QueryPackageScopeDocument(it, containment(includeSubpackages)) }, )</ID>
+    <ID>NamedArguments:PublicToolImpactSourceMapping.kt:QueryImpactSourceDocument( seeds, declarations, domain.lowerExpansionScope(), flow, models.map { it.reference() }, requestedSiteReferences(), )</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:DiagnosticCheckRequest( relativePath, proven(ProtocolCount.parse(maxDiagnostics ?: PublicToolDefaults.maxDiagnostics)), continuation = continuation, executionBudget = (executionBudget ?: PublicToolDefaults.executionBudget).lower(), )</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:Walk( relation.lower(), maximumDepth?.let { io.github.amichne.kast.protocol.contract.TraversalExtentDocument.ThroughDepth(it) } ?: io.github.amichne.kast.protocol.contract.TraversalExtentDocument.Exhaustive, strategy?.lower() ?: TraversalStrategyDocument.BreadthFirst, expansionScope?.lowerExpansionScope() ?: if (maximumDepth == null) QueryExpansionScopeDocument.Workspace else QueryExpansionScopeDocument.RetainedSeed, when (dispatch) { null, PublicToolWalkDispatch.DECLARED -> QueryWalkDispatchDocument.DECLARED PublicToolWalkDispatch.THROUGH_SUPERS -> QueryWalkDispatchDocument.THROUGH_SUPERS }, )</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:bindingRows(result, retainedCursor, budget, evidenceCursor)</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:detail(result, selectedDetail, selected, budget)</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:occurrences(result, retainedCursor, budget, evidenceCursor)</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:searchSource( declarationName, nameMatch ?: PublicToolDefaults.nameMatch, localDeclarations ?: PublicToolDefaults.localDeclarations, scope ?: PublicToolDefaults.scope, (declarationKinds ?: PublicToolDefaults.declarationKinds).values, PublicToolParameter.SOURCE_DECLARATION_NAME, )</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:symbols(result, retainedCursor, selected, budget, evidenceCursor)</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:traversalRecords(result, retainedCursor, budget, evidenceCursor)</ID>
+    <ID>NamedArguments:PublicToolMapping.kt:valuePaths(result, retainedCursor, budget, evidenceCursor)</ID>
+    <ID>NamedArguments:SemanticCoordinatorPeer.kt:CoordinatorExecutableRevision.Companion$CoordinatorExecutableRevision(device, inode, size, changedAt.toString())</ID>
+    <ID>NamedArguments:SemanticCoordinatorPeer.kt:SemanticCoordinatorPeer.Companion$SemanticCoordinatorPeer( process.pid(), started.toString(), executable.toString(), revision, key, installationId, )</ID>
+    <ID>NamedArguments:SemanticCoordinatorPublication.kt:SemanticPublicationState.Companion$Stale(installation, path, document, StaleSocket.Recorded(peer.socketKey))</ID>
+    <ID>NamedArguments:SemanticCoordinatorPublication.kt:SemanticPublicationState.Companion$Stale(installation, path, document, StaleSocket.Unrecorded)</ID>
+    <ID>NamedArguments:SemanticCoordinatorPublication.kt:SemanticPublicationState.Companion$read(installation, path, document, executable)</ID>
+    <ID>NamedArguments:SemanticCoordinatorRetirement.kt:connectCodexUnixWebSocket( publication.socket.path, DaemonManagementProtocol.maximumBytes, CoordinatorOperationalLimits.managementExchange.value, CoordinatorControlRoute.MANAGEMENT, )</ID>
+    <ID>NamedArguments:SemanticServiceLaunch.kt:SemanticServiceLaunch.Companion$SemanticServiceLaunch( installation, home, executable, readiness, "io.github.amichne.kast.semantic.${identity.take(SERVICE_LABEL_DIGEST_WIDTH)}", arguments, )</ID>
+    <ID>NamedArguments:WorkspacePreparationActivity.kt:WorkspacePreparationActivity( id.value.toString(), when (val value = state.value) { is WorkspacePreparationOutcome.Pending -> WorkspacePreparationActivityOutcome.Pending(value.stage) is WorkspacePreparationOutcome.Complete -> WorkspacePreparationActivityOutcome.Completed is WorkspacePreparationOutcome.Rejected -> WorkspacePreparationActivityOutcome.Rejected(value.failure) is WorkspacePreparationOutcome.Blocked -> WorkspacePreparationActivityOutcome.Blocked(value.reason, value.gradleJvm, value.gradleImport?.cause) }, preparation = timing, exchange = (state.value as? WorkspacePreparationOutcome.Blocked)?.exchange, )</ID>
     <ID>NestedBlockDepth:CoordinatorInstallationState.kt:CoordinatorInstallationState$fun admit: Refinement&lt;ThreadBindingOwner.Installation, InstallationStateFailure></ID>
     <ID>NestedBlockDepth:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
-    <ID>NestedBlockDepth:MacOsPersistentCoordinatorServiceHost.kt:CoordinatorServiceStartLock$fun withAcquired: CoordinatorServiceLockExecution</ID>
-    <ID>NestedBlockDepth:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun awaitRetirement: CoordinatorLaunchdServiceRetirement</ID>
-    <ID>NestedBlockDepth:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$private fun reconcileAbsent: PersistentCoordinatorServiceAdmission</ID>
-    <ID>NestedBlockDepth:PersistentCoordinatorService.kt:CoordinatorServiceLaunchCommand.Companion$private fun sha256: String?</ID>
     <ID>NestedBlockDepth:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
-    <ID>NoNameShadowing:CoordinatorStatus.kt:CoordinatorStatusProtocol${ it.name.length }</ID>
-    <ID>NoNameShadowing:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore${ it.root == canonical }</ID>
-    <ID>NoNameShadowing:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore${ it.workspaces.isNotEmpty() }</ID>
-    <ID>TooGenericExceptionCaught:CoordinatorSocketProbe.kt:JdkCoordinatorSocketProbe$failure: Exception</ID>
+    <ID>UnreachableCatchBlock:HostedEndpointDocuments.kt:DeclaredHostedEndpoint.Companion$catch (_: kotlinx.serialization.SerializationException) { rejected }</ID>
     <ID>UnreachableCatchBlock:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$catch (_: SecurityException) { return }</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$!COORDINATOR_VERSION.matches(document.brokerVersion)</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$document.schemaVersion != COORDINATOR_SERVICE_STATE_SCHEMA_VERSION</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$instanceId.toString() != document.serviceInstanceId</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$return CoordinatorReadinessObservation.Invalid</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$return when (document) { is CoordinatorServiceStateDocument.Starting -> CoordinatorReadinessObservation.Starting( identity, document.brokerVersion, instanceId, ) is CoordinatorServiceStateDocument.Ready -> CoordinatorReadinessObservation.Ready( identity, document.brokerVersion, instanceId, ) is CoordinatorServiceStateDocument.Rejected -> CoordinatorReadinessObservation.StartupRejected( identity, document.brokerVersion, instanceId, document.failure, ) }</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$val document = try { COORDINATOR_SERVICE_STATE_JSON.decodeFromString( CoordinatorServiceStateDocument.serializer(), raw, ) } catch (_: SerializationException) { return CoordinatorReadinessObservation.Invalid } catch (_: IllegalArgumentException) { return CoordinatorReadinessObservation.Invalid }</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$val identity = CoordinatorServiceIdentity.admit(document.serviceIdentity) ?: return CoordinatorReadinessObservation.Invalid</ID>
-    <ID>UnreachableCode:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost$val instanceId = try { UUID.fromString(document.serviceInstanceId) } catch (_: IllegalArgumentException) { return CoordinatorReadinessObservation.Invalid }</ID>
-    <ID>UnusedPrivateFunction:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$private fun initializationResponse: InitializationResponse</ID>
-    <ID>UnusedPrivateFunction:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$private suspend fun applyRouting: Boolean</ID>
-    <ID>UnusedPrivateProperty:PersistentCoordinatorService.kt:CoordinatorHostSelection.Selected$private val payloadDigest: String</ID>
+    <ID>UnusedVariable:HostQuery.kt:HostOperation.Plan.Companion$val demand = request.hostedEffect</ID>
     <ID>WildcardImport:CoordinatorInstallationState.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:InstalledCoordinator.kt:import io.github.amichne.kast.coordinator.runtime.*</ID>
     <ID>WildcardImport:PublicToolContract.kt:import io.github.amichne.kast.coordinator.schema.*</ID>

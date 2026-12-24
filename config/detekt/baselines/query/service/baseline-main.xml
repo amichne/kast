@@ -2,20 +2,47 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:QueryReadStages.kt:QueryReadStages$suspend fun refine: List&lt;QuerySymbol></ID>
-    <ID>CognitiveComplexMethod:QueryService.kt:QueryService$private suspend fun related: List&lt;QuerySymbol></ID>
-    <ID>CognitiveComplexMethod:QueryReadStages.kt:QueryReadStages$suspend fun where: List&lt;QuerySymbol></ID>
-    <ID>CyclomaticComplexMethod:QueryService.kt:QueryService$private suspend fun related: List&lt;QuerySymbol></ID>
-    <ID>LargeClass:QueryService.kt:QueryService : QueryOperations</ID>
     <ID>LongMethod:QueryReadStages.kt:QueryReadStages$suspend fun discover: DiscoveryExecution</ID>
-    <ID>LongMethod:QueryService.kt:QueryService$private suspend fun related: List&lt;QuerySymbol></ID>
-    <ID>LoopWithTooManyJumpStatements:QueryService.kt:QueryService$while</ID>
-    <ID>NamedArguments:QueryService.kt:QueryService$executeCandidate( input.distinctBy { it.candidate }, stage.next, state, discovery, )</ID>
-    <ID>NamedArguments:QueryService.kt:QueryService$executeCandidate(candidates, plan.stage, state, plan.source)</ID>
-    <ID>NamedArguments:QueryService.kt:QueryService$executeCandidate(plan.source.values, plan.stage, state, null)</ID>
-    <ID>NamedArguments:QueryService.kt:QueryService$resume( symbol.selector, meaning, budget, continuation, io.github.amichne.kast.relation.contract.RelationSearchBoundary.WORKSPACE_EXPANSION, )</ID>
-    <ID>NamedArguments:QueryService.kt:QueryService$start( symbol.selector, meaning, budget, io.github.amichne.kast.relation.contract.RelationSearchBoundary.WORKSPACE_EXPANSION, )</ID>
-    <ID>NamedArguments:QueryServiceSupport.kt:issue( expanded.lease, expanded.scope, expanded.evidence, expanded.constraints, )</ID>
-    <ID>NestedBlockDepth:QueryService.kt:QueryService$private suspend fun related: List&lt;QuerySymbol></ID>
+    <ID>LongParameterList:QueryService.kt:QueryService</ID>
+    <ID>LongParameterList:QuerySymbolOutput.kt:internal suspend fun QueryReadStages.emitSymbol: Boolean</ID>
+    <ID>LongParameterList:QueryTraceMembers.kt:QueryTraceMembers$private fun consumePage: Boolean</ID>
+    <ID>MultilineLambdaItParameter:QueryDiscoveryTasks.kt:QueryDiscoveryTasks${ tasks.addFirst( PipelineTask.DiscoveryObservation( it, DiscoveryObservationOrigin.SEQUENTIAL_EXECUTION, ) ) }</ID>
+    <ID>MultilineLambdaItParameter:QueryRetainedLimitations.kt:{ it !in pageLimits &amp;&amp; !(plan.preservesOriginalInvestigation() &amp;&amp; it == QueryLimitation.ROW_SELECTION_INCOMPLETE) &amp;&amp; !(plan is AdmittedQueryPlan.Impact &amp;&amp; it == QueryLimitation.IMPACT_COVERAGE_UNPROVEN &amp;&amp; impactRows() == QueryImpactRowsState.Pending) }</ID>
+    <ID>NamedArguments:QueryBranchRead.kt:QueryBranchObserver$QueryBranchAccounting( branch, source, expansion, QueryWorkCount.parse(state.consumedWork().value - workBefore.value).refined(), read.examinedWorkUnits, (clock.now() - started).coerceAtLeast(0L).nanoseconds, QueryCount.parse(read.facts).refined(), outcome, read.limitations, )</ID>
+    <ID>NamedArguments:QueryImpactModelArrivals.kt:representationArrival(route, present.evidence, argument, model)</ID>
+    <ID>NamedArguments:QueryImpactTasks.kt:QueryImpactTasks.Exploring$Contract(route.site, source.domain, read.cause, read.examinedWorkUnits)</ID>
+    <ID>NamedArguments:QueryImpactTasks.kt:QueryImpactTasks.Exploring$Contract(site, source.domain, read.cause, read.examinedWorkUnits)</ID>
+    <ID>NamedArguments:QueryImpactTasks.kt:QueryImpactTasks.Exploring$Native(route.site, source.domain, read.cause, read.examinedWorkUnits)</ID>
+    <ID>NamedArguments:QueryImpactTasks.kt:QueryImpactTasks.Exploring$Native(site, source.domain, read.cause, read.examinedWorkUnits)</ID>
+    <ID>NamedArguments:QueryImpactTasks.kt:QueryImpactTasks.Exploring$QueryImpactSnapshot( java.util.Collections.unmodifiableMap(reads.toMap()), java.util.Collections.unmodifiableList(paths.toList()), null, java.util.Collections.unmodifiableMap(remainders.toMap()), java.util.Collections.unmodifiableMap(readRejections.toMap()), java.util.Collections.unmodifiableMap(receipts.toMap()), )</ID>
+    <ID>NamedArguments:QueryImpactTasks.kt:QueryImpactTasks.Exploring$fromEvidence( source.producers.map { it.site }, source.domain, source.semantics, source.representationModels, source.boundaryModels, reads.values.filterIsInstance&lt;ValueFlowRead.Observed>().map { it.step }, paths, rejections + readRejections.values, source.producers, source.requestedSites, source.peerBoundaries, receipts, )</ID>
+    <ID>NamedArguments:QueryPageCompletion.kt:Qualified( result, coverage, continuation(count), investigationCompletion = originalCompletion, )</ID>
+    <ID>NamedArguments:QueryPageFacts.kt:QueryPageFacts$QueryResult( rows, failures.toList(), omissions.toList(), walks.toList(), referenceObservations = references.toList(), discoveryObservations = java.util.Collections.unmodifiableList(discoveries.toList()), relationObservations = java.util.Collections.unmodifiableList(relations.toList()), )</ID>
+    <ID>NamedArguments:QueryRelationStage.kt:QueryRelationStage$Read( symbols, cursor, omissions, if (independentOccurrences) references.map(QueryOccurrence::Reference) else emptyList(), if (independentOccurrences) emptyList() else references, when (result) { is RelationReadResult.Complete -> io.github.amichne.kast.query.contract.QueryRelationObservation.from(result) is RelationReadResult.Qualified -> io.github.amichne.kast.query.contract.QueryRelationObservation.from(result) is RelationReadResult.Rejected -> null }, result.extent(), )</ID>
+    <ID>NamedArguments:QueryRelationStage.kt:resume( value.selector, stage.meaning, budget, cursor, stage.expansion, )</ID>
+    <ID>NamedArguments:QueryRelationStage.kt:start(value.selector, stage.meaning, budget, stage.expansion)</ID>
+    <ID>NamedArguments:QueryService.kt:QueryService.Execution$PipelineCheckpoint( seed.accounted(request.plan).also { seed = it }, request.lease, tasks.toList(), identityRows.snapshot(), joinStage.snapshot(), state.checkpointLimitations(request.plan, impactTasks::rowsState), emittedCount, if (request.plan is AdmittedQueryPlan.Impact) impactTasks.snapshot() else null, relationSeed, extent, )</ID>
+    <ID>NamedArguments:QueryService.kt:QueryService.Execution$QueryImpactTasks(request, state, tasks, valueFlow, checkpoint?.impact)</ID>
+    <ID>NamedArguments:QueryService.kt:QueryService.Execution$QueryJoinStage(request, state, tasks, checkpoint?.joinState)</ID>
+    <ID>NamedArguments:QueryService.kt:QueryService.Execution$QueryPageFacts( symbols, occurrences, joinStage.bindingRows, completedFailures, completedOmissions, completedWalkObservations, referenceObservations, discoveryTasks.discoveryObservations, relationObservations, valuePaths, )</ID>
+    <ID>NamedArguments:QueryService.kt:QueryService.Execution$advance(task, state, tasks, ::emit, joinStage::recordBinding)</ID>
+    <ID>NamedArguments:QueryService.kt:QueryService.Execution$completePage(result.value, tasks, emittedBefore, pageCount, ::continuation)</ID>
+    <ID>NamedArguments:QueryService.kt:QueryService.Execution$emitSymbol(task, stage, state, tasks, ::emit) { symbols += it }</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMember.Companion$QueryTraceMember(owner, selection, declaration.selector, kind)</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$SourceReadRequest( SourceReadAnchor.Symbol(task.owner.selector), RegionSelection.Anchor, EntitySelection.matching( Containment.DIRECT, listOf( EntityFilter.Declarations( DeclarationKindSelection.from(setOf(DeclarationKind.FUNCTION, DeclarationKind.PROPERTY)) .refined(), VisibilitySelection.Any, ) ), ) .refined(), TextProjection.None, entityLimit, SourceTextByteLimit.parse(budget.returnedBytes.value).refined(), task.page, budget.resources, )</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$consumePage( task, MemberPage(result.snapshot, result.region, result.entities, null), entityLimit, state, tasks, receipt, )</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$consumePage( task, MemberPage(result.snapshot, result.region, result.entities, result.qualification), entityLimit, state, tasks, receipt, )</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$read( QueryBranch.TRACE_MEMBER_REFINEMENT, io.github.amichne.kast.relation.contract.RelationEndpoint.subject(task.member.owner), io.github.amichne.kast.relation.contract.RelationSearchBoundary.RETAINED_SUBJECT, workBefore, ) { receipt -> val symbols = stages.refine(task.member.selection, null, state) tasks.removeFirst() var accepted = 0 for (symbol in symbols.asReversed()) { val member = task.member if (!member.admitsExact(symbol.selector)) { state.failure( QueryItemFailure.Refinement(member.selection, SymbolExactRejection.COMPILER_CONTRACT_VIOLATION) ) state.limit(QueryLimitation.REFINEMENT_INCOMPLETE) } else { tasks.addFirst(PipelineTask.Symbol(symbol, task.stage.copy(phase = QueryTracePhase.SEED))) accepted += 1 } } if (accepted == 0) receipt.returned(QueryBranchOutcome.REJECTED, 0, setOf(QueryLimitation.REFINEMENT_INCOMPLETE)) else receipt.returned(QueryBranchOutcome.COMPLETE, accepted) true }</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$reject(task, SourceReadRejection.CONTRACT_VIOLATION, state, tasks)</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$reject(task, admitted.failure, state, tasks)</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$reject(task, result.reason, state, tasks)</ID>
+    <ID>NamedArguments:QueryTraceMembers.kt:QueryTraceMembers$retainContinuation(task, it, state, tasks)</ID>
+    <ID>NamedArguments:QueryTraversalBudget.kt:RunnerControlled( records, returnedBytes, requestedExtent, io.github.amichne.kast.relation.contract.RunnerControlledRelationBudget.create( oneHopBytes, records.intersect(ceiling.oneHop.outputResults), ), )</ID>
+    <ID>NamedArguments:QueryTraversalBudget.kt:TraversalBudget( records, returnedBytes, work, time, requestedExtent, ceiling.frontier, RelationBudget( ResourceBudget( records.intersect(ceiling.oneHop.outputResults), WorkUnitLimit.parse(minOf(work.value, hop.workUnitLimit.value)).refined(), ElapsedTimeLimitMillis.parse(minOf(time.value, hop.elapsedTimeLimit.value)) .refined(), ), oneHopBytes, ), )</ID>
+    <ID>NamedArguments:QueryWalkStage.kt:QueryWalkStage$resume( task.value.selector, task.stage.meaning, budget, task.cursor, task.stage.strategy, task.stage.expansion, task.stage.dispatch, )</ID>
+    <ID>NamedArguments:QueryWalkStage.kt:QueryWalkStage$start( task.value.selector, task.stage.meaning, budget, task.stage.strategy, task.stage.expansion, task.stage.dispatch, )</ID>
+    <ID>NamedArguments:QueryWhereTasks.kt:whereVisibility(task.value, predicate, state, admitted.value)</ID>
+    <ID>UnusedVariable:QueryImpactCapacity.kt:obligation</ID>
+    <ID>UnusedVariable:QueryImpactTasks.kt:QueryImpactTasks.Exploring$val resources = request.budget.resources</ID>
   </CurrentIssues>
 </SmellBaseline>

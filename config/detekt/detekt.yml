@@ -46,3 +46,9 @@ style:
     active: true
   UseDataClass:
     active: false
+
+potential-bugs:
+  # Reports reachable code after a `when` whose branch returns. The compiler rejects unreachable code instead:
+  # see UNREACHABLE_CODE in kast.kotlin-quality.gradle.kts.
+  UnreachableCode:
+    active: false

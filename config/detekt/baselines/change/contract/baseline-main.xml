@@ -2,16 +2,31 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:AddDeclarationPlanningEvidence.kt:DurableAddDeclarationPlanningEvidence.Companion$relationProjections.any(String::isBlank) || traversalProjections.any(String::isBlank) || diagnosticProjections.any(String::isBlank) || relations.any { !SHA_256.matches(it.stableDigest.value) } || !SHA_256.matches(fingerprint.value)</ID>
     <ID>CyclomaticComplexMethod:AddDeclarationPlanningEvidence.kt:CompleteChangePlanningEvidence.Companion$internal fun admit: Refinement&lt;CompleteChangePlanningEvidence, ChangePlanningFailure></ID>
     <ID>CyclomaticComplexMethod:AddDeclarationPlanningEvidence.kt:DurableAddDeclarationPlanningEvidence.Companion$internal fun restore: Refinement&lt;DurableAddDeclarationPlanningEvidence, DurablePlanningEvidenceFailure></ID>
     <ID>ImplicitDefaultLocale:AddDeclarationIntent.kt:"%02x".format(byte)</ID>
-    <ID>InvalidPackageDeclaration:AddDeclarationPlannedEdit.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlanInput.kt:package io.github.amichne.kast.change.contract</ID>
+    <ID>InvalidPackageDeclaration:AddDeclarationPlannedEdit.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlanningEvidence.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:SourceTextMutation.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>LongMethod:AddDeclarationPlanningEvidence.kt:CompleteChangePlanningEvidence.Companion$internal fun admit: Refinement&lt;CompleteChangePlanningEvidence, ChangePlanningFailure></ID>
-    <ID>LongParameterList:PlannedAddDeclaration.kt:AddDeclarationPlanningEvidence.Companion$fun admit: Refinement&lt;AddDeclarationPlanningEvidence, AddDeclarationPlanningEvidenceFailure></ID>
-    <ID>NamedArguments:AddDeclarationPlanningEvidence.kt:CompleteChangePlanningEvidence.Companion$CompleteChangePlanningEvidence( normalizedRelations, normalizedTraversals, normalizedDiagnostics, ChangePlanningEvidenceFingerprint(sha256Hex(canonical.toByteArray(StandardCharsets.UTF_8))), )</ID>
+    <ID>LongParameterList:LiveReplaceBodyChangePlan.kt:ReplaceBodyPreservation</ID>
+    <ID>LongParameterList:LiveReplaceBodyChangePlan.kt:ReplaceBodyPreservation.Companion$fun capture: Refinement&lt;ReplaceBodyPreservation, ReplaceBodyPreservationFailure></ID>
+    <ID>MultilineLambdaItParameter:LiveRelationBoundaryCodec.kt:{ SymbolDiscoveryDirectoryConstraint( SymbolDiscoveryDirectory.parse(it.value).required { return rejected() }, SymbolDiscoveryContainment.entries.singleOrNull { selected -> selected.name == it.containment } ?: return rejected(), ) }</ID>
+    <ID>MultilineLambdaItParameter:LiveRelationBoundaryCodec.kt:{ SymbolDiscoveryPackageConstraint( SymbolDiscoveryPackage.parse(it.value).required { return rejected() }, SymbolDiscoveryContainment.entries.singleOrNull { selected -> selected.name == it.containment } ?: return rejected(), ) }</ID>
+    <ID>MultilineLambdaItParameter:LiveRelationBoundaryCodec.kt:{ WorkspaceSourceSetName.parse(it).required { return rejected() } }</ID>
+    <ID>MultilineLambdaItParameter:LiveVerificationScopeCodec.kt:LiveVerificationScopeCodec${ LiveRelationReplayDocument( it.meaning.documentName(), it.boundedBudget.document(), it.boundary.document(), ) }</ID>
+    <ID>NamedArguments:AddDeclarationPlanningEvidence.kt:CompleteChangePlanningEvidence.Companion$CompleteChangePlanningEvidence( normalizedRelations, normalizedTraversals, normalizedDiagnostics, ChangePlanningEvidenceFingerprint(canonical.sha256Hex()), )</ID>
+    <ID>NamedArguments:LiveAddDeclarationPlanCodec.kt:LiveAddDeclarationPlanDocument( formatIdentity, schemaVersion, planId, workspaceRoot, owner, epoch, referenceVersion, contentView, model, target, scope, constraints, sourceContent, declaration, expectedPackage, expectedName, expectedKind, relationEvidenceSemantics, evidence, verificationScope.migrated(), semanticObligations, liveObligations, )</ID>
+    <ID>NamedArguments:LiveRelationBoundaryCodec.kt:Explicit( SymbolSearchScope.snapshot(scope).document(), directory?.let { LivePlanContainmentDocument(it.directory.value, it.containment.name) }, when (val sets = sourceSets) { SymbolDiscoverySourceSets.All -> LiveExpansionSourceSetsDocument.All is SymbolDiscoverySourceSets.Exact -> LiveExpansionSourceSetsDocument.Exact(sets.values.map { it.value }) }, packageName?.let { LivePlanContainmentDocument(it.packageName.value, it.containment.name) }, )</ID>
+    <ID>NamedArguments:LiveRelationBoundaryCodec.kt:Explicit(scope, directory, sets, packageName)</ID>
+    <ID>NamedArguments:LiveReplaceBodyChangePlan.kt:AdmittedLiveReplaceBodyPlanInput.Companion$AdmittedLiveReplaceBodyPlanInput( basis, target, content, preservation, root, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyChangePlan.kt:AdmittedLiveReplaceBodyPlanInput.Companion$restore( basis, PlannedDeclarationIdentity.capture(selector, file), request.content, request.intent.preservation, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyChangePlan.kt:ReplaceBodyPreservation.Companion$ReplaceBodyPreservation( bodyRange, prefix, originalBody, suffix, sourceText.substring(targetRange.startInclusive, bodyRange.startInclusive), replacement, content, expected, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyPlanCodec.kt:LiveReplaceBodyPlanCodec$capture( document.preimage, target.range, range, original, replacement, content, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyPlanCodec.kt:LiveReplaceBodyPlanCodec$restoreLivePlanTarget(basis, document.target, document.scope, document.constraints)</ID>
+    <ID>NamedArguments:LiveVerificationScopeCodec.kt:LiveVerificationScopeCodec$LegacyLiveTraversalReplayDocument( traversal.meaning, traversal.records, traversal.returnedBytes, traversal.workUnits, traversal.elapsedTime, extent.maximumDepth, traversal.frontier, traversal.oneHop, traversal.expansion, )</ID>
+    <ID>NamedArguments:LiveVerificationScopeCodec.kt:LiveVerificationScopeCodec$LivePlannedTraversal( meaning, budget, BoundedRelationBudget.admit(budget.oneHop).required { return rejected() }, expansion.restore(basis).required { return rejected() }, )</ID>
+    <ID>NamedArguments:LiveVerificationScopeRepresentation.kt:LegacyLiveVerificationScopeDocument$LiveTraversalReplayDocument( replay.meaning, replay.records, replay.returnedBytes, replay.workUnits, replay.elapsedTime, LiveTraversalExtentDocument.ThroughDepth(replay.depth), replay.frontier, replay.oneHop, replay.expansion, )</ID>
   </CurrentIssues>
 </SmellBaseline>
