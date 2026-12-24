@@ -12,7 +12,11 @@ keywords:
 icon: "circle-check"
 ---
 
-Kast can rule out a match only when the answer is complete for the question you asked. Check completeness before saying “all” or “none.”
+Your agent says, “Nothing calls `refund`.” Before you let it remove the function, ask:
+
+> Which overload did you check? Did you include tests and other modules? Show me Kast’s completeness result and any callable references.
+
+A complete list of callers answers a narrower question than a [complete list of uses](/find-uses#before-you-delete-a-function). For example, `checkout::refund` can refer to the function without calling it there. Check both the question and the answer before relying on “all” or “none.”
 
 <img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these. Complete and empty means none in scope. An incomplete answer establishes only the rows shown." />
 

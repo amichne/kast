@@ -11,7 +11,11 @@ keywords:
 icon: "git-fork"
 ---
 
-Kast can list the implementations of an interface and the members they override. For a change to `DiskStore.save`, also check calls through `Store.save`. The compiler binds those calls to the interface.
+Before changing an implementation, ask your agent to include calls through the interface:
+
+> Use Kast to list the implementations of `Store.save`. Which calls bind to `DiskStore.save` directly, and which go through `Store.save`? Show the source locations separately.
+
+The compiler binds a call through `Store` to the interface. That call can reach `DiskStore.save` at runtime, but the binding alone does not prove which implementation ran.
 
 ## Find the implementations
 

@@ -11,7 +11,11 @@ keywords:
 icon: "phone-incoming"
 ---
 
-Use `kast callers` to find the functions that call one declaration. To see which declarations that function calls, use `kast callees`. Run both from your project root.
+Ask for the callers of a specific overload and the evidence linking them:
+
+> Use Kast to trace calls to `submitOrder(Cart)` in `checkout`. Group the calls by caller and include file and line numbers. If a callback makes the caller uncertain, show the source location separately.
+
+Your agent uses `kast callers` for incoming calls and `kast callees` for outgoing calls. Here’s how to check which function it started from.
 
 ## Choose the function
 

@@ -11,6 +11,10 @@ keywords:
 icon: "workflow"
 ---
 
+Ask your agent to distinguish the code that registers a callback from the code that runs it:
+
+> Use Kast to find who calls `target()` inside this lambda. Show me where the callback is stored and what proves who invokes it. If you can only find the registration, say so.
+
 For a call to `target()` inside a lambda, Kast looks for the code that invokes the lambda. Here, `register` creates the lambda and `Steps.step` stores it. Only `Steps.run` invokes it later. Kast needs evidence for that last step before it can name a caller.
 
 <img src="/images/value/lambda-callers.svg" alt="register passes a lambda to Steps.step. Steps.run invokes it later. With a checked declared effect, Kast attributes target to Steps.run." />

@@ -12,7 +12,11 @@ keywords:
 icon: "terminal"
 ---
 
-Use `kast query` when you need specific fields or a chain of relationships. For a single lookup, [find uses](/find-uses) or [trace callers](/callers) directly. Run the examples from your project root.
+You can ask for a chain of evidence in one request:
+
+> Use Kast to find the implementations of `Store.save`, then find their callers. Check calls through `Store` itself too. Show which declaration each call resolves to and flag incomplete steps.
+
+The agent can pass exact declarations from one lookup into the next. A second search for the name `save` would mix unrelated functions into the result. The examples below show how to inspect or reproduce the steps from your project root.
 
 ## Select fields
 

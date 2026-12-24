@@ -11,7 +11,11 @@ keywords:
 icon: "route"
 ---
 
-Use `kast impact` to follow the value produced by a particular call. Suppose `loadCustomer` returns a customer. You want to know where that customer or its email address goes.
+Ask your agent to trace the result of one call, rather than list every place that mentions a customer:
+
+> Use Kast to follow the customer returned by `loadCustomer` in checkout. Where does the email address go? Show each step and stop where the evidence ends.
+
+In this example the agent can trace the email to `Transport.send`. It cannot tell you what the external service does with it.
 
 ## Choose a call
 

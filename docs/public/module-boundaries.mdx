@@ -11,7 +11,11 @@ keywords:
 icon: "blocks"
 ---
 
-Use Kast to check a dependency before you remove it. Suppose production code in `app` should no longer refer to any declaration in `legacy`. A single import would break that rule, even if nothing calls the imported code.
+Before you remove a dependency, ask your agent to check the boundary in one direction:
+
+> Use Kast to check whether production code in `app` still refers to production declarations in `legacy`. Include imports, constructors and type uses. Show each file and line, or explain what a complete empty answer rules out.
+
+A single import breaks this rule even if nothing calls the imported code.
 
 ## Check the direction
 
