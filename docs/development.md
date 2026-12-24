@@ -15,7 +15,7 @@ Choose the route that matches your change:
 ## Prepare the toolchain
 
 For the full build and IntelliJ tests, use JDK 25 and the Python version in [`.python-version`](../.python-version).
-The project [mise configuration](../mise.toml) pins Temurin 25.0.4 and Go 1.27.5 and sets
+The project [mise configuration](../mise.toml) pins Temurin 25.0.5.1 and Go 1.27.5 and sets
 `JAVA_HOME` to that JDK. With mise shell activation,
 entering this checkout selects the JVM automatically. For scripts and shells
 without activation, run commands through mise:
@@ -847,7 +847,9 @@ A new build record version needs a new bootstrap release and pin, because a boot
 
 ### Build evidence and dependency trust
 
-CI pins Temurin 25.0.4 and retains Gradle task outputs.
+CI installs the Temurin JDK that `mise.lock` records, and rejects a file with another checksum.
+To change a tool version, edit `mise.toml`, then run `mise lock --platform linux-x64,linux-arm64,macos-arm64`.
+CI retains Gradle task outputs.
 The repository secret `GRADLE_ENCRYPTION_KEY` enables encrypted configuration-cache storage.
 Fork workflows do not receive the key.
 The process adapter records success, process failure, or execution refusal in `build/reports/ci/build-execution.json`.

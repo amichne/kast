@@ -13,7 +13,6 @@ pluginManagement {
 
 plugins {
     id("kast.project-layout") // gradle/projects.tsv maps logical paths to directories.
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.gradle.develocity") version "4.6.2"
     id("com.github.burrunan.s3-build-cache") version "1.9.12"
 }
