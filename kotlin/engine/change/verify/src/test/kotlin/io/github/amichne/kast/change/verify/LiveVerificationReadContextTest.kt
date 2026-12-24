@@ -5,7 +5,9 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticOperations
 import io.github.amichne.kast.diagnostic.contract.DiagnosticReadRejection
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOperations
+import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.symbol.contract.SymbolSelector
@@ -53,9 +55,10 @@ class LiveVerificationReadContextTest {
     @Test
     fun `the current selector keeps exact scope and budgets and exposes all rejected evidence`() {
         val current = MovingLiveReadAuthorityFixture(root, host).admit()
-        val result = runSuspend { replay(current).observe(plan, anchor(current)) }.refined()
-        assertEquals(listOf("relations", "traversals", "diagnostics"), events)
+        val result = runSuspend { replay(current).observe(plan, anchor(current), introduced(current)) }.refined()
+        assertEquals(listOf("relations", "traversals", "diagnostics", "captures"), events)
         assertEquals(RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY), result.relations.single())
+        assertEquals(RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY), result.captures.single())
         assertEquals(
             TraversalResult.Rejected(TraversalRejection.RequiredEvidenceUnavailable),
             result.traversals.single(),
@@ -67,6 +70,17 @@ class LiveVerificationReadContextTest {
     }
 
     @Test
+    fun `an introduced selector of another read cannot trigger any operation`() {
+        val current = MovingLiveReadAuthorityFixture(root, host).admit()
+        val foreign = MovingLiveReadAuthorityFixture(root, host).admit()
+        assertEquals(
+            Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE),
+            runSuspend { replay(current).observe(plan, anchor(current), introduced(foreign)) },
+        )
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
     fun `moving a bound read before replay rejects even the original selector`() {
         val fixture = MovingLiveReadAuthorityFixture(root, host)
         val admitted = fixture.admit()
@@ -74,7 +88,7 @@ class LiveVerificationReadContextTest {
         fixture.advance()
         assertEquals(
             Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE),
-            runSuspend { retained.observe(plan, anchor(admitted)) },
+            runSuspend { retained.observe(plan, anchor(admitted), introduced(admitted)) },
         )
         assertEquals(emptyList<String>(), events)
     }
@@ -87,14 +101,14 @@ class LiveVerificationReadContextTest {
         fixture.retire()
         assertEquals(
             Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE),
-            runSuspend { retained.observe(plan, anchor(admitted)) },
+            runSuspend { retained.observe(plan, anchor(admitted), introduced(admitted)) },
         )
         assertEquals(emptyList<String>(), events)
     }
 
     @Test
     fun `retirement inside each operation blocks all later effects and the final evidence`() {
-        val expected = listOf("relations", "traversals", "diagnostics")
+        val expected = listOf("relations", "traversals", "diagnostics", "captures")
         for (stage in expected.indices) {
             events.clear()
             val fixture = MovingLiveReadAuthorityFixture(root, host)
@@ -105,14 +119,14 @@ class LiveVerificationReadContextTest {
                 }
             assertEquals(
                 Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE),
-                runSuspend { bound.observe(plan, anchor(current)) },
+                runSuspend { bound.observe(plan, anchor(current), introduced(current)) },
             )
             assertEquals(expected.take(stage + 1), events)
         }
     }
 
     private fun assertRejected(current: LiveSemanticReadAuthority, foreign: LiveSemanticReadAuthority) {
-        val result = runSuspend { replay(current).observe(plan, anchor(foreign)) }
+        val result = runSuspend { replay(current).observe(plan, anchor(foreign), introduced(foreign)) }
         assertEquals(Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE), result)
         assertEquals(emptyList<String>(), events)
     }
@@ -125,16 +139,35 @@ class LiveVerificationReadContextTest {
             constraints = plan.target.constraints,
         )
 
+    /** The replay reads each selector that it receives. Only the comparison decides what the selector must name. */
+    private fun introduced(lease: LiveSemanticReadAuthority) =
+        IntroducedDeclarations(
+            SymbolSelector.issue(
+                lease = lease,
+                scope = BindingComparisonScope.WORKSPACE_SOURCES.search,
+                evidence = plan.target.evidence,
+            ),
+            AddedImplicitReceiver.NONE,
+            AddedAliasUses.LISTED,
+        )
+
     private fun replay(current: LiveSemanticReadAuthority, during: () -> Unit = {}): LiveAddDeclarationReplay {
         val scope = plan.verificationScope
         val ports =
             LiveAddDeclarationVerificationPorts(
                 RelationOperations { request ->
-                    events += "relations"
+                    // The capture read is the one read over the scope of the comparison.
+                    val capture = request.boundary == BindingComparisonScope.WORKSPACE_SOURCES.boundary
+                    events += if (capture) "captures" else "relations"
                     during()
                     assertSame(current, request.subject.lease)
                     assertEquals(scope.relations.single().budget, request.budget)
-                    assertEquals(scope.relations.single().boundary, request.boundary)
+                    if (capture) {
+                        assertEquals(RelationMeaning.References, request.meaning)
+                        assertEquals(RelationReadPosition.Start, request.position)
+                    } else {
+                        assertEquals(scope.relations.single().boundary, request.boundary)
+                    }
                     RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY)
                 },
                 TraversalOperations { request ->

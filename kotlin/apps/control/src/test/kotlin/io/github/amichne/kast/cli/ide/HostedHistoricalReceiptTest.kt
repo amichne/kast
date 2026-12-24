@@ -21,6 +21,8 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
+import io.github.amichne.kast.protocol.contract.ChangeBindingComparison
+import io.github.amichne.kast.protocol.contract.ChangeBindingScope
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewKind
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewSet
@@ -117,7 +119,12 @@ class HostedHistoricalReceiptTest {
 
     @Test
     fun `verified receipt retains historical owner evidence after hosted owner restart`() {
-        val result = ChangeApplyResult.Verified(text("receipt:original"), changes)
+        val result =
+            ChangeApplyResult.Verified(
+                text("receipt:original"),
+                changes,
+                ChangeBindingComparison.Compared(ChangeBindingScope.WORKSPACE_SOURCES),
+            )
         val raw =
             CanonicalOperationWireBindings.changeApply
                 .encodeOutcome(
@@ -140,7 +147,12 @@ class HostedHistoricalReceiptTest {
     fun `historical allowance never accepts another root unverified effect or recovery`() {
         for ((basis, result) in
             listOf(
-                live("/other", historical) to ChangeApplyResult.Verified(text("receipt:1"), changes),
+                live("/other", historical) to
+                    ChangeApplyResult.Verified(
+                        text("receipt:1"),
+                        changes,
+                        ChangeBindingComparison.Compared(ChangeBindingScope.WORKSPACE_SOURCES),
+                    ),
                 live("/workspace", historical) to
                     ChangeApplyResult.AppliedUnverified(
                         text(identity),
@@ -154,7 +166,11 @@ class HostedHistoricalReceiptTest {
                         ChangeApplyRecoveryReason.WRITE_OUTCOME_UNKNOWN,
                     ),
                 EvidenceBasis.Published(readTestGeneration(1).refined()) to
-                    ChangeApplyResult.Verified(text("receipt:1"), changes),
+                    ChangeApplyResult.Verified(
+                        text("receipt:1"),
+                        changes,
+                        ChangeBindingComparison.Compared(ChangeBindingScope.WORKSPACE_SOURCES),
+                    ),
             )) {
             val raw =
                 CanonicalOperationWireBindings.changeApply

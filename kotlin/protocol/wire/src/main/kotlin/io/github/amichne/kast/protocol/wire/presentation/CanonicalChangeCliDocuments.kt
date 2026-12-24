@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
+import io.github.amichne.kast.protocol.contract.ChangeBindingComparison
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
 import io.github.amichne.kast.protocol.contract.ChangePlanQualification
@@ -150,9 +151,7 @@ private fun applicationDocument(
 ): CanonicalJsonDocument {
     val changes = result.changes.entries.map(ChangeFilePreview::cliDocument)
     return when (result) {
-        is ChangeApplyResult.Verified ->
-            CanonicalJsonDocument.generated(VerifiedApplicationDocument.serializer())
-                .create(VerifiedApplicationDocument(status, result.receiptIdentity.value, changes, qualification, live))
+        is ChangeApplyResult.Verified -> verifiedDocument(result, status, changes, qualification, live)
         is ChangeApplyResult.VerifiedBody ->
             CanonicalJsonDocument.generated(VerifiedBodyApplicationDocument.serializer())
                 .create(
@@ -193,10 +192,26 @@ private fun applicationDocument(
     }
 }
 
+/** The receipt names the scope of the comparison, or states that it records none. */
+@Serializable
+@kotlinx.serialization.json.JsonClassDiscriminator("state")
+private sealed interface BindingComparisonCliDocument {
+    @Serializable @SerialName("NOT_RECORDED") data object NotRecorded : BindingComparisonCliDocument
+
+    @Serializable @SerialName("COMPARED") data class Compared(val scope: String) : BindingComparisonCliDocument
+}
+
+private fun ChangeBindingComparison.cliDocument(): BindingComparisonCliDocument =
+    when (this) {
+        ChangeBindingComparison.NotRecorded -> BindingComparisonCliDocument.NotRecorded
+        is ChangeBindingComparison.Compared -> BindingComparisonCliDocument.Compared(scope.name)
+    }
+
 @Serializable
 private data class VerifiedApplicationDocument(
     val status: ApplicationStatus,
     @SerialName("receipt_identity") val receiptIdentity: String,
+    @SerialName("binding_comparison") val bindingComparison: BindingComparisonCliDocument,
     val changes: List<ChangeFilePreviewCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val qualification: String? = null,
@@ -233,6 +248,25 @@ private data class UnverifiedApplicationDocument(
     val operation: String = "change.apply",
     val state: String = "APPLIED_UNVERIFIED",
 )
+
+private fun verifiedDocument(
+    result: ChangeApplyResult.Verified,
+    status: ApplicationStatus,
+    changes: List<ChangeFilePreviewCliDocument>,
+    qualification: String?,
+    live: LiveReadCliEvidence?,
+): CanonicalJsonDocument =
+    CanonicalJsonDocument.generated(VerifiedApplicationDocument.serializer())
+        .create(
+            VerifiedApplicationDocument(
+                status = status,
+                receiptIdentity = result.receiptIdentity.value,
+                bindingComparison = result.bindings.cliDocument(),
+                changes = changes,
+                qualification = qualification,
+                live = live,
+            )
+        )
 
 private fun compilerRejectedDocument(
     result: ChangeApplyResult.CompilerRejected,

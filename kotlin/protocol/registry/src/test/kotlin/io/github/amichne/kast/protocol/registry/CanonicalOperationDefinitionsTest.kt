@@ -40,8 +40,8 @@ class CanonicalOperationDefinitionsTest {
                     CanonicalOperation.SOURCE_READ -> 7
                     CanonicalOperation.DIAGNOSTIC_CHECK -> 6
                     CanonicalOperation.QUERY_RUN -> 11
-                    CanonicalOperation.CHANGE_APPLY -> 5
-                    CanonicalOperation.CHANGE,
+                    CanonicalOperation.CHANGE_APPLY -> 6
+                    CanonicalOperation.CHANGE -> 5
                     CanonicalOperation.CHANGE_PLAN -> 4
                     CanonicalOperation.CHANGE_RECOVER,
                     CanonicalOperation.DECLARED_EFFECTS_CHECK -> 3

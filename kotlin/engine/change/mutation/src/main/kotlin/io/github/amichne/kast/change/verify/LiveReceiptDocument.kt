@@ -85,6 +85,34 @@ internal data class LiveReceiptBodyV2(
     override val liveObligations: List<String>,
 ) : LiveReceiptFacts
 
+@Serializable internal data class LiveReceiptDocumentV3(val identity: String, val content: LiveReceiptContentV3)
+
+@Serializable internal data class LiveReceiptContentV3(val version: Int, val kind: String, val body: LiveReceiptBodyV3)
+
+@Serializable
+internal data class LiveReceiptBodyV3(
+    override val plan: JsonObject,
+    override val after: LiveReceiptAfter,
+    override val source: String,
+    override val postimage: String,
+    override val anchor: LiveReceiptAnchor,
+    override val delta: LiveReceiptDelta,
+    override val evidence: DurableAddDeclarationPlanningEvidence,
+    val execution: LocalEndpointExecutionDocument,
+    override val recovery: LiveReceiptRecovery,
+    override val semanticObligations: List<String>,
+    override val liveObligations: List<String>,
+    val bindingComparison: LiveReceiptBindingComparison,
+) : LiveReceiptFacts
+
+/** The scope that the comparison of reference targets covered, and what it counted there. */
+@Serializable
+internal data class LiveReceiptBindingComparison(
+    val scope: String,
+    val introducedDeclarations: Int,
+    val referencesInsideAddedText: Int,
+)
+
 @Serializable
 internal data class LocalEndpointExecutionDocument(
     val type: LocalEndpointExecutionType,

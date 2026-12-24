@@ -73,7 +73,15 @@ enum class AddDeclarationObligation : ChangeVerificationObligation {
     EXPECTED_POSTIMAGE_OBSERVED,
     DECLARATION_IDENTITY_OBSERVED,
     COMPILER_COLLISION_REMAINS_ABSENT,
+
+    /**
+     * No reference from code that existed before the edit resolves to the declaration that the edit added, and the edit
+     * is of a kind that can change such a reference in no other way. A live receipt states the scope of the comparison
+     * that proves this. A receipt that records no comparison carries the name only.
+     */
     OUTBOUND_BINDINGS_PRESERVED,
+
+    /** As [OUTBOUND_BINDINGS_PRESERVED], for each reference to a declaration that existed before the edit. */
     EXISTING_BINDINGS_PRESERVED,
     COMPILER_DIAGNOSTICS_CLEAR,
     RESULT_GENERATION_PUBLISHED,

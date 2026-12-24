@@ -63,7 +63,7 @@ internal object HostedLiveAddDeclarationVerifier {
             return rejected(Stage.REPLAY, LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE)
         }
         val replayed =
-            when (val observed = replay.observe(plan, semantic.anchor)) {
+            when (val observed = replay.observe(plan, semantic.anchor, semantic.introduced)) {
                 is Refinement.Refined -> observed.value
                 is Refinement.Rejected -> return rejected(Stage.REPLAY, observed.failure)
             }

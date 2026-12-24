@@ -4,7 +4,6 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
-import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrors
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
@@ -27,6 +26,7 @@ internal fun ChangeApplyResult.toSerializableDocument(): ChangeApplyResultDocume
             ChangeApplyResultDocument.Verified(
                 receiptIdentity.value,
                 changes.entries.map(ChangeFilePreview::toSerializableDocument),
+                bindings.toSerializableDocument(),
             )
         is ChangeApplyResult.VerifiedBody ->
             ChangeApplyResultDocument.VerifiedBody(
@@ -59,11 +59,9 @@ internal fun ChangeApplyResult.toSerializableDocument(): ChangeApplyResultDocume
 internal fun ChangeApplyResultDocument.toContract(): WireDocumentConversion<ChangeApplyResult> =
     when (this) {
         is ChangeApplyResultDocument.Verified ->
-            combineConverted(
-                receiptIdentity.refineChangeProtocolText(),
-                changes.toContract(),
-                ChangeApplyResult::Verified,
-            )
+            combineConverted(receiptIdentity.refineChangeProtocolText(), changes.toContract()) { receipt, changes ->
+                ChangeApplyResult.Verified(receipt, changes, bindingComparison.toContract())
+            }
         is ChangeApplyResultDocument.VerifiedBody ->
             combineConverted(
                 receiptIdentity.refineChangeProtocolText(),
@@ -328,58 +326,6 @@ internal fun ChangePlanRejectionDocument.toContract(): WireDocumentConversion<Ch
  */
 internal fun String.refineChangeProtocolText(): WireDocumentConversion<ProtocolText> =
     ProtocolText.parse(this).toWireDocumentConversion()
-
-internal fun ChangeApplyUnverifiedReason.toSerializableDocument(): ChangeApplyUnverifiedReasonDocument =
-    when (this) {
-        ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE ->
-            ChangeApplyUnverifiedReasonDocument.VERIFICATION_UNAVAILABLE
-        ChangeApplyUnverifiedReason.ORIGINAL_OWNER_MISMATCH ->
-            ChangeApplyUnverifiedReasonDocument.ORIGINAL_OWNER_MISMATCH
-        ChangeApplyUnverifiedReason.MODEL_MOVED -> ChangeApplyUnverifiedReasonDocument.MODEL_MOVED
-        ChangeApplyUnverifiedReason.CURRENT_STATE_UNAVAILABLE ->
-            ChangeApplyUnverifiedReasonDocument.CURRENT_STATE_UNAVAILABLE
-        ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH ->
-            ChangeApplyUnverifiedReasonDocument.SOURCE_POSTIMAGE_MISMATCH
-        ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED ->
-            ChangeApplyUnverifiedReasonDocument.COMPILER_OBSERVATION_REJECTED
-        ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReasonDocument.RELATION_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReasonDocument.TRAVERSAL_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReasonDocument.DIAGNOSTIC_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED ->
-            ChangeApplyUnverifiedReasonDocument.SEMANTIC_DELTA_REJECTED
-        ChangeApplyUnverifiedReason.RECEIPT_REJECTED -> ChangeApplyUnverifiedReasonDocument.RECEIPT_REJECTED
-        ChangeApplyUnverifiedReason.RECEIPT_PERSISTENCE_FAILED ->
-            ChangeApplyUnverifiedReasonDocument.RECEIPT_PERSISTENCE_FAILED
-    }
-
-internal fun ChangeApplyUnverifiedReasonDocument.toContract(): ChangeApplyUnverifiedReason =
-    when (this) {
-        ChangeApplyUnverifiedReasonDocument.VERIFICATION_UNAVAILABLE ->
-            ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE
-        ChangeApplyUnverifiedReasonDocument.ORIGINAL_OWNER_MISMATCH ->
-            ChangeApplyUnverifiedReason.ORIGINAL_OWNER_MISMATCH
-        ChangeApplyUnverifiedReasonDocument.MODEL_MOVED -> ChangeApplyUnverifiedReason.MODEL_MOVED
-        ChangeApplyUnverifiedReasonDocument.CURRENT_STATE_UNAVAILABLE ->
-            ChangeApplyUnverifiedReason.CURRENT_STATE_UNAVAILABLE
-        ChangeApplyUnverifiedReasonDocument.SOURCE_POSTIMAGE_MISMATCH ->
-            ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH
-        ChangeApplyUnverifiedReasonDocument.COMPILER_OBSERVATION_REJECTED ->
-            ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED
-        ChangeApplyUnverifiedReasonDocument.RELATION_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReasonDocument.TRAVERSAL_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReasonDocument.DIAGNOSTIC_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReasonDocument.SEMANTIC_DELTA_REJECTED ->
-            ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED
-        ChangeApplyUnverifiedReasonDocument.RECEIPT_REJECTED -> ChangeApplyUnverifiedReason.RECEIPT_REJECTED
-        ChangeApplyUnverifiedReasonDocument.RECEIPT_PERSISTENCE_FAILED ->
-            ChangeApplyUnverifiedReason.RECEIPT_PERSISTENCE_FAILED
-    }
 
 internal fun ChangeApplyRecoveryReason.toSerializableDocument(): ChangeApplyRecoveryReasonDocument =
     when (this) {

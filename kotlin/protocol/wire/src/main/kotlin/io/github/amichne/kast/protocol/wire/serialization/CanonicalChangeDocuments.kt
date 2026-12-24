@@ -69,6 +69,7 @@ internal sealed interface ChangeApplyResultDocument {
     data class Verified(
         @SerialName("receipt_identity") val receiptIdentity: String,
         val changes: List<ChangeFilePreviewDocument>,
+        @SerialName("binding_comparison") val bindingComparison: ChangeBindingComparisonDocument,
     ) : ChangeApplyResultDocument
 
     @Serializable
@@ -106,6 +107,21 @@ internal sealed interface ChangeApplyResultDocument {
 }
 
 @Serializable
+@JsonClassDiscriminator("state")
+internal sealed interface ChangeBindingComparisonDocument {
+    @Serializable @SerialName("NOT_RECORDED") data object NotRecorded : ChangeBindingComparisonDocument
+
+    @Serializable
+    @SerialName("COMPARED")
+    data class Compared(val scope: ChangeBindingScopeDocument) : ChangeBindingComparisonDocument
+}
+
+@Serializable
+internal enum class ChangeBindingScopeDocument {
+    WORKSPACE_SOURCES
+}
+
+@Serializable
 internal enum class ChangeApplyUnverifiedReasonDocument {
     VERIFICATION_UNAVAILABLE,
     ORIGINAL_OWNER_MISMATCH,
@@ -119,6 +135,9 @@ internal enum class ChangeApplyUnverifiedReasonDocument {
     SEMANTIC_DELTA_REJECTED,
     RECEIPT_REJECTED,
     RECEIPT_PERSISTENCE_FAILED,
+    BINDING_SCOPE_NOT_COVERED,
+    EXISTING_BINDING_CAPTURED,
+    BINDING_COMPARISON_UNSUPPORTED,
 }
 
 @Serializable
