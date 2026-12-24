@@ -68,6 +68,18 @@ class ParseTest(unittest.TestCase):
                          site_oracle.indirect(uses, "old", read))
 
 
+    def test_a_java_use_of_a_class_is_a_site_and_its_java_import_is_not(self):
+        root = Path("/work")
+        output = "\n".join([
+            "/work/src/C.java:1: warning: [deprecation] Old in demo has been deprecated",
+            "/work/src/C.java:4: warning: [deprecation] Old in demo has been deprecated",
+            "/work/src/C.java:6: warning: [deprecation] Older in demo has been deprecated",
+        ])
+        lines = {("src/C.java", 1): "import demo.Old;", ("src/C.java", 4): "  @Old int x;", ("src/C.java", 6): "  @Older int y;"}
+        uses = site_oracle.parse(output, root, ["Old"], lambda path, line: lines[(path, line)])
+        self.assertEqual(["src/C.java:4"], site_oracle.sites(uses))
+
+
 class ProbeTest(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

@@ -1,9 +1,92 @@
 {
  "base_commit": "ab8495447a54c3abad32d09fb3758f4019538688",
+ "files": 5,
  "fix_commit": "45381e53f08a5e23386f6bdc9dd6040de8a9588b",
+ "hidden": 0,
  "id": "tempest-ignore",
- "reason": "BASE_DOES_NOT_BUILD: * What went wrong: | > Could not resolve all artifacts for configuration ':classpath'. | > Could not find com.github.jengelman.gradle.plugins:shadow:5.1.0.",
+ "indirect": 4,
+ "kast_ready_seconds": 78.1,
+ "must_migrate": 10,
+ "probe_seconds": 12.3,
  "repository": "cashapp/tempest",
- "state": "REJECTED",
- "warm_seconds": 15.6
+ "sites": 10,
+ "state": "ADMITTED",
+ "task": {
+  "base_commit": "ab8495447a54c3abad32d09fb3758f4019538688",
+  "change": "Migrate every use of the annotation class app.cash.tempest.Ignore (tempest/src/main/kotlin/app/cash/tempest/Annotation.kt) to the JVM transient marker. A Kotlin property annotated @Ignore becomes a property annotated @Transient (kotlin.jvm.Transient) that has a backing field: turn its `get() = expr` getter into the initializer `= expr`. A Java field annotated @Ignore loses the annotation and gains the `transient` modifier. In app.cash.tempest.internal.Reflections.kt the property KProperty<*>.shouldIgnore must stop looking up Ignore and return `Modifier.isTransient(javaField?.modifiers ?: 0)`. Keep the declaration of Ignore itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "annotation class ",
+   "file": "tempest/src/main/kotlin/app/cash/tempest/Annotation.kt",
+   "header": "annotation class Ignore",
+   "jvm_names": [
+    "Ignore"
+   ],
+   "line": 37,
+   "name": "Ignore"
+  },
+  "fix_commit": "45381e53f08a5e23386f6bdc9dd6040de8a9588b",
+  "id": "tempest-ignore",
+  "java_version": "11",
+  "oracle": {
+   "fix_text": {
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32": "public final transient Key key;",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32": "public final transient Key key; public final transient Long track_number;",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34": "public final transient Key key; public final transient Long track_number;",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61": "public final transient Long track_number;",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:101": "@Transient val track_number = track_token.toLong(radix = 16)",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:111": "@Transient val track_number = if (track_token.isEmpty()) 0 else track_token.toLong(radix = 16)",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:55": "@Transient val key = Key(album_token)",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:97": "@Transient val key = Key(album_token, track_token)",
+    "samples/urlshortener/src/main/kotlin/app/cash/tempest/urlshortener/AliasTable.kt:31": "@Transient val key = Key(short_url)",
+    "tempest/src/main/kotlin/app/cash/tempest/internal/Reflections.kt:47": "get() = Modifier.isTransient(javaField?.modifiers ?: 0)"
+   },
+   "hidden": [],
+   "indirect": {
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32": [
+     "JAVA_CALLER"
+    ],
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32": [
+     "JAVA_CALLER"
+    ],
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34": [
+     "JAVA_CALLER"
+    ],
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61": [
+     "JAVA_CALLER"
+    ]
+   },
+   "must_migrate": [
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:55",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:97",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:101",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:111",
+    "samples/urlshortener/src/main/kotlin/app/cash/tempest/urlshortener/AliasTable.kt:31",
+    "tempest/src/main/kotlin/app/cash/tempest/internal/Reflections.kt:47"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumInfo.java:32",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:32",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:34",
+    "samples/musiclibrary/src/main/java/app/cash/tempest/musiclibrary/java/AlbumTrack.java:61",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:55",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:97",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:101",
+    "samples/musiclibrary/src/main/kotlin/app/cash/tempest/musiclibrary/MusicTable.kt:111",
+    "samples/urlshortener/src/main/kotlin/app/cash/tempest/urlshortener/AliasTable.kt:31",
+    "tempest/src/main/kotlin/app/cash/tempest/internal/Reflections.kt:47"
+   ]
+  },
+  "repository": "cashapp/tempest"
+ },
+ "warm_seconds": 29.6
 }

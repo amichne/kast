@@ -74,12 +74,19 @@ def warm(work: Path, tasks: Sequence[str], env: Mapping[str, str], attempts: int
 
 
 def failure_line(output: str) -> str:
-    wanted = [line.strip() for line in output.splitlines() if line.startswith(("e: ", "* What went wrong", "> ", "   > "))]
-    return " | ".join(wanted[:4])[:600] or output[-300:]
+    """The first compiler errors, else the text that Gradle gives under 'What went wrong', else the end of the output."""
+    lines = output.splitlines()
+    errors = [line.strip() for line in lines if line.startswith("e: ")]
+    if errors:
+        return " | ".join(errors[:3])[:600]
+    starts = [index for index, line in enumerate(lines) if line.startswith("* What went wrong")]
+    if starts:
+        return " | ".join(line.strip() for line in lines[starts[0] + 1:starts[0] + 6] if line.strip())[:600]
+    return output[-300:]
 
 
 def build(draft: Mapping[str, object], clone: Path, work: Path, env: Mapping[str, str], kast: str | None,
-          kast_ready_seconds: int) -> dict[str, object]:
+          kast_ready_seconds: int, logs: Path | None = None) -> dict[str, object]:
     declaration = Declaration.decode(draft["declaration"])
     tasks = [str(task) for task in draft["compile_tasks"]]  # type: ignore[union-attr]
     base, fix = str(draft["base_commit"]), str(draft["fix_commit"])
@@ -96,12 +103,19 @@ def build(draft: Mapping[str, object], clone: Path, work: Path, env: Mapping[str
     text = (work / declaration.file).read_text(encoding="utf-8") if (work / declaration.file).is_file() else ""
     if site_oracle.locate(text, declaration) != declaration.line:
         return rejected("DECLARATION_NOT_AT_LINE: the header is not at the named line of the base commit")
+    def keep(name: str, text: str) -> None:
+        if logs is not None:
+            logs.mkdir(parents=True, exist_ok=True)
+            (logs / f"{draft['id']}.{name}.log").write_text(text, encoding="utf-8")
+
     ok, seconds, output = warm(work, tasks, env, attempts=2)
+    keep("base-build", output)
     record["warm_seconds"] = seconds
     if not ok:
         return rejected(f"BASE_DOES_NOT_BUILD: {failure_line(output)}")
     command = site_oracle.gradle_command(tasks)
     result, seconds, output = site_oracle.probe(work, declaration, command, env)
+    keep("base-probe", output)
     record["probe_seconds"] = seconds
     match result:
         case CompileFailed(reason=reason):
@@ -136,9 +150,11 @@ def build(draft: Mapping[str, object], clone: Path, work: Path, env: Mapping[str
         must, basis = list(site_list), "The real change removes or changes the declaration, so it migrates each site."
     else:
         ok, _, output = warm(work, tasks, env, attempts=2)
+        keep("fix-build", output)
         if not ok:
             return rejected(f"FIX_DOES_NOT_BUILD: {failure_line(output)}")
         result, _, output = site_oracle.probe(work, declaration, command, env)
+        keep("fix-probe", output)
         match result:
             case Compiled(uses=uses):
                 outcomes, _ = grader.classify(site_list, site_oracle.sites(uses), lines)
@@ -164,7 +180,8 @@ def build(draft: Mapping[str, object], clone: Path, work: Path, env: Mapping[str
 def command_build(arguments: argparse.Namespace) -> None:
     draft = json.loads(arguments.draft.read_text(encoding="utf-8"))
     env = site_oracle.build_environment(arguments.java_home, arguments.gradle_home)
-    record = build(draft, arguments.clone.resolve(), arguments.work.resolve(), env, arguments.kast, arguments.kast_ready_seconds)
+    record = build(draft, arguments.clone.resolve(), arguments.work.resolve(), env, arguments.kast, arguments.kast_ready_seconds,
+                   arguments.logs)
     arguments.out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({key: value for key, value in record.items() if key != "task"}, sort_keys=True))
 
@@ -180,6 +197,7 @@ def main(argv: Sequence[str]) -> None:
     build_parser.add_argument("--gradle-home", type=Path)
     build_parser.add_argument("--kast")
     build_parser.add_argument("--kast-ready-seconds", type=int, default=900)
+    build_parser.add_argument("--logs", type=Path, help="A directory for the full Gradle output of each build step.")
     build_parser.add_argument("--out", type=Path, required=True)
     build_parser.set_defaults(run=command_build)
     arguments = parser.parse_args(argv)

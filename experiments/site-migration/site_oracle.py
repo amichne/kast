@@ -109,7 +109,23 @@ def parse(output: str, checkout: Path, jvm_names: Sequence[str], read: Callable[
     uses: set[Use] = set()
     for name in jvm_names:
         uses |= oracle.parse_uses(text, checkout, name, read)
+        uses |= java_type_uses(text, checkout, name, read)
     return frozenset(uses)
+
+
+def java_type_uses(text: str, checkout: Path, name: str, read: Callable[[str, int], str]) -> set[Use]:
+    """javac names a deprecated class or annotation as `Name in package`, with no argument list."""
+    root = f"{checkout.resolve()}/"
+    pattern = re.compile(rf"^(.+\.java):(\d+): warning: \[deprecation\] {re.escape(name)} in \S+ has been deprecated", re.MULTILINE)
+    uses: set[Use] = set()
+    for found in pattern.finditer(text):
+        path, line = found.group(1), int(found.group(2))
+        if not path.startswith(root):
+            raise TaskError("WARNING_OUTSIDE_CHECKOUT", f"javac reports a use in {path}, which is not under {root}")
+        relative = path.removeprefix(root)
+        kind = UseKind.IMPORT if read(relative, line).lstrip().startswith("import ") else UseKind.USE
+        uses.add(Use(relative, line, None, kind))
+    return uses
 
 
 def sites(uses: frozenset[Use]) -> list[str]:
