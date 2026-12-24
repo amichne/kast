@@ -291,8 +291,7 @@ private fun ChangeApplyUnverifiedReason.sentence(): String =
         ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH ->
             "The target file did not hold the planned text after the write."
         ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED ->
-            "The compiler did not confirm the edited declaration and its unchanged signature. " +
-                "An added declaration can have the name and kind of one that is already in the file."
+            "The compiler did not confirm the edited declaration and its unchanged signature."
         ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED ->
             "Kast could not check the edited file for compiler errors."
         ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED ->
