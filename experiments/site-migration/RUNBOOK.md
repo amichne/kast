@@ -28,7 +28,8 @@ kast install skill --output "$SITE_MIGRATION_STATE.skill"
 export KAST_SKILL_FILE="$SITE_MIGRATION_STATE.skill/kast/SKILL.md"
 ```
 
-Do all steps from this directory at the freeze commit. `pilot.py` stops with `FROZEN_FILE_CHANGED` if a frozen file differs.
+Do all steps from this directory. The freeze is commit `4e6f4974b`; a later commit is good when no frozen file changed.
+`pilot.py` proves that before each step: it stops with `FROZEN_FILE_CHANGED` if a frozen file differs.
 
 ## 1. Warm the builds
 

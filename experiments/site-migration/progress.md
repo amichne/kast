@@ -5,7 +5,7 @@ An entry without a time was written before this rule: its order is correct and i
 
 ## 2026-12-24 13:12: freeze for Pi
 
-- `frozen.json` holds the digest of each frozen file. The commit that adds it is the freeze. No episode of the frozen protocol has run.
+- `frozen.json` holds the digest of each frozen file. Commit `4e6f4974b6a79914c47ec099113f7b26c97aafb6` adds it and is the freeze. No episode of the frozen protocol has run.
 - `pilot.py warm` passed for all 11 tasks in the cloud session with JDK 8, 11, 17, 21 and 25: each base builds, and the compiler gives the frozen site list.
 - A rehearsal ran `run`, `grade` and `report` on the development task with real Kast, real builds and a shell stand-in for `pi` that calls no model.
   Arm `source` had no `kast` on its `PATH`. Arm `kast` got a ready workspace and an answer from Kast in its empty home.
