@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/amichne/kast/frontend/internal/wire"
 	"github.com/coder/websocket"
 )
 
@@ -109,7 +110,7 @@ func admitSocket(path string) error {
 
 // transportPath is the path to dial. A socket too long to bind is reached through the coordinator's alias, which
 // must link to exactly the socket's directory; trust is still proven on the physical directory.
-func transportPath(physical string, alias socketAlias) (string, error) {
+func transportPath(physical string, alias wire.PublicFrontendSocketAlias) (string, error) {
 	if len(physical) <= alias.MaximumPathBytes {
 		return physical, nil
 	}
@@ -124,7 +125,7 @@ func transportPath(physical string, alias socketAlias) (string, error) {
 
 // dial opens one invocation connection within the handshake bound. Any failure here, expiry included, precedes the
 // request, so the coordinator is unreachable and the invocation had no effect.
-func dial(ctx context.Context, physical string, alias socketAlias, handshake time.Duration) (*websocket.Conn, error) {
+func dial(ctx context.Context, physical string, alias wire.PublicFrontendSocketAlias, handshake time.Duration) (*websocket.Conn, error) {
 	if err := admitSocket(physical); err != nil {
 		return nil, err
 	}

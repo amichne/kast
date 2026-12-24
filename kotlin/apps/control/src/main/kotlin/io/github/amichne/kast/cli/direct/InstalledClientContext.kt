@@ -1,15 +1,15 @@
 package io.github.amichne.kast.cli.direct
 
 import io.github.amichne.kast.cli.admitNativeControlRoot
-import io.github.amichne.kast.cli.installation.InstallationManifest
-import io.github.amichne.kast.cli.installation.installationManifestJson
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageOutcome
 import io.github.amichne.kast.distribution.cli.ControlStageTrace
 import io.github.amichne.kast.distribution.contract.ControlDistributionLimits
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.distribution.contract.InstallationRelativePath
+import io.github.amichne.kast.distribution.contract.installationManifestJson
 import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 import java.net.URISyntaxException

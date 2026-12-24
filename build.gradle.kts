@@ -61,6 +61,7 @@ val generatedConfigurationCatalogue = layout.file(catalogueFiles.flatMap { it.el
 val cliInstallation = consumeProjectOutput("cliInstallation", ":cli", "controlLayoutElements")
 val controlLibraryFiles = consumeProjectOutput("controlLibraryFiles", ":cli", "controlLibraryElements")
 val frontendCatalogFiles = consumeProjectOutput("frontendCatalogFiles", ":cli", "frontendCatalogElements")
+val goContractFiles = consumeProjectOutput("goContractFiles", ":cli", "goContractElements")
 
 val publicLauncherTestClasses = consumeProjectOutput("publicLauncherTestClasses", ":cli", "publicLauncherTestClassesElements")
 val publicLauncherTestRuntime = consumeProjectOutput("publicLauncherTestRuntime", ":cli", "publicLauncherTestRuntimeElements")
@@ -341,15 +342,19 @@ val frontendTest = tasks.register<VerificationReportTask>("frontendTest") {
     group = "verification"
     description = "Verifies the Go frontend module, formatting, analysis, race tests, and cgo-free release targets."
     sourceFiles.from(fileTree("control-go") { exclude("**/__pycache__/**") })
-    runtimeFiles.from(frontendCatalogFiles)
+    runtimeFiles.from(frontendCatalogFiles, goContractFiles)
     environmentVariables.putAll(providers.provider {
         support.tasks.DependencyBootstrapEnvironment.goCaches { name ->
             providers.environmentVariable(name).orNull
         }
     })
     executableFile.set(validationExecutable("uv"))
-    arguments.set(frontendCatalogFiles.flatMap { it.elements }.map {
-        listOf("run", "--locked", "--script", "control-go/check", "gate", "--catalog", it.single().asFile.absolutePath)
+    arguments.set(frontendCatalogFiles.flatMap { it.elements }.zip(goContractFiles.flatMap { it.elements }) { catalog, contracts ->
+        listOf(
+            "run", "--locked", "--script", "control-go/check", "gate",
+            "--catalog", catalog.single().asFile.absolutePath,
+            "--contracts", contracts.single().asFile.absolutePath,
+        )
     })
 }
 tasks.named("check") { dependsOn(frontendTest) }

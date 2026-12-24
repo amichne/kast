@@ -46,6 +46,7 @@ class Artifact(StrEnum):
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
     DECLARED_EFFECT_SCHEMAS = "declared-effect-schemas"
+    GO_CONTRACTS = "go-contracts"
     CHECKOUT_SKILL = "checkout-skill"
     RECIPE_REJECTIONS = "recipe-rejections"
     OVERVIEW_FIGURES = "overview-figures"
@@ -100,6 +101,13 @@ def generator(artifact: Artifact) -> Generator:
                 ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetDocuments.kt",
                  "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/effects/DeclaredEffectSetSchemas.kt"),
                 (), (("./gradlew", "--console=plain", ":cli:generateDeclaredEffectSetSchemas"),))
+        case Artifact.GO_CONTRACTS:
+            # The Go types of each JSON file that Go and the JVM share.
+            return Generator(
+                ("kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/wire/",
+                 "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt",
+                 "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/InstallationManifest.kt"),
+                (), (("./gradlew", "--console=plain", ":cli:writeGoContracts"),))
         case Artifact.CHECKOUT_SKILL:
             # The checkout copy of the shipped skill, which agents find under `.agents/skills`.
             return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),))

@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.cli.installation.InstallationManifest
-import io.github.amichne.kast.cli.installation.PayloadFile
+import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions

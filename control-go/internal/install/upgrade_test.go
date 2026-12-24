@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 const (
@@ -300,7 +302,7 @@ func (a *activation) target(name, asset string) string {
 func TestTheInstallationManifestListsEveryPayloadFileInPythonsPathOrder(t *testing.T) {
 	a := newActivation(t)
 	a.installed()
-	var manifest installationManifest
+	var manifest wire.InstallationManifest
 	if err := json.Unmarshal([]byte(a.read(filepath.Join(a.installation, "installation.json"))), &manifest); err != nil {
 		t.Fatal(err)
 	}
@@ -316,8 +318,8 @@ func TestTheInstallationManifestListsEveryPayloadFileInPythonsPathOrder(t *testi
 	if !slices.Equal(paths, want) || manifest.InstallationRoot != a.installation || manifest.ExternalAnchors == nil {
 		t.Errorf("paths %v\nwant %v", paths, want)
 	}
-	if !strings.HasSuffix(a.read(filepath.Join(a.installation, "installation.json")), `"schemaVersion":3,"externalAnchors":[]}`) {
-		t.Error("the manifest does not end with its schema and an empty anchor list")
+	if manifest.SchemaVersion != 3 || len(manifest.ExternalAnchors) != 0 {
+		t.Errorf("schema %d with anchors %v, want schema 3 and an empty anchor list", manifest.SchemaVersion, manifest.ExternalAnchors)
 	}
 }
 
@@ -794,9 +796,9 @@ func TestAnUnfinishedPythonUpgradeIsFinishedByItsOwnEngine(t *testing.T) {
 	if err := os.Chmod(bridge, bridgeMode); err != nil {
 		t.Fatal(err)
 	}
-	var manifest installationManifest
+	var manifest wire.InstallationManifest
 	json.Unmarshal([]byte(a.read(filepath.Join(a.installation, "installation.json"))), &manifest)
-	manifest.PayloadFiles = append(manifest.PayloadFiles, payloadFile{bridgePath, "sha256:" + digest([]byte("engine")), bridgeMode})
+	manifest.PayloadFiles = append(manifest.PayloadFiles, wire.NewPayloadFile(bridgePath, wire.PayloadFileSha256("sha256:"+digest([]byte("engine"))), bridgeMode))
 	a.write(filepath.Join(a.installation, "installation.json"), string(a.encode(manifest)), 0o600)
 	var commands [][]string
 	a.engine = func(command []string, out io.Writer) (int, error) {

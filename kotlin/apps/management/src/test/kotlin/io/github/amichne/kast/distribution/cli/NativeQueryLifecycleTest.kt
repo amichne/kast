@@ -1,6 +1,8 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.distribution.contract.InstalledToolInvocation
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
@@ -85,7 +87,7 @@ class NativeQueryLifecycleTest {
             NativeFixture(
                 installation,
                 executable,
-                BundledManifest(3, installation.toString(), emptyList()),
+                installationManifestFixture(installation.toString(), emptyList()),
                 InstalledToolInvocation(1, 42, 100),
                 LifecycleProcessSnapshot(42, 100, executable.toString(), listOf("query")),
             )
@@ -126,7 +128,7 @@ class NativeQueryLifecycleTest {
     fun `identity alone establishes stale records but never ownership`() {
         val record = InstalledToolInvocation(1, 42, 100)
         val installation = Path.of("/selected/installation")
-        val manifest = BundledManifest(3, installation.toString(), emptyList())
+        val manifest = installationManifestFixture(installation.toString(), emptyList())
         for ((observation, expected) in
             listOf(
                 LifecycleProcessObservation.IdentityOnly(42, 101) to ShutdownProcessAdmission.Finished,
@@ -198,8 +200,7 @@ class NativeQueryLifecycleTest {
         Files.writeString(jar, "fixture-jar")
         val manifest =
             fixture.manifest.copy(
-                payloadFiles =
-                    fixture.manifest.payloadFiles + BundledPayload("lib/kast.jar", "sha256:${sha256(jar)}", 420)
+                payloadFiles = fixture.manifest.payloadFiles + PayloadFile("lib/kast.jar", "sha256:${sha256(jar)}", 420)
             )
         val snapshot =
             fixture.snapshot.copy(
@@ -256,12 +257,11 @@ class NativeQueryLifecycleTest {
         Files.createDirectories(marker.parent)
         Files.writeString(marker, "1\n")
         val manifest =
-            BundledManifest(
-                3,
+            installationManifestFixture(
                 installation.toString(),
                 listOf(
-                    BundledPayload(relative, "sha256:${sha256(executable)}", 493),
-                    BundledPayload("share/kast/one-shot-observation-v1", "sha256:${sha256(marker)}", 420),
+                    PayloadFile(relative, "sha256:${sha256(executable)}", 493),
+                    PayloadFile("share/kast/one-shot-observation-v1", "sha256:${sha256(marker)}", 420),
                 ),
             )
         Files.writeString(installation.resolve("installation.json"), managementJson.encodeToString(manifest))
@@ -277,13 +277,13 @@ class NativeQueryLifecycleTest {
     private data class NativeFixture(
         val installation: Path,
         val executable: Path,
-        val manifest: BundledManifest,
+        val manifest: InstallationManifest,
         val record: InstalledToolInvocation,
         val snapshot: LifecycleProcessSnapshot,
     ) {
         fun observation() = LifecycleProcessObservation.Present(snapshot)
 
-        fun admit(snapshot: LifecycleProcessSnapshot = this.snapshot, manifest: BundledManifest = this.manifest) =
+        fun admit(snapshot: LifecycleProcessSnapshot = this.snapshot, manifest: InstallationManifest = this.manifest) =
             OwnedLifecycleProcess.admit(record, LifecycleProcessObservation.Present(snapshot), installation, manifest)
     }
 }

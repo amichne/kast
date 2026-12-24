@@ -104,7 +104,7 @@ class WorkspaceConfigCommandTest {
         val installation = Files.createDirectories(home.resolve(".local/share/kast/installation"))
         Files.writeString(
             installation.resolve("installation.json"),
-            managementJson.encodeToString(BundledManifest(3, installation.toString(), emptyList())),
+            managementJson.encodeToString(installationManifestFixture(installation.toString(), emptyList())),
         )
         val workspace = Files.createDirectory(home.resolve("project"))
         Files.writeString(workspace.resolve("settings.gradle.kts"), "")
@@ -239,7 +239,7 @@ class WorkspaceConfigCommandTest {
         val installation = Files.createDirectories(home.resolve(".local/share/kast/installation"))
         Files.writeString(
             installation.resolve("installation.json"),
-            managementJson.encodeToString(BundledManifest(3, installation.toString(), emptyList())),
+            managementJson.encodeToString(installationManifestFixture(installation.toString(), emptyList())),
         )
         val workspace = Files.createDirectory(home.resolve(name))
         Files.writeString(workspace.resolve("settings.gradle.kts"), "")

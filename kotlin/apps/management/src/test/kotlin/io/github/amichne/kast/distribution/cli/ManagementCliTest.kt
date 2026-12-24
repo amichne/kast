@@ -1,8 +1,8 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,16 +10,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-
-@Serializable private data class TestPayload(val path: String, val sha256: String, val mode: Int)
-
-@Serializable
-private data class TestManifest(
-    val schemaVersion: Int,
-    val installationRoot: String,
-    val payloadFiles: List<TestPayload>,
-    val semanticVersion: String,
-)
 
 class ManagementCliTest {
     @TempDir lateinit var temporary: Path
@@ -65,11 +55,11 @@ internal fun integrationFixture(temporary: Path): Pair<Path, Path> {
     source.toFile().setExecutable(true, false)
     val owned =
         listOf(relative, "share/kast/build-record.json", "share/kast/product-selection.json").map {
-            TestPayload(it, "sha256:${sha256(installation.resolve(it))}", if (it == relative) 493 else 420)
+            PayloadFile(it, "sha256:${sha256(installation.resolve(it))}", if (it == relative) 493 else 420)
         }
     Files.writeString(
         installation.resolve("installation.json"),
-        Json.encodeToString(TestManifest(3, installation.toRealPath().toString(), owned, "1.2.3")),
+        Json.encodeToString(installationManifestFixture(installation.toRealPath().toString(), owned)),
     )
     val executable = temporary.resolve("kast-command")
     Files.writeString(executable, "native")

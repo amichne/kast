@@ -18,6 +18,7 @@ import (
 	"github.com/amichne/kast/frontend/internal/install"
 	"github.com/amichne/kast/frontend/internal/reset"
 	"github.com/amichne/kast/frontend/internal/terminal"
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 // Process is the caller's process state, passed explicitly so tests control every effect.
@@ -447,7 +448,7 @@ func execute(catalog *Catalog, installation string, parsed invocation, process P
 func complete(ctx context.Context, catalog *Catalog, installation string, parsed invocation, process Process,
 	environment map[string]string, owner *owner) int {
 	request := invocationRequest{
-		Version:     supportedInvocationProtocol,
+		Version:     wire.PublicInvocationProtocolVersion,
 		Directory:   process.Directory,
 		Arguments:   process.Arguments,
 		Environment: environment,

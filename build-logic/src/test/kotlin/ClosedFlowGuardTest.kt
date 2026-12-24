@@ -29,7 +29,7 @@ class ClosedFlowGuardTest {
         val two = "$one\nfun g(a: Int?): Int? { val x = a ?: return null; return x }"
         val row = "$PATH\tDISCARDS_REASON\t"
         assertEquals(emptyList<ClosedFlowViolation>(), verify(one, "# debt\n\n${row}1\n"))
-        val added = verify(two, "${row}1").single() as ClosedFlowViolation.Added
+        val added = verify(two, "${row}1").filterIsInstance<ClosedFlowViolation.Added>().single()
         assertEquals(1 to listOf(1, 2), added.allowed to added.found.map { it.line })
         assertEquals(listOf(ClosedFlowViolation.Stale(PATH, DISCARDS_REASON, 2, 1)), verify(one, "${row}2"))
         assertEquals(
