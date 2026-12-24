@@ -1,0 +1,9 @@
+{
+ "base_commit": "95e9d8eec0790b0227eb82efae8710db04eca9f0",
+ "fix_commit": "7e71b4a6663b83bd14b148e61903598f021c3d99",
+ "id": "wire-schema-builder-add",
+ "reason": "BASE_DOES_NOT_BUILD: > Task :buildSrc:compileKotlin UP-TO-DATE | > Task :buildSrc:compileJava NO-SOURCE | > Task :buildSrc:compileGroovy NO-SOURCE | > Task :buildSrc:pluginDescriptors UP-TO-DATE",
+ "repository": "square/wire",
+ "state": "REJECTED",
+ "warm_seconds": 29.7
+}

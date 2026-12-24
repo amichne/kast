@@ -1,0 +1,10 @@
+{
+ "base_commit": "f09fc48c61185a6c16e6601f75dedbba54910b99",
+ "fix_commit": "bac592ec78b2071c933b2c0602c62df0943e9e1d",
+ "id": "komapper-dialect-quote",
+ "probe_seconds": 60.2,
+ "reason": "PROBE_DOES_NOT_COMPILE: no compiler error in the output",
+ "repository": "komapper/komapper",
+ "state": "REJECTED",
+ "warm_seconds": 207.2
+}

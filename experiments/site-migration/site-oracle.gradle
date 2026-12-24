@@ -1,0 +1,17 @@
+// The site oracle marks one declaration as deprecated and reads the warnings.
+// javac needs the deprecation lint to report a use. A build that turns warnings into errors would stop at the
+// first module, so the probe switches that off, after the build has configured its tasks.
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.each { task ->
+        if (task instanceof JavaCompile) {
+            task.options.compilerArgs.removeAll { it == "-Werror" }
+            task.options.compilerArgs.add("-Xlint:deprecation")
+        } else if (task.class.name.contains("KotlinCompile")) {
+            try {
+                task.compilerOptions.allWarningsAsErrors.set(false)
+            } catch (Exception ignored) {
+                task.kotlinOptions.allWarningsAsErrors = false
+            }
+        }
+    }
+}

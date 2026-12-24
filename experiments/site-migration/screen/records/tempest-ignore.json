@@ -1,0 +1,9 @@
+{
+ "base_commit": "ab8495447a54c3abad32d09fb3758f4019538688",
+ "fix_commit": "45381e53f08a5e23386f6bdc9dd6040de8a9588b",
+ "id": "tempest-ignore",
+ "reason": "BASE_DOES_NOT_BUILD: * What went wrong: | > Could not resolve all artifacts for configuration ':classpath'. | > Could not find com.github.jengelman.gradle.plugins:shadow:5.1.0.",
+ "repository": "cashapp/tempest",
+ "state": "REJECTED",
+ "warm_seconds": 15.6
+}

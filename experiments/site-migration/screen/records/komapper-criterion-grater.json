@@ -1,0 +1,9 @@
+{
+ "base_commit": "719aec2ef220f48fa77b8d003e5fd536e8b2d9d4",
+ "fix_commit": "5651281febe302972c9b1c61a9c572d2c4571cbc",
+ "id": "komapper-criterion-grater",
+ "reason": "BASE_DOES_NOT_BUILD: * What went wrong:",
+ "repository": "komapper/komapper",
+ "state": "REJECTED",
+ "warm_seconds": 34.6
+}

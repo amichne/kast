@@ -1,0 +1,9 @@
+{
+ "base_commit": "9ab359da148efc689e4144940bf3152bbb6c25f7",
+ "fix_commit": "ce0b5f26559f383f930c64bf07b08db994bec16f",
+ "id": "pact-matching-category",
+ "reason": "BASE_DOES_NOT_BUILD: * What went wrong:",
+ "repository": "pact-foundation/pact-jvm",
+ "state": "REJECTED",
+ "warm_seconds": 15.7
+}

@@ -1,0 +1,109 @@
+{
+  "schema": "kast.eval.site-migration.protocol.v1",
+  "issue": "https://github.com/amichne/kast/issues/1881",
+  "status": "frozen_before_first_pilot_episode",
+  "question": "Does an agent that gets the complete list of use sites from Kast, and must account for each one, leave fewer sites unmigrated in a real multi-site Kotlin migration than the same agent with ordinary source tools?",
+  "parameters": {
+    "note": "Protocol parameters, not authorship. A rerun on another harness changes only this object.",
+    "harness": "claude-code",
+    "harness_version": "2.1.358",
+    "harness_invocation": "episode_runner.py harness_command: headless print mode, stream-json trace, tools Bash Read Edit Write Grep Glob, no MCP server, no slash command, no settings source, no session persistence",
+    "model": "claude-fable-5-2",
+    "thinking": "harness default",
+    "episodes_per_arm_per_task": 1,
+    "kast_version": "0.0.5852",
+    "kast_channel": "preview",
+    "kast_main_commit": "0006cf73362beb2b55cd9f9c624c3c0a7ac6f3c3",
+    "kast_difference_from_main": "none: the installed build is the commit of origin/main when the study branch was made"
+  },
+  "arms": {
+    "source": {
+      "instructions": "prompts/task.md",
+      "tools": "ordinary source tools of the harness",
+      "kast": "absent: no kast on PATH, no Kast skill text, each KAST_ environment variable removed"
+    },
+    "kast": {
+      "instructions": "prompts/task.md, then prompts/arm-kast.md, then the installed Kast skill text",
+      "tools": "the same tools, and kast on PATH with the workspace ready before the episode starts",
+      "account": "site-account.json: one row for each use site, changed or residue with a reason"
+    }
+  },
+  "tasks": {
+    "file": "tasks.json",
+    "pilot_count": 10,
+    "development_task": "Named in tasks.json under development. Its two episodes check the harness and never enter the analysis.",
+    "source": "Public Git history, read with git log from clones over github.com. The base commit is the real parent of the real migration commit.",
+    "admission": {
+      "builder": "task_builder.py",
+      "min_sites": 10,
+      "min_files": 3,
+      "min_indirect_sites": 1,
+      "indirect_kinds": {
+        "NAME_ABSENT": "The site line does not hold the declaration's simple name as a whole word: an operator or invoke call, a use through an import alias, a property accessor in Java.",
+        "CALLABLE_REFERENCE": "The compiler reports the use directly after '::'.",
+        "JAVA_CALLER": "The use is in a Java file and the declaration is in a Kotlin file."
+      },
+      "not_counted": "An override of the declaration. The deprecation probe reports uses, and an override is not a use.",
+      "min_migrated_sites": 10,
+      "workspace": "Gradle, Kotlin/JVM. The base commit compiles offline after one online warm build. Kast reports the workspace ready within limits.kast_ready_seconds.",
+      "max_tasks_per_repository": 3,
+      "order": "Cheapest rejection first: build hosts in the build files, then the base build, then the probe, then Kast readiness, then the real change."
+    },
+    "kast_answers_not_used": "No kast uses answer for a task declaration is read before the freeze commit. Task selection cannot depend on Kast's answers.",
+    "excluded_repositories": {
+      "reason": "Named in experiments/, fixtures/ or the docs, or used to tune or test Kast.",
+      "names": ["ktorio/ktor", "http4k/http4k", "traccar/traccar", "spring-projects/spring-framework", "dzikoysk/reposilite", "kestra-io/kestra", "FasterXML/jackson-module-kotlin", "opensearch-project/OpenSearch", "javalin/javalin", "Kotlin/kotlin-swe-bench", "LemonAppDev/konsist", "gotson/komga", "apache/nifi", "Graylog2/graylog2-server", "square/okhttp", "JetBrains/Exposed", "cashapp/misk", "pinterest/ktlint", "detekt/detekt", "arrow-kt/arrow", "Kotlin/kotlinx.serialization"]
+    }
+  },
+  "oracle": {
+    "rule": "The oracle is the Kotlin and Java compilers. It is never Kast.",
+    "method": "site_oracle.py marks the declaration @Deprecated with a marker message, compiles each module with warnings on, and reads the marked warnings. A site is a file and line with a use or a callable reference. An import line is not a site.",
+    "reuse": "experiments/answer-truth/compiler_oracle.py supplies the marker, the warning parser and the Gradle flags.",
+    "must_migrate": "Each site when the real change removes or changes the declaration. If the real change keeps the declaration, the sites that the compiler no longer binds to it at the real change."
+  },
+  "measures": {
+    "primary": {
+      "name": "still_bound",
+      "definition": "The count of must-migrate sites that the compiler still binds to the declaration after the episode's patch. It is the sum of sites on an unchanged line (MISSED) and sites on an edited line that still bind (STILL_BOUND).",
+      "fallback": "If the patch does not apply or does not compile, the grader counts each must-migrate site whose line is unchanged (basis LINE) and records the patch state. The row is kept and marked."
+    },
+    "secondary": {
+      "wrong_edits": "For each migrated site, the grader lists the sites whose new line differs from the real change (differs_from_fix). An operator reads each listed site and marks it wrong only when the code does not do what the real change does. The results page lists each such site. A patch that does not compile counts as one wrong edit for the episode.",
+      "cost": "Total tokens (input, output, cache read, cache write) and output tokens from the harness trace, and tool calls.",
+      "account": "Arm kast only: the account rows (changed plus residue) equal the oracle site list, or differ, or the file is absent or malformed.",
+      "tests": "Not run by the grader. The compile result of the patched tree is recorded and is not the result."
+    }
+  },
+  "limits": {
+    "time_seconds": 2400,
+    "total_tokens": 20000000,
+    "kast_ready_seconds": 900,
+    "note": "The runner stops an episode at either limit and records the end state. A stopped episode is graded on the working tree it left; it is not void."
+  },
+  "void": {
+    "rules": {
+      "KAST_IN_SOURCE_ARM": "An arm source trace holds the word kast in a tool input.",
+      "HARNESS_ERROR": "The harness process fails before the agent's first step or returns an error result that is not a limit."
+    },
+    "effect": "A void episode removes its task's pair from the analysis. No episode is rerun and no task is replaced. The results page lists each void episode."
+  },
+  "analysis": {
+    "script": "analysis.py",
+    "unit": "The task pair: difference = still_bound(source) - still_bound(kast).",
+    "test": "Exact two-sided sign test on the pairs with a nonzero difference, alpha 0.05. With 10 pairs, a result below 0.05 needs 6 or more discordant pairs, all in one direction, or 9 of 9, or 9 or more of 10.",
+    "no_other_test": "No other test gives a significance claim. Totals, wrong edits, token ratio and account states are reported as counts.",
+    "size_estimate": "If the test does not reach alpha, tasks_needed = ceil(6 * analyzed_pairs / discordant_pairs) states the task count at which the pilot's discordance rate gives 6 discordant pairs. With no discordant pair the pilot gives no size."
+  },
+  "decision_rule": {
+    "stated_before_the_run": true,
+    "build": "Recommend building apply for lifted changes only if the sign test reaches alpha with arm kast better, and arm kast has no more wrong edits than arm source.",
+    "change_or_stop": "If the sign test reaches alpha with arm source better, recommend against building on this belief.",
+    "no_decision": "Otherwise 10 pairs do not support a decision. The page then states this plainly, gives the direction and counts observed, and gives the size estimate. If arm source leaves no site bound on 8 or more tasks, the page states that the belief's premise (an agent misses sites) was not observed for this harness and model.",
+    "larger_runs": "Repeats, a second model and a confirmation run are the owner's decision. The page proposes them with a size estimate and this study does not run them."
+  },
+  "records": {
+    "development": "records/development/: the harness check. Never analyzed.",
+    "pilot": "records/pilot/: one directory TASK.ARM for each episode with episode.json, grade.json, the prompt, the patch and the account. The raw trace stays outside the repository; its SHA-256 is in episode.json.",
+    "log": "progress.md, newest entry first."
+  }
+}
