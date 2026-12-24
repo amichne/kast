@@ -6,20 +6,20 @@ import io.github.amichne.kast.symbol.contract.EvidenceSources
 typealias RelationEvidenceSources = EvidenceSources
 
 /**
- * A search scope selects the rows, and for most meanings it also holds every site that decides them. The callers and
- * the callees of a declaration read the callback graph: code inside the scope can run a lambda created outside it, and
- * a declaration can run a lambda that a call site outside the scope supplies. Both are complete only over the
+ * A search scope selects the rows. It does not hold every site that decides them: a supertype outside the scope makes a
+ * class inside it an implementation, the type of a receiver declared outside it resolves a reference inside it, and a
+ * call site outside it supplies a lambda that a declaration inside it runs. Each meaning is thus complete only over the
  * workspace-wide [CallbackEvidenceDomain], which holds every search scope.
  */
 fun RelationRequest.evidenceSources(): RelationEvidenceSources =
     when (meaning) {
-        RelationMeaning.Callers,
-        RelationMeaning.Callees ->
-            CallbackEvidenceDomain.forRequest(this).let { RelationEvidenceSources(it.sources, it.constraints) }
         RelationMeaning.References,
         RelationMeaning.TypeUses,
+        RelationMeaning.Callers,
+        RelationMeaning.Callees,
         RelationMeaning.Implementations,
         RelationMeaning.Inheritors,
         RelationMeaning.Overrides,
-        RelationMeaning.Supers -> RelationEvidenceSources(searchScope, searchConstraints)
+        RelationMeaning.Supers ->
+            CallbackEvidenceDomain.forRequest(this).let { RelationEvidenceSources(it.sources, it.constraints) }
     }

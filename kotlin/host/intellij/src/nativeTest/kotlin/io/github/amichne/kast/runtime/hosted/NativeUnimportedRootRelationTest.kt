@@ -66,7 +66,7 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
 
     private fun assertEachRelationNames(root: String, file: String, use: String) = runBlocking {
         val base = prepare()
-        for ((declaration, step) in RELATIONS + CALLBACK_RELATIONS) {
+        for ((declaration, step) in RELATIONS) {
             val before = run(base, declaration, step)
             assertTrue("$step of $declaration before: $before", before is OperationOutcome.Complete)
         }
@@ -75,14 +75,9 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
         Files.createDirectories(created.parent)
         Files.writeString(created, use)
 
+        // A scope selects rows. A declaration in the new source can decide a row inside a narrow scope, as a supertype,
+        // the type of a receiver or the supplier of a lambda, so no scope excludes the new source.
         for ((declaration, step) in RELATIONS) {
-            assertNames(root, "$step of $declaration", run(base, declaration, step))
-            val narrowed = run(base, declaration, step, directory = MAIN_KOTLIN)
-            assertTrue("$step of $declaration in $MAIN_KOTLIN: $narrowed", narrowed is OperationOutcome.Complete)
-        }
-        // A caller or a callee answer reads callback evidence from the whole workspace: code inside a narrow scope can
-        // run a lambda that the new source creates, so no scope excludes the new source here.
-        for ((declaration, step) in CALLBACK_RELATIONS) {
             assertNames(root, "$step of $declaration", run(base, declaration, step))
             assertNames(root, "$step in $MAIN_KOTLIN", run(base, declaration, step, directory = MAIN_KOTLIN))
         }
@@ -274,10 +269,6 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
                     { scope: QueryExpansionScopeDocument ->
                         QueryStepDocument.Walk(RelationKindDocument.REFERENCES, expansionScope = scope)
                     },
-            )
-
-        val CALLBACK_RELATIONS =
-            listOf(
                 "hop1" to related(RelationKindDocument.CALLERS),
                 "hop1" to related(RelationKindDocument.CALLEES),
                 "hop1" to
