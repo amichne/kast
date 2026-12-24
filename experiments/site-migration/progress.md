@@ -3,6 +3,13 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 10:15: the harness command was denied two times
+
+- The session's permission check denied the command that starts the two harness-check episodes, two times: once when it was first sent,
+  and once when it was sent again after the task list was complete. No episode started, and no trace or record exists.
+- The command is not sent again in this session. The harness decision is with the owner.
+- The runner's Pi adapter and its tests are in `episode_runner.py` and `test_episode_runner.py`, so the protocol can run on Pi with `--harness pi`.
+
 ## 2026-12-24 10:14: 10 pilot tasks
 
 - 11 drafts pass the admission rules, from 8 repositories. `tasks.json` holds 10 pilot tasks and the development task.
