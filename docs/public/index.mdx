@@ -1,7 +1,7 @@
 ---
-title: "What can my agent prove about my code?"
+title: "Which calls would my agent miss?"
 sidebarTitle: "Overview and setup"
-description: "Kast gives your coding agent IntelliJ IDEA’s compiler analysis of Kotlin and Java in a Gradle project. The agent can follow relationships across files and tell you when a search is complete."
+description: "Kast gives your coding agent IntelliJ IDEA’s compiler analysis of Kotlin and Java in your Gradle project."
 keywords:
   - "Kotlin"
   - "Java"
@@ -12,44 +12,46 @@ keywords:
 icon: "scan-search"
 ---
 
-You’re changing `OrderStore.get`. Would your agent know to review this line?
+You’re changing `OrderStore.get`. Does this line call the overload you’re about to change?
 
 ```kotlin
 val order = orders[id]
 ```
 
-A text search for `get` misses it. A parser recognizes an indexing expression. The Kotlin compiler uses the types of `orders` and `id` to determine **which `get` the line calls**.
-
-Kast lets your agent work in both directions. From an overload, it can find the calls that resolve to it across the build. From a call, it can identify the overload and [trace the returned value across functions](/value-flow).
+Searching for `get` misses this line. A parser recognizes an indexing expression. The Kotlin compiler uses the types of `orders` and `id` to determine **which `get` it calls**.
 
 [Connect your agent](#set-up) · [Choose a task](/use)
 
+Ask your agent to find the other calls to that overload, show you the lines and explain whether it found them all. Pick a Kotlin call and ask it to [trace where the return value goes](/value-flow).
+
 ## Measured on a public project
 
-We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, did the search return exactly the locations the Kotlin compiler reported in that module?
+We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, did the search find exactly the call sites the Kotlin compiler reported in that module? We excluded imports and callable references such as `::refund`.
 
-| Method | Exact sets of uses | Other results |
+| Method | Exact sets of call sites | Other results |
 | --- | ---: | --- |
 | Whole-word search | 227 | 446 sets differed from the compiler’s. |
 | Kast 0.0.5825 | 671 | Kast could not give a complete answer for 2. |
 
-Whole-word search missed 46 uses and returned 28,415 unrelated lines. **Every complete Kast answer matched the compiler in this comparison.** That result covers one project and one build.
+Whole-word search missed 46 call sites and returned 28,415 unrelated lines. **Every complete Kast answer matched the compiler in this comparison.** That result covers one project and one build.
 
 <Accordion title="How we checked the answers">
   The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings. The two cases Kast could not answer completely were a companion object’s `invoke` and a function in a local class.
 
-  Scope matters. A separate search across the build found 139 uses of 50 declarations in the other 13 compiled modules. If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
+  A separate search across the build found 139 call sites for 50 declarations in the other 13 compiled modules. If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
 </Accordion>
 
-## Combine answers like sets
+<div id="combine-answers-like-sets" />
 
-> Which public functions in `orders` have no direct calls from tests? Who calls those functions in production?
+## Which public functions do tests never call directly?
 
-Your agent can answer the second question with the result of the first. Kast subtracts the functions that tests call from the public functions in production. It compares declarations, so a test of `refund(Order)` won’t hide a missing call to `refund(Invoice)`.
+Start with the public functions in `orders`. Subtract the ones its tests call directly. Kast compares declarations, so a call to `refund(Order)` only removes that overload. A test has to call `refund(Invoice)` to remove it too.
 
 <img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The agent can trace production callers of the remaining three: cancel, refund and reprice." />
 
-One missed test call would put the wrong function on the list. Every caller the agent traced from there could be real and still be irrelevant to your question. That’s why Kast [refuses to subtract an incomplete set](/test-calls).
+Now ask who calls the remaining three functions in production. One missed test call would send the agent tracing callers of the wrong function. That’s why Kast [refuses to subtract an incomplete list of test calls](/test-calls).
+
+Before adding a test, check whether an existing test reaches the function through a helper. Direct calls alone can’t tell you what ran.
 
 To find [who calls both `charge` and `refund`](/shared-callers), the agent intersects their caller sets. For a call inside a lambda, Kast needs evidence of [who runs the callback](/lambda-callers) before it can name the caller.
 
@@ -57,11 +59,13 @@ To find [who calls both `charge` and `refund`](/shared-callers), the agent inter
 
 An empty result rules out uses only when the answer is [complete for the requested scope](/answers). Before removing a public function, have your agent check [calls and callable references](/find-uses#before-you-delete-a-function) across the imported build. Outside consumers and runtime lookups such as reflection remain open questions.
 
-## Does the list improve a review?
+<div id="does-the-list-improve-a-review" />
+
+## Can my agent find a call I missed in a diff?
 
 Swap `from` and `to` in `transfer(from: Account, to: Account)`. An unchanged call still compiles, but it sends the money the wrong way. Kast [locates the call outside the diff](/review-changes). The agent has to spot the mistake.
 
-In [44 prepared reviews of http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d), each change left one call behind. Here’s how often the same agent identified that call in run `d5`:
+We prepared [44 changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each left one call that needed updating. In run `d5`, we scored whether the same agent identified that call under each condition.
 
 | What the agent received | Reviews that found the call |
 | --- | ---: |
@@ -69,10 +73,12 @@ In [44 prepared reviews of http4k](https://github.com/amichne/kast/tree/main/exp
 | The task and Kast’s list of unchanged uses | 33 of 44 |
 | The task, the list and a request to check each use | **44 of 44** |
 
-<Accordion title="What this measures">
-  These were prepared changes, not the account swap above. The study scored whether the agent identified the omitted call. In an earlier run it also flagged unaffected calls.
+Finding the missed call was one part of the review. In an earlier run, the agent also flagged calls that were correct. The gain varied across agents and setups.
 
-  The gain varied. In run `d6`, Haiku 5.5 found 39 of 44 without the list and 44 with it. That improvement fell short of the [study’s threshold](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results).
+<Accordion title="What this measures">
+  The account swap above illustrates the risk. The study used changes that caused calls with an omitted argument to throw. In run `d4`, the agent also flagged 14 unaffected uses across five reviews.
+
+  In run `d6`, Haiku 5.5 found 39 of 44 without the list and 44 with it. That improvement fell short of the [study’s threshold](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results). The agent, harness and Kast build all changed between runs.
 </Accordion>
 
 ## Set up
@@ -108,11 +114,11 @@ Use an Apple silicon Mac or Linux x86-64 and a Gradle project. Kast includes Jav
   </Step>
 
   <Step title="Give your agent a question you can verify" id="first-query">
-    Pick a function with a caller you know. Replace `submitOrder` in this request:
+    Pick a function with a caller you know. Leave the caller out of the prompt. Replace `submitOrder` with the function’s name.
 
-    > Use Kast to find the uses of `submitOrder`. Separate overloads, include tests and callable references, and show me file and line numbers. Is the list complete? Don’t change any files.
+    > Use Kast to find every use of `submitOrder`. Separate overloads, include tests and callable references, and show me file and line numbers. Is the list complete? Don’t change any files.
 
-    The first import and indexing can take several minutes. Look for the caller you know. If it’s missing, [check the scope](/answers#check-what-you-asked-for) or [verify the connection](/agents#verify-the-connection).
+    The first import and indexing can take several minutes. If the caller is missing, [check the scope](/answers#check-what-you-asked-for). If it’s there, open the reported line. Did the agent pick the right overload? Did it [justify “every”](/agents#verify-the-connection)?
   </Step>
 </Steps>
 

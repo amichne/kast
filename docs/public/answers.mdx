@@ -34,7 +34,7 @@ If a call appears inside a lambda, check [who invokes it](/lambda-callers). If t
 
 A partial list can tell your agent where to look. It cannot justify “none.” That distinction matters when the agent [combines results](/queries#combine-results): subtracting an incomplete list of test calls could make a tested function look untested. Kast requires a complete right side for both `--minus` and `--without`.
 
-By default, a command that knows an answer is partial before reading it refuses the request. `--accepted-completeness=partial` lets these commands return the rows they can prove:
+If Kast can tell before reading the results that the search will be incomplete, it rejects the request by default. To see the rows Kast can prove, rerun one of the following commands with `--accepted-completeness=partial`.
 
 | Command | Evidence available |
 | --- | --- |

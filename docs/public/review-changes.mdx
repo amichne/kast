@@ -1,7 +1,7 @@
 ---
 title: "Which uses did my diff leave untouched?"
 sidebarTitle: "Review a diff"
-description: "Find calls and callable references outside a Kotlin or Java diff. Review each file and line for changes the compiler can accept but your code did not intend."
+description: "Find calls and callable references outside a Kotlin or Java diff. Check whether they still do what you intended."
 keywords:
   - "code review"
   - "kast affected"
@@ -20,7 +20,7 @@ kast affected --base main
 
 <img src="/images/value/diff-review.svg" alt="The diff swaps two Account parameters. Settlement.kt line 118 still passes them in the old order. TransferTest.kt line 40 also needs review." />
 
-Here `Settlement.kt:118` still passes the source account first. The new signature takes the destination first. A useful review explains why the transfer would run in reverse even though the call compiles. A warning that “callers may break” leaves you to find the bug.
+At `Settlement.kt:118`, the call still passes the source account first. The new signature takes the destination first. The call still compiles. It now sends the money in the wrong direction.
 
 ## Check the report
 
@@ -55,5 +55,5 @@ kast recipe collect --ref "$ref" --then=trace
 This traces references, implementations or overrides, direct callers and one more layer of callers.
 
 <Accordion title="How the report performed in a review experiment">
-  In [44 prepared reviews](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d), the agent identified the omitted call in 24 cases without the report and 44 with the report and a request to check each use (run `d4`). It also flagged some unaffected uses. A [follow-up comparison](/#does-the-list-improve-a-review) tested how much the instruction mattered.
+  In [44 prepared reviews](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d), the agent identified the omitted call in 24 cases without the report and 44 with the report and a request to check each use (run `d4`). It also flagged some unaffected uses. A [follow-up comparison](/#can-my-agent-find-a-call-i-missed-in-a-diff) tested how much the instruction mattered.
 </Accordion>

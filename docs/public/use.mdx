@@ -1,7 +1,7 @@
 ---
 title: "What can I delegate to my agent?"
 sidebarTitle: "Tasks for your agent"
-description: "Give your agent a review, a dependency check or a question about Kotlin or Java code. See which evidence to expect and where a conclusion would go too far."
+description: "Choose a question about your Kotlin or Java project. Check the evidence before you decide what to change."
 keywords:
   - "Kotlin"
   - "Java"
@@ -11,15 +11,17 @@ keywords:
 icon: "list-checks"
 ---
 
-Give your agent a decision, a scope and a way to check its work:
+You want to remove `legacy` from `app`. Ask your agent to show you what still depends on it.
 
-> Can we remove the `legacy` dependency from `app`? Use Kast to check production code, including imports and type uses. Show me the remaining references or explain what rules them out. Don’t edit the build.
+> Where does production code in `app` still reference `legacy`? Use Kast to check imports, constructors and type uses. Show me the files and lines. If you find nothing, tell me what you searched and whether the result was complete. Don’t edit the build.
+
+A [complete, empty result](/module-boundaries#read-the-completeness) rules out static references in the code you checked. You still need to account for runtime lookups before removing the dependency.
 
 ## Get started
 
 - [Can I delete this function?](/find-uses#before-you-delete-a-function) Check calls and callable references for the exact declaration.
 - <a id="read-an-answer" href="/answers">Is that all of them?</a> Check completeness and scope before reporting “all” or “none.”
-- [What does text search miss?](/#measured-on-a-public-project) Compare the results with the Kotlin compiler on a public project.
+- [What does text search miss?](/#measured-on-a-public-project) Compare the call sites each search found with those the Kotlin compiler reported.
 - [How do I try this on my code?](/#set-up) Connect your agent and [verify its first answer](/agents#verify-the-connection).
 
 ## Explore code

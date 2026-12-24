@@ -97,7 +97,7 @@ For an unresolved caller, Kast counts the excluded call in `excluded_callback_ca
 <Accordion title="Interpret attribution in the JSON answer">
   Each row’s `attribution.kind` describes the evidence for its caller. A callees row has `LEXICAL` or `CALLBACK_IN_PLACE` only.
 
-  - `lexical` identifies the function that runs the call in its body, including through an inline lambda.
+  - `LEXICAL` identifies the function that runs the call in its body, including through an inline lambda.
   - `CALLBACK_IN_PLACE` identifies the function containing a lambda that runs before the callee returns. Check `proof.kind` for `COMPILER_SCAN`, `BINARY_CONTRACT` or `DECLARED_EFFECT`.
   - `CALLBACK_INVOKER` identifies the member that runs a stored lambda. The `rule` field names the declared effect set and rule.
   - `CALLBACK_DEFERRED` identifies a property whose `by lazy` delegate runs the lambda on first read. The evidence comes from the `kotlin.lazy` binary.
@@ -116,7 +116,7 @@ For an unresolved caller, Kast counts the excluded call in `excluded_callback_ca
   An explicit `callers` query then rejects with `CALLBACK_GRAPH_UNPROVEN`, and the cause names the member kind: `UNIMPLEMENTED_CALLEE` for a member with no body, or `OVERRIDABLE_CALLEE` for a member that an override can replace.
   To get a caller row, pass the lambda to a final member, or add a [declared effect](/callbacks) rule for the member.
 
-  An inline parameter runs its argument in place, so its calls are `lexical`. This includes a callable reference: in `xs.forEach(::target)`, the enclosing function is a `lexical` caller of `target`.
+  Calls through an inline parameter have the attribution `LEXICAL`. In `xs.forEach(::target)`, for example, Kast names the enclosing function as a caller of `target`.
   A lambda inside an inline lambda gets the same proof for the outer step. In `ids.map { async { target() } }`, `map` is inline, so its lambda runs in place, and only the `async` lambda needs a proof.
   The callback observation records the outer step with provenance `KOTLIN_INLINE_PARAMETER`. A `noinline` or `crossinline` parameter gets no such proof, and neither does a function that stores its lambda, such as `Sequence.map`.
   A callable reference that is stored, returned or passed to such a parameter is not a call. `kast callers` lists it under `callable_reference_sites` with its `reason`: `UNPROVEN` with its `causes`, `FUNCTION_VALUE`, `INVOKED_BY_CALLEE`, `DEPENDENCY_CONTRACT` or `INVOKED_IN_PLACE`.
