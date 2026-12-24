@@ -1,14 +1,14 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.direct.InstalledClientBinding
-import io.github.amichne.kast.cli.installation.InstallationManifest
-import io.github.amichne.kast.cli.installation.PayloadFile
 import io.github.amichne.kast.coordinator.DaemonOperationCall
 import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
 import io.github.amichne.kast.coordinator.DaemonOperationFailure
 import io.github.amichne.kast.coordinator.DaemonOperationResult
 import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_FENCE
+import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement

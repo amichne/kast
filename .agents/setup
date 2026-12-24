@@ -98,7 +98,7 @@ gradle.projectsEvaluated {
                 owner.configurations.findAll {
                     it.canBeResolved && it.name.matches(
                         '.*[cC]ompileClasspath|.*[rR]untimeClasspath|detekt|detektPlugins|' +
-                        'kotlinCompiler.*Classpath.*|kotlinBuildTools.*Classpath|.*IdeaDistribution|jsonContractParser'
+                        'kotlinCompiler.*Classpath.*|kotlinBuildTools.*Classpath|.*IdeaDistribution|kotlinSyntaxParser'
                     )
                 }.each { configuration ->
                     logger.lifecycle("[orb setup] Resolving ${owner.path}:${configuration.name}")

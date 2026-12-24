@@ -4,33 +4,22 @@ import io.github.amichne.kast.distribution.contract.ControlDistributionLimits
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.InstallationLayoutFailure
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.distribution.contract.ManagementRoot
+import io.github.amichne.kast.distribution.contract.additiveInstallationManifestJson
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-
-@Serializable internal data class BundledPayload(val path: String, val sha256: String, val mode: Int)
-
-@Serializable
-internal data class BundledManifest(
-    val schemaVersion: Int,
-    val installationRoot: String,
-    val payloadFiles: List<BundledPayload>,
-)
 
 internal sealed interface BundledManifestRead {
-    data class Read(val manifest: BundledManifest) : BundledManifestRead
+    data class Read(val manifest: InstallationManifest) : BundledManifestRead
 
     data object Unavailable : BundledManifestRead
 
     data object Invalid : BundledManifestRead
 }
-
-private val bundledManifestJson = Json { ignoreUnknownKeys = true }
 
 internal fun readBundledManifest(installation: Path): BundledManifestRead {
     val raw =
@@ -39,7 +28,7 @@ internal fun readBundledManifest(installation: Path): BundledManifestRead {
             ControlDistributionLimits.maximumManifestBytes.toLong(),
         ) ?: return BundledManifestRead.Unavailable
     return try {
-        BundledManifestRead.Read(bundledManifestJson.decodeFromString<BundledManifest>(raw))
+        BundledManifestRead.Read(additiveInstallationManifestJson.decodeFromString<InstallationManifest>(raw))
     } catch (_: SerializationException) {
         BundledManifestRead.Invalid
     }

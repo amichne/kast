@@ -148,9 +148,7 @@ class NativeLifecycleProcessesTest {
         Files.writeString(
             fixture.installation.resolve("installation.json"),
             managementJson.encodeToString(
-                FixtureLifecycleManifest(
-                    3,
-                    "1.2.3",
+                installationManifestFixture(
                     fixture.installation.toString(),
                     manifest.payloadFiles.map {
                         if (it.path == "lib/kast.jar") it.copy(sha256 = "sha256:${sha256(jar)}") else it

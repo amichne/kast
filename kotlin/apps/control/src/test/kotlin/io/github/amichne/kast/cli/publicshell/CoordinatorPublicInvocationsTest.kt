@@ -118,7 +118,7 @@ class CoordinatorPublicInvocationsTest {
             )
         }
         assertTrue(catalog.help.none { it.arguments.first() in setOf("hook", "workspace") })
-        assertEquals(10_000L, catalog.handshakeMilliseconds)
+        assertEquals(Milliseconds(10_000), catalog.handshakeMilliseconds)
         assertEquals("lib/control.jsa", catalog.control.sharedArchive)
         assertEquals(setOf("--help", "-h"), catalog.control.rootHelp.keys)
         assertEquals(catalog.control.rootHelp.getValue("--help"), catalog.control.rootHelp.getValue("-h"))

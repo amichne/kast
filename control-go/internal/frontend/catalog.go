@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 // Fixed statuses. They are the public shell's published codes and apply before an admitted catalog supplies the full
@@ -25,69 +27,21 @@ const (
 	terminatedStatus  = 143
 )
 
-// supportedCatalogSchema and supportedInvocationProtocol are the only versions this binary speaks. A coordinator that
-// adds commands or help keeps both, so this binary needs no rebuild.
-const (
-	supportedCatalogSchema      = 2
-	supportedInvocationProtocol = 1
-	maximumCatalogBytes         = 4 << 20
-)
+const maximumCatalogBytes = 4 << 20
 
 // requiredStatuses are the statuses this frontend emits itself.
 var requiredStatuses = []string{"DEFECT", "INPUT", "RUNTIME", "IO", "PROTOCOL", "BOOTSTRAP", "INTERRUPTED", "TERMINATED"}
-
-type catalogVersions struct {
-	SchemaVersion      int `json:"schemaVersion"`
-	InvocationProtocol int `json:"invocationProtocol"`
-}
-
-type catalogDocument struct {
-	catalogVersions
-	Socket                string         `json:"socket"`
-	SocketAlias           socketAlias    `json:"socketAlias"`
-	HandshakeMilliseconds int64          `json:"handshakeMilliseconds"`
-	PublicNamespaces      []string       `json:"publicNamespaces"`
-	Control               control        `json:"control"`
-	Exits                 map[string]int `json:"exits"`
-	Help                  []helpEntry    `json:"help"`
-}
-
-// socketAlias is the coordinator's rule for a socket path too long to bind: a link in Directory, named Prefix plus
-// the first DigestCharacters hexadecimal SHA-256 characters of the socket directory.
-type socketAlias struct {
-	MaximumPathBytes int    `json:"maximumPathBytes"`
-	Directory        string `json:"directory"`
-	Prefix           string `json:"prefix"`
-	DigestCharacters int    `json:"digestCharacters"`
-}
-
-// control is the single JVM entry every non-coordinator invocation runs: its main class, the installation-relative
-// class path in order, each platform's Java home relative to the Host runtime root, and the installation-relative
-// class-data archive the installer creates. The installer reads ArchiveTraining; this frontend does not.
-type control struct {
-	MainClass       string            `json:"mainClass"`
-	ClassPath       []string          `json:"classPath"`
-	JavaHomes       map[string]string `json:"javaHomes"`
-	SharedArchive   string            `json:"sharedArchive"`
-	ArchiveTraining []string          `json:"archiveTraining"`
-	RootHelp        map[string]string `json:"rootHelp"`
-}
-
-type helpEntry struct {
-	Arguments []string `json:"arguments"`
-	Text      string   `json:"text"`
-}
 
 // Catalog is admitted coordinator metadata: its paths are resolved beneath the root and its statuses are complete.
 type Catalog struct {
 	root             string
 	socket           string
-	socketAlias      socketAlias
+	socketAlias      wire.PublicFrontendSocketAlias
 	handshake        time.Duration
 	publicNamespaces []string
-	control          control
+	control          wire.PublicFrontendControl
 	exits            map[string]int
-	help             []helpEntry
+	help             []wire.PublicFrontendHelp
 }
 
 // CatalogFailure is a closed set of reasons the installed metadata cannot be used.
@@ -112,7 +66,7 @@ func (e *CatalogError) Error() string {
 		return fmt.Sprintf(
 			"the installed coordinator declares catalog schema %d and invocation protocol %d; "+
 				"this frontend speaks schema %d and protocol %d. Reinstall Kast to match the frontend and coordinator.",
-			e.SchemaVersion, e.InvocationProtocol, supportedCatalogSchema, supportedInvocationProtocol)
+			e.SchemaVersion, e.InvocationProtocol, wire.PublicFrontendCatalogSchemaVersion, wire.PublicInvocationProtocolVersion)
 	case CatalogMalformed:
 		return "the installed command metadata is malformed. Reinstall Kast."
 	default:
@@ -128,7 +82,8 @@ func (e *CatalogError) Status() int {
 	return bootstrapStatus
 }
 
-// LoadCatalog admits root/share/kast/frontend.json. Versions are checked before any other field is trusted.
+// LoadCatalog admits root/share/kast/frontend.json. Versions are checked before any other field is trusted. This binary
+// speaks only the versions that it was built with. A coordinator that adds commands or help keeps both.
 func LoadCatalog(root string) (*Catalog, error) {
 	file, err := os.Open(filepath.Join(root, "share", "kast", "frontend.json"))
 	if err != nil {
@@ -148,18 +103,20 @@ func LoadCatalog(root string) (*Catalog, error) {
 		return nil, &CatalogError{Failure: CatalogMalformed}
 	}
 
-	var document catalogDocument
+	var document wire.PublicFrontendCatalogDocument
 	decodeErr := json.Unmarshal(raw.Bytes(), &document)
-	versions := document.catalogVersions
+	versions := wire.PublicFrontendCatalogDocumentVersions{
+		SchemaVersion: document.SchemaVersion, InvocationProtocol: document.InvocationProtocol,
+	}
 	if decodeErr != nil {
 		// A future schema may change the shape of a known field. Recover just the
 		// versions from the same bytes, without trusting a partially decoded value.
-		versions = catalogVersions{}
+		versions = wire.PublicFrontendCatalogDocumentVersions{}
 		if json.Unmarshal(raw.Bytes(), &versions) != nil {
 			return nil, &CatalogError{Failure: CatalogMalformed}
 		}
 	}
-	if versions.SchemaVersion != supportedCatalogSchema || versions.InvocationProtocol != supportedInvocationProtocol {
+	if versions.SchemaVersion != wire.PublicFrontendCatalogSchemaVersion || versions.InvocationProtocol != wire.PublicInvocationProtocolVersion {
 		return nil, &CatalogError{
 			Failure:            CatalogIncompatible,
 			SchemaVersion:      versions.SchemaVersion,
@@ -190,7 +147,7 @@ func LoadCatalog(root string) (*Catalog, error) {
 		root:             root,
 		socket:           socket,
 		socketAlias:      document.SocketAlias,
-		handshake:        time.Duration(document.HandshakeMilliseconds) * time.Millisecond,
+		handshake:        duration(document.HandshakeMilliseconds),
 		publicNamespaces: document.PublicNamespaces,
 		control:          document.Control,
 		exits:            document.Exits,
@@ -198,9 +155,14 @@ func LoadCatalog(root string) (*Catalog, error) {
 	}, nil
 }
 
+// duration takes the unit of the catalog's type. The JVM changes the unit only with that type, which breaks this build.
+func duration(limit wire.Milliseconds) time.Duration {
+	return time.Duration(limit) * time.Millisecond
+}
+
 // admittedControl requires a main class, a non-empty class path of JARs and a class-data archive beneath the
 // installation.
-func admittedControl(entry control) bool {
+func admittedControl(entry wire.PublicFrontendControl) bool {
 	if entry.MainClass == "" || len(entry.ClassPath) == 0 || len(entry.JavaHomes) == 0 {
 		return false
 	}

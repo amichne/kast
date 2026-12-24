@@ -9,13 +9,14 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 // The Control payload is one archive inside the published bundle. managed_release.py extract_control bounds it.
@@ -38,7 +39,7 @@ var (
 	completeLaunchers = []string{"kast", "kast-query"}
 )
 
-// productReference is ProductReference in managed_product.py: product-selection.json and the management receipt's
+// productReference is the reference in product-selection.json and in the management receipt's
 // product.
 type productReference struct {
 	ReleaseTag            string  `json:"releaseTag"`
@@ -55,27 +56,6 @@ type productReference struct {
 	RuntimeManifestSHA256 string  `json:"runtimeManifestSha256"`
 	Policy                string  `json:"policy"`
 	SchemaVersion         int     `json:"schemaVersion"`
-}
-
-// installationManifest is the payload manifest, installation.json, which the JVM admits as BundledManifest.
-type installationManifest struct {
-	InstallationRoot  string        `json:"installationRoot"`
-	StateRoot         string        `json:"stateRoot"`
-	Configuration     string        `json:"configuration"`
-	WorkspaceRegistry string        `json:"workspaceRegistry"`
-	CodexHome         string        `json:"codexHome"`
-	PayloadFiles      []payloadFile `json:"payloadFiles"`
-	ControlSHA256     string        `json:"controlSha256"`
-	PayloadIdentity   string        `json:"payloadIdentity"`
-	SemanticVersion   string        `json:"semanticVersion"`
-	SchemaVersion     int           `json:"schemaVersion"`
-	ExternalAnchors   []string      `json:"externalAnchors"`
-}
-
-type payloadFile struct {
-	Path   string      `json:"path"`
-	SHA256 string      `json:"sha256"`
-	Mode   fs.FileMode `json:"mode"`
 }
 
 // controlSource is what one Control payload is staged from.
@@ -293,15 +273,6 @@ func entryNames(directory string) ([]string, error) {
 	return names, err
 }
 
-// controlEntry is the JVM entry of frontend.json, which names the class-data archive and how to create it.
-type controlEntry struct {
-	MainClass       string            `json:"mainClass"`
-	ClassPath       []string          `json:"classPath"`
-	JavaHomes       map[string]string `json:"javaHomes"`
-	SharedArchive   string            `json:"sharedArchive"`
-	ArchiveTraining []string          `json:"archiveTraining"`
-}
-
 // trainArchive creates the JVM entry's class-data archive with the installed runtime. The archive only shortens
 // startup, so a failed training leaves no archive and the upgrade continues; it reports whether one was created.
 func trainArchive(ctx context.Context, run runner, stage, runtime, target, temporary string) (bool, error) {
@@ -309,10 +280,8 @@ func trainArchive(ctx context.Context, run runner, stage, runtime, target, tempo
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
-	var catalog struct {
-		Control *controlEntry `json:"control"`
-	}
-	if err != nil || json.Unmarshal(raw, &catalog) != nil || catalog.Control == nil {
+	var catalog wire.PublicFrontendCatalogDocumentEntry
+	if err != nil || json.Unmarshal(raw, &catalog) != nil {
 		return false, invalidControl("the Control catalog is unreadable")
 	}
 	entry := catalog.Control
@@ -353,7 +322,7 @@ func trainArchive(ctx context.Context, run runner, stage, runtime, target, tempo
 // sealManifest records every payload file beneath bin, lib and share, in the order Python sorts its paths: part by
 // part.
 func sealManifest(source *controlSource, stage, installation, controlSHA string) error {
-	var files []payloadFile
+	var files []wire.PayloadFile
 	for _, root := range payloadRoots {
 		err := filepath.WalkDir(filepath.Join(stage, root), func(path string, entry os.DirEntry, err error) error {
 			if err != nil || entry.IsDir() {
@@ -365,24 +334,30 @@ func sealManifest(source *controlSource, stage, installation, controlSHA string)
 			}
 			sum, err := fileDigest(path)
 			relative, _ := filepath.Rel(stage, path)
-			files = append(files, payloadFile{filepath.ToSlash(relative), "sha256:" + sum, info.Mode().Perm()})
+			files = append(files, wire.NewPayloadFile(wire.PayloadFilePath(filepath.ToSlash(relative)),
+				wire.PayloadFileSha256("sha256:"+sum), int(info.Mode().Perm())))
 			return err
 		})
 		if err != nil && !(root == "lib" && errors.Is(err, os.ErrNotExist)) {
 			return storageFailure(err)
 		}
 	}
-	slices.SortFunc(files, func(a, b payloadFile) int {
+	slices.SortFunc(files, func(a, b wire.PayloadFile) int {
 		return slices.Compare(strings.Split(a.Path, "/"), strings.Split(b.Path, "/"))
 	})
-	manifest := installationManifest{
-		InstallationRoot: installation, StateRoot: filepath.Join(installation, "state"),
-		Configuration:     filepath.Join(installation, "config", "environment"),
-		WorkspaceRegistry: filepath.Join(installation, "config", "workspaces.json"),
-		CodexHome:         filepath.Join(source.home, ".codex"), PayloadFiles: files, ControlSHA256: "sha256:" + controlSHA,
-		PayloadIdentity: "sha256:" + source.reference.BuildRecordSHA256, SemanticVersion: source.reference.Version,
-		SchemaVersion: manifestSchema, ExternalAnchors: []string{},
-	}
+	manifest := wire.NewInstallationManifest(
+		wire.InstallationManifestSchemaVersion,
+		wire.InstallationManifestSemanticVersion(source.reference.Version),
+		wire.InstallationManifestInstallationRoot(installation),
+		wire.InstallationManifestPayloadIdentity("sha256:"+source.reference.BuildRecordSHA256),
+		wire.InstallationManifestControlSha256("sha256:"+controlSHA),
+		wire.InstallationManifestCodexHome(filepath.Join(source.home, ".codex")),
+		wire.InstallationManifestConfiguration(filepath.Join(installation, "config", "environment")),
+		wire.InstallationManifestWorkspaceRegistry(filepath.Join(installation, "config", "workspaces.json")),
+		wire.InstallationManifestStateRoot(filepath.Join(installation, "state")),
+		[]wire.ExternalAnchor{},
+		files,
+	)
 	raw, err := json.Marshal(manifest)
 	if err != nil {
 		return storageFailure(err)

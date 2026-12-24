@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -148,7 +149,7 @@ class SkillExportTest {
             Files.walk(skill).use {
                 it.filter(Files::isRegularFile)
                     .map { file ->
-                        BundledPayload(fixture.installation.relativize(file).toString(), "sha256:${sha256(file)}", 420)
+                        PayloadFile(fixture.installation.relativize(file).toString(), "sha256:${sha256(file)}", 420)
                     }
                     .toList()
             }

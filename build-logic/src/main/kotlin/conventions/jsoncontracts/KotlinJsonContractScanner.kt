@@ -1,19 +1,14 @@
 package conventions.jsoncontracts
 
+import conventions.syntax.KotlinSyntax
+import conventions.syntax.line
+import conventions.syntax.validKotlinPath
 import java.security.MessageDigest
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import org.jetbrains.kotlin.CoreEnvironmentDeprecation
-import org.jetbrains.kotlin.cli.create
-import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
-import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
-import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
-import org.jetbrains.kotlin.com.intellij.psi.PsiErrorElement
-import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
-import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.lexer.KotlinLexer
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
@@ -27,7 +22,6 @@ import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
-import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtTreeVisitorVoid
 
@@ -39,23 +33,16 @@ internal class KotlinJsonContractScanner : AutoCloseable {
         data class Rejected(val violation: JsonContractViolation.InvalidSource) : Scan
     }
 
-    private val disposable = Disposer.newDisposable("kast-json-contracts")
-    // The pinned legacy environment supplies PSI parsing only; no K1 semantic analysis is performed.
-    @OptIn(CoreEnvironmentDeprecation::class)
-    private val environment =
-        KotlinCoreEnvironment.createForProduction(
-            disposable,
-            CompilerConfiguration.create(),
-            EnvironmentConfigFiles.JVM_CONFIG_FILES,
-        )
-    private val factory = KtPsiFactory(environment.project, false)
+    private val syntax = KotlinSyntax("kast-json-contracts")
 
     fun scan(source: JsonContractSource): Scan {
-        if (!validJsonContractPath(source.path)) return rejected(source, 1, JsonContractSourceFailure.INVALID_PATH)
-        val file = factory.createFile(source.path.substringAfterLast('/'), source.content)
-        val syntax = PsiTreeUtil.findChildOfType(file, PsiErrorElement::class.java)
-        if (syntax != null)
-            return rejected(source, line(source.content, syntax.textOffset), JsonContractSourceFailure.INVALID_KOTLIN)
+        if (!validKotlinPath(source.path)) return rejected(source, 1, JsonContractSourceFailure.INVALID_PATH)
+        val file =
+            when (val parse = syntax.parse(source.path, source.content)) {
+                is KotlinSyntax.Parse.Parsed -> parse.file
+                is KotlinSyntax.Parse.Malformed ->
+                    return rejected(source, parse.line, JsonContractSourceFailure.INVALID_KOTLIN)
+            }
         val imports = ImportedJsonCalls(file)
         val observed = linkedMapOf<JsonContractFingerprint, MutableList<Int>>()
         fun record(expression: KtExpression, kind: JsonContractExpressionKind) {
@@ -97,7 +84,7 @@ internal class KotlinJsonContractScanner : AutoCloseable {
         )
     }
 
-    override fun close() = Disposer.dispose(disposable)
+    override fun close() = syntax.close()
 
     private fun rejected(source: JsonContractSource, line: Int, reason: JsonContractSourceFailure) =
         Scan.Rejected(JsonContractViolation.InvalidSource(source.path, line, reason))
@@ -187,8 +174,6 @@ private fun fingerprint(text: String): String =
     MessageDigest.getInstance("SHA-256").digest(normalized(text).toByteArray(Charsets.UTF_8)).joinToString("") {
         "%02x".format(java.util.Locale.ROOT, it)
     }
-
-private fun line(text: String, offset: Int): Int = text.take(offset).count { it == '\n' } + 1
 
 private fun insideConcatenation(expression: KtExpression): Boolean =
     (expression.parent as? KtBinaryExpression)?.operationToken == KtTokens.PLUS

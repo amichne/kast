@@ -8,12 +8,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
-const (
-	manifestSchema  = 3
-	maximumManifest = int64(64) << 20
-)
+const maximumManifest = int64(64) << 20
 
 // admitPayload proves that the installed files are exactly the recorded ones, before this process runs any of them.
 // An activation records every file beneath these directories.
@@ -26,16 +25,8 @@ func admitPayload(installation string) error {
 	if err != nil {
 		return damaged("the installation manifest is unreadable: " + err.Error())
 	}
-	var manifest struct {
-		SchemaVersion    int    `json:"schemaVersion"`
-		InstallationRoot string `json:"installationRoot"`
-		PayloadFiles     []struct {
-			Path   string      `json:"path"`
-			SHA256 string      `json:"sha256"`
-			Mode   fs.FileMode `json:"mode"`
-		} `json:"payloadFiles"`
-	}
-	if json.Unmarshal(raw, &manifest) != nil || manifest.SchemaVersion != manifestSchema ||
+	var manifest wire.InstallationManifestPayload
+	if json.Unmarshal(raw, &manifest) != nil || manifest.SchemaVersion != wire.InstallationManifestSchemaVersion ||
 		manifest.InstallationRoot != installation {
 		return damaged("the installation manifest is not one this command admits")
 	}
@@ -50,10 +41,10 @@ func admitPayload(installation string) error {
 			return damaged(file.Path + " is missing or reached through a link")
 		}
 		info, err := os.Lstat(path)
-		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm() != file.Mode {
+		if err != nil || !info.Mode().IsRegular() || int(info.Mode().Perm()) != file.Mode {
 			return damaged(file.Path + " changed")
 		}
-		if sum, err := fileDigest(path); err != nil || "sha256:"+sum != file.SHA256 {
+		if sum, err := fileDigest(path); err != nil || "sha256:"+sum != file.Sha256 {
 			return damaged(file.Path + " changed")
 		}
 	}

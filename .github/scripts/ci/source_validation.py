@@ -44,6 +44,7 @@ SOURCE_REQUIRED = frozenset(
         ":build-logic:check",
         ":verifyKastArchitecture",
         ":verifyJsonContracts",
+        ":verifyClosedFlow",
         ":verifyVerificationGraph",
         ":verifyConfigurationIngress",
         ":naturalTaskTest",

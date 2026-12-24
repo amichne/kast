@@ -51,6 +51,13 @@ JSON expressions, extra copies, and stale allowances. See
 justified fixture exceptions, the typed report, and coverage limits. It never
 rewrites `config/json-contracts/baseline.json`.
 
+## Closed flow
+
+Root `check` and `productBuildGate` run the single `verifyClosedFlow` task.
+It rejects a jump out of a lambda or an expression, and a fallback that loses its reason.
+`closed-flow/baseline.tsv` permits the exact count of each form in each file, so a count can only fall.
+See the [closed-flow policy](closed-flow/README.md).
+
 ## Configuration ingress
 
 Root `verifyConfigurationIngress` reads `configuration-ingress.json`.

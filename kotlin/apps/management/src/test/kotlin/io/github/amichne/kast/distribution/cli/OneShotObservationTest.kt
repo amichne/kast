@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.InstalledToolInvocation
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -155,12 +156,11 @@ class OneShotObservationTest {
         Files.writeString(
             installation.resolve("installation.json"),
             managementJson.encodeToString(
-                BundledManifest(
-                    3,
+                installationManifestFixture(
                     installation.toString(),
                     listOf(
-                        BundledPayload("share/kast/one-shot-observation-v1", "sha256:${sha256(marker)}", 420),
-                        BundledPayload("lib/kast.jar", "sha256:${sha256(jar)}", 420),
+                        PayloadFile("share/kast/one-shot-observation-v1", "sha256:${sha256(marker)}", 420),
+                        PayloadFile("lib/kast.jar", "sha256:${sha256(jar)}", 420),
                     ),
                 )
             ),

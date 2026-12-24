@@ -22,6 +22,7 @@ SOURCE_GUARDS = frozenset(
     {
         ":verifyKastArchitecture",
         ":verifyJsonContracts",
+        ":verifyClosedFlow",
         ":verifyConfigurationIngress",
         ":verifyVerificationGraph",
     }
@@ -52,7 +53,12 @@ FILE_CONSUMERS = {
 # compares these generated fields with the installed frontend's constants.
 _CONTROL_SHELL = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
 _COORDINATOR = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator"
+_CONTROL_WIRE = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/wire"
+_DISTRIBUTION = "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract"
 ROOT_TASKS_BY_INPUT = {
+    f"{_CONTROL_WIRE}/GoContracts.kt": ":frontendTest",
+    f"{_CONTROL_WIRE}/GoContractEmitter.kt": ":frontendTest",
+    f"{_DISTRIBUTION}/InstallationManifest.kt": ":frontendTest",
     f"{_CONTROL_SHELL}/PublicFrontendCatalog.kt": ":frontendTest",
     f"{_CONTROL_SHELL}/PublicShellExit.kt": ":frontendTest",
     f"{_COORDINATOR}/PublicInvocationProtocol.kt": ":frontendTest",

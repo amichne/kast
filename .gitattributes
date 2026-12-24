@@ -67,6 +67,9 @@
 /docs/public/schemas/declared-effect-manifest.schema.json linguist-generated generator=declared-effect-schemas
 /docs/public/schemas/declared-effect-set.schema.json linguist-generated generator=declared-effect-schemas
 
+# go-contracts
+/control-go/internal/wire/contracts.go linguist-generated generator=go-contracts
+
 # This verbatim Kotlin snapshot links into the upstream generator tree.
 # Keep its original bytes and check Kast-authored links in the surrounding guide.
 /config/kotlin-semantic-coverage/upstream/Readme.md -knowledge-links
