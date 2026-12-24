@@ -2,7 +2,12 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ImplicitDefaultLocale:DiagnosticEnumerationTest.kt:DiagnosticEnumerationTest$"/workspace/src/File%02d.kt".format(it)</ID>
     <ID>NamedArguments:DiagnosticCompilationEvidenceTest.kt:DiagnosticCompilationEvidenceTest$fromBoundary( scope, scope.files.single(), 0, 1, DiagnosticSeverity.ERROR, code, "SensitiveName private-token compiler message", )</ID>
+    <ID>NamedArguments:DiagnosticEnumerationTest.kt:DiagnosticEnumerationTest$enumerate(DiagnosticEnumerationRequest.First(query), files, work = 2, fileLimit = 2)</ID>
+    <ID>NamedArguments:DiagnosticEnumerationTest.kt:DiagnosticEnumerationTest$enumerate(DiagnosticEnumerationRequest.Resume(first.cursor), files, work = 100, fileLimit = 100)</ID>
+    <ID>NamedArguments:DiagnosticEnumerationTest.kt:DiagnosticEnumerationTest$enumerate(DiagnosticEnumerationRequest.Resume(first.cursor), files, work = 2, fileLimit = 2)</ID>
+    <ID>NamedArguments:DiagnosticReadAttemptTest.kt:DiagnosticReadAttemptTest$fromBoundary( scope, scope.files.first(), offset, offset + 1, DiagnosticSeverity.ERROR, "REPEATED", "same message", )</ID>
     <ID>NamedArguments:DiagnosticReadTest.kt:DiagnosticReadTest$fromBoundary( scope, scope.files.first(), 4, 11, DiagnosticSeverity.ERROR, "UNRESOLVED_REFERENCE", "Unresolved reference", )</ID>
     <ID>WildcardImport:DiagnosticCompilationEvidenceTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
   </CurrentIssues>

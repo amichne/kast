@@ -2,5 +2,15 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>NamedArguments:LiveVerificationReplayTest.kt:LiveVerificationReplayTest$LiveAddDeclarationReplayedEvidence( scope.relations.map { replay -> relation( RelationRequest.start( selector = anchor, meaning = replay.meaning, budget = replay.budget, boundary = replay.boundary, ) ) }, scope.traversals.map { traversal(TraversalPlan.start(anchor, it.meaning, it.budget).refined()) }, emptyList(), emptyList(), )</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$confirmed( request, RelationConfirmedReferenceTarget.fromCompiler( request.subject, CompilerGroundedSymbolEvidence.fromSelector(added), ) .refined(), directive, RelationReferenceContext.IMPORT, RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT), RelationProvenance.K2_AUTHORED_SOURCE, )</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$create(request, source, request.subject, occurrence, RelationProvenance.K2_AUTHORED_SOURCE)</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$fromBoundary( file, ADDED_START, ADDED_END, "added", "sample.added", CompilerSymbolKind.PROPERTY, CanonicalCompilerSignature.property("sample.added", null, emptyList(), "kotlin.Int") .refined(), )</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$fromBoundary( file, start, end, name, "sample.$name", CompilerSymbolKind.FUNCTION, CanonicalCompilerSignature.function("sample.$name", null, emptyList(), emptyList(), 0).refined(), )</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$function(file, ADDED_START, ADDED_END, "added")</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$function(file, ADDED_START, ADDED_END, "other")</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$function(otherFile(), ADDED_START, ADDED_END, "added")</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$start(added, RelationMeaning.Callers, budget, scope.boundary)</ID>
+    <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$start(subject, RelationMeaning.References, budget, scope.boundary)</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -2,6 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>NamedArguments:HostSettingsConflictTest.kt:HostSettingsConflictTest$HostSettings( HostSettingsComparison.PREPARED, listOf(heap, "processEnvironment"), "/work/app", listOf(HostSettingDifference(heap, prepared = "2048", requested = null)), )</ID>
     <ID>WildcardImport:GradleImportEnvironmentTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:ReadLimitConfigurationTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:ReadLimitConfigurationTest.kt:import org.junit.jupiter.api.Assertions.*</ID>

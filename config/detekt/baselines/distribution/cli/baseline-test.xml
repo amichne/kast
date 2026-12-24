@@ -1,0 +1,276 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbstractClassCanBeConcreteClass:RetiredProfileLockFixture.kt:RetiredProfileLockFixture$RetiredProfileLockFixture</ID>
+    <ID>ImplicitDefaultLocale:ForceInstallationResetTest.kt:ForceInstallationResetTest$"%02x".format(it)</ID>
+    <ID>ImplicitDefaultLocale:PassiveApplicationHostTest.kt:PassiveApplicationHostTest$"%02x".format(it)</ID>
+    <ID>ImplicitDefaultLocale:PassiveRuntimeSocketTest.kt:PassiveRuntimeSocketTest$"%02x".format(it)</ID>
+    <ID>LongParameterList:ContainerRuntimeFixture.kt:internal fun containerRuntimeFixture: AdmittedContainerRuntime</ID>
+    <ID>LongParameterList:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$private fun sibling: AdmittedContainer</ID>
+    <ID>MultilineLambdaItParameter:ContainerGenerationTest.kt:ContainerGenerationTest${ Files.delete(HostExitRecord.path(it.state)) recordExit(it, HostExitIndexState.DUMB) }</ID>
+    <ID>MultilineLambdaItParameter:ContainerRecordAdmissionTest.kt:ContainerRecordAdmissionTest${ assertEquals(Refinement.Rejected(failure), it.admitGeneration()) assertEquals( Refinement.Rejected(ContainerFailure.BUSY), ContainerQueryLease.whileIdle&lt;Unit>(container) { error("retired a leased workspace") }, ) }</ID>
+    <ID>MultilineLambdaItParameter:ContainerStoreTest.kt:ContainerPublicationTest${ assertEquals(selected.id, it.id) assertEquals(Refinement.Rejected(ContainerFailure.BUSY), ContainerQueryLease.acquire(it)) Refinement.Refined(Unit) }</ID>
+    <ID>MultilineLambdaItParameter:ForceDaemonLifecycleTest.kt:ForceDaemonLifecycleTest${ assertEquals(java.time.Duration.ofMillis(100), it) ResetRetirementPause.CONTINUE }</ID>
+    <ID>MultilineLambdaItParameter:InstalledProductRuntimeTest.kt:{ val file = installation.resolve(it) Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--")) PayloadFile(it, "sha256:${sha256(file)}", 420) }</ID>
+    <ID>MultilineLambdaItParameter:NativeLifecycleProcessesTest.kt:NativeLifecycleProcessesTest${ it.putNextEntry(JarEntry(relative)) it.write(Files.readAllBytes(classes.resolve(relative))) it.closeEntry() }</ID>
+    <ID>MultilineLambdaItParameter:NativeResetListenerTest.kt:NativeResetListenerTest${ if (it.isAlive) it.destroyForcibly() assertTrue(it.waitFor(5, TimeUnit.SECONDS)) }</ID>
+    <ID>MultilineLambdaItParameter:NativeResetPeerAcceptanceTest.kt:NativeResetPeerAcceptanceTest${ if (it.isAlive) it.destroyForcibly() assertTrue(it.waitFor(5, TimeUnit.SECONDS)) }</ID>
+    <ID>MultilineLambdaItParameter:NativeResetPeerAcceptanceTest.kt:NativeResetPeerAcceptanceTest${ inspections++ assertTrue(inspections &lt;= 4, "unexpected native descriptor inspection") val result = runBounded(it) assertTrue(result is ProcessObservation.Exited &amp;&amp; result.code == 0, "fixture lsof failed") if (inspections == 3) { listener.outputStream.write('\n'.code) listener.outputStream.flush() assertEquals("accepted", line()) } result }</ID>
+    <ID>MultilineLambdaItParameter:PassiveSemanticCoordinatorTest.kt:PassiveSemanticCoordinatorTest${ Files.setPosixFilePermissions(state.run.directory, PosixFilePermissions.fromString("rwx------")) it.bind(UnixDomainSocketAddress.of(state.run.coordinatorSocket)) Files.setPosixFilePermissions(state.run.coordinatorSocket, PosixFilePermissions.fromString("rw-------")) action() }</ID>
+    <ID>MultilineLambdaItParameter:ResetInventoryObservationTest.kt:ResetInventoryObservationTest${ assertEquals(7, it.pid()) state }</ID>
+    <ID>MultilineLambdaItParameter:ResetLaunchRejectionTest.kt:ResetLaunchRejectionTest${ assertEquals(java.time.Duration.ofMillis(100), it) ResetRetirementPause.INTERRUPTED }</ID>
+    <ID>MultilineLambdaItParameter:ResetLaunchRejectionTest.kt:ResetLaunchRejectionTest${ assertTrue(pauses.isNotEmpty(), "unexpected retirement pause") assertEquals(pauses.removeFirst(), it) ResetRetirementPause.CONTINUE }</ID>
+    <ID>MultilineLambdaItParameter:RetiredProfileLockFixture.kt:RetiredProfileLockFixture${ assertEquals(host.id, it.id) child.outputStream.close() assertEquals(0, child.waitFor()) Files.delete(descriptor) Files.delete(lock) Refinement.Refined(Unit) }</ID>
+    <ID>MultilineLambdaItParameter:RetiredProfileLockTest.kt:RetiredProfileLockTest${ assertEquals(host.id, it.id) refused }</ID>
+    <ID>MultilineLambdaItParameter:SavedWorkspaceDelegationTest.kt:SavedWorkspaceDelegationTest${ assertEquals(shared, it.home) assertEquals("SHARED", it.environment[key]) }</ID>
+    <ID>MultilineLambdaItParameter:SkillExportTest.kt:SkillExportTest${ it.filter(Files::isRegularFile) .map { file -> PayloadFile(fixture.installation.relativize(file).toString(), "sha256:${sha256(file)}", 420) } .toList() }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest${ retired += it.id Refinement.Refined(Unit) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceIndexRelocationTest.kt:PreparedBuild${ Files.createDirectories(it.parent) Files.createFile(it) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedRankingTest.kt:WorkspaceSeedRankingTest${ Files.writeString(it.workspace.resolve("build.gradle.kts"), build) replaceExit(it, exitRecord()) Files.setLastModifiedTime(HostExitRecord.path(it.state), FileTime.fromMillis(modified)) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest${ container(store, checkout(root, it, "donor"), runtime).also { donor -> replaceExit(donor, exitRecord()) } }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest${ replaceExit(it, exitRecord()) Files.writeString(it.state.resolve("system/index/library-index"), repository) it to snapshots.capture(it, clone) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest${ replaceExit(it, exitRecord()) Files.writeString(it.state.resolve("system/index/library-index"), repository) val outcome = snapshots.capture(it) { source, target -> copyTree(source, target, WorkspaceSeedScope.INDEX) } assertEquals(WorkspaceSeedSnapshotOutcome.Captured, outcome) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedingTest.kt:WorkspaceSeedingTest${ replaceExit(it, exitRecord()) Files.setLastModifiedTime(HostExitRecord.path(it.state), FileTime.fromMillis(1000)) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedingTest.kt:{ val path = it.directory.resolve("generation.json") val record = (readContainerRecord&lt;ContainerGenerationRecord>(path) as Refinement.Refined).value Files.writeString(path, containerJson.encodeToString(record.copy(archiveSha256 = "f".repeat(64)))) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceStopTest.kt:WorkspaceStopTest${ attempted += it Refinement.Rejected(ContainerFailure.CANCELLED_INTERRUPT) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceStopTest.kt:WorkspaceStopTest${ attempted += it.id if (it.id == unsettled.id) Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED) else Refinement.Refined(Unit) }</ID>
+    <ID>NamedArguments:BuildSelectionTest.kt:LocalProductProvenanceTest$NativeCompositionEvidence( base.sha256, "a".repeat(64), "b".repeat(64), target.runtime.sha256, )</ID>
+    <ID>NamedArguments:BuildSelectionTest.kt:ProductBuildEntry( "a".repeat(40), "developer-v0.0.123", ProductBuildRecord( 2, "amichne/kast", "a".repeat(40), "b".repeat(40), "0.0.123", ProductProducer(123, 1, ".github/workflows/ci.yml"), targets, ), "c".repeat(64), )</ID>
+    <ID>NamedArguments:BuildSelectionTest.kt:ProductTarget( target, ProductInputs("1".repeat(64), "2".repeat(64), "3".repeat(64), "4".repeat(64)), ProductAsset("kast-composed-setup-v0.0.123-$target.tar.gz", "5".repeat(64), 17), ProductAsset("kast-runtime-v0.0.123-$target.zip", "6".repeat(64), 19), NativeQualification( ProductAsset("qualification-$target.json", "7".repeat(64), 23), ProductProducer(456, 2, ".github/workflows/composed-linux.yml"), "5".repeat(64), "6".repeat(64), "8".repeat(64), "NATIVE", "COMPLETE", ), )</ID>
+    <ID>NamedArguments:BuildSelectionTest.kt:PublishedProductBuildSelectionTest$NativeCompositionEvidence( "8".repeat(64), "a".repeat(64), "b".repeat(64), "c".repeat(64), )</ID>
+    <ID>NamedArguments:BuildSelectionTest.kt:PublishedProductBuildSelectionTest$NativeCompositionEvidence( digest, "a".repeat(64), "b".repeat(64), target.runtime.sha256, )</ID>
+    <ID>NamedArguments:ConfigurationReachTest.kt:ConfigurationReachTest$AdmittedWorkspace( id, name, workspace, directory, directory.resolve("gradle"), WorkspaceDependencySharing.PRIVATE, )</ID>
+    <ID>NamedArguments:ConfigurationReachTest.kt:ConfigurationReachTest$DependencySharing( WorkspaceDependencySharing.PRIVATE, WorkspaceDependencySharing.SHARED, ConfigurationSource.SAVED_INSTALLATION, layout.configuration.environment.toString(), workspace.toString(), )</ID>
+    <ID>NamedArguments:ConfigurationReachTest.kt:ConfigurationReachTest$admitWorkspaceSharing(layout.version.path, privateWorkspace(workspace), configuration, emptyMap())</ID>
+    <ID>NamedArguments:ContainerGenerationTest.kt:ContainerGenerationTest$Create("backend", null, null, false)</ID>
+    <ID>NamedArguments:ContainerGenerationTest.kt:ContainerGenerationTest$prepareContainerGeneration(lease, runtime, ElapsedTimeAllowance.Unlimited, UncontendedPreparation())</ID>
+    <ID>NamedArguments:ContainerGenerationTest.kt:Create("backend", null, null, false)</ID>
+    <ID>NamedArguments:ContainerGenerationTest.kt:prepareContainerGeneration(lease, runtime, ElapsedTimeAllowance.Unlimited, UncontendedPreparation())</ID>
+    <ID>NamedArguments:ContainerGradleHomeAdmissionTest.kt:ContainerGradleHomeAdmissionTest$Create(null, null, gradle.toString(), false)</ID>
+    <ID>NamedArguments:ContainerGradleHomeAdmissionTest.kt:ContainerGradleHomeAdmissionTest$Create(null, null, store.sharedGradleHome.toString(), false)</ID>
+    <ID>NamedArguments:ContainerRecordAdmissionTest.kt:ContainerRecordAdmissionTest$Create("backend", null, null, false)</ID>
+    <ID>NamedArguments:ContainerRecordAdmissionTest.kt:ContainerRecordAdmissionTest$Create("owned", null, null, false)</ID>
+    <ID>NamedArguments:ContainerRecordAdmissionTest.kt:ContainerRecordAdmissionTest$Create("retired", null, null, false)</ID>
+    <ID>NamedArguments:ContainerRecordAdmissionTest.kt:ContainerRecordAdmissionTest$RetiredContainerRecord( container.id.text, "retired", workspace.toString(), container.runtime.key, container.gradleHome.toString(), )</ID>
+    <ID>NamedArguments:ContainerRuntimeFixture.kt:File(path, bytes.size.toLong(), digest(bytes), path.endsWith("/idea"))</ID>
+    <ID>NamedArguments:ContainerRuntimeFixture.kt:RuntimeArchiveManifest( "1.2.3", platform, "263.8311.190", "a".repeat(64), digest("bootstrap".toByteArray()), files, )</ID>
+    <ID>NamedArguments:ContainerRuntimeFixture.kt:importContainerRuntime(zip, sha256(zip), store.runtimes, version, platform)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerPreparationTest$Create("backend", null, null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerPublicationTest$Create("one", null, null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("../../outside", null, null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("backend", null, null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("child", null, null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("duplicate", workspace.toString(), null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("frontend", null, null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("parent", null, null, false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("shared", null, gradle.toString(), true)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File( bootstrap, 9, containerRuntimeManifestFixture(platform, emptyList()).bootstrapSha256, false, )</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File("../escape", 1, "a".repeat(64), false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File("components/plugins/kast-ide-hosted/lib/host.jar", 1, "b".repeat(64), false)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$importContainerRuntime(archive, "0".repeat(64), runtimes, "1.2.3", platform)</ID>
+    <ID>NamedArguments:ContainerStoreTest.kt:Create(name, null, null, false)</ID>
+    <ID>NamedArguments:ControlEntryLifecycleTest.kt:ControlEntryLifecycleTest$LifecycleProcessSnapshot( 41, 1_000, "/runtimes/abc/host/jbr/bin/java", listOf("-Duser.home=/home/caller", "-cp", classPath, "io.github.amichne.kast.cli.KastControlMain") + entry, )</ID>
+    <ID>NamedArguments:DependencyCacheStagingTest.kt:DependencyCacheStagingTest$Create("first", null, null, false)</ID>
+    <ID>NamedArguments:ForceDaemonLifecycleTest.kt:ForceDaemonLifecycleTest$LifecycleProcessSnapshot( 91, 200, "/fixture/java", listOf("-cp", root.resolve("installation/lib/kast.jar").toString(), DAEMON_MAIN), )</ID>
+    <ID>NamedArguments:ForceInstallationResetTest.kt:ForceInstallationResetTest$forceResetInstallation( root, home(), ForceResetOperation.UNINSTALL, closedExecution(root, 2), )</ID>
+    <ID>NamedArguments:ForceInstallationResetTest.kt:ForceInstallationResetTest$forceResetInstallation(root, home, ForceResetOperation.UNINSTALL, closedExecution(root, 0))</ID>
+    <ID>NamedArguments:ForceInstallationResetTest.kt:ForceInstallationResetTest$forceResetInstallation(root, home, ForceResetOperation.UNINSTALL, closedExecution(root, 2))</ID>
+    <ID>NamedArguments:HostRetirementReceiptTest.kt:HostRetirementReceiptTest$Create("other", null, null, false)</ID>
+    <ID>NamedArguments:InstallationLifecycleTest.kt:InstallationLifecycleTest$LifecycleProcessSnapshot(42, 100, "/usr/bin/sleep", listOf("60"))</ID>
+    <ID>NamedArguments:InstallationLifecycleTest.kt:InstallationLifecycleTest$admitProduct( root, temporary.toRealPath(), emptyMap(), fixture.runtime.manifest.platform, LifecycleExecution(), )</ID>
+    <ID>NamedArguments:InstalledProductRuntimeTest.kt:InstalledProductReference( "developer-v0.0.123", null, record.version, record.sourceRevision, record.sourceTree, sha256(metadata.resolve("build-record.json")), store.platform.publicName, target.bundle.sha256, target.qualification.receipt.sha256, runtime.root.toString(), runtime.archiveSha256, sha256(runtime.root.resolve("manifest.json")), ProductSelectionPolicy.TrackMain, )</ID>
+    <ID>NamedArguments:InstalledProductRuntimeTest.kt:InstalledWorkspaceAdmissionTest$Create("owned", null, gradle.toString(), false)</ID>
+    <ID>NamedArguments:InstalledProductRuntimeTest.kt:InstalledWorkspaceAdmissionTest$open( fixture.installation, root, mapOf("KAST_MANAGED_HEADLESS_STATE" to temporary.resolve("foreign").toString()), noSeedProbe(), )</ID>
+    <ID>NamedArguments:InstalledProductRuntimeTest.kt:InstalledWorkspaceAdmissionTest$open(fixture.installation, next, emptyMap(), noSeedProbe())</ID>
+    <ID>NamedArguments:InstalledProductRuntimeTest.kt:InstalledWorkspaceAdmissionTest$open(fixture.installation, root, emptyMap(), noSeedProbe())</ID>
+    <ID>NamedArguments:InstalledProductRuntimeTest.kt:InstalledWorkspaceAdmissionTest$open(replacement.installation, root, emptyMap(), noSeedProbe())</ID>
+    <ID>NamedArguments:LifecycleContractTest.kt:LifecycleContractTest$Retained( ForceResetOperation.UNINSTALL, ForceResetStage.DAEMONS, ForceResetFailure.LAUNCH_JOB_REJECTED, "/.kast-retiring-example/payload", )</ID>
+    <ID>NamedArguments:LifecycleTestFixture.kt:FixtureHost("resolved", ideHome.toString(), bundle.toString(), executable.toString())</ID>
+    <ID>NamedArguments:LifecycleTestFixture.kt:LifecycleFixture(root, installation, home, product.runtime.manifest.platform)</ID>
+    <ID>NamedArguments:ManagedRetirementReportTest.kt:ManagedRetirementReportTest$Create("backend", null, null, false)</ID>
+    <ID>NamedArguments:ManagedWorkspaceRemovalTest.kt:Create("workspace", workspace.toString(), gradle.toString(), false)</ID>
+    <ID>NamedArguments:ManagementReceiptAdmissionTest.kt:ManagementReceiptAdmissionTest$RetiredRegistrationReceipt( root.toString(), executable.toString(), sha256(executable), fixture.reference, emptyList(), )</ID>
+    <ID>NamedArguments:ManagementReceiptAdmissionTest.kt:ManagementReceiptAdmissionTest$RetiredSchemaTwoReceipt(root.toString(), executable.toString(), sha256(executable), "STABLE", emptyList())</ID>
+    <ID>NamedArguments:ManagementStatusTextTest.kt:ManagementStatusTextTest$ApplicationHostCompatibility("", "", "1.2.3", ApplicationHostedContract("", "", "", "", emptyList()))</ID>
+    <ID>NamedArguments:ManagementStatusTextTest.kt:ManagementStatusTextTest$ApplicationRuntimeIdentity("/ide", "/profile", 42, 100, "host", ApplicationHostBuild("1.2.3", "", ""))</ID>
+    <ID>NamedArguments:ManagementStatusTextTest.kt:ManagementStatusTextTest$InstalledBuildIdentity("developer-v1.2.3", "1.2.3", REVISION, "b".repeat(40), REVISION)</ID>
+    <ID>NamedArguments:ManagementStatusTextTest.kt:ManagementStatusTextTest$InstalledBuildIdentity("v1.2.3", "1.2.3", REVISION, REVISION)</ID>
+    <ID>NamedArguments:NativeControlResetSelectionTest.kt:NativeControlResetSelectionTest$LifecycleProcessSnapshot(71, 101, image, arguments)</ID>
+    <ID>NamedArguments:NativeLifecycleChildExecutorTest.kt:NativeLifecycleChildExecutorTest$executeBounded( listOf("owned-service", "disable"), root, emptyMap(), LifecycleChildPurpose.SERVICE, start = { command, directory, environment, purpose -> assertEquals(listOf("owned-service", "disable"), command) assertEquals(root, directory) assertEquals(emptyMap&lt;String, String>(), environment) assertEquals(LifecycleChildPurpose.SERVICE, purpose) child }, observe = events::add, )</ID>
+    <ID>NamedArguments:NativeQueryLifecycleTest.kt:NativeQueryLifecycleTest$NativeFixture( installation, executable, installationManifestFixture(installation.toString(), emptyList()), InstalledToolInvocation(1, 42, 100), LifecycleProcessSnapshot(42, 100, executable.toString(), listOf("query")), )</ID>
+    <ID>NamedArguments:NativeQueryLifecycleTest.kt:NativeQueryLifecycleTest$NativeFixture( installation, executable, manifest, InstalledToolInvocation(1, 42, 100), LifecycleProcessSnapshot(42, 100, executable.toString(), listOf("query")), )</ID>
+    <ID>NamedArguments:NativeQueryLifecycleTest.kt:NativeQueryLifecycleTest$admit( fixture.record, LifecycleProcessObservation.Absent, fixture.installation, fixture.manifest, )</ID>
+    <ID>NamedArguments:NativeQueryLifecycleTest.kt:NativeQueryLifecycleTest$admit( fixture.record, LifecycleProcessObservation.Unavailable, fixture.installation, fixture.manifest, )</ID>
+    <ID>NamedArguments:NativeQueryLifecycleTest.kt:NativeQueryLifecycleTest$admit(record, fixture.observation(), fixture.installation, fixture.manifest)</ID>
+    <ID>NamedArguments:NativeQueryLifecycleTest.kt:NativeQueryLifecycleTest.NativeFixture$admit(record, LifecycleProcessObservation.Present(snapshot), installation, manifest)</ID>
+    <ID>NamedArguments:NativeResetPeerAcceptanceTest.kt:NativeResetPeerAcceptanceTest$captureAfterAcceptance( selected, listener, { reader.submit&lt;String> { output.readLine() }.get(5, TimeUnit.SECONDS) }, observations::add, )</ID>
+    <ID>NamedArguments:OneShotObservationTest.kt:OneShotObservationTest$LifecycleProcessSnapshot( 42, 100, "/fixture/bin/java", listOf( "-cp", installation.resolve("lib/kast.jar").toString(), "io.github.amichne.kast.cli.publicshell.KastPublicCliMain", ), )</ID>
+    <ID>NamedArguments:PassiveApplicationHostTest.kt:PassiveApplicationHostTest$Advertisement( "KAST_IDE_ENDPOINT", 3, idea.toString(), directory.resolve("host.sock").toString(), 42, host, "kast.workspace.lifecycle.v2", listOf("WORKSPACE_LIFECYCLE"), loaded, )</ID>
+    <ID>NamedArguments:PassiveApplicationHostTest.kt:PassiveApplicationHostTest$ApplicationHostCompatibility( "263.1.1", "263.1.1-IJ", "9.8.7", ApplicationHostedContract( "HOSTED_CONTRACT", "kast.ide-hosted.runtime.v1", "sha256:" + "c".repeat(64), "sha256:" + "d".repeat(64), listOf("query.run"), ), )</ID>
+    <ID>NamedArguments:PassiveApplicationHostTest.kt:PassiveApplicationHostTest$ApplicationRuntimeIdentity( idea.toString(), profile.toString(), 42, 100, host, ApplicationHostBuild("9.8.7", "a".repeat(40), "b".repeat(40)), )</ID>
+    <ID>NamedArguments:PassiveApplicationHostTest.kt:PassiveApplicationHostTest$Fixture(fixture.root, fixture.home, descriptor, loaded, process)</ID>
+    <ID>NamedArguments:PassiveRuntimeObservationTest.kt:PassiveRuntimeObservationTest$Compatible("/workspace", "00000000-0000-0000-0000-000000000001", 123, "0.49.0")</ID>
+    <ID>NamedArguments:PassiveRuntimeObservationTest.kt:PassiveRuntimeObservationTest$Compatible("/workspace/one", "00000000-0000-0000-0000-000000000001", 123, "0.49.0")</ID>
+    <ID>NamedArguments:PassiveRuntimeObservationTest.kt:PassiveRuntimeObservationTest$Compatible("/workspace/two", "00000000-0000-0000-0000-000000000002", 456, "0.48.9")</ID>
+    <ID>NamedArguments:PassiveSemanticCoordinatorTest.kt:PassiveSemanticCoordinatorTest$SemanticFixtureCoordinator(installationId, generation, generation, "configuration")</ID>
+    <ID>NamedArguments:PassiveSemanticCoordinatorTest.kt:PassiveSemanticCoordinatorTest$SemanticFixturePeer(ProcessHandle.current().pid(), "$startedAt", INSTALLATION_ID, socketKey)</ID>
+    <ID>NamedArguments:PassiveSemanticCoordinatorTest.kt:PassiveSemanticCoordinatorTest$SemanticFixtureProjection("0.0.4808", emptyList(), null, emptyList())</ID>
+    <ID>NamedArguments:ProductReceiptFixture.kt:ProductReceiptFixture( 3, installation.parent.toString(), executable.toString(), sha256(executable), reference, )</ID>
+    <ID>NamedArguments:PublicQueryDispatchTest.kt:PublicQueryDispatchTest$LifecycleProcessSnapshot( 42, 100, "/fixture/bin/java", listOf( "-cp", installation.resolve("lib/kast.jar").toString(), "io.github.amichne.kast.cli.publicshell.KastPublicCliMain", "query", ), )</ID>
+    <ID>NamedArguments:PublicQueryDispatchTest.kt:PublicQueryOwnerFixture$run( javaCommand(PublicQueryProbe::class.java.name) + listOf("peer", arguments[1]), Path.of("").toAbsolutePath(), System.getenv(), onCancel = { signal, child -> System.err.println("callback ${signal.signalName} ${child.pid()} ${child.isAlive}") }, )</ID>
+    <ID>NamedArguments:PublicQueryDispatchTest.kt:PublicQueryOwnerFixture$runOwnedPublicQueryChild( javaCommand(PublicQueryProbe::class.java.name) + arguments, Path.of("").toAbsolutePath(), System.getenv(), if (System.getenv("KAST_PUBLIC_OUTPUT_CAPTURE_FIXTURE") == "1") OwnedChildOutput.Capture() else OwnedChildOutput.Inherited, )</ID>
+    <ID>NamedArguments:ReleaseDocumentSourceTest.kt:ReleaseDocumentSourceTest$DocumentConnection(final, 200, "", "record bytes\n")</ID>
+    <ID>NamedArguments:ResetJournalRecoveryTest.kt:ResetJournalRecoveryTest$LifecycleProcessSnapshot( 91, 200, retained.resolve("payload/installation/share/kast/libexec/kast-daemon").toString(), emptyList(), )</ID>
+    <ID>NamedArguments:ResetJournalRecoveryTest.kt:ResetJournalRecoveryTest$forceResetInstallation( root, home(), ForceResetOperation.UNINSTALL, ForceResetExecution(runtime, {}), )</ID>
+    <ID>NamedArguments:ResetLaunchRejectionTest.kt:ResetLaunchRejectionTest$forceResetInstallation( root, home, ForceResetOperation.UNINSTALL, ForceResetExecution(runtime, observations::add), )</ID>
+    <ID>NamedArguments:ResetProcessRetirementTest.kt:ResetProcessRetirementTest$LifecycleProcessSnapshot( 91, 200, "/fixture/java", listOf("-cp", root.resolve("installation/lib/kast.jar").toString(), DAEMON_MAIN), )</ID>
+    <ID>NamedArguments:ResetSocketPeerRejectionTest.kt:ResetSocketPeerRejectionTest$prove( socket, pid, "/usr/sbin/lsof", effects = ResetPeerEffects( unchanged = { Files.readAttributes(socket, java.nio.file.attribute.BasicFileAttributes::class.java) .fileKey() == key }, observe = observations::add, ), ) { assertTrue(documents.isNotEmpty(), "unexpected descriptor inspection") val document = documents.removeFirst() if (documents.isEmpty()) { Files.delete(socket) Files.writeString(socket, "foreign replacement") } ProcessObservation.Exited(0, document) }</ID>
+    <ID>NamedArguments:ResetSocketPeerRejectionTest.kt:ResetSocketPeerRejectionTest$prove( socket, pid, "/usr/sbin/lsof", effects = ResetPeerEffects(observe = observations::add), ) { assertTrue(documents.isNotEmpty(), "unexpected descriptor inspection") ProcessObservation.Exited(0, documents.removeFirst()) }</ID>
+    <ID>NamedArguments:RetiredProfileLockFixture.kt:RetiredProfileLockFixture$ApplicationEndpointDocument( "KAST_IDE_ENDPOINT", 3, host.runtime.home.toString(), lifecycle.resolve("host.sock").toString(), owner.pid, owner.lifetime, "kast.workspace.lifecycle.v2", listOf("WORKSPACE_LIFECYCLE"), LoadedApplicationHost( ApplicationRuntimeIdentity( host.runtime.home.toString(), lock.parent.toString(), owner.pid, started, owner.lifetime, ApplicationHostBuild("9.8.7", "a".repeat(40), "b".repeat(40)), ), ApplicationHostCompatibility( "263.1.1", "263.1.1-IJ", "9.8.7", ApplicationHostedContract( "HOSTED_CONTRACT", "kast.ide-hosted.runtime.v1", "sha256:" + "c".repeat(64), "sha256:" + "d".repeat(64), listOf("query.run"), ), ), ), )</ID>
+    <ID>NamedArguments:RetiredProfileLockFixture.kt:RetiredProfileLockFixture$Create("workspace", null, null, false)</ID>
+    <ID>NamedArguments:RetiredProfileLockFixture.kt:RetiredProfileLockFixture$HostProgressRecord( owner.lifetime, owner.pid, HostPreparationProgress.Ready, HostModelActivity.IDLE, HostIndexProgress.NoProject, 1, )</ID>
+    <ID>NamedArguments:RetiredProfileLockFixture.kt:RetiredProfileLockFixture$stopManagedWorkspaces(store, WorkspaceScope.All, temporary, retire)</ID>
+    <ID>NamedArguments:RetiredProfileLockTest.kt:RetiredProfileLockTest$Create("other", null, null, false)</ID>
+    <ID>NamedArguments:SavedWorkspaceDelegationTest.kt:SavedWorkspaceDelegationTest$DependencySharing( WorkspaceDependencySharing.SHARED, WorkspaceDependencySharing.PRIVATE, ConfigurationSource.SAVED_INSTALLATION, config.toString(), workspace.toString(), )</ID>
+    <ID>NamedArguments:SavedWorkspaceDelegationTest.kt:SavedWorkspaceDelegationTest$open( fixture.installation, root, emptyMap(), WorkspaceSeedHostProbe { _, _, _ -> error("empty store has no donors") }, )</ID>
+    <ID>NamedArguments:SavedWorkspaceDelegationTest.kt:SavedWorkspaceDelegationTest$open( product, root, WorkspaceQueryEnvironment(emptyMap(), delegated), WorkspaceSeedHostProbe { _, _, _ -> error("Rejected settings must not inspect a seed Host") }, )</ID>
+    <ID>NamedArguments:SessionPreparationTrustTest.kt:Create(name, null, null, false)</ID>
+    <ID>NamedArguments:SessionPreparationTrustTest.kt:SessionPreparationTrustTest$record(store, runtime, "checkout", checkout)</ID>
+    <ID>NamedArguments:SessionPreparationTrustTest.kt:SessionPreparationTrustTest$record(store, runtime, "worktree", worktree)</ID>
+    <ID>NamedArguments:SharedJdkStoreTest.kt:SharedJdkStoreTest$Create("workspace", null, null, false)</ID>
+    <ID>NamedArguments:TestManagementReceipt.kt:ProductManagementReceipt( PRODUCT_MANAGEMENT_SCHEMA_VERSION, root.toString(), executable.toString(), sha256(executable), product, )</ID>
+    <ID>NamedArguments:TestManagementReceipt.kt:ProductManagementReceipt( receipt.schemaVersion, receipt.installationRoot, receipt.executable, receipt.executableSha256, receipt.product, )</ID>
+    <ID>NamedArguments:WorkspaceConfigCommandTest.kt:RecordedWorkspace$Create(null, null, null, false)</ID>
+    <ID>NamedArguments:WorkspaceGradleHomeRequestTest.kt:GradleHomeCase$GradleHome( recorded.toString(), requested.toString(), source, location, root.path.toString(), )</ID>
+    <ID>NamedArguments:WorkspaceGradleHomeRequestTest.kt:GradleHomeCase$open( installation, root, environment, WorkspaceSeedHostProbe { _, _, _ -> error("empty store has no donors") }, )</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:ContainerStore( temporary.toRealPath().resolve("store"), (ContainerPlatform.current() as Refinement.Refined).value, { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN }, ::copyStorage, )</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:Create(name, null, null, false)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$ContainerStore( producer.root, producer.platform, { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN }, { _, _, _ -> WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED) }, )</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$create(consumer, temporary, "recipient", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$create(producer, temporary, "donor", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$create(store, temporary, "another", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$create(store, temporary, "donor", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$create(store, temporary, "failing", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$create(store, temporary, "running", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$create(store, temporary, "unsettled", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$importWorkspaceIndex(consumer, runtime, consumer.sharedGradleHome, artifact)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$importWorkspaceIndex(store, runtime, elsewhere, artifactFile)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, artifact)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, legacy)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, partial)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexArtifactTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, unordered)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(consumer, temporary, "donor", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "donor", containerRuntimeFixture(store))</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "donor", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "other", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$exportWorkspaceIndex(store, donor.owned, output, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$exportWorkspaceIndex(store, donor.owned, output, scope) { Refinement.Refined(Unit) }</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(consumer, runtime, store.sharedGradleHome, artifact)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, artifact)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, file)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, zip)</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:create(store, temporary, "donor", runtime)</ID>
+    <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$IndexExport( Path.of("index.zip"), IndexWorkspace.Current, json = false, scope = WorkspaceSeedScope.WORKSPACE, )</ID>
+    <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$WorkspaceIndexManifest( IndexStorage(ContainerPlatform.LINUX_X64, "263.1", "a".repeat(64)), "/s", "/g", ContainerId.forWorkspace(root).text, LIFETIME, project = IndexProject(root.toString(), "c".repeat(64)), buildInputs = "d".repeat(64), )</ID>
+    <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$WorkspaceIndexManifest( storage, "/s", "/g", ContainerId.forWorkspace(root).text, LIFETIME, project = project, )</ID>
+    <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$WorkspaceIndexManifest(storage, "/s", "/s/shared/gradle", "b".repeat(64), LIFETIME)</ID>
+    <ID>NamedArguments:WorkspaceIndexImportTest.kt:WorkspaceIndexImportTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, absent)</ID>
+    <ID>NamedArguments:WorkspaceIndexLibraryStampTest.kt:WorkspaceIndexLibraryStampTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, artifact)</ID>
+    <ID>NamedArguments:WorkspaceIndexLibraryStampTest.kt:WorkspaceIndexLibraryStampTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, stamped(table))</ID>
+    <ID>NamedArguments:WorkspaceIndexLibraryStampTest.kt:WorkspaceIndexLibraryStampTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, twice)</ID>
+    <ID>NamedArguments:WorkspaceIndexProjectTest.kt:exportWorkspaceIndex(store, donor.owned, zip, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }</ID>
+    <ID>NamedArguments:WorkspaceIndexRelocationTest.kt:PreparedBuild$creation(store, parent, name, null, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceIndexRelocationTest.kt:PreparedBuild$importWorkspaceIndex(store, runtime, store.sharedGradleHome, zip)</ID>
+    <ID>NamedArguments:WorkspaceProgressStatusTest.kt:WorkspaceProgressStatusTest$ApplicationHostCompatibility("", "", "1.2.3", ApplicationHostedContract("", "", "", "", emptyList()))</ID>
+    <ID>NamedArguments:WorkspaceProgressStatusTest.kt:WorkspaceProgressStatusTest$ApplicationRuntimeIdentity("/ide", "/profile", 42, 100, "host", ApplicationHostBuild("1.2.3", "", ""))</ID>
+    <ID>NamedArguments:WorkspaceProgressStatusTest.kt:WorkspaceProgressStatusTest$HostProgressRecord(hostLifetime, 42, preparation, model, index, 7)</ID>
+    <ID>NamedArguments:WorkspaceSeedCloneTest.kt:WorkspaceSeedCloneTest$cloneWorkspaceSystem(source, destination, admitted, WorkspaceSeedScope.INDEX) { bound(call) }</ID>
+    <ID>NamedArguments:WorkspaceSeedCloneTest.kt:WorkspaceSeedCloneTest$cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.INDEX) { Refinement.Rejected(WorkspaceSeedCloneUnsupported.CLONE_CALL_ABSENT) }</ID>
+    <ID>NamedArguments:WorkspaceSeedCloneTest.kt:WorkspaceSeedCloneTest$cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.INDEX) { bound(call) }</ID>
+    <ID>NamedArguments:WorkspaceSeedCloneTest.kt:WorkspaceSeedCloneTest$cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.WORKSPACE) { bound(call) }</ID>
+    <ID>NamedArguments:WorkspaceSeedCopyTest.kt:WorkspaceSeedCopyTest.Copy$creation(store, root, "donor", null, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedHostStopTest.kt:WorkspaceSeedHostStopTest.RunningWorkspace$HostProgressRecord(exitRecord().hostLifetime, 42, preparation, model, index, 1)</ID>
+    <ID>NamedArguments:WorkspaceSeedHostStopTest.kt:WorkspaceSeedHostStopTest.RunningWorkspace$creation(store, root, name, gradle, policy)</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$Create("restored", null, gradle.toString(), false)</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$creation(store, temporary, name, gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$recreate(failing, runtime, gradle, donor)</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$recreate(store, runtime, gradle, original)</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$sibling(store, runtime, temporary, gradle, "donor")</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$sibling(store, runtime, temporary, gradle, "donor", "rootProject.name = \"other\"")</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$sibling(store, runtime, temporary, gradle, "first")</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$sibling(store, runtime, temporary, gradle, "incomplete")</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$sibling(store, runtime, temporary, gradle, "original")</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$sibling(store, runtime, temporary, gradle, "other", "rootProject.name = \"other\"")</ID>
+    <ID>NamedArguments:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$sibling(store, runtime, temporary, gradle, "recipient")</ID>
+    <ID>NamedArguments:WorkspaceSeedRankingTest.kt:WorkspaceSeedRankingTest$ContainerStore( temporary.toRealPath().resolve("store"), platform(), WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE }, { _, _, _ -> WorkspaceSeedClone.Completed }, )</ID>
+    <ID>NamedArguments:WorkspaceSeedRankingTest.kt:WorkspaceSeedRankingTest$Create("recipient", null, gradle.toString(), false)</ID>
+    <ID>NamedArguments:WorkspaceSeedRankingTest.kt:WorkspaceSeedRankingTest$creation(store, temporary, name, gradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:Create(name, null, null, false)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotRecord(donor, LIFETIME, repository = repository?.path?.toString(), buildInputs = buildInputs)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$ContainerStore(root.resolve("store"), platform(), { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN }, ::copyTree)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$WorkspaceSeedSnapshotRecord("a", "1", project, libraries = first)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, BASE, record("b"), used = 0)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, BASE, record("shared"), used = 0)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, BASE, record(RECIPIENT), used = 0)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, repositorySlot("first"), record("a"), used = 0)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, repositorySlot("first"), record("a", repository = repository), used = 3000)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, repositorySlot("fourth"), record("d", repository = repository), used = 5000)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, repositorySlot("repository-$it"), record("d$it"), used = it * 1000L)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, repositorySlot("second"), record("b", buildInputs = "digest"), used = 1000)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$slot(root, repositorySlot("third"), record("c"), used = 4000)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:ContainerStore( temporary.toRealPath().resolve("store"), (ContainerPlatform.current() as Refinement.Refined).value, { _, _, _ -> endpoint }, ::copyStorage, )</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:Create(name, null, null, false)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotRefreshTest$WorkspaceSeedSnapshotRecord("b", "1", project, libraries = first)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotRefreshTest$WorkspaceSeedSnapshotRecord(donor, lifetime, project, libraries = libraries)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotRefreshTest$create(store, temporary, "donor", containerRuntimeFixture(store))</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotRefreshTest$record("a", "1", first, project)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotRefreshTest$record("a", "1", null, project)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$Create("private", null, null, false)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create( store, temporary, "other", containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64)), )</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "donor", containerRuntimeFixture(store))</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "donor", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "first", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "incomplete", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "other", other)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "restarted", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "second", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "unproven", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedSnapshotTest$create(store, temporary, "unsettled", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedVanishedTest$create(store, temporary, "copied", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedVanishedTest$create(store, temporary, "recipient", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:WorkspaceSeedVanishedTest$create(store, temporary, "worktree", runtime)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotTest.kt:prepareContainerGeneration( lease, runtime, ElapsedTimeAllowance.Unlimited, Uncontended, { _, _, _ -> endpoint }, ::copyStorage, )</ID>
+    <ID>NamedArguments:WorkspaceSeedTestFixtures.kt:Create(name, null, gradle?.toString(), false)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$ContainerStore( root.resolve("store"), platform(), WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE }, { _, destination, _ -> clones++ Files.writeString( Files.createDirectory(destination.resolve("partial")).resolve("index"), "partial", ) cloneResult }, )</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$ContainerStore( temporary.toRealPath().resolve("store"), platform(), WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE }, { _, destination, _ -> clones++ Files.delete(destination) Files.createSymbolicLink(destination, external) WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.CLONE) }, )</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$creation(store, root, "donor", gradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$creation(store, root, "recipient", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$creation(store, temporary, "donor", gradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$creation(store, temporary, "private", gradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$creation(store, temporary, "recipient", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedFallbackTest$creation(store, temporary, "shared", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$ContainerStore( temporary.toRealPath().resolve("store"), platform(), WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE }, { _, _, _ -> WorkspaceSeedClone.Completed }, )</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "active", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "busy", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "donor", gradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "eligible", gradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "first", null, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "locked", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "newest", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "other", otherGradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "private", null, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "recipient", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "second", null, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "shared", null, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "third", null, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, "tied", gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, name, gradle, WorkspaceDependencySharing.PRIVATE)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, name, gradle, WorkspaceDependencySharing.SHARED)</ID>
+    <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$prepareSharedDependencyCache(home, staging, donor, progress::add)</ID>
+    <ID>UnusedPrivateFunction:NativeLifecycleProcessesTest.kt:NativeLifecycleProcessesTest$private fun qualifyChildJar</ID>
+    <ID>UnusedPrivateProperty:ForceDaemonLifecycleTest.kt:ForceDaemonLifecycleTest.Companion$private const val GENERATION = "12345678-1234-1234-1234-123456789abc"</ID>
+    <ID>UnusedPrivateProperty:ResetProcessRetirementTest.kt:ResetProcessRetirementTest.Companion$private const val GENERATION = "12345678-1234-1234-1234-123456789abc"</ID>
+  </CurrentIssues>
+</SmellBaseline>

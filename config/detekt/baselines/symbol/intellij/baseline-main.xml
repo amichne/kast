@@ -4,15 +4,12 @@
   <CurrentIssues>
     <ID>CognitiveComplexMethod:IntellijExactNameIndexes.kt:internal fun IntellijNativeDiscoveryQuery.discoverNative: IntellijNativeDiscoveryExecution</ID>
     <ID>CognitiveComplexMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$fun discover: IntellijNativeDiscoveryExecution</ID>
-    <ID>CognitiveComplexMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$private fun discoverIndexed: IntellijNativeDiscoveryExecution</ID>
-    <ID>CognitiveComplexMethod:IntellijNativeDiscoveryQuery.kt:private fun SymbolDiscoveryConstraints.admit: IntellijDiscoveryItemAdmission</ID>
     <ID>CognitiveComplexMethod:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
     <ID>CyclomaticComplexMethod:IntellijExactNameIndexes.kt:internal fun IntellijNativeDiscoveryQuery.discoverNative: IntellijNativeDiscoveryExecution</ID>
-    <ID>CyclomaticComplexMethod:IntellijNativeDiscoveryQuery.kt:BoundedNativeDiscoveryCollector$fun accept: Boolean</ID>
     <ID>CyclomaticComplexMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$fun discover: IntellijNativeDiscoveryExecution</ID>
-    <ID>CyclomaticComplexMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$private fun discoverIndexed: IntellijNativeDiscoveryExecution</ID>
-    <ID>CyclomaticComplexMethod:IntellijNativeDiscoveryQuery.kt:private fun SymbolDiscoveryConstraints.admit: IntellijDiscoveryItemAdmission</ID>
     <ID>CyclomaticComplexMethod:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
+    <ID>ImplicitDefaultLocale:IntellijExactRevalidationCapture.kt:IntellijExactRevalidationCapture$"%02x".format(it)</ID>
+    <ID>InjectDispatcher:ProjectBoundSourceRootCoverage.kt:ProjectBoundSourceRootCoverage$IO</ID>
     <ID>InvalidPackageDeclaration:IntellijDiscoveryPackageAdmission.kt:package io.github.amichne.kast.symbol.intellij</ID>
     <ID>InvalidPackageDeclaration:IntellijDiscoveryProjection.kt:package io.github.amichne.kast.symbol.intellij</ID>
     <ID>InvalidPackageDeclaration:IntellijDiscoveryTiming.kt:package io.github.amichne.kast.symbol.intellij</ID>
@@ -26,36 +23,111 @@
     <ID>InvalidPackageDeclaration:IntellijSymbolExactCompilerAdapter.kt:package io.github.amichne.kast.symbol.intellij</ID>
     <ID>InvalidPackageDeclaration:IntellijSymbolSelectorResolver.kt:package io.github.amichne.kast.symbol.intellij</ID>
     <ID>LongMethod:IntellijExactNameIndexes.kt:internal fun IntellijNativeDiscoveryQuery.discoverNative: IntellijNativeDiscoveryExecution</ID>
-    <ID>LongMethod:IntellijKotlinCompilerSymbolLookup.kt:private fun KaSymbol.toCompilerProjection: IntellijCompilerSymbolProjectionResult</ID>
-    <ID>LongMethod:IntellijNativeDiscoveryQuery.kt:BoundedNativeDiscoveryCollector$fun accept: Boolean</ID>
     <ID>LongMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$fun discover: IntellijNativeDiscoveryExecution</ID>
-    <ID>LongMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$private fun discoverIndexed: IntellijNativeDiscoveryExecution</ID>
-    <ID>LongMethod:IntellijNativeDiscoveryQuery.kt:private fun SymbolDiscoveryConstraints.admit: IntellijDiscoveryItemAdmission</ID>
-    <ID>LongMethod:IntellijPsiExactDeclarationLookup.kt:IntellijPsiExactDeclarationLookup$internal fun findLive: IntellijLiveExactDeclarationLookupResult</ID>
     <ID>LongMethod:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
-    <ID>LongParameterList:IntellijNativeDiscoveryQuery.kt:BoundedNativeDiscoveryCollector</ID>
+    <ID>LongParameterList:CurrentDeclarationReacquisition.kt:CurrentDeclarationRead</ID>
+    <ID>LongParameterList:CurrentDeclarationReacquisition.kt:internal fun confirmCurrentDeclaration: ExactRevalidationCompilation</ID>
+    <ID>LongParameterList:IntellijDeclarationSourceAdapter.kt:IntellijDeclarationSourceAdapter</ID>
+    <ID>LongParameterList:IntellijDeclarationSourceAdapter.kt:IntellijDeclarationSourceAdapter$constructor</ID>
+    <ID>LongParameterList:IntellijDeclarationSourceAdapter.kt:internal fun discoverIncrementalScopedDeclarations: IntellijNativeDiscoveryExecution</ID>
+    <ID>LongParameterList:IntellijExactNameCandidateFiles.kt:IntellijExactNameCandidateFiles.Companion$fun collect: Refinement&lt;IntellijExactNameCandidateFiles, ExactNameCandidateFileFailure></ID>
+    <ID>LongParameterList:IntellijExactNameCandidateFiles.kt:internal fun collectExactNameCandidateDeclarations: Boolean</ID>
+    <ID>LongParameterList:IntellijExactNameIndexes.kt:internal fun IntellijNativeDiscoveryQuery.discoverNative: IntellijNativeDiscoveryExecution</ID>
+    <ID>LongParameterList:IntellijGeneratedMemberSelection.kt:IntellijGeneratedMemberProbe$fun generates: Boolean</ID>
+    <ID>LongParameterList:IntellijIncrementalDeclarationDiscovery.kt:IntellijIncrementalDeclarationDiscovery</ID>
+    <ID>LongParameterList:IntellijLocalDeclarationAddressProjection.kt:private fun KaSymbol.createLocalCompilerAddress: Refinement&lt;LocalDeclarationAddress, LocalDeclarationProjectionFailure></ID>
+    <ID>LongParameterList:IntellijModelSearchScope.kt:ModelOwnedGlobalSearchScope</ID>
+    <ID>LongParameterList:IntellijNamedDeclarationIndexes.kt:internal fun collectIndexedNamedDeclarations: Boolean</ID>
+    <ID>LongParameterList:IntellijNamedDeclarationIndexes.kt:private fun collectContributorDeclarations: Boolean</ID>
+    <ID>LongParameterList:IntellijNamedDeclarationIndexes.kt:private fun collectContributorNames: Refinement&lt;Set&lt;String>, ContributorNameFailure></ID>
+    <ID>LongParameterList:IntellijNamedDeclarationIndexes.kt:private fun collectExactDeclarations: Boolean</ID>
+    <ID>LongParameterList:IntellijNamedDirectoryPartitions.kt:internal fun collectDirectoryKotlinDeclarations: Boolean</ID>
     <ID>LongParameterList:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery</ID>
-    <ID>LongParameterList:IntellijNativeDiscoveryQuery.kt:private fun SymbolDiscoveryConstraints.admit: IntellijDiscoveryItemAdmission</ID>
+    <ID>LongParameterList:IntellijScopedDeclarationEnumeration.kt:ScopedKotlinDeclarationVisitor</ID>
+    <ID>LongParameterList:IntellijScopedDeclarationEnumeration.kt:internal fun collectScopedKotlinDeclarations: Boolean</ID>
+    <ID>LongParameterList:IntellijSearchScopeCompiler.kt:CompiledIntellijSearchScope</ID>
     <ID>LongParameterList:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
-    <ID>LongParameterList:IntellijSearchScopeCompiler.kt:IntellijSearchScopeQueryAdapter$internal fun &lt;Value> execute: IntellijScopedQueryResult&lt;Value></ID>
-    <ID>LongParameterList:IntellijSearchScopeCompiler.kt:ModelOwnedGlobalSearchScope</ID>
-    <ID>LongParameterList:IntellijSupplementalDiscoveryQuery.kt:internal fun collectTextDiscoveryOccurrences</ID>
+    <ID>LongParameterList:IntellijSearchScopeQueryAdapter.kt:IntellijSearchScopeQueryAdapter$internal fun &lt;Value> execute: IntellijScopedQueryResult&lt;Value></ID>
+    <ID>LongParameterList:IntellijTextOccurrenceCollector.kt:internal fun collectTextDiscoveryOccurrences: Int</ID>
+    <ID>LongParameterList:ProjectBoundExactRevalidationPort.kt:ProjectBoundExactRevalidationPort</ID>
     <ID>LongParameterList:ProjectBoundIntellijSymbolPorts.kt:ProjectBoundIntellijSymbolPorts.Companion$fun create: ProjectBoundIntellijSymbolPorts</ID>
-    <ID>LoopWithTooManyJumpStatements:IntellijExactNameIndexes.kt:for</ID>
-    <ID>LoopWithTooManyJumpStatements:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$for</ID>
-    <ID>MatchingDeclarationName:IntellijDiscoveryTiming.kt:IntellijDiscoveryElapsedLimitNanoseconds</ID>
-    <ID>MultilineLambdaItParameter:IntellijExactNameIndexes.kt:{ ProgressManager.checkCanceled() files += it files.size.toLong() &lt;= request.budget.resources.workUnitLimit.value }</ID>
-    <ID>MultilineLambdaItParameter:IntellijExactNameIndexes.kt:{ ProgressManager.checkCanceled() if (files.size.toLong() >= request.budget.resources.workUnitLimit.value) false else { files += it true } }</ID>
-    <ID>NamedArguments:IntellijExactNameIndexes.kt:discover( scope, request, target.discoveryKind().nativeContributors().filter(target.discoveryKind()::isAdmittedContributor), nameFilter, )</ID>
-    <ID>NamedArguments:IntellijNativeDiscoveryQuery.kt:BoundedNativeDiscoveryCollector$admit( item, file.path, request.scope.lease.workspaceRoot.value, compiledScope, itemCompilerKind, itemPackage, )</ID>
-    <ID>NamedArguments:IntellijSupplementalDiscoveryQuery.kt:SupplementalCollector$create( request, ordered, encodedBytes.byteCount(), workUnits.workCount(), SymbolDiscoveryTimings( (clock.now() - startedAt).coerceAtLeast(0L).elapsedCount(), 0L.elapsedCount(), ), )</ID>
+    <ID>LongParameterList:ScopedExactReacquisition.kt:internal fun confirmScopedExactReacquisition: ExactRevalidationCompilation</ID>
+    <ID>MultilineLambdaItParameter:IntellijDeclarationPartitionScanner.kt:IntellijDeclarationPartitionScanner${ it.orderingPath &lt;= partition.orderingPath || Path.of(it.orderingPath).parent != Path.of(partition.orderingPath) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijDiscoveryConstraintAdmission.kt:{ compiledScope.observation.count(IntellijReadCounter.DISCOVERY_CONSTRAINT_ROOT_ENTRIES) normalizedFile.startsWith(Path.of(it.sourceRoot.value)) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijExactNameIndexes.kt:{ ProgressManager.checkCanceled() files += it request.budget.resources.permitsWork(files.size.toLong()) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijIndexedDiscoveryAdmission.kt:IntellijIndexedDiscoveryAdmission${ BoundedLexicalCandidates( it.pattern, minOf(allowance.limit.value, request.budget.outputResults.value), ) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijNamedDeclarationIndexes.kt:{ val admitted = observe() &amp;&amp; accept(it) if (!admitted) completed = false admitted }</ID>
+    <ID>MultilineLambdaItParameter:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler${ observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES) it.sourceSet in selected.values }</ID>
+    <ID>MultilineLambdaItParameter:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler${ observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES) observation.count(IntellijReadCounter.DISCOVERY_ROOT_PATH_CONVERSIONS) sourceRootAdmission(Path.of(it.sourceRoot.value)) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijSearchScopeCompiler.kt:{ observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES) it.module == module }</ID>
+    <ID>MultilineLambdaItParameter:IntellijSearchScopeCompiler.kt:{ observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES) it.project == project &amp;&amp; it.sourceSet == sourceSet }</ID>
+    <ID>MultilineLambdaItParameter:IntellijSearchScopeCompiler.kt:{ observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES) it.project == project }</ID>
+    <ID>MultilineLambdaItParameter:ProjectBoundSourceRootCoverage.kt:ProjectBoundSourceRootCoverage${ it in vacant || !fileAdmission.admits( Path.of(it.sourceRoot.value), selected.sourceSets, selected.scope.generatedSources, ) }</ID>
+    <ID>NamedArguments:CurrentDeclarationReacquisition.kt:CurrentDeclarationRead$IntellijExactDeclarationLookupKey(file, offset, expected.name, locator.constraints)</ID>
+    <ID>NamedArguments:CurrentDeclarationReacquisition.kt:CurrentDeclarationRead$ReacquisitionCandidates(expected, budget, started, capture.chargedWork - captureStart) { charge() observation.count(IntellijReadCounter.REVALIDATION_WORK_CHARGED) }</ID>
+    <ID>NamedArguments:CurrentDeclarationReacquisition.kt:CurrentDeclarationRead$check(locator, psi, ExactRevalidationPolicy.CURRENT_DECLARATION, budget.workAllowance)</ID>
+    <ID>NamedArguments:CurrentDeclarationReacquisition.kt:CurrentDeclarationRead$processElements(name, project, nativeScope, collector::collect)</ID>
+    <ID>NamedArguments:IntellijDeclarationDiscoveryState.kt:IntellijDeclarationDiscoveryState$SymbolDiscoveryTimings( SymbolDiscoveryElapsedNanoseconds.parse((elapsed(started) - projectionNanos).coerceAtLeast(0)) .discoveryRefined(), SymbolDiscoveryElapsedNanoseconds.parse(projectionNanos).discoveryRefined(), SymbolDiscoveryElapsedNanoseconds.parse(inventoryNanos).discoveryRefined(), SymbolDiscoveryElapsedNanoseconds.parse(scanNanos).discoveryRefined(), )</ID>
+    <ID>NamedArguments:IntellijDeclarationDiscoveryState.kt:IntellijDeclarationDiscoveryState$create( request, candidates.sortedWith(request.candidateOrder()), SymbolDiscoveryByteCount.parse(bytes).discoveryRefined(), SymbolDiscoveryWorkCount.parse(allowance.consumedWork).discoveryRefined(), timings(started), SymbolDiscoveryMeasurements( SymbolDiscoveryWorkCount.parse(inventoryFiles).discoveryRefined(), SymbolDiscoveryWorkCount.parse(reacquiredFiles).discoveryRefined(), SymbolDiscoveryWorkCount.parse(examinedLeaves).discoveryRefined(), ), )</ID>
+    <ID>NamedArguments:IntellijDeclarationDiscoveryState.kt:IntellijDeclarationDiscoveryState$fromPendingInput( request, frontier.values.toList(), active, SymbolDiscoveryInputRevision.parse(revision).discoveryRefined(), SymbolDiscoveryWorkCount.parse(discoveredFiles).discoveryRefined(), SymbolDiscoveryWorkCount.parse(completedFiles).discoveryRefined(), qualifications - recoverableDiscoveryQualifications, )</ID>
+    <ID>NamedArguments:IntellijDeclarationSourceAdapter.kt:IntellijIncrementalDeclarationDiscovery( scope, request, limits, allowance, adapter::initialPartitions, adapter::observe, environment = { project.discoveryEnvironmentState() }, cancellationCheck = ProgressManager::checkCanceled, observation = observation, )</ID>
+    <ID>NamedArguments:IntellijDeclarationSourceAdapter.kt:create( request, emptyList(), SymbolDiscoveryByteCount.parse(0).discoveryRefined(), SymbolDiscoveryWorkCount.Zero, SymbolDiscoveryTimings( SymbolDiscoveryElapsedNanoseconds.Zero, SymbolDiscoveryElapsedNanoseconds.Zero, ), )</ID>
+    <ID>NamedArguments:IntellijDirectoryDiscoveryPlan.kt:IntellijDirectoryDiscoveryPlan.Companion$IntellijDirectoryDiscoveryPlan( scope, request, target, Path.of(scope.lease.workspaceRoot.value).resolve(restriction.directory.value).normalize(), restriction.containment, )</ID>
+    <ID>NamedArguments:IntellijDirectoryDiscoveryPlan.kt:IntellijDirectoryDiscoveryPlan.Prepared.Companion$DirectoryPlanPreparation( consume, observation, limits, retainedBytes, selection.request.budget.resources, )</ID>
+    <ID>NamedArguments:IntellijDirectoryDiscoveryPlan.kt:IntellijDirectoryDiscoveryPlan.Prepared.Companion$Prepared(selection, selected, owners, preparation.bytes - retainedBytes)</ID>
+    <ID>NamedArguments:IntellijDiscoveryDeclarationInput.kt:discoverIndexed(compiledScope, request, IntellijReadContributor.SCOPED_DECLARATIONS, process = process)</ID>
+    <ID>NamedArguments:IntellijExactNameCandidateFiles.kt:collect( name, plan.scope.nativeScope, indexes, limits, callbacks, plan.request.budget.resources, )</ID>
+    <ID>NamedArguments:IntellijExactNameIndexes.kt:collectDirectoryKotlinDeclarations( project, route.plan, limits, allowance, callbacks, partitions, )</ID>
+    <ID>NamedArguments:IntellijExactNameIndexes.kt:collectExactNameCandidateDeclarations( project, route.plan, indexed.value, indexes, limits, callbacks, allowance, partitions, )</ID>
+    <ID>NamedArguments:IntellijExactNameIndexes.kt:collectScopedKotlinDeclarations( project, scope, request, ScopedDeclarationCallbacks( observe, qualify, observation = observation, accept = { accept(IntellijDiscoveryDeclarationInput.Scoped(it)) }, ), limits, indexes = indexes, walk = walk, )</ID>
+    <ID>NamedArguments:IntellijExactNameIndexes.kt:collectScopedKotlinDeclarations( project, scope, request, locals, limits, indexes = indexes, walk = ScopedDeclarationWalk.LOCALS, )</ID>
+    <ID>NamedArguments:IntellijExactNameIndexes.kt:discoverDirectory(project, route.plan, allowance, partitions)</ID>
+    <ID>NamedArguments:IntellijExactRevalidationCapture.kt:IntellijExactRevalidationCapture$admitContentSize(virtual.length, psi.textLength, document, maximumWork)</ID>
+    <ID>NamedArguments:IntellijExactRevalidationCapture.kt:IntellijExactRevalidationCapture$readExactSavedBytes( stream, size, bytesRead = { count -> val previousUnits = (consumedBytes + CHUNK_BYTES - 1) / CHUNK_BYTES consumedBytes += count val charged = (consumedBytes + CHUNK_BYTES - 1) / CHUNK_BYTES - previousUnits work += charged if (charged > 0) observation.count(IntellijReadCounter.REVALIDATION_WORK_CHARGED, amount = charged) }, cancellationCheck = ProgressManager::checkCanceled, )</ID>
+    <ID>NamedArguments:IntellijGeneratedMemberSelection.kt:IntellijGeneratedMemberSelection$generates( scope, directory.requestedPath(request.scope.lease.workspaceRoot), name.pattern.value, request.requestedDeclarationKinds(), name.locals, request.constraints.packageName, )</ID>
+    <ID>NamedArguments:IntellijIndexedWordContext.kt:IntellijIndexedWordContext( range, text.subSequence(rawContext.startOffset, rawContext.endOffset).toString(), contextRange, lineIndex + 1, )</ID>
+    <ID>NamedArguments:IntellijIndexedWordContext.kt:boundedLineContext(document, text, lineIndex, range)</ID>
+    <ID>NamedArguments:IntellijKotlinAstSourceBinding.kt:IntellijKotlinAstSourceBinding$inspectBytes(input, witness.sha256, observe, observation)</ID>
+    <ID>NamedArguments:IntellijKotlinAstSourceBinding.kt:IntellijKotlinAstSourceBinding$inspectGroup(jar, group.map { it.first }, observe, observation)</ID>
+    <ID>NamedArguments:IntellijKotlinCompilerSymbolLookup.kt:localFunction( address, receiverParameter?.returnType?.toString(), contextReceivers.map { it.type.toString() }, valueParameters.map { it.returnType.toString() }, typeParameters.size, returnType.toString(), )</ID>
+    <ID>NamedArguments:IntellijLocalDeclarationAddressProjection.kt:create( file, kind, when (val parsed = range.localCompilerRange(LocalDeclarationProjectionFailure.SourceUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, CompilerSymbolIdentity.fromCanonicalSignature(signature), when (val parsed = ownerRange.localCompilerRange(LocalDeclarationProjectionFailure.OwnerUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, lexical, )</ID>
+    <ID>NamedArguments:IntellijLocalDeclarationAddressProjection.kt:createLocalCompilerAddress(file, range, declaration, owner.psi, signature, workAllowance)</ID>
+    <ID>NamedArguments:IntellijLocalDeclarationAddressProjection.kt:localOwnerSignature(session, observation, file, depth + 1, workAllowance)</ID>
+    <ID>NamedArguments:IntellijNamedDeclarationIndexes.kt:collectContributorNames( contributor, scope, target, observe, qualify, limits, filter, request.budget.resources, )</ID>
+    <ID>NamedArguments:IntellijNamedDeclarationIndexes.kt:collectExactDeclarations(scope, request, target.pattern.value, indexes, observation, accept)</ID>
+    <ID>NamedArguments:IntellijNamedDeclarationIndexes.kt:named(index, name, scope.nativeScope, accept)</ID>
+    <ID>NamedArguments:IntellijNamedDirectoryPartitions.kt:IntellijDeclarationSourceAdapter( project, prepared, limits, allowance, callbacks.observation, callbacks.consume, partitions, includeSource, )</ID>
+    <ID>NamedArguments:IntellijNamedDirectoryPartitions.kt:NamedDirectoryPartitionCollection( initial, prepared.chargedBytes + retainedBytes, limits, callbacks, plan.request.budget.resources, )</ID>
+    <ID>NamedArguments:IntellijNamedDirectoryPartitions.kt:ScopedKotlinDeclarationVisitor( PsiManager.getInstance(project), plan.request.constraints, plan.request.requestedDeclarationKinds(), { callbacks.observe() &amp;&amp; callbacks.consume() }, callbacks.qualify, callbacks.accept, walk = plan.request.declarationWalk(), observation = callbacks.observation, )</ID>
+    <ID>NamedArguments:IntellijNativeDiscoveryAdapter.kt:IntellijNativeDiscoveryAdapter$discoverNative(project, compiledScope, request, allowance)</ID>
+    <ID>NamedArguments:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$ScopedDeclarationCallbacks( observe, qualify, { accept(IntellijDiscoveryDeclarationInput.Scoped(it)) }, observation, collector::consumeWork, collector::block, acceptIndexed = { accept(IntellijDiscoveryDeclarationInput.Indexed(it)) }, )</ID>
+    <ID>NamedArguments:IntellijScopedDeclarationEnumeration.kt:ScopedKotlinDeclarationVisitor$IntellijClasslikeAstTraversal(binding, observe, observation, ::admit)</ID>
+    <ID>NamedArguments:IntellijSupplementalDiscoveryQuery.kt:IntellijSupplementalDiscoveryQuery$discoverTextDeclarations(compiledScope, request, allowance, target)</ID>
+    <ID>NamedArguments:IntellijSupplementalDiscoveryQuery.kt:SupplementalCollector$create( request, ordered, encodedBytes.byteCount(), workUnits.workCount(), textTimings ?: SymbolDiscoveryTimings( (clock.now() - startedAt).coerceAtLeast(0L).elapsedCount(), 0L.elapsedCount(), ), if (nativeWork) io.github.amichne.kast.symbol.contract.SymbolDiscoveryMeasurements( examinedLeaves = workUnits.workCount() ) else io.github.amichne.kast.symbol.contract.SymbolDiscoveryMeasurements(), )</ID>
     <ID>NamedArguments:IntellijSupplementalDiscoveryQuery.kt:SupplementalCollector$fromBoundary( SymbolDiscoveryKind.TEXT, query, request.scope.lease, file.nioPath(), file.url, start, start + query.length, )</ID>
-    <ID>NamedArguments:IntellijSupplementalDiscoveryQuery.kt:fromBoundary( discoveryKind(), name.orEmpty(), request.scope.lease, file.nioPath(), file.url, textRange.startOffset, )</ID>
+    <ID>NamedArguments:IntellijSupplementalDiscoveryQuery.kt:fromBoundary( kind, name.orEmpty(), request.scope.lease, file.nioPath(), file.url, textRange.startOffset, )</ID>
+    <ID>NamedArguments:IntellijTextDeclarationDiscoveryQuery.kt:IntellijTextDeclarationDiscoveryQuery$IntellijTextDeclarationProjector(request, compiledScope, target.word, collector, observation)</ID>
+    <ID>NamedArguments:IntellijTextDeclarationDiscoveryQuery.kt:IntellijTextDeclarationDiscoveryQuery$collectTextDiscoveryOccurrences( request.budget.resources.workAllowance, observe = { if (allowance.expired()) { collector.qualify(SymbolDiscoveryQualification.TIME_LIMIT_REACHED) false } else collector.observe() }, qualify = collector::qualify, process = { accept -> timings.native { process(accept) } }, project = { element, offset -> timings.projection { projector.project(element, offset) } }, limits = limits, admit = projector::admit, observation = observation, consume = allowance::consume, )</ID>
+    <ID>NamedArguments:IntellijTextDeclarationProjector.kt:IntellijTextDeclarationProjector$Found(candidate, file, owner.textRange, containing.offset)</ID>
+    <ID>NamedArguments:IntellijTextDeclarationProjector.kt:IntellijTextDeclarationProjector$IntellijDiscoveryItemPolicies( IntellijPsiDiscoveryItemFile, IntellijPsiDiscoveryCandidateProjector, AdmitEveryIntellijDiscoveryItem, IntellijPsiDiscoveryItemCompilerKind, IntellijPsiDiscoveryItemPackage, )</ID>
+    <ID>NamedArguments:IntellijTextDeclarationProjector.kt:IntellijTextDeclarationProjector$admit(owner, virtual.path, scope, policies)</ID>
+    <ID>NamedArguments:IntellijTextDeclarationProjector.kt:IntellijTextDeclarationProjector$admit(owner, virtual.path, scope, policies, inspectPackage = false)</ID>
+    <ID>NamedArguments:IntellijTextDeclarationProjector.kt:IntellijTextDeclarationProjector$fromBoundary( kind, owner.name.orEmpty(), request.scope.lease, path, file.url, owner.textRange.startOffset, )</ID>
+    <ID>NamedArguments:IntellijTextDeclarationProjector.kt:IntellijTextDeclarationProjector$fromBoundary( word, request.scope.lease, file, context.range.startInclusive.value, context.range.endExclusive.value, owner.range.startOffset, owner.range.endOffset, context.text, context.contextRange.startInclusive.value, context.line, )</ID>
+    <ID>NamedArguments:IntellijUnimportedSourceRoots.kt:IntellijUnimportedSourceRoots$holdingSource(workspace, null, unadmitted, owners, IntellijReadObservation.None)</ID>
+    <ID>NamedArguments:ProjectBoundExactRevalidationPort.kt:ProjectBoundExactRevalidationPort$IntellijExactDeclarationLookupKey(locator.evidence.file, offset, locator.evidence.name, locator.constraints)</ID>
+    <ID>NamedArguments:ProjectBoundExactRevalidationPort.kt:ProjectBoundExactRevalidationPort$confirmCurrentDeclaration( project, locator, compiled, capture, observation, acquisitionBudget, ) { examinedReacquisitionWork++ }</ID>
+    <ID>NamedArguments:ProjectBoundIntellijSymbolPorts.kt:ProjectBoundIntellijSymbolPorts.Companion$IntellijSearchScopeCompiler( request.constraints, observation = observation, sourceRootAdmission = { path -> fileAdmission.admits( path, request.constraints.sourceSets, request.scope.scope.generatedSources, ) }, fileAdmission = { path -> fileAdmission.admits( path, request.constraints.sourceSets, request.scope.scope.generatedSources, ) }, )</ID>
+    <ID>NamedArguments:ProjectBoundIntellijSymbolPorts.kt:ProjectBoundIntellijSymbolPorts.Companion$compile(project, request, compiledModel, imported)</ID>
+    <ID>NamedArguments:ProjectBoundIntellijSymbolPorts.kt:ProjectBoundIntellijSymbolPorts.Companion.&lt;no name provided>$IntellijSymbolSelectorResolver( IntellijSearchScopeQueryAdapter( IntellijSearchScopeCompiler( constraints, observation = observation, sourceRootAdmission = { path -> fileAdmission.admits(path, constraints.sourceSets, scope.generatedSources) }, ) { path -> fileAdmission.admits(path, constraints.sourceSets, scope.generatedSources) } ), observation, limits, capture, )</ID>
     <ID>NamedArguments:ProjectBoundIntellijSymbolPorts.kt:ProjectBoundIntellijSymbolPorts.Companion.&lt;no name provided>$describe(project, authority, request, compiledModel)</ID>
     <ID>NamedArguments:ProjectBoundIntellijSymbolPorts.kt:ProjectBoundIntellijSymbolPorts.Companion.&lt;no name provided>$resolve(project, authority, request, compiledModel)</ID>
+    <ID>NamedArguments:ProjectBoundSourceRootCoverage.kt:ProjectBoundSourceRootCoverage$holdingSource( model.workspaceRoot, selected.directory, unadmitted, model.sourceRoots + vacantRoots, observation, )</ID>
     <ID>NestedBlockDepth:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$fun discover: IntellijNativeDiscoveryExecution</ID>
+    <ID>NestedScopeFunctions:IntellijCallableIdentity.kt:let { return IntellijCallableIdentity.Native(it.asSingleFqName()) }</ID>
     <ID>TooGenericExceptionCaught:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$failure: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:IntellijSymbolSelectorResolver.kt:IntellijSymbolSelectorQuery$failure: RuntimeException</ID>
+    <ID>UnsafeCallOnNullableType:IntellijDeclarationSourceAdmission.kt:IntellijDeclarationSourceAdmission$request.constraints.directory!!</ID>
     <ID>UnusedVariable:IntellijNativeDiscoveryAdapter.kt:IntellijNativeDiscoveryAdapter$val target = request.target</ID>
   </CurrentIssues>
 </SmellBaseline>

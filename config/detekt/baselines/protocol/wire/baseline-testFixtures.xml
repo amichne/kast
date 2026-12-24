@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$3</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$30</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$4</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$42</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$5</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$50</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$512</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$7</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$70</ID>
+    <ID>MagicNumber:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$8</ID>
+    <ID>MagicNumber:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$12</ID>
+    <ID>MagicNumber:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$20</ID>
+    <ID>MagicNumber:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$5</ID>
+    <ID>MagicNumber:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$64</ID>
+    <ID>MagicNumber:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$8</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$ExactSymbol( exact(symbol.name.value), symbol.kind, symbol.name, QueryExactLocationDocument(symbol.file, symbol.range), symbol.compilerEvidence.signature, bounded(emptyList()), SymbolIdDocument.parse("sym:" + symbol.name.value.first().toString().repeat(42) + "A").value(), rowId = row(id), )</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$Function( identity, CompilerReceiverDocument.Absent, bounded(emptyList()), bounded(listOf(text("kotlin.String"))), CompilerTypeParameterCountDocument.parse(0).value(), )</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$QueryDiscoveryUniverseDocument( QueryDiscoveryDeclarationLanguageDocument.KOTLIN_AND_JAVA, QueryMatchDocument.All, bounded(listOf(QueryDeclarationKindDocument.FUNCTION)), QueryDiscoverySourcePolicyDocument.PRODUCTION_ONLY, QueryDiscoveryInclusionPolicyDocument.EXCLUDE, QueryDiscoveryInclusionPolicyDocument.EXCLUDE, QueryDiscoverySourceSetsDocument.Exact(bounded(listOf(text("main")))), QueryDirectoryScopeDocument(text("src"), QueryContainmentDocument.DESCENDANTS), QueryPackageScopeDocument(text("fixture"), QueryContainmentDocument.DIRECT), )</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$RelationFactDocument( RelationKindDocument.CALLERS, beta, alpha, RelationOccurrenceDocument( text("candidate:fixture:beta"), text("src/Fixture.kt"), range(start, start + 5), ), RelationProvenanceDocument.K2_AUTHORED_SOURCE, RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED, io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument.Lexical, )</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$Resumable( count(2), offset(30), count(5), count(3), QueryDiscoveryBytesDocument.parse(512).value(), )</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$create( QueryResultReference.parse(RESULT).value(), QueryResultCursor.parse(if (evidenceOnly) 4 else 0).value(), QueryResultCursor.parse(4).value(), QueryResultCursor.parse(8).value(), )</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$create( text("candidate:fixture:$name"), SymbolKindDocument.FUNCTION, text(name), SymbolQualifiedIdentityDocument.Available(identity), text("src/Fixture.kt"), range(start, end), CompilerSymbolEvidenceDocument.fromSignature(signature).value(), )</ID>
+    <ID>NamedArguments:AgentInterfaceDiscoveryFixture.kt:AgentInterfaceDiscoveryFixture$decode("/workspace", UUID.fromString(HOST), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)</ID>
+    <ID>NamedArguments:PreparedOperationFixture.kt:PreparedOperationRequest(operation, effect, document, completion)</ID>
+    <ID>NamedArguments:QueryCallbackOwnerExecutionWireFixture.kt:QueryCallbackOwnerExecutionWireFixture$QueryCallbackBodyBindingWireDocument( body, QueryCallbackBodySupplyWireDocument.DirectInvocation(call), binding, emptyList(), QueryCallbackOwnerExecutionWireDocument.Observed(flow), )</ID>
+    <ID>NamedArguments:QueryCallbackOwnerExecutionWireFixture.kt:QueryCallbackOwnerExecutionWireFixture$QueryImmutableCallbackFlowWireDocument( value, listOf( QueryImmutableCallbackUseWireDocument.Direct( value, QueryCallbackBindingWireDocument.Direct(flow.basis, occurrence(9, 26), owner), ) ), emptyList(), QueryCallbackInvocationScanDocument.EXHAUSTIVE, )</ID>
+    <ID>NamedArguments:QueryCallbackOwnerExecutionWireFixture.kt:QueryCallbackOwnerExecutionWireFixture$QueryImmutableCallbackValueWireDocument( QueryImmutableCallbackValueOriginWireDocument.Anonymous(inner.body), source, source, emptyList(), emptyList(), emptyList(), )</ID>
+    <ID>NamedArguments:QueryCallbackOwnerExecutionWireFixture.kt:QueryCallbackOwnerExecutionWireFixture$directOwner(flow, anonymous(10, 25), occurrence(9, 26), outer.body, listOf(outer))</ID>
+    <ID>NamedArguments:QueryCallbackOwnerExecutionWireFixture.kt:QueryCallbackOwnerExecutionWireFixture$directOwner(flow, anonymous(9, 26), occurrence(8, 27), named, emptyList())</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$Bound( ImpactInvocationReferenceDocument(ImpactSourceRangeDocument(offset(2), offset(20)), callableRef), occurrence("Seed.kt", 2, 20), QueryCallbackBodyDocument.Named(owner), mapped, offset(0), occurrence("Boundary.kt", 2, 9), )</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$Function( text(identity), CompilerReceiverDocument.Absent, bounded(emptyList()), bounded(parameters.map(::text)), CompilerTypeParameterCountDocument.parse(0).refined(), )</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$ImpactDeclarationReferenceDocument( basis, mapped.compilerTarget.file, ImpactSourceRangeDocument( mapped.declaration.range.startInclusive, mapped.declaration.range.endExclusive, ), mapped.compilerTarget.compilerEvidence.identity, )</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$Observed( basis, QueryCallbackBodyDocument.Anonymous(body, anonymousEvidence), binding, bounded( listOf( QueryCallbackInvocationDocument( occurrence("Boundary.kt", 12, 20), QueryCallbackBodyDocument.Named(mapped), bounded(emptyList()), ) ) ), bounded(emptyList()), bounded(emptyList()), )</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$callable("Boundary.kt", 0, 30, "sample.nativeBoundary", listOf("kotlin.Function0&lt;kotlin.Unit>"))</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$callable("Seed.kt", 0, 40, "sample.read", emptyList())</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$callable("Target.kt", 0, 20, "sample.readPrepared", emptyList())</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$create( occurrence("Seed.kt", 5, 8), io.github.amichne.kast.protocol.contract.QueryCallbackTargetDocument.Source(target), owner, body, QueryCallbackNamedPolicyDocument.Excluded( QueryCallbackExclusionReasonDocument.NON_INLINE_ARGUMENT, body, ), flow, RelationKindDocument.CALLEES, QueryRelationRequestedDomainDocument.WORKSPACE, QueryRelationDomainDocument( QuerySemanticScopeDocument.Workspace, QueryDiscoverySourcePolicyDocument.PRODUCTION_AND_TEST, QueryDiscoveryInclusionPolicyDocument.EXCLUDE, QueryDiscoveryInclusionPolicyDocument.EXCLUDE, QueryDiscoverySourceSetsDocument.All, null, null, bounded(emptyList()), ), QueryRelationDomainFingerprint.parse("1".repeat(64)).refined(), io.github.amichne.kast.protocol.contract.QueryCallbackResultProjectionDocument.Admitted( subject, flow.basis, QueryRelationDomainFingerprint.parse("1".repeat(64)).refined(), RelationKindDocument.CALLEES, io.github.amichne.kast.protocol.contract.QueryCallbackResultSiteDocument.Target(target), ), flow.basis, )</ID>
+    <ID>NamedArguments:QueryCallbackWireFixture.kt:QueryCallbackWireFixture$create( text(file), declaration.range, text(identity.substringAfterLast('.')), SymbolKindDocument.FUNCTION, signature(identity, parameters), )</ID>
+  </CurrentIssues>
+</SmellBaseline>

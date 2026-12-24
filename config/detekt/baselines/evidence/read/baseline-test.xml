@@ -2,5 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>NamedArguments:PublishedRecordTest.kt:PublishedRecordTest$Input(generation, 0, qualification, live)</ID>
   </CurrentIssues>
 </SmellBaseline>

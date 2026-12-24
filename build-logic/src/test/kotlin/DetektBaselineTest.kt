@@ -48,8 +48,8 @@ class DetektBaselineTest {
     }
 
     @Test
-    fun `quality check schedules one aggregate detekt analysis`() {
-        temporaryDirectory.resolve("settings.gradle").writeText("rootProject.name = 'detekt-check-fixture'\n")
+    fun `check rejects a violation that only type resolution can find`() {
+        temporaryDirectory.resolve("settings.gradle").writeText("rootProject.name = 'typed-detekt-fixture'\n")
         temporaryDirectory
             .resolve("build.gradle")
             .writeText(
@@ -65,6 +65,76 @@ class DetektBaselineTest {
                 """
                     .trimIndent()
             )
+        val config = temporaryDirectory.resolve("config/detekt/detekt.yml")
+        config.parent.createDirectories()
+        config.writeText("complexity:\n  NamedArguments:\n    active: true\n    allowedArguments: 3\n")
+        val runner = GradleRunner.create().withProjectDir(temporaryDirectory.toFile()).withPluginClasspath()
+        val arguments = listOf("detekt", "--continue", "--console=plain", "--no-watch-fs")
+
+        fun writeCalls(call: String) =
+            listOf("main" to "Main", "test" to "Test").forEach { (sourceSet, name) ->
+                val source = temporaryDirectory.resolve("src/$sourceSet/kotlin/example/$name.kt")
+                source.parent.createDirectories()
+                source.writeText("package example\n\nval joined$name = $call\n")
+            }
+
+        writeCalls("maxOf(a = 1, b = 2, c = 3)")
+        runner.withArguments(arguments).build()
+
+        writeCalls("\"text\".regionMatches(0, \"text\", 0, 2)")
+        val rejected = runner.withArguments(arguments).buildAndFail()
+        assertTrue(rejected.output.contains("Main.kt:3:"), rejected.output)
+        assertTrue(rejected.output.contains("Test.kt:3:"), rejected.output)
+        assertTrue(rejected.output.contains("NamedArguments"), rejected.output)
+    }
+
+    @Test
+    fun `compiler rejects unreachable code`() {
+        temporaryDirectory.resolve("settings.gradle").writeText("rootProject.name = 'reachability-fixture'\n")
+        temporaryDirectory
+            .resolve("build.gradle")
+            .writeText(
+                """
+                plugins {
+                    id 'org.jetbrains.kotlin.jvm'
+                    id 'kast.kotlin-quality'
+                }
+                repositories {
+                    maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+                    mavenCentral()
+                }
+                """
+                    .trimIndent()
+            )
+        val source = temporaryDirectory.resolve("src/main/kotlin/example/Main.kt")
+        source.parent.createDirectories()
+        val runner = GradleRunner.create().withProjectDir(temporaryDirectory.toFile()).withPluginClasspath()
+        val arguments = listOf("compileKotlin", "--console=plain", "--no-watch-fs")
+
+        source.writeText("package example\n\nfun answer(): Int {\n    println()\n    return 1\n}\n")
+        runner.withArguments(arguments).build()
+
+        source.writeText("package example\n\nfun answer(): Int {\n    return 1\n    println()\n}\n")
+        val rejected = runner.withArguments(arguments).buildAndFail()
+        assertTrue(rejected.output.contains("Main.kt:5:5 Unreachable code"), rejected.output)
+    }
+
+    @Test
+    fun `quality check schedules the typed detekt analysis of every compilation`() {
+        temporaryDirectory.resolve("settings.gradle").writeText("rootProject.name = 'detekt-check-fixture'\n")
+        temporaryDirectory
+            .resolve("build.gradle")
+            .writeText(
+                """
+                plugins {
+                    id 'org.jetbrains.kotlin.jvm'
+                    id 'kast.kotlin-quality'
+                }
+                repositories { mavenCentral() }
+                sourceSets { laterAddition }
+                """
+                    .trimIndent()
+            )
 
         val result =
             GradleRunner.create()
@@ -73,9 +143,13 @@ class DetektBaselineTest {
                 .withArguments("check", "--dry-run", "--console=plain")
                 .build()
         val detektTasks =
-            result.output.lineSequence().filter { it.matches(Regex("^:detekt(?:Main|Test)? SKIPPED$")) }.toList()
+            result.output.lineSequence().filter { it.matches(Regex("^:detekt[A-Za-z]* SKIPPED$")) }.toSet()
 
-        assertEquals(listOf(":detekt SKIPPED"), detektTasks, result.output)
+        assertEquals(
+            setOf(":detekt", ":detektMain", ":detektTest", ":detektLaterAddition").map { "$it SKIPPED" }.toSet(),
+            detektTasks,
+            result.output,
+        )
     }
 
     @Test
