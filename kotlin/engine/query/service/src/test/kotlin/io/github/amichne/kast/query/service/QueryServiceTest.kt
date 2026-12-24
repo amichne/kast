@@ -54,7 +54,6 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualifications
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
@@ -508,12 +507,12 @@ class QueryServiceTest {
                     7,
                 )
                 .refined()
-        SymbolDiscoveryResult.Discovered(SymbolDiscoveryOutcome.Complete(batch(request, listOf(candidate), 1L)))
+        discovered(SymbolDiscoveryOutcome.Complete(batch(request, listOf(candidate), 1L)))
     }
 
     internal fun discoveryEmpty(qualified: Boolean): SymbolDiscoveryOperations = SymbolDiscoveryOperations { request ->
         val batch = batch(request, emptyList(), 0L)
-        SymbolDiscoveryResult.Discovered(
+        discovered(
             if (qualified) {
                 SymbolDiscoveryOutcome.Qualified(
                     batch,

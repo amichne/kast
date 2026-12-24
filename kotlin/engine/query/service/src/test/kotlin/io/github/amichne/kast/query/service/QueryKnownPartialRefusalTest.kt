@@ -26,6 +26,7 @@ import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -128,7 +129,7 @@ class QueryKnownPartialRefusalTest {
                         RelationAcceptedCompleteness.PARTIAL ->
                             RelationCompilation.qualifiedTerminal(batch, limitations)
                     }.refined()
-                RelationReadResult.Qualified(qualified.batch, qualified.coverage)
+                RelationReadResult.Qualified(qualified.batch, qualified.coverage, assumedImported)
             },
             unexpectedQueryTraversal(),
             queryTestTraversalCeiling(),

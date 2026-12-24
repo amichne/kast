@@ -24,6 +24,7 @@ import io.github.amichne.kast.query.protocol.RelationPagingFixture
 import io.github.amichne.kast.query.protocol.executeQueryPage
 import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
+import io.github.amichne.kast.query.service.QueryValueFlow
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
@@ -43,6 +44,7 @@ import io.github.amichne.kast.relation.contract.ValueProducerSeedRequest
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolExactOperations
@@ -54,6 +56,7 @@ import io.github.amichne.kast.traversal.contract.TraversalByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -160,7 +163,7 @@ class HostedImpactByteAdmissionTest {
                     traversal = TraversalOperations { error("Unexpected traversal") },
                     traversalCeiling = traversalBudget(),
                     clock = QueryNanoClock { 0 },
-                    valueFlow = flow,
+                    valueFlow = QueryValueFlow.Available(flow) { SourceRootCoverage.Imported(assumedImported) },
                     presentation = presentation,
                 )
             return CanonicalQueryProtocol(

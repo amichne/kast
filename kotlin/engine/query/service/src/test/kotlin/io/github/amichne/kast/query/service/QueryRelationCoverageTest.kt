@@ -32,6 +32,7 @@ import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -60,7 +61,7 @@ class QueryRelationCoverageTest {
                 relations =
                     RelationOperations { child ->
                         val complete = RelationCompilation.complete(emptyBatch(child))
-                        RelationReadResult.Complete(complete.batch, complete.coverage)
+                        RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
                     }
             )
         val complete = assertInstanceOf(QueryExecutionResult.Complete::class.java, service.run(request))
@@ -101,7 +102,7 @@ class QueryRelationCoverageTest {
                         RelationOperations { child ->
                             val qualified =
                                 RelationCompilation.qualifiedTerminal(emptyBatch(child), setOf(limitation)).refined()
-                            RelationReadResult.Qualified(qualified.batch, qualified.coverage)
+                            RelationReadResult.Qualified(qualified.batch, qualified.coverage, assumedImported)
                         }
                 )
             val qualified = assertInstanceOf(QueryExecutionResult.Qualified::class.java, service.run(request))
@@ -139,7 +140,7 @@ class QueryRelationCoverageTest {
                                 val batch = scopeExclusionBatch(child, seed)
                                 exits = batch.scopeExclusions
                                 val compiled = RelationCompilation.complete(batch)
-                                RelationReadResult.Complete(compiled.batch, compiled.coverage)
+                                RelationReadResult.Complete(compiled.batch, compiled.coverage, assumedImported)
                             }
                         )
                         .run(request),

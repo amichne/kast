@@ -36,6 +36,7 @@ import io.github.amichne.kast.traversal.contract.TraversalProgress
 import io.github.amichne.kast.traversal.contract.TraversalReferenceObservation
 import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
+import io.github.amichne.kast.workspace.contract.assumedExpansions
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -157,7 +158,7 @@ private class WalkEvidenceFixture {
                     bytes,
                     1,
                     0,
-                    1,
+                    assumedExpansions(1),
                     TraversalProgress.restore(1, 1, 0, 0).refinedWalk(),
                     referenceOccurrences = references,
                 )

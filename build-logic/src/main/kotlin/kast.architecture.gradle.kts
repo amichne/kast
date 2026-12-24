@@ -83,4 +83,5 @@ tasks.withType<support.architecture.gradle.ModuleBuildFactsConsumer>().configure
 tasks.withType<support.architecture.gradle.CompiledArchitectureTask>().configureEach {
     ambientEffectsFile.set(layout.projectDirectory.file("config/kotlin/ambient-effects.tsv"))
     evidenceCodecsFile.set(layout.projectDirectory.file("config/kotlin/evidence-codecs.tsv"))
+    sourceReadsFile.set(layout.projectDirectory.file("config/kotlin/source-reads.tsv"))
 }

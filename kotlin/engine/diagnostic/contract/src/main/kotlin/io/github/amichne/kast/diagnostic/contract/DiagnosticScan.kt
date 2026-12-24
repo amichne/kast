@@ -3,6 +3,7 @@ package io.github.amichne.kast.diagnostic.contract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 
 /** Detached diagnostic-owned progress. It cannot satisfy DiagnosticCompleteCoverage or mutation verification. */
 interface DiagnosticScanCheckpoint {
@@ -68,7 +69,8 @@ sealed interface DiagnosticScanResult {
         val stop: DiagnosticScanStop,
     ) : DiagnosticScanResult
 
-    data class Complete(val page: DiagnosticScanPage) : DiagnosticScanResult
+    /** [imported] proves that every authored source root under the scope's path was imported. */
+    data class Complete(val page: DiagnosticScanPage, val imported: ImportedSourceRoots) : DiagnosticScanResult
 
     data class Qualified(val page: DiagnosticScanPage) : DiagnosticScanResult
 

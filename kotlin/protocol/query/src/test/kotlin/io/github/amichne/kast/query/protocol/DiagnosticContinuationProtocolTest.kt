@@ -10,6 +10,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -27,6 +28,7 @@ import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -199,7 +201,8 @@ class DiagnosticContinuationProtocolTest {
                             listOf(file),
                             emptySet(),
                             DiagnosticScanInventory.Exhausted(listOf(file)),
-                        )
+                        ),
+                        assumedImported,
                     )
                 }
             }
@@ -309,7 +312,7 @@ class DiagnosticContinuationProtocolTest {
     ) =
         CanonicalDiagnosticCheckProtocol(
             DiagnosticScanOperations { request, _ -> scan(request) },
-            { emptyList() },
+            { DiagnosticSourceCoverage.Imported(assumedImported) },
             CanonicalQueryReferences(),
             store,
         )

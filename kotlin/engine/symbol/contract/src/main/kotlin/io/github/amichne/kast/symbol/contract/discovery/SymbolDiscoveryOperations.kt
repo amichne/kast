@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.contract
 
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 /** Finite host-neutral reasons the compiler port cannot produce discovery evidence. */
@@ -25,7 +26,8 @@ enum class SymbolCompilerRejection {
 
 /** Closed output of one bounded scope-compiled symbol query. */
 sealed interface SymbolCompilation {
-    data class Compiled(val outcome: SymbolDiscoveryOutcome) : SymbolCompilation
+    /** [imported] proves that the request's [evidenceSources] were imported before the enumeration. */
+    data class Compiled(val outcome: SymbolDiscoveryOutcome, val imported: ImportedSourceRoots) : SymbolCompilation
 
     data class Rejected(val reason: SymbolCompilerRejection) : SymbolCompilation
 
@@ -74,7 +76,9 @@ enum class SymbolDiscoveryRejection {
 
 /** Closed internal result of query declaration discovery. */
 sealed interface SymbolDiscoveryResult {
-    data class Discovered(val outcome: SymbolDiscoveryOutcome) : SymbolDiscoveryResult
+    /** [imported] proves that the request's [evidenceSources] were imported before the enumeration. */
+    data class Discovered(val outcome: SymbolDiscoveryOutcome, val imported: ImportedSourceRoots) :
+        SymbolDiscoveryResult
 
     data class Rejected(val reason: SymbolDiscoveryRejection) : SymbolDiscoveryResult
 

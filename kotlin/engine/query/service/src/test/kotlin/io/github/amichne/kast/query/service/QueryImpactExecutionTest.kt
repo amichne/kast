@@ -34,6 +34,7 @@ import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -338,7 +339,9 @@ class QueryImpactExecutionTest {
         val f = QueryImpactExecutionFixture()
         val foreign = f.site(30, ValueRole.LocalRead)
         val native = f.script(listOf(ImpactReadExpectation(foreign, work = 2)))
-        val port = ValueFlowCompilerPort.withoutPlacement { input -> native.port.read(input.copy(source = foreign)) }
+        val port = ValueFlowCompilerPort.withoutPlacement { input ->
+            native.port.read(input.copy(source = foreign), assumedImported)
+        }
         val result = assertInstanceOf(QueryExecutionResult.Qualified::class.java, f.service(port).run(f.request()))
         val rows = result.result.rows as QueryRows.ValuePaths
         val rejection =

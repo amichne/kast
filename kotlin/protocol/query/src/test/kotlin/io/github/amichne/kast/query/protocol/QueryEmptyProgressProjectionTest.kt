@@ -61,6 +61,7 @@ import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -210,7 +211,7 @@ private class EmptyProgressFixture {
                 }
                 SymbolDiscoveryOutcome.Complete(batch)
             }
-        return SymbolDiscoveryResult.Discovered(outcome)
+        return SymbolDiscoveryResult.Discovered(outcome, assumedImported)
     }
 
     private fun remainder(request: SymbolDiscoveryRequest): SymbolDiscoveryRemainder =

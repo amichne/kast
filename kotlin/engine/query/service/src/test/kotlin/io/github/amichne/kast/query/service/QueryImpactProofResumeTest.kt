@@ -33,6 +33,7 @@ import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueSite
 import io.github.amichne.kast.relation.contract.ValueTransferKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -268,7 +269,8 @@ class QueryImpactProofResumeTest {
         val service =
             f.service(
                 ValueFlowCompilerPort.withoutPlacement { request ->
-                    if (request.source != binding) nonlocal.port.read(request) else readBinding(request)
+                    if (request.source != binding) nonlocal.port.read(request, assumedImported)
+                    else readBinding(request)
                 }
             )
 

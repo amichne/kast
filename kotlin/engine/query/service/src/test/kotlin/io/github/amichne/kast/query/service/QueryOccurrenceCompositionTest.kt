@@ -40,6 +40,7 @@ import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -59,7 +60,11 @@ class QueryOccurrenceCompositionTest {
                         val starts = if (read.meaning == RelationMeaning.Callees) listOf(100, 102) else listOf(200, 202)
                         val facts = starts.map { relationFact(read, it) }
                         val batch = relationBatch(read, facts)
-                        RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+                        RelationReadResult.Complete(
+                            batch,
+                            RelationCompilation.complete(batch).coverage,
+                            assumedImported,
+                        )
                     }
                 )
             val plan =
@@ -106,11 +111,7 @@ class QueryOccurrenceCompositionTest {
                                 .refined()
                         evidence += omission
                         val batch = relationBatch(read, listOf(fact)).withOmissions(listOf(omission)).refined()
-                        RelationReadResult.Qualified(
-                            batch,
-                            RelationIncompleteCoverage.terminal(batch, setOf(RelationLimitation.UNSUPPORTED_ITEM))
-                                .refined(),
-                        )
+                        unsupportedItem(batch)
                     }
                 )
             val plan =
@@ -147,7 +148,11 @@ class QueryOccurrenceCompositionTest {
                     RelationOperations { read ->
                         relationCalls++
                         val batch = relationBatch(read, listOf(relationFact(read, 100), relationFact(read, 102)))
-                        RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+                        RelationReadResult.Complete(
+                            batch,
+                            RelationCompilation.complete(batch).coverage,
+                            assumedImported,
+                        )
                     }
                 )
             val prefix =
@@ -224,7 +229,11 @@ class QueryOccurrenceCompositionTest {
                         if (consumed == 0L) measuredPageOmission(read)
                         else {
                             val batch = relationBatch(read, emptyList())
-                            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+                            RelationReadResult.Complete(
+                                batch,
+                                RelationCompilation.complete(batch).coverage,
+                                assumedImported,
+                            )
                         }
                     }
                 )
@@ -276,6 +285,7 @@ private fun terminalOmission(read: RelationRequest): RelationReadResult.Qualifie
     return RelationReadResult.Qualified(
         batch,
         RelationIncompleteCoverage.terminal(batch, setOf(RelationLimitation.UNSUPPORTED_ITEM)).refined(),
+        assumedImported,
     )
 }
 
@@ -301,6 +311,7 @@ private fun measuredPageOmission(read: RelationRequest): RelationReadResult.Qual
                 successor,
             )
             .refined(),
+        assumedImported,
     )
 }
 
@@ -372,3 +383,10 @@ private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value =
         is Refinement.Refined -> value
         is Refinement.Rejected -> error("Expected refined value, got $failure")
     }
+
+private fun unsupportedItem(batch: RelationBatch) =
+    RelationReadResult.Qualified(
+        batch,
+        RelationIncompleteCoverage.terminal(batch, setOf(RelationLimitation.UNSUPPORTED_ITEM)).refined(),
+        assumedImported,
+    )

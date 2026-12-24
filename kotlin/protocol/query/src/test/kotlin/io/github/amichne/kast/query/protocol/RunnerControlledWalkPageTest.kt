@@ -27,6 +27,7 @@ import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalProgress
 import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
+import io.github.amichne.kast.workspace.contract.assumedExpansions
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -184,14 +185,5 @@ internal class RunnerControlledWalkPageTest : AutomaticSymbolQueryCase() {
         QueryWalkObservation.from(TraversalResult.complete(page(plan, progress)) as TraversalResult.Complete)
 
     private fun page(plan: TraversalPlan, progress: TraversalProgress): TraversalPage =
-        TraversalPage.fromBoundary(
-                plan,
-                emptyList(),
-                0L,
-                1L,
-                0L,
-                1,
-                progress,
-            )
-            .refined()
+        TraversalPage.fromBoundary(plan, emptyList(), 0L, 1L, 0L, assumedExpansions(1), progress).refined()
 }
