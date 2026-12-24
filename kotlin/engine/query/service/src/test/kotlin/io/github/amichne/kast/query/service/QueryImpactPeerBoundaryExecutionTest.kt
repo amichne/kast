@@ -50,6 +50,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -78,7 +79,7 @@ class QueryImpactPeerBoundaryExecutionTest {
         val port =
             io.github.amichne.kast.relation.contract.ValueFlowCompilerPort.withoutPlacement { request ->
                 attempts += request.source
-                native.port.read(request)
+                native.port.read(request, assumedImported)
             }
         val execution =
             try {
@@ -227,7 +228,7 @@ class QueryImpactPeerBoundaryExecutionTest {
         val port =
             io.github.amichne.kast.relation.contract.ValueFlowCompilerPort.withoutPlacement { request ->
                 attempts += request.source
-                native.port.read(request)
+                native.port.read(request, assumedImported)
             }
         val execution =
             try {

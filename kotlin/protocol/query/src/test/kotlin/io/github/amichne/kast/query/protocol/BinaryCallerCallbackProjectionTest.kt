@@ -31,6 +31,7 @@ import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -108,7 +109,7 @@ internal class BinaryCallerCallbackProjectionTest {
                 )
                 .fixture()
         return QueryRelationObservation.from(
-            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )
     }
 

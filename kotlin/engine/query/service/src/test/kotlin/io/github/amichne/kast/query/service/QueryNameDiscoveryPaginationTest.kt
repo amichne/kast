@@ -38,6 +38,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -220,7 +221,8 @@ class QueryNameDiscoveryPaginationTest {
                                         )
                                     )
                                     .refined(),
-                            )
+                            ),
+                        assumedImported,
                     )
                 },
             exact =

@@ -47,6 +47,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
 import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -191,7 +192,8 @@ class SymbolDiscoveryServiceTest {
                             ),
                     )
                     .refined()
-            )
+            ),
+            assumedImported,
         )
 
     private fun request(lease: SemanticReadLease): SymbolDiscoveryRequest =

@@ -21,6 +21,7 @@ import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolResolutionCompilation
 import io.github.amichne.kast.symbol.contract.SymbolResolutionRequest
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.evidenceSources
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
@@ -55,11 +56,12 @@ private constructor(
                         // Discovery answers absence, so an owned root the IDE never imported must not hide source that
                         // was created after the import. An exact lookup reads one retained declaration instead; roots
                         // it never names cannot change its answer.
-                        when (val coverage = sourceRoots.cover(request.scope.scope, request.constraints)) {
-                            SourceRootCoverage.Imported -> Unit
-                            is SourceRootCoverage.NotImported ->
-                                return@SymbolCompilerPort SymbolCompilation.SourceRootsNotImported(coverage.roots)
-                        }
+                        val imported =
+                            when (val coverage = sourceRoots.cover(request.evidenceSources())) {
+                                is SourceRootCoverage.Imported -> coverage.proof
+                                is SourceRootCoverage.NotImported ->
+                                    return@SymbolCompilerPort SymbolCompilation.SourceRootsNotImported(coverage.roots)
+                            }
                         IntellijSymbolCompilerAdapter(
                                 IntellijNativeDiscoveryAdapter(
                                     IntellijSearchScopeQueryAdapter(
@@ -86,7 +88,7 @@ private constructor(
                                     limits,
                                 )
                             )
-                            .compile(project, request, compiledModel)
+                            .compile(project, request, compiledModel, imported)
                     }
                 },
                 object : SymbolExactCompilerPort {

@@ -51,6 +51,7 @@ import io.github.amichne.kast.traversal.contract.TraversalByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -176,7 +177,7 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
                                     limitations,
                                 )
                         val read = qualified.refined()
-                        RelationReadResult.Qualified(read.batch, read.coverage)
+                        RelationReadResult.Qualified(read.batch, read.coverage, assumedImported)
                     },
                 traversal = TraversalOperations { error("Unexpected traversal") },
                 traversalCeiling =

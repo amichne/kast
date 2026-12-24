@@ -35,6 +35,7 @@ import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueSite
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.workspace.contract.assumedImported
 
 /**
  * `fun wrapper(block: () -> Unit = { target() })` holds the lambda as the default value of its parameter. The lambda is
@@ -89,7 +90,7 @@ internal abstract class ForeignCallbackSupplierCase : CompleteOnlyCallbackQueryC
                 )
                 .refined()
         return QueryRelationObservation.from(
-            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )
     }
 

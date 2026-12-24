@@ -8,6 +8,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
@@ -23,6 +24,7 @@ import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireEncoding
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 
 internal class DiagnosticPublicationFixture {
@@ -53,7 +55,8 @@ internal class DiagnosticPublicationFixture {
 
     fun completed() =
         DiagnosticScanResult.Complete(
-            DiagnosticScanPage(facts, listOf(file), emptySet(), DiagnosticScanInventory.Exhausted(listOf(file)))
+            DiagnosticScanPage(facts, listOf(file), emptySet(), DiagnosticScanInventory.Exhausted(listOf(file))),
+            assumedImported,
         )
 
     fun protocol(
@@ -63,7 +66,7 @@ internal class DiagnosticPublicationFixture {
     ) =
         CanonicalDiagnosticCheckProtocol(
             DiagnosticScanOperations { _, _ -> scan() },
-            { emptyList() },
+            { DiagnosticSourceCoverage.Imported(assumedImported) },
             owner.references,
             store,
             publication,

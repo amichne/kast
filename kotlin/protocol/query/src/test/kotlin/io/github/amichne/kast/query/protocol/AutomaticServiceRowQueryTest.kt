@@ -49,6 +49,7 @@ import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalProgress
 import io.github.amichne.kast.traversal.contract.TraversalRecord
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedExpansions
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -150,7 +151,7 @@ internal class AutomaticServiceRowQueryTest : AutomaticSymbolQueryCase() {
                                     },
                                     1,
                                     0,
-                                    1,
+                                    assumedExpansions(1),
                                     TraversalProgress.restore(1, 1, 0, 1).refined(),
                                 )
                                 .refined()

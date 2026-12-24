@@ -18,6 +18,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryProgress
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRejection
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryResult
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
 import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
@@ -82,7 +83,7 @@ class SymbolDiscoveryService(
                 )
             is SymbolCompilation.SourceRootsNotImported ->
                 SymbolDiscoveryResult.SourceRootsNotImported(compilation.roots)
-            is SymbolCompilation.Compiled -> admitCompilation(request, compilation.outcome)
+            is SymbolCompilation.Compiled -> admitCompilation(request, compilation.outcome, compilation.imported)
         }
     }
 
@@ -97,6 +98,7 @@ class SymbolDiscoveryService(
     private suspend fun admitCompilation(
         request: SymbolDiscoveryRequest,
         outcome: SymbolDiscoveryOutcome,
+        imported: ImportedSourceRoots,
     ): SymbolDiscoveryResult {
         if (authorities.validate(request.scope.lease) != SemanticReadValidation.CURRENT) {
             return SymbolDiscoveryResult.Rejected(SymbolDiscoveryRejection.STALE_GENERATION)
@@ -122,7 +124,7 @@ class SymbolDiscoveryService(
                 request.budget.resources.permitsWork(batch.examinedWorkUnits.value) &&
                 batch.candidates.all(request.target::admits)
         return if (contractHolds) {
-            SymbolDiscoveryResult.Discovered(outcome)
+            SymbolDiscoveryResult.Discovered(outcome, imported)
         } else {
             SymbolDiscoveryResult.Rejected(SymbolDiscoveryRejection.COMPILER_CONTRACT_VIOLATION)
         }

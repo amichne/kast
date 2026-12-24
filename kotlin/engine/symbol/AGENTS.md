@@ -42,6 +42,7 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 ## Key Files
 
 - [SymbolDiscoveryRequest.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt) - discovery scope and constraints.
+- [SourceRootCoverage.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/SourceRootCoverage.kt) - the evidence sources of a read and the coverage check that proves them imported.
 - [CanonicalCompilerSignature.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/CanonicalCompilerSignature.kt) - compiler-grounded declaration identity.
 - [LocalDeclarationAddress.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/LocalDeclarationAddress.kt) - qualified and local declaration addresses.
 - [SymbolDiscoveryService.kt](service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolDiscoveryService.kt) - current-authority discovery admission.

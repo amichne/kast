@@ -45,7 +45,7 @@ private fun unavailable(): DiagnosticCompilation =
 fun installedIntellijDiagnosticScopes(
     projectRoot: CanonicalSemanticProjectRoot,
     workspaces: WorkspaceInspectionOperations,
-): DiagnosticScopeResolver = DiagnosticScopeResolver { query ->
+): DiagnosticScopeResolver = DiagnosticScopeResolver { query, _ ->
     val project =
         exactProject(projectRoot)
             ?: return@DiagnosticScopeResolver Refinement.Rejected(DiagnosticScopeResolutionFailure.WORKSPACE_NOT_READY)

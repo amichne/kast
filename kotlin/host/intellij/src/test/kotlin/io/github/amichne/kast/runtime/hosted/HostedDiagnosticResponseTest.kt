@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.kernel.AdmittedExecutionBudget
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
@@ -36,6 +37,7 @@ import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireDecoding
 import io.github.amichne.kast.query.protocol.RelationPagingFixture
 import io.github.amichne.kast.query.protocol.evidenceBasis
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -284,7 +286,7 @@ private class DiagnosticOutputFixture {
                     io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop.AnalysisPending,
                 )
             },
-            { emptyList() },
+            { DiagnosticSourceCoverage.Imported(assumedImported) },
             io.github.amichne.kast.query.protocol.CanonicalQueryReferences(),
             store,
             io.github.amichne.kast.query.protocol.DiagnosticExecutionPublication { _, admitted, _ ->

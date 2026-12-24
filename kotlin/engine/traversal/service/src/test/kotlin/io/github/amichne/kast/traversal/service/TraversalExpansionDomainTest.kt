@@ -19,6 +19,7 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -151,7 +152,7 @@ class TraversalExpansionDomainTest {
                 )
                 .refined()
         val complete = RelationCompilation.complete(batch)
-        return RelationReadResult.Complete(batch, complete.coverage)
+        return RelationReadResult.Complete(batch, complete.coverage, assumedImported)
     }
 
     private fun <T> runSuspend(block: suspend () -> T): T {

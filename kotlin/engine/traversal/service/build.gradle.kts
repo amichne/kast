@@ -15,4 +15,5 @@ dependencies {
     testImplementation(project(":evidence:sqlite"))
     testImplementation(project(":relation:service"))
     testImplementation(testFixtures(project(":evidence:read")))
+    testImplementation(testFixtures(project(":workspace:contract")))
 }

@@ -25,6 +25,7 @@ import support.architecture.BytecodeScanFailure
 import support.architecture.BytecodeScanOutcome
 import support.architecture.EvidenceCodecs
 import support.architecture.EvidenceDeclarations
+import support.architecture.SourceReadProofs
 import support.architecture.ExistingAmbientEffects
 import support.architecture.JvmEffectScanner
 import support.architecture.KastArchitecturePolicy
@@ -61,6 +62,10 @@ abstract class CompiledArchitectureTask : ModuleBuildFactsConsumer() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val evidenceCodecsFile: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val sourceReadsFile: RegularFileProperty
 }
 
 @CacheableTask
@@ -111,6 +116,7 @@ abstract class VerifyKastArchitectureTask : CompiledArchitectureTask() {
                 policy,
                 ambientEffectsFile.get().asFile.readLines(),
                 evidenceCodecsFile.get().asFile.readLines(),
+                sourceReadsFile.get().asFile.readLines(),
                 facts.flatMap { it.classDirectoryOwners },
                 rootDirectory.get().asFile.toPath(),
             )
@@ -219,6 +225,7 @@ abstract class GenerateKastModuleKnowledgeTask : CompiledArchitectureTask() {
                 architecture,
                 ambientEffectsFile.get().asFile.readLines(),
                 evidenceCodecsFile.get().asFile.readLines(),
+                sourceReadsFile.get().asFile.readLines(),
                 facts.flatMap { it.classDirectoryOwners },
                 root,
             )
@@ -322,6 +329,7 @@ private fun scanArchitectureEffects(
     policy: ValidatedArchitecturePolicy,
     ambientEffects: List<String>,
     evidenceCodecs: List<String>,
+    sourceReads: List<String>,
     rawDirectoryOwners: List<String>,
     rootDirectory: Path,
 ): ArchitectureEffectScan {
@@ -345,6 +353,12 @@ private fun scanArchitectureEffects(
         return ArchitectureEffectScan.Rejected(evidence.issues.map { finding("INVALID_READ_EVIDENCE_API", it) })
     }
     val bindings = EvidenceCodecs(evidence.codecs)
+    val readFiles = SourceReadProofs.READ_CONTRACTS
+        .flatMap { owner -> grouped[owner.projectPath].orEmpty().flatMap(::classFiles) }
+    val reads = SourceReadProofs.inspect(readFiles)
+    if (reads.issues.isNotEmpty()) {
+        return ArchitectureEffectScan.Rejected(reads.issues.map { finding("INVALID_READ_CONTRACT", it) })
+    }
     val effects = linkedSetOf<support.architecture.EffectObservation>()
     for ((projectPath, directories) in grouped) {
         val module = policy.modules.values.singleOrNull { it.id.projectPath == projectPath }
@@ -352,7 +366,7 @@ private fun scanArchitectureEffects(
                 listOf(finding("INVALID_CLASS_DIRECTORY_OWNER", projectPath)),
             )
         val classFiles = directories.flatMap(::classFiles)
-        when (val scan = JvmEffectScanner.scan(module, classFiles, bindings)) {
+        when (val scan = JvmEffectScanner.scan(module, classFiles, bindings, reads.proofs)) {
             is BytecodeScanOutcome.Scanned -> effects += scan.effects()
             is BytecodeScanOutcome.Failed -> return ArchitectureEffectScan.Rejected(
                 scan.failures().map(::renderScanFailure),
@@ -362,6 +376,10 @@ private fun scanArchitectureEffects(
     val bindingIssues = bindings.issues(evidenceCodecs)
     if (bindingIssues.isNotEmpty()) {
         return ArchitectureEffectScan.Rejected(bindingIssues.map { finding("INVALID_EVIDENCE_CODEC", it) })
+    }
+    val readIssues = reads.proofs.issues(sourceReads)
+    if (readIssues.isNotEmpty()) {
+        return ArchitectureEffectScan.Rejected(readIssues.map { finding("INVALID_SOURCE_READ", it) })
     }
     return when (val review = ExistingAmbientEffects.reconcile(ambientEffects, effects)) {
         is ExistingAmbientEffects.Review.Accepted -> ArchitectureEffectScan.Scanned(review.remaining)

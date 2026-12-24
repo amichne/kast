@@ -46,7 +46,7 @@ fun admitHostedIntellijRelationPorts(
             return HostedRelationAdmission.Rejected(HostedProjectAdmissionFailure.ProjectRejected(validation.failure))
     }
     val adapter = IntellijRelationCompilerAdapter()
-    val compiler = RelationCompilerPort { request ->
+    val compiler = RelationCompilerPort { request, _ ->
         if (project.isDisposed) return@RelationCompilerPort relationUnavailable()
         val lease =
             (workspaces.inspect() as? WorkspaceRuntimeState.Ready)?.workspace?.readLease

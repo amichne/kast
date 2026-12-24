@@ -16,4 +16,5 @@ dependencies {
     testImplementation(project(":change:verify"))
     testImplementation(project(":evidence:contract"))
     testImplementation(testFixtures(project(":evidence:read")))
+    testImplementation(testFixtures(project(":workspace:contract")))
 }

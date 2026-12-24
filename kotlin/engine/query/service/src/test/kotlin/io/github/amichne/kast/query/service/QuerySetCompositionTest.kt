@@ -51,6 +51,7 @@ import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -404,7 +405,7 @@ private fun repeatedRelationOperations(selected: SymbolSelector): RelationOperat
                 RelationResultCount.parse(facts.size).refined(),
             )
             .refined()
-    RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+    RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
 }
 
 private fun retained(

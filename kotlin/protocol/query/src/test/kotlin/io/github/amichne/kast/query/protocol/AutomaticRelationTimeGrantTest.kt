@@ -36,6 +36,7 @@ import io.github.amichne.kast.traversal.contract.TraversalByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -119,7 +120,7 @@ internal class AutomaticRelationTimeGrantTest : AutomaticSymbolQueryCase() {
                     RelationResultCount.parse(1).refined(),
                 )
                 .refined()
-        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
     }
 
     private fun traversalCeiling() =

@@ -85,6 +85,7 @@ object JvmEffectScanner {
         module: ValidatedModulePolicy,
         classFiles: Iterable<Path>,
         evidence: EvidenceCodecs,
+        proofs: SourceReadProofs = SourceReadProofs.none(),
     ): BytecodeScanOutcome {
         val failures = mutableListOf<BytecodeScanFailure>()
         val classes = classFiles.sortedBy(Path::toString).mapNotNull { classFile ->
@@ -99,7 +100,7 @@ object JvmEffectScanner {
             }
         }
         if (failures.isNotEmpty()) return FailedBytecodeScanOutcome(failures)
-        return scanBytes(module, classes, evidence)
+        return scanBytes(module, classes, evidence, proofs)
     }
 
     /**
@@ -117,6 +118,7 @@ object JvmEffectScanner {
         module: ValidatedModulePolicy,
         classes: Iterable<HostedReadClassBytes>,
         evidence: EvidenceCodecs = EvidenceCodecs(emptySet()),
+        proofs: SourceReadProofs = SourceReadProofs.none(),
     ): BytecodeScanOutcome {
         val sorted = classes.sortedBy(HostedReadClassBytes::relativeName)
         val attribution = when (val attributed = attribute(sorted)) {
@@ -135,7 +137,7 @@ object JvmEffectScanner {
             try {
                 artifact.useBytes { bytes ->
                     ClassReader(bytes).accept(
-                        EffectClassVisitor(module, attribution, effects, evidence),
+                        EffectClassVisitor(module, attribution, effects, evidence, proofs),
                         ClassReader.SKIP_FRAMES,
                     )
                 }
@@ -208,6 +210,7 @@ private class EffectClassVisitor(
     private val attribution: JvmSourceAttribution,
     private val effects: MutableSet<EffectObservation>,
     private val evidence: EvidenceCodecs,
+    private val proofs: SourceReadProofs,
 ) : ClassVisitor(Opcodes.ASM9) {
     private lateinit var classInternalName: String
 
@@ -406,6 +409,7 @@ private class EffectClassVisitor(
     ) {
         val declaration = attribution.declaringMember(caller)
         evidence.record(module.id, declaration, target)
+        proofs.record(module.id, declaration, target)
         JvmEffectClassifier.classify(module, declaration, target).forEach { effect ->
             observe(effect, caller, target)
         }

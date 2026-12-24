@@ -2,7 +2,9 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.EvidenceSources
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
@@ -13,7 +15,6 @@ import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
-import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import java.nio.file.Path
 
 /**
@@ -23,16 +24,24 @@ import java.nio.file.Path
  */
 internal class HostedDiagnosticScopeCoverage(private val sourceRoots: SourceRootCoveragePort) :
     DiagnosticScopeCoverage {
-    override suspend fun unimportedRoots(query: DiagnosticScopeQuery): List<CanonicalSourceRoot> =
-        when (val coverage = sourceRoots.cover(AUTHORED_SOURCES, query.constraints())) {
-            SourceRootCoverage.Imported -> emptyList()
-            is SourceRootCoverage.NotImported -> coverage.roots.roots.map { it.sourceRoot }.distinct()
+    override suspend fun cover(query: DiagnosticScopeQuery): DiagnosticSourceCoverage =
+        when (val coverage = sourceRoots.cover(query.evidenceSources())) {
+            is SourceRootCoverage.Imported -> DiagnosticSourceCoverage.Imported(coverage.proof)
+            is SourceRootCoverage.NotImported ->
+                DiagnosticSourceCoverage.NotImported(coverage.roots.roots.map { it.sourceRoot }.distinct())
         }
+}
 
-    /** The scope's own path; a workspace scope, or a path no restriction can spell, reads every authored root. */
-    private fun DiagnosticScopeQuery.constraints(): SymbolDiscoveryConstraints {
-        val relative = Path.of(lease.workspaceRoot.value).relativize(path).joinToString("/")
-        return when (val directory = SymbolDiscoveryDirectory.parse(relative)) {
+/**
+ * A diagnostic scan answers which findings the files under one path have, and an empty answer states that they have
+ * none. Its completeness rests on the authored source under the scope's own path. A workspace scope, or a path that no
+ * restriction can spell, reads every authored root.
+ */
+internal fun DiagnosticScopeQuery.evidenceSources(): EvidenceSources {
+    val relative = Path.of(lease.workspaceRoot.value).relativize(path).joinToString("/")
+    return EvidenceSources(
+        AUTHORED_SOURCES,
+        when (val directory = SymbolDiscoveryDirectory.parse(relative)) {
             is Refinement.Refined ->
                 SymbolDiscoveryConstraints(
                     directory =
@@ -40,15 +49,13 @@ internal class HostedDiagnosticScopeCoverage(private val sourceRoots: SourceRoot
                     packageName = null,
                 )
             is Refinement.Rejected -> SymbolDiscoveryConstraints.None
-        }
-    }
-
-    private companion object {
-        val AUTHORED_SOURCES =
-            SymbolSearchScope.Workspace(
-                SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                SymbolGeneratedSourcePolicy.EXCLUDE,
-                SymbolLibraryPolicy.EXCLUDE,
-            )
-    }
+        },
+    )
 }
+
+private val AUTHORED_SOURCES =
+    SymbolSearchScope.Workspace(
+        SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+        SymbolGeneratedSourcePolicy.EXCLUDE,
+        SymbolLibraryPolicy.EXCLUDE,
+    )
