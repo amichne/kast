@@ -293,9 +293,6 @@ private fun ChangeApplyUnverifiedReason.sentence(): String =
         ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED ->
             "The compiler did not confirm the edited declaration and its unchanged signature. " +
                 "An added declaration can have the name and kind of one that is already in the file."
-        ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED,
-        ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED ->
-            "Kast could not read all uses of the target after the edit."
         ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED ->
             "Kast could not check the edited file for compiler errors."
         ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED ->
@@ -316,8 +313,6 @@ private fun ChangeApplyUnverifiedReason.sentence(): String =
 private fun ChangeApplyUnverifiedReason.nextAction(): ChangeNextAction =
     when (this) {
         ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE,
-        ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED,
-        ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED,
         ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED,
         ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED -> ChangeNextAction.CHECK_WORKSPACE_STATUS
         ChangeApplyUnverifiedReason.ORIGINAL_OWNER_MISMATCH,
