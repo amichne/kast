@@ -63,7 +63,7 @@ class PublicLauncherCompositionTest {
                     assertUsageRejectionDocument(fixture, index, arguments, exit)
                     continue
                 }
-                Json.parseToJsonElement(Files.readString(temporary.resolve("json-$index.stdout")))
+                val _ = Json.parseToJsonElement(Files.readString(temporary.resolve("json-$index.stdout")))
                 if (arguments.first() in setOf("query", "describe")) {
                     assertExplicitJson(fixture, index, arguments, exit)
                 }
@@ -120,7 +120,7 @@ class PublicLauncherCompositionTest {
             fromStdin.outputStream.use { it.write(request.toByteArray()) }
             fixture.assertExit(fromStdin, 0, "stdin")
             val output = Files.readString(temporary.resolve("file.stdout"))
-            oneDocument(output)
+            val _ = oneDocument(output)
             assertEquals(output, Files.readString(temporary.resolve("stdin.stdout")))
             val invalid = fixture.start("invalid", listOf("query", "--request", "-"))
             invalid.outputStream.use { it.write("{} {}".toByteArray()) }

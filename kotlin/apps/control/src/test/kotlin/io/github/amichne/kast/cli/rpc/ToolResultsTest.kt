@@ -60,7 +60,9 @@ class ToolResultsTest {
         validators.prepare(PublicToolIdentity.QUERY_SYMBOLS)
         assertSame(
             failure,
-            assertThrows(IllegalStateException::class.java) { validators[PublicToolIdentity.QUERY_SYMBOLS] },
+            assertThrows(IllegalStateException::class.java) {
+                val _ = validators[PublicToolIdentity.QUERY_SYMBOLS]
+            },
         )
     }
 
@@ -72,7 +74,9 @@ class ToolResultsTest {
                 "/tool-result-schemas/replace_body.json" to resourceText("/tool-result-schemas/replace_body.json"),
             )
         val resources = ToolResultSchemas.Resources { path -> checkNotNull(available.remove(path)) { path } }
-        assertThrows(IllegalStateException::class.java) { resources.schemaFor("unbound_tool") }
+        assertThrows(IllegalStateException::class.java) {
+            val _ = resources.schemaFor("unbound_tool")
+        }
         val expected = ToolResultSchemas.generate(PublicToolIdentity.REPLACE_BODY)
         assertEquals(expected, resources.schemaFor("replace_body"))
         assertEquals(expected, resources.schemaFor("replace_body"))
@@ -107,17 +111,25 @@ class ToolResultsTest {
             )
         for (available in cases) {
             val resources = ToolResultSchemas.Resources { path -> available.getValue(path) }
-            assertThrows(IllegalStateException::class.java) { resources.schemaFor("replace_body") }
+            assertThrows(IllegalStateException::class.java) {
+                val _ = resources.schemaFor("replace_body")
+            }
         }
         val malformed = ToolResultSchemas.Resources { path -> if (path == indexPath) index else "{" }
-        assertThrows(SerializationException::class.java) { malformed.schemaFor("replace_body") }
+        assertThrows(SerializationException::class.java) {
+            val _ = malformed.schemaFor("replace_body")
+        }
         val invalidRoot = ToolResultSchemas.Resources { path ->
             if (path == indexPath) index else schema.replaceFirst("\"anyOf\"", "\"unexpected\"")
         }
-        assertThrows(SerializationException::class.java) { invalidRoot.schemaFor("replace_body") }
+        assertThrows(SerializationException::class.java) {
+            val _ = invalidRoot.schemaFor("replace_body")
+        }
         for (available in listOf(emptyMap(), mapOf(indexPath to index))) {
             val resources = ToolResultSchemas.Resources { path -> available.getValue(path) }
-            assertThrows(NoSuchElementException::class.java) { resources.schemaFor("replace_body") }
+            assertThrows(NoSuchElementException::class.java) {
+                val _ = resources.schemaFor("replace_body")
+            }
         }
     }
 
@@ -195,6 +207,8 @@ class ToolResultsTest {
                     raw.replace("\"propertyName\":\"status\"", "\"propertyName\":\"status\",\"unrecognized\":true")
                 )
                 .jsonObject
-        assertThrows(SerializationException::class.java) { rootedResultSchema(malformed) }
+        assertThrows(SerializationException::class.java) {
+            val _ = rootedResultSchema(malformed)
+        }
     }
 }

@@ -72,19 +72,20 @@ abstract class QueryStateLifetimeCase {
 
     protected suspend fun checkpoint(): QueryCheckpoint {
         lateinit var retained: QueryCheckpoint
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    retained =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    complete()
-                },
-                CanonicalQueryReferences(),
-            )
-            .executePage(request(), lease, budget)
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        retained =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        complete()
+                    },
+                    CanonicalQueryReferences(),
+                )
+                .executePage(request(), lease, budget)
         return retained
     }
 

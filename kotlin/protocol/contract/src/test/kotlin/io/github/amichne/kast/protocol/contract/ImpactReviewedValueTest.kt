@@ -178,7 +178,7 @@ class ImpactReviewedValueTest {
                 ),
             )
         for (raw in malformed) assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(ImpactReviewedValueBindingDocument.serializer(), raw)
+            val _ = Json.decodeFromString(ImpactReviewedValueBindingDocument.serializer(), raw)
         }
     }
 }

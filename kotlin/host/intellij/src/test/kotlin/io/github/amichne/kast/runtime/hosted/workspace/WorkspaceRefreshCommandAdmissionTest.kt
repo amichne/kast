@@ -25,7 +25,9 @@ class WorkspaceRefreshCommandAdmissionTest {
             val encoded = Json.encodeToString<WorkspaceRefreshCommand>(command)
             assertEquals(command, decodeWorkspaceRefreshCommand(encoded))
             val ambiguous = encoded.replace("\"effect\":", "\"effect\":\"GRADLE_MODEL_RELOAD\",\"effect\":")
-            assertThrows<IllegalArgumentException> { decodeWorkspaceRefreshCommand(ambiguous) }
+            assertThrows<IllegalArgumentException> {
+                val _ = decodeWorkspaceRefreshCommand(ambiguous)
+            }
         }
     }
 }

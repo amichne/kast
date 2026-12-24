@@ -17,7 +17,7 @@ class ImpactReviewedMapInputAdmissionTest {
         val encoded = Json.encodeToString(f.binding)
         val forged = encoded.dropLast(1) + ",\"semantics\":\"CONDITIONAL_RECEIVER_CONTENT_TO_CALLBACK_PARAMETER\"}"
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<ImpactReviewedValueBindingDocument>(forged)
+            val _ = Json.decodeFromString<ImpactReviewedValueBindingDocument>(forged)
         }
         assertTrue(f.transfer.admitsEvidence())
     }

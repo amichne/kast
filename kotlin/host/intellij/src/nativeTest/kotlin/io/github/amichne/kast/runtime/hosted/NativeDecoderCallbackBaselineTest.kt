@@ -268,7 +268,7 @@ class NativeDecoderCallbackBaselineTest : NativeSmartModeFixtureTest() {
             if (reason is QueryRunRejection.CompletionUnproven) {
                 val retained = reason.evidence
                 if (retained is QueryCompletionEvidenceDocument.Retained) {
-                    execute(protocol, fixture, retained.readRequest())
+                    val _ = execute(protocol, fixture, retained.readRequest())
                 }
             }
         }

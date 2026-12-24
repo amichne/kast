@@ -142,7 +142,7 @@ class NativeReferencePartitionsTest : HeavyPlatformTestCase() {
                 .referencePartitions(nativeScopeTestAdmission(fixture.request, IntellijReadObservation.None))
                 .count(),
         )
-        file(fixture.caller.parent, "Beyond.kt", "package proof\nval beyond = 1\n")
+        val _ = file(fixture.caller.parent, "Beyond.kt", "package proof\nval beyond = 1\n")
         ready()
         val original = scope(fixture, PartitionObservation()) as EnumeratedRelationScope
         assertSame(

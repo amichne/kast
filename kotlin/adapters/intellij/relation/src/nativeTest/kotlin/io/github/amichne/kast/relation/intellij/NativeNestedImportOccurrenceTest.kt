@@ -61,7 +61,7 @@ class NativeNestedImportOccurrenceTest : HeavyPlatformTestCase() {
         ApplicationManager.getApplication().invokeAndWait {
             val source = sourceRoot()
             targetFile = sourceFile(source, "Target.kt", "package proof\nclass Outer { class Nested }\n")
-            sourceFile(source, "Consumer.kt", consumerText)
+            val _ = sourceFile(source, "Consumer.kt", consumerText)
             IndexingTestUtil.waitUntilIndexesAreReady(project)
         }
         val request =
@@ -84,7 +84,7 @@ class NativeNestedImportOccurrenceTest : HeavyPlatformTestCase() {
         ApplicationManager.getApplication().invokeAndWait {
             val source = sourceRoot()
             targetFile = sourceFile(source, "Target.kt", "package proof\nclass Outer { class Nested }\n")
-            sourceFile(source, "Consumer.kt", consumerText)
+            val _ = sourceFile(source, "Consumer.kt", consumerText)
             IndexingTestUtil.waitUntilIndexesAreReady(project)
         }
         for ((meaning, expectedSize) in

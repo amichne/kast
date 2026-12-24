@@ -144,7 +144,7 @@ class QueryTextMatchWireTest {
             )
             .forEach { malformed ->
                 assertThrows(SerializationException::class.java) {
-                    json.decodeFromString(QueryTextMatchWireDocument.serializer(), malformed)
+                    val _ = json.decodeFromString(QueryTextMatchWireDocument.serializer(), malformed)
                 }
             }
     }

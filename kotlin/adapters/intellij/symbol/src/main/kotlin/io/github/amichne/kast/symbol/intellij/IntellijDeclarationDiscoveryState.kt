@@ -93,7 +93,7 @@ internal class IntellijDeclarationDiscoveryState(
     fun finishFile() {
         active = SymbolDiscoveryActiveInput.Unopened
         completedFiles++
-        advance()
+        val _ = advance()
     }
 
     fun advance(): Boolean {

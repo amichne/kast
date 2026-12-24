@@ -21,7 +21,12 @@ class LocalBindingEnumerationSuspensionTest {
         assertTrue(interrupted.remainder.emitted.isEmpty())
         assertTrue(interrupted.step.obligations.isEmpty())
         val resumed =
-            scan(request.copy(remainder = interrupted.remainder), enumerate = { visit -> visit(0) })
+            scan(
+                request.copy(remainder = interrupted.remainder),
+                enumerate = { visit ->
+                    val _ = visit(0)
+                },
+            )
                 as ValueFlowRead.Observed
         assertEquals(ValueFlowTerminal.SupportedDomainExhausted, resumed.step.terminal)
         assertEquals(listOf(read(request, 0)), resumed.step.transfers.map { it.target })

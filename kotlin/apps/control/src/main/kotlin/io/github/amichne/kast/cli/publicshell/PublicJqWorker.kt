@@ -27,7 +27,7 @@ internal object PublicJqWorker {
         val input = DataInputStream(BufferedInputStream(System.`in`))
         val output = DataOutputStream(BufferedOutputStream(FileOutputStream(FileDescriptor.out)))
         // Load the evaluator before readiness, so a filter deadline never pays for the worker's start.
-        PublicJqProgram.compile(".")
+        val _ = PublicJqProgram.compile(".")
         JqFrames.writeReady(output)
         while (true) {
             val request = JqFrames.readRequest(input) ?: exitProcess(0)

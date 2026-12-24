@@ -50,7 +50,7 @@ class LiveSemanticEnvironmentContinuityTest {
         state = state.copy(content = 2)
         val current = admit()
         state = state.copy(content = 3)
-        admit()
+        val _ = admit()
         assertEquals(
             Refinement.Rejected(
                 LiveSemanticEnvironmentContinuityFailure.Authority(LiveSemanticReadFailure.EPOCH_MOVED)

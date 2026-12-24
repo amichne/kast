@@ -174,7 +174,7 @@ class WorkspaceSeedSnapshotTest {
         val file = Files.writeString(donor.state.resolve("system/index/library-index"), "first")
         val refused = WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
         val snapshots = WorkspaceSeedSnapshots(store)
-        snapshots.capture(donor) { _, _ -> refused }
+        val _ = snapshots.capture(donor) { _, _ -> refused }
         recordExit(donor, "223e4567-e89b-12d3-a456-426614174000")
         Files.writeString(file, "second")
         assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor) { _, _ -> refused })

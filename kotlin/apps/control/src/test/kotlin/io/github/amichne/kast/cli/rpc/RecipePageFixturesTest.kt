@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
 class RecipePageFixturesTest {
     @Test
     fun `scripted replies match the CLI projection admitted by the installed query schema`() {
-        assertResource("answers", RecipePageFixtures.serialized())
+        val _ = assertResource("answers", RecipePageFixtures.serialized())
     }
 
     @Test

@@ -229,7 +229,7 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
                         try {
                             refreshOwner.set(RefreshOwner.Retired(refresh))
                             refresh.dispose()
-                            query.detach()
+                            val _ = query.detach()
                         } finally {
                             owner.close()
                             endpointRetirement.set(EndpointRetirement.RETIRED)

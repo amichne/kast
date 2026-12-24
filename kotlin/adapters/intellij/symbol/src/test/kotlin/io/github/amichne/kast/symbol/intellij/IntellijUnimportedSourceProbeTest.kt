@@ -152,7 +152,7 @@ class IntellijUnimportedSourceProbeTest {
         val cancelled = DiskUnimportedSourceObserver({ false }, cancellation = { if (++checks > 3) throw Cancelled() })
 
         assertThrows(Cancelled::class.java) {
-            cancelled.observe(mainRoot, DESCENDANTS, IntellijUnimportedSourceOwnership.only(mainRoot))
+            val _ = cancelled.observe(mainRoot, DESCENDANTS, IntellijUnimportedSourceOwnership.only(mainRoot))
         }
         assertEquals(4, checks)
     }

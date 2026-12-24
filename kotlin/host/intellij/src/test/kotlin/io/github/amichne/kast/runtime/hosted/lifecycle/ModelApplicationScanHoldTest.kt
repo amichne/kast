@@ -26,7 +26,7 @@ class ModelApplicationScanHoldTest {
 
     @Test
     fun `Gradle resolution leaves the scan queue running`() {
-        hold()
+        val _ = hold()
         now += 300_000 * NANOS_PER_MILLI
         assertTrue(effects.isEmpty(), "A suspended queue with a pending scan spins in the platform executor")
     }

@@ -13,9 +13,9 @@ class WorkspaceRefreshDeadlineTest {
         var now = 0L
         val service = WorkspaceRefreshService(port, { now })
         val outcomes = mutableListOf<WorkspaceRefreshStatus>()
-        service.refreshForRead(io.github.amichne.kast.kernel.ElapsedTimeAllowance.Unlimited, outcomes::add)
+        val _ = service.refreshForRead(io.github.amichne.kast.kernel.ElapsedTimeAllowance.Unlimited, outcomes::add)
         now = 18 * 60_000_000_000L
-        service.inspection()
+        val _ = service.inspection()
         assertEquals(emptyList<WorkspaceRefreshStatus>(), outcomes)
         assertEquals(1, port.incrementalEffects)
         service.dispose()
@@ -32,12 +32,12 @@ class WorkspaceRefreshDeadlineTest {
         val outcomes = mutableListOf<WorkspaceRefreshStatus>()
         val allowance =
             (io.github.amichne.kast.kernel.ElapsedTimeAllowance.admitMillis(30_000) as Refinement.Refined).value
-        service.refreshForRead(allowance, outcomes::add)
+        val _ = service.refreshForRead(allowance, outcomes::add)
         now = 20_000_000_000
-        service.inspection()
+        val _ = service.inspection()
         assertEquals(emptyList<WorkspaceRefreshStatus>(), outcomes)
         now = 30_000_000_000
-        service.inspection()
+        val _ = service.inspection()
         assertEquals(listOf(WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.DEADLINE_EXCEEDED)), outcomes)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(1, outcomes.size)
@@ -48,11 +48,12 @@ class WorkspaceRefreshDeadlineTest {
         val port = WorkspaceRefreshTestPort()
         var now = 0L
         val service = WorkspaceRefreshService(port, { now })
-        service.submit(
-            id(1),
-            WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
-            io.github.amichne.kast.kernel.ElapsedTimeAllowance.Unlimited,
-        )
+        val _ =
+            service.submit(
+                id(1),
+                WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
+                io.github.amichne.kast.kernel.ElapsedTimeAllowance.Unlimited,
+            )
         now = 18 * 60_000_000_000L
         assertEquals(WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.EFFECT), service.status(id(1)))
         assertEquals(1, port.effects.size)
@@ -68,7 +69,7 @@ class WorkspaceRefreshDeadlineTest {
         val observations = mutableListOf<WorkspaceRefreshDeadlineObservation>()
         val service = WorkspaceRefreshService(port, { now }, observeDeadline = observations::add)
         val allowance = (io.github.amichne.kast.kernel.ElapsedTimeLimitMillis.parse(300) as Refinement.Refined).value
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, allowance)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, allowance)
         now = 300_000_000
         assertEquals(WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.DEADLINE_EXCEEDED), service.status(id(1)))
         val observation = observations.single()
@@ -92,7 +93,7 @@ class WorkspaceRefreshDeadlineTest {
         val port = WorkspaceRefreshTestPort()
         var now = 0L
         val service = WorkspaceRefreshService(port, { now })
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         now = 173_200_000_000L
         assertEquals(WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.EFFECT), service.status(id(1)))
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)

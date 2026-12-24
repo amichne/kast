@@ -34,7 +34,7 @@ class WorkspaceSeedRankingTest {
                     Files.setLastModifiedTime(HostExitRecord.path(it.state), FileTime.fromMillis(modified))
                 }
         val same = donor("same", "plugins { java }", 1000)
-        donor("other", "plugins { application }", 2000)
+        val _ = donor("other", "plugins { application }", 2000)
         val workspace = Files.createDirectory(temporary.resolve("recipient")).toRealPath()
         Files.writeString(workspace.resolve("build.gradle.kts"), "plugins { java }")
         val creation =

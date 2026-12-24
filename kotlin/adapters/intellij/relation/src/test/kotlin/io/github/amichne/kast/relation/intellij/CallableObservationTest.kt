@@ -40,7 +40,7 @@ class CallableObservationTest {
         val request = fixture.request(RelationMeaning.Callees)
         val value = boundary(request)
         val collector = IntellijRelationCollector(request, { 0L })
-        collector.beginProviderItem(fixture.providerItem("library"))
+        val _ = collector.beginProviderItem(fixture.providerItem("library"))
         assertTrue(collector.acceptCallableObservation(value))
         val complete =
             assertInstanceOf(
@@ -63,7 +63,7 @@ class CallableObservationTest {
     fun `callable evidence shares the result allowance without manufacturing named rows`() {
         val request = fixture.request(RelationMeaning.Callees, resultLimit = 1)
         val collector = IntellijRelationCollector(request, { 0L })
-        collector.beginProviderItem(fixture.providerItem("first"))
+        val _ = collector.beginProviderItem(fixture.providerItem("first"))
         assertTrue(collector.acceptCallableObservation(boundary(request)))
         assertEquals(
             IntellijRelationProviderItemAdmission.HALTED,
@@ -86,7 +86,7 @@ class CallableObservationTest {
         )
         val differentMeaning = fixture.request(RelationMeaning.Callers)
         val collector = IntellijRelationCollector(differentMeaning, { 0L })
-        collector.beginProviderItem(fixture.providerItem("foreign"))
+        val _ = collector.beginProviderItem(fixture.providerItem("foreign"))
         assertFalse(collector.acceptCallableObservation(boundary(request)))
         assertInstanceOf(
             RelationCompilation.Rejected::class.java,
@@ -141,7 +141,7 @@ class CallableObservationTest {
         assertTrue(large.canonicalProjection().utf8Size() >= signatureBytes)
         assertTrue(large.retainedBytes >= short.retainedBytes + signatureBytes)
         val collector = IntellijRelationCollector(request, { 0L })
-        collector.beginProviderItem(fixture.providerItem("large-signature"))
+        val _ = collector.beginProviderItem(fixture.providerItem("large-signature"))
         assertFalse(collector.acceptCallableObservation(large))
         val qualified =
             assertInstanceOf(
@@ -188,7 +188,7 @@ class CallableObservationTest {
                 formal.signature.canonicalEncoding().value.length + anonymousSignature.canonicalEncoding().value.length
         )
         val collector = IntellijRelationCollector(request, { 0L })
-        collector.beginProviderItem(fixture.providerItem("large-formal-and-body"))
+        val _ = collector.beginProviderItem(fixture.providerItem("large-formal-and-body"))
         assertFalse(collector.acceptCallableObservation(value))
         val qualified =
             assertInstanceOf(
@@ -210,7 +210,7 @@ class CallableObservationTest {
         val body = RelationCallableBody.Named.fromCompiler(owner).refined()
         val value = parameterObservation(request, identity, body)
         val collector = IntellijRelationCollector(request, { 0L })
-        collector.beginProviderItem(fixture.providerItem("parameter"))
+        val _ = collector.beginProviderItem(fixture.providerItem("parameter"))
         assertTrue(collector.acceptCallableObservation(value))
         val complete =
             assertInstanceOf(

@@ -52,7 +52,9 @@ class SemanticInputWorkAccountingTest {
             object : InputStream() {
                 override fun read(): Int = throw IOException("owned input failure")
             }
-        assertThrows<IOException> { hashSemanticInput(input, budget(2, observation)) }
+        assertThrows<IOException> {
+            val _ = hashSemanticInput(input, budget(2, observation))
+        }
         assertEquals(1, observation.reads)
         assertEquals(0L, observation.bytes)
         assertEquals(0L, observation.completed)

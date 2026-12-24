@@ -71,7 +71,7 @@ internal class AutomaticSymbolQueryLimitsTest : AutomaticSymbolQueryCase() {
                 as OperationOutcome.Qualified
         assertEquals(1, read.evidence.payload.items.values.size)
         assertEquals(1, script.calls)
-        protocol.executePage(QueryRunRequest.Resume(progress.continuationToken!!), fixture.authority, budget)
+        val _ = protocol.executePage(QueryRunRequest.Resume(progress.continuationToken!!), fixture.authority, budget)
         script.assertDrained()
     }
 
@@ -96,7 +96,7 @@ internal class AutomaticSymbolQueryLimitsTest : AutomaticSymbolQueryCase() {
             rejectedResume.reason,
         )
         assertEquals(1, script.calls)
-        protocol.executePage(QueryRunRequest.Resume(progress.continuationToken!!), fixture.authority, budget)
+        val _ = protocol.executePage(QueryRunRequest.Resume(progress.continuationToken!!), fixture.authority, budget)
         script.assertDrained()
     }
 
@@ -156,7 +156,7 @@ internal class AutomaticSymbolQueryLimitsTest : AutomaticSymbolQueryCase() {
         }
         val protocol = CanonicalQueryProtocol(operations, fixture.references)
         try {
-            protocol.execute(request, fixture.authority, budget, policy())
+            val _ = protocol.execute(request, fixture.authority, budget, policy())
             fail<Unit>("Expected hard cancellation")
         } catch (_: kotlinx.coroutines.CancellationException) {
             assertEquals(1, calls)
@@ -211,7 +211,7 @@ internal class AutomaticSymbolQueryLimitsTest : AutomaticSymbolQueryCase() {
         val next =
             (accumulated.execution as QueryExecutionResult.Qualified).continuation as QueryContinuationState.Resumable
         val issued = store.retainedCheckpoint(request, next.checkpoint) as QueryCheckpointIssuance.Issued
-        protocol.executePage(QueryRunRequest.Resume(issued.token), fixture.authority, budget)
+        val _ = protocol.executePage(QueryRunRequest.Resume(issued.token), fixture.authority, budget)
         script.assertDrained()
     }
 

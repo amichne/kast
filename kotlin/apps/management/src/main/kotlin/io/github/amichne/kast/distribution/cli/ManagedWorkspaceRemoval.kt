@@ -35,7 +35,7 @@ internal fun workspaceProfileHomes(directory: Path): List<Path> {
     val homes = mutableListOf(directory.resolve("state/home"))
     val generations = directory.resolve("generations")
     if (Files.notExists(generations, NOFOLLOW_LINKS)) return homes
-    requireWorkspaceRemoval(admitPrivateContainerDirectory(generations))
+    val _ = requireWorkspaceRemoval(admitPrivateContainerDirectory(generations))
     Files.newDirectoryStream(generations).use { entries ->
         for (entry in entries) {
             if (
@@ -44,7 +44,7 @@ internal fun workspaceProfileHomes(directory: Path): List<Path> {
                         .matches(entry.fileName.toString())
             )
                 throw ManagementRejected("uninstall-workspaces", ContainerFailure.INVALID_RECORD.name)
-            requireWorkspaceRemoval(admitPrivateContainerDirectory(entry))
+            val _ = requireWorkspaceRemoval(admitPrivateContainerDirectory(entry))
             homes.add(entry.resolve("state/home"))
         }
     }
@@ -52,11 +52,11 @@ internal fun workspaceProfileHomes(directory: Path): List<Path> {
 }
 
 internal fun removeWorkspaceProfile(directory: Path, proof: ManagedWorkspaceRemoval) {
-    requireWorkspaceRemoval(ContainerId.parse(proof.id))
+    val _ = requireWorkspaceRemoval(ContainerId.parse(proof.id))
     if (!productDigest(proof.recordSha256))
         throw ManagementRejected("uninstall-workspaces", ContainerFailure.INVALID_RECORD.name)
     if (Files.notExists(directory, NOFOLLOW_LINKS)) return
-    requireWorkspaceRemoval(admitPrivateContainerDirectory(directory))
+    val _ = requireWorkspaceRemoval(admitPrivateContainerDirectory(directory))
     requireWorkspaceIdentity(directory, proof)
     val record = directory.resolve("container.json")
     val paths = remainingWorkspaceFiles(directory, proof)

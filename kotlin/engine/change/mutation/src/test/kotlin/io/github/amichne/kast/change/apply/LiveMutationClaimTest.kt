@@ -84,7 +84,7 @@ class LiveMutationClaimTest {
     @Test
     fun `a candidate retained after its observation moves cannot claim`() {
         val candidate = current()
-        source.advance()
+        val _ = source.advance()
         assertMoved(candidate)
     }
 

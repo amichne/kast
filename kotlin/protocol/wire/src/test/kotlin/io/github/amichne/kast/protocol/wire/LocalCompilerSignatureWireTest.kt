@@ -153,7 +153,7 @@ class LocalCompilerSignatureWireTest {
                 expected("local-property.json").toString().replace("\"kind\":\"PROPERTY\",", ""),
                 expected("local-property.json").toString().replace("\"kind\":\"PROPERTY\"", "\"kind\":\"PARAMETER\""),
             )) assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(CompilerSignatureWireDocument.serializer(), raw)
+            val _ = wireJson.decodeFromString(CompilerSignatureWireDocument.serializer(), raw)
         }
     }
 

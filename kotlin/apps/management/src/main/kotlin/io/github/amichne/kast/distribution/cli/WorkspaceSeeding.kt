@@ -66,9 +66,10 @@ internal fun seedGeneration(
                             clone(source, destination, WorkspaceSeedScope.WORKSPACE)
                         }
                         .also {
-                            WorkspaceSeedSnapshots(store).capture(previous) { source, destination ->
-                                clone(source, destination, WorkspaceSeedScope.INDEX)
-                            }
+                            val _ =
+                                WorkspaceSeedSnapshots(store).capture(previous) { source, destination ->
+                                    clone(source, destination, WorkspaceSeedScope.INDEX)
+                                }
                         }
                 else WorkspaceSeedResult.NoEligibleDonor
         }
@@ -355,7 +356,9 @@ private class WorkspaceSeedSelection(
             return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
         val transfer = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, affinity, indexClone)
         val seeded = contents.completeSeed(staged, affinity, transfer)
-        if (seeded is WorkspaceSeedResult.Seeded) snapshots.capture(donor, indexClone)
+        if (seeded is WorkspaceSeedResult.Seeded) {
+            val _ = snapshots.capture(donor, indexClone)
+        }
         return Refinement.Refined(seeded)
     }
 }

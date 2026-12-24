@@ -96,7 +96,7 @@ class LocalProductProvenanceTest {
                 managementJson.encodeToString<String?>(null),
             )) {
             assertThrows(SerializationException::class.java) {
-                managementJson.decodeFromString<ProductProvenance>(invalid)
+                val _ = managementJson.decodeFromString<ProductProvenance>(invalid)
             }
         }
     }

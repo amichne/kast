@@ -78,7 +78,7 @@ internal class SemanticNativeSdkFilePlanTest : SemanticReadInputFixture() {
                 )
                 .value()
         val memo = SemanticNativeFileMemo(limits)
-        memo.hash(SemanticNativeFileIdentity("file:///existing"), budget()) { Refinement.Refined(hash) }.value()
+        val _ = memo.hash(SemanticNativeFileIdentity("file:///existing"), budget()) { Refinement.Refined(hash) }.value()
         val leaf = SdkPlanTestFile("/new")
         val files = SemanticNativeFiles(limits, budget(), memo, documents)
         assertEquals(
@@ -175,7 +175,7 @@ internal class SemanticNativeSdkFilePlanTest : SemanticReadInputFixture() {
         val leaf = SdkPlanTestFile("/sdk/a", "abc".toByteArray())
         val root = SdkPlanTestFile("/sdk", entries = listOf(leaf))
         val memo = SemanticNativeFileMemo()
-        files(budget(), memo).hash(leaf).value()
+        val _ = files(budget(), memo).hash(leaf).value()
         val budget = budget(3)
         files(budget, memo).sdkRoots(listOf(root), SemanticInputDigest()).value()
         files(budget(1), memo).sdkRoots(listOf(root), SemanticInputDigest()).value()
@@ -241,7 +241,7 @@ internal class SemanticNativeSdkFilePlanTest : SemanticReadInputFixture() {
         assertSame(
             cancelled,
             assertThrows(CancellationException::class.java) {
-                files(budget()).sdkRoots(listOf(root), SemanticInputDigest())
+                val _ = files(budget()).sdkRoots(listOf(root), SemanticInputDigest())
             },
         )
         assertEquals(0, leaf.opens)

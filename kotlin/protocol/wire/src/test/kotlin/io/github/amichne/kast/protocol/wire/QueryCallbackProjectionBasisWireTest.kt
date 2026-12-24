@@ -68,10 +68,11 @@ class QueryCallbackProjectionBasisWireTest {
         val raw = wireJson.encodeToString(QueryCallbackObservationWireDocument.serializer(), wire)
         assertTrue(raw.contains(",\"basis\":"))
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackObservationWireDocument.serializer(),
-                raw.substringBeforeLast(",\"basis\":") + "}",
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackObservationWireDocument.serializer(),
+                    raw.substringBeforeLast(",\"basis\":") + "}",
+                )
         }
     }
 
@@ -107,10 +108,11 @@ class QueryCallbackProjectionBasisWireTest {
             wireJson.decodeFromString(QueryCallableObservationWireDocument.serializer(), raw).toContract(),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallableObservationWireDocument.serializer(),
-                raw.substringBeforeLast(",\"basis\":") + "}",
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallableObservationWireDocument.serializer(),
+                    raw.substringBeforeLast(",\"basis\":") + "}",
+                )
         }
     }
 }

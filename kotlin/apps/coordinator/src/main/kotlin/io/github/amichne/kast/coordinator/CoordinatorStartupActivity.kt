@@ -102,7 +102,7 @@ internal class CoordinatorStartupActivityPublisher(private val sink: Coordinator
 
     private fun publish(activity: CoordinatorStartupActivity) {
         try {
-            sink.publish(activity)
+            val _ = sink.publish(activity)
         } catch (_: RuntimeException) {
             // Telemetry is deliberately unable to alter coordinator startup.
         }

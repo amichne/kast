@@ -78,7 +78,7 @@ class ReferenceInventoryReuseTest {
             ReferenceInventoryLookup.Miss,
             reuse.callbackEvidence(foreign).find(callers, IntellijRelationCollector(callers, { 0L })),
         )
-        reuse.remember(original, state)
+        val _ = reuse.remember(original, state)
         assertEquals(ReferenceInventoryLookup.Miss, evidence.find(callers, IntellijRelationCollector(callers, { 0L })))
     }
 
@@ -147,7 +147,7 @@ class ReferenceInventoryReuseTest {
     @Test
     fun `reuse cannot broaden the requested domain or cross invocation owners`() {
         val reuse = IntellijReferenceInventoryReuse.Recent(ReadLimits.Default)
-        reuse.remember(original, state)
+        val _ = reuse.remember(original, state)
         val workspace =
             RelationRequest.start(
                 original.subject,
@@ -177,8 +177,8 @@ class ReferenceInventoryReuseTest {
                 original.budget,
                 RelationSearchBoundary.WORKSPACE_EXPANSION,
             )
-        reuse.remember(original, state)
-        reuse.remember(workspace, state)
+        val _ = reuse.remember(original, state)
+        val _ = reuse.remember(workspace, state)
         assertEquals(ReferenceInventoryLookup.Miss, reuse.find(original, IntellijRelationCollector(original, { 0L })))
         val small = ReadLimits.resolve(mapOf(ReadLimitParameter.QUERY_CHECKPOINT_BYTES.environmentKey to "1")).refined()
         val bounded = IntellijReferenceInventoryReuse.Recent(small)
@@ -189,7 +189,7 @@ class ReferenceInventoryReuseTest {
     @Test
     fun `reuse rejects a moved authority even when declaration facts and scope match`() {
         val reuse = IntellijReferenceInventoryReuse.Recent(ReadLimits.Default)
-        reuse.remember(original, state)
+        val _ = reuse.remember(original, state)
         val published = original.subject.lease as SemanticReadLease
         val current = published.copy(generation = readTestGeneration(20L).refined())
         val previous = (original.subject as io.github.amichne.kast.relation.contract.RelationEndpoint.Subject).selector
@@ -207,7 +207,7 @@ class ReferenceInventoryReuseTest {
     @Test
     fun `reuse rejection preserves the receiving collector retention boundary`() {
         val reuse = IntellijReferenceInventoryReuse.Recent(ReadLimits.Default)
-        reuse.remember(original, state)
+        val _ = reuse.remember(original, state)
         val observation = Counts()
         val small = ReadLimits.resolve(mapOf(ReadLimitParameter.QUERY_CHECKPOINT_BYTES.environmentKey to "1")).refined()
         val collector = IntellijRelationCollector(original, { 0L }, observation, small)
@@ -239,7 +239,7 @@ class ReferenceInventoryReuseTest {
     @Test
     fun `cached inventory cannot bypass an exhausted elapsed grant`() {
         val reuse = IntellijReferenceInventoryReuse.Recent(ReadLimits.Default)
-        reuse.remember(original, state)
+        val _ = reuse.remember(original, state)
         var now = 0L
         val collector = IntellijRelationCollector(original, { now })
         now = original.budget.resources.bounded().elapsedTimeLimit.value * 1_000_000L

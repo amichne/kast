@@ -216,8 +216,8 @@ internal class NativeSemanticOwnersPublicOracle(private val root: Path) {
         assertEquals(QueryCallbackInvocationScanDocument.EXHAUSTIVE, flow.scan)
         assertTrue(flow.invocations.values.isEmpty())
         assertEquals(flow.basis, binding.basis)
-        normalizeSourceFile(binding.owner.declaration.file.value)
-        normalizeSourceFile(binding.occurrence.file.value)
+        val _ = normalizeSourceFile(binding.owner.declaration.file.value)
+        val _ = normalizeSourceFile(binding.occurrence.file.value)
     }
 
     private fun normalizeSourceFile(raw: String): String {

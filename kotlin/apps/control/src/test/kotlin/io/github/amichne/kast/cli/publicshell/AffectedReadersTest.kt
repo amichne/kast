@@ -42,7 +42,7 @@ class AffectedReadersTest {
 
         val thrown =
             assertThrows(IllegalStateException::class.java) {
-                AffectedReaders.HOST_CAPACITY.each(listOf(1, 2, 3)) { if (it == 2) throw failure else it }
+                val _ = AffectedReaders.HOST_CAPACITY.each(listOf(1, 2, 3)) { if (it == 2) throw failure else it }
             }
 
         assertSame(failure, thrown)
@@ -55,14 +55,15 @@ class AffectedReadersTest {
         val observed = AtomicReference<Pair<Throwable, Int>>()
         val caller = Thread {
             try {
-                AffectedReaders.HOST_CAPACITY.each(listOf(1, 2, 3)) {
-                    started.countDown()
-                    try {
-                        CountDownLatch(1).await()
-                    } finally {
-                        stopped.incrementAndGet()
+                val _ =
+                    AffectedReaders.HOST_CAPACITY.each(listOf(1, 2, 3)) {
+                        started.countDown()
+                        try {
+                            CountDownLatch(1).await()
+                        } finally {
+                            stopped.incrementAndGet()
+                        }
                     }
-                }
             } catch (cancelled: InterruptedException) {
                 observed.set(cancelled to stopped.get())
             }

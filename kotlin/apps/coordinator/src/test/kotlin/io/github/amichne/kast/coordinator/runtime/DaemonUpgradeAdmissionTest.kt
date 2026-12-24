@@ -37,9 +37,9 @@ class DaemonUpgradeAdmissionTest {
     @Test
     fun `only a sealed request may commit and committed admission cannot reopen`() {
         val owner = DaemonUpgradeAdmission { requestId }
-        owner.prepare(candidate, setOf(UpgradeBlocker.INVOCATION_ACTIVE))
+        val _ = owner.prepare(candidate, setOf(UpgradeBlocker.INVOCATION_ACTIVE))
         assertEquals(Refinement.Rejected(DaemonUpgradeFailure.NOT_QUIESCENT), owner.commit(requestId))
-        owner.prepare(candidate, emptySet())
+        val _ = owner.prepare(candidate, emptySet())
         val committed = owner.commit(requestId).value()
         assertInstanceOf(UpgradeStatus.Committed::class.java, committed)
         assertEquals(committed, owner.commit(requestId).value())

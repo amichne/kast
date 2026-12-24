@@ -146,15 +146,16 @@ class QueryCallbackFactoryBodyCallsWireTest {
         val inventory =
             wireJson.encodeToString(QueryCallbackFactoryBodyCallsWireDocument.serializer(), factory.bodyCalls)
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackFactoryBodyCallsWireDocument.serializer(),
-                inventory.replace("EXHAUSTIVE", "UNKNOWN"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackFactoryBodyCallsWireDocument.serializer(),
+                    inventory.replace("EXHAUSTIVE", "UNKNOWN"),
+                )
         }
         val encoded = wireJson.encodeToString(QueryCallbackFactoryWireDocument.serializer(), factory)
         val missing = encoded.replace(",\"body_calls\":$inventory", "")
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(QueryCallbackFactoryWireDocument.serializer(), missing)
+            val _ = wireJson.decodeFromString(QueryCallbackFactoryWireDocument.serializer(), missing)
         }
         assertEquals(
             JsonPrimitive("NOT_APPLICABLE"),

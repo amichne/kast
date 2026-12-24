@@ -44,10 +44,11 @@ class HostResponseShapeTest {
     @Test
     fun `unknown evidence discriminator cannot acquire a stage outcome`() {
         assertThrows(SerializationException::class.java) {
-            responseEvidenceJson.decodeFromString(
-                HostResponseEvidence.serializer(),
-                checkNotNull(javaClass.getResource("/host-response/unknown-evidence.json")).readText(),
-            )
+            val _ =
+                responseEvidenceJson.decodeFromString(
+                    HostResponseEvidence.serializer(),
+                    checkNotNull(javaClass.getResource("/host-response/unknown-evidence.json")).readText(),
+                )
         }
     }
 

@@ -85,7 +85,7 @@ class LiveNamedGradleSourceScopeCaptureTest {
         assertSame(
             cancellation,
             org.junit.jupiter.api.assertThrows<com.intellij.openapi.progress.ProcessCanceledException> {
-                GradleBuildProjectIndex.capture(root, imported, observation)
+                val _ = GradleBuildProjectIndex.capture(root, imported, observation)
             },
         )
         assertEquals(259, observed)

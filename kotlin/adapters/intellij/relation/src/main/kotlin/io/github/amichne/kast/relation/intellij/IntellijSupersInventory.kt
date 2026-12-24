@@ -82,7 +82,7 @@ internal class IntellijSupersInventory(
     private fun unsupported(
         inventory: IntellijRelationInventory<RelationProviderLocator.Definition>
     ): RelationInventoryPreparation {
-        collector.blockPartition(RelationLimitation.UNSUPPORTED_ITEM)
+        val _ = collector.blockPartition(RelationLimitation.UNSUPPORTED_ITEM)
         return inventory.finish(false, RelationProviderState::definitions)
     }
 }

@@ -80,7 +80,7 @@ class HostedRunnerControlledConnectionTest {
             )
         val encoded = (CanonicalOperationWireBindings.queryRun.encodeRequest(request) as WireEncoding.Encoded).document
         val input = ByteArrayOutputStream()
-        HostedFrames.write(input, Json.encodeToString(QueryEnvelope("QUERY_RUN", "/workspace", encoded)))
+        val _ = HostedFrames.write(input, Json.encodeToString(QueryEnvelope("QUERY_RUN", "/workspace", encoded)))
         return input.toByteArray()
     }
 

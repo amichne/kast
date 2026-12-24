@@ -62,7 +62,7 @@ internal object ResetSocketPeerOwnership {
                         ?: return record(pid, ResetProcessResult.OBSERVATION_REJECTED, observe)
             }
             val outcome = inspection.currentOutcome(connection.owner(after, pid, inspection.path))
-            record(pid, outcome, observe)
+            val _ = record(pid, outcome, observe)
             if (outcome != ResetProcessResult.PEER_PENDING) {
                 return if (outcome == ResetProcessResult.IDENTITY_VERIFIED) ResetSocketPeerProof.PROVEN
                 else ResetSocketPeerProof.REJECTED

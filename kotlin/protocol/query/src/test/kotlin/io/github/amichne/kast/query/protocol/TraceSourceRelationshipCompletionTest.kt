@@ -104,7 +104,7 @@ internal class TraceSourceRelationshipCompletionTest : CompleteOnlyCallbackQuery
                 )
             )
         val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
-        completionRejection(protocol.execute(trace, fixture.authority, budget, policy()))
+        val _ = completionRejection(protocol.execute(trace, fixture.authority, budget, policy()))
         script.assertDrained()
     }
 
@@ -112,7 +112,7 @@ internal class TraceSourceRelationshipCompletionTest : CompleteOnlyCallbackQuery
     fun `trace rejects unresolved compiler mapping`() = runTest {
         val script = script(observation(true, setOf(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)))
         val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
-        completionRejection(protocol.execute(trace, fixture.authority, budget, policy()))
+        val _ = completionRejection(protocol.execute(trace, fixture.authority, budget, policy()))
         script.assertDrained()
     }
 
@@ -125,7 +125,7 @@ internal class TraceSourceRelationshipCompletionTest : CompleteOnlyCallbackQuery
                 steps =
                     bounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLEES), QueryStepDocument.Trace()))
             )
-        completionRejection(protocol.execute(composed, fixture.authority, budget, policy()))
+        val _ = completionRejection(protocol.execute(composed, fixture.authority, budget, policy()))
         script.assertDrained()
     }
 
@@ -211,7 +211,7 @@ internal class TraceSourceRelationshipCompletionTest : CompleteOnlyCallbackQuery
 
             val script = script(observation(true, setOf(cause)))
             val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
-            completionRejection(protocol.execute(trace, fixture.authority, budget, policy()))
+            val _ = completionRejection(protocol.execute(trace, fixture.authority, budget, policy()))
             script.assertDrained()
         }
     }

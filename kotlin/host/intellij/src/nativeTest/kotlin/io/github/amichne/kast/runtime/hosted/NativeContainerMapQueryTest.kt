@@ -86,7 +86,9 @@ class NativeContainerMapQueryTest : NativeContainerQueryFixtureTest() {
         val route = prefixes.firstOrNull { !callback || it.crossesCallback() }
         assertNotNull("No exact contiguous callback-to-observer witness for $scenario", route)
         val selected = checkNotNull(route)
-        if (callback) callbackWitness(selected)
+        if (callback) {
+            val _ = callbackWitness(selected)
+        }
         assertWireEvidence(routes.flatten())
         return ContainerQueryWitness(source, selected)
     }

@@ -21,7 +21,9 @@ internal fun ImmutableCallbackEnumeration.binding(
     endpoint: RelationEndpoint.Resolved,
 ): Refinement<Unit, CallbackInvocationFlowFailure> {
     when (val binding = IntellijCallbackBindingReader(context, endpoint.evidence).prepareExpression(value)) {
-        is CallbackBindingPreparation.Unavailable -> obligation(binding.cause)
+        is CallbackBindingPreparation.Unavailable -> {
+            val _ = obligation(binding.cause)
+        }
         is CallbackBindingPreparation.ContractRejected -> return Refinement.Rejected(binding.cause)
         is CallbackBindingPreparation.DeferredDependency,
         is CallbackBindingPreparation.DependencyContract ->
@@ -85,7 +87,7 @@ internal fun ImmutableCallbackEnumeration.prepared(
             retain(ImmutableCallbackInvocationUse.Supplied(supplier, summary.summary))
         }
         is CallbackParameterSummaryRead.Unavailable -> {
-            obligation(summary.cause)
+            val _ = obligation(summary.cause)
             obligations += summary.additional
         }
         is CallbackParameterSummaryRead.ContractRejected -> return Refinement.Rejected(summary.cause)

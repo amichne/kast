@@ -59,7 +59,7 @@ class QueryExecutionContinuationTest {
         val resumed = assertInstanceOf(QueryRunRequest.Resume::class.java, decoded)
         assertInstanceOf(QueryExecutionContinuation.Output::class.java, resumed.continuation)
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryRunRequest.serializer(), encoded.replace(PIPELINE, RESULT))
+            val _ = Json.decodeFromString(QueryRunRequest.serializer(), encoded.replace(PIPELINE, RESULT))
         }
     }
 
@@ -85,10 +85,12 @@ class QueryExecutionContinuationTest {
         assertEquals("COMPLETE", coverageFields.getValue("type").jsonPrimitive.content)
 
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryCheckpointDocument.serializer(), upstreamEncoded.replace(PIPELINE, OUTPUT))
+            val _ =
+                Json.decodeFromString(QueryCheckpointDocument.serializer(), upstreamEncoded.replace(PIPELINE, OUTPUT))
         }
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryCheckpointDocument.serializer(), retainedEncoded.replace(OUTPUT, PIPELINE))
+            val _ =
+                Json.decodeFromString(QueryCheckpointDocument.serializer(), retainedEncoded.replace(OUTPUT, PIPELINE))
         }
         assertEquals(
             pipeline,

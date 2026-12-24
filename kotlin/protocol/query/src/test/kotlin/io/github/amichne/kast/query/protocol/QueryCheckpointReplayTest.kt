@@ -88,22 +88,23 @@ class QueryCheckpointReplayTest {
         var now = 0L
         val store = QueryStateStore(capacity = 1, maximumBytes = 16384L, clock = { now })
         lateinit var retained: QueryCheckpoint
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    retained =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    QueryExecutionResult.Complete.create(
-                        QueryResult(QueryRows.Symbols.of(emptyList()), emptyList()),
-                        QueryCoverage.Complete(QueryCount.parse(0).refined()),
-                    )
-                },
-                CanonicalQueryReferences(),
-            )
-            .executePage(request(), lease, budget)
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        retained =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        QueryExecutionResult.Complete.create(
+                            QueryResult(QueryRows.Symbols.of(emptyList()), emptyList()),
+                            QueryCoverage.Complete(QueryCount.parse(0).refined()),
+                        )
+                    },
+                    CanonicalQueryReferences(),
+                )
+                .executePage(request(), lease, budget)
         val first = store.issueCheckpoint(request(), retained) as QueryCheckpointIssuance.Issued
         now = 300_000_000_000L
         val second =
@@ -194,19 +195,20 @@ class QueryCheckpointReplayTest {
 
     private suspend fun checkpoint(authority: SemanticReadAuthority): QueryCheckpoint {
         lateinit var retained: QueryCheckpoint
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    retained =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    complete()
-                },
-                CanonicalQueryReferences(),
-            )
-            .executePage(request(), authority, budget)
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        retained =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        complete()
+                    },
+                    CanonicalQueryReferences(),
+                )
+                .executePage(request(), authority, budget)
         return retained
     }
 

@@ -38,7 +38,7 @@ class TraversalExtentSerializationTest {
                 fixture("extent-null-depth"),
             )) {
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString(TraversalExtentDocument.serializer(), shape)
+                val _ = Json.decodeFromString(TraversalExtentDocument.serializer(), shape)
             }
         }
     }

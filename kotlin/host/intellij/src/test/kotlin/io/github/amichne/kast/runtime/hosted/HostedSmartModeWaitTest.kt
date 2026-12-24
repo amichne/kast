@@ -261,7 +261,7 @@ class HostedSmartModeWaitTest {
         val events = mutableListOf<HostedSmartModeWaitObservation>()
         val caught =
             try {
-                waitForHostedSmartMode(state = { throw original }, observe = events::add, clock = { 0L })
+                val _ = waitForHostedSmartMode(state = { throw original }, observe = events::add, clock = { 0L })
                 error("Expected original platform failure")
             } catch (failure: Throwable) {
                 failure

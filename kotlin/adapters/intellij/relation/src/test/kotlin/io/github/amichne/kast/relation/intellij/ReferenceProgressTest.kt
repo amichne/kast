@@ -160,8 +160,8 @@ class ReferenceProgressTest {
                 )
             }
         val retained = RelationProviderState.references(locators)
-        collector.retainProviderState(retained, preparedPartition = true)
-        collector.beginProviderItem(locators.first().descriptor)
+        val _ = collector.retainProviderState(retained, preparedPartition = true)
+        val _ = collector.beginProviderItem(locators.first().descriptor)
         val target =
             RelationConfirmedReferenceTarget.fromCompiler(
                     request.subject,
@@ -182,7 +182,7 @@ class ReferenceProgressTest {
                 .value()
         now = request.budget.resources.bounded().elapsedTimeLimit.value * 1_000_000L
         assertFalse(collector.acceptReference(occurrence))
-        collector.retainProviderState(retained.consume())
+        val _ = collector.retainProviderState(retained.consume())
         val result =
             collector.finish(IntellijRelationTermination.Resumable(emptySet())) as RelationCompilation.Qualified
         assertEquals(listOf(occurrence), result.batch.referenceOccurrences)

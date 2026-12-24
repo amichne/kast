@@ -29,14 +29,15 @@ class RunnerControlledNativeDiscoveryTest {
             )) {
             val projected = mutableListOf<Int>()
             val qualifications = mutableSetOf<SymbolDiscoveryQualification>()
-            collectTextDiscoveryOccurrences(
-                workLimit = allowance,
-                observe = { true },
-                qualify = qualifications::add,
-                process = { accept -> (0..2).all { accept(element, it) } },
-                project = { _, offset -> projected.add(offset) },
-                limits = limits,
-            )
+            val _ =
+                collectTextDiscoveryOccurrences(
+                    workLimit = allowance,
+                    observe = { true },
+                    qualify = qualifications::add,
+                    process = { accept -> (0..2).all { accept(element, it) } },
+                    project = { _, offset -> projected.add(offset) },
+                    limits = limits,
+                )
             assertEquals(expected, projected)
             assertEquals(expectedQualifications, qualifications)
         }

@@ -70,10 +70,11 @@ class QueryCallableObservationWireTest {
             )
         }
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallableObservationWireDocument.serializer(),
-                encoded.toString().replace("PARAMETER_INVOCATION", "UNKNOWN"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallableObservationWireDocument.serializer(),
+                    encoded.toString().replace("PARAMETER_INVOCATION", "UNKNOWN"),
+                )
         }
     }
 
@@ -124,10 +125,11 @@ class QueryCallableObservationWireTest {
             )
         }
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallableObservationWireDocument.serializer(),
-                encoded.toString().replace("LIBRARY_POLICY_EXCLUDED", "UNKNOWN"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallableObservationWireDocument.serializer(),
+                    encoded.toString().replace("LIBRARY_POLICY_EXCLUDED", "UNKNOWN"),
+                )
         }
     }
 

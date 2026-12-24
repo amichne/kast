@@ -132,22 +132,23 @@ private sealed interface DelegationTarget {
         ): DirectSubclasses {
             val classes = mutableListOf<KtClassOrObject>()
             // A direct inheritor query reads the same class index as a definitions search.
-            observation.search(IntellijReadSearch.DEFINITIONS) { search ->
-                ProgressManager.checkCanceled()
-                DirectClassInheritorsSearch.search(light, admission.wrap(scope), false)
-                    .forEach(
-                        Processor { inheritor ->
-                            search.callbackEntered()
-                            admission.check()
-                            // A Java subclass delegates through Java syntax, which native reference search reads.
-                            when (val origin = (inheritor as? KtLightClass)?.kotlinOrigin) {
-                                null -> Unit
-                                else -> classes += origin
+            val _ =
+                observation.search(IntellijReadSearch.DEFINITIONS) { search ->
+                    ProgressManager.checkCanceled()
+                    DirectClassInheritorsSearch.search(light, admission.wrap(scope), false)
+                        .forEach(
+                            Processor { inheritor ->
+                                search.callbackEntered()
+                                admission.check()
+                                // A Java subclass delegates through Java syntax, which native reference search reads.
+                                when (val origin = (inheritor as? KtLightClass)?.kotlinOrigin) {
+                                    null -> Unit
+                                    else -> classes += origin
+                                }
+                                true
                             }
-                            true
-                        }
-                    )
-            }
+                        )
+                }
             return DirectSubclasses.Found(
                 classes.sortedWith(compareBy({ it.containingFile.virtualFile?.path.orEmpty() }, { it.textOffset }))
             )

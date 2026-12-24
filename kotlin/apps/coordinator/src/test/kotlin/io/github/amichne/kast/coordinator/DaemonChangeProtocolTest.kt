@@ -45,7 +45,7 @@ class DaemonChangeProtocolTest {
                 resource("apply-obsolete-assertion.json"),
                 resource("recover-obsolete-assertion.json"),
             )) assertThrows(SerializationException::class.java) {
-            DaemonOperationProtocol.json.decodeFromString(DaemonChangeAction.serializer(), raw)
+            val _ = DaemonOperationProtocol.json.decodeFromString(DaemonChangeAction.serializer(), raw)
         }
     }
 

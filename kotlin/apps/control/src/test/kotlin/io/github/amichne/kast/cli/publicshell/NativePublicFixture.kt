@@ -250,8 +250,9 @@ internal class NativePublicFixture(
         for (label in labels.toList()) {
             val definition = launchctl("print", "$domain/$label")
             val path = definition.lineSequence().firstOrNull { it.trim().startsWith("path = ") }?.trim()
-            if (path != null && Path.of(path.removePrefix("path = ")).startsWith(home.toRealPath()))
-                launchctl("bootout", "$domain/$label")
+            if (path != null && Path.of(path.removePrefix("path = ")).startsWith(home.toRealPath())) {
+                val _ = launchctl("bootout", "$domain/$label")
+            }
         }
     }
 

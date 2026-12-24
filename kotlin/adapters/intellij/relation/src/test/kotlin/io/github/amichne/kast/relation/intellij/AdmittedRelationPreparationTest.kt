@@ -49,14 +49,15 @@ class AdmittedRelationPreparationTest {
                 }
             val actual =
                 assertThrows(failure.javaClass) {
-                    admitThenPrepareRelation(
-                        admit = { Refinement.Refined(Unit) },
-                        prepare = { cache },
-                        evaluate = { _, _ ->
-                            order += "evaluate"
-                            throw failure
-                        },
-                    )
+                    val _ =
+                        admitThenPrepareRelation(
+                            admit = { Refinement.Refined(Unit) },
+                            prepare = { cache },
+                            evaluate = { _, _ ->
+                                order += "evaluate"
+                                throw failure
+                            },
+                        )
                 }
             assertSame(failure, actual)
             assertEquals(listOf("evaluate", "close"), order)

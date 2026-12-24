@@ -27,10 +27,11 @@ class NativeManagedShutdownTest {
     fun `stop admits the container profile that its private environment selects`(@TempDir evidence: Path) {
         NativePublicFixture(evidence).use { fixture ->
             installService(fixture)
-            NativeManagedWorkspaceFixture(
-                fixture,
-                "#!/bin/sh\nexec \"${fixture.javaExecutable}\" -Duser.home=\"\$HOME\" \"\$@\"\n",
-            )
+            val _ =
+                NativeManagedWorkspaceFixture(
+                    fixture,
+                    "#!/bin/sh\nexec \"${fixture.javaExecutable}\" -Duser.home=\"\$HOME\" \"\$@\"\n",
+                )
             val installationSelection = fixture.installation.resolve("config/selected-ide.json")
             assertFalse(Files.exists(installationSelection), "only the container profile selects a Host")
 

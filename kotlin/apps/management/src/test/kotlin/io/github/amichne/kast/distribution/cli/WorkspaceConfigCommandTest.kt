@@ -193,7 +193,7 @@ class WorkspaceConfigCommandTest {
         }
         assertEquals("# keep\n$heap=4096\nKAST_HOST_IDLE_SHUTDOWN=30\n", Files.readString(overlay))
 
-        config("unset", heap)
+        val _ = config("unset", heap)
         assertEquals("# keep\nKAST_HOST_IDLE_SHUTDOWN=30\n", Files.readString(overlay))
         val (code, output) = managementChild(temporary, listOf("config", "set", "KAST_GRADLE_JAVA_HOME", "/jdk") + args)
         assertTrue(code != 0, output)

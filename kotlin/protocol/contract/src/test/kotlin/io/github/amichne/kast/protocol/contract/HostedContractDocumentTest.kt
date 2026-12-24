@@ -41,7 +41,7 @@ class HostedContractDocumentTest {
                 .encodeToString(HostedContractDocument.serializer(), contract)
                 .replaceFirst("\"type\":\"HOSTED_CONTRACT\",", "")
         assertThrows(MissingFieldException::class.java) {
-            json.decodeFromString(HostedContractDocument.serializer(), missingType)
+            val _ = json.decodeFromString(HostedContractDocument.serializer(), missingType)
         }
     }
 }

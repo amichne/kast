@@ -52,10 +52,11 @@ class ContractClassDigestContentsTest {
         var cancellationPoints = 0
         assertThrows(CancellationException::class.java) {
             input.use {
-                contractClassDigestContents(it, ResourceBudget.RunnerControlled) {
-                    cancellationPoints++
-                    if (cancellationPoints == 3) throw CancellationException("The caller stops the digest")
-                }
+                val _ =
+                    contractClassDigestContents(it, ResourceBudget.RunnerControlled) {
+                        cancellationPoints++
+                        if (cancellationPoints == 3) throw CancellationException("The caller stops the digest")
+                    }
             }
         }
         assertEquals(3, cancellationPoints)

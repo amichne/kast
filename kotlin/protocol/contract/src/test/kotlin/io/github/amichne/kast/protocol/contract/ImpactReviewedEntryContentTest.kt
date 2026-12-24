@@ -24,16 +24,18 @@ class ImpactReviewedEntryContentTest {
         val encoded = Json.encodeToString(ImpactReviewedInputEntryOriginDocument.serializer(), relation.entry)
         assertEquals("CONTENT", Json.parseToJsonElement(encoded).jsonObject.getValue("selection").jsonPrimitive.content)
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(
-                ImpactReviewedInputEntryOriginDocument.serializer(),
-                encoded.replace(",\"selection\":\"CONTENT\"", ""),
-            )
+            val _ =
+                Json.decodeFromString(
+                    ImpactReviewedInputEntryOriginDocument.serializer(),
+                    encoded.replace(",\"selection\":\"CONTENT\"", ""),
+                )
         }
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(
-                ImpactReviewedInputEntryOriginDocument.serializer(),
-                encoded.replace("CONTENT", "EXACT_OBJECT"),
-            )
+            val _ =
+                Json.decodeFromString(
+                    ImpactReviewedInputEntryOriginDocument.serializer(),
+                    encoded.replace("CONTENT", "EXACT_OBJECT"),
+                )
         }
     }
 

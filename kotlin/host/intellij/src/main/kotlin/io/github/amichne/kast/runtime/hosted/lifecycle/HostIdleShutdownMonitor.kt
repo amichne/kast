@@ -71,7 +71,9 @@ internal class HostIdleShutdownMonitor(
                     evidence.retract()
                     report(HostIdleOutcome.VETOED)
                 }
-            Phase.REOPENING -> reopened()
+            Phase.REOPENING -> {
+                val _ = reopened()
+            }
             Phase.RUNNING -> decide()
         }
     }
@@ -130,7 +132,7 @@ internal class HostIdleShutdownMonitor(
     private fun reopen(outcome: HostIdleOutcome, failure: IdeLifecycleFailure? = null) {
         report(outcome, failure)
         phase = Phase.REOPENING
-        reopened()
+        val _ = reopened()
     }
 
     /** Unresolved mutation evidence keeps the fence; the next tick tries again. */

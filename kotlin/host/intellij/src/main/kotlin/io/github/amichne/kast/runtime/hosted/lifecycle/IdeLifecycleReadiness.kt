@@ -119,7 +119,7 @@ internal class IdeLifecycleReadiness(
         val now = operation.nanoTime()
         val since = readySinceNanos ?: now.also { readySinceNanos = it }
         if (now - since < SETTLE_NANOS) return ReadinessStep.Wait
-        operation.enter(io.github.amichne.kast.protocol.contract.IdeLifecycleStage.ADMISSION)
+        val _ = operation.enter(io.github.amichne.kast.protocol.contract.IdeLifecycleStage.ADMISSION)
         return ReadinessStep.Finished(IdeLifecycleResult.Opened(target))
     }
 

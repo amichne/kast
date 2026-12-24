@@ -61,7 +61,9 @@ class RunnerControlledCallbackBodyReadsTest {
             reads.read(body(request, index), binding, request.subject.lease.identity) {
                 if (index == 80) throw CancellationException("The caller stops this read") else descend(index + 1)
             }
-        assertThrows(CancellationException::class.java) { descend(0) }
+        assertThrows(CancellationException::class.java) {
+            val _ = descend(0)
+        }
         val terminal = CallbackInvocationFlowRead.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
         assertEquals(terminal, reads.read(body(request, 0), binding, request.subject.lease.identity) { terminal })
     }

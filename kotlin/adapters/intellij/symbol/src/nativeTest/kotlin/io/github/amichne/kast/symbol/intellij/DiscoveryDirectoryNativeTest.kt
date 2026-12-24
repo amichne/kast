@@ -258,13 +258,14 @@ class DiscoveryDirectoryNativeTest : HeavyPlatformTestCase() {
             model.addContentEntry(source).addSourceFolder(source, false)
         }
         val selected = folder(source, "selected")
-        file(selected, "Target.kt", "package proof\nclass Target\n")
-        file(selected, "Helpers.kt", "package proof\nfun helper() = 1\nval value = 2\ntypealias Alias = Target\n")
-        file(folder(selected, "nested"), "TargetChild.kt", "package proof\nclass TargetChild\n")
+        val _ = file(selected, "Target.kt", "package proof\nclass Target\n")
+        val _ =
+            file(selected, "Helpers.kt", "package proof\nfun helper() = 1\nval value = 2\ntypealias Alias = Target\n")
+        val _ = file(folder(selected, "nested"), "TargetChild.kt", "package proof\nclass TargetChild\n")
         val unrelated = folder(source, "unrelated")
-        file(unrelated, "Target.kt", "package other\nclass Target\n")
+        val _ = file(unrelated, "Target.kt", "package other\nclass Target\n")
         repeat(UNRELATED_FILES) { file(unrelated, "Noise$it.kt", "package other\nclass Noise$it\n") }
-        file(folder(source, "selected-other"), "Target.kt", "package sibling\nclass Target\n")
+        val _ = file(folder(source, "selected-other"), "Target.kt", "package sibling\nclass Target\n")
         PsiDocumentManager.getInstance(project).commitAllDocuments()
         IndexingTestUtil.waitUntilIndexesAreReady(project)
         val request = nativeRequest(base)

@@ -123,7 +123,7 @@ class HostedPlanningEvidenceTest {
             ),
             result,
         )
-        assertSchema(result)
+        val _ = assertSchema(result)
         val terminal = RelationCompilation.qualifiedTerminal(batch, limitations).proven()
         val terminalResult =
             RelationReadResult.Qualified(batch, terminal.coverage, assumedImported).planningEvidence().failure()
@@ -134,7 +134,7 @@ class HostedPlanningEvidenceTest {
             ),
             terminalResult,
         )
-        assertSchema(terminalResult)
+        val _ = assertSchema(terminalResult)
     }
 
     @Test
@@ -155,7 +155,7 @@ class HostedPlanningEvidenceTest {
                     .planningEvidence()
                     .failure()
             assertEquals(HostedPlanningEvidenceFailure.DiagnosticIncomplete(setOf(reason)), failure)
-            assertSchema(failure)
+            val _ = assertSchema(failure)
         }
     }
 
@@ -196,7 +196,7 @@ class HostedPlanningEvidenceTest {
             ),
             failure,
         )
-        assertSchema(failure)
+        val _ = assertSchema(failure)
         val scope =
             DiagnosticScope.fromCanonicalPaths(fixture.authority, listOf(Path.of("/workspace/Subject.kt"))).proven()
         val compiled = DiagnosticCompilation.complete(DiagnosticBatch.empty(scope))

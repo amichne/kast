@@ -84,7 +84,7 @@ class QueryInvocationDocumentTest {
             )
         invalid.forEach {
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryInvocationDocument.serializer(), it)
+                val _ = json.decodeFromString(QueryInvocationDocument.serializer(), it)
             }
         }
     }

@@ -8,6 +8,7 @@
     <ID>CognitiveComplexMethod:SqliteMutationRecoveryRows.kt:private fun Connection.loadPreparation: Refinement&lt;MutationRecoveryPreparation, SqlMutationRecoveryDecodeFailure></ID>
     <ID>CognitiveComplexMethod:SqliteMutationRecoveryRows.kt:private fun Connection.reconstructApplied: Refinement&lt;MutationRecoveryRecord.AppliedWritesDurable, SqlMutationRecoveryDecodeFailure></ID>
     <ID>CyclomaticComplexMethod:SqliteMutationRecoveryRows.kt:internal fun Connection.loadMutationRecovery: MutationRecoveryLoadResult</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:SqliteLiveChangeReceiptStore.kt:when (decoded.failure) { LiveReceiptFailure.VERSION_UNSUPPORTED -> LiveChangeReceiptStoreFailure.VERSION_UNSUPPORTED else -> LiveChangeReceiptStoreFailure.CORRUPT_RECORD }</ID>
     <ID>LongMethod:SqliteMutationRecoveryRows.kt:internal fun Connection.loadMutationRecovery: MutationRecoveryLoadResult</ID>
     <ID>MagicNumber:SqliteMutationRecoveryJournal.kt:SqliteMutationRecoveryJournal$3</ID>
     <ID>MagicNumber:SqliteMutationRecoveryRows.kt:3</ID>

@@ -74,10 +74,10 @@ class QueryDiscoveryUniverseContractTest {
         val unsupported =
             encoded.replace("\"declaration_language\":\"KOTLIN_AND_JAVA\"", "\"declaration_language\":\"java\"")
         assertThrows(SerializationException::class.java) {
-            json.decodeFromString<QueryDiscoveryObservationDocument>(missing)
+            val _ = json.decodeFromString<QueryDiscoveryObservationDocument>(missing)
         }
         assertThrows(SerializationException::class.java) {
-            json.decodeFromString<QueryDiscoveryObservationDocument>(unsupported)
+            val _ = json.decodeFromString<QueryDiscoveryObservationDocument>(unsupported)
         }
     }
 
@@ -103,9 +103,10 @@ class QueryDiscoveryUniverseContractTest {
         )
         assertEquals(observation, json.decodeFromString<QueryDiscoveryObservationDocument>(encoded))
         assertThrows(SerializationException::class.java) {
-            json.decodeFromString<QueryDiscoveryObservationDocument>(
-                encoded.replace("\"observed_stops\":[]", "\"observed_stops\":[\"enum-entry-unselectable\"]")
-            )
+            val _ =
+                json.decodeFromString<QueryDiscoveryObservationDocument>(
+                    encoded.replace("\"observed_stops\":[]", "\"observed_stops\":[\"enum-entry-unselectable\"]")
+                )
         }
     }
 

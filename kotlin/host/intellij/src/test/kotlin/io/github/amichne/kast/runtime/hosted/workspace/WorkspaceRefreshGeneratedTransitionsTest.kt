@@ -33,7 +33,9 @@ private class RefreshPrefixCase {
 
     fun accept(event: String) {
         when (event) {
-            "demand" -> service.submit(id(++request), WorkspaceRefreshEffect.FILE_REFRESH, stamp())
+            "demand" -> {
+                val _ = service.submit(id(++request), WorkspaceRefreshEffect.FILE_REFRESH, stamp())
+            }
             "read" -> cancellations += service.refreshForRead {}
             "cancel" -> cancellations.lastOrNull()?.invoke()
             "timeout" -> timeout()
@@ -45,7 +47,9 @@ private class RefreshPrefixCase {
 
     private fun timeout() {
         now += 10
-        if (request > 0) service.status(id(request))
+        if (request > 0) {
+            val _ = service.status(id(request))
+        }
     }
 
     private fun settle() {

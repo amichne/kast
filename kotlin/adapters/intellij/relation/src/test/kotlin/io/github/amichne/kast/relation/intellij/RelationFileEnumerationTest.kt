@@ -206,14 +206,15 @@ internal class RelationFileEnumerationTest : RelationFileEnumerationFixture() {
         assertSame(
             cancelled,
             assertThrows<com.intellij.openapi.progress.ProcessCanceledException> {
-                CompleteRelationFileUniverse.prepare(
-                    plan(),
-                    request.budget.resources.bounded(),
-                    IntellijRelationAllowance { 0L },
-                    ReadLimits.Default,
-                    observation,
-                    lookup = { throw cancelled },
-                )
+                val _ =
+                    CompleteRelationFileUniverse.prepare(
+                        plan(),
+                        request.budget.resources.bounded(),
+                        IntellijRelationAllowance { 0L },
+                        ReadLimits.Default,
+                        observation,
+                        lookup = { throw cancelled },
+                    )
             },
         )
         assertEquals(

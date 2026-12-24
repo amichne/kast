@@ -32,9 +32,9 @@ class HostedClassLookupTest {
     fun `candidate collection preserves complete empty and detached bounded results`() {
         assertEquals(emptyList<Int>(), (HostedIndexCandidates<Int>().finish() as Refinement.Refined).value)
         val bounded = HostedIndexCandidates<Int>()
-        bounded.accept(1)
+        val _ = bounded.accept(1)
         val first = (bounded.finish() as Refinement.Refined).value
-        bounded.accept(2)
+        val _ = bounded.accept(2)
         assertEquals(listOf(1), first)
         assertThrows(UnsupportedOperationException::class.java) { (first as MutableList).add(3) }
     }

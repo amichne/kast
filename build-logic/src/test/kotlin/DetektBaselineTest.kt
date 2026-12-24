@@ -89,8 +89,8 @@ class DetektBaselineTest {
     }
 
     @Test
-    fun `compiler rejects unreachable code`() {
-        temporaryDirectory.resolve("settings.gradle").writeText("rootProject.name = 'reachability-fixture'\n")
+    fun `compiler rejects unreachable code, ignored results and unchecked casts`() {
+        temporaryDirectory.resolve("settings.gradle").writeText("rootProject.name = 'compiler-rules-fixture'\n")
         temporaryDirectory
             .resolve("build.gradle")
             .writeText(
@@ -111,12 +111,34 @@ class DetektBaselineTest {
         val runner = GradleRunner.create().withProjectDir(temporaryDirectory.toFile()).withPluginClasspath()
         val arguments = listOf("compileKotlin", "--console=plain", "--no-watch-fs")
 
-        source.writeText("package example\n\nfun answer(): Int {\n    println()\n    return 1\n}\n")
+        source.writeText(
+            """
+            package example
+
+            fun answer(text: String): Int {
+                println()
+                val _ = parse(text)
+                return parse(text)
+            }
+
+            private fun parse(text: String): Int = text.length
+            """
+                .trimIndent()
+        )
         runner.withArguments(arguments).build()
 
-        source.writeText("package example\n\nfun answer(): Int {\n    return 1\n    println()\n}\n")
-        val rejected = runner.withArguments(arguments).buildAndFail()
-        assertTrue(rejected.output.contains("Main.kt:5:5 Unreachable code"), rejected.output)
+        val rejected =
+            listOf(
+                "fun f(): Int {\n    return 1\n    println()\n}" to "Unreachable code",
+                "fun f(text: String) {\n    parse(text)\n}" to "Unused return value of 'parse'",
+                "fun f(text: String) {\n    val length = parse(text)\n}" to "Variable is unused",
+                "fun f(value: Any): List<String> = value as List<String>" to "Unchecked cast",
+            )
+        rejected.forEach { (declaration, reason) ->
+            source.writeText("package example\n\n$declaration\n\nfun parse(text: String): Int = text.length\n")
+            val result = runner.withArguments(arguments).buildAndFail()
+            assertTrue(result.output.contains(reason), "$reason\n${result.output}")
+        }
     }
 
     @Test

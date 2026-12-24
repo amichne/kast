@@ -27,15 +27,19 @@ class HostInstallationLifecycleContractTest {
     fun `removed reload capabilities and commands reject at decoding`() {
         for (capability in listOf("HOST_RELOAD_REFRESH", "HOST_PREPARED_RELOAD_REFRESH")) {
             assertThrows<SerializationException> {
-                json.decodeFromString<IdeLifecycleCapabilityName>(json.encodeToString(capability))
+                val _ = json.decodeFromString<IdeLifecycleCapabilityName>(json.encodeToString(capability))
             }
         }
         for (type in listOf("settle_host_for_reload", "refresh_host_bundle")) {
             val retired = json.encodeToString(RetiredHostCommand(type, "host", "update"))
-            assertThrows<SerializationException> { json.decodeFromString<IdeLifecycleCommand>(retired) }
+            assertThrows<SerializationException> {
+                val _ = json.decodeFromString<IdeLifecycleCommand>(retired)
+            }
         }
         val retired = json.encodeToString(RetiredHostCommand("host_refresh_requested", "host", "update"))
-        assertThrows<SerializationException> { json.decodeFromString<IdeLifecycleResult>(retired) }
+        assertThrows<SerializationException> {
+            val _ = json.decodeFromString<IdeLifecycleResult>(retired)
+        }
     }
 
     @Test
@@ -62,7 +66,7 @@ class HostInstallationLifecycleContractTest {
         assertEquals("IDLE", json.parseToJsonElement(encoded).jsonObject.getValue("requirement").jsonPrimitive.content)
         assertEquals(command, json.decodeFromString<IdeLifecycleCommand>(encoded))
         assertThrows<SerializationException> {
-            json.decodeFromString<IdeLifecycleCommand>(encoded.replace("IDLE", "FORCE"))
+            val _ = json.decodeFromString<IdeLifecycleCommand>(encoded.replace("IDLE", "FORCE"))
         }
         val ordinary = json.encodeToString<IdeLifecycleCommand>(IdeLifecycleCommand.StopHost("host", "update"))
         val decoded = json.decodeFromString<IdeLifecycleCommand>(ordinary) as IdeLifecycleCommand.StopHost
@@ -106,7 +110,9 @@ class HostInstallationLifecycleContractTest {
             json
                 .encodeToString<IdeLifecycleCommand>(IdeLifecycleCommand.StopHost("host", "update"))
                 .replace("stop_host", "force_stop_host")
-        assertThrows(SerializationException::class.java) { json.decodeFromString<IdeLifecycleCommand>(unsupported) }
+        assertThrows(SerializationException::class.java) {
+            val _ = json.decodeFromString<IdeLifecycleCommand>(unsupported)
+        }
     }
 
     @Test
@@ -116,7 +122,9 @@ class HostInstallationLifecycleContractTest {
         // The desktop reload switch is gone; neither its retired nor its former default value decodes.
         for (value in listOf("ENABLED", "DISABLED")) {
             val retired = encoded.replaceFirst("{", "{\"autoReload\":\"$value\",")
-            assertThrows(SerializationException::class.java) { json.decodeFromString<IdeHostRuntimeIdentity>(retired) }
+            assertThrows(SerializationException::class.java) {
+                val _ = json.decodeFromString<IdeHostRuntimeIdentity>(retired)
+            }
         }
     }
 }

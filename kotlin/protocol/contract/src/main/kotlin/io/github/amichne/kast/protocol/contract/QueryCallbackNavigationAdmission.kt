@@ -180,7 +180,9 @@ private class NavigationWitnesses {
             )
         )
         if (forwarding is QueryCallbackForwardingEvidenceDocument.ExhaustedGraph)
-            forwarding.forwardings.values.forEach { forward(it, binding) }
+            forwarding.forwardings.values.forEach {
+                val _ = forward(it, binding)
+            }
         for (invocation in invocations) {
             var source = initial
             for (hop in invocation.forwardings.values) source = forward(hop, binding)

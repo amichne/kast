@@ -1,11 +1,24 @@
 package conventions.closedflow
 
-/** A form that keeps a lambda, an expression, or a failure from being one closed value. */
-enum class OpenFlow(val repair: String) {
+/** The source that a form is counted in. A test fails in the build when its cast or its dropped result is wrong. */
+enum class OpenFlowSource {
+    ALL,
+    PRODUCT,
+}
+
+/** A form that keeps a lambda, an expression, a failure or a check from being one closed value. */
+enum class OpenFlow(val repair: String, val source: OpenFlowSource = OpenFlowSource.ALL) {
     ESCAPES_CLOSURE("this jump leaves a lambda that does not own it; give the lambda a result and decide outside it"),
     NESTED_IN_EXPRESSION("this jump leaves the middle of an expression; bind the value first, or combine the outcomes"),
     DISCARDS_REASON("this fallback returns no reason; return an outcome that names why the value is absent"),
     ERASES_OUTCOME("this adapter turns a named failure into null; keep the outcome"),
+    DROPS_OUTCOME(
+        "`val _ =` hides a result from its reader; handle each case, or mark a function whose result is optional " +
+            "with @IgnorableReturnValue",
+        OpenFlowSource.PRODUCT,
+    ),
+    ASSUMES_TYPE("this cast can fail at run time; carry the type, or test it with `is` or `as?`", OpenFlowSource.PRODUCT),
+    HIDES_RULES("this suppression hides more rules than it names; name each rule in a plain literal"),
 }
 
 data class OpenFlowFinding(val path: String, val line: Int, val form: OpenFlow)

@@ -7,7 +7,7 @@ class NativeReviewedStageFourTargetTest : NativeReviewedValueFixture() {
     override val fixtureSdkName = "reviewed-stage-four-target-jdk"
 
     fun testStageFourLibraryTargetsUseExactCompilerSymbols() {
-        fixture(paths = listOf(STAGE_FOUR_CONTROLS))
+        val _ = fixture(paths = listOf(STAGE_FOUR_CONTROLS))
         ReadAction.run<RuntimeException> {
             val virtual =
                 checkNotNull(

@@ -31,12 +31,13 @@ class HostedRejectedPublicationEffectTest {
                     executor.endpoint,
                     outcome = { HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.REJECTED) },
                 ) { progress ->
-                    progress.publicationEffects.prepare(
-                        RecordingPublication(
-                            events,
-                            rejectedPublication = HostedReadRejectedPublication.RetainedProgress(token),
+                    val _ =
+                        progress.publicationEffects.prepare(
+                            RecordingPublication(
+                                events,
+                                rejectedPublication = HostedReadRejectedPublication.RetainedProgress(token),
+                            )
                         )
-                    )
                     7
                 }
             assertEquals(HostedExecution.Completed(7), result)
@@ -64,7 +65,10 @@ class HostedRejectedPublicationEffectTest {
                     executor.endpoint,
                     outcome = { HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.REJECTED) },
                 ) { progress ->
-                    progress.publicationEffects.prepare(RecordingPublication(events, rejectedPublication = capability))
+                    val _ =
+                        progress.publicationEffects.prepare(
+                            RecordingPublication(events, rejectedPublication = capability)
+                        )
                     7
                 }
             assertEquals(HostedExecution.Completed(7), result)
@@ -96,9 +100,10 @@ class HostedRejectedPublicationEffectTest {
                             else Refinement.Rejected(HostedQueryFailure.STALE_REQUEST)
                         },
                     ) {
-                        progress.publicationEffects.prepare(
-                            RecordingPublication(events, rejectedPublication = retainedEvidence())
-                        )
+                        val _ =
+                            progress.publicationEffects.prepare(
+                                RecordingPublication(events, rejectedPublication = retainedEvidence())
+                            )
                         7
                     }
                 }
@@ -132,9 +137,10 @@ class HostedRejectedPublicationEffectTest {
                     executor.endpoint,
                     outcome = { HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.REJECTED) },
                 ) { progress ->
-                    progress.publicationEffects.prepare(
-                        RecordingPublication(events, Refinement.Rejected(failure), retainedEvidence())
-                    )
+                    val _ =
+                        progress.publicationEffects.prepare(
+                            RecordingPublication(events, Refinement.Rejected(failure), retainedEvidence())
+                        )
                     7
                 }
             assertEquals(HostedExecution.Rejected(failure), result)
@@ -161,9 +167,10 @@ class HostedRejectedPublicationEffectTest {
                     executor.endpoint,
                     outcome = { HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.REJECTED) },
                 ) { progress ->
-                    progress.publicationEffects.prepare(
-                        RecordingPublication(events, rejectedPublication = retainedEvidence())
-                    )
+                    val _ =
+                        progress.publicationEffects.prepare(
+                            RecordingPublication(events, rejectedPublication = retainedEvidence())
+                        )
                     executor.retire()
                     7
                 }
@@ -180,7 +187,7 @@ class HostedRejectedPublicationEffectTest {
     fun `ended rejection publication fails without repeating effects`() {
         val events = mutableListOf<String>()
         val owner = HostedReadPublicationOwner()
-        owner.prepare(RecordingPublication(events, rejectedPublication = retainedEvidence()))
+        val _ = owner.prepare(RecordingPublication(events, rejectedPublication = retainedEvidence()))
         assertEquals(Refinement.Refined(Unit), owner.commitRetainedRejection())
         assertEquals(Refinement.Rejected(HostedQueryFailure.STALE_REQUEST), owner.commitRetainedRejection())
         assertEquals(listOf("commit"), events)

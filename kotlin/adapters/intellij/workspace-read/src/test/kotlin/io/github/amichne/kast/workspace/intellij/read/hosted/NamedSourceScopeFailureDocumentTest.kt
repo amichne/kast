@@ -64,9 +64,10 @@ class NamedSourceScopeFailureDocumentTest {
             val detail = Json.parseToJsonElement(expected).jsonObject.getValue("detail").toString()
             val known = if (name == "unavailable") "SOURCE_FOLDER_UNAVAILABLE" else "BUILD_ROOT_UNAVAILABLE"
             assertThrows(SerializationException::class.java) {
-                hostedFailureJson.decodeFromString<NamedSourceScopeFailureDocument>(
-                    detail.replace(known, "UNKNOWN_REASON")
-                )
+                val _ =
+                    hostedFailureJson.decodeFromString<NamedSourceScopeFailureDocument>(
+                        detail.replace(known, "UNKNOWN_REASON")
+                    )
             }
         }
     }
@@ -78,9 +79,10 @@ class NamedSourceScopeFailureDocumentTest {
         val detail = Json.parseToJsonElement(expected).jsonObject.getValue("detail").toString()
         for (known in listOf("TEST", "GENERATED")) {
             assertThrows(SerializationException::class.java) {
-                hostedFailureJson.decodeFromString<NamedSourceScopeFailureDocument>(
-                    detail.replace(known, "UNSUPPORTED_CLASSIFICATION")
-                )
+                val _ =
+                    hostedFailureJson.decodeFromString<NamedSourceScopeFailureDocument>(
+                        detail.replace(known, "UNSUPPORTED_CLASSIFICATION")
+                    )
             }
         }
     }

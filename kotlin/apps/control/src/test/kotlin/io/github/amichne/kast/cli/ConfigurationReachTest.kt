@@ -59,10 +59,14 @@ class ConfigurationReachTest {
     fun `managed shutdown keeps the uncaught outcome of a selector that has no parent or is no path`() {
         for (selector in listOf("", "environment", "/")) assertThrows(
             NullPointerException::class.java,
-            { selectedIde(selector) },
+            {
+                val _ = selectedIde(selector)
+            },
             selector,
         )
-        assertThrows(InvalidPathException::class.java) { selectedIde("invalid\u0000path") }
+        assertThrows(InvalidPathException::class.java) {
+            val _ = selectedIde("invalid\u0000path")
+        }
     }
 
     private fun selectedIde(selector: String?): String =

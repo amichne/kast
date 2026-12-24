@@ -78,13 +78,13 @@ internal class IntellijSourceEntityPageCollector(
                     if (traversal == null)
                         IntellijSourceEntityPage.Complete(page.toList(), cursor.startOrdinal + page.size, emptySet())
                     else prefix(traversal)
-                stop(completed)
+                val _ = stop(completed)
                 completed
             }
             State.PageFull -> {
                 val retained = traversal ?: lookaheadPosition(checkNotNull(lookahead))
                 val result = prefix(retained)
-                stop(result)
+                val _ = stop(result)
                 result
             }
             is State.Stopped -> current.page

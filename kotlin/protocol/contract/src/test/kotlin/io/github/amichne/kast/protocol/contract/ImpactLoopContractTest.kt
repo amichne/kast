@@ -50,10 +50,13 @@ class ImpactLoopContractTest {
             )
         }
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<ImpactTransferEvidenceDocument>(encoded.replace("NORMAL_TRUE", "TERMINATES"))
+            val _ = Json.decodeFromString<ImpactTransferEvidenceDocument>(encoded.replace("NORMAL_TRUE", "TERMINATES"))
         }
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<ImpactTransferEvidenceDocument>(encoded.replace(",\"condition\":\"NORMAL_TRUE\"", ""))
+            val _ =
+                Json.decodeFromString<ImpactTransferEvidenceDocument>(
+                    encoded.replace(",\"condition\":\"NORMAL_TRUE\"", "")
+                )
         }
     }
 

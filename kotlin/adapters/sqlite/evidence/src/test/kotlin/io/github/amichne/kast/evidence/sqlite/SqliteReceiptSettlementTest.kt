@@ -55,9 +55,9 @@ class SqliteReceiptSettlementTest {
         val (database, stores) = fixture()
         val plan = receiptFixture(database, "wrong-preimage").plan
         val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
-        stores.attempts.claimApplication(identity)
+        val _ = stores.attempts.claimApplication(identity)
         val applied = persistAppliedJournal(stores, plan, "prior source")
-        stores.journal.recordRollback(applied)
+        val _ = stores.journal.recordRollback(applied)
         assertSettlement(database, fixture().second, false)
     }
 
@@ -72,7 +72,7 @@ class SqliteReceiptSettlementTest {
         val receipt = receiptFixture(database, sample)
         val plan = receipt.plan
         val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
-        stores.attempts.claimApplication(identity)
+        val _ = stores.attempts.claimApplication(identity)
         val original = if (sample == "wrong-preimage") "prior source" else ORIGINAL_ADD_SOURCE
         val applied = persistAppliedJournal(stores, plan, original)
         if (sample == "wrong-preimage") assertSettlement(database, stores, false)
@@ -90,7 +90,7 @@ class SqliteReceiptSettlementTest {
             )
         else assertEquals(LiveChangeReplay.Unconfirmed, replay)
         assertEquals(LiveChangeReplay.Unconfirmed, lookup.replay(plan) { MutationRecoveryLoadResult.Absent(it) })
-        stores.journal.recordRollback(applied)
+        val _ = stores.journal.recordRollback(applied)
         val (_, restored) = fixture(directory)
         assertSettlement(database, restored, matches)
         val historical =
@@ -135,7 +135,7 @@ class SqliteReceiptSettlementTest {
         val record =
             assertInstanceOf(MutationRecoveryLoadResult.Found::class.java, reopened.journal.load(binding)).record
         val applied = assertInstanceOf(MutationRecoveryRecord.AppliedWritesDurable::class.java, record)
-        reopened.journal.recordRollback(applied)
+        val _ = reopened.journal.recordRollback(applied)
         assertSettlement(database, fixture().second, true)
     }
 
@@ -152,14 +152,14 @@ class SqliteReceiptSettlementTest {
                 )
                 .refined()
         val prepared = MutationRecoveryRecord.prepare(preparation)
-        stores.journal.prepare(prepared)
+        val _ = stores.journal.prepare(prepared)
         val applied =
             MutationRecoveryRecord.recordApplied(
                     prepared,
                     AppliedRecoveryWriteSet.admit(preparation.plannedWrites, listOf(source)).refined(),
                 )
                 .refined()
-        stores.journal.recordApplied(prepared, applied)
+        val _ = stores.journal.recordApplied(prepared, applied)
         return applied
     }
 

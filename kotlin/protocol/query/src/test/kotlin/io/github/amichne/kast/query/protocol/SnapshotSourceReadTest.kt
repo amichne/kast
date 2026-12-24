@@ -174,10 +174,11 @@ class SnapshotSourceReadTest {
         assertEquals(request, Json.decodeFromJsonElement(SourceReadRequest.serializer(), encoded))
         val candidate = (ProtocolText.parse("candidate:v5:AAAAAAAAAAAAAAAAAAAAAA") as Refinement.Refined).value
         assertThrows(SerializationException::class.java) {
-            Json.encodeToString(
-                SourceReadRequest.serializer(),
-                request.copy(anchor = SourceReadAnchorDocument.SnapshotSymbol(candidate)),
-            )
+            val _ =
+                Json.encodeToString(
+                    SourceReadRequest.serializer(),
+                    request.copy(anchor = SourceReadAnchorDocument.SnapshotSymbol(candidate)),
+                )
         }
     }
 

@@ -44,7 +44,7 @@ class WorkspaceRefreshModelBoundaryTest {
                 )
             )
         assertSame(nativeRejected, port.models.legacyReadiness(nativeRejected))
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Complete, service.status(id(1)))
         assertSame(
@@ -76,7 +76,9 @@ class WorkspaceRefreshModelBoundaryTest {
             ),
             WorkspaceReadinessPreparation().observe(observed),
         )
-        repeat(3) { port.readiness() }
+        repeat(3) {
+            val _ = port.readiness()
+        }
         assertTrue(port.models.needsModelReload())
     }
 
@@ -85,7 +87,7 @@ class WorkspaceRefreshModelBoundaryTest {
         val port = ModelPort()
         val service = WorkspaceRefreshService(port, { 0L })
         port.changeInput()
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         assertTrue(port.models.needsModelReload())
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Complete, service.status(id(1)))
@@ -93,7 +95,7 @@ class WorkspaceRefreshModelBoundaryTest {
         assertInstanceOf(WorkspaceCapabilityReadiness.Ready::class.java, port.readiness())
         assertEquals(WorkspacePreparationAction.Ready, WorkspaceReadinessPreparation().observe(port.readiness()))
         val read = mutableListOf<WorkspaceRefreshStatus>()
-        service.refreshForRead(read::add)
+        val _ = service.refreshForRead(read::add)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(listOf(WorkspaceRefreshStatus.Complete), read)
         assertEquals(
@@ -107,7 +109,7 @@ class WorkspaceRefreshModelBoundaryTest {
         val port = ModelPort()
         val service = WorkspaceRefreshService(port, { 0L })
         port.changeInput()
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.nativeReady = false
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(false, port.models.needsModelReload())
@@ -122,7 +124,7 @@ class WorkspaceRefreshModelBoundaryTest {
         val port = ModelPort()
         val service = WorkspaceRefreshService(port, { 0L })
         port.changeInput()
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.changeInput()
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertTrue(port.models.needsModelReload())
@@ -136,7 +138,7 @@ class WorkspaceRefreshModelBoundaryTest {
             io.github.amichne.kast.workspace.contract.WorkspaceReadinessDetail.PendingModelInputs(2, 1, 1),
             detail.currentDetail,
         )
-        service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Complete, service.status(id(2)))
         assertEquals(false, port.models.needsModelReload())
@@ -149,7 +151,7 @@ class WorkspaceRefreshModelBoundaryTest {
         var now = 0L
         val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10)
         port.changeInput()
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertTrue(port.models.needsModelReload())
         assertEquals(
@@ -162,7 +164,7 @@ class WorkspaceRefreshModelBoundaryTest {
             service.status(id(1)),
         )
         port.existingImport = false
-        service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Complete, service.status(id(2)))
         assertEquals(false, port.models.needsModelReload())
@@ -230,7 +232,7 @@ private class ModelPort : WorkspaceRefreshPort {
 
     fun changeInput() {
         revision.changed()
-        facts.advance()
+        val _ = facts.advance()
     }
 
     fun finish(outcome: WorkspaceRefreshEffectResult) = callbacks.removeFirst()(outcome)

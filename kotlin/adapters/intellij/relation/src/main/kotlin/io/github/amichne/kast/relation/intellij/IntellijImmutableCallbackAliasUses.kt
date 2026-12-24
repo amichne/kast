@@ -28,20 +28,21 @@ internal fun ImmutableCallbackEnumeration.property(
             is Refinement.Rejected -> return obligation(admitted.failure)
         }
     var matched = false
-    context.observation.forEachReference(parent, LocalSearchScope(owner.declaration)) { reference ->
-        if (stopped) return@forEachReference false
-        if (admitLocalReference() is Refinement.Rejected) return@forEachReference false
-        if (
-            localReference(
-                reference,
-                parent,
-                ImmutableCallbackPending(item.expression, bound, item.visited),
-                endpoint,
-            ) == LocalBindingReferenceConfirmation.EXACT_BINDING
-        )
-            matched = true
-        !stopped
-    }
+    val _ =
+        context.observation.forEachReference(parent, LocalSearchScope(owner.declaration)) { reference ->
+            if (stopped) return@forEachReference false
+            if (admitLocalReference() is Refinement.Rejected) return@forEachReference false
+            if (
+                localReference(
+                    reference,
+                    parent,
+                    ImmutableCallbackPending(item.expression, bound, item.visited),
+                    endpoint,
+                ) == LocalBindingReferenceConfirmation.EXACT_BINDING
+            )
+                matched = true
+            !stopped
+        }
     if (!matched && !stopped) retain(ImmutableCallbackInvocationUse.Unused(bound))
 
     return Refinement.Refined(Unit)
@@ -96,7 +97,7 @@ internal fun ImmutableCallbackEnumeration.localReference(
     when (val owner = context.owner(read)) {
         is RelationCallableBody.Named ->
             if (owner.compilerIdentity != endpoint.compilerIdentity) {
-                obligation(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION)
+                val _ = obligation(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION)
                 return LocalBindingReferenceConfirmation.EXACT_BINDING
             }
         is RelationCallableBody.Anonymous -> obligations += CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION

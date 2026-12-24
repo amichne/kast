@@ -90,12 +90,12 @@ internal class PublicInvocationOwner {
                 }
                 if (active) {
                     output.flush()
-                    flushed(prepared.exit)
+                    val _ = flushed(prepared.exit)
                 }
             } catch (_: IOException) {
-                outputFailed()
+                val _ = outputFailed()
             } catch (_: RuntimeException) {
-                failedIfActive()
+                val _ = failedIfActive()
             }
         }
     }

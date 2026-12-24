@@ -212,7 +212,7 @@ class QueryRetainedRowAdmissionTest {
         val retained = first.evidence.payload.retention as QueryResultRetention.Retained
         val item = first.evidence.payload.items.values[1] as QueryResultItemDocument.ExactSymbol
         val source = QueryFromDocument.Result(retained.reference, bounded(listOf(requireNotNull(item.rowId))))
-        protocol.executePage(run(source), fixture.authority, budget)
+        val _ = protocol.executePage(run(source), fixture.authority, budget)
         assertEquals(listOf(other.selector), requireNotNull(selected).symbols.map(QuerySymbol::selector))
     }
 

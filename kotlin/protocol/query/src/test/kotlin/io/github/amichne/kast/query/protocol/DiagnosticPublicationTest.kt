@@ -75,7 +75,7 @@ class DiagnosticPublicationTest {
             val last = suffix.dropFacts(1)
             // One advancing child fits after the inactive first-page cache is evicted. The active
             // parent, claim and this hidden child then occupy the entire shared three-entry quota.
-            store.issueOutput(publication.claim, last, measure(last)).refined()
+            val _ = store.issueOutput(publication.claim, last, measure(last)).refined()
             val another = last.dropFacts(1)
             assertEquals(
                 Refinement.Rejected(DiagnosticCheckRejection.CONTINUATION_CAPACITY_EXCEEDED),

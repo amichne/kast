@@ -65,9 +65,10 @@ class HostedReadTransactionTest {
         val failure =
             assertThrows(kotlinx.coroutines.CancellationException::class.java) {
                 kotlinx.coroutines.test.runTest {
-                    runHostedReadTransaction(progress, { Refinement.Refined(Unit) }) {
-                        throw kotlinx.coroutines.CancellationException("fixture cancellation")
-                    }
+                    val _ =
+                        runHostedReadTransaction(progress, { Refinement.Refined(Unit) }) {
+                            throw kotlinx.coroutines.CancellationException("fixture cancellation")
+                        }
                 }
             }
         assertEquals("fixture cancellation", failure.message)

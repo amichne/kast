@@ -50,7 +50,7 @@ internal class IntellijRelationInventory<Locator : RelationProviderLocator>(
             }
             IntellijRelationInventoryCompletion.PROVIDER_INCOMPLETE -> {
                 observeRequiredBytes(requiredBytes)
-                collector.blockPartition(RelationLimitation.PARTITION_INVENTORY_UNAVAILABLE)
+                val _ = collector.blockPartition(RelationLimitation.PARTITION_INVENTORY_UNAVAILABLE)
                 return RelationInventoryPreparation.Unavailable
             }
         }

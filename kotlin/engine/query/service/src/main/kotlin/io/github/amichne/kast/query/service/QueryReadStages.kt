@@ -71,7 +71,7 @@ internal class QueryReadStages(
                 is SymbolDiscoveryResult.SourceRootsNotImported ->
                     return DiscoveryExecution.Rejected(QueryExecutionResult.SourceRootsNotImported(result.roots))
             }
-        state.observeTime()
+        val _ = state.observeTime()
         val batch = outcome.batch()
         state.consume(batch.examinedWorkUnits.value)
         if (batch.candidates.size > 1) {
@@ -127,7 +127,7 @@ internal class QueryReadStages(
                     is SymbolDiscoveryResult.SourceRootsNotImported ->
                         return DiscoveryExecution.Rejected(QueryExecutionResult.SourceRootsNotImported(result.roots))
                 }
-            state.observeTime()
+            val _ = state.observeTime()
             val batch = outcome.batch()
             state.consume(batch.examinedWorkUnits.value)
             observeDiscoveryLimitations(outcome, state)
@@ -184,7 +184,7 @@ internal class QueryReadStages(
                 state.limit(QueryLimitation.REFINEMENT_INCOMPLETE)
             }
         }
-        state.observeTime()
+        val _ = state.observeTime()
     }
 
     suspend fun revalidate(
@@ -204,7 +204,7 @@ internal class QueryReadStages(
                 }
             }
         }
-        state.observeTime()
+        val _ = state.observeTime()
     }
 
     suspend fun whereVisibility(
@@ -231,7 +231,7 @@ internal class QueryReadStages(
                 state.limit(QueryLimitation.VISIBILITY_INCOMPLETE)
             }
         }
-        state.observeTime()
+        val _ = state.observeTime()
     }
 
     fun matchesPrimitive(symbol: QuerySymbol, predicate: QueryPredicate.Primitive): Boolean =
@@ -268,7 +268,7 @@ internal class QueryReadStages(
         resources: io.github.amichne.kast.kernel.ResourceBudget,
     ): QuerySymbol {
         val result = source.read(sourceWindowRequest(symbol.selector, state, resources))
-        state.observeTime()
+        val _ = state.observeTime()
         val projection =
             when (result) {
                 is SourceReadResult.Complete -> result.text

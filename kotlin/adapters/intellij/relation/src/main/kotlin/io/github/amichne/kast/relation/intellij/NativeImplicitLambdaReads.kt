@@ -78,17 +78,20 @@ internal class NativeImplicitLambdaReads(
         formal: ValueFormalParameter,
         visit: (KtNameReferenceExpression) -> Boolean,
     ) {
-        observeCallbackBodyScan(observation) {
-            PsiTreeUtil.processElements(body) { element ->
-                ProgressManager.checkCanceled()
-                if (allowance.elapsedLimitReached(request.budget.resources)) {
-                    enumerationSuspension = ValueFlowSuspensionCause.TIME_LIMIT_REACHED
-                    false
-                } else if (element is KtNameReferenceExpression && element.getReferencedName() == formal.name.value) {
-                    visit(element)
-                } else true
+        val _ =
+            observeCallbackBodyScan(observation) {
+                PsiTreeUtil.processElements(body) { element ->
+                    ProgressManager.checkCanceled()
+                    if (allowance.elapsedLimitReached(request.budget.resources)) {
+                        enumerationSuspension = ValueFlowSuspensionCause.TIME_LIMIT_REACHED
+                        false
+                    } else if (
+                        element is KtNameReferenceExpression && element.getReferencedName() == formal.name.value
+                    ) {
+                        visit(element)
+                    } else true
+                }
             }
-        }
     }
 
     private fun key(expression: KtNameReferenceExpression): LocalReferenceKey {

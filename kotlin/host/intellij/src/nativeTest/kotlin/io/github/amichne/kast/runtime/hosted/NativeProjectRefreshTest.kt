@@ -249,7 +249,9 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
         outcome: WorkspaceRefreshSettlement,
         check: () -> Unit,
     ) {
-        runCatching { ReadAction.run<RuntimeException> { check() } }
+        val _ = runCatching {
+            ReadAction.run<RuntimeException> { check() }
+        }
             .fold(onSuccess = { complete(outcome) }, onFailure = ::completeExceptionally)
     }
 

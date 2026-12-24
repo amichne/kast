@@ -34,7 +34,9 @@ class SingleInstallationTest {
         Files.move(installation, retained)
         Files.createSymbolicLink(installation, retained)
         val payload = Files.readAllBytes(retained.resolve("installation.json")).toList()
-        assertThrows<ManagementRejected> { selectedInstallation(root) }
+        assertThrows<ManagementRejected> {
+            val _ = selectedInstallation(root)
+        }
         assertEquals(receipt, Files.readAllBytes(receiptPath(root)).toList())
         assertEquals(payload, Files.readAllBytes(retained.resolve("installation.json")).toList())
         assertEquals(ObservationState.UNAVAILABLE, readStatus(root, "/owned/kast").resolvedInstallationPath.state)
@@ -50,7 +52,9 @@ class SingleInstallationTest {
                 installation.resolve("installation.json"),
                 Json.encodeToString(manifest.copy(schemaVersion = schemaVersion)),
             )
-            assertThrows<ManagementRejected> { selectedInstallation(root) }
+            assertThrows<ManagementRejected> {
+                val _ = selectedInstallation(root)
+            }
             assertEquals(ObservationState.UNAVAILABLE, readStatus(root, "/owned/kast").resolvedInstallationPath.state)
         }
     }

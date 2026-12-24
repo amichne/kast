@@ -56,7 +56,7 @@ class ImpactImplementationShapeTest {
             Json.encodeToString(ImpactCallFrameDocument.serializer(), f.frame)
                 .replace("\"IMPLEMENTATION\"", "\"RUNTIME_CHOSEN\"")
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(ImpactCallFrameDocument.serializer(), unknown)
+            val _ = Json.decodeFromString(ImpactCallFrameDocument.serializer(), unknown)
         }
     }
 

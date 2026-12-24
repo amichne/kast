@@ -50,7 +50,7 @@ class QueryResultReferencesTest {
                 QueryResultRowReference.parse(other),
             )
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryResultRowReference.serializer(), "\"$other\"")
+                val _ = json.decodeFromString(QueryResultRowReference.serializer(), "\"$other\"")
             }
         }
     }

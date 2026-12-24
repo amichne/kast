@@ -76,14 +76,15 @@ class DiagnosticContinuationProtocolTest {
         val next = protocol.execute(resumed, lease, before)
         assertEquals(next, protocol.execute(resumed, lease, after))
         assertEquals(2, scans)
-        protocol.execute(
-            selected.copy(
-                executionBudget =
-                    ExecutionBudgetDocument(maxElapsedMillis = ElapsedTimeLimitMillis.parse(20000).refined())
-            ),
-            lease,
-            after,
-        )
+        val _ =
+            protocol.execute(
+                selected.copy(
+                    executionBudget =
+                        ExecutionBudgetDocument(maxElapsedMillis = ElapsedTimeLimitMillis.parse(20000).refined())
+                ),
+                lease,
+                after,
+            )
         assertEquals(
             3,
             scans,
@@ -101,7 +102,7 @@ class DiagnosticContinuationProtocolTest {
             }
         val first = protocol.execute(request, lease, budget) as OperationOutcome.Qualified
         val old = request.copy(continuation = first.qualification.continuation)
-        protocol.execute(request.copy(limit = ProtocolCount.parse(2).refined()), lease, budget)
+        val _ = protocol.execute(request.copy(limit = ProtocolCount.parse(2).refined()), lease, budget)
         assertEquals(
             OperationOutcome.Rejected(DiagnosticCheckRejection.CONTINUATION_UNAVAILABLE),
             protocol.execute(old, lease, budget),

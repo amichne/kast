@@ -3,9 +3,12 @@ import conventions.closedflow.ClosedFlowGuard
 import conventions.closedflow.ClosedFlowSource
 import conventions.closedflow.ClosedFlowViolation
 import conventions.closedflow.OpenFlow
+import conventions.closedflow.OpenFlow.ASSUMES_TYPE
 import conventions.closedflow.OpenFlow.DISCARDS_REASON
+import conventions.closedflow.OpenFlow.DROPS_OUTCOME
 import conventions.closedflow.OpenFlow.ERASES_OUTCOME
 import conventions.closedflow.OpenFlow.ESCAPES_CLOSURE
+import conventions.closedflow.OpenFlow.HIDES_RULES
 import conventions.closedflow.OpenFlow.NESTED_IN_EXPRESSION
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -36,6 +39,21 @@ class ClosedFlowGuardTest {
             listOf(ClosedFlowViolation.Stale(PATH, DISCARDS_REASON, 1, 0)),
             ClosedFlowGuard().verify(emptyList(), "${row}1"),
         )
+    }
+
+    @Test
+    fun `a cast or a discard in test source is not counted, and a broad suppression is`() {
+        val code = "@Suppress(\"all\") fun f(a: Any) { val _ = a as String }"
+        val forms = { path: String ->
+            ClosedFlowGuard()
+                .verify(listOf(ClosedFlowSource(path, code)), "")
+                .filterIsInstance<ClosedFlowViolation.Added>()
+                .map { it.form }
+                .toSet()
+        }
+        assertEquals(setOf(HIDES_RULES, DROPS_OUTCOME, ASSUMES_TYPE), forms("contest/src/main/kotlin/Latest.kt"))
+        listOf("a/src/test/kotlin/F.kt", "a/src/testFixtures/kotlin/F.kt", "a/src/nativeTest/kotlin/F.kt", "fixtures/F.kt")
+            .forEach { path -> assertEquals(setOf(HIDES_RULES), forms(path), path) }
     }
 
     @Test
@@ -115,6 +133,26 @@ class ClosedFlowGuardTest {
                     "fun <T> Refinement<T, *>.valueOrNull(): T? = (this as? Refined)?.value" to listOf(ERASES_OUTCOME),
                     "fun <T> erase(r: Refinement<T, *>): T? = null" to listOf(ERASES_OUTCOME),
                     "fun <T, F> Refinement<T, F>.same(): Refinement<T, F> = this" to emptyList(),
+                    // An explicit discard satisfies the compiler and still hides the result.
+                    "fun f() { val _ = parse(1) }" to listOf(DROPS_OUTCOME),
+                    "fun f() { if (ready) { val _ = parse(1) } }" to listOf(DROPS_OUTCOME),
+                    "fun f() { val (_, b) = pair(); println(b) }" to emptyList(),
+                    // The compiler accepts a downcast that can fail.
+                    "fun f(a: Any): String = a as String" to listOf(ASSUMES_TYPE),
+                    "fun f(a: Any): String? = a as? String" to emptyList(),
+                    // A suppression that names one rule shows its cost. Any other form hides rules.
+                    "@Suppress(\"LongMethod\", \"MagicNumber\") fun f() = 1" to emptyList(),
+                    "@file:Suppress(\"MagicNumber\") // Protocol constants." to emptyList(),
+                    "@Suppress(\"all\") fun f() = 1" to listOf(HIDES_RULES),
+                    "@Suppress(\"LongMethod\", \"WARNINGS\") fun f() = 1" to listOf(HIDES_RULES),
+                    "@Suppress(\"potential-bugs\") fun f() = 1" to listOf(HIDES_RULES),
+                    "@Suppress(\"detekt:style:MagicNumber\") fun f() = 1" to listOf(HIDES_RULES),
+                    "@Suppress(ID) fun f() = 1" to listOf(HIDES_RULES),
+                    "@Suppress(names = [\"MagicNumber\"]) fun f() = 1" to listOf(HIDES_RULES),
+                    "@kotlin.Suppress(\"MagicNumber\") fun f() = 1" to listOf(HIDES_RULES),
+                    "@file:Suppress(\"all\")" to listOf(HIDES_RULES),
+                    "import kotlin.Suppress as Quiet" to listOf(HIDES_RULES),
+                    "typealias Quiet = kotlin.Suppress" to listOf(HIDES_RULES),
                 )
                 .map { (code, expected) -> Arguments.of(code, expected) }
     }

@@ -122,7 +122,7 @@ private constructor(
     suspend fun drain() {
         closed.set(true)
         try {
-            operations.settle(CoordinatorOperationalLimits.serviceRetirement.value)
+            val _ = operations.settle(CoordinatorOperationalLimits.serviceRetirement.value)
         } finally {
             preparations.close()
         }

@@ -69,7 +69,7 @@ class HostedPeerCancellationTest {
                         assertEquals(HostedPeerDispatch.Completed("response"), response)
                         assertTrue(server.isBlocking)
                         assertTrue(server.isOpen)
-                        HostedFrames.write(java.nio.channels.Channels.newOutputStream(server), "response")
+                        val _ = HostedFrames.write(java.nio.channels.Channels.newOutputStream(server), "response")
                         val input = java.io.DataInputStream(java.nio.channels.Channels.newInputStream(client))
                         assertEquals("response", input.readNBytes(input.readInt()).toString(Charsets.UTF_8))
                     }

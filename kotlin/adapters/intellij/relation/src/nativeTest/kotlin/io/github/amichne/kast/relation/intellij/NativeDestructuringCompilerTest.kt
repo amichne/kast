@@ -47,7 +47,7 @@ class NativeDestructuringCompilerTest : NativePacketValueFixtureTest() {
     }
 
     private fun components(function: String, inspect: (KtDestructuringDeclaration) -> Unit) {
-        packetFixture(listOf(CONTROLS))
+        val _ = packetFixture(listOf(CONTROLS))
         ReadAction.run<RuntimeException> {
             val virtual = checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath(NATIVE_PATH))
             val file = PsiManager.getInstance(project).findFile(virtual) as KtFile

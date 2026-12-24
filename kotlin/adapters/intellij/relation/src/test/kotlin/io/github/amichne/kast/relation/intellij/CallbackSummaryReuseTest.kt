@@ -181,7 +181,7 @@ class CallbackSummaryReuseTest {
             reuse.capture(formal, emptyList(), emptySet(), emptyList(), CallbackInvocationScan.EXHAUSTIVE).refined()
                 as CallbackSummaryCandidate.Admitted
         val flow = candidate.summary.instantiate(body, binding).refined()
-        reuse.publish(CallbackInvocationFlowRead.Observed(flow), emptyList(), candidate)
+        val _ = reuse.publish(CallbackInvocationFlowRead.Observed(flow), emptyList(), candidate)
         assertEquals(CallbackSummaryRestore.Reused(flow), reuse.restore(formal, body, binding).refined())
         assertEquals(
             Refinement.Rejected(CallbackInvocationFlowFailure.UNBOUND_INVOCATION),
@@ -246,7 +246,7 @@ class CallbackSummaryReuseTest {
             reuse.capture(formal, emptyList(), emptySet(), emptyList(), CallbackInvocationScan.EXHAUSTIVE).refined()
                 as CallbackSummaryCandidate.Admitted
         val supplied = supplierFlow()
-        reuse.publish(CallbackInvocationFlowRead.Observed(supplied), emptyList(), candidate)
+        val _ = reuse.publish(CallbackInvocationFlowRead.Observed(supplied), emptyList(), candidate)
         assertEquals(emptySet<CallbackInvocationFlowCause>(), requireNotNull(summaries.find(formal)).obligations)
         assertEquals(
             Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_SCAN_PROOF),

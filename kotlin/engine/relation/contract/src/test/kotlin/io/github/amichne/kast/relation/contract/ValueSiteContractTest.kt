@@ -114,9 +114,10 @@ class ValueSiteContractTest {
             val owner = endpoint("investigate", 0, 200, generation = if (index == 2) 2 else 1)
             val invocation = ValueInvocation.fromCompiler(owner, range(20, 50), candidate).refined()
             val pool = ValueFlowProofSharing(emptyList())
-            pool.callable(
-                ValueInvocation.fromCompiler(endpoint("canonicalOwner", 0, 200), range(20, 50), original).refined()
-            )
+            val _ =
+                pool.callable(
+                    ValueInvocation.fromCompiler(endpoint("canonicalOwner", 0, 200), range(20, 50), original).refined()
+                )
             val shared = invocation.shareCallableEvidence(pool)
             assertEquals(invocation.identity, shared.identity)
             assertSame(owner, shared.enclosing)

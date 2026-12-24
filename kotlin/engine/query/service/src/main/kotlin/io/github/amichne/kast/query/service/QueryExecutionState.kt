@@ -328,7 +328,7 @@ internal class QueryExecutionState(
 
     /** Child materialization has its own bounded bytes; it never spends final-output authority. */
     private fun childByteAllowance(): Long? {
-        remainingBytes() ?: return null
+        if (remainingBytes() == null) return null
         return request.budget.returnedBytes.value
     }
 

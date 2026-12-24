@@ -227,7 +227,7 @@ class QueryCallbackOwnerExecutionWireTest {
     fun `unknown owner execution tags reject at decoding`() {
         val unknown = wireJson.encodeToString(UnknownOwnerExecution.serializer(), UnknownOwnerExecution("UNKNOWN"))
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(QueryCallbackOwnerExecutionWireDocument.serializer(), unknown)
+            val _ = wireJson.decodeFromString(QueryCallbackOwnerExecutionWireDocument.serializer(), unknown)
         }
     }
 

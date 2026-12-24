@@ -28,7 +28,9 @@ class PublicJqWorkersTest {
         val workers = PublicJqWorkers(start = { error("no worker may start after cancellation") })
         Thread.currentThread().interrupt()
         try {
-            assertThrows(InterruptedException::class.java) { workers.execute(request()) }
+            assertThrows(InterruptedException::class.java) {
+                val _ = workers.execute(request())
+            }
         } finally {
             Thread.interrupted()
         }

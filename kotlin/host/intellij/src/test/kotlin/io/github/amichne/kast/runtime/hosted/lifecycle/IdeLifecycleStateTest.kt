@@ -122,7 +122,7 @@ class IdeLifecycleStateTest {
     @Test
     fun `close veto restores admission and successful close remains after retirement`() {
         val target = project(IdeProjectOwnership.MANAGED)
-        state.begin(IdeLifecycleCommand.Close("close", client.value, target), LifecycleRequest("close"), client)
+        val _ = state.begin(IdeLifecycleCommand.Close("close", client.value, target), LifecycleRequest("close"), client)
         assertEquals(
             LifecycleSubmission.Existing(IdeLifecycleResult.Blocked(IdeLifecycleFailure.PROJECT_BUSY)),
             state.begin(

@@ -37,7 +37,7 @@ class RunnerControlledCanonicalRequestTest {
         val contradictory =
             run.copy(executionBudget = ExecutionBudgetDocument(maxWorkUnits = WorkUnitLimit.parse(1).requestFixture()))
         assertThrows(SerializationException::class.java) {
-            Json.encodeToString(QueryRunRequest.serializer(), contradictory)
+            val _ = Json.encodeToString(QueryRunRequest.serializer(), contradictory)
         }
         val timed =
             run.copy(
@@ -57,10 +57,11 @@ class RunnerControlledCanonicalRequestTest {
         for (malformed in listOf("kotlin.", "a/b", ".kotlin", "kotlin..io")) assertThrows(
             SerializationException::class.java
         ) {
-            Json.decodeFromString(
-                QueryRunRequest.serializer(),
-                libraryEncoded.replace("\"kotlin.collections\"", "\"$malformed\""),
-            )
+            val _ =
+                Json.decodeFromString(
+                    QueryRunRequest.serializer(),
+                    libraryEncoded.replace("\"kotlin.collections\"", "\"$malformed\""),
+                )
         }
     }
 

@@ -50,7 +50,7 @@ class QueryCallbackGraphSubjectDocumentTest {
             )) {
             val encoded = Json.encodeToJsonElement(InvalidGraphSubject.serializer(), subject)
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromJsonElement(QueryCallbackGraphSubjectDocument.serializer(), encoded)
+                val _ = Json.decodeFromJsonElement(QueryCallbackGraphSubjectDocument.serializer(), encoded)
             }
         }
     }

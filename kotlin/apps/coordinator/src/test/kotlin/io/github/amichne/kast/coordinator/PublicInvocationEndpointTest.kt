@@ -128,7 +128,7 @@ class PublicInvocationEndpointTest {
             { _, _, stdin ->
                 waiting.countDown()
                 try {
-                    stdin.read(16)
+                    val _ = stdin.read(16)
                 } catch (interrupted: java.io.InterruptedIOException) {
                     cancelled.countDown()
                     throw interrupted
@@ -136,12 +136,13 @@ class PublicInvocationEndpointTest {
                 PublicInvocationOutcome(0, "unreachable", emptyList())
             },
         ) { socket ->
-            exchange(socket) {
-                send(encode(request(root, version = 1)))
-                incoming.receive()
-                assertTrue(waiting.await(5, TimeUnit.SECONDS))
-                close()
-            }
+            val _ =
+                exchange(socket) {
+                    send(encode(request(root, version = 1)))
+                    incoming.receive()
+                    assertTrue(waiting.await(5, TimeUnit.SECONDS))
+                    close()
+                }
             assertTrue(cancelled.await(5, TimeUnit.SECONDS), "the executor observed cancellation")
         }
     }
@@ -193,7 +194,7 @@ class PublicInvocationEndpointTest {
                     if (reads.incrementAndGet() > 1)
                         return@withInvocations PublicInvocationOutcome(0, "served", emptyList())
                     try {
-                        stdin.read(16)
+                        val _ = stdin.read(16)
                     } catch (interrupted: java.io.InterruptedIOException) {
                         cancelled.countDown()
                         throw interrupted
@@ -241,7 +242,7 @@ class PublicInvocationEndpointTest {
                 },
                 semantic,
             ) { socket ->
-                exchange(socket) { send(encode(request(root, version = 1))) }
+                val _ = exchange(socket) { send(encode(request(root, version = 1))) }
                 // A raw hosted document is admitted only for canonical and change calls, exactly as over the socket.
                 assertEquals(
                     DaemonOperationResult.Rejected(

@@ -45,7 +45,7 @@ class LifecycleRefreshIdentityTest {
             (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
                     as Refinement.Refined)
                 .value
-        operation.enter(IdeLifecycleStage.ADMISSION)
+        val _ = operation.enter(IdeLifecycleStage.ADMISSION)
         val calls = mutableListOf<String>()
         val stages = mutableListOf<IdeLifecycleStage>()
         val target = IdeProjectTarget("host", "project", "/workspace")

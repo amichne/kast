@@ -76,7 +76,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
 
     @Test
     fun `a pending reclamation must recheck the attached profile before detaching it`() {
-        cleanStop()
+        val _ = cleanStop()
         val proof = captureRemoval(store, host)
         val journal = store.containers.resolve(".removing-${host.id.text}.json")
         writeContainerRecord(journal, WorkspaceReclamation(host.workspace.toString(), proof))
@@ -103,7 +103,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
                 .value
         val retained = Files.writeString(other.state.resolve("retained-change"), "other")
         val config = Files.readString(other.configuration)
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         fun scoped() =
             workspaceStopOutcome(
                 stopManagedWorkspaces(store, WorkspaceScope.Explicit(host.workspace), temporary) {
@@ -123,7 +123,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
 
     @Test
     fun `umask defaults work under a private home and private endpoint namespace without changing modes`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val profile = lock.parent
         val owner = semantic.resolve("owner.lock")
         val directoryMode = PosixFilePermissions.fromString("rwxr-xr-x")
@@ -147,7 +147,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
 
     @Test
     fun `every endpoint namespace family and target must remain private`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val readable = PosixFilePermissions.fromString("rwxr-xr-x")
         for (path in listOf(namespace, lifecycle.parent, lifecycle, semantic.parent, semantic)) {
             Files.setPosixFilePermissions(path, readable)
@@ -160,7 +160,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
 
     @Test
     fun `a missing endpoint namespace cannot be recreated as ownership evidence`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         assertTrue(namespace.toFile().deleteRecursively())
         assertEquals(rejected(), stop { refused })
         assertTrue(Files.notExists(namespace))
@@ -170,7 +170,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
     fun `a live or reused PID is protected even if a retirement receipt remains`() {
         val current = ProcessHandle.current()
         val reused = RetiredHostIdentity(current.pid(), UUID.randomUUID().toString())
-        cleanStop()
+        val _ = cleanStop()
         val receipt = recordedHost()
         Files.delete(host.state.resolve(HostProgressRecord.FILE_NAME))
         restore(reused)
@@ -206,10 +206,10 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
 
     @Test
     fun `only a private unique marker with retirement proof yields completed recovery`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         fun evidence(): List<ContainerProgress> {
             val stages = mutableListOf<ContainerProgress>()
-            settleWorkspaceHost(host, refused) { stage, outcome -> stages += ContainerProgress(stage, outcome) }
+            val _ = settleWorkspaceHost(host, refused) { stage, outcome -> stages += ContainerProgress(stage, outcome) }
             return stages
         }
         val start = ContainerProgress(ContainerStage.PROFILE_LOCK_RECOVERY, ContainerStageOutcome.STARTED)
@@ -232,7 +232,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
 
     @Test
     fun `a mismatched generation receipt cannot authorize recovery`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val receipt = host.directory.resolve("generation-retirement.json")
         Files.delete(receipt)
         writeContainerRecord(receipt, retirementBinding(host).copy(generationRecordSha256 = "f".repeat(64)))
@@ -241,7 +241,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
 
     @Test
     fun `unreadable ownership or a different marker cannot be reconciled with Host progress`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         for (invalid in listOf("", "-1", "42\n", "1".repeat(128), exitedPid().toString())) {
             Files.writeString(lock, invalid)
             assertEquals(rejected(), stop { refused })
@@ -281,7 +281,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
         val coordinator = containerJson.encodeToString<ServiceRejection>(ServiceRejection.Coordinator(code))
         assertEquals(ContainerFailure.SHUTDOWN_FAILED, shutdownFailure(64, coordinator))
         assertEquals(ContainerFailure.SHUTDOWN_FAILED, shutdownFailure(64, null))
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val rejected = Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED)
         assertEquals(rejected, settleWorkspaceHost(host, rejected))
     }

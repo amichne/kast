@@ -69,7 +69,7 @@ class ExecutionReportDimensionTest {
         assertThrows(
             SerializationException::class.java,
             {
-                json.decodeFromString(ExecutionBudgetReport.serializer(), input)
+                val _ = json.decodeFromString(ExecutionBudgetReport.serializer(), input)
             },
             report.toString(),
         )
