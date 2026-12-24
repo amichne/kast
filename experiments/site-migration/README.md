@@ -3,7 +3,7 @@
 This study asks one question for [issue 1881](https://github.com/amichne/kast/issues/1881).
 Does an agent leave fewer use sites unmigrated in a real multi-site Kotlin migration when Kast gives it the complete site list and it must account for each site?
 
-The protocol is frozen at commit `9ce661633aa669fbc6b3151e3c23325886eb5957` and the pilot has not run, so there is no result yet. The pilot runs in the Pi coding agent on the owner's machine.
+The protocol is frozen at commit `27274202f57344c002f1af636d6cd08d29e66506` and the pilot has not run, so there is no result yet. The pilot runs in the Pi coding agent on the owner's machine.
 [`RUNBOOK.md`](RUNBOOK.md) gives the commands. [`progress.md`](progress.md) is the log, newest entry first.
 
 ## Design
