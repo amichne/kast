@@ -381,7 +381,8 @@ Status `0` means a verified change receipt. Its `fresh_reference` names the repl
 Kast rejects an added declaration that existing code would then call in place of its earlier target, and restores the file.
 Choose another name or place. The receipt of a verified added declaration names the compared scope in
 `application.binding_comparison`; the comparison does not cover libraries.
-Kast does not verify an added companion object or an added type alias of a class: use your own edit tool for these.
+Kast does not verify an added companion object, or an added type alias that is not of a function type.
+Use your own edit tool for these.
 Any other status means that Kast did not verify the edit. Read `error.explanation`: `message` gives the cause,
 `next_action` gives the next step, and `source` tells what the file holds now. `compiler_errors` lists the errors that the
 edit causes or that the file already had, at positions in the edited text.

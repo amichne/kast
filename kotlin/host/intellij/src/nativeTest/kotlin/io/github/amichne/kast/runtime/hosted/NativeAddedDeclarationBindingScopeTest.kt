@@ -28,6 +28,22 @@ internal class NativeAddedDeclarationBindingScopeTest : NativeBindingComparisonF
             ),
         )
 
+    /** Kotlin permits a constructor call through an alias of a nullable class type, so such an alias gets no proof. */
+    fun testAnAddedAliasOfANullableClassIsNotComparable() =
+        assertEquals(
+            Refinement.Rejected(BindingComparisonFailure.EDIT_NOT_COMPARABLE),
+            compare(
+                Edited(
+                    "Added.kt",
+                    "package app\nfun anchor(): Int = 0\ntypealias Widget = other.Gadget?\n",
+                    added("app", "Widget", AddDeclarationKind.TYPE_ALIAS),
+                ),
+                "Library.kt" to "package library\nclass Widget\n",
+                "Other.kt" to "package other\nclass Gadget\n",
+                "User.kt" to "package app\nimport library.*\nfun build(): Any = Widget()\n",
+            ),
+        )
+
     /**
      * An added companion object is a new implicit receiver in the class. A call there can move to an extension that
      * applies to the companion. That extension is not the added declaration, so no read of it lists the call.

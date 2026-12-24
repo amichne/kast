@@ -351,7 +351,7 @@ private fun ChangeApplyUnverifiedReason.sentence(): String =
             "A reference that was in the source before the edit resolves to the added declaration. " +
                 "The edit changes what existing code calls or reads."
         ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED ->
-            "Kast cannot verify an added companion object or an added type alias of a class. " +
+            "Kast cannot verify an added companion object or an added type alias that is not of a function type. " +
                 "Such a declaration can change what existing code calls, and Kast cannot list each of those calls."
     }
 

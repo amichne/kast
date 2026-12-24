@@ -83,14 +83,14 @@ enum class AddedImplicitReceiver {
 /** Whether the reference read of an added declaration lists each use of its name. */
 enum class AddedAliasUses {
     /**
-     * The added declaration is not a type alias, or it is an alias of a function type or of a nullable type. Such an
-     * alias has no constructor and is no value, so each use of it is a type reference, which the read lists.
+     * The added declaration is not a type alias, or it is an alias of a function type. Such an alias has no constructor
+     * and is no value, so each use of it is a type reference, which the read lists.
      */
     LISTED,
 
     /**
-     * The added declaration is an alias of another type. A constructor call through the alias has the class as its
-     * reference target, and the reference read of the alias does not list it.
+     * The added declaration is an alias of another type, nullable or not. A constructor call through the alias has the
+     * class as its reference target, and the reference read of the alias does not list it.
      */
     CONSTRUCTION_UNLISTED,
 }

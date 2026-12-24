@@ -55,7 +55,6 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtFunctionType
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
-import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
@@ -270,12 +269,14 @@ private fun KtNamedDeclaration.introducedDeclarations(
         )
     } ?: Refinement.Rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
 
-/** Only an alias of a function type or of a nullable type has no constructor and is no value. */
+/**
+ * Only an alias of a function type certainly has no constructor and is no value. Kotlin permits a constructor call
+ * through an alias of a nullable class type.
+ */
 private fun KtNamedDeclaration.aliasUses(): AddedAliasUses {
     val alias = this as? KtTypeAlias ?: return AddedAliasUses.LISTED
     val aliased = alias.getTypeReference()?.typeElement
-    return if (aliased is KtFunctionType || aliased is KtNullableType) AddedAliasUses.LISTED
-    else AddedAliasUses.CONSTRUCTION_UNLISTED
+    return if (aliased is KtFunctionType) AddedAliasUses.LISTED else AddedAliasUses.CONSTRUCTION_UNLISTED
 }
 
 internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdentity): CompilerGroundedSymbolEvidence? {
