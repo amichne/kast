@@ -27,6 +27,10 @@ actual class Label { //#js-label
 
     actual fun fill(values: Box<out Number>): String = "js" //#js-fill
 
+    actual fun <T : Number> weigh(value: T): String = "js" //#js-weigh
+
+    actual fun <T> keep(value: T): T = value //#js-keep
+
     context(count: Int)
     actual fun mark(): String = "js" //#js-mark
 

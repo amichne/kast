@@ -20,7 +20,9 @@ import org.jetbrains.kotlin.types.Variance
 
 /** What tells one member from another with the same name. It holds no compiler type, so it outlives its session. */
 internal sealed interface CallableShape {
+    /** [bounds] holds the upper bounds of each type parameter of the function. */
     data class Function(
+        val bounds: List<List<TypeShape>>,
         val context: List<TypeShape>,
         val receiver: List<TypeShape>,
         val parameters: List<TypeShape>,
@@ -63,6 +65,7 @@ internal fun KaSession.shape(callable: KaCallableSymbol): CallableShape {
     return when (callable) {
         is KaFunctionSymbol ->
             CallableShape.Function(
+                bounds = callable.typeParameters.map { bounds(it, parameters) },
                 context = context,
                 receiver = receiver,
                 parameters = callable.valueParameters.map { shape(it.returnType, parameters) },
@@ -70,6 +73,12 @@ internal fun KaSession.shape(callable: KaCallableSymbol): CallableShape {
         is KaVariableSymbol -> CallableShape.Variable(context, receiver)
     }
 }
+
+/** A type parameter without a bound has the bound `Any?`. */
+private fun KaSession.bounds(
+    parameter: KaTypeParameterSymbol,
+    parameters: Map<TypeParameterScope, List<KaTypeParameterSymbol>>,
+): List<TypeShape> = parameter.upperBounds.ifEmpty { listOf(builtinTypes.nullableAny) }.map { shape(it, parameters) }
 
 private fun KaSession.shape(
     type: KaType,
@@ -117,6 +126,8 @@ internal fun CallableShape.matches(actual: CallableShape, expand: (ClassId) -> C
     when (this) {
         is CallableShape.Function ->
             actual is CallableShape.Function &&
+                bounds.size == actual.bounds.size &&
+                bounds.zip(actual.bounds).all { (left, right) -> left.matchesInAnyOrder(right, expand) } &&
                 context.matches(actual.context, expand) &&
                 receiver.matches(actual.receiver, expand) &&
                 parameters.matches(actual.parameters, expand)
@@ -128,6 +139,9 @@ internal fun CallableShape.matches(actual: CallableShape, expand: (ClassId) -> C
 
 private fun List<TypeShape>.matches(actual: List<TypeShape>, expand: (ClassId) -> ClassId): Boolean =
     size == actual.size && zip(actual).all { (left, right) -> left.matches(right, expand) }
+
+private fun List<TypeShape>.matchesInAnyOrder(actual: List<TypeShape>, expand: (ClassId) -> ClassId): Boolean =
+    size == actual.size && all { left -> actual.any { left.matches(it, expand) } }
 
 private fun TypeShape.matches(actual: TypeShape, expand: (ClassId) -> ClassId): Boolean =
     when {

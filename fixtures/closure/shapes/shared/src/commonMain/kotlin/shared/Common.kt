@@ -41,6 +41,10 @@ expect class Label { //#expect-label
 
     fun fill(values: Box<out Number>): String //#expect-fill
 
+    fun <T : Number> weigh(value: T): String //#expect-weigh
+
+    fun <T> keep(value: T): T //#expect-keep
+
     context(count: Int)
     fun mark(): String //#expect-mark
 

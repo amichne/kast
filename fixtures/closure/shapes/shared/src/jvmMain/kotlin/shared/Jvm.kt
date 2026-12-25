@@ -44,6 +44,12 @@ class Printed { //#printed
     @JvmName("fillIn")
     fun fill(values: Box<in Number>): String = "in" //#printed-fill-in
 
+    fun <T : Number> weigh(value: T): String = "number" //#printed-weigh
+
+    fun <T : CharSequence> weigh(value: T): String = "text" //#printed-weigh-text
+
+    fun <T> keep(value: T): T = value //#printed-keep
+
     context(count: Int)
     fun mark(): String = "count" //#printed-mark
 
@@ -118,3 +124,9 @@ actual typealias Relay = Transmitter //#jvm-relay
 fun jvmSends(sender: Sender): String = sender.send() //#jvm-send
 
 fun jvmRelays(relay: Transmitter): String = relay.send() //#jvm-relay-send
+
+fun jvmWeighs(printed: Printed): String = printed.weigh(1) //#jvm-weigh
+
+fun jvmWeighsText(printed: Printed): String = printed.weigh("1") //#jvm-weigh-text
+
+fun jvmKeeps(printed: Printed): Int = printed.keep(1) //#jvm-keep
