@@ -119,6 +119,17 @@ class ControlledEditExplanationTest {
     }
 
     @Test
+    fun `a plan without diagnostics of its target file explains that`() {
+        for (type in listOf("DIAGNOSTIC_REJECTED", "DIAGNOSTIC_INCOMPLETE")) {
+            val reply = DiagnosticPlanRejection(DiagnosticPlanDetail(DiagnosticPlanCause(type)))
+            assertEquals(
+                ChangeRunExplanation.Planning(ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED),
+                explanation(reject(ControlledEditPhase.PLAN, reply)),
+            )
+        }
+    }
+
+    @Test
     fun `a long list of unimported roots ends with its total`(@TempDir temporary: Path) {
         val rejection = UnimportedPlanRejection(UnimportedPlanDetail(UnimportedPlanCause(List(8) { "module$it/src" })))
         val tool =
@@ -206,7 +217,7 @@ class ControlledEditExplanationTest {
         }
     }
 
-    private fun reject(rejected: ControlledEditPhase, document: ExplainedPhaseRejection): CliExit =
+    private inline fun <reified T> reject(rejected: ControlledEditPhase, document: T): CliExit =
         ControlledEdit(::unreadRoot) { change ->
                 if (change.phase() == rejected) CliExit.OperationRejected(document(document))
                 else complete(ExplainedPlan())
@@ -290,6 +301,19 @@ private data class UnimportedPlanDetail(val cause: UnimportedPlanCause, val type
 
 @Serializable
 private data class UnimportedPlanCause(val roots: List<String>, val type: String = "SOURCE_ROOTS_NOT_IMPORTED")
+
+/** The reply that the Host gives when it could not check the target file. */
+@Serializable
+private data class DiagnosticPlanRejection(
+    val detail: DiagnosticPlanDetail,
+    val failure: String = "CHANGE_PLANNING_EVIDENCE_REJECTED",
+    val type: String = "HOST_REJECTED",
+)
+
+@Serializable
+private data class DiagnosticPlanDetail(val cause: DiagnosticPlanCause, val type: String = "PLANNING_EVIDENCE")
+
+@Serializable private data class DiagnosticPlanCause(val type: String)
 
 @Serializable
 private data class ExplainedPlan(

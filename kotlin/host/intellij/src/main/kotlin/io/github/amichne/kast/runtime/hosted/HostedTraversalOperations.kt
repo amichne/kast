@@ -6,9 +6,6 @@ import io.github.amichne.kast.traversal.service.traversalOperations
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
 
-internal fun hostedTraversalOperations(relations: RelationOperations): TraversalOperations =
-    traversalOperations(relations, HostedReadClock)
-
 /**
  * Observes exclusive traversal coordination intervals, including unphased relation-service overhead. Native relation
  * phases retain their own durations; this is not an inclusive traversal span. The existing traversal engine and
@@ -19,14 +16,15 @@ internal fun hostedTraversalOperations(
     observation: IntellijReadObservation,
 ): TraversalOperations {
     val traversal =
-        hostedTraversalOperations(
+        traversalOperations(
             RelationOperations { request ->
                 try {
                     relations.read(request)
                 } finally {
                     observation.phase(IntellijReadPhase.TRAVERSAL)
                 }
-            }
+            },
+            HostedReadClock,
         )
     return TraversalOperations { plan ->
         observation.phase(IntellijReadPhase.TRAVERSAL)

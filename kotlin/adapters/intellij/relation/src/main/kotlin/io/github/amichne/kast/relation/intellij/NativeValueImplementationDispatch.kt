@@ -147,7 +147,14 @@ internal class NativeValueImplementationDispatch(
                     observation = projection.observation,
                     limits = projection.limits,
                 )
-                .read(question, subject.plan(question), collector)
+                .read(
+                    question,
+                    IntellijRelationPlan.Definitions(
+                        subject.declaration,
+                        IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS,
+                    ),
+                    collector,
+                )
         return collector.finish(termination)
     }
 }

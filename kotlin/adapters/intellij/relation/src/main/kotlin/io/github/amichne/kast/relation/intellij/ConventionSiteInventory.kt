@@ -1,12 +1,18 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.ide.highlighter.JavaFileType
+import com.intellij.openapi.fileTypes.FileType
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiForeachStatement
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiMethod
+import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
+import com.intellij.psi.PsiResourceListElement
 import com.intellij.psi.search.FileTypeIndex
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.tree.IElementType
@@ -27,12 +33,14 @@ import org.jetbrains.kotlin.psi.KtDestructuringDeclaration
 import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtForExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPropertyDelegate
 import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtUnaryExpression
+import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression
 
 /**
  * The syntax that can call one convention subject. The subject's name fixes it, so no site needs K2 work to enter the
@@ -42,6 +50,13 @@ import org.jetbrains.kotlin.psi.KtUnaryExpression
 internal sealed interface ConventionSiteSyntax {
     /** Text that the file of every admitted site contains. With none, every Kotlin file is a candidate. */
     val spellings: List<String>
+
+    /** The language whose files can hold the syntax. */
+    val fileType: FileType
+        get() = KotlinFileType.INSTANCE
+
+    /** The references that prove the calls of an admitted element. */
+    fun references(element: PsiElement): List<PsiReference> = element.conventionReferences()
 
     fun admits(element: PsiElement): Boolean
 
@@ -113,7 +128,37 @@ internal sealed interface ConventionSiteSyntax {
         }
     }
 
+    /** `when (value) { other -> … }` calls `equals`. */
+    data object WhenEquality : ConventionSiteSyntax {
+        override val spellings = listOf("when")
+
+        override fun admits(element: PsiElement): Boolean =
+            element is KtWhenConditionWithExpression && element.comparedWhen() != null
+    }
+
+    /** A Java statement that calls a method of its value: a loop calls `iterator`, and a resource calls `close`. */
+    data class JavaStatement(val keyword: String, val statement: Class<out PsiElement>) : ConventionSiteSyntax {
+        override val spellings = listOf(keyword)
+        override val fileType: FileType
+            get() = JavaFileType.INSTANCE
+
+        override fun admits(element: PsiElement): Boolean =
+            statement.isInstance(element) && element.javaImplicitCalls().isNotEmpty()
+
+        override fun references(element: PsiElement): List<PsiReference> = element.javaImplicitCalls()
+    }
+
     companion object {
+        /** Syntax that calls [subject] and that native search never reports, whatever its receiver. */
+        fun unreported(subject: PsiNamedElement): List<ConventionSiteSyntax> =
+            when {
+                subject !is KtNamedFunction && subject !is PsiMethod -> emptyList()
+                subject.name == "equals" -> listOf(WhenEquality)
+                subject.name == "iterator" -> listOf(JavaStatement("for", PsiForeachStatement::class.java))
+                subject.name == "close" -> listOf(JavaStatement("try", PsiResourceListElement::class.java))
+                else -> emptyList()
+            }
+
         /** The syntax that can call a convention function named [name], or null for any other name. */
         fun forFunction(name: String): ConventionSiteSyntax? =
             when (name) {
@@ -201,9 +246,10 @@ private val OPERATOR_TOKENS: Map<String, Map<IElementType, String>> =
 /**
  * Kast's own search for the convention sites of one subject, beside native reference search.
  *
- * [None] adds nothing. [Inventory] reads every Kotlin file of [Inventory.files], in path order. A file whose text does
- * not spell the syntax is not parsed. Only an element that the syntax admits, and that native search did not already
- * deliver, enters the reference inventory. No K2 work happens before confirmation.
+ * [None] adds nothing. [All] joins several searches. [Inventory] reads every file of [Inventory.files] in the language
+ * of its syntax, in path order. A file whose text does not spell the syntax is not parsed. Only an element that the
+ * syntax admits, and that native search did not already deliver, enters the reference inventory. No K2 work happens
+ * before confirmation.
  */
 internal sealed interface ConventionSiteSearch {
     fun observe(reference: PsiReference)
@@ -226,6 +272,17 @@ internal sealed interface ConventionSiteSearch {
         ) = true
     }
 
+    class All(private val searches: List<ConventionSiteSearch>) : ConventionSiteSearch {
+        override fun observe(reference: PsiReference) = searches.forEach { it.observe(reference) }
+
+        override fun forEachSite(
+            admission: NativeRelationScopeAdmission,
+            collector: IntellijRelationCollector,
+            observation: IntellijReadObservation,
+            process: (PsiReference) -> Boolean,
+        ): Boolean = searches.all { it.forEachSite(admission, collector, observation, process) }
+    }
+
     /** [files] holds only the modules that can see the subject, so no other module is read. */
     class Inventory(
         private val project: Project,
@@ -246,7 +303,7 @@ internal sealed interface ConventionSiteSearch {
         ): Boolean =
             try {
                 val manager = PsiManager.getInstance(project)
-                kotlinFiles(admission, observation).all { file ->
+                files(admission, observation).all { file ->
                     admission.check()
                     val psi = observation.call(IntellijReadCall.PSI_FIND_FILE) { manager.findFile(file) }
                     when {
@@ -259,7 +316,7 @@ internal sealed interface ConventionSiteSearch {
                 false
             }
 
-        private fun kotlinFiles(
+        private fun files(
             admission: NativeRelationScopeAdmission,
             observation: IntellijReadObservation,
         ): List<VirtualFile> {
@@ -267,7 +324,7 @@ internal sealed interface ConventionSiteSearch {
             val _ =
                 observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
                     FileTypeIndex.processFiles(
-                        KotlinFileType.INSTANCE,
+                        syntax.fileType,
                         { file ->
                             search.callbackEntered()
                             admission.check()
@@ -294,13 +351,13 @@ internal sealed interface ConventionSiteSearch {
             return sites
         }
 
-        /** A site without a Kotlin reference cannot be confirmed, so the inventory stops short of a proof. */
+        /** A site without a reference cannot be confirmed, so the inventory stops short of a proof. */
         private fun references(
             site: PsiElement,
             collector: IntellijRelationCollector,
             process: (PsiReference) -> Boolean,
         ): Boolean {
-            val references = site.conventionReferences()
+            val references = syntax.references(site)
             if (references.isEmpty()) return collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
             return references.all { reference -> SiteKey(reference) in delivered || process(reference) }
         }

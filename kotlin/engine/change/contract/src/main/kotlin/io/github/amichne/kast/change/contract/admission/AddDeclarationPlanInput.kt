@@ -33,18 +33,12 @@ value class AddDeclarationSourceText private constructor(val value: String) {
     }
 }
 
-/** Weaker collection of required detached semantic results presented to planning. */
+/** The diagnostic results of the target file before the write, presented to planning. */
 data class AddDeclarationPlanningEvidenceInput(
-    val relations: List<io.github.amichne.kast.relation.contract.RelationReadResult>,
-    val traversals: List<io.github.amichne.kast.traversal.contract.TraversalResult>,
-    val diagnostics: List<io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult>,
+    val diagnostics: List<io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult>
 )
 
 enum class ChangePlanningFailure {
-    RELATION_EVIDENCE_REQUIRED,
-    RELATION_EVIDENCE_INCOMPLETE,
-    TRAVERSAL_EVIDENCE_REQUIRED,
-    TRAVERSAL_EVIDENCE_INCOMPLETE,
     DIAGNOSTIC_EVIDENCE_REQUIRED,
     DIAGNOSTIC_EVIDENCE_INCOMPLETE,
     EVIDENCE_LEASE_MISMATCH,

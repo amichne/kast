@@ -21,7 +21,7 @@ internal fun planAddDeclarationInsertion(
         CompilerSymbolKind.TYPE_ALIAS -> AddDeclarationPlannedEdit.InsertAfterDeclaration(file, range, declaration)
     }
 
-internal fun AddDeclarationPlannedEdit.sourceMutation(): SourceTextMutation =
+internal fun AddDeclarationPlannedEdit.sourceMutation(): SourceTextMutation.Insertion =
     when (this) {
         is AddDeclarationPlannedEdit.InsertAfterDeclaration ->
             SourceTextMutation.InsertAfterDeclaration(anchor, declaration)

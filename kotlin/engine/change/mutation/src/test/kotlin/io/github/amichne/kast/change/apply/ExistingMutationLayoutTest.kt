@@ -31,6 +31,13 @@ class ExistingMutationLayoutTest {
     }
 
     @Test
+    fun `a plan names the place that holds the added declaration after the write`() {
+        val written = derive(SOURCE, listOf(append)).refined().text
+        val place = appendPlan.addedText
+        assertEquals("fun added() = 1", written.substring(place.startInclusive, place.endExclusive))
+    }
+
+    @Test
     fun `an empty set is rejected before overlaps then bounds then mismatched text`() {
         val truncated = "package sample"
         assertEquals(Refinement.Rejected(MutationAdmissionFailure.EMPTY_MUTATION_SET), derive(truncated, emptyList()))

@@ -243,7 +243,7 @@ line with its reason. With `--json`, read `callable_reference_sites`.
 
 Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given.
 
-Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
+Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `implementations` goes down through every level and includes abstract classes, sub-interfaces and abstract members; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
 
 A `callers` row names a calling declaration. Distinguish a `LEXICAL` call from a `CALLBACK_INVOKER`
 or a `CALLBACK_IN_PLACE` connection. For a workspace rule, cite the set and rule and review the claim in source.
@@ -840,6 +840,15 @@ Check the imported scope, declaration kind and relation before inferring absence
   `callees`, `callers`, and `references` include these uses. A compound assignment such as `bean.total += 1` calls
   both accessors; `plusAssign` calls the getter only. A property name that the compiler cannot resolve leaves the
   uses of the getter and setter partial. Report "at least these".
+- A read or write of a Kotlin property is a call when it can run code: an accessor body, a delegate, an override or the
+  platform declaration of an `expect` property. `callers`, `callees` and `walk` include it. A read of a stored final
+  property is a use, not a call: select `uses`.
+- `callers` of a class lists each construction: `new`, a supertype call, `super()` and `this()`, also one that the
+  compiler adds. The caller is the subclass or its constructor.
+- A call in the initializer of a class property has the class as its caller, as a call in `init` does. `walk` goes on to
+  the constructions of the class. For a top-level property or a property of a named object, the property is the caller.
+- A Java lambda, anonymous class or method reference runs its code later, and Kast names no caller for it.
+  `callers` then exits 10 and lists the site apart.
 
 ### Details — Distinguish fields constructors and library names
 

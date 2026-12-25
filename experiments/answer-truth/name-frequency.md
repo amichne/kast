@@ -57,17 +57,18 @@ difference in confidence, and not that the arms are equal.
 
 ## Results
 
-The run ended on 22 December 2026 UTC. All 192 sessions gave a result, and none ran again. [`name-frequency.tsv`](name-frequency.tsv)
-records each session. Each session in the Kast arm used Kast.
+The run on the 1.0.0 candidate, Kast 0.0.5933, ended on 25 December 2026 UTC. It uses the registered cases, prompt, models and
+effort. Each session had its own temporary directory. All 192 sessions gave a result. [`name-frequency.tsv`](name-frequency.tsv)
+records each session. One Sonnet source session (`wide-lensSpec`) ran again, because its commands contained the word `kast`.
 
-**Kast cost less on all 24 cases for both models. For Sonnet 5.6, the saving increased with the number of lines that contain
-a name, as registered. For Haiku 5.5, that pattern was not significant.** Neither model reached the limit for misleading lists.
+**With Kast, Sonnet 5.6 made each of its 165 caller lists exact, at 41% of the cost of source search. Haiku 5.5 made 450 of 495
+lists exact and called them complete, against 285 with source search, at 90% of the cost.**
 
 | Registered measure | Haiku 5.5 | Sonnet 5.6 |
 | --- | --- | --- |
-| Primary 1: correlation of text lines and cost ratio, 18 cases | -0.37, p = 0.13: not shown | -0.76, p = 0.0007: holds |
-| Primary 2: cases with fewer misleading lists, Kast against source | 5 against 0, p = 0.063: not shown | 1 against 0, p = 1.0: not shown |
-| Secondary: cases where Kast cost less | 24 of 24, p = 1.2e-7 | 24 of 24, p = 1.2e-7 |
+| Primary 1: correlation of text lines and cost ratio, 18 cases | -0.14, p = 0.59: not shown | -0.67, p = 0.004: holds |
+| Primary 2: cases with fewer misleading lists, Kast against source | 8 against 0, p = 0.008: holds | 5 against 0, p = 0.063: not shown |
+| Secondary: cases where Kast cost less | 14 of 24, p = 0.54 | 23 of 24, p = 3.0e-6 |
 
 ### Cost
 
@@ -75,42 +76,27 @@ The mean cost of one session at list price. The ratio is the geometric mean over
 
 | Cases | Haiku source | Haiku Kast | Ratio | Sonnet source | Sonnet Kast | Ratio |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Rare names | $0.0075 | $0.0036 | 0.48 | $0.078 | $0.063 | 0.82 |
-| Medium | $0.0152 | $0.0039 | 0.24 | $0.136 | $0.086 | 0.64 |
-| Common names | $0.0193 | $0.0047 | 0.27 | $0.294 | $0.073 | 0.24 |
-| Wide change sets | $0.0174 | $0.0085 | 0.52 | $0.263 | $0.132 | 0.53 |
+| Rare names | $0.0067 | $0.0064 | 0.94 | $0.081 | $0.064 | 0.78 |
+| Medium | $0.0157 | $0.0092 | 0.58 | $0.154 | $0.086 | 0.55 |
+| Common names | $0.0124 | $0.0099 | 0.91 | $0.315 | $0.058 | 0.19 |
+| Wide change sets | $0.0135 | $0.0181 | 1.21 | $0.278 | $0.131 | 0.51 |
+| **All sessions, total** | **$0.87** | **$0.79** | | **$4.97** | **$2.04** | |
 
-From rare to common names, the Sonnet source cost increased 3.8 times. The Kast cost stayed between $0.063 and $0.086.
-For Haiku, the saving is already large at medium frequency and does not increase after that.
+- From rare to common names, the Sonnet source cost increased 3.9 times. The Kast cost did not increase.
+- Haiku frequently used text search to check a complete Kast answer, and that adds cost. In 12 of its 72 Kast sessions it did
+  not use Kast at all. Each Sonnet session in the Kast arm used Kast.
 
 ### Confidence
 
 | Lists | Haiku source | Haiku Kast | Sonnet source | Sonnet Kast |
 | --- | ---: | ---: | ---: | ---: |
-| Exact, and called complete | 365 of 495 | 475 of 495 | 162 of 165 | 165 of 165 |
-| Exact, but not called complete | 47 | 0 | 0 | 0 |
-| Wrong or unreadable, and not called complete | 73 | 19 | 2 | 0 |
-| Wrong, but called complete | 10 | 1 | 1 | 0 |
+| Exact, and called complete | 285 of 495 | 450 of 495 | 158 of 165 | 165 of 165 |
+| Exact, but not called complete | 113 | 0 | 0 | 0 |
+| Wrong or unreadable, and not called complete | 85 | 44 | 0 | 0 |
+| Wrong, but called complete | 12 | 1 | 7 | 0 |
 
-- With source search, Haiku usually gave a warning when it was wrong. Thus, the difference is not mainly misleading
-  lists. It is the number of lists that a person must check: 24% with source search and 4% with Kast.
-- Sonnet has almost no room to improve on this measure.
-- The one misleading Kast list added three callable references, which the question excludes.
-
-### Checks after the run
-
-These checks were not registered. They do not replace the registered results.
-
-- **Format.** 34 Haiku lists and 2 Sonnet lists were unreadable, frequently because the function name was
-  between the label and the claim. If those lists are read, Haiku has 369 trusted lists with source search and 491 with Kast.
-  Both primary 2 results stay the same.
-- **Compiler builds.** In three source sessions (`common-1`, `wide-http` and `wide-lensSpec`), Sonnet ran Gradle to make its
-  own compiler check. A Java process was also stopped for lack of memory at that time. Without those cases, the pattern holds
-  for Sonnet (-0.73, p = 0.0012), and Kast costs less on 21 of 21.
-- **Prompt cache.** Without the tokens that the cache served, Kast used fewer tokens on 24 of 24 cases for both models.
-- **Shared `/tmp`.** The sessions shared this directory, so the rule that no session can reach another was not enforced there.
-  Five sessions wrote files in it. The traces show no command that reads a file from a different session.
-- **Second reply.** One Haiku session with Kast (`common-2`) replied twice. The first reply was graded and all of its cost counts.
+- A person must check 42% of the Haiku lists with source search, and 9% with Kast.
+- All 44 Haiku lists in the third row of the Kast arm are unreadable: their format is wrong. In the source arm, 28 are unreadable.
 
 ### Limits
 

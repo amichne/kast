@@ -10,6 +10,7 @@ import io.github.amichne.kast.kernel.WorkAllowance
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 
@@ -30,6 +31,8 @@ internal fun KaSession.confirmDefinitionInSession(
         IntellijDefinitionRelation.OVERRIDES -> confirmOverride(subjectSymbol, candidateSymbol, workAllowance)
         IntellijDefinitionRelation.IMPLEMENTATIONS ->
             confirmImplementation(subjectSymbol, candidateSymbol, workAllowance)
+        IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS ->
+            confirmRunnable(subjectSymbol, candidateSymbol, workAllowance)
         IntellijDefinitionRelation.SUPERS -> confirmSuper(subjectSymbol, candidateSymbol, workAllowance)
     }
 }
@@ -59,6 +62,16 @@ private fun KaSession.confirmOverride(
     else different()
 }
 
+private fun KaSession.confirmRunnable(
+    subject: KaSymbol?,
+    candidate: KaSymbol?,
+    workAllowance: WorkAllowance,
+): IntellijK2DefinitionConfirmation {
+    val modality = (candidate as? KaDeclarationSymbol)?.modality
+    return if (modality == KaSymbolModality.ABSTRACT) different()
+    else confirmImplementation(subject, candidate, workAllowance)
+}
+
 private fun KaSession.confirmImplementation(
     subject: KaSymbol?,
     candidate: KaSymbol?,
@@ -66,14 +79,12 @@ private fun KaSession.confirmImplementation(
 ): IntellijK2DefinitionConfirmation =
     when {
         subject is KaClassSymbol && candidate is KaClassSymbol ->
-            if (candidate.modality != KaSymbolModality.ABSTRACT && candidate.isSubClassOf(subject)) confirmed()
-            else different()
+            if (candidate.isSubClassOf(subject)) confirmed() else different()
         subject is KaCallableSymbol && candidate is KaCallableSymbol ->
             if (
-                candidate.modality != KaSymbolModality.ABSTRACT &&
-                    candidate.allOverriddenSymbols.any {
-                        it.compareIdentity(subject, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
-                    }
+                candidate.allOverriddenSymbols.any {
+                    it.compareIdentity(subject, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
+                }
             )
                 confirmed()
             else different()

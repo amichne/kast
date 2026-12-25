@@ -7,7 +7,9 @@ Start with [the evaluation corpus](corpus.md). It states what each instrument ca
 agent studies were removed because source search was sufficient.
 [Wide change sets](corpus.md#wide-change-sets) ask for every caller of every function in one file. Haiku 5.5 and Sonnet 5.6 have run them.
 [Name frequency](name-frequency.md) is the headline test: it compares the cost of a complete caller list when the names are rare or common.
-[Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. The lower cost occurs there too.
+[Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. Kast cost less there for both models.
+
+[Closure cases](#closure-cases) check each claim that a list is complete, on small projects that you can read in one sitting.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.
@@ -42,6 +44,8 @@ python3 review_placement.py report --ledger LEDGER.jsonl --cases cases/review-ht
 The stored review cases predate the completeness object of `kast affected`, and their digests are preregistered.
 `run` refuses them with `CASES_OLD_SHAPE`: run them at the revision that built them, or build the cases again.
 
+[The closure oracle](closure-oracle.md#commands) has its own commands.
+
 [The compiler oracle](compiler-oracle.md) grades the same call-site answers by the Kotlin compiler's own warnings:
 
 ```sh
@@ -57,6 +61,22 @@ python3 compiler_oracle.py report --inventory INVENTORY.json --checkout CHECKOUT
 
 `KAST_RECIPE_KAST` selects the `kast` executable the recipe calls; the default is `kast` on `PATH`.
 The `affected` and `build` commands edit the checkout and restore it with `git checkout`. They refuse a dirty checkout.
+
+## Closure cases
+
+[`fixtures/closure`](../../fixtures/closure) holds two Gradle projects: Kotlin and Java modules, and a build with compiler plugins,
+Kotlin Multiplatform and an included build. A comment such as `//#charge-first` names its line.
+[`closure-cases.json`](closure-cases.json) holds one Kast command for each case and the lines that the answer must hold.
+A person reads the expected lines from the source. A claim has a positive case and, where one can exist, an empty case
+and a case that Kast must refuse.
+
+```sh
+python3 closure_fixture.py prepare --out WORKSPACES    # copy the projects and compile them; needs a JDK
+python3 closure_fixture.py run --workspaces WORKSPACES --kast KAST --out REPORT.json
+```
+
+`run` prints the Kast build and the counts for each claim. It exits 1 when one answer differs from its case.
+`WRONG_COMPLETE` and `NOT_REFUSED` are the severe verdicts: Kast said that a list is complete when it is not.
 
 ## Cases
 
@@ -107,45 +127,36 @@ An oracle error that Kast happens to share stays invisible to this suite.
 
 ## Results
 
-Gate A and gate B correctness ran on Kast 0.0.490897, a local product built from `c7c29e4628`. Gate B timing and
-runs `d3` to `d5` ran on 0.0.490984, built from `92d4f6ed61`, where reads of one workspace overlap. Neither is
-release-qualified.
+Gates A and B, the compiler comparison and the closure comparison ran on 25 December 2026 on the 1.0.0 candidate: Kast 0.0.5933, main
+commit `7a3548a2`. An agent run, gate D, names its own build below.
 
-| Gate | Bar | Result | Run |
-| --- | --- | --- | --- |
-| A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 193 of 200 (96.5%), 3 min 12 s | `a7` |
-| B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
-| B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
-| D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
-| D, Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail | `d6` |
+| Gate | Bar | Result |
+| --- | --- | --- |
+| A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 198 of 200 (99%), 32 s |
+| B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 |
+| B timing | at most 10 s for 20 declarations | 3.9 s |
+| D, the report | it holds the omitted call | 44 of 44, for the diffs of `d6` |
+| D, run `d4`, repeated in `d5` | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass |
+| D, run `d6` with Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail |
 
-[The compiler oracle](compiler-oracle.md#results-on-the-100-candidate-23-december-2026) graded Kast 0.0.5825 on all 676 navigation
-declarations against kotlinc's own resolved uses: 0 wrong of 671 complete answers in `core/core`, and 0 wrong of
-659 complete unscoped answers in the 14 compiled modules (upper bounds 0.445% and 0.454%). Whole-word text search was exact
-on 227 of 673.
+- [The compiler oracle](compiler-oracle.md#results-on-the-100-candidate-25-december-2026) compares uses with kotlinc for 673
+  declarations: 0 wrong of 671 complete answers in `core/core`, and 0 wrong of 659 complete unscoped answers in the 14 compiled
+  modules. Whole-word text search was exact on 234 and 227.
+- [The closure oracle](closure-oracle.md) compares callers, callees, implementations, supers, dispatch, absent names and module
+  references: 0 wrong of 2,105 complete lists. It also compares 136 edits with Gradle.
+- [The closure cases](#closure-cases): 182 of 182 match.
 
-Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
-from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)
-and a test clock's `getZone` (1). None is a wrong answer.
+Gate A's 2 rejections are `ZipkinTraces.invoke` on a companion (COMPLETION_UNPROVEN) and `remove` in a local class (NO_DECLARATION).
 
-Gate B first missed its timing bar at 13.1 s (`b4`). The coordinator ran every operation on one workspace under one
-lock, so concurrent queries waited for each other. Reads now share the workspace, and a change or a close runs
-alone. The recipe also lists the declarations of changed files eight at a time.
-
-Each fix below was found by these gates and landed before the final runs:
-
-- A label such as `this@build` named its function as a use (run `a4`, 2 WRONG_COMPLETE).
-- An object literal entered the declaration universe, and an anonymous object's member property had no identity.
-- `--jq` refused a qualified document, though its rows are proven.
-- An operator call on a named object, such as `ServerFilters.ApiKeyAuth { true }`, was qualified whenever any
-  source generic delegate existed.
-- `source read` rejected a primary-constructor property's ref, which rejected 8 of 200 cases.
-- The coordinator ran one query at a time per workspace (gate B timing).
+Gate B counts two kinds of row as correct that the bytecode oracle leaves out: a callable reference such as `::name`, and each member
+that a changed override overrides.
 
 ### Gate D
 
 `gpt-6.1-terra` at low effort reviewed each case once per arm through Codex. The plan leaves the review
 model as an owner decision, so this choice is provisional.
+
+Runs `d3` to `d5` used reports from Kast 0.0.490984, a local product built from `92d4f6ed61`.
 
 Run `d3` follows [its pre-registration](gate-d-preregistration.md), fixed before any episode ran. The review is
 confined to `core/core`. Naming the declaration that makes the omitted call, with its class or file, counts. All 44
@@ -200,6 +211,7 @@ finds most omitted calls with source search alone. [`gate-d-d6-haiku.tsv`](gate-
 | `text` | 44 of 44 | +11.4 points, p = 0.063 | $0.102 | 1.20 times |
 | `text-instructed` | 44 of 44 | +11.4 points, p = 0.063 | $0.107 | 1.28 times |
 
+- A repeat on the 1.0.0 candidate, Kast 0.0.5933, found 39, 44 and 44 of 44. Its costs were $0.093, $0.107 and $0.109.
 - The report corrected all 5 misses and caused none. In each miss, the review said that the change can break callers, or
   that the parameter has no use, but it did not name the call.
 - The request added nothing, because the report alone already found all 44.

@@ -28,6 +28,7 @@ import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtForExpression
 import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
 import org.jetbrains.kotlin.psi.KtPropertyDelegate
+import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression
 
 /** One function that a Kotlin convention can call without a call expression. A role selects at most one target. */
 internal enum class ConventionCallRole(val functionName: String?) {
@@ -43,7 +44,8 @@ internal enum class ConventionCallRole(val functionName: String?) {
     SET_VALUE("setValue"),
     INVOKE("invoke"),
     JAVA_GETTER(null),
-    JAVA_SETTER(null);
+    JAVA_SETTER(null),
+    KOTLIN_PROPERTY(null);
 
     /** Retained locators of one site differ only by role. */
     val discriminator: String
@@ -61,7 +63,8 @@ internal enum class ConventionCallRole(val functionName: String?) {
         when (this) {
             INVOKE,
             PROVIDE_DELEGATE,
-            SET_VALUE -> false
+            SET_VALUE,
+            KOTLIN_PROPERTY -> false
             GET,
             SET,
             OPERATOR,
@@ -105,11 +108,14 @@ internal fun PsiElement.conventionRoles(): List<ConventionCallRole> =
                 ConventionCallRole.SET_VALUE,
             )
         is KtCallExpression -> listOf(ConventionCallRole.INVOKE)
+        is KtWhenConditionWithExpression ->
+            if (comparedWhen() == null) emptyList() else listOf(ConventionCallRole.OPERATOR)
         else -> emptyList()
     }
 
 /** Every role at one site shares the native reference that owns the site's range. */
 internal fun PsiElement.conventionReferences(): List<KtReference> {
+    if (this is KtWhenConditionWithExpression) return listOf(WhenEqualityReference(this))
     val references = references.filterIsInstance<KtReference>()
     return if (this is KtCallExpression) references.filterIsInstance<KtInvokeFunctionReference>() else references
 }
@@ -173,7 +179,18 @@ internal fun IntellijK2RelationProjection.resolveConvention(
     when (role) {
         ConventionCallRole.JAVA_GETTER,
         ConventionCallRole.JAVA_SETTER -> resolveJavaAccessor(reference, role)
-        else -> resolveConventionFunction(reference, role)
+        ConventionCallRole.KOTLIN_PROPERTY -> resolvePropertyCall(reference)
+        ConventionCallRole.OPERATOR,
+        ConventionCallRole.COMPONENT,
+        ConventionCallRole.GET,
+        ConventionCallRole.SET,
+        ConventionCallRole.ITERATOR,
+        ConventionCallRole.HAS_NEXT,
+        ConventionCallRole.NEXT,
+        ConventionCallRole.PROVIDE_DELEGATE,
+        ConventionCallRole.GET_VALUE,
+        ConventionCallRole.SET_VALUE,
+        ConventionCallRole.INVOKE -> resolveConventionFunction(reference, role)
     }
 
 private fun IntellijK2RelationProjection.resolveConventionFunction(
@@ -181,7 +198,7 @@ private fun IntellijK2RelationProjection.resolveConventionFunction(
     role: ConventionCallRole,
 ): ConventionCallTarget =
     observation.observedAnalyze(reference.element) {
-        val resolved = reference.resolveToSymbols()
+        val resolved = conventionSymbols(reference)
         val functions =
             resolved.filterIsInstance<KaNamedFunctionSymbol>().filter { role.selects(it.name.asString()) }.distinct()
         when (functions.size) {
@@ -206,14 +223,14 @@ internal fun KaSession.selectedConvention(
         else -> ConventionCallTarget.Selected(resolvedSymbolDeclaration(function, observation))
     }
 
-private fun KaModule.isBinary(): Boolean = this is KaLibraryModule || this is KaBuiltinsModule
+internal fun KaModule.isBinary(): Boolean = this is KaLibraryModule || this is KaBuiltinsModule
 
 /** A convention reference can select several functions; a subject is named when any selected target is exact. */
 internal fun IntellijK2RelationProjection.resolveConventionTargets(
     reference: KtReference
 ): List<IntellijK2ResolvedDeclaration> =
     observation.observedAnalyze(reference.element) {
-        reference.resolveToSymbols().filterIsInstance<KaNamedFunctionSymbol>().map {
+        conventionSymbols(reference).filterIsInstance<KaNamedFunctionSymbol>().map {
             resolvedSymbolDeclaration(it, observation)
         }
     }
