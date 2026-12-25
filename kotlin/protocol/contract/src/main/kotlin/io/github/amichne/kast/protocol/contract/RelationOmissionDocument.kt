@@ -51,38 +51,8 @@ sealed interface RelationOmissionCauseDocument {
 
 /** The rule that kept exhausted native reference search from proving every convention use. */
 sealed interface ConventionSearchGapDocument {
-    /** Native search has no provider for the syntax that calls [role]. */
-    data class NoProvider(val role: UnsearchableConventionRoleDocument) : ConventionSearchGapDocument
-
     /** Native search misses the convention uses of a compiled declaration. */
     data object CompiledDeclaration : ConventionSearchGapDocument
-
-    /** A source declaration of [role] whose result native search does not follow can produce the receiver. */
-    data class TypeLink(val role: ConventionTypeLinkRoleDocument, val location: ConventionLinkLocationDocument) :
-        ConventionSearchGapDocument
-}
-
-/** Where a type link is declared. An unavailable location still names the link's role. */
-sealed interface ConventionLinkLocationDocument {
-    data class Located(val location: RelationOmissionLocationDocument) : ConventionLinkLocationDocument
-
-    data object Unavailable : ConventionLinkLocationDocument
-}
-
-@Serializable
-enum class UnsearchableConventionRoleDocument {
-    SET,
-    HAS_NEXT,
-    NEXT,
-    GET_VALUE,
-    SET_VALUE,
-}
-
-@Serializable
-enum class ConventionTypeLinkRoleDocument {
-    ITERATOR,
-    NEXT,
-    GET_VALUE,
 }
 
 enum class RelationOmissionDocumentFailure {

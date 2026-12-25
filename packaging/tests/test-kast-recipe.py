@@ -240,6 +240,13 @@ def with_gaps(summary: str, *gaps: str) -> str:
     return summary.replace('{"state":"COMPLETE",', '{"state":"PARTIAL",').replace('"gaps":[]', f'"gaps":[{listed}]')
 
 RESULT = "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e"
+# Kast proved one row, and a file for which it has no compiler facts can hold another one.
+SOURCE_NOT_IMPORTED = (
+    '{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED","rejection":{"type":"COMPLETION_UNPROVEN","detail":{'
+    '"original_coverage":{"limitations":["SOURCE_NOT_IMPORTED"]},"evidence":{"type":"RETAINED","confirmed_rows":1,'
+    '"original_evidence_summary_state":{"type":"AVAILABLE","summary":{"omission_samples":{"listed":['
+    '{"file":"Shop.groovy","start":8,"end":13,"reason":"SOURCE_NOT_IMPORTED"}],"remaining":0}}}}}}}}'
+)
 LIVE_BASIS = "Live basis: /workspace, Host b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4, epoch 7.\n"
 
 
@@ -1280,13 +1287,15 @@ class FindTest(KastRecipeCase):
         self.assertEqual("value: compiler found a declaration at a.kt:1 (uses pending)\n", first)
         self.assertEqual("a.kt:1", json.loads(answer)["declarations"][0]["at"])
 
-    def test_incomplete_selection_emits_no_declaration_preview(self) -> None:
+    def test_incomplete_selection_previews_its_proven_declaration(self) -> None:
         incomplete = self.declarations(VALUE_ROW)
         incomplete["stdout"] = with_gaps(incomplete["stdout"], "NOT_EXHAUSTIVE")
-        result, _ = self.run_recipe([incomplete], "find", "value", "--preview")
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        result, _ = self.run_recipe([incomplete, self.uses_at("")], "find", "value", "--preview")
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["rejected"])
-        self.assertEqual("", result.stderr)
+        self.assertEqual("value: text matches only (compiler pending) — a.kt:1\n"
+                         "value: compiler found a declaration at a.kt:1 (uses pending)\n", result.stderr)
 
     def test_preview_limits_locations_and_leaves_the_final_answer_unchanged(self) -> None:
         (self.directory / "hits.kt").write_text("// value in a comment\n" * 5)
@@ -1779,8 +1788,8 @@ class FindTest(KastRecipeCase):
         self.assertEqual((10, partial, "SELECTION_INCOMPLETE"),
                          (result.returncode, json.loads(result.stdout)["completeness"], json.loads(result.stdout)["rejected"]))
         text, _ = self.run_recipe([incomplete], "find", "value", text=True)
-        self.assertEqual("value: not complete: not exhaustive (SELECTION_INCOMPLETE). No declaration has this name. "
-                         "Locals not searched.\n", text.stdout)
+        # Another declaration can have the name, so the answer does not say that none has it.
+        self.assertEqual("value: not complete: not exhaustive (SELECTION_INCOMPLETE). Locals not searched.\n", text.stdout)
 
     def test_locals_do_not_prove_an_absent_name_that_occurs_in_text(self) -> None:
         # --locals lists local functions, properties and objects, not parameters, so a word match can still be one.
@@ -1813,6 +1822,28 @@ class FindTest(KastRecipeCase):
         self.assertIn("Kast does not import the included build build-logic. Read its matches in source, and state that"
                       " Kast did not resolve them.", result.stdout.splitlines())
 
+    def test_build_source_is_a_build_that_the_workspace_does_not_import(self) -> None:
+        (self.directory / "buildSrc/src").mkdir(parents=True)
+        (self.directory / "buildSrc/src/A.kt").write_text("fun value() = 1\n")
+        result, _ = self.run_recipe([self.declarations()], "find", "value")
+        self.assertEqual((10, ["buildSrc"]), (result.returncode, json.loads(result.stdout)["included_builds"]))
+
+    def test_source_without_compiler_facts_keeps_the_proven_uses_and_names_its_file(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "b.kt").write_text("val x = value()\n")
+        (self.directory / "Shop.groovy").write_text("def x = value()\n")
+        refused = {"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A"],
+                   "stdout": SOURCE_NOT_IMPORTED, "status": 10}
+        partial = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", "--accepted-completeness=partial",
+                              sites=[site("b.kt", 1, "val x = value()", 8)], accounted=[at("b.kt", 1, 8)],
+                              completeness=with_gaps(COMPLETENESS, "OMISSIONS", "PARTIAL_REPLY"))
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), refused, {**partial, "status": 10}], "find", "value")
+        self.assertEqual(10, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual("PARTIAL", document["completeness"]["state"])
+        self.assertEqual({"b.kt": 1}, document["declarations"][0]["uses"])
+        self.assertEqual({"Shop.groovy": 1}, document["text_only"])
+
     def test_a_boundary_rejection_prints_whole_with_its_recovery_and_status(self) -> None:
         # Before #1778's fix the guard missed the lowercase boundary status, and find read the rejection as an
         # empty declaration list. The document names no query rejection, so it prints whole with its status.
@@ -1835,17 +1866,22 @@ class FindTest(KastRecipeCase):
             '"detail":{"original_coverage":{"limitations":["DISCOVERY_INCOMPLETE","SCOPE_PARTIAL"]}}}}}'
         )
         rejected = {"prefix": ["query", "--name", "value"], "stdout": kast_rejection, "status": 1}
-        for plan, reason, gaps in (([incomplete], "SELECTION_INCOMPLETE", ["NOT_EXHAUSTIVE"]),
-                                   ([rejected], "COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE+SCOPE_PARTIAL",
-                                    ["NOT_EXHAUSTIVE", "PARTIAL_REPLY"])):
-            result, _ = self.run_recipe(plan, "find", "value")
-            self.assertEqual(10, result.returncode, result.stderr)
-            self.assertEqual(
-                {"name": "value", "completeness": {"state": "PARTIAL", "gaps": gaps}, "rejected": reason,
-                 "locals": "EXCLUDE", "declarations": [], "text_only_total": 2,
-                 "text_only": {"a.kt": ["1: fun value() = 1"], "b.kt": ["1: val x = value()"]}},
-                json.loads(result.stdout),
-            )
+        result, _ = self.run_recipe([rejected], "find", "value")
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            {"name": "value", "completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE", "PARTIAL_REPLY"]},
+             "rejected": "COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE+SCOPE_PARTIAL",
+             "locals": "EXCLUDE", "declarations": [], "text_only_total": 2,
+             "text_only": {"a.kt": ["1: fun value() = 1"], "b.kt": ["1: val x = value()"]}},
+            json.loads(result.stdout),
+        )
+        # The declarations of an incomplete search are proven, so find reads the uses of each one.
+        result, _ = self.run_recipe([incomplete, self.uses_at("val x = value()\n", "value()")], "find", "value")
+        self.assertEqual(10, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual(({"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE"]}, "SELECTION_INCOMPLETE", ["demo.value"], 0),
+                         (document["completeness"], document["rejected"],
+                          [found["declaration"] for found in document["declarations"]], document["text_only_total"]))
         # A rejected use list marks its declaration and leaves the text lines of that use unresolved.
         uses = {"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A"], "stdout": kast_rejection, "status": 1}
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses], "find", "value")
@@ -2755,13 +2791,40 @@ class RelationVerbTest(KastRecipeCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assertEqual(["first"], [row["name"] for row in json.loads(result.stdout)["items"]])
 
-    def test_callees_and_implementations_take_no_accepted_completeness(self) -> None:
-        # Their relations never refuse before the read, so the flag would change nothing.
-        for verb in ("callees", "implementations"):
-            with self.subTest(verb=verb):
-                result, _ = self.run_recipe([], verb, "--ref", "exact:v5:A", "--accepted-completeness=partial")
-                self.assertEqual((2, "FLAG_UNKNOWN"),
-                                 (result.returncode, json.loads(result.stdout)["failure"]))
+    def test_the_line_of_a_constructor_selects_that_constructor(self) -> None:
+        # The offset counts UTF-16 units of text with LF line ends and no byte order mark.
+        java = "\ufeffclass Box {\r\n    // \U0001f600\r\n    public Box(int size) {}\r\n    Box copy() { return new Box(1); }\r\n}\r\n"
+        kotlin = "class Slot(size: Int) {\n    constructor() : this(1)\n}\n"
+        (self.directory / "Box.java").write_bytes(java.encode())
+        (self.directory / "Slot.kt").write_text(kotlin)
+        for file, name, line, offset in (("Box.java", "Box", 3, 33), ("Slot.kt", "Slot", 2, 28)):
+            with self.subTest(file=file):
+                plan = [{"prefix": ["query", "--file", file, "--offset", str(offset)],
+                         "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'},
+                        *self.relation_plan("callees")]
+                result, _ = self.run_recipe(plan, "callees", "--name", name, "--file", file, "--line", str(line))
+                self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        # A line that only calls a constructor still selects the class by its name.
+        plan = [{"prefix": ["query", "--name", "Box", "--in", "Box.java"], "stdout": "{}", "status": 9}]
+        result, _ = self.run_recipe(plan, "callees", "--name", "Box", "--file", "Box.java", "--line", "4")
+        self.assertEqual(9, result.returncode)
+
+    def test_callees_take_no_accepted_completeness(self) -> None:
+        # The declaration itself holds each call, so other source cannot leave this relation open.
+        result, _ = self.run_recipe([], "callees", "--ref", "exact:v5:A", "--accepted-completeness=partial")
+        self.assertEqual((2, "FLAG_UNKNOWN"), (result.returncode, json.loads(result.stdout)["failure"]))
+
+    def test_implementations_that_other_source_can_add_to_name_that_source(self) -> None:
+        plan = [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "implementations"],
+                 "stdout": SOURCE_NOT_IMPORTED, "status": 10}]
+        result, _ = self.run_recipe(plan, "implementations", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual("Not complete: 1 row is proven, and more can exist in:\n"
+                         "- Shop.groovy: Kast has no compiler facts for this source.\n"
+                         "Add --accepted-completeness=partial to read the proven rows.\n", result.stdout)
+        accepted = self.relation_plan("implementations", "--accepted-completeness=partial")
+        result, _ = self.run_recipe(accepted, "implementations", "--ref", "exact:v5:A", "--accepted-completeness=partial")
+        self.assertEqual(["first"], [row["name"] for row in json.loads(result.stdout)["items"]])
 
     def test_relation_rows_name_each_declaration_at_its_line(self) -> None:
         # UTF-16 offsets: "é" is one unit in two bytes, so line 3 starts at offset 12, which is byte 13.

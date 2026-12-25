@@ -40,6 +40,8 @@ COMPILE_TASKS = {
     "jvm": ("classes", "testClasses"),
     "shapes": (
         ":core:classes",
+        ":languages:classes",
+        ":lombok:classes",
         ":plugins:classes",
         ":shared:compileTestKotlinJvm",
         ":shared:compileKotlinJs",

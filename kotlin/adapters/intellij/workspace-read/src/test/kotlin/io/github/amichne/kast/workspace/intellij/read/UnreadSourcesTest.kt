@@ -1,0 +1,154 @@
+package io.github.amichne.kast.workspace.intellij.read
+
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
+import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import java.nio.file.Files
+import java.nio.file.Path
+import org.jetbrains.plugins.gradle.model.DefaultExternalProject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/** Real files on disk. A file that can hold a row must be a site, and each other file must not leave a read open. */
+class UnreadSourcesTest {
+    @Test
+    fun `only a whole identifier is a site, and Kotlin syntax can call an operator without its name`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        write(workspace, "app/src/androidMain/kotlin/A.kt", "val a = cost + costs")
+        write(workspace, "app/src/androidMain/java/B.java", "class B { int recost; }")
+        val unread = UnreadSources(owned(workspace, unread(workspace, NO_PROJECT_READ)))
+
+        assertEquals(mapOf("A.kt" to 8), unread.found(workspace, UnreadSourceEvidence.Names(setOf("cost"))))
+        assertEquals(emptyMap<String, Int>(), unread.found(workspace, UnreadSourceEvidence.Names(setOf("plus"))))
+        assertEquals(mapOf("A.kt" to 0), unread.found(workspace, UnreadSourceEvidence.NamesOrSyntax(setOf("plus"))))
+        assertEquals(mapOf("B.java" to 14), unread.found(workspace, UnreadSourceEvidence.Text("RECOST")))
+    }
+
+    @Test
+    fun `Groovy and Scala source uses a declaration but declares none`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        write(workspace, "app/src/main/kotlin/Read.kt", "val cost = 1")
+        val shop = write(workspace, "app/src/main/java/Shop.groovy", "def a = new Price().cost()")
+        val till = write(workspace, "app/src/test/scala/Till.scala", "val a = price.cost()")
+        val app = project(workspace)
+        val whole = mapOf(app.directory to GradleProjectSourceModel.WHOLE)
+        val read = owned(workspace, listOf(boundary(workspace, "main", workspace.resolve("app/src/main/java"))))
+        val unread = UnreadSources(owned(workspace, unread(workspace, whole)), read) { listOf(shop, till) }
+
+        val names = setOf("cost")
+        assertEquals(setOf("Shop.groovy", "Till.scala"), unread.found(workspace, UnreadSourceEvidence.Names(names)).keys)
+        val declared = UnreadSourceEvidence.NamedDeclarations(names)
+        assertEquals(emptyMap<String, Int>(), unread.found(workspace, declared))
+        // Groovy has a + b for plus. In Scala + is a method with the name $plus, so only its name can call plus.
+        assertEquals(
+            setOf("Shop.groovy"),
+            unread.found(workspace, UnreadSourceEvidence.NamesOrSyntax(setOf("plus"))).keys,
+        )
+    }
+
+    @Test
+    fun `the source kind and the directory of a read select the unread files`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        write(workspace, "app/src/main/kotlin/A.kt", "val a = cost")
+        write(workspace, "app/src/testDebug/kotlin/T.kt", "val a = cost")
+        val unread = UnreadSources(owned(workspace, unread(workspace, NO_PROJECT_READ)))
+        val names = UnreadSourceEvidence.Names(setOf("cost"))
+
+        assertEquals(setOf("A.kt", "T.kt"), unread.found(workspace, names).keys)
+        assertEquals(setOf("A.kt"), unread.found(workspace, names, SymbolSourceKindPolicy.PRODUCTION_ONLY).keys)
+        assertEquals(setOf("T.kt"), unread.found(workspace, names, SymbolSourceKindPolicy.TEST_ONLY).keys)
+    }
+
+    @Test
+    fun `an imported project leaves only Groovy and Scala directories unread`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        for (path in listOf("main/kotlin", "main/java", "main/groovy", "test/scala", "main/resources"))
+            Files.createDirectories(workspace.resolve("app/src").resolve(path))
+        val app = project(workspace)
+        val source = workspace.resolve("app/src")
+        fun directories(read: Map<GradleProjectDirectory, GradleProjectSourceModel>) =
+            unread(workspace, read).map { source.relativize(it.sourceRoot).toString() }
+
+        assertEquals(
+            listOf("main/groovy", "test/scala"),
+            directories(mapOf(app.directory to GradleProjectSourceModel.WHOLE)),
+        )
+        assertEquals(listOf("main/kotlin", "main/java", "main/groovy", "test/scala"), directories(NO_PROJECT_READ))
+    }
+
+    private fun UnreadSources.found(
+        workspace: Path,
+        evidence: UnreadSourceEvidence,
+        kinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+    ): Map<String, Int> =
+        sites(
+                root(workspace),
+                SymbolSearchScope.Workspace(
+                    kinds,
+                    SymbolGeneratedSourcePolicy.EXCLUDE,
+                    SymbolLibraryPolicy.EXCLUDE,
+                ),
+                SymbolDiscoveryConstraints.None,
+                evidence,
+            )
+            .associate { it.file.fileName.toString() to it.start }
+
+    private fun unread(
+        workspace: Path,
+        read: Map<GradleProjectDirectory, GradleProjectSourceModel>,
+    ): List<WorkspaceSourceRootBoundary> = unreadGradleSourceDirectories(listOf(project(workspace)), read)
+
+    private fun project(workspace: Path): CachedGradleProject {
+        val app =
+            DefaultExternalProject().apply {
+                name = "app"
+                path = ":app"
+                projectDir = workspace.resolve("app").toFile()
+            }
+        return gradleProjectIndex(root(workspace), listOf(app)).selectedProjects().single { it.project === app }
+    }
+
+    private fun owned(workspace: Path, boundaries: List<WorkspaceSourceRootBoundary>): List<ModelOwnedSourceRoot> =
+        when (
+            val model =
+                WorkspaceSearchScopeModel.compile(root(workspace), ImportedWorkspaceModelState.COMPLETE, boundaries)
+        ) {
+            is WorkspaceSearchScopeModelCompilation.Compiled -> model.model.sourceRoots
+            is WorkspaceSearchScopeModelCompilation.Rejected -> error(model.failures)
+        }
+
+    private fun boundary(workspace: Path, sourceSet: String, directory: Path): WorkspaceSourceRootBoundary =
+        WorkspaceSourceRootBoundary(
+            ideaModuleName = "app.$sourceSet",
+            linkedBuildRoot = workspace,
+            gradleProjectPath = ":app",
+            sourceSetName = sourceSet,
+            sourceRoot = directory,
+            sourceKind = io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind.PRODUCTION,
+            provenance = io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance.AUTHORED,
+        )
+
+    private fun write(workspace: Path, path: String, text: String): Path =
+        workspace.resolve(path).also {
+            Files.createDirectories(it.parent)
+            Files.writeString(it, text)
+        }
+
+    private fun root(workspace: Path): CanonicalWorkspaceRoot =
+        (CanonicalWorkspaceRoot.fromCanonicalPath(workspace) as Refinement.Refined).value
+
+    private companion object {
+        /** The import read no project, as for a module with the Android plugin. */
+        val NO_PROJECT_READ = emptyMap<GradleProjectDirectory, GradleProjectSourceModel>()
+    }
+}

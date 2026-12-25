@@ -591,11 +591,55 @@ cmd_collect() {
     return "$query_status"
 }
 
+# The UTF-16 offset of the constructor of class $2 that line $3 of file $1 declares, or nothing when that line declares
+# none. A name search gives the class and never its constructors, so a line of one needs this offset. Kast normalizes
+# CRLF to LF and drops a byte order mark, and the offset counts the same text.
+constructor_offset() {
+    LC_ALL=C awk -v name="$2" -v wanted="$3" '
+        function units(text,    continuation, supplementary, copy) {
+            copy = text
+            continuation = gsub(/[\200-\277]/, "", copy)
+            supplementary = gsub(/[\360-\367]/, "", copy)
+            return length(text) - continuation + supplementary
+        }
+        {
+            if (NR == 1) sub(/^\357\273\277/, "")
+            sub(/\r$/, "")
+        }
+        NR < wanted {
+            offset += units($0) + 1
+            # The word constructor names no class, so the class that opened last must have the name.
+            if (match($0, /(^|[ \t])class[ \t]+[A-Za-z0-9_]+/)) {
+                opened = substr($0, RSTART, RLENGTH)
+                sub(/^.*[ \t]/, "", opened)
+            }
+            next
+        }
+        {
+            modifiers = "^[ \t]*(@[A-Za-z0-9_.]+(\\([^()]*\\))?[ \t]+)*((public|protected|private|internal)[ \t]+)?"
+            called = FILENAME ~ /\.java$/ ? "(<[^()]*>[ \t]+)?" name "[ \t]*[({]" : "constructor[ \t]*\\("
+            if ((FILENAME ~ /\.java$/ || opened == name) && match($0, modifiers called)) {
+                head = substr($0, 1, RLENGTH - 1)
+                sub(/[ \t]+$/, "", head)
+                sub(/[A-Za-z0-9_$\200-\377]+$/, "", head)
+                print offset + units(head)
+            }
+            exit
+        }' "$1"
+}
+
 # Discover through the regular paged collect. Only opaque exact refs cross
 # the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
     selector_file=$1 selector_name=$2 selector_line=$3 selector_offset=$4
     [ -f "$selector_file" ] || refuse SELECTOR_FILE_UNAVAILABLE "$selector_file"
+    if [ -n "$selector_name" ] && [ -n "$selector_line" ]; then
+        case "$selector_name$selector_line" in
+            *[!A-Za-z0-9_]*) ;;
+            *) selector_offset=$(constructor_offset "$selector_file" "$selector_name" "$selector_line") ;;
+        esac
+        if [ -n "$selector_offset" ]; then selector_name="" selector_line=""; fi
+    fi
     if [ -n "$selector_name" ] && [ -z "$selector_offset" ]; then
         set -- --name "$selector_name" --in "$selector_file"
     elif [ -n "$selector_offset" ] && [ -z "$selector_name$selector_line" ]; then

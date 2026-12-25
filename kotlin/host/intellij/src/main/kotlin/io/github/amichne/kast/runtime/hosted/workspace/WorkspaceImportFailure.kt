@@ -46,6 +46,7 @@ internal data class WorkspaceImportFailureObservation(
                 GradleImportFailureCause.BUILD_FAILED,
                 GradleImportFailureCause.NETWORK_UNREACHABLE,
                 GradleImportFailureCause.TLS_REJECTED,
+                GradleImportFailureCause.SOURCE_MODEL_REJECTED,
                 GradleImportFailureCause.IMPORT_EXCEPTION -> rootFailure ?: firstSyncError
             },
         )

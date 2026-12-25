@@ -67,6 +67,8 @@ internal fun GradleImportRejection.recovery(): String =
         GradleImportFailureCause.TLS_REJECTED ->
             "Set systemProp.javax.net.ssl.trustStore in gradle.properties in the workspace Gradle home to a trust " +
                 "store that holds the server's certificate, then repeat the command. $GRADLE_HOME"
+        GradleImportFailureCause.SOURCE_MODEL_REJECTED ->
+            "Kast cannot read this build. Report failure.cause.gradle_import.message as a Kast issue."
         GradleImportFailureCause.IMPORT_EXCEPTION ->
             "Read the Host log that failure.cause.gradle_import.log names. $GRADLE_CHECK"
     }

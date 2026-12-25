@@ -1,23 +1,14 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
-import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class RelationOmissionCauseTest {
     @Test
-    fun `an incomplete provider keeps the convention type link that qualified it and its location`() {
+    fun `an incomplete provider keeps the convention gap that qualified it`() {
         val cause =
-            RelationOmissionCause.ConventionSearch(
-                ConventionSearchGap.TypeLink(
-                    ConventionTypeLinkRole.GET_VALUE,
-                    RelationOmissionSample.Located(location(95)),
-                )
-            )
+            RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
 
         val evidence = observed(RelationLimitation.PROVIDER_INCOMPLETE, cause) as Refinement.Refined
 
@@ -28,7 +19,7 @@ class RelationOmissionCauseTest {
     @Test
     fun `a convention cause cannot explain a reason other than an incomplete provider`() {
         val cause =
-            RelationOmissionCause.ConventionSearch(ConventionSearchGap.NoProvider(UnsearchableConventionRole.SET))
+            RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
 
         val rejected = observed(RelationLimitation.UNRESOLVED_TARGET, cause)
 
@@ -57,15 +48,4 @@ class RelationOmissionCauseTest {
             RelationOmissionSamples.Empty,
             cause,
         )
-
-    private fun location(start: Int): RelationOccurrence {
-        val root = (CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")) as Refinement.Refined).value
-        val file =
-            SymbolDiscoveryFileIdentity.Workspace(
-                (CanonicalWorkspaceFilePath.fromCanonicalPath(root, Path.of("/workspace/src/Path.kt"))
-                        as Refinement.Refined)
-                    .value
-            )
-        return (RelationOccurrence.fromBoundary(file, start, start + 8) as Refinement.Refined).value
-    }
 }

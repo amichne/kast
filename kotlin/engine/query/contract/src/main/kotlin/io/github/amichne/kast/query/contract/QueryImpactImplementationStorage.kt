@@ -105,19 +105,7 @@ private fun RelationOmissionCause.storageBytes(g: QueryImpactRetainedGraph): Lon
             is RelationOmissionCause.ConventionSearch ->
                 g.node(gap) {
                     when (val convention = gap) {
-                        is ConventionSearchGap.NoProvider,
                         ConventionSearchGap.CompiledDeclaration -> 0L
-                        is ConventionSearchGap.TypeLink ->
-                            when (val location = convention.location) {
-                                is RelationOmissionSample.Located ->
-                                    g.node(location.occurrence) {
-                                        g.node(location.occurrence.file) {
-                                                g.text(location.occurrence.file.stableValue)
-                                            }
-                                            .saturatedAdd(g.node(location.occurrence.range) { 0L })
-                                    }
-                                RelationOmissionSample.Unavailable -> 0L
-                            }
                     }
                 }
         }

@@ -27,7 +27,7 @@ kast find save --fields ref
 kast implementations --ref "$ref"
 ```
 
-The list goes down through every level. It includes abstract classes, sub-interfaces and members that declare the method again without a body, because a change to `Store.save` can require a change to each of them. Run the same command on the interface itself to list every type below it.
+The list goes down through every level. It includes abstract classes, sub-interfaces and members that declare the method again without a body, because a change to `Store.save` can require a change to each of them. In a Kotlin Multiplatform project, the list for an `expect` declaration includes each `actual` declaration. Run the same command on the interface itself to list every type below it.
 
 Read the declarations and [check completeness](/answers). To go in the other direction, set `ref` to the reference for `DiskStore.save` and add `--supers`.
 

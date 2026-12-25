@@ -2,9 +2,7 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
-import io.github.amichne.kast.protocol.contract.ConventionLinkLocationDocument
 import io.github.amichne.kast.protocol.contract.ConventionSearchGapDocument
-import io.github.amichne.kast.protocol.contract.ConventionTypeLinkRoleDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
@@ -16,7 +14,6 @@ import io.github.amichne.kast.protocol.contract.RelationOmissionMeasurementDocum
 import io.github.amichne.kast.protocol.contract.RelationOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.RelationProviderDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
-import io.github.amichne.kast.protocol.contract.UnsearchableConventionRoleDocument
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOmissionCause
@@ -62,22 +59,7 @@ private fun RelationOmissionCause.protocolDocument(): RelationOmissionCauseDocum
         is RelationOmissionCause.ConventionSearch ->
             RelationOmissionCauseDocument.ConventionSearch(
                 when (val convention = gap) {
-                    is ConventionSearchGap.NoProvider ->
-                        ConventionSearchGapDocument.NoProvider(
-                            UnsearchableConventionRoleDocument.valueOf(convention.role.name)
-                        )
                     ConventionSearchGap.CompiledDeclaration -> ConventionSearchGapDocument.CompiledDeclaration
-                    is ConventionSearchGap.TypeLink ->
-                        ConventionSearchGapDocument.TypeLink(
-                            ConventionTypeLinkRoleDocument.valueOf(convention.role.name),
-                            when (val location = convention.location) {
-                                is RelationOmissionSample.Located ->
-                                    ConventionLinkLocationDocument.Located(
-                                        location.occurrence.protocolLocation() ?: return null
-                                    )
-                                RelationOmissionSample.Unavailable -> ConventionLinkLocationDocument.Unavailable
-                            },
-                        )
                 }
             )
     }
