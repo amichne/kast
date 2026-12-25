@@ -70,6 +70,10 @@ class NativeJavaUnresolvedUseTest : NativeConventionFixture() {
                 "single" to 1,
                 "size" to 1,
                 "decided(int,Object)" to 0,
+                // A Javadoc link and an array name the class, and neither can call its constructor.
+                "Crate()" to 1,
+                // The receiver takes its type from `Pair.of(grade)`, which names a class that has no type.
+                "grade" to 0,
             )
         val failures = expected.mapNotNull { (name, uses) ->
             val read = fixture.read(RelationMeaning.References) { fixture.java(name) }
@@ -180,6 +184,13 @@ private val LEAF =
     class Trunk {
         void inherited() { }
     }
+    /** {@link Crate} */
+    class Crate {
+        Crate() { }
+    }
+    class Graded implements Grade {
+        public void grade() { }
+    }
     class Box {
         Box(int count) { }
         Box(String text) { }
@@ -193,6 +204,7 @@ private val USE =
     package consumer;
     import static consumer.Leaf.imported;
     interface Maker<T> { T make(T value); }
+    interface Grade { void grade(); }
     class Holder { }
     class Other { void size(int count) { } }
     class Pair<T> {
@@ -230,6 +242,11 @@ private val USE =
             holder.getBud().run();
             holder.getBud().getKept();
             holder.getBud().setChanged(1);
+        }
+        void proven(Grade grade) {
+            Pair.of(grade).each(value -> { value.grade(); return value; });
+            Crate[] crates = new Crate[1];
+            crates[0] = new Crate();
         }
     }
     """

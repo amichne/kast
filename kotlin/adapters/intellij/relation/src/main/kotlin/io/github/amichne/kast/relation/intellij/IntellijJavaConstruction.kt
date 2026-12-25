@@ -28,7 +28,9 @@ internal fun PsiReference.javaConstruction(): IntellijJavaConstruction {
             is PsiNewExpression -> parent.takeIf { it.classReference === name }
             is PsiAnonymousClass -> (parent.parent as? PsiNewExpression)?.takeIf { parent.baseClassReference === name }
             else -> null
-        } ?: return IntellijJavaConstruction.NotConstruction
+        }
+    // `new Box[1]` creates an array, and it calls no constructor of its element class.
+    if (call == null || call.isArrayCreation) return IntellijJavaConstruction.NotConstruction
     val resolution = call.resolveMethodGenerics()
     val constructor = resolution.element as? PsiMethod
     if (constructor == null) {
