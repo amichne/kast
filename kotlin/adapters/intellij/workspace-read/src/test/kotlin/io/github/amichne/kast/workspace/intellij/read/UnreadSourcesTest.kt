@@ -3,6 +3,7 @@ package io.github.amichne.kast.workspace.intellij.read
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
@@ -101,6 +102,50 @@ class UnreadSourcesTest {
         assertEquals(setOf("A.kt", "T.kt"), unread.found(workspace, names).keys)
         assertEquals(setOf("A.kt"), unread.found(workspace, names, SymbolSourceKindPolicy.PRODUCTION_ONLY).keys)
         assertEquals(setOf("T.kt"), unread.found(workspace, names, SymbolSourceKindPolicy.TEST_ONLY).keys)
+    }
+
+    @Test
+    fun `an imported module and a file hold their Groovy source`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        val shop = write(workspace, "app/src/main/java/Shop.groovy", "def a = new Price().cost()")
+        fun roots(sourceSet: String) =
+            owned(workspace, listOf(boundary(workspace, sourceSet, workspace.resolve("app/src/$sourceSet/java"))))
+        val unread = UnreadSources(emptyList(), roots("main")) { listOf(shop) }
+        val kinds = SymbolSourceKindPolicy.PRODUCTION_AND_TEST
+        val generated = SymbolGeneratedSourcePolicy.EXCLUDE
+        fun found(scope: SymbolSearchScope) =
+            unread
+                .sites(
+                    workspace = root(workspace),
+                    scope = scope,
+                    constraints = SymbolDiscoveryConstraints.None,
+                    evidence = UnreadSourceEvidence.Names(setOf("cost")),
+                )
+                .map { it.file }
+        fun module(sourceSet: String) = SymbolSearchScope.Module(roots(sourceSet).single().module, kinds, generated)
+        fun file(path: Path): SymbolSearchScope {
+            val identity = SymbolDiscoveryFileIdentity.fromBoundary(root(workspace), path, path.toUri().toString())
+            val inWorkspace = (identity as Refinement.Refined).value as SymbolDiscoveryFileIdentity.Workspace
+            return SymbolSearchScope.ExactFile(inWorkspace.path, kinds, generated)
+        }
+
+        assertEquals(listOf(shop), found(module("main")))
+        assertEquals(emptyList<Path>(), found(module("test")))
+        assertEquals(listOf(shop), found(file(shop)))
+        assertEquals(emptyList<Path>(), found(file(shop.resolveSibling("Till.kt"))))
+    }
+
+    @Test
+    fun `a link to a source directory holds its files, and a link to its parent adds none`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        write(workspace, "shared/A.kt", "val a = cost")
+        val source = Files.createDirectories(workspace.resolve("app/src/jsMain/kotlin"))
+        Files.createSymbolicLink(source.resolve("shared"), workspace.resolve("shared"))
+        Files.createSymbolicLink(source.resolve("loop"), source)
+        val unread = UnreadSources(owned(workspace, unread(workspace, NO_PROJECT_READ)))
+
+        assertEquals(mapOf("A.kt" to 8), unread.found(workspace, UnreadSourceEvidence.Names(setOf("cost"))))
+        assertEquals(emptyMap<String, Int>(), unread.found(workspace, UnreadSourceEvidence.Names(setOf("tax"))))
     }
 
     @Test

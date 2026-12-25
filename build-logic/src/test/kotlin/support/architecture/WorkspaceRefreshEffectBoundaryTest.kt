@@ -127,7 +127,7 @@ class WorkspaceRefreshEffectBoundaryTest {
     fun `only the owner of unread source lists and reads files in the read module`() {
         val files = "java/nio/file/Files"
         val owner = "io/github/amichne/kast/workspace/intellij/read/UnreadSourceFiles"
-        val walk = JvmMember.of(files, "walkFileTree", "(Ljava/nio/file/Path;Ljava/nio/file/FileVisitor;)Ljava/nio/file/Path;")
+        val walk = JvmMember.of(files, "walkFileTree", "(Ljava/nio/file/Path;Ljava/util/Set;ILjava/nio/file/FileVisitor;)Ljava/nio/file/Path;")
         val text = JvmMember.of(files, "readString", "(Ljava/nio/file/Path;)Ljava/lang/String;")
         val below = JvmMember.of(owner, "below", "(Ljava/nio/file/Path;)Ljava/util/List;")
         val passive = JvmMember.of("io/github/amichne/kast/workspace/intellij/read/PassiveRead", "below", "()V")

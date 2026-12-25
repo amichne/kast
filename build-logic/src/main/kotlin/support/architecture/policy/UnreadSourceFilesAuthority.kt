@@ -9,7 +9,7 @@ internal object UnreadSourceFilesAuthority {
     private val sourceSets = JvmMember.of("java/nio/file/Files", "newDirectoryStream",
         "(Ljava/nio/file/Path;Ljava/nio/file/DirectoryStream\$Filter;)Ljava/nio/file/DirectoryStream;")
     private val sourceRoot = JvmMember.of("java/nio/file/Files", "walkFileTree",
-        "(Ljava/nio/file/Path;Ljava/nio/file/FileVisitor;)Ljava/nio/file/Path;")
+        "(Ljava/nio/file/Path;Ljava/util/Set;ILjava/nio/file/FileVisitor;)Ljava/nio/file/Path;")
 
     fun retainsTraversal(effect: EffectObservation): Boolean =
         effect.module == ModuleId.WORKSPACE_INTELLIJ_READ &&

@@ -1,8 +1,10 @@
 package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.progress.ProgressManager
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
@@ -90,7 +92,10 @@ class UnreadSources(
         evidence: UnreadSourceEvidence,
     ): List<UnreadSourceSite> =
         files
-            .filter { file -> file.owners.any { it.isSelected(scope, constraints.sourceSets) } }
+            .filter { file ->
+                file.owners.any { it.isSelected(scope, constraints.sourceSets) } &&
+                    scope.admitsFile(workspace, file.path)
+            }
             .filter { constraints.admitsDirectory(workspace, it.path) && constraints.admitsPackage(it) }
             .mapNotNull { site(it.path, it.language, evidence) }
 
@@ -104,14 +109,27 @@ class UnreadSources(
                 is SymbolSearchScope.Workspace -> true
                 is SymbolSearchScope.GradleProject -> project == scope.project
                 is SymbolSearchScope.SourceSet -> project == scope.project && sourceSet == scope.sourceSet
-                // A module and a file of the imported model hold no unread source.
-                is SymbolSearchScope.Module,
-                is SymbolSearchScope.ExactFile -> false
+                // An imported module can hold Groovy and Scala source.
+                is SymbolSearchScope.Module -> module == scope.module
+                is SymbolSearchScope.ExactFile -> true
             } &&
             when (sourceSets) {
                 SymbolDiscoverySourceSets.All -> true
                 is SymbolDiscoverySourceSets.Exact -> sourceSet in sourceSets.values
             }
+
+    private fun SymbolSearchScope.admitsFile(workspace: CanonicalWorkspaceRoot, path: Path): Boolean =
+        when (this) {
+            is SymbolSearchScope.ExactFile ->
+                when (val named = SymbolDiscoveryFileIdentity.fromBoundary(workspace, path, path.toUri().toString())) {
+                    is Refinement.Refined -> named.value == SymbolDiscoveryFileIdentity.Workspace(file)
+                    is Refinement.Rejected -> false
+                }
+            is SymbolSearchScope.Module,
+            is SymbolSearchScope.SourceSet,
+            is SymbolSearchScope.GradleProject,
+            is SymbolSearchScope.Workspace -> true
+        }
 
     private fun SymbolDiscoveryConstraints.admitsDirectory(workspace: CanonicalWorkspaceRoot, file: Path): Boolean {
         val selected = directory

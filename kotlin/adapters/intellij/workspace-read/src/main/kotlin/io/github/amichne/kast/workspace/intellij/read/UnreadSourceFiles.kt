@@ -8,11 +8,14 @@ import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import java.io.IOException
 import java.nio.charset.MalformedInputException
 import java.nio.file.DirectoryStream
+import java.nio.file.FileSystemLoopException
+import java.nio.file.FileVisitOption
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
+import java.util.EnumSet
 
 /**
  * The only physical reads of this module: the names and the text of source that no import holds, so the IDE has no
@@ -59,6 +62,9 @@ internal object UnreadSourceFiles {
         if (!Files.isDirectory(root)) return files
         Files.walkFileTree(
             root,
+            // Projects share source between targets with symbolic links.
+            EnumSet.of(FileVisitOption.FOLLOW_LINKS),
+            Int.MAX_VALUE,
             object : SimpleFileVisitor<Path>() {
                 override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                     ProgressManager.checkCanceled()
@@ -69,7 +75,9 @@ internal object UnreadSourceFiles {
 
                 override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
                     // Its text is not available either, so it can hold every name.
-                    files.add(file to (SourceLanguage.of(file) ?: SourceLanguage.KOTLIN))
+                    // A link to a directory above it holds only files that this walk visits.
+                    if (exc !is FileSystemLoopException)
+                        files.add(file to (SourceLanguage.of(file) ?: SourceLanguage.KOTLIN))
                     return FileVisitResult.CONTINUE
                 }
             },
