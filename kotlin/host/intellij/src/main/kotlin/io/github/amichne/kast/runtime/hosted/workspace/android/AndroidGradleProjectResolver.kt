@@ -17,6 +17,7 @@ import org.jetbrains.kotlin.idea.gradle.configuration.KotlinGradleProjectData
 import org.jetbrains.kotlin.idea.gradle.configuration.KotlinGradleSourceSetData
 import org.jetbrains.kotlin.idea.gradleJava.configuration.getMppModel
 import org.jetbrains.kotlin.idea.gradleTooling.KotlinMPPGradleModel
+import org.jetbrains.plugins.gradle.issue.GradleIssueFailure
 import org.jetbrains.plugins.gradle.model.DefaultExternalProject
 import org.jetbrains.plugins.gradle.model.ExternalProject
 import org.jetbrains.plugins.gradle.model.ProjectImportModelProvider
@@ -135,6 +136,7 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
                         "kast_android_import project=${external.identityPath} cause=${model.cause} " +
                             "detail=${model.detail}"
                     )
+                is AndroidProjectModel.Rejected -> reject(external, model)
                 is AndroidProjectModel.Selected -> {
                     // kotlin-syntax-lint: allow unchecked-as -- Only IDEA's one implementation can change.
                     val imported = (external as DefaultExternalProject).sourceSetModel
@@ -145,6 +147,15 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
             }
         }
         return AndroidBuild(android, projects)
+    }
+
+    /**
+     * IDEA ends an import with a reported failure as a partial model. Without this report the import would succeed, and
+     * nothing would say why the project is absent from it.
+     */
+    private fun reject(external: ExternalProject, model: AndroidProjectModel.Rejected) {
+        val failure = GradleIssueFailure.createIssueFailure("Android project ${external.identityPath}: ${model.error}")
+        resolverCtx.reporter.failure(failure).report()
     }
 
     private class AndroidBuild(
