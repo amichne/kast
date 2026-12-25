@@ -60,10 +60,17 @@ internal fun IntellijReadObservation.conventionSiteInventory(
     subject: PsiNamedElement,
     syntax: ConventionSiteSyntax,
     searched: CompiledRelationScope,
-): ConventionSiteSearch =
-    ConventionSiteSearch.Inventory(project, syntax, conventionSiteScope(project, subject, searched)) { site ->
-        syntax != ConventionSiteSyntax.Invocation || site.canCallInvoke(this)
+): ConventionSiteSearch {
+    val everywhere =
+        ConventionSiteSearch.Inventory(project, syntax, conventionSiteScope(project, subject, searched)) { site ->
+            syntax != ConventionSiteSyntax.Invocation || site.canCallInvoke(this)
+        }
+    if (syntax != ConventionSiteSyntax.Invocation) return everywhere
+    return when (val owner = InvokeOwner.of(subject)) {
+        InvokeOwner.Other -> everywhere
+        is InvokeOwner.Singleton -> ObjectInvocationSearch(owner.invoked, everywhere)
     }
+}
 
 private fun PsiNamedElement.operatorCoverage(isOperator: Boolean): ConventionSearchCoverage =
     when {

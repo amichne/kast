@@ -310,13 +310,22 @@ internal sealed interface ConventionSiteSearch {
                     when {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                         !spells(psi.viewProvider.contents) -> true
-                        else ->
-                            sites(psi, admission).filter(admits).all { site -> references(site, collector, process) }
+                        else -> sites(psi, admission).filter(admits).all { references(it, collector, process) }
                     }
                 }
             } catch (_: NativeRelationScopeStopped) {
                 false
             }
+
+        /** Reads [sites] in place of every file. */
+        fun offer(
+            sites: List<PsiElement>,
+            collector: IntellijRelationCollector,
+            process: (PsiReference) -> Boolean,
+        ): Boolean =
+            sites
+                .filter { site -> site.containingFile.virtualFile?.let(files::contains) == true && admits(site) }
+                .all { references(it, collector, process) }
 
         private fun files(
             admission: NativeRelationScopeAdmission,

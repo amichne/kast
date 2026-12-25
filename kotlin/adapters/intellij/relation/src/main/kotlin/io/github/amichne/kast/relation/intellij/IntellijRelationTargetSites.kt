@@ -10,6 +10,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.resolution.KaSuccessCallInfo
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.idea.references.KtInvokeFunctionReference
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -28,6 +29,17 @@ internal fun KtReference.callsWithoutInvoke(observation: IntellijReadObservation
     val call = element as? KtCallExpression ?: return false
     return observation.observedAnalyze(call) { call.resolveToCall() is KaSuccessCallInfo }
 }
+
+/**
+ * A value of a function type, or of a source type that extends one, calls the `invoke` that the function type declares.
+ * A source type gives K2 a member without a declaration, and that member is no source function.
+ */
+internal fun KtReference.callsFunctionTypeInvoke(observation: IntellijReadObservation): Boolean =
+    observation.observedAnalyze(element) {
+        resolveToSymbols().let { symbols ->
+            symbols.isNotEmpty() && symbols.all { it is KaNamedFunctionSymbol && confirmsBuiltinFunctionInvoke(it) }
+        }
+    }
 
 /** The live file of a relation subject: a workspace path through the local file system, an external file by URL. */
 internal fun IntellijReadObservation.relationSubjectFile(identity: SymbolDiscoveryFileIdentity): VirtualFile? =

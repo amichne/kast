@@ -4,6 +4,7 @@ import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 import java.io.StringReader
+import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -51,13 +52,28 @@ class HostLaunchFiles(private val state: Path) {
                     )
             }
             Files.deleteIfExists(HostExitRecord.path(state))
+            discardGlobalModelCache()
             Files.writeString(launcherLog, diagnostic, CREATE, APPEND, NOFOLLOW_LINKS)
             LaunchWrite.READY
         } catch (_: IOException) {
             LaunchWrite.FAILED
+        } catch (_: UncheckedIOException) {
+            LaunchWrite.FAILED
         } catch (_: SecurityException) {
             LaunchWrite.FAILED
         }
+
+    /**
+     * IntelliJ writes its SDK table to the settings only when it stops, but it writes this cache while it runs. After a
+     * kill, the cache holds the managed SDK and the settings do not. IntelliJ then removes the SDK while the project
+     * imports, and each later start fails too. Without the cache, IntelliJ reads the settings before it registers the
+     * SDK.
+     */
+    private fun discardGlobalModelCache() {
+        val cache = state.resolve("system/global-model-cache")
+        if (Files.notExists(cache, NOFOLLOW_LINKS)) return
+        Files.walk(cache).use { files -> files.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
+    }
 
     companion object {
         private const val MAXIMUM_OPTIONS_BYTES = 65_536
