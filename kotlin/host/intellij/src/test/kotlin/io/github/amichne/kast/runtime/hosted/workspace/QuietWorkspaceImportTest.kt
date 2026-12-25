@@ -58,12 +58,14 @@ class QuietWorkspaceImportTest {
             } as Project
         val completion = CompletableFuture<Void>()
         assertEquals(
-            "-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false",
+            "-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false " +
+                "-Pandroid.injected.build.model.v2=true",
             quietWorkspaceImport(project, completion, managedHeadless = true).build().arguments,
         )
         assertEquals(null, quietWorkspaceImport(project, completion, managedHeadless = false).build().arguments)
         assertEquals(
             "-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false " +
+                "-Pandroid.injected.build.model.v2=true " +
                 "-Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts",
             quietWorkspaceImport(
                     project,
