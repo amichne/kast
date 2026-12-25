@@ -30,6 +30,13 @@ class NativeObjectConventionTest : NativeConventionFixture() {
         }
     }
 
+    fun testACallOfASourceFunctionTypeIsACallOfAnotherInvoke() {
+        val fixture = conventionFixture("$SOURCE\n$FUNCTION_TYPE")
+        for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.References)) {
+            assertEquals(meaning.toString(), Rows.Complete(setOf("useMoney")), fixture.rows("Money.invoke", meaning))
+        }
+    }
+
     private sealed interface Rows {
         data class Complete(val names: Set<String>) : Rows
 
@@ -76,5 +83,14 @@ private val SOURCE =
     fun useCast(value: Any): Boolean = (value as Cast) { true }
     fun useExtended(): Boolean = Extended.let { it { true } }
     fun useMoney(money: Money): Int { val held by Bag(money); return held(1) }
+    """
+        .trimIndent()
+
+/** K2 gives `Stage` an `invoke` that has no declaration. */
+private val FUNCTION_TYPE =
+    """
+    fun interface Stage : (Int) -> Int
+    fun useStage(stage: Stage, step: (Int) -> Int): Int = stage(step(1)) + stage.invoke(2)
+    fun Stage.useReceiver(): Int = this(3)
     """
         .trimIndent()
