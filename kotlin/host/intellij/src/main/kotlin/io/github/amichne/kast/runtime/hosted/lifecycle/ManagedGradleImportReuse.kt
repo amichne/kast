@@ -28,6 +28,7 @@ import io.github.amichne.kast.runtime.hosted.isWithin
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedRootBuild
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARGUMENTS
+import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_REVISION
 import io.github.amichne.kast.runtime.hosted.workspace.importedRootBuild
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.io.IOException
@@ -43,14 +44,15 @@ import org.jetbrains.plugins.gradle.properties.GradlePropertiesFile
 import org.jetbrains.plugins.gradle.settings.GradleSettings
 
 /**
- * What a saved imported model depends on beyond its build files. A Kast upgrade keeps the model only when its Gradle
- * arguments and Gradle JVM are unchanged; the store also requires the same IDE build.
+ * What a saved imported model depends on beyond its build files. A Kast upgrade keeps the model only when its import
+ * revision, Gradle arguments and Gradle JVM are unchanged; the store also requires the same IDE build.
  */
 @Serializable
 private data class ManagedImportIdentity(
     val root: String,
     val timestamp: Long,
     val environment: String,
+    val revision: Int,
     val arguments: String,
     val gradleJavaHome: String,
 )
@@ -87,6 +89,7 @@ private fun managedImport(project: Project, root: CanonicalWorkspaceRoot): Manag
             root = root.value,
             timestamp = stamp,
             environment = environment,
+            revision = MANAGED_GRADLE_IMPORT_REVISION,
             arguments = MANAGED_GRADLE_IMPORT_ARGUMENTS,
             gradleJavaHome = host.environment.gradleJavaHome.toString(),
         ),

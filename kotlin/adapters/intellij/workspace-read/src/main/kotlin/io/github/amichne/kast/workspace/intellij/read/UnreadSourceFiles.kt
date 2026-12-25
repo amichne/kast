@@ -5,6 +5,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
+import java.io.File
 import java.io.IOException
 import java.nio.charset.MalformedInputException
 import java.nio.file.DirectoryStream
@@ -37,6 +38,12 @@ internal object UnreadSourceFiles {
             emptyList()
         }
     }
+
+    /**
+     * The [declared] directories of [project] that exist. A build declares many source directories that no project has.
+     */
+    fun existing(project: CachedGradleProject, declared: Set<File>): List<Path> =
+        declared.map { project.build.path.resolve(it.path) }.filter(Files::isDirectory)
 
     /** Null when the text is not available: the file is gone, or it is not UTF-8. */
     fun text(file: Path): String? =

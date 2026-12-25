@@ -11,6 +11,7 @@ import io.github.amichne.kast.workspace.gradle.android.AndroidBootClasspathBuild
 import io.github.amichne.kast.workspace.gradle.android.AndroidProjectModel
 import io.github.amichne.kast.workspace.gradle.android.AndroidProjectModelProvider
 import io.github.amichne.kast.workspace.gradle.android.GradleIdentityPath
+import org.gradle.tooling.model.ProjectModel
 import org.gradle.tooling.model.idea.IdeaModule
 import org.gradle.tooling.model.idea.IdeaProject
 import org.jetbrains.kotlin.idea.gradle.configuration.KotlinGradleProjectData
@@ -19,6 +20,7 @@ import org.jetbrains.kotlin.idea.gradleJava.configuration.getMppModel
 import org.jetbrains.kotlin.idea.gradleTooling.KotlinMPPGradleModel
 import org.jetbrains.plugins.gradle.issue.GradleIssueFailure
 import org.jetbrains.plugins.gradle.model.DefaultExternalProject
+import org.jetbrains.plugins.gradle.model.DefaultExternalSourceSet
 import org.jetbrains.plugins.gradle.model.ExternalProject
 import org.jetbrains.plugins.gradle.model.ProjectImportModelProvider
 import org.jetbrains.plugins.gradle.service.project.AbstractProjectResolverExtension
@@ -74,6 +76,23 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
         }
     }
 
+    /**
+     * IDEA has read every source set here, so one that this adds changes no module. The saved Gradle model then names
+     * source that the build declares and that no module reads, and an answer can say that it does not cover that
+     * source.
+     */
+    override fun resolveFinished(projectDataNode: DataNode<ProjectData>) {
+        super.resolveFinished(projectDataNode)
+        for (external in resolverCtx.allBuilds.flatMap { it.projects }.mapNotNull(::externalProject)) {
+            build.android[external.identity()]?.let { selected ->
+                external.changeSourceSets { imported -> selected.unselectedSourceSets() + imported }
+            }
+        }
+    }
+
+    private fun externalProject(project: ProjectModel): ExternalProject? =
+        resolverCtx.getProjectModel(project, ExternalProject::class.java)
+
     private fun multiplatform(
         gradleModule: IdeaModule,
         module: DataNode<ModuleData>,
@@ -114,7 +133,7 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
             resolverCtx.allBuilds
                 .flatMap { it.projects }
                 .mapNotNull { project ->
-                    resolverCtx.getProjectModel(project, ExternalProject::class.java)?.let { project to it }
+                    externalProject(project)?.let { project to it }
                 }
         val projects =
             ImportedProjects(
@@ -138,9 +157,7 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
                     )
                 is AndroidProjectModel.Rejected -> reject(external, model)
                 is AndroidProjectModel.Selected -> {
-                    // kotlin-syntax-lint: allow unchecked-as -- Only IDEA's one implementation can change.
-                    val imported = (external as DefaultExternalProject).sourceSetModel
-                    imported.sourceSets = imported.sourceSets + model.sourceSets(external.identity(), projects)
+                    external.changeSourceSets { it + model.sourceSets(external.identity(), projects) }
                     android[external.identity()] = model
                     LOG.info("kast_android_import project=${external.identityPath} variant=${model.variant.value}")
                 }
@@ -165,6 +182,14 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
 
     private companion object {
         val LOG = logger<AndroidGradleProjectResolver>()
+
+        fun ExternalProject.changeSourceSets(
+            change: (Map<String, DefaultExternalSourceSet>) -> Map<String, DefaultExternalSourceSet>
+        ) {
+            // kotlin-syntax-lint: allow unchecked-as -- Only IDEA's one implementation can change.
+            val imported = (this as DefaultExternalProject).sourceSetModel
+            imported.sourceSets = change(imported.sourceSets)
+        }
 
         fun ExternalProject.identity(): GradleIdentityPath = GradleIdentityPath(identityPath)
     }

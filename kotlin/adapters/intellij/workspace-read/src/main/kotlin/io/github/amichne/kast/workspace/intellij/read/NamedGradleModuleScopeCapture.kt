@@ -63,9 +63,11 @@ internal class NamedGradleModuleScopeCapture(
             if (captured.entries.isNotEmpty() || captured.vacantRoots.isNotEmpty())
                 sourceModels.merge(admitted.owner.directory, node.sourceModel(), ::maxOf)
         }
+        val projects = index.selectedProjects()
+        val unread = declaredGradleSourceDirectories(projects) + unreadGradleSourceDirectories(projects, sourceModels)
         return NamedGradleSourceScope.admit(
             root = index.root,
-            observation = read.observed(unreadGradleSourceDirectories(index.selectedProjects(), sourceModels)),
+            observation = read.observed(unread),
             ideRoots = read.flatMap(CapturedSelectedGradleModuleRoots::ideRoots),
             diagnostics = observation,
         )

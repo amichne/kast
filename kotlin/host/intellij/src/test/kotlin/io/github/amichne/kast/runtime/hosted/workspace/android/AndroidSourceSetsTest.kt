@@ -8,6 +8,8 @@ import io.github.amichne.kast.workspace.gradle.android.AndroidComponentKind
 import io.github.amichne.kast.workspace.gradle.android.AndroidDependency
 import io.github.amichne.kast.workspace.gradle.android.AndroidJavaLevel
 import io.github.amichne.kast.workspace.gradle.android.AndroidProjectModel
+import io.github.amichne.kast.workspace.gradle.android.AndroidSourceScope
+import io.github.amichne.kast.workspace.gradle.android.AndroidUnselectedSource
 import io.github.amichne.kast.workspace.gradle.android.AndroidVariantName
 import io.github.amichne.kast.workspace.gradle.android.GradleIdentityPath
 import io.github.amichne.kast.workspace.gradle.android.JvmProjectPart
@@ -82,6 +84,34 @@ class AndroidSourceSetsTest {
         assertEquals(
             setOf(File("src/test/kotlin")),
             sourceSets.getValue("demoDebugUnitTest").sources.getValue(ExternalSystemSourceType.TEST).srcDirs,
+        )
+    }
+
+    @Test
+    fun `source outside the selected variant keeps the source set that declares it`() {
+        fun source(sourceSet: String, scope: AndroidSourceScope, directory: String) =
+            AndroidUnselectedSource(sourceSet, scope, File(directory))
+        val sourceSets =
+            AndroidProjectModel.Selected(
+                    variant = variant,
+                    languageLevel = AndroidJavaLevel.Undeclared,
+                    components = emptyList(),
+                    unselected =
+                        listOf(
+                            source("prod", AndroidSourceScope.PRODUCTION, "src/prod/java"),
+                            source("prod", AndroidSourceScope.PRODUCTION, "src/prod/kotlin"),
+                            source("testRelease", AndroidSourceScope.TEST, "src/testRelease/kotlin"),
+                        ),
+                )
+                .unselectedSourceSets()
+
+        assertEquals(
+            mapOf(
+                "prod" to
+                    mapOf(ExternalSystemSourceType.SOURCE to setOf(File("src/prod/java"), File("src/prod/kotlin"))),
+                "testRelease" to mapOf(ExternalSystemSourceType.TEST to setOf(File("src/testRelease/kotlin"))),
+            ),
+            sourceSets.mapValues { (_, sourceSet) -> sourceSet.sources.mapValues { it.value.srcDirs } },
         )
     }
 
