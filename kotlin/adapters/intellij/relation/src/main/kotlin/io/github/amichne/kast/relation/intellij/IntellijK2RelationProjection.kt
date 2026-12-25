@@ -229,9 +229,13 @@ internal class IntellijK2RelationProjection(
         val named = confirmConstructingAlias(reference, subject)
         if (named is IntellijReferenceTargetResult.Confirmed) return named
         val resolved = resolve(reference)
-        return if (resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke(observation))
-            IntellijReferenceTargetResult.Different
-        else confirmResolvedTarget(reference, resolved, subject)
+        return when {
+            resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke(observation) ->
+                IntellijReferenceTargetResult.Different
+            resolved is IntellijK2ResolvedDeclaration.Unsupported && reference.callsFunctionTypeInvoke(observation) ->
+                IntellijReferenceTargetResult.Different
+            else -> confirmResolvedTarget(reference, resolved, subject)
+        }
     }
 
     private fun confirmConventionTarget(
