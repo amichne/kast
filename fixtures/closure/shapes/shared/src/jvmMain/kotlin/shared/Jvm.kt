@@ -63,3 +63,27 @@ actual typealias Port<A, B> = Entry<A, B> //#jvm-port
 fun jvmPuts(entry: Entry<Int, String>): Int = entry.put(1) //#jvm-put
 
 fun jvmPutsRight(entry: Entry<Int, String>): Int = entry.put("1") //#jvm-put-right
+
+fun jvmPort(): Port<Int, String> = Port() //#jvm-port-made
+
+fun jvmEntry(): Entry<Int, String> = Entry() //#jvm-entry-made
+
+open class Room(size: Int) { //#room
+    constructor(size: String) : this(1) //#room-text
+}
+
+actual typealias Hall = Room //#jvm-hall
+
+class JvmHall : Hall(2) //#jvm-hall-child
+
+class JvmRoom : Room("2") //#jvm-room-child
+
+fun jvmHallText(): Hall = Hall("1") //#jvm-hall-text
+
+fun jvmRoomMade(): Room = Room(1) //#jvm-room-made
+
+typealias Chamber = Room //#chamber
+
+class JvmChamber : Chamber(4) //#jvm-chamber-child
+
+fun jvmChamber(): Chamber = Chamber(5) //#jvm-chamber-made

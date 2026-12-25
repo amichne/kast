@@ -5,7 +5,9 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMember
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.Refinement
@@ -17,8 +19,10 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
 import org.jetbrains.kotlin.idea.stubindex.KotlinClassShortNameIndex
@@ -44,11 +48,20 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
  * `actual` one of the target platform, so a use of either is a use of both.
  */
 internal sealed interface SubjectCounterparts {
+    /** Each declaration that a use of the subject can name. */
     val declarations: List<PsiNamedElement>
+
+    /** The class that a typealias stands for. The constructors and the subclasses of that class are its own too. */
+    val classes: List<PsiNamedElement>
+
+    /** Each declaration whose rows are rows of the subject. */
+    val searched: List<PsiNamedElement>
+        get() = declarations + classes
 
     /** The subject has one declaration. */
     data object None : SubjectCounterparts {
         override val declarations: List<PsiNamedElement> = emptyList()
+        override val classes: List<PsiNamedElement> = emptyList()
     }
 
     /**
@@ -58,26 +71,66 @@ internal sealed interface SubjectCounterparts {
     data class Expects(
         override val declarations: List<PsiNamedElement>,
         val siblings: List<PsiNamedElement>,
+        override val classes: List<PsiNamedElement> = emptyList(),
     ) : SubjectCounterparts
 
     /** The subject is `expect`. [declarations] holds each `actual` that the compiler matches with it. */
-    data class Actuals(override val declarations: List<PsiNamedElement>) : SubjectCounterparts
+    data class Actuals(
+        override val declarations: List<PsiNamedElement>,
+        override val classes: List<PsiNamedElement>,
+    ) : SubjectCounterparts
 
     companion object {
         fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): SubjectCounterparts =
             when (plan) {
-                is IntellijRelationPlan.References,
-                is IntellijRelationPlan.Definitions -> of(plan.subject, observation)
+                is IntellijRelationPlan.References ->
+                    of(
+                        plan.subject,
+                        observation,
+                        throughClass =
+                            when (plan.confirmation) {
+                                // A name of a class is not a name of its typealias.
+                                is IntellijReferenceConfirmationPlan.ExactSymbol -> false
+                                IntellijReferenceConfirmationPlan.ClassConstruction -> true
+                            },
+                    )
+                is IntellijRelationPlan.Definitions ->
+                    when (val subject = plan.subject) {
+                        is KtTypeAlias -> ofAlias(subject, observation)
+                        else -> of(subject, observation, throughClass = true)
+                    }
                 is IntellijRelationPlan.Callees,
                 is IntellijRelationPlan.Supers -> None
             }
 
-        private fun of(subject: PsiNamedElement, observation: IntellijReadObservation): SubjectCounterparts {
+        /** The declarations below a typealias are the declarations below its class. */
+        private fun ofAlias(alias: KtTypeAlias, observation: IntellijReadObservation): SubjectCounterparts =
+            when (val aliased = CounterpartReader(observation).aliasedClass(alias)) {
+                null -> None
+                else ->
+                    when (val found = of(aliased, observation, throughClass = true)) {
+                        None -> Expects(emptyList(), emptyList(), classes = listOf(aliased))
+                        is Expects -> found.copy(classes = found.classes + aliased)
+                        is Actuals -> found.copy(classes = found.classes + aliased)
+                    }
+            }
+
+        private fun of(
+            subject: PsiNamedElement,
+            observation: IntellijReadObservation,
+            throughClass: Boolean,
+        ): SubjectCounterparts {
             val reader = CounterpartReader(observation)
             val found =
                 when ((subject as? KtNamedDeclaration)?.platformRole() ?: PlatformRole.COMMON) {
-                    PlatformRole.COMMON -> reader.expected(subject, reader.expectsThroughAliases(subject))
-                    PlatformRole.EXPECT -> Actuals(reader.actuals(subject as KtNamedDeclaration))
+                    PlatformRole.COMMON -> reader.expected(subject, reader.expectsThroughAliases(subject, throughClass))
+                    PlatformRole.EXPECT -> {
+                        val actuals = reader.actuals(subject as KtNamedDeclaration)
+                        Actuals(
+                            declarations = actuals,
+                            classes = if (throughClass) reader.aliasedClasses(actuals) else emptyList(),
+                        )
+                    }
                     PlatformRole.ACTUAL -> reader.expected(subject, reader.expects(subject as KtNamedDeclaration))
                 }
             return if (found.declarations.isEmpty()) None else found
@@ -132,11 +185,15 @@ internal fun IntellijK2RelationProjection.confirmDefinition(
             if (relation.includesActuals() && declaration in counterparts.declarations)
                 return IntellijK2DefinitionConfirmation.CONFIRMED
         is SubjectCounterparts.Expects ->
-            if (isOnOtherPlatform(subject, declaration, counterparts))
+            if (
+                // Another `actual` of one `expect` is not below the subject.
+                declaration == subject ||
+                    declaration in counterparts.siblings ||
+                    isOnOtherPlatform(subject, declaration, counterparts)
+            )
                 return IntellijK2DefinitionConfirmation.DIFFERENT_RELATION
     }
-    val confirmations =
-        (listOf(subject) + counterparts.declarations).map { confirmDefinition(it, declaration, relation) }
+    val confirmations = (listOf(subject) + counterparts.searched).map { confirmDefinition(it, declaration, relation) }
     return confirmations.firstOrNull { it == IntellijK2DefinitionConfirmation.CONFIRMED } ?: confirmations.first()
 }
 
@@ -215,28 +272,46 @@ private class CounterpartReader(private val observation: IntellijReadObservation
                 }
         }
 
-    /** An `actual typealias` gives the members of its class to an `expect` class. They have no `actual` modifier. */
-    fun expectsThroughAliases(subject: PsiNamedElement): List<PsiNamedElement> {
-        val owner =
+    fun aliasedClasses(actuals: List<PsiNamedElement>): List<PsiNamedElement> =
+        actuals.filterIsInstance<KtTypeAlias>().mapNotNull(::aliasedClass).distinct()
+
+    fun aliasedClass(alias: KtTypeAlias): PsiNamedElement? =
+        observation.observedAnalyze(alias) { expandedSymbol(alias)?.psi as? PsiNamedElement }
+
+    private fun KaSession.expandedSymbol(alias: KtTypeAlias): KaClassSymbol? =
+        (nativeSymbol(alias) as? KaTypeAliasSymbol)?.expandedType?.expandedSymbol
+
+    /**
+     * An `actual typealias` gives its class, and the members and constructors of that class, to an `expect` class. They
+     * have no `actual` modifier.
+     */
+    fun expectsThroughAliases(subject: PsiNamedElement, throughClass: Boolean): List<PsiNamedElement> {
+        val member =
             when (subject) {
                 is KtNamedDeclaration -> subject.owningClass()?.name
                 is PsiMember -> subject.containingClass?.name
                 else -> null
             }
+        val ofClass = member == null && throughClass && (subject is KtClassOrObject || subject is PsiClass)
+        val owner = if (ofClass) subject.name else member
         if (owner == null) return emptyList()
         val project = subject.project
         val aliases =
             observation.call(IntellijReadCall.NAMED_DECLARATION_INDEX) {
                 KotlinTypeAliasByExpansionShortNameIndex[owner, project, GlobalSearchScope.projectScope(project)]
             }
-        return aliases
-            .filter { it.hasModifier(KtTokens.ACTUAL_KEYWORD) }
-            .inSourceOrder()
-            .flatMap(::expects)
-            .filterIsInstance<KtClassOrObject>()
-            .flatMap { expect -> expect.declarations.filterIsInstance<KtNamedDeclaration>() }
-            .filter { it.name == subject.name && subject in actuals(it) }
+        val actuals = aliases.filter { it.hasModifier(KtTokens.ACTUAL_KEYWORD) }.inSourceOrder()
+        if (ofClass) return actuals.filter { aliasedClass(it) == subject }.flatMap(::expects)
+        return actuals.flatMap(::expects).filterIsInstance<KtClassOrObject>().flatMap { expect ->
+            val declared =
+                if (subject.isConstructor()) listOfNotNull(expect.primaryConstructor) + expect.secondaryConstructors
+                else expect.declarations.filterIsInstance<KtNamedDeclaration>().filter { it.name == subject.name }
+            declared.filter { subject in actuals(it) }
+        }
     }
+
+    private fun PsiNamedElement.isConstructor(): Boolean =
+        this is KtConstructor<*> || (this is PsiMethod && isConstructor)
 
     private fun KtNamedDeclaration.matches(expect: KtNamedDeclaration): Boolean = expect in expects(this)
 
@@ -273,11 +348,14 @@ private class CounterpartReader(private val observation: IntellijReadObservation
         if (name == null) return emptyList()
         val shape = observation.observedAnalyze(expect) { (nativeSymbol(expect) as? KaCallableSymbol)?.let(::shape) }
         return observation.observedAnalyze(alias) {
-            val aliased = (nativeSymbol(alias) as? KaTypeAliasSymbol)?.expandedType?.expandedSymbol
-            aliased
-                ?.declaredMemberScope
-                ?.callables(Name.identifier(name))
-                .orEmpty()
+            val members = expandedSymbol(alias)?.declaredMemberScope
+            val candidates: Sequence<KaCallableSymbol> =
+                when {
+                    members == null -> emptySequence()
+                    expect is KtConstructor<*> -> members.constructors
+                    else -> members.callables(Name.identifier(name))
+                }
+            candidates
                 .filter { member -> shape != null && shape.matches(shape(member), ::expandedClass) }
                 .mapNotNull { it.psi as? PsiNamedElement }
                 .toList()

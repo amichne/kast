@@ -35,7 +35,7 @@ class UnreadSourcesTest {
 
         assertEquals(mapOf("A.kt" to 8), unread.found(workspace, UnreadSourceEvidence.Names(setOf("cost"))))
         assertEquals(emptyMap<String, Int>(), unread.found(workspace, UnreadSourceEvidence.Names(setOf("plus"))))
-        assertEquals(mapOf("A.kt" to 0), unread.found(workspace, UnreadSourceEvidence.NamesOrSyntax(setOf("plus"))))
+        assertEquals(mapOf("A.kt" to 0), unread.found(workspace, calls("plus", kotlin = true)))
         assertEquals(mapOf("B.java" to 14), unread.found(workspace, UnreadSourceEvidence.Text("RECOST")))
     }
 
@@ -60,8 +60,31 @@ class UnreadSourcesTest {
         // Groovy has a + b for plus. In Scala + is a method with the name $plus, so only its name can call plus.
         assertEquals(
             setOf("Shop.groovy"),
-            unread.found(workspace, UnreadSourceEvidence.NamesOrSyntax(setOf("plus"))).keys,
+            unread.found(workspace, calls("plus", kotlin = true)).keys,
         )
+    }
+
+    @Test
+    fun `each language calls some methods without their names`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        val source = "app/src/androidMain"
+        write(workspace, "$source/kotlin/K.kt", "val a = 1")
+        write(workspace, "$source/java/J.java", "class J { }")
+        write(workspace, "$source/groovy/G.groovy", "def p = new Price(); p()")
+        write(workspace, "$source/scala/S.scala", "val a = price(1)")
+        val unread = UnreadSources(owned(workspace, unread(workspace, NO_PROJECT_READ)))
+        fun called(method: String, kotlin: Boolean = false) = unread.found(workspace, calls(method, kotlin)).keys
+
+        assertEquals(setOf("G.groovy"), called("call"))
+        assertEquals(setOf("G.groovy"), called("getAt"))
+        assertEquals(setOf("G.groovy"), called("get(String)"))
+        assertEquals(emptySet<String>(), called("get"))
+        assertEquals(setOf("S.scala"), called("apply"))
+        assertEquals(setOf("S.scala"), called("${'$'}plus"))
+        assertEquals(setOf("J.java", "G.groovy"), called("close"))
+        assertEquals(setOf("K.kt"), called("invoke", kotlin = true))
+        assertEquals(setOf("K.kt", "J.java", "G.groovy"), called("iterator", kotlin = true))
+        assertEquals(emptySet<String>(), called("cost"))
     }
 
     @Test
@@ -158,6 +181,14 @@ class UnreadSourcesTest {
             }
         return gradleProjectIndex(root(workspace), listOf(app)).selectedProjects().single { it.project === app }
     }
+
+    private fun calls(method: String, kotlin: Boolean): UnreadSourceEvidence =
+        UnreadSourceEvidence.NamesOrSyntax(
+            names = setOf(method),
+            methods = setOf(method),
+            kotlinConvention = kotlin,
+            propertyByName = method == "get(String)",
+        )
 
     private fun owned(workspace: Path, boundaries: List<WorkspaceSourceRootBoundary>): List<ModelOwnedSourceRoot> =
         when (

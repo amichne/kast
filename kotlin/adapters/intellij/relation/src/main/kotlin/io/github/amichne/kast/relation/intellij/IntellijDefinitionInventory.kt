@@ -30,7 +30,7 @@ internal class IntellijDefinitionInventory(
             }
         val exhausted =
             actuals.all { append(it, inventory) } &&
-                (listOf(subject) + counterparts.declarations).all { declaration ->
+                (listOf(subject) + counterparts.searched).all { declaration ->
                     observation.forEachDefinition(declaration, scope.nativeScope, admission) { append(it, inventory) }
                 }
         return inventory.finish(exhausted, RelationProviderState::definitions)

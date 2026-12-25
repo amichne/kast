@@ -25,8 +25,17 @@ sealed interface UnreadSourceEvidence {
     /** One of [names] as a whole identifier. Source in each language names each row with one of them. */
     data class Names(val names: Set<String>) : UnreadSourceEvidence
 
-    /** As [Names], or any file of a language with syntax, such as `a + b`, that can call one of [names]. */
-    data class NamesOrSyntax(val names: Set<String>) : UnreadSourceEvidence
+    /**
+     * As [Names], or any file of a language with syntax, such as `a + b`, that calls one of [methods] without its name.
+     * [kotlinConvention] tells if Kotlin has such syntax for the subject, and [propertyByName] if the subject is
+     * `get(String)` or `set(String, value)`, which Groovy calls for `a.b`.
+     */
+    data class NamesOrSyntax(
+        val names: Set<String>,
+        val methods: Set<String>,
+        val kotlinConvention: Boolean,
+        val propertyByName: Boolean,
+    ) : UnreadSourceEvidence
 
     /** [text] anywhere, in any letter case, as a text search reads it. */
     data class Text(val text: String) : UnreadSourceEvidence
@@ -124,8 +133,7 @@ class UnreadSources(
             is UnreadSourceEvidence.NamedDeclarations -> if (language.declares) named(file, evidence.names) else null
             is UnreadSourceEvidence.Names -> named(file, evidence.names)
             is UnreadSourceEvidence.NamesOrSyntax ->
-                if (language.callsBySyntax(evidence.names)) UnreadSourceSite(file, 0, 1)
-                else named(file, evidence.names)
+                if (language.callsBySyntax(evidence)) UnreadSourceSite(file, 0, 1) else named(file, evidence.names)
             is UnreadSourceEvidence.Text -> containing(file, evidence.text)
         }
     }
@@ -185,21 +193,24 @@ private fun String.identifier(name: String): Int? =
 /** A language whose source can name a Kotlin or Java declaration. */
 internal enum class SourceLanguage(val extension: String, val declares: Boolean) {
     KOTLIN("kt", declares = true) {
-        override fun callsBySyntax(names: Set<String>): Boolean = true
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean = read.kotlinConvention
     },
     JAVA("java", declares = true) {
-        override fun callsBySyntax(names: Set<String>): Boolean = false
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
+            read.methods.any(JAVA_STATEMENTS::contains)
     },
     GROOVY("groovy", declares = false) {
-        override fun callsBySyntax(names: Set<String>): Boolean = names.any(GROOVY_OPERATORS::contains)
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
+            read.propertyByName || read.methods.any { it in GROOVY_SYNTAX || it.endsWith("Assign") }
     },
     SCALA("scala", declares = false) {
-        /** `==` calls `equals`. Each other operator of Scala is a method with that name. */
-        override fun callsBySyntax(names: Set<String>): Boolean = "equals" in names
+        /** Scala encodes an operator in the name of its method: `a + b` calls `$plus`. */
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
+            read.methods.any { it in SCALA_SYNTAX || '$' in it }
     };
 
-    /** Whether source without one of [names] can still call a method with that name. */
-    abstract fun callsBySyntax(names: Set<String>): Boolean
+    /** Whether source without one of the names of [read] can still call its subject. */
+    abstract fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean
 
     companion object {
         fun of(file: Path): SourceLanguage? = entries.firstOrNull {
@@ -208,18 +219,72 @@ internal enum class SourceLanguage(val extension: String, val declares: Boolean)
     }
 }
 
-/** The Kotlin operator names that an operator or a loop of Groovy calls too. */
-private val GROOVY_OPERATORS =
+/** The methods that a `for` or a `try` statement of Java calls. */
+private val JAVA_STATEMENTS =
     setOf(
-        "compareTo",
-        "div",
-        "equals",
+        "close",
         "hasNext",
         "iterator",
-        "minus",
-        "minusAssign",
         "next",
+    )
+
+/** The methods that an operator, a call of a value, a property, a cast or a statement of Groovy calls. */
+private val GROOVY_SYNTAX =
+    setOf(
+        "and",
+        "asBoolean",
+        "asType",
+        "bitwiseNegate",
+        "call",
+        "close",
+        "compareTo",
+        "div",
+        "doCall",
+        "equals",
+        "getAt",
+        "getProperty",
+        "hasNext",
+        "implies",
+        "intdiv",
+        "invokeMethod",
+        "isCase",
+        "isNotCase",
+        "iterator",
+        "leftShift",
+        "methodMissing",
+        "minus",
+        "mod",
+        "multiply",
+        "negative",
+        "next",
+        "or",
         "plus",
-        "plusAssign",
-        "divAssign",
+        "positive",
+        "power",
+        "previous",
+        "propertyMissing",
+        "putAt",
+        "remainder",
+        "rightShift",
+        "rightShiftUnsigned",
+        "setProperty",
+        "xor",
+    )
+
+/** The methods that a call of a value, an assignment, a pattern or a `for` of Scala calls, and `equals` for `==`. */
+private val SCALA_SYNTAX =
+    setOf(
+        "apply",
+        "applyDynamic",
+        "applyDynamicNamed",
+        "equals",
+        "flatMap",
+        "foreach",
+        "map",
+        "selectDynamic",
+        "unapply",
+        "unapplySeq",
+        "update",
+        "updateDynamic",
+        "withFilter",
     )

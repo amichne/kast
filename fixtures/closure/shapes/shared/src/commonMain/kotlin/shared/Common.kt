@@ -51,3 +51,13 @@ fun spells(value: Any): String = value.toString() //#any-spelled
 expect class Port<A : Number, B : CharSequence>() { //#expect-port
     fun put(value: A): Int //#expect-put
 }
+
+fun commonPort(): Port<Int, String> = Port() //#common-port
+
+expect open class Hall(size: Int) { //#expect-hall
+    constructor(size: String) //#expect-hall-text
+}
+
+class CommonHall : Hall(1) //#common-hall
+
+fun commonHallText(): Hall = Hall("1") //#common-hall-text

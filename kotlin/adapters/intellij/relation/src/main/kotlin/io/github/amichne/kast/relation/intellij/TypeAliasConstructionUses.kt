@@ -16,14 +16,25 @@ import org.jetbrains.kotlin.psi.KtTypeAlias
 /**
  * A typealias constructs the class it expands to: `Alias(1)` and `::Alias` call a constructor of that class. Native
  * reference search for the class or its constructor never lists a name spelled as the alias, so a callers read of a
- * class or a constructor also searches each typealias that can expand to the class. The expansion index lists every
- * typealias whose expansion names the class, and an alias of such an alias, by short name; a typealias that native
- * search shows naming the class enters too. Each use of an alias enters the inventory, and confirmation still proves
- * the compiler's resolved constructor, so a typealias of another class with the same short name contributes nothing.
+ * class and each read of a constructor also search each typealias that can expand to the class. The expansion index
+ * lists every typealias whose expansion names the class, and an alias of such an alias, by short name; a typealias that
+ * native search shows naming the class enters too. Each use of an alias enters the inventory, and confirmation still
+ * proves the compiler's resolved constructor, so a typealias of another class with the same short name contributes
+ * nothing.
  */
 internal class TypeAliasConstructionUses(subject: PsiNamedElement, meaning: RelationMeaning) {
     private val constructed =
-        if (meaning == RelationMeaning.Callers) ConstructedClass.of(subject) else ConstructedClass.None
+        when (meaning) {
+            RelationMeaning.Callers -> ConstructedClass.of(subject)
+            // A name of a typealias is not a name of its class, but it names the constructor that it calls.
+            RelationMeaning.References -> ConstructedClass.ofConstructor(subject)
+            RelationMeaning.TypeUses,
+            RelationMeaning.Callees,
+            RelationMeaning.Implementations,
+            RelationMeaning.Inheritors,
+            RelationMeaning.Overrides,
+            RelationMeaning.Supers -> ConstructedClass.None
+        }
     private val aliases = linkedSetOf<KtTypeAlias>()
 
     /** A typealias whose expansion names the class, as native search reports it, enters even under an import alias. */
@@ -92,8 +103,13 @@ private sealed interface ConstructedClass {
         fun of(subject: PsiNamedElement): ConstructedClass =
             when (subject) {
                 is KtClassOrObject -> Found(subject)
-                is KtConstructor<*> -> Found(subject.getContainingClassOrObject())
                 is PsiClass -> Found(subject)
+                else -> ofConstructor(subject)
+            }
+
+        fun ofConstructor(subject: PsiNamedElement): ConstructedClass =
+            when (subject) {
+                is KtConstructor<*> -> Found(subject.getContainingClassOrObject())
                 is PsiMethod -> subject.containingClass?.takeIf { subject.isConstructor }?.let(::Found) ?: None
                 else -> None
             }

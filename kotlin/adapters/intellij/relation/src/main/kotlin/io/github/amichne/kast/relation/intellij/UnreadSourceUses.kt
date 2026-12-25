@@ -85,22 +85,42 @@ private sealed interface UnreadRows {
                 is IntellijRelationPlan.Callees,
                 is IntellijRelationPlan.Supers -> None
                 is IntellijRelationPlan.Definitions ->
-                    when {
-                        plan.subject.isLocalToFile() -> None
-                        plan.subject is KtClassOrObject || plan.subject is PsiClass ->
-                            Possible(UnreadSourceEvidence.Names(plan.subject.namesWithSubtypes(observation)))
-                        else -> Possible(UnreadSourceEvidence.Names(plan.subject.usedNames()))
-                    }
+                    if (plan.subject.isLocalToFile()) None else Possible(definitions(plan, observation))
                 is IntellijRelationPlan.References ->
-                    when {
-                        plan.subject.isLocalToFile() -> None
-                        plan.conventionSyntax != null || ConventionSiteSyntax.unreported(plan.subject).isNotEmpty() ->
-                            Possible(UnreadSourceEvidence.NamesOrSyntax(plan.subject.usedNames()))
-                        else -> Possible(UnreadSourceEvidence.Names(plan.subject.usedNames()))
-                    }
+                    if (plan.subject.isLocalToFile()) None else Possible(uses(plan, observation))
             }
+
+        private fun definitions(
+            plan: IntellijRelationPlan.Definitions,
+            observation: IntellijReadObservation,
+        ): UnreadSourceEvidence =
+            UnreadSourceEvidence.Names(
+                plan.names(observation) { declaration ->
+                    if (declaration is KtClassOrObject || declaration is PsiClass)
+                        declaration.namesWithSubtypes(observation)
+                    else declaration.usedNames()
+                }
+            )
+
+        private fun uses(
+            plan: IntellijRelationPlan.References,
+            observation: IntellijReadObservation,
+        ): UnreadSourceEvidence =
+            UnreadSourceEvidence.NamesOrSyntax(
+                names = plan.names(observation) { it.usedNames() },
+                methods = plan.names(observation) { it.methodNames() },
+                kotlinConvention =
+                    plan.conventionSyntax != null || ConventionSiteSyntax.unreported(plan.subject).isNotEmpty(),
+                propertyByName = plan.subject.isPropertyByName(),
+            )
     }
 }
+
+/** The names of the subject and of each declaration that stands for it on another platform. */
+private fun IntellijRelationPlan.names(
+    observation: IntellijReadObservation,
+    names: (PsiNamedElement) -> Set<String>,
+): Set<String> = (listOf(subject) + SubjectCounterparts.of(this, observation).searched).flatMapTo(linkedSetOf(), names)
 
 private fun PsiNamedElement.isLocalToFile(): Boolean =
     when (this) {
@@ -121,6 +141,26 @@ private fun PsiNamedElement.usedNames(): Set<String> {
     val named = namingClass()
     if (named != null) names += named.namesWithAliases()
     return names
+}
+
+/** Each name that a method of this declaration has. Syntax of another language can call a method without its name. */
+private fun PsiNamedElement.methodNames(): Set<String> =
+    when (this) {
+        is KtNamedFunction,
+        is PsiMethod -> (listOf(name) + javaMembers().map { it.usedName }).filterNotNullTo(linkedSetOf())
+        else -> emptySet()
+    }
+
+/** Groovy calls `get("b")` for `a.b` and `set("b", value)` for `a.b = value`. */
+private fun PsiNamedElement.isPropertyByName(): Boolean {
+    val parameters =
+        when (this) {
+            is KtNamedFunction -> valueParameters.map { it.typeReference?.text.orEmpty() }
+            is PsiMethod -> parameterList.parameters.map { it.type.canonicalText }
+            else -> emptyList()
+        }
+    val key = parameters.firstOrNull()?.substringAfterLast('.')
+    return key == "String" && ((name == "get" && parameters.size == 1) || (name == "set" && parameters.size == 2))
 }
 
 /** The class that a use of this declaration names: the class of a constructor, a companion object or a class. */

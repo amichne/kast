@@ -31,3 +31,9 @@ actual class Label { //#js-label
 actual class Port<A : Number, B : CharSequence> actual constructor() { //#js-port
     actual fun put(value: A): Int = 1 //#js-put
 }
+
+actual open class Hall actual constructor(size: Int) { //#js-hall
+    actual constructor(size: String) : this(1) //#js-hall-text
+}
+
+class JsLobby : Hall(3) //#js-lobby

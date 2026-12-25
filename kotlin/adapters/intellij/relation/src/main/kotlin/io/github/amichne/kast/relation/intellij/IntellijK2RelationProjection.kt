@@ -43,7 +43,7 @@ internal class IntellijK2RelationProjection(
 ) {
     /** The same reads, where a reference to one of [counterparts] is also a reference to [subject]. */
     fun sharing(subject: PsiNamedElement, counterparts: SubjectCounterparts): IntellijK2RelationProjection =
-        when (val projected = if (counterparts.declarations.isEmpty()) null else project(subject)) {
+        when (val projected = if (counterparts.searched.isEmpty()) null else project(subject)) {
             null,
             IntellijRelationDeclarationProjection.Unsupported -> this
             is IntellijRelationDeclarationProjection.Projected ->
@@ -54,7 +54,7 @@ internal class IntellijK2RelationProjection(
                     observation = observation,
                     workAllowance = workAllowance,
                     unread = unread,
-                    counterparts = TargetCounterparts.Of(counterparts.declarations.toSet(), projected.evidence),
+                    counterparts = TargetCounterparts.Of(counterparts.searched.toSet(), projected.evidence),
                 )
         }
 
@@ -226,6 +226,8 @@ internal class IntellijK2RelationProjection(
         reference: KtReference,
         subject: RelationEndpoint,
     ): IntellijReferenceTargetResult {
+        val named = confirmConstructingAlias(reference, subject)
+        if (named is IntellijReferenceTargetResult.Confirmed) return named
         val resolved = resolve(reference)
         return if (resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke(observation))
             IntellijReferenceTargetResult.Different

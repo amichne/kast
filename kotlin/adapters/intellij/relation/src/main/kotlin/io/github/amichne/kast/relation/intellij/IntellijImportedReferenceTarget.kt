@@ -80,11 +80,13 @@ internal fun IntellijK2RelationProjection.confirmDeclaration(
     declaration: PsiNamedElement,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
+    // A counterpart can be in a library, which has no evidence of its own here.
     val evidence =
-        when (val result = project(declaration)) {
-            is IntellijRelationDeclarationProjection.Projected -> result.evidence
-            IntellijRelationDeclarationProjection.Unsupported -> return IntellijReferenceTargetResult.Unresolved
-        }
+        counterparts.evidence(declaration)
+            ?: when (val result = project(declaration)) {
+                is IntellijRelationDeclarationProjection.Projected -> result.evidence
+                IntellijRelationDeclarationProjection.Unsupported -> return IntellijReferenceTargetResult.Unresolved
+            }
     return when (val proof = counterparts.confirm(subject, declaration, evidence)) {
         is Refinement.Refined ->
             IntellijReferenceTargetResult.Confirmed(proof.value, IntellijReferenceNaming.DECLARATION)

@@ -8,6 +8,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
+import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -44,16 +45,19 @@ internal fun confirmClassConstruction(
                     IntellijReadTermination.K2_CALLABLE_CONTAINER_UNSUPPORTED,
                     observation,
                 )
-        val proven =
-            when (val result = constructorEvidence(owner, workspaceRoot, workAllowance)) {
-                is ConstructorEvidence.Proven -> result
-                is ConstructorEvidence.Unresolved ->
-                    return@observedAnalyze unresolvedConstruction(result.reason, observation)
-            }
-        when (counterparts.confirm(admitted.endpoint, proven.declaration, proven.evidence)) {
-            is Refinement.Refined -> IntellijK2TargetConfirmation.EXACT_SUBJECT
-            is Refinement.Rejected -> IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
+        when (val proven = constructorEvidence(owner, workspaceRoot, workAllowance, counterparts)) {
+            is ConstructorEvidence.Unresolved -> unresolvedConstruction(proven.reason, observation)
+            is ConstructorEvidence.Proven -> counterparts.confirmOwner(admitted.endpoint, proven)
         }
+    }
+
+private fun TargetCounterparts.confirmOwner(
+    subject: RelationEndpoint,
+    owner: ConstructorEvidence.Proven,
+): IntellijK2TargetConfirmation =
+    when (confirm(subject, owner.declaration, owner.evidence)) {
+        is Refinement.Refined -> IntellijK2TargetConfirmation.EXACT_SUBJECT
+        is Refinement.Rejected -> IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
     }
 
 /**
@@ -82,10 +86,14 @@ private fun KaSession.constructorEvidence(
     owner: KaClassSymbol,
     workspaceRoot: CanonicalWorkspaceRoot,
     workAllowance: WorkAllowance,
+    counterparts: TargetCounterparts,
 ): ConstructorEvidence {
     val anchor = owner.psi ?: return ConstructorEvidence.Unresolved(IntellijReadTermination.K2_SYMBOL_WITHOUT_PSI)
     val declaration =
         anchor as? PsiNamedElement ?: return ConstructorEvidence.Unresolved(IntellijReadTermination.K2_NON_KOTLIN_PSI)
+    // The class of a typealias can be in a library, which gives no evidence of its own here.
+    val shared = counterparts.evidence(declaration)
+    if (shared != null) return ConstructorEvidence.Proven(declaration, shared)
     val file =
         declaration.containingFile?.virtualFile
             ?: return ConstructorEvidence.Unresolved(IntellijReadTermination.DISCOVERY_SOURCE_UNAVAILABLE)

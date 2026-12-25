@@ -35,7 +35,7 @@ internal class IntellijReferenceInventory(
         val inventory = IntellijRelationInventory<RelationProviderLocator.Reference>(collector, limits, observation)
         val admission = NativeRelationScopeAdmission(observation) { collector.admitProviderCallback(cancellationCheck) }
         val exhausted =
-            (listOf(subject) + counterparts.declarations).all { appendUses(it, admission, inventory) } &&
+            (listOf(subject) + counterparts.searched).all { appendUses(it, admission, inventory) } &&
                 kotlinUses.forEach(admission, collector, observation) { append(it, inventory) } &&
                 conventionSites.forEachSite(admission, collector, observation) { append(it, inventory) }
         return inventory.finish(exhausted, RelationProviderState::references)
