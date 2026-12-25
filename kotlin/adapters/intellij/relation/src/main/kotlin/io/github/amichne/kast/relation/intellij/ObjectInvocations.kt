@@ -4,6 +4,7 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.search.GlobalSearchScope
@@ -93,16 +94,20 @@ internal class InvokedObject(
     ): ObjectInvocations {
         val calls = linkedSetOf<KtCallExpression>()
         if (isNamedInJava(observation, admission)) return ObjectInvocations.Unbounded
-        if (!readBody(observation, admission, calls)) return ObjectInvocations.Unbounded
+        val bounded =
+            implicitScopes(observation).all { scope ->
+                readScope(scope = scope, observation = observation, admission = admission, calls = calls)
+            }
+        if (!bounded) return ObjectInvocations.Unbounded
         for (name in listOfNotNull(name, outer?.shortClassName)) {
-            var bounded = true
+            var named = true
             val query = KotlinNameSearch(name = name, scope = GlobalSearchScope.projectScope(declaration.project))
             val exhausted =
                 observation.forEachKotlinName(declaration.project, query, admission) { site ->
-                    bounded = observation.observedAnalyze(site) { nameKeepsValue(site, calls) }
-                    bounded
+                    named = observation.observedAnalyze(site) { nameKeepsValue(site, calls) }
+                    named
                 }
-            if (!bounded) return ObjectInvocations.Unbounded
+            if (!named) return ObjectInvocations.Unbounded
             if (!exhausted) return ObjectInvocations.Stopped
         }
         return ObjectInvocations.Named(
@@ -135,13 +140,29 @@ internal class InvokedObject(
         }
     }
 
-    /** In its body, `this` is the object, and a call without a receiver can take the object as one. */
-    private fun readBody(
+    /**
+     * The declarations whose code can have the object as an implicit receiver: its own, and for a companion also the
+     * class around it and each subclass of that class.
+     */
+    private fun implicitScopes(observation: IntellijReadObservation): Set<PsiElement> {
+        val scopes = linkedSetOf<PsiElement>(declaration)
+        val around = declaration.containingClassOrObject
+        if (outer == null || around == null) return scopes
+        scopes += around
+        observation.forEachSubtype(around, GlobalSearchScope.projectScope(around.project)) { subtype ->
+            scopes += subtype.navigationElement
+        }
+        return scopes
+    }
+
+    /** In [scope], `this` can be the object, and a name without a receiver can take the object as one. */
+    private fun readScope(
+        scope: PsiElement,
         observation: IntellijReadObservation,
         admission: NativeRelationScopeAdmission,
         calls: MutableSet<KtCallExpression>,
     ): Boolean =
-        PsiTreeUtil.processElements(declaration) { element ->
+        PsiTreeUtil.processElements(scope) { element ->
             ProgressManager.checkCanceled()
             admission.check()
             when (element) {
@@ -149,8 +170,10 @@ internal class InvokedObject(
                     observation.observedAnalyze(element) { !hasObjectType(element) || valueIsUsedHere(element, calls) }
                 is KtCallExpression -> {
                     calls += element
-                    observation.observedAnalyze(element) { keepsImplicitReceiver(element) }
+                    true
                 }
+                is KtNameReferenceExpression ->
+                    element.hasReceiver() || observation.observedAnalyze(element) { keepsImplicitReceiver(element) }
                 else -> true
             }
         }
@@ -163,7 +186,7 @@ internal class InvokedObject(
         val directive = site.getStrictParentOfType<KtImportDirective>()
         if (directive != null) return directive.aliasName == null || symbols(site).none(::isObjectOrOuter)
         if (site.getStrictParentOfType<KtPackageDirective>() != null) return true
-        // `this@Name` is in the body of `Name`, which [readBody] reads.
+        // `this@Name` is in the body of `Name`, which [readScope] reads.
         if (site is KtLabelReferenceExpression) return true
         val call = site.parent as? KtCallExpression
         if (call?.calleeExpression === site) {
@@ -211,16 +234,12 @@ internal class InvokedObject(
             (selected.all { it is KaClassLikeSymbol } || !hasObjectType(access))
     }
 
-    private fun KaSession.keepsImplicitReceiver(call: KtCallExpression): Boolean {
-        val callee = call.calleeExpression as? KtSimpleNameExpression
-        val hasReceiver = (call.parent as? KtQualifiedExpression)?.selectorExpression === call
-        return callee == null ||
-            hasReceiver ||
-            symbols(callee).none { it is KaCallableSymbol && isGenericExtension(it) }
-    }
+    /** A generic function or property can give its receiver, or a context argument, to a lambda or a result. */
+    private fun KaSession.keepsImplicitReceiver(name: KtNameReferenceExpression): Boolean =
+        symbols(name).none { it is KaCallableSymbol && isGenericExtension(it) }
 
     private fun isGenericExtension(symbol: KaCallableSymbol): Boolean =
-        symbol.receiverParameter != null && symbol.typeParameters.isNotEmpty()
+        symbol.typeParameters.isNotEmpty() && (symbol.receiverParameter != null || symbol.contextReceivers.isNotEmpty())
 
     private fun KaSession.hasObjectType(expression: KtExpression): Boolean =
         (expression.expressionType as? KaClassType)?.classId == id
@@ -236,6 +255,11 @@ internal class InvokedObject(
             is KaConstructorSymbol -> symbol.containingClassId == outer
             else -> false
         }
+}
+
+private fun KtNameReferenceExpression.hasReceiver(): Boolean {
+    val used = (parent as? KtCallExpression)?.takeIf { it.calleeExpression === this } ?: this
+    return (used.parent as? KtQualifiedExpression)?.selectorExpression === used
 }
 
 /** `a.b.Name` for `Name`. */

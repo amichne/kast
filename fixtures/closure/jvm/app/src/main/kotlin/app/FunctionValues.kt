@@ -42,6 +42,35 @@ class Gate(val width: Int) {
     }
 }
 
+interface Passed
+
+fun <T : Passed, R> T.pass(use: (T) -> R): R = use(this)
+
+val <T : Passed> T.itself: T
+    get() = this
+
+/** A companion is an implicit receiver in its class. */
+class Lane {
+    companion object : Passed {
+        operator fun invoke(value: Int): Int = value //#lane-invoke
+    }
+
+    fun passed(): Int = pass { it(1) } //#lane-pass
+}
+
+/** A companion is an implicit receiver in each subclass of its class. */
+open class Track {
+    companion object : Passed {
+        operator fun invoke(value: Int): Int = value //#track-invoke
+    }
+}
+
+class SideTrack : Track() {
+    private val held = itself
+
+    fun switched(): Int = held(2) //#track-held
+}
+
 typealias Barrier = Gate
 
 val rate = Rate
