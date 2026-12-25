@@ -109,11 +109,14 @@ internal sealed interface KotlinUseTarget {
 
         /** An overload is in the same class or package, in a supertype, or in a subtype. */
         private fun KaSession.isDeclaredBeside(selected: KaSymbol): Boolean {
-            val id = (selected as? KaCallableSymbol)?.callableId ?: return false
-            val form = form as? KotlinUseForm.Call ?: return false
+            val id = (selected as? KaCallableSymbol)?.callableId
+            if (id == null) return false
+            val form = form as? KotlinUseForm.Call
+            if (form == null) return false
             val owner = id.classId?.asSingleFqName() ?: return id.packageName == form.owner
             if (owner == form.owner || owner in form.supertypes) return true
-            val selectedOwner = selected.containingDeclaration as? KaClassSymbol ?: return false
+            val selectedOwner = selected.containingDeclaration as? KaClassSymbol
+            if (selectedOwner == null) return false
             return selectedOwner.defaultType.allSupertypes.any {
                 (it as? KaClassType)?.classId?.asSingleFqName() == form.owner
             }

@@ -83,14 +83,15 @@ private fun KtDestructuringDeclaration.operand(): ConventionOperand =
 
 /** Whether K2 has no type for the value that selects the function which this syntax calls. */
 internal fun PsiElement.hasOpenConventionOperand(observation: IntellijReadObservation): Boolean {
+    val site = this as? KtElement
     val operand = conventionOperand()
-    if (operand == ConventionOperand.Unknown) return false
-    return observation.observedAnalyze(this as? KtElement ?: return false) { isOpen(operand) }
+    return site != null && operand != ConventionOperand.Unknown && observation.observedAnalyze(site) { isOpen(operand) }
 }
 
 /** Whether a call expression calls `invoke` of a value, or K2 cannot tell which function it calls. */
 internal fun PsiElement.canCallInvoke(observation: IntellijReadObservation): Boolean {
-    val call = this as? KtElement ?: return true
+    val call = this as? KtElement
+    if (call == null) return true
     return observation.observedAnalyze(call) {
         isOpen(conventionOperand()) ||
             conventionReferences().filterIsInstance<KtReference>().any { it.resolveToSymbols().isNotEmpty() }

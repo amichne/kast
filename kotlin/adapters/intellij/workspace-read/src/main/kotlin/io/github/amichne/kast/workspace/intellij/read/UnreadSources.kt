@@ -57,7 +57,8 @@ class UnreadSources(
         val inRead =
             otherLanguages().mapNotNull { file ->
                 val owners = generateSequence(file.parent) { it.parent }.firstNotNullOfOrNull(read::get)
-                owners?.let { UnreadFile(file, SourceLanguage.of(file) ?: return@mapNotNull null, it) }
+                val language = SourceLanguage.of(file)
+                if (owners == null || language == null) null else UnreadFile(file, language, owners)
             }
         (inUnread + inRead).distinctBy(UnreadFile::path)
     }
@@ -76,7 +77,7 @@ class UnreadSources(
     ): List<UnreadSourceSite> =
         files
             .filter { file -> file.owners.any { it.isSelected(scope, constraints.sourceSets) } }
-            .filter { constraints.admits(workspace, it.path) }
+            .filter { constraints.admitsDirectory(workspace, it.path) && constraints.admitsPackage(it) }
             .mapNotNull { site(it.path, it.language, evidence) }
 
     private fun ModelOwnedSourceRoot.isSelected(
@@ -98,13 +99,22 @@ class UnreadSources(
                 is SymbolDiscoverySourceSets.Exact -> sourceSet in sourceSets.values
             }
 
-    private fun SymbolDiscoveryConstraints.admits(workspace: CanonicalWorkspaceRoot, file: Path): Boolean {
-        val selected = directory ?: return true
+    private fun SymbolDiscoveryConstraints.admitsDirectory(workspace: CanonicalWorkspaceRoot, file: Path): Boolean {
+        val selected = directory
+        if (selected == null) return true
         val requested = selected.requestedPath(workspace)
         return when (selected.containment) {
             SymbolDiscoveryContainment.DIRECT -> file.parent == requested || file == requested
             SymbolDiscoveryContainment.DESCENDANTS -> file.startsWith(requested)
         }
+    }
+
+    /** A file whose text is not available can be in every package. */
+    private fun SymbolDiscoveryConstraints.admitsPackage(file: UnreadFile): Boolean {
+        val selected = packageName
+        if (selected == null) return true
+        val text = text(file.path)
+        return selected.admits(if (text == null) UnreadPackages.Unknown else UnreadPackages.of(text, file.language))
     }
 
     private fun site(file: Path, language: SourceLanguage, evidence: UnreadSourceEvidence): UnreadSourceSite? {

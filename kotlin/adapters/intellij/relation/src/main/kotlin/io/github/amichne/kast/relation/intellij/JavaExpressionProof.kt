@@ -62,8 +62,10 @@ internal class JavaExpressionProof {
 
     /** Only a type that mentions a type parameter takes its value from the receiver or from an argument. */
     private fun isInferredFromUnproven(call: PsiMethodCallExpression): Boolean {
-        val method = call.resolveMethod() ?: return true
-        val result = method.returnType ?: return false
+        val method = call.resolveMethod()
+        if (method == null) return true
+        val result = method.returnType
+        if (result == null) return false
         return PsiTypesUtil.mentionsTypeParameters(result) { true } &&
             (call.methodExpression.qualifierExpression?.let(::isUnproven) == true || anyArgumentUnproven(call))
     }
@@ -133,7 +135,9 @@ internal fun PsiClass.hasUnresolvedSupertype(): Boolean {
     while (pending.isNotEmpty()) {
         val current = pending.removeFirst()
         if (!seen.add(current)) continue
-        for (type in current.superTypes) pending += type.resolve() ?: return true
+        val supertypes = current.superTypes.map { it.resolve() }
+        if (null in supertypes) return true
+        pending += supertypes.filterNotNull()
     }
     return false
 }

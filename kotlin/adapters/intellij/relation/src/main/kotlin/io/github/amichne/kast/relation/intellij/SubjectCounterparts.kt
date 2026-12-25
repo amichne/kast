@@ -212,7 +212,8 @@ private class CounterpartReader(private val observation: IntellijReadObservation
                 is KtNamedDeclaration -> subject.owningClass()?.name
                 is PsiMember -> subject.containingClass?.name
                 else -> null
-            } ?: return emptyList()
+            }
+        if (owner == null) return emptyList()
         val project = subject.project
         val aliases =
             observation.call(IntellijReadCall.NAMED_DECLARATION_INDEX) {
@@ -230,7 +231,8 @@ private class CounterpartReader(private val observation: IntellijReadObservation
     private fun KtNamedDeclaration.matches(expect: KtNamedDeclaration): Boolean = expect in expects(this)
 
     private fun named(expect: KtNamedDeclaration): List<KtNamedDeclaration> {
-        val name = expect.name ?: return emptyList()
+        val name = expect.name
+        if (name == null) return emptyList()
         val project = expect.project
         val everywhere = GlobalSearchScope.projectScope(project)
         val declarations =
@@ -257,7 +259,8 @@ private class CounterpartReader(private val observation: IntellijReadObservation
 
     /** The members of the class of [alias] with the name and the parameter types of [expect]. */
     private fun aliasedMembers(alias: KtTypeAlias, expect: KtNamedDeclaration): List<PsiNamedElement> {
-        val name = expect.name ?: return emptyList()
+        val name = expect.name
+        if (name == null) return emptyList()
         val parameters =
             observation.observedAnalyze(expect) {
                 (nativeSymbol(expect) as? KaCallableSymbol)?.let { parameterClasses(it) }

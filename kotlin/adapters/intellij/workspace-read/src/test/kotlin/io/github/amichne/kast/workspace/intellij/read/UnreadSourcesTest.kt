@@ -2,6 +2,9 @@ package io.github.amichne.kast.workspace.intellij.read
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
@@ -75,6 +78,28 @@ class UnreadSourcesTest {
     }
 
     @Test
+    fun `the package of a read selects each unread file that can be in it`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        val source = "app/src/androidMain/kotlin"
+        write(workspace, "$source/Same.kt", "// The till package\npackage shop.till\n\n/** Cost. */\nval a = cost")
+        write(workspace, "$source/Below.java", "@Deprecated package shop.till.cash; class Below { int cost; }")
+        write(workspace, "$source/Quoted.kt", "package `shop` . till\nval a = cost")
+        write(workspace, "$source/Hidden.kt", "package /* a */ shop.till\nval a = cost")
+        write(workspace, "$source/Beside.kt", "package shop.tills\nval a = cost")
+        write(workspace, "$source/Root.kt", "val a = cost")
+        val unread = UnreadSources(owned(workspace, unread(workspace, NO_PROJECT_READ)))
+        val names = UnreadSourceEvidence.Names(setOf("cost"))
+        fun found(containment: SymbolDiscoveryContainment) =
+            unread.found(workspace, names, constraints = inPackage("shop.till", containment)).keys
+
+        assertEquals(setOf("Same.kt", "Quoted.kt", "Hidden.kt"), found(SymbolDiscoveryContainment.DIRECT))
+        assertEquals(
+            setOf("Same.kt", "Below.java", "Quoted.kt", "Hidden.kt"),
+            found(SymbolDiscoveryContainment.DESCENDANTS),
+        )
+    }
+
+    @Test
     fun `an imported project leaves only Groovy and Scala directories unread`(@TempDir dir: Path) {
         val workspace = dir.toRealPath()
         for (path in listOf("main/kotlin", "main/java", "main/groovy", "test/scala", "main/resources")) Files
@@ -95,6 +120,7 @@ class UnreadSourcesTest {
         workspace: Path,
         evidence: UnreadSourceEvidence,
         kinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+        constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
     ): Map<String, Int> =
         sites(
                 workspace = root(workspace),
@@ -104,10 +130,19 @@ class UnreadSourcesTest {
                         SymbolGeneratedSourcePolicy.EXCLUDE,
                         SymbolLibraryPolicy.EXCLUDE,
                     ),
-                constraints = SymbolDiscoveryConstraints.None,
+                constraints = constraints,
                 evidence = evidence,
             )
             .associate { it.file.fileName.toString() to it.start }
+
+    private fun inPackage(name: String, containment: SymbolDiscoveryContainment): SymbolDiscoveryConstraints =
+        SymbolDiscoveryConstraints.None.copy(
+            packageName =
+                SymbolDiscoveryPackageConstraint(
+                    (SymbolDiscoveryPackage.parse(name) as Refinement.Refined).value,
+                    containment,
+                )
+        )
 
     private fun unread(
         workspace: Path,

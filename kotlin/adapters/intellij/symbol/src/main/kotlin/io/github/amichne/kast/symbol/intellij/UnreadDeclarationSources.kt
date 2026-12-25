@@ -96,7 +96,8 @@ internal class UnreadDeclarationSources(private val project: Project, private va
 
     /** The parser needs no import, so the declared names of an unread file are exact. */
     private fun declares(file: Path, name: String): Boolean {
-        val text = unread.text(file) ?: return true
+        val text = unread.text(file)
+        if (text == null) return true
         val fileName = file.fileName.toString()
         val type = if (fileName.endsWith(".java")) JavaFileType.INSTANCE else KotlinFileType.INSTANCE
         val parsed = PsiFileFactory.getInstance(project).createFileFromText(fileName, type, text)

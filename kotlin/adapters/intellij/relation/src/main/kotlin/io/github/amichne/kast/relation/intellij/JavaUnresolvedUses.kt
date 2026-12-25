@@ -101,7 +101,8 @@ private class JavaNameSites(val found: Set<PsiJavaCodeReferenceElement>, val exh
 
 /** `Owner::new` holds the name of the class in its qualifier, and the whole reference selects the constructor. */
 private fun PsiElement.javaNameSite(name: String): PsiJavaCodeReferenceElement? {
-    val site = (this as? PsiJavaCodeReferenceElement)?.takeIf { it.referenceName == name } ?: return null
+    val site = (this as? PsiJavaCodeReferenceElement)?.takeIf { it.referenceName == name }
+    if (site == null) return null
     val construction = site.parent as? PsiMethodReferenceExpression
     return if (construction != null && construction.isConstructor && construction.qualifier === site) construction
     else site

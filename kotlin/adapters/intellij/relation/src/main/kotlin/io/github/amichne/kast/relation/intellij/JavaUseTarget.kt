@@ -66,7 +66,8 @@ internal val PsiMember.usedName: String?
  * whose receiver is proven and cannot hold the member is no candidate, even if its name does not resolve.
  */
 internal fun List<PsiMember>.leavesOpen(site: PsiElement): Boolean {
-    val reference = site as? PsiJavaCodeReferenceElement ?: return false
+    val reference = site as? PsiJavaCodeReferenceElement
+    if (reference == null) return false
     return any { it.leavesOpen(reference) }
 }
 
@@ -105,8 +106,10 @@ private fun PsiJavaCodeReferenceElement.isCallee(): Boolean =
     (parent as? PsiMethodCallExpression)?.methodExpression === this
 
 private fun PsiMethod.isOverloadOf(other: PsiMethod): Boolean {
-    val owner = containingClass ?: return false
-    val otherOwner = other.containingClass ?: return false
+    val owner = containingClass
+    if (owner == null) return false
+    val otherOwner = other.containingClass
+    if (otherOwner == null) return false
     return InheritanceUtil.isInheritorOrSelf(owner, otherOwner, true) ||
         InheritanceUtil.isInheritorOrSelf(otherOwner, owner, true)
 }
@@ -145,10 +148,12 @@ private fun PsiMethod.parameterTypeAt(index: Int) =
 private fun PsiMethod.accepts(index: Int, argument: PsiExpression): Boolean {
     if (argument is PsiLambdaExpression || argument is PsiMethodReferenceExpression) return true
     val parameters = parameterList.parameters
-    val parameter = parameters.getOrNull(index) ?: parameters.lastOrNull() ?: return false
+    val parameter = parameters.getOrNull(index) ?: parameters.lastOrNull()
+    if (parameter == null) return false
     if (parameter.isVarArgs || PsiTypesUtil.mentionsTypeParameters(parameter.type) { _: PsiTypeParameter -> true })
         return true
-    val type = argument.type ?: return true
+    val type = argument.type
+    if (type == null) return true
     return TypeConversionUtil.isAssignable(TypeConversionUtil.erasure(parameter.type), TypeConversionUtil.erasure(type))
 }
 
