@@ -17,7 +17,13 @@ sealed interface AndroidProjectModel : Serializable {
         val unselected: List<AndroidUnselectedSource>,
     ) : AndroidProjectModel
 
-    /** The project has the Android plugin, but Kast has no variant of it to import. */
+    /**
+     * The project has the Android plugin, which cannot describe it because of the error in the build that [error]
+     * tells.
+     */
+    class Rejected(val error: String) : AndroidProjectModel
+
+    /** The project has the Android plugin, but Kast has no variant of it to import. The plugin reports no error. */
     class Unavailable(val cause: AndroidModelFailure, val detail: String) : AndroidProjectModel
 }
 

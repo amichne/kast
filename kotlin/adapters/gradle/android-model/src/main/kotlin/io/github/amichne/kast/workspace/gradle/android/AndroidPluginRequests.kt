@@ -1,9 +1,11 @@
 package io.github.amichne.kast.workspace.gradle.android
 
+import com.android.builder.model.v2.ide.SyncIssue
 import com.android.builder.model.v2.models.AndroidDsl
 import com.android.builder.model.v2.models.AndroidProject
 import com.android.builder.model.v2.models.BasicAndroidProject
 import com.android.builder.model.v2.models.ModelBuilderParameter
+import com.android.builder.model.v2.models.ProjectSyncIssues
 import com.android.builder.model.v2.models.VariantDependencies
 import com.intellij.gradle.toolingExtension.modelAction.GradleModelController
 import org.gradle.tooling.model.UnsupportedMethodException
@@ -58,6 +60,21 @@ internal class AndroidPluginRequests(private val controller: GradleModelControll
                 parameter.dontBuildTestFixtureRuntimeClasspath = true
                 parameter.dontBuildHostTestRuntimeClasspath = HOST_TESTS_WITHOUT_RUNTIME
                 parameter.additionalArtifactsInModel = false
+            }
+        }
+
+    /**
+     * The errors that the plugin found in the build, in its own words. It collects them while it makes the other
+     * models, so ask for them last. A project can have them and no other model, for example without an Android SDK.
+     */
+    fun errors(target: BasicGradleProject): PluginAnswer<List<String>> = request {
+        controller.fetchModelOrNull(target, ProjectSyncIssues::class.java)
+    }
+        .then { model ->
+            attempt {
+                PluginAnswer.Model(
+                    model.syncIssues.filter { it.severity == SyncIssue.SEVERITY_ERROR }.map(SyncIssue::message)
+                )
             }
         }
 

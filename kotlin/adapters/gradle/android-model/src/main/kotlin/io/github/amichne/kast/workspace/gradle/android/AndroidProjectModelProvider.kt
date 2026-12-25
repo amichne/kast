@@ -31,13 +31,24 @@ class AndroidProjectModelProvider : ProjectImportModelProvider {
             modelConsumer.consumeProjectModel(target.project, model, AndroidProjectModel::class.java)
         for (target in described) {
             when (target) {
-                is DescribedTarget.Ready -> consume(target, models.getValue(target.identity))
+                is DescribedTarget.Ready ->
+                    consume(target, explained(requests, target, models.getValue(target.identity)))
                 is DescribedTarget.Broken ->
                     consume(
                         target,
-                        AndroidProjectModel.Unavailable(AndroidModelFailure.MODEL_FAILED, target.detail),
+                        explained(
+                            requests,
+                            target,
+                            AndroidProjectModel.Unavailable(AndroidModelFailure.MODEL_FAILED, target.detail),
+                        ),
                     )
-                is DescribedTarget.WithoutModel -> consumeBootClasspath(requests, target, modelConsumer)
+                is DescribedTarget.WithoutModel -> {
+                    consumeBootClasspath(requests, target, modelConsumer)
+                    when (val error = reportedError(requests, target)) {
+                        ReportedError.None -> Unit
+                        is ReportedError.First -> consume(target, AndroidProjectModel.Rejected(error.message))
+                    }
+                }
             }
         }
     }
@@ -63,6 +74,36 @@ class AndroidProjectModelProvider : ProjectImportModelProvider {
         private const val serialVersionUID = 1L
     }
 }
+
+/** An error of the build that the plugin reports for a project. */
+private sealed interface ReportedError {
+    data object None : ReportedError
+
+    class First(val message: String) : ReportedError
+}
+
+private fun reportedError(requests: AndroidPluginRequests, target: DescribedTarget): ReportedError =
+    when (val errors = requests.errors(target.project)) {
+        is PluginAnswer.Model -> errors.value.firstOrNull()?.let(ReportedError::First) ?: ReportedError.None
+        PluginAnswer.Absent,
+        is PluginAnswer.Failed -> ReportedError.None
+    }
+
+/** A project that Kast cannot import has its reason in the error of the plugin, if the plugin reports one. */
+private fun explained(
+    requests: AndroidPluginRequests,
+    target: DescribedTarget,
+    model: AndroidProjectModel,
+): AndroidProjectModel =
+    when (model) {
+        is AndroidProjectModel.Selected,
+        is AndroidProjectModel.Rejected -> model
+        is AndroidProjectModel.Unavailable ->
+            when (val error = reportedError(requests, target)) {
+                ReportedError.None -> model
+                is ReportedError.First -> AndroidProjectModel.Rejected(error.message)
+            }
+    }
 
 internal sealed interface DescribedTarget {
     val project: BasicGradleProject
