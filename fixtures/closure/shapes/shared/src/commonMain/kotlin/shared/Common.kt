@@ -39,6 +39,8 @@ expect class Label { //#expect-label
 
     fun same(other: Label): Boolean //#expect-same
 
+    fun fill(values: Box<out Number>): String //#expect-fill
+
     context(count: Int)
     fun mark(): String //#expect-mark
 
@@ -64,3 +66,11 @@ expect open class Hall(size: Int) { //#expect-hall
 class CommonHall : Hall(1) //#common-hall
 
 fun commonHallText(): Hall = Hall("1") //#common-hall-text
+
+class Box<T>(var value: T)
+
+expect class Relay() { //#expect-relay
+    fun send(): String //#expect-send
+}
+
+fun commonSends(relay: Relay): String = relay.send() //#common-send

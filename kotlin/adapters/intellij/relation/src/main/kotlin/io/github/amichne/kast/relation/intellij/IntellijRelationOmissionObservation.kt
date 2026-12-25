@@ -40,6 +40,12 @@ internal class IntellijRelationOmissionObservation(private val provider: Relatio
         return RelationLimitation.SOURCE_NOT_IMPORTED
     }
 
+    /** The class at [sample] inherits the subject, and not each use of the inherited member is a use of the subject. */
+    fun inherited(sample: RelationOmissionSample): RelationLimitation {
+        record(RelationLimitation.UNSUPPORTED_ITEM, sample)
+        return RelationLimitation.UNSUPPORTED_ITEM
+    }
+
     fun observeReferenceOwnership(
         value: io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
     ): Set<RelationLimitation> =

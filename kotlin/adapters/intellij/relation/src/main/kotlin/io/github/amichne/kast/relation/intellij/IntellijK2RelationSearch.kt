@@ -54,6 +54,7 @@ internal class IntellijK2RelationSearch(
             return resumable(RelationLimitation.DUMB_MODE_TRANSITION)
         }
         val counterparts = SubjectCounterparts.of(plan, observation)
+        counterparts.leaveInherited(request.position, projection, collector)
         val state =
             SearchState(
                 request = request,

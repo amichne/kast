@@ -257,6 +257,8 @@ internal class IntellijRelationCollector(
     /** Source that no import can read holds [sites], where a row of this read can be. */
     fun leaveUnread(sites: List<RelationOccurrence>) = qualify(omissions.unread(sites))
 
+    fun leaveInherited(sample: RelationOmissionSample) = qualify(omissions.inherited(sample))
+
     /** Records one explicit compiler/provider coverage loss without manufacturing a fact. */
     fun qualify(limitation: RelationLimitation) {
         limitations += limitation

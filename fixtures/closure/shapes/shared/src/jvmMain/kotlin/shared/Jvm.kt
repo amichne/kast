@@ -39,6 +39,11 @@ class Printed { //#printed
 
     fun same(other: Printed): Boolean = this === other //#printed-same
 
+    fun fill(values: Box<out Number>): String = "out" //#printed-fill
+
+    @JvmName("fillIn")
+    fun fill(values: Box<in Number>): String = "in" //#printed-fill-in
+
     context(count: Int)
     fun mark(): String = "count" //#printed-mark
 
@@ -97,3 +102,19 @@ typealias Chamber = Room //#chamber
 class JvmChamber : Chamber(4) //#jvm-chamber-child
 
 fun jvmChamber(): Chamber = Chamber(5) //#jvm-chamber-made
+
+fun jvmFills(printed: Printed, box: Box<out Number>): String = printed.fill(box) //#jvm-fill
+
+fun jvmFillsIn(printed: Printed, box: Box<in Number>): String = printed.fill(box) //#jvm-fill-in
+
+open class Sender { //#sender
+    fun send(): String = "sent" //#sender-send
+}
+
+class Transmitter : Sender() //#transmitter
+
+actual typealias Relay = Transmitter //#jvm-relay
+
+fun jvmSends(sender: Sender): String = sender.send() //#jvm-send
+
+fun jvmRelays(relay: Transmitter): String = relay.send() //#jvm-relay-send

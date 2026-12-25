@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.name.ClassId
+import org.jetbrains.kotlin.types.Variance
 
 /** What tells one member from another with the same name. It holds no compiler type, so it outlives its session. */
 internal sealed interface CallableShape {
@@ -38,6 +39,9 @@ internal sealed interface TypeShape {
     data class Flexible(val lower: TypeShape, val upper: TypeShape) : TypeShape
 
     data object Star : TypeShape
+
+    /** An argument with `in` or `out`. */
+    data class Projected(val variance: Variance, val type: TypeShape) : TypeShape
 
     data class Other(val text: String) : TypeShape
 }
@@ -82,7 +86,7 @@ private fun KaSession.shape(
                     expanded.typeArguments.map { argument ->
                         when (argument) {
                             is KaStarTypeProjection -> TypeShape.Star
-                            is KaTypeArgumentWithVariance -> shape(argument.type, parameters)
+                            is KaTypeArgumentWithVariance -> argument.shape(shape(argument.type, parameters))
                         }
                     },
             )
@@ -92,6 +96,13 @@ private fun KaSession.shape(
             TypeShape.OfTypeParameter(scope = scope, position = position, nullable = expanded.isMarkedNullable)
         }
         else -> TypeShape.Other(expanded.toString())
+    }
+
+private fun KaTypeArgumentWithVariance.shape(type: TypeShape): TypeShape =
+    when (val declared = variance) {
+        Variance.INVARIANT -> type
+        Variance.IN_VARIANCE,
+        Variance.OUT_VARIANCE -> TypeShape.Projected(declared, type)
     }
 
 /** The class that an `actual typealias` gives to an `expect` class on this platform, or [id] itself. */
@@ -126,5 +137,7 @@ private fun TypeShape.matches(actual: TypeShape, expand: (ClassId) -> ClassId): 
             expand(id) == expand(actual.id) &&
                 nullable == actual.nullable &&
                 arguments.matches(actual.arguments, expand)
+        this is TypeShape.Projected && actual is TypeShape.Projected ->
+            variance == actual.variance && type.matches(actual.type, expand)
         else -> this == actual
     }

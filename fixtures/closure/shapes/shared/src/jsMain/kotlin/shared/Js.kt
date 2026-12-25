@@ -25,6 +25,8 @@ actual class Label { //#js-label
 
     actual fun same(other: Label): Boolean = this === other //#js-same
 
+    actual fun fill(values: Box<out Number>): String = "js" //#js-fill
+
     context(count: Int)
     actual fun mark(): String = "js" //#js-mark
 
@@ -40,3 +42,7 @@ actual open class Hall actual constructor(size: Int) { //#js-hall
 }
 
 class JsLobby : Hall(3) //#js-lobby
+
+actual class Relay actual constructor() { //#js-relay
+    actual fun send(): String = "js" //#js-send
+}
