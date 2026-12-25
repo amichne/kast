@@ -27,9 +27,13 @@ internal fun PsiNamedElement.calledJavaMethod(): PsiMethod? =
         else -> null
     }
 
-/** The accessor that the record writes for this component. A read of the component reads the uses of both. */
-internal fun PsiRecordComponent.writtenAccessor(): PsiMethod? =
-    JavaPsiRecordUtil.getAccessorForRecordComponent(this)?.takeIf { it !is SyntheticElement }
+/**
+ * The accessor of this component, when a search for the component does not find each call of it. That is so for an
+ * accessor that the record writes, and for a record that only its package sees: the search then reads the directories
+ * of the package, and [KotlinPackageUseScope] adds Kotlin files to a search for the accessor alone.
+ */
+internal fun PsiRecordComponent.accessorSearchedApart(): PsiMethod? =
+    JavaPsiRecordUtil.getAccessorForRecordComponent(this)?.takeIf { it !is SyntheticElement || isSeenThroughPackage() }
 
 /** The component that this declaration is, or whose value this accessor returns. */
 internal fun PsiNamedElement.accessedComponent(): PsiRecordComponent? =

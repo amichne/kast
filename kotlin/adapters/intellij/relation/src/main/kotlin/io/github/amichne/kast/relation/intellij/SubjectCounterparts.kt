@@ -63,10 +63,8 @@ internal sealed interface SubjectCounterparts {
         val inheriting: List<PsiNamedElement>,
     ) : SubjectCounterparts
 
-    /**
-     * The subject is a record component, and the record writes its accessor. A call of [accessor] reads the subject.
-     */
-    data class WrittenAccessor(val accessor: PsiMethod) : SubjectCounterparts {
+    /** The subject is a record component. A call of [accessor] reads it, and a search for the subject can miss it. */
+    data class Accessor(val accessor: PsiMethod) : SubjectCounterparts {
         override val declarations: List<PsiNamedElement> = listOf(accessor)
         override val classes: List<PsiNamedElement> = emptyList()
     }
@@ -75,7 +73,7 @@ internal sealed interface SubjectCounterparts {
         fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): SubjectCounterparts =
             when (plan) {
                 is IntellijRelationPlan.References ->
-                    (plan.subject as? PsiRecordComponent)?.writtenAccessor()?.let(::WrittenAccessor)
+                    (plan.subject as? PsiRecordComponent)?.accessorSearchedApart()?.let(::Accessor)
                         ?: of(
                             plan.subject,
                             observation,
@@ -104,7 +102,7 @@ internal sealed interface SubjectCounterparts {
                         None -> Expects(emptyList(), emptyList(), classes = listOf(aliased))
                         is Expects -> found.copy(classes = found.classes + aliased)
                         is Actuals -> found.copy(classes = found.classes + aliased)
-                        is WrittenAccessor -> found
+                        is Accessor -> found
                     }
             }
 
@@ -140,7 +138,7 @@ internal sealed interface SubjectCounterparts {
                 None -> None
                 is Expects -> if (found.declarations.isEmpty()) None else found
                 is Actuals -> if (found.declarations.isEmpty() && found.inheriting.isEmpty()) None else found
-                is WrittenAccessor -> found
+                is Accessor -> found
             }
         }
     }
@@ -158,7 +156,7 @@ internal fun SubjectCounterparts.leaveInherited(
         when (this) {
             is SubjectCounterparts.Actuals -> inheriting
             is SubjectCounterparts.Expects,
-            is SubjectCounterparts.WrittenAccessor,
+            is SubjectCounterparts.Accessor,
             SubjectCounterparts.None -> emptyList()
         }
     when (position) {
@@ -213,7 +211,7 @@ internal fun IntellijK2RelationProjection.confirmDefinition(
     relation: IntellijDefinitionRelation,
 ): IntellijK2DefinitionConfirmation {
     when (counterparts) {
-        is SubjectCounterparts.WrittenAccessor,
+        is SubjectCounterparts.Accessor,
         SubjectCounterparts.None -> Unit
         is SubjectCounterparts.Actuals ->
             if (relation.includesActuals() && declaration in counterparts.declarations)
