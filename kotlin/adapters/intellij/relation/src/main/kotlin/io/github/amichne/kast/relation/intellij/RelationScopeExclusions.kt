@@ -20,15 +20,15 @@ internal class RelationScopeExclusions(
 ) {
     /** The callee of [reference] is outside the requested scope. */
     fun exclude(target: PsiNamedElement, reference: PsiReference, reason: RelationScopeExclusionReason): Boolean =
-        exclude(target, reference.element, reference.rangeInElement, reason)
+        exclude(target = target, site = reference.element, range = reference.rangeInElement, reason = reason)
 
     /** [subject] overrides, implements or extends a declaration of a library. The subject itself is the occurrence. */
     fun excludeLibrarySuper(subject: PsiNamedElement, target: PsiNamedElement): Boolean =
         exclude(
-            target,
-            subject,
-            TextRange(0, subject.textLength),
-            RelationScopeExclusionReason.LIBRARY_POLICY,
+            target = target,
+            site = subject,
+            range = TextRange(0, subject.textLength),
+            reason = RelationScopeExclusionReason.LIBRARY_POLICY,
         )
 
     private fun exclude(

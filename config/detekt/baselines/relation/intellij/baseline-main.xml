@@ -16,6 +16,7 @@
     <ID>LongParameterList:IntellijCallbackObservationProjection.kt:internal fun detachCallbackObservation: Refinement&lt;RelationCallbackObservation, RelationLimitation></ID>
     <ID>LongParameterList:IntellijCallbackSummaryReadmission.kt:internal fun readmitCallbackEndpoints: CallbackReadmission&lt;CallbackEndpointReadmissions></ID>
     <ID>LongParameterList:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver$private fun branches: Refinement&lt;Unit, CallbackInvocationFlowCause></ID>
+    <ID>LongParameterList:IntellijK2RelationProjection.kt:IntellijK2RelationProjection</ID>
     <ID>LongParameterList:IntellijK2RelationSearch.kt:IntellijK2RelationSearch</ID>
     <ID>LongParameterList:IntellijLocalBindingReads.kt:IntellijLocalBindingReads</ID>
     <ID>LongParameterList:IntellijLocalRelationAddress.kt:private fun KaSymbol.createLocalRelationAddress: Refinement&lt;LocalDeclarationAddress, LocalDeclarationProjectionFailure></ID>

@@ -278,29 +278,31 @@ internal class IdeLifecycleNative(
         state.progress(LifecycleRequest(operation.requestId), operation.enter(IdeLifecycleStage.IMPORTING))
         val settled =
             IdeLifecycleReadiness(
-                isDisposed = { project.isDisposed },
-                target,
-                observe = {
-                    project.getService(HostedEndpointService::class.java).lifecycleReadiness(root)
-                        ?: project.getService(HostedQueryService::class.java).workspaceReadiness(root)
-                },
-                reloadModel = {
-                    // This open already ran its one Kast-owned import; another obligation ends preparation.
-                    if (!reloadAllowed) blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED)
-                    else
-                        sync(
-                                project,
-                                target,
-                                operation,
-                                WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
-                                UUID.randomUUID().toString(),
-                            )
-                            .also { if (it is IdeLifecycleResult.Synced) refreshManagedGradleLibraries(project, root) }
-                },
-                operation = operation,
-                recheckInputs = recheckInputs,
-            )
-            .await()
+                    isDisposed = { project.isDisposed },
+                    target,
+                    observe = {
+                        project.getService(HostedEndpointService::class.java).lifecycleReadiness(root)
+                            ?: project.getService(HostedQueryService::class.java).workspaceReadiness(root)
+                    },
+                    reloadModel = {
+                        // This open already ran its one Kast-owned import; another obligation ends preparation.
+                        if (!reloadAllowed) blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED)
+                        else
+                            sync(
+                                    project,
+                                    target,
+                                    operation,
+                                    WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
+                                    UUID.randomUUID().toString(),
+                                )
+                                .also {
+                                    if (it is IdeLifecycleResult.Synced) refreshManagedGradleLibraries(project, root)
+                                }
+                    },
+                    operation = operation,
+                    recheckInputs = recheckInputs,
+                )
+                .await()
         return if (settled is IdeLifecycleResult.Opened) admitSourceModel(project, root, target) else settled
     }
 

@@ -300,12 +300,12 @@ class IntellijValueFlowCompilerAdapter(
             }
         val projection =
             IntellijK2RelationProjection(
-                project,
-                request.subject.lease.workspaceRoot,
-                limits,
-                observation,
-                request.budget.resources.workAllowance,
-                unread,
+                project = project,
+                workspaceRoot = request.subject.lease.workspaceRoot,
+                limits = limits,
+                observation = observation,
+                workAllowance = request.budget.resources.workAllowance,
+                unread = unread,
             )
         val owner =
             when (val value = projection.subject(ownerScope, request.subject)) {

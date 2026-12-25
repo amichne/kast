@@ -16,13 +16,10 @@ import org.junit.jupiter.api.Test
 class CanonicalRelationOmissionsTest {
     @Test
     fun `the protocol omission keeps a convention gap and an unattributed cause`() {
-        val compiled =
-            RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
+        val compiled = RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
 
         assertEquals(
-            RelationOmissionCauseDocument.ConventionSearch(
-                ConventionSearchGapDocument.CompiledDeclaration
-            ),
+            RelationOmissionCauseDocument.ConventionSearch(ConventionSearchGapDocument.CompiledDeclaration),
             checkNotNull(incomplete(compiled).protocolDocument()).cause,
         )
         assertEquals(

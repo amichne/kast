@@ -35,7 +35,6 @@ internal fun IntellijReadObservation.forEachReference(
     subject: PsiElement,
     scope: GlobalSearchScope,
     admission: NativeRelationScopeAdmission,
-    ignoreAccessScope: Boolean = false,
     conventions: NativeConventionSearch = NativeConventionSearch.FOLLOW_TYPES,
     process: (PsiReference) -> Boolean,
 ): Boolean =
@@ -45,7 +44,14 @@ internal fun IntellijReadObservation.forEachReference(
             if (scope is EnumeratedRelationScope) scope.referencePartitions(admission) else sequenceOf(scope)
         var exhausted = true
         for (partition in partitions) {
-            if (!referenceSearch(subject, { admission.wrap(partition) }, ignoreAccessScope, conventions, process)) {
+            if (
+                !referenceSearch(
+                    subject = subject,
+                    scope = { admission.wrap(partition) },
+                    conventions = conventions,
+                    process = process,
+                )
+            ) {
                 exhausted = false
                 break
             }
@@ -58,14 +64,18 @@ internal fun IntellijReadObservation.forEachReference(
 internal fun IntellijReadObservation.forEachReference(
     subject: PsiElement,
     scope: LocalSearchScope,
-    ignoreAccessScope: Boolean = false,
     process: (PsiReference) -> Boolean,
-): Boolean = referenceSearch(subject, { scope }, ignoreAccessScope, NativeConventionSearch.FOLLOW_TYPES, process)
+): Boolean =
+    referenceSearch(
+        subject = subject,
+        scope = { scope },
+        conventions = NativeConventionSearch.FOLLOW_TYPES,
+        process = process,
+    )
 
 private fun IntellijReadObservation.referenceSearch(
     subject: PsiElement,
     scope: () -> SearchScope,
-    ignoreAccessScope: Boolean,
     conventions: NativeConventionSearch,
     process: (PsiReference) -> Boolean,
 ): Boolean =
@@ -75,7 +85,6 @@ private fun IntellijReadObservation.referenceSearch(
                 KotlinReferencesSearchParameters(
                     elementToSearch = subject,
                     scope = scope(),
-                    ignoreAccessScope = ignoreAccessScope,
                     kotlinOptions = conventions.options,
                 )
             )
@@ -279,6 +288,25 @@ private fun MutableList<KtSimpleNameExpression>.offerName(
 ): Boolean {
     if (!eligible(site)) return true
     return synchronized(this) { reserve() && add(site) }
+}
+
+/** Each subtype at any depth. The name search of unread source needs them all, so it has no candidate limit. */
+internal fun IntellijReadObservation.forEachSubtype(
+    subject: PsiElement,
+    scope: GlobalSearchScope,
+    process: (PsiElement) -> Unit,
+) {
+    search(IntellijReadSearch.DEFINITIONS) { search ->
+        DefinitionsScopedSearch.search(subject, scope, true)
+            .forEach(
+                Processor { subtype ->
+                    search.callbackEntered()
+                    com.intellij.openapi.progress.ProgressManager.checkCanceled()
+                    process(subtype)
+                    true
+                }
+            )
+    }
 }
 
 internal fun IntellijReadObservation.forEachDefinition(

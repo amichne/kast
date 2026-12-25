@@ -255,12 +255,7 @@ internal class IntellijRelationCollector(
     fun attribute(gap: io.github.amichne.kast.relation.contract.ConventionSearchGap) = omissions.attribute(gap)
 
     /** Source that no import can read holds [sites], where a row of this read can be. */
-    fun leaveUnread(sites: List<RelationOccurrence>) {
-        sites.forEach {
-            omissions.record(RelationLimitation.SOURCE_NOT_IMPORTED, RelationOmissionSample.Located(it))
-        }
-        qualify(RelationLimitation.SOURCE_NOT_IMPORTED)
-    }
+    fun leaveUnread(sites: List<RelationOccurrence>) = qualify(omissions.unread(sites))
 
     /** Records one explicit compiler/provider coverage loss without manufacturing a fact. */
     fun qualify(limitation: RelationLimitation) {

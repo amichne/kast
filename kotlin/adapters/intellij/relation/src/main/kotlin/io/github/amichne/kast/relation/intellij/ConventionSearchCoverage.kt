@@ -40,12 +40,8 @@ internal sealed interface ConventionSearchCoverage {
 internal fun IntellijK2RelationProjection.conventionSearchCoverage(subject: PsiNamedElement): ConventionSearchCoverage =
     when (subject) {
         // Kotlin accepts a matching Java method as an operator without a modifier.
-        is PsiMethod ->
-            if (!isKotlinConventionName(subject.name)) ConventionSearchCoverage.NamedUses
-            else if (subject.isBinaryDeclaration()) COMPILED_DECLARATION else subject.inventoried()
-        is KtNamedFunction ->
-            if (!isConventionSubject(subject)) ConventionSearchCoverage.NamedUses
-            else if (subject.isBinaryDeclaration()) COMPILED_DECLARATION else subject.inventoried()
+        is PsiMethod -> subject.operatorCoverage(isKotlinConventionName(subject.name))
+        is KtNamedFunction -> subject.operatorCoverage(isConventionSubject(subject))
         // A data class property is also the target of its generated component function.
         is KtParameter -> subject.inventoried()
         // Decompiled source lists that property in the class body.
@@ -67,6 +63,13 @@ internal fun IntellijReadObservation.conventionSiteInventory(
 ): ConventionSiteSearch =
     ConventionSiteSearch.Inventory(project, syntax, conventionSiteScope(project, subject, searched)) { site ->
         syntax != ConventionSiteSyntax.Invocation || site.canCallInvoke(this)
+    }
+
+private fun PsiNamedElement.operatorCoverage(isOperator: Boolean): ConventionSearchCoverage =
+    when {
+        !isOperator -> ConventionSearchCoverage.NamedUses
+        isBinaryDeclaration() -> COMPILED_DECLARATION
+        else -> inventoried()
     }
 
 private fun PsiNamedElement.inventoried(): ConventionSearchCoverage =

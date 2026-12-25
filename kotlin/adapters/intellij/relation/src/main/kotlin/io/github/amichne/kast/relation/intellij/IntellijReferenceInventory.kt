@@ -51,9 +51,9 @@ internal class IntellijReferenceInventory(
         val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
         val javaUses = JavaUnresolvedUses(subject, scope.request.meaning)
         return observation.forEachReference(
-            subject,
-            scope.nativeScope,
-            admission,
+            subject = subject,
+            scope = scope.nativeScope,
+            admission = admission,
             conventions = NativeConventionSearch.NAMED_USES_ONLY,
         ) { reference ->
             if (delegations.replaces(reference)) return@forEachReference true
@@ -71,7 +71,14 @@ internal class IntellijReferenceInventory(
                 append(it, inventory)
             } &&
             typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
-            javaUses.forEach(observation, scope.nativeScope, admission, collector) { append(it, inventory) }
+            javaUses.forEach(
+                observation = observation,
+                scope = scope.nativeScope,
+                admission = admission,
+                collector = collector,
+            ) {
+                append(it, inventory)
+            }
     }
 
     /**

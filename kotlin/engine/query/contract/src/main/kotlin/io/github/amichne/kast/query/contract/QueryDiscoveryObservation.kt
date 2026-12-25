@@ -171,23 +171,24 @@ private constructor(
                         )
                 }
             return QueryDiscoveryObservation(
-                request.scope.lease,
-                request.scope.scope,
-                request.target,
-                request.constraints,
-                QueryDeclarationLanguage.of(request),
-                progress,
-                java.util.Collections.unmodifiableSet(
-                    (outcome as? SymbolDiscoveryOutcome.Qualified)?.qualifications?.values.orEmpty().toSet()
-                ),
-                batch.examinedWorkUnits,
-                batch.timings,
-                batch.measurements,
-                when (outcome) {
-                    is SymbolDiscoveryOutcome.Complete -> emptyList()
-                    is SymbolDiscoveryOutcome.Qualified ->
-                        outcome.unreadSources.firstSources()
-                },
+                authority = request.scope.lease,
+                scope = request.scope.scope,
+                target = request.target,
+                constraints = request.constraints,
+                declarationLanguage = QueryDeclarationLanguage.of(request),
+                progress = progress,
+                observedStops =
+                    java.util.Collections.unmodifiableSet(
+                        (outcome as? SymbolDiscoveryOutcome.Qualified)?.qualifications?.values.orEmpty().toSet()
+                    ),
+                examinedWorkUnits = batch.examinedWorkUnits,
+                timings = batch.timings,
+                measurements = batch.measurements,
+                unreadSources =
+                    when (outcome) {
+                        is SymbolDiscoveryOutcome.Complete -> emptyList()
+                        is SymbolDiscoveryOutcome.Qualified -> outcome.unreadSources.firstSources()
+                    },
             )
         }
     }

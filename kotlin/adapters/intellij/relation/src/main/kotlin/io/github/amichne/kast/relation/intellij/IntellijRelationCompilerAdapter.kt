@@ -266,7 +266,7 @@ internal class IntellijRelationCompilerQuery(
         val subject = admitted.subject
         val namedCache = preparedSummaries.namedRelations
         val plan = subject.plan(request)
-        val unreadUses = UnreadSourceUses(unread)
+        val unreadUses = UnreadSourceUses(unread, observation)
         val open = unreadUses.of(request, plan)
         // A retained partition is complete, and unread source is not a part of its key.
         if (open.isEmpty())

@@ -22,7 +22,9 @@ import org.junit.jupiter.api.io.TempDir
 /** Real files on disk. A file that can hold a row must be a site, and each other file must not leave a read open. */
 class UnreadSourcesTest {
     @Test
-    fun `only a whole identifier is a site, and Kotlin syntax can call an operator without its name`(@TempDir dir: Path) {
+    fun `only a whole identifier is a site, and Kotlin syntax can call an operator without its name`(
+        @TempDir dir: Path
+    ) {
         val workspace = dir.toRealPath()
         write(workspace, "app/src/androidMain/kotlin/A.kt", "val a = cost + costs")
         write(workspace, "app/src/androidMain/java/B.java", "class B { int recost; }")
@@ -46,7 +48,10 @@ class UnreadSourcesTest {
         val unread = UnreadSources(owned(workspace, unread(workspace, whole)), read) { listOf(shop, till) }
 
         val names = setOf("cost")
-        assertEquals(setOf("Shop.groovy", "Till.scala"), unread.found(workspace, UnreadSourceEvidence.Names(names)).keys)
+        assertEquals(
+            setOf("Shop.groovy", "Till.scala"),
+            unread.found(workspace, UnreadSourceEvidence.Names(names)).keys,
+        )
         val declared = UnreadSourceEvidence.NamedDeclarations(names)
         assertEquals(emptyMap<String, Int>(), unread.found(workspace, declared))
         // Groovy has a + b for plus. In Scala + is a method with the name $plus, so only its name can call plus.
@@ -72,8 +77,8 @@ class UnreadSourcesTest {
     @Test
     fun `an imported project leaves only Groovy and Scala directories unread`(@TempDir dir: Path) {
         val workspace = dir.toRealPath()
-        for (path in listOf("main/kotlin", "main/java", "main/groovy", "test/scala", "main/resources"))
-            Files.createDirectories(workspace.resolve("app/src").resolve(path))
+        for (path in listOf("main/kotlin", "main/java", "main/groovy", "test/scala", "main/resources")) Files
+            .createDirectories(workspace.resolve("app/src").resolve(path))
         val app = project(workspace)
         val source = workspace.resolve("app/src")
         fun directories(read: Map<GradleProjectDirectory, GradleProjectSourceModel>) =
@@ -92,14 +97,15 @@ class UnreadSourcesTest {
         kinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
     ): Map<String, Int> =
         sites(
-                root(workspace),
-                SymbolSearchScope.Workspace(
-                    kinds,
-                    SymbolGeneratedSourcePolicy.EXCLUDE,
-                    SymbolLibraryPolicy.EXCLUDE,
-                ),
-                SymbolDiscoveryConstraints.None,
-                evidence,
+                workspace = root(workspace),
+                scope =
+                    SymbolSearchScope.Workspace(
+                        kinds,
+                        SymbolGeneratedSourcePolicy.EXCLUDE,
+                        SymbolLibraryPolicy.EXCLUDE,
+                    ),
+                constraints = SymbolDiscoveryConstraints.None,
+                evidence = evidence,
             )
             .associate { it.file.fileName.toString() to it.start }
 
@@ -139,9 +145,9 @@ class UnreadSourcesTest {
         )
 
     private fun write(workspace: Path, path: String, text: String): Path =
-        workspace.resolve(path).also {
-            Files.createDirectories(it.parent)
-            Files.writeString(it, text)
+        workspace.resolve(path).also { file ->
+            Files.createDirectories(file.parent)
+            Files.writeString(file, text)
         }
 
     private fun root(workspace: Path): CanonicalWorkspaceRoot =

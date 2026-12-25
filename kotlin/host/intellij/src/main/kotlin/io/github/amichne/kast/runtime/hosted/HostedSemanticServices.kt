@@ -134,7 +134,7 @@ internal class HostedSemanticServices(
 
     fun acquisitionWork() = acquisitionAccounting.snapshot()
 
-    private val valueCompiler = 
+    private val valueCompiler =
         IntellijValueFlowCompilerAdapter(context.observation, context.limits, context.sourceFiles.unread())
     private val valueModel = WorkspaceSearchScopeModelCompilation.Compiled(context.model)
     val valueFlow =

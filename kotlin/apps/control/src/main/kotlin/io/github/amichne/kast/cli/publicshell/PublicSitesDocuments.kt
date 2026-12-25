@@ -137,9 +137,7 @@ private constructor(
     @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
     @SerialName("proof_model") val proofModel: QueryProofModelDocument,
     /** The files that no import can read and that can hold a site. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    @SerialName("not_imported")
-    val notImported: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("not_imported") val notImported: List<String> = emptyList(),
     val gaps: List<CompletenessGap>,
 ) {
     companion object {

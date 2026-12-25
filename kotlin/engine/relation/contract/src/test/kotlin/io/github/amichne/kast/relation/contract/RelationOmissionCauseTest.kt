@@ -7,8 +7,7 @@ import org.junit.jupiter.api.Test
 class RelationOmissionCauseTest {
     @Test
     fun `an incomplete provider keeps the convention gap that qualified it`() {
-        val cause =
-            RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
+        val cause = RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
 
         val evidence = observed(RelationLimitation.PROVIDER_INCOMPLETE, cause) as Refinement.Refined
 
@@ -18,8 +17,7 @@ class RelationOmissionCauseTest {
 
     @Test
     fun `a convention cause cannot explain a reason other than an incomplete provider`() {
-        val cause =
-            RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
+        val cause = RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
 
         val rejected = observed(RelationLimitation.UNRESOLVED_TARGET, cause)
 

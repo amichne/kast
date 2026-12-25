@@ -37,18 +37,19 @@ internal data class WorkspaceImportFailureObservation(
     /** A partial or missing model has its reason in a sync error; every other cause has it in the exception. */
     fun rejection(log: Path): GradleImportRejection =
         GradleImportRejection(
-            cause,
-            log.toString(),
-            location,
-            when (cause) {
-                GradleImportFailureCause.PARTIAL_MODEL,
-                GradleImportFailureCause.ROOT_MODULE_MISSING -> firstSyncError ?: rootFailure
-                GradleImportFailureCause.BUILD_FAILED,
-                GradleImportFailureCause.NETWORK_UNREACHABLE,
-                GradleImportFailureCause.TLS_REJECTED,
-                GradleImportFailureCause.SOURCE_MODEL_REJECTED,
-                GradleImportFailureCause.IMPORT_EXCEPTION -> rootFailure ?: firstSyncError
-            },
+            cause = cause,
+            log = log.toString(),
+            location = location,
+            message =
+                when (cause) {
+                    GradleImportFailureCause.PARTIAL_MODEL,
+                    GradleImportFailureCause.ROOT_MODULE_MISSING -> firstSyncError ?: rootFailure
+                    GradleImportFailureCause.BUILD_FAILED,
+                    GradleImportFailureCause.NETWORK_UNREACHABLE,
+                    GradleImportFailureCause.TLS_REJECTED,
+                    GradleImportFailureCause.SOURCE_MODEL_REJECTED,
+                    GradleImportFailureCause.IMPORT_EXCEPTION -> rootFailure ?: firstSyncError
+                },
         )
 }
 

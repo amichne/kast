@@ -92,7 +92,7 @@ private fun RelationOmissionCauseDocument.toWireDocument(): RelationOmissionCaus
         RelationOmissionCauseDocument.Unattributed -> RelationOmissionCauseWireDocument.Unattributed
         is RelationOmissionCauseDocument.ConventionSearch ->
             RelationOmissionCauseWireDocument.ConventionSearch(
-                when (val convention = gap) {
+                when (gap) {
                     ConventionSearchGapDocument.CompiledDeclaration ->
                         ConventionSearchGapWireDocument.CompiledDeclaration
                 }

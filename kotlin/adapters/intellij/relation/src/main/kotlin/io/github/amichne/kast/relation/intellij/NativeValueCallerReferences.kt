@@ -89,37 +89,39 @@ internal class NativeValueCallerReferences(
                 question.subject,
                 IntellijReferenceConfirmationPlan.ExactSymbol(IntellijExactReferenceShape.ANY),
             )
-        return IntellijRetainedRelationRead(
-                project = declaration.project,
-                scope = selected,
-                projection = projection,
-                limits = projection.limits,
-                observation = projection.observation,
-                cancellationCheck = ProgressManager::checkCanceled,
-                conventionSites =
-                    when (val syntax = declaration.conventionSyntax()) {
-                        null -> ConventionSiteSearch.None
-                        else ->
-                            projection.observation.conventionSiteInventory(
-                                declaration.project,
-                                declaration,
-                                syntax,
-                                selected,
-                            )
+        return callerReferenceTermination(
+            IntellijRetainedRelationRead(
+                    project = declaration.project,
+                    scope = selected,
+                    projection = projection,
+                    limits = projection.limits,
+                    observation = projection.observation,
+                    cancellationCheck = ProgressManager::checkCanceled,
+                    conventionSites =
+                        when (val syntax = declaration.conventionSyntax()) {
+                            null -> ConventionSiteSearch.None
+                            else ->
+                                projection.observation.conventionSiteInventory(
+                                    project = declaration.project,
+                                    subject = declaration,
+                                    syntax = syntax,
+                                    searched = selected,
+                                )
+                        },
+                    admitsReference = ::valueCallerReference,
+                )
+                .references(
+                    request = question,
+                    subject = declaration,
+                    collector = collector,
+                    process = { reference ->
+                        val continued = isOtherConventionCall(reference, plan) || process(reference)
+                        val dismissed = collector.dismissProviderItem()
+                        continued && dismissed
                     },
-                admitsReference = ::valueCallerReference,
-            )
-            .references(
-                request = question,
-                subject = declaration,
-                collector = collector,
-                process = { reference ->
-                    val continued = isOtherConventionCall(reference, plan) || process(reference)
-                    val dismissed = collector.dismissProviderItem()
-                    continued && dismissed
-                },
-                termination = ::callerReferenceTermination,
-            )
+                    counterparts = SubjectCounterparts.None,
+                )
+        )
     }
 
     /** The inventory holds each site of the declaration's call syntax. K2 separates the calls of other declarations. */

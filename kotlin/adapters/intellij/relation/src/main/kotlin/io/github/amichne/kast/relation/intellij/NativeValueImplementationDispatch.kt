@@ -142,7 +142,7 @@ internal class NativeValueImplementationDispatch(
                 subject.declaration,
                 IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS,
             )
-        val unreadUses = UnreadSourceUses(projection.unread)
+        val unreadUses = UnreadSourceUses(projection.unread, projection.observation)
         unreadUses.leaveOpen(unreadUses.of(question, plan), collector)
         val termination =
             IntellijK2RelationSearch(

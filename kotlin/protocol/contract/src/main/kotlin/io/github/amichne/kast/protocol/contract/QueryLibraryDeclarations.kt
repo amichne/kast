@@ -12,7 +12,9 @@ import kotlinx.serialization.Serializable
 data class QueryLibraryDeclarations
 private constructor(val total: ProtocolOffset, val listed: BoundedProtocolList<ProtocolText>) {
     init {
-        require(listed.values.size == minOf(total.value, LIMIT)) { "Library names list a different part of their total" }
+        require(listed.values.size == minOf(total.value, LIMIT)) {
+            "Library names list a different part of their total"
+        }
     }
 
     companion object {

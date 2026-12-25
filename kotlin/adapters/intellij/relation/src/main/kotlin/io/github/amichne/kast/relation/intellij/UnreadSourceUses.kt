@@ -1,21 +1,17 @@
 package io.github.amichne.kast.relation.intellij
 
-import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.searches.DefinitionsScopedSearch
-import com.intellij.util.Processor
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
-import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.UnreadSourceEvidence
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIndex
@@ -29,16 +25,21 @@ import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /** The places in source that no import can read where a row of one relation read can be. */
-internal class UnreadSourceUses(private val unread: UnreadSources) {
+internal class UnreadSourceUses(
+    private val unread: UnreadSources,
+    private val observation: IntellijReadObservation,
+) {
     /** A continuation keeps the limitation of its first page, so only that page looks. */
     fun of(request: RelationRequest, plan: IntellijRelationPlan): List<RelationOccurrence> =
         when (request.position) {
             is RelationReadPosition.Resume -> emptyList()
             RelationReadPosition.Start ->
-                when (val rows = UnreadRows.of(plan)) {
-                    UnreadRows.None -> emptyList()
-                    is UnreadRows.Possible -> sites(request, rows.evidence)
-                }
+                if (unread.isEmpty) emptyList()
+                else
+                    when (val rows = UnreadRows.of(plan, observation)) {
+                        UnreadRows.None -> emptyList()
+                        is UnreadRows.Possible -> sites(request, rows.evidence)
+                    }
         }
 
     /** Leaves the read open for each of [sites]. The search still gives the rows of the source that Kast can read. */
@@ -48,18 +49,26 @@ internal class UnreadSourceUses(private val unread: UnreadSources) {
 
     private fun sites(request: RelationRequest, evidence: UnreadSourceEvidence): List<RelationOccurrence> {
         val workspace = request.subject.lease.workspaceRoot
-        return unread.sites(workspace, request.searchScope, request.searchConstraints, evidence).mapNotNull { site ->
-            when (
-                val file = SymbolDiscoveryFileIdentity.fromBoundary(workspace, site.file, site.file.toUri().toString())
-            ) {
-                is Refinement.Rejected -> null
-                is Refinement.Refined ->
-                    when (val occurrence = RelationOccurrence.fromBoundary(file.value, site.start, site.end)) {
-                        is Refinement.Rejected -> null
-                        is Refinement.Refined -> occurrence.value
-                    }
+        return unread
+            .sites(
+                workspace = workspace,
+                scope = request.searchScope,
+                constraints = request.searchConstraints,
+                evidence = evidence,
+            )
+            .mapNotNull { site ->
+                when (
+                    val file =
+                        SymbolDiscoveryFileIdentity.fromBoundary(workspace, site.file, site.file.toUri().toString())
+                ) {
+                    is Refinement.Rejected -> null
+                    is Refinement.Refined ->
+                        when (val occurrence = RelationOccurrence.fromBoundary(file.value, site.start, site.end)) {
+                            is Refinement.Rejected -> null
+                            is Refinement.Refined -> occurrence.value
+                        }
+                }
             }
-        }
     }
 }
 
@@ -70,7 +79,7 @@ private sealed interface UnreadRows {
     data class Possible(val evidence: UnreadSourceEvidence) : UnreadRows
 
     companion object {
-        fun of(plan: IntellijRelationPlan): UnreadRows =
+        fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): UnreadRows =
             when (plan) {
                 // The declaration itself holds each call and each super, and an unread one does not resolve there.
                 is IntellijRelationPlan.Callees,
@@ -79,7 +88,7 @@ private sealed interface UnreadRows {
                     when {
                         plan.subject.isLocalToFile() -> None
                         plan.subject is KtClassOrObject || plan.subject is PsiClass ->
-                            Possible(UnreadSourceEvidence.Names(plan.subject.namesWithSubtypes()))
+                            Possible(UnreadSourceEvidence.Names(plan.subject.namesWithSubtypes(observation)))
                         else -> Possible(UnreadSourceEvidence.Names(plan.subject.usedNames()))
                     }
                 is IntellijRelationPlan.References ->
@@ -129,16 +138,11 @@ private fun PsiNamedElement.namingClass(): PsiNamedElement? =
  * An unread subtype names a supertype: the subject, a subtype that Kast can read, or an unread subtype of one of them.
  * Without one of these names in unread source, there is no unread subtype.
  */
-private fun PsiNamedElement.namesWithSubtypes(): Set<String> {
+private fun PsiNamedElement.namesWithSubtypes(observation: IntellijReadObservation): Set<String> {
     val names = usedNames().toMutableSet()
-    DefinitionsScopedSearch.search(this, GlobalSearchScope.projectScope(project), true)
-        .forEach(
-            Processor { subtype ->
-                ProgressManager.checkCanceled()
-                (subtype as? PsiNamedElement)?.let { names += it.namesWithAliases() }
-                true
-            }
-        )
+    observation.forEachSubtype(this, GlobalSearchScope.projectScope(project)) { subtype ->
+        (subtype as? PsiNamedElement)?.let { names += it.namesWithAliases() }
+    }
     return names
 }
 

@@ -124,9 +124,11 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       --site-in selects one directory, so it cannot stand for a package that spans source roots.
   kast callees DECLARATION [RELATION_SCOPE_FLAGS...]
       List the declarations that it calls, including constructors, with one completeness summary.
-  kast implementations DECLARATION [--supers] [RELATION_SCOPE_FLAGS...]
+  kast implementations DECLARATION [--supers] [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
       List the implementations of an interface, an abstract declaration or an open declaration, with one completeness summary.
       --supers lists the declarations it overrides or implements, and its base classes and interfaces, instead.
+      The implementations of an expect declaration include each actual declaration.
+      --accepted-completeness=partial keeps the proven rows of an answer that Kast cannot prove complete.
   kast walk DECLARATION --relation callers|callees|references|overrides|supers
           --depth N [--through-supers] [RELATION_SCOPE_FLAGS...]
       Run one WALK of the relation through N hops (1 to 1000) and read every page. Each record names its depth,
@@ -230,6 +232,14 @@ pass_through() {
 META='(.document.next_cursor|tostring) + " " + (.document.retention.reference // "none")'
 # Kast counts excluded stored-lambda calls over the original facts, before any page is selected, and omits a zero.
 EXCLUDED='.document.original_evidence_summary.excluded_callback_calls // 0'
+# The files that no import can read and that can hold a row, and the resolved library declarations that a source answer
+# leaves out. Each is absent when it is empty.
+LEFT_OUT='([.document.original_evidence_summary.omission_samples.listed[]? | select(.reason == "SOURCE_NOT_IMPORTED")
+    | .file] | unique) as $files
+  | (if ($files | length) == 0 then {} else {not_imported: $files} end)
+  + (.document.original_evidence_summary.library_declarations as $libraries
+    | if $libraries == null then {} else {library_declarations: $libraries.listed,
+        library_declarations_total: $libraries.total} end)'
 # One evidence page as "WINDOW END DEFERRED".
 EVIDENCE_PAGE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.evidence_window.end // 0)|tostring)
   + " " + ((.document.deferred_evidence // []) | length | tostring), null]'
@@ -246,7 +256,8 @@ COMPLETENESS="(([] + (if .document.coverage.exhaustive != true then [\"NOT_EXHAU
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
-  excluded_callback_calls: ($EXCLUDED), proof_model: .document.question.proof_model, gaps: \$gaps})"
+  excluded_callback_calls: ($EXCLUDED), proof_model: .document.question.proof_model}
+  + ($LEFT_OUT) + {gaps: \$gaps})"
 # The declaration that owns a reference occurrence. A local owner, such as a val in a function body, has no
 # qualified name: it is named beside the nearest qualified declaration that contains it.
 LOCAL_OWNER='(if .local.compiler_evidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
@@ -580,11 +591,55 @@ cmd_collect() {
     return "$query_status"
 }
 
+# The UTF-16 offset of the constructor of class $2 that line $3 of file $1 declares, or nothing when that line declares
+# none. A name search gives the class and never its constructors, so a line of one needs this offset. Kast normalizes
+# CRLF to LF and drops a byte order mark, and the offset counts the same text.
+constructor_offset() {
+    LC_ALL=C awk -v name="$2" -v wanted="$3" '
+        function units(text,    continuation, supplementary, copy) {
+            copy = text
+            continuation = gsub(/[\200-\277]/, "", copy)
+            supplementary = gsub(/[\360-\367]/, "", copy)
+            return length(text) - continuation + supplementary
+        }
+        {
+            if (NR == 1) sub(/^\357\273\277/, "")
+            sub(/\r$/, "")
+        }
+        NR < wanted {
+            offset += units($0) + 1
+            # The word constructor names no class, so the class that opened last must have the name.
+            if (match($0, /(^|[ \t])class[ \t]+[A-Za-z0-9_]+/)) {
+                opened = substr($0, RSTART, RLENGTH)
+                sub(/^.*[ \t]/, "", opened)
+            }
+            next
+        }
+        {
+            modifiers = "^[ \t]*(@[A-Za-z0-9_.]+(\\([^()]*\\))?[ \t]+)*((public|protected|private|internal)[ \t]+)?"
+            called = FILENAME ~ /\.java$/ ? "(<[^()]*>[ \t]+)?" name "[ \t]*[({]" : "constructor[ \t]*\\("
+            if ((FILENAME ~ /\.java$/ || opened == name) && match($0, modifiers called)) {
+                head = substr($0, 1, RLENGTH - 1)
+                sub(/[ \t]+$/, "", head)
+                sub(/[A-Za-z0-9_$\200-\377]+$/, "", head)
+                print offset + units(head)
+            }
+            exit
+        }' "$1"
+}
+
 # Discover through the regular paged collect. Only opaque exact refs cross
 # the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
     selector_file=$1 selector_name=$2 selector_line=$3 selector_offset=$4
     [ -f "$selector_file" ] || refuse SELECTOR_FILE_UNAVAILABLE "$selector_file"
+    if [ -n "$selector_name" ] && [ -n "$selector_line" ]; then
+        case "$selector_name$selector_line" in
+            *[!A-Za-z0-9_]*) ;;
+            *) selector_offset=$(constructor_offset "$selector_file" "$selector_name" "$selector_line") ;;
+        esac
+        if [ -n "$selector_offset" ]; then selector_name="" selector_line=""; fi
+    fi
     if [ -n "$selector_name" ] && [ -z "$selector_offset" ]; then
         set -- --name "$selector_name" --in "$selector_file"
     elif [ -n "$selector_offset" ] && [ -z "$selector_name$selector_line" ]; then
@@ -776,7 +831,7 @@ command_flags() {
         "uses --dispatch")
             printf '%s' "$SELECTOR_FLAGS --dispatch --impl-in --impl-package --impl-source-set --impl-sources --impl-generated --impl-include --impl-exclude --site-in --site-package --site-source-set --site-sources --site-generated" ;;
         callees) printf '%s' "$SELECTOR_FLAGS $RELATION_SCOPE_FLAGS" ;;
-        implementations) printf '%s' "$SELECTOR_FLAGS --supers $RELATION_SCOPE_FLAGS" ;;
+        implementations) printf '%s' "$SELECTOR_FLAGS --supers --accepted-completeness $RELATION_SCOPE_FLAGS" ;;
         walk) printf '%s' "$SELECTOR_FLAGS --relation --depth --through-supers $RELATION_SCOPE_FLAGS" ;;
         affected) printf '%s' "--base --accepted-completeness $RELATION_SCOPE_FLAGS" ;;
         impact) printf '%s' "$SELECTOR_FLAGS --seed --flow --declared-effects --accepted-completeness --path --findings $RELATION_SCOPE_FLAGS" ;;
@@ -1410,9 +1465,11 @@ text_search() {
     # A background subshell owns these names, so find's own variables stay untouched.
     searched=$1 below=$2 output=$3
     if command -v rg > /dev/null 2>&1; then
-        set -- rg --no-config --no-heading --color never -H -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
+        set -- rg --no-config --no-heading --color never -H -n -w -F -g '*.kt' -g '*.kts' -g '*.java' \
+            -g '*.groovy' -g '*.scala' -g '*.gradle' -- "$searched"
     else
-        set -- grep -rHnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
+        set -- grep -rHnwF --include='*.kt' --include='*.kts' --include='*.java' \
+            --include='*.groovy' --include='*.scala' --include='*.gradle' -- "$searched"
     fi
     # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
     status=0
@@ -1423,7 +1480,7 @@ text_search() {
         # A preview cannot prove absence or stand in for the declaration and reference queries.
         LC_ALL=C awk -F : -v name="$searched" -v limit="$max_uses" '
             NR > 100 { exit }
-            $1 ~ /^[[:print:]]+\.(kt|kts|java)$/ && length($1) <= 200 && $2 ~ /^[1-9][0-9]*$/ && length($2) <= 10 {
+            $1 ~ /^[[:print:]]+\.(kt|kts|java|groovy|scala|gradle)$/ && length($1) <= 200 && $2 ~ /^[1-9][0-9]*$/ && length($2) <= 10 {
                 file = $1
                 sub(/^\.\//, "", file)
                 hits = hits (count ? ", " : "") file ":" $2
@@ -1585,7 +1642,7 @@ find_one() {
       + ((.location.range.start_inclusive // "") | tostring) + "|" + ((.location.range.end_exclusive // "") | tostring) + "|"
       + ((.location.name_offset // "") | tostring) + "|" + .kind)'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
-    rejected="" rows="" find_gaps=""
+    rejected="" facts="" rows="" find_gaps=""
     locals_flag=""
     if [ "$locals" = INCLUDE ]; then locals_flag=--locals; fi
     status=0
@@ -1594,8 +1651,12 @@ find_one() {
     if "$preview"; then : > "$work/selected"; fi
     if [ "$status" -eq 0 ]; then
         listing=$(completeness_of "$found")
-        if is_complete "$listing"; then rows=$(items_of "$found")
-        else rejected=SELECTION_INCOMPLETE find_gaps=$(summary_gaps "$listing"); fi
+        # The rows of an incomplete listing are proven. Another declaration can have the name, so the answer says so.
+        rows=$(items_of "$found")
+        if ! is_complete "$listing"; then
+            rejected=SELECTION_INCOMPLETE find_gaps=$(summary_gaps "$listing")
+            facts=$(printf '%s' "$listing" | sed -n 's/^.*\("not_imported":\[[^]]*\]\).*$/,\1/p')
+        fi
     else
         # Kast alone knows the imported source roots. A scope outside them is an input error, not a partial answer.
         case "$declaration_in:$(listing_rejection "$found")" in
@@ -1603,6 +1664,7 @@ find_one() {
                 refuse SCOPE_PATH_OUTSIDE_SOURCE_ROOTS "$declaration_in" ;;
         esac
         rejected=$(rejection_reason "$found") || pass_through "$found" "$status"
+        facts=$(rejection_facts "$found")
         find_gaps=PARTIAL_REPLY
     fi
     count=0 probe=$rows
@@ -1659,17 +1721,23 @@ find_one() {
         # Only a listed line shows its text; without lines the report leaves it out.
         text_flag=--omit-line-text
         if "$with_lines"; then text_flag=""; fi
-        uses=$(reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" \
-            --jq "def site_limit: $max_uses; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES") ||
-            status=$?
+        found_sites="def site_limit: $max_uses; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES"
+        uses=$(reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" --jq "$found_sites") || status=$?
+        # Source without compiler facts leaves each answer incomplete. The proven uses still account for their lines.
+        case "$status:$uses" in
+            [!0]*:*'"reason":"SOURCE_NOT_IMPORTED"'*)
+                status=0
+                uses=$(reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" \
+                    --accepted-completeness=partial --jq "$found_sites") || status=$? ;;
+        esac
         case "$uses" in '{"type":"RECIPE_REJECTED",'*) [ "$status" -ne 0 ] || status=64 ;; esac
         # A partial use list keeps its confirmed uses; its completeness leaves the declaration and the answer incomplete.
         case "$status:$uses" in 10:'{"completeness":'*) status=0 ;; esac
         if [ "$status" -ne 0 ]; then
             reason=$(rejection_reason "$uses") || pass_through "$uses" "$status"
             find_gaps="$find_gaps PARTIAL_REPLY"
-            declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","completeness":%s,"rejected":"%s"%s}' \
-                "$qualified" "$file" "$span" "$(completeness_object PARTIAL_REPLY)" "$reason" "$extra")
+            declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","completeness":%s,"rejected":"%s"%s%s}' \
+                "$qualified" "$file" "$span" "$(completeness_object PARTIAL_REPLY)" "$reason" "$(rejection_facts "$uses")" "$extra")
             continue
         fi
         completeness=$(completeness_of "$uses")
@@ -1685,7 +1753,11 @@ find_one() {
         printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
             awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
         # The short summary names the state and gaps; --fields completeness gives the full one, which leads with both.
-        if "$with_completeness"; then listed=$completeness; else listed=$(completeness_object "$listed_gaps"); fi
+        if "$with_completeness"; then listed=$completeness
+        else
+            listed=$(completeness_object "$listed_gaps")
+            extra="$extra$(printf '%s' "$completeness" | sed -n 's/^.*\("not_imported":\[[^]]*\]\).*$/,\1/p')"
+        fi
         if "$with_counts"; then extra="$extra,$counts"
         else
             # A signature change breaks a callable reference as it breaks a call, so its count is never silent.
@@ -1763,7 +1835,7 @@ find_one() {
 $unaccounted
 EOF
     text_only=$(printf '%s' "$entries" | group_by_file)
-    if [ -n "$rejected" ]; then rejected=",\"rejected\":\"$rejected\""; fi
+    if [ -n "$rejected" ]; then rejected=",\"rejected\":\"$rejected\"$facts"; fi
     # A Gradle included build is outside the imported model, so its matches are never resolved uses. Name each one
     # that holds a match, so a reader does not take its text for an unresolved use of the workspace.
     builds=""
@@ -1790,13 +1862,26 @@ text_covers() {
     return 1
 }
 
-# The directories of the Gradle builds that the workspace settings include with includeBuild("DIR"), relative to the
-# workspace root, one per line. A path that holds a quote, backslash, space or glob character is skipped.
+# The directories of the Gradle builds that the workspace import leaves out: buildSrc, and each one that the workspace
+# settings include with includeBuild("DIR"). Each is relative to the workspace root, one per line. A path that holds a quote, backslash, space or glob character is skipped.
 included_builds() {
+    if [ -d buildSrc ]; then echo buildSrc; fi
     for settings in settings.gradle.kts settings.gradle; do
         [ -f "$settings" ] || continue
         sed -n "s/^.*includeBuild( *[\"']\([^\"']*\)[\"'] *).*$/\1/p" "$settings"
     done | sed -e 's|^\./||' -e 's|/*$||' | grep -v -e '^$' -e '[][*?\\ ]' -e '^\.\.' | sort -u
+}
+
+# The facts that a caller needs to act on a rejected reply, as JSON fields after "rejected": the reason, the source roots
+# that the workspace import does not contain, the files without compiler facts, and the command that recovers. Kast supplies each value; an absent one is
+# left out.
+rejection_facts() {
+    printf '%s' "$1" | head -n 1 | sed -n \
+        -e 's/^.*"rejection":{"type":"[A-Z_]*",[^{}]*"reason":"\([A-Z_]*\)".*$/,"reason":"\1"/p' | tr -d '\n'
+    printf '%s' "$1" | head -n 1 | sed -n -e 's/^.*\("unimported_source_roots":\[[^]]*\]\).*$/,\1/p' | tr -d '\n'
+    printf '%s' "$1" | head -n 1 | grep -o '"file":"[^"]*","start":[0-9]*,"end":[0-9]*,"reason":"SOURCE_NOT_IMPORTED"' |
+        sed -e 's/^"file":\("[^"]*"\).*$/\1/' | sort -u | paste -s -d , - | sed -n 's/^\(.*[^ ].*\)$/,"not_imported":[\1]/p' | tr -d '\n'
+    printf '%s' "$1" | head -n 1 | sed -n -e 's/^.*\("recovery_command":"\([^"\\]\|\\.\)*"\).*$/,\1/p' | tr -d '\n'
 }
 
 # A rejection as one short reason: a recipe refusal's failure, or Kast's rejection type with its limitations joined
@@ -2200,6 +2285,7 @@ function render(root,    type) {
     if (type == "RECIPE_REJECTED") refused(root)
     else if (type == "REJECTED_DOCUMENT" && str(get(root, "document"), "operation") == "diagnostic.check" \
         && str(get(root, "document"), "reason") == "SCOPE_EMPTY") no_kotlin()
+    else if (type == "REJECTED_DOCUMENT" && unproven_samples(root)) open_answer(root)
     else if (get(root, "completeness") && get(root, "changed") && get(root, "removed")) affected(root)
     else if (get(root, "completeness") && get(root, "callers")) callers_report(root)
     else if (get(root, "completeness") && get(root, "diagnostics")) checked(root)
@@ -2210,6 +2296,29 @@ function render(root,    type) {
     else if (get(root, "completeness") && get(root, "uses")) uses_report(root)
     else if (get(root, "frontiers") || get(root, "paths")) impact(root)
     else outline(root, "")
+}
+
+# The located omissions of a query that Kast read and could not prove complete, or 0 for any other document.
+function unproven_samples(root,    detail, samples) {
+    detail = get(get(get(root, "document"), "rejection"), "detail")
+    if (str(get(detail, "evidence"), "type") != "RETAINED") return 0
+    samples = get(get(get(get(detail, "evidence"), "original_evidence_summary_state"), "summary"), "omission_samples")
+    return samples && C[get(samples, "listed")] ? samples : 0
+}
+
+# Kast read the rows, and the reader did not accept an answer with a gap. Name each gap and the way to the rows.
+function open_answer(root,    samples, listed, i, e) {
+    samples = unproven_samples(root)
+    listed = get(samples, "listed")
+    i = str(get(get(get(get(root, "document"), "rejection"), "detail"), "evidence"), "confirmed_rows")
+    print "Not complete: " plural(i, "row is", "rows are") " proven, and more can exist in:"
+    for (i = 1; i <= C[listed]; i++) {
+        e = E[listed, i]
+        if (str(e, "reason") == "SOURCE_NOT_IMPORTED") print "- " str(e, "file") ": Kast has no compiler facts for this source."
+        else print "- " str(e, "file") "@" str(e, "start") "-" str(e, "end") ": " str(e, "reason") "."
+    }
+    if (str(samples, "remaining") + 0 > 0) print "- " plural(str(samples, "remaining"), "more place", "more places") "."
+    print "Add --accepted-completeness=partial to read the proven rows."
 }
 
 # The completeness summary as words: "complete", or what keeps it from being complete.
@@ -2223,6 +2332,20 @@ function completeness_words(v,    words, gaps, i) {
     }
     i = str(v, "excluded_callback_calls")
     if (i != "" && i != "0") words = words "; " plural(i, "stored-lambda call", "stored-lambda calls") " left out"
+    if (present(v, "not_imported"))
+        words = words "; Kast has no compiler facts for source that can hold more rows: " values(get(v, "not_imported"))
+    if (present(v, "library_declarations")) {
+        i = str(v, "library_declarations_total") + 0
+        gaps = get(v, "library_declarations")
+        words = words "; left out " plural(i, "library declaration", "library declarations") ": " values(gaps) \
+            (i > C[gaps] ? ", and " i - C[gaps] " more" : "")
+    }
+    return words
+}
+
+# The strings of one list, separated by commas.
+function values(list,    i, words) {
+    for (i = 1; i <= C[list]; i++) words = words (i > 1 ? ", " : "") V[E[list, i]]
     return words
 }
 
@@ -2261,26 +2384,40 @@ function by_file(files, indent,    i, entries, j, shown) {
     return shown
 }
 
+# What a rejected search needs from the reader: the reason, the directories or files, and the recovery.
+function rejection_words(v, indent) {
+    if (present(v, "unimported_source_roots"))
+        print indent "The workspace import does not contain source in " values(get(v, "unimported_source_roots")) "."
+    else if (present(v, "reason")) print indent "Reason: " str(v, "reason") "."
+    if (present(v, "not_imported"))
+        print indent "Kast has no compiler facts for source that names it: " values(get(v, "not_imported")) "."
+    if (present(v, "recovery_command")) print indent "Run " str(v, "recovery_command") ", then repeat the command."
+}
+
 function found(root,    name, rejected, declarations, i, d, total, head, shown, counted) {
     name = str(root, "name")
     rejected = str(root, "rejected")
     declarations = get(root, "declarations")
     head = name ": " completeness_words(get(root, "completeness")) (rejected != "" ? " (" rejected ")" : "") "."
-    if (C[declarations] == 0) head = head " No declaration has this name."
+    if (C[declarations] == 0 && rejected == "") head = head " No declaration has this name."
+    else if (C[declarations] == 0 && rejected != "SELECTION_INCOMPLETE") head = head " Kast did not search declarations."
     # A complete empty answer found no word match, so no local declaration has the name either.
     if (str(root, "locals") == "EXCLUDE" && !(C[declarations] == 0 && str(get(root, "completeness"), "state") == "COMPLETE"))
         head = head " Locals not searched."
     print head
+    rejection_words(root, "")
     for (i = 1; i <= C[declarations]; i++) {
         d = E[declarations, i]
         head = "- " str(d, "declaration") " at " span(str(d, "at"))
         if (present(d, "rejected")) {
             print head ". Its uses could not be listed: " str(d, "rejected") "."
+            rejection_words(d, "  ")
         } else {
             total = str(d, "uses_total")
             head = head ", " (total + 0 == 0 ? "no uses" : "used " plural(total, "time", "times"))
             if (str(get(d, "completeness"), "state") != "COMPLETE") head = head ", not proven complete"
             print head "."
+            rejection_words(d, "  ")
         }
         if (present(d, "ref")) print "  ref: " str(d, "ref")
         # Only the full summary of --fields completeness counts its rows; the short one is read in the line above.

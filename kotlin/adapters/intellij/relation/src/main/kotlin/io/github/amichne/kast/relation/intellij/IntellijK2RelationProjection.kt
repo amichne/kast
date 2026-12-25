@@ -48,13 +48,13 @@ internal class IntellijK2RelationProjection(
             IntellijRelationDeclarationProjection.Unsupported -> this
             is IntellijRelationDeclarationProjection.Projected ->
                 IntellijK2RelationProjection(
-                    project,
-                    workspaceRoot,
-                    limits,
-                    observation,
-                    workAllowance,
-                    unread,
-                    TargetCounterparts.Of(counterparts.declarations.toSet(), projected.evidence),
+                    project = project,
+                    workspaceRoot = workspaceRoot,
+                    limits = limits,
+                    observation = observation,
+                    workAllowance = workAllowance,
+                    unread = unread,
+                    counterparts = TargetCounterparts.Of(counterparts.declarations.toSet(), projected.evidence),
                 )
         }
 

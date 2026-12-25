@@ -84,8 +84,15 @@ internal class UnreadDeclarationSources(private val project: Project, private va
 
     private fun sites(request: SymbolDiscoveryRequest, evidence: UnreadSourceEvidence): List<Path> =
         unread
-            .sites(request.scope.lease.workspaceRoot, request.scope.scope, request.constraints, evidence)
-            .map { it.file }
+            .sites(
+                workspace = request.scope.lease.workspaceRoot,
+                scope = request.scope.scope,
+                constraints = request.constraints,
+                evidence = evidence,
+            )
+            .map {
+                it.file
+            }
 
     /** The parser needs no import, so the declared names of an unread file are exact. */
     private fun declares(file: Path, name: String): Boolean {

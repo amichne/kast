@@ -19,7 +19,6 @@ import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
-import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationOmissionSampleRetention
 import io.github.amichne.kast.relation.contract.RelationOmissionSamples
 
@@ -58,7 +57,7 @@ private fun RelationOmissionCause.protocolDocument(): RelationOmissionCauseDocum
         RelationOmissionCause.Unattributed -> RelationOmissionCauseDocument.Unattributed
         is RelationOmissionCause.ConventionSearch ->
             RelationOmissionCauseDocument.ConventionSearch(
-                when (val convention = gap) {
+                when (gap) {
                     ConventionSearchGap.CompiledDeclaration -> ConventionSearchGapDocument.CompiledDeclaration
                 }
             )

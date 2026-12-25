@@ -18,6 +18,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
@@ -66,7 +67,15 @@ internal sealed interface SubjectCounterparts {
     data class Actuals(override val declarations: List<PsiNamedElement>) : SubjectCounterparts
 
     companion object {
-        fun of(subject: PsiNamedElement, observation: IntellijReadObservation): SubjectCounterparts {
+        fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): SubjectCounterparts =
+            when (plan) {
+                is IntellijRelationPlan.References,
+                is IntellijRelationPlan.Definitions -> of(plan.subject, observation)
+                is IntellijRelationPlan.Callees,
+                is IntellijRelationPlan.Supers -> None
+            }
+
+        private fun of(subject: PsiNamedElement, observation: IntellijReadObservation): SubjectCounterparts {
             val reader = CounterpartReader(observation)
             val found =
                 when ((subject as? KtNamedDeclaration)?.platformRole() ?: PlatformRole.COMMON) {
@@ -113,6 +122,37 @@ internal fun TargetCounterparts.confirm(
             }
     }
 
+/** Confirms one definition edge from [subject], directly or through a counterpart. */
+internal fun IntellijK2RelationProjection.confirmDefinition(
+    subject: PsiNamedElement,
+    counterparts: SubjectCounterparts,
+    declaration: PsiNamedElement,
+    relation: IntellijDefinitionRelation,
+): IntellijK2DefinitionConfirmation {
+    when (counterparts) {
+        SubjectCounterparts.None -> Unit
+        is SubjectCounterparts.Actuals ->
+            if (relation.includesActuals() && declaration in counterparts.declarations)
+                return IntellijK2DefinitionConfirmation.CONFIRMED
+        is SubjectCounterparts.Expects ->
+            if (isOnOtherPlatform(subject, declaration, counterparts))
+                return IntellijK2DefinitionConfirmation.DIFFERENT_RELATION
+    }
+    val confirmations =
+        (listOf(subject) + counterparts.declarations).map { confirmDefinition(it, declaration, relation) }
+    return confirmations.firstOrNull { it == IntellijK2DefinitionConfirmation.CONFIRMED } ?: confirmations.first()
+}
+
+/** A declaration that sees the `actual` of another platform, and not the subject, never runs with the subject. */
+private fun IntellijK2RelationProjection.isOnOtherPlatform(
+    subject: PsiNamedElement,
+    declaration: PsiNamedElement,
+    expects: SubjectCounterparts.Expects,
+): Boolean =
+    observation.observedAnalyze(declaration.kaModule(null)) {
+        !subject.canBeAnalysed() && expects.siblings.any { it.canBeAnalysed() }
+    }
+
 private enum class PlatformRole {
     COMMON,
     EXPECT,
@@ -122,10 +162,10 @@ private enum class PlatformRole {
 /** A member of an `expect` or `actual` class has the role of its class. The compiler confirms each match. */
 private fun KtDeclaration.platformRole(): PlatformRole =
     generateSequence(this) { it.owningClass() }
-        .firstNotNullOfOrNull {
+        .firstNotNullOfOrNull { declaration ->
             when {
-                it.hasModifier(KtTokens.EXPECT_KEYWORD) -> PlatformRole.EXPECT
-                it.hasModifier(KtTokens.ACTUAL_KEYWORD) -> PlatformRole.ACTUAL
+                declaration.hasModifier(KtTokens.EXPECT_KEYWORD) -> PlatformRole.EXPECT
+                declaration.hasModifier(KtTokens.ACTUAL_KEYWORD) -> PlatformRole.ACTUAL
                 else -> null
             }
         } ?: PlatformRole.COMMON
@@ -235,8 +275,8 @@ private class CounterpartReader(private val observation: IntellijReadObservation
     }
 
     private fun KaSession.parameterClasses(callable: KaCallableSymbol): List<String> =
-        (callable as? KaFunctionSymbol)?.valueParameters.orEmpty().map {
-            val type = it.returnType.fullyExpandedType
+        (callable as? KaFunctionSymbol)?.valueParameters.orEmpty().map { parameter ->
+            val type = parameter.returnType.fullyExpandedType
             (type as? KaClassType)?.classId?.asString() ?: type.toString()
         }
 }

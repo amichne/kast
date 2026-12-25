@@ -55,7 +55,7 @@ private fun CanonicalWriter.omissionCause(cause: RelationOmissionCause) {
     when (cause) {
         RelationOmissionCause.Unattributed -> field("UNATTRIBUTED")
         is RelationOmissionCause.ConventionSearch ->
-            when (val gap = cause.gap) {
+            when (cause.gap) {
                 ConventionSearchGap.CompiledDeclaration -> field("CONVENTION_COMPILED_DECLARATION")
             }
     }

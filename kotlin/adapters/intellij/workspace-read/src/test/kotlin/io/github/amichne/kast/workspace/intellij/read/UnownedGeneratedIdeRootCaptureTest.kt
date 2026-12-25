@@ -3,6 +3,7 @@ package io.github.amichne.kast.workspace.intellij.read
 import com.intellij.openapi.externalSystem.model.DataNode
 import com.intellij.openapi.externalSystem.model.ProjectKeys
 import com.intellij.openapi.externalSystem.model.ProjectSystemId
+import com.intellij.openapi.externalSystem.model.project.ContentRootData
 import com.intellij.openapi.externalSystem.model.project.ExternalSystemSourceType
 import com.intellij.openapi.externalSystem.model.project.ModuleData
 import io.github.amichne.kast.kernel.Refinement
@@ -129,6 +130,38 @@ class UnownedGeneratedIdeRootCaptureTest {
                     .capture(listOf(main), { mapOf("main" to sources) }, { listOf(sourceFolder(code), folder) }),
             )
         }
+    }
+
+    @Test
+    fun `a declared root that the import marks as generated is generated`() {
+        val ksp = Path.of("/workspace/app/build/generated/ksp/main/java")
+        val directories = DefaultExternalSourceDirectorySet()
+        directories.srcDirs = setOf(code.toFile(), ksp.toFile())
+        val declared = DefaultExternalSourceSet()
+        declared.name = "main"
+        declared.addSource(ExternalSystemSourceType.SOURCE, directories)
+        val node = sourceSetNode()
+        node.createChild(
+            ProjectKeys.CONTENT_ROOT,
+            ContentRootData(ProjectSystemId("GRADLE"), "/workspace/app").apply {
+                storePath(ExternalSystemSourceType.SOURCE, code.toString())
+                storePath(ExternalSystemSourceType.SOURCE_GENERATED, ksp.toString())
+            },
+        )
+        fun captured(imported: DataNode<out ModuleData>) =
+            NamedGradleModuleScopeCapture(gradleProjectIndex(root, listOf(model)))
+                .capture(
+                    modules = listOf(main),
+                    sourceSetsFor = { mapOf("main" to declared) },
+                    sourceFolders = { listOf(sourceFolder(code), sourceFolder(ksp, generated = true)) },
+                    kotlinSourceSetNode = { imported },
+                )
+
+        assertEquals(
+            mapOf(code to WorkspaceSourceRootProvenance.AUTHORED, ksp to WorkspaceSourceRootProvenance.GENERATED),
+            captured(node).value().model.sourceRoots.associate { Path.of(it.sourceRoot.value) to it.provenance },
+        )
+        assertInstanceOf(NamedGradleSourceScopeFailure.RootMapping::class.java, captured(sourceSetNode()).failure())
     }
 
     private fun capture(

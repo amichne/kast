@@ -10,7 +10,6 @@ import com.intellij.openapi.roots.SourceFolder
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
-import java.nio.file.Path
 import org.jetbrains.kotlin.idea.gradle.configuration.KotlinSourceSetData
 import org.jetbrains.plugins.gradle.model.ExternalSourceSet
 
@@ -29,12 +28,7 @@ internal class NamedGradleModuleScopeCapture(
         kotlinSourceSetNode: (Module) -> DataNode<out ModuleData>? = { null },
     ): Refinement<NamedGradleSourceScope, NamedGradleSourceScopeFailure> {
         if (modules.isEmpty()) return rejected(NamedGradleSourceScopeFailure.MODEL_UNAVAILABLE)
-        val entries = ArrayList<WorkspaceSourceRootBoundary>()
-        val ideRoots = ArrayList<IdeCodeSourceRoot>()
-        val excludedRoots = linkedSetOf<Path>()
-        val unownedGeneratedRoots = ArrayList<UnownedGeneratedIdeRoot>()
-        val vacantRoots = ArrayList<WorkspaceSourceRootBoundary>()
-        val unreadRoots = ArrayList<WorkspaceSourceRootBoundary>()
+        val read = ArrayList<CapturedSelectedGradleModuleRoots>()
         val sourceModels = HashMap<GradleProjectDirectory, GradleProjectSourceModel>()
         for (module in modules) {
             ProgressManager.checkCanceled()
@@ -65,23 +59,29 @@ internal class NamedGradleModuleScopeCapture(
                     is Refinement.Rejected -> return result
                     is Refinement.Refined -> result.value
                 }
-            entries += captured.entries
-            ideRoots += captured.ideRoots
-            excludedRoots += captured.excludedRoots
-            unownedGeneratedRoots += captured.unownedGeneratedRoots
-            vacantRoots += captured.vacantRoots
-            unreadRoots += captured.unreadRoots
+            read += captured
             if (captured.entries.isNotEmpty() || captured.vacantRoots.isNotEmpty())
                 sourceModels.merge(admitted.owner.directory, node.sourceModel(), ::maxOf)
         }
-        unreadRoots += unreadGradleSourceDirectories(index.selectedProjects(), sourceModels)
         return NamedGradleSourceScope.admit(
-            index.root,
-            NamedGradleModelObservation.Captured(entries, excludedRoots, unownedGeneratedRoots, vacantRoots, unreadRoots),
-            ideRoots,
-            observation,
+            root = index.root,
+            observation = read.observed(unreadGradleSourceDirectories(index.selectedProjects(), sourceModels)),
+            ideRoots = read.flatMap(CapturedSelectedGradleModuleRoots::ideRoots),
+            diagnostics = observation,
         )
     }
+
+    /** The roots of all selected modules, and the directories of [unread]. */
+    private fun List<CapturedSelectedGradleModuleRoots>.observed(
+        unread: List<WorkspaceSourceRootBoundary>
+    ): NamedGradleModelObservation =
+        NamedGradleModelObservation.Captured(
+            roots = flatMap(CapturedSelectedGradleModuleRoots::entries),
+            excludedRoots = flatMapTo(linkedSetOf(), CapturedSelectedGradleModuleRoots::excludedRoots),
+            unownedGeneratedRoots = flatMap(CapturedSelectedGradleModuleRoots::unownedGeneratedRoots),
+            vacantRoots = flatMap(CapturedSelectedGradleModuleRoots::vacantRoots),
+            unreadRoots = unread,
+        )
 
     /** Only the multiplatform import keeps its own source-set data below the module. */
     private fun DataNode<out ModuleData>?.sourceModel(): GradleProjectSourceModel =

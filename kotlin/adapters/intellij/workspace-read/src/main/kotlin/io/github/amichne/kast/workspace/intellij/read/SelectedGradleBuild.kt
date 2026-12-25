@@ -92,7 +92,8 @@ private constructor(
                 return Refinement.Refined(SelectedGradleModuleAdmission.ForeignBuild)
             }
             val projectPath = ExternalSystemApiUtil.getExternalProjectPath(module)
-            if (index.isDetachedBuildSrc(projectPath)) return Refinement.Refined(SelectedGradleModuleAdmission.ForeignBuild)
+            if (index.isDetachedBuildSrc(projectPath))
+                return Refinement.Refined(SelectedGradleModuleAdmission.ForeignBuild)
             val owner =
                 when (val resolved = index.owner(projectPath)) {
                     is Refinement.Rejected -> return rejected(module, resolved.failure, limits)

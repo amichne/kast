@@ -90,7 +90,7 @@ private fun RelationOmissionCauseDocument.toCliDocument(): RelationOmissionCause
         RelationOmissionCauseDocument.Unattributed -> RelationOmissionCauseCliDocument.Unattributed
         is RelationOmissionCauseDocument.ConventionSearch ->
             RelationOmissionCauseCliDocument.ConventionSearch(
-                when (val convention = gap) {
+                when (gap) {
                     ConventionSearchGapDocument.CompiledDeclaration ->
                         ConventionSearchGapCliDocument.CompiledDeclaration
                 }

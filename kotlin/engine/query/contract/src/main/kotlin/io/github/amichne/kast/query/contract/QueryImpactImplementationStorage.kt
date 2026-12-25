@@ -7,7 +7,6 @@ import io.github.amichne.kast.relation.contract.RelationIncompleteCoverage
 import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
-import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationScopeExclusion
 import io.github.amichne.kast.relation.contract.ValueCallTarget
 import io.github.amichne.kast.relation.contract.ValueFlowObligation
@@ -104,7 +103,7 @@ private fun RelationOmissionCause.storageBytes(g: QueryImpactRetainedGraph): Lon
             RelationOmissionCause.Unattributed -> 0L
             is RelationOmissionCause.ConventionSearch ->
                 g.node(gap) {
-                    when (val convention = gap) {
+                    when (gap) {
                         ConventionSearchGap.CompiledDeclaration -> 0L
                     }
                 }

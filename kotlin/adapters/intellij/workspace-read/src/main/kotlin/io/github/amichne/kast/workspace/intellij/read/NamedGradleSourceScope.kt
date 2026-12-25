@@ -67,6 +67,13 @@ enum class NamedGradleCaptureStage {
     OWNERSHIP,
 }
 
+/** The roots that the import names and that the compiler model does not hold. */
+private data class UnmodeledSourceRoots(
+    val unownedGenerated: List<UnownedGeneratedIdeRoot>,
+    val vacant: List<ModelOwnedSourceRoot>,
+    val unread: List<ModelOwnedSourceRoot>,
+)
+
 /**
  * Exact Gradle ownership intersected with the Host IDE's code roots. Admission happens before name filtering, so
  * missing evidence cannot be promoted to a complete empty source-set match. File-index exclusions, directory/package
@@ -85,13 +92,20 @@ enum class NamedGradleCaptureStage {
 internal class NamedGradleSourceScope
 private constructor(
     val model: WorkspaceSearchScopeModel,
-    val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot>,
-    val vacantRoots: List<ModelOwnedSourceRoot>,
-    val unreadRoots: List<ModelOwnedSourceRoot>,
+    private val unmodeled: UnmodeledSourceRoots,
     private val ownersByPath: Map<Path, List<ModelOwnedSourceRoot>>,
     private val ideRoots: Set<Path>,
     private val excludedRoots: Set<Path>,
 ) {
+    val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot>
+        get() = unmodeled.unownedGenerated
+
+    val vacantRoots: List<ModelOwnedSourceRoot>
+        get() = unmodeled.vacant
+
+    val unreadRoots: List<ModelOwnedSourceRoot>
+        get() = unmodeled.unread
+
     /** A generated owner admits its files only to a read whose own scope includes generated sources. */
     fun contains(
         file: Path,
@@ -185,33 +199,34 @@ private constructor(
                 is Refinement.Refined -> Unit
             }
             val unowned = captured.unownedGeneratedRoots
-            if (
-                captured.excludedRoots.any {
-                    !it.isAbsolute || it.normalize() != it || !it.startsWith(Path.of(root.value))
-                }
-            ) {
+            if (captured.excludedRoots.any { !root.holds(it) })
                 return rejected(NamedGradleSourceScopeFailure.IDE_ROOT_INCOHERENT)
-            }
             diagnostics.count(IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED, amount = unowned.size)
             val vacant = ownersOutsideModel(root, captured.vacantRoots, ownersByPath.keys)
             val known = ownersByPath.keys + captured.excludedRoots + vacant.map { Path.of(it.sourceRoot.value) }
             return Refinement.Refined(
                 NamedGradleSourceScope(
-                    model,
-                    unowned,
-                    vacant,
-                    ownersOutsideModel(root, captured.unreadRoots, known),
-                    ownersByPath,
-                    ideRoots.map { it.path }.toSet(),
-                    captured.excludedRoots.toSet(),
+                    model = model,
+                    unmodeled =
+                        UnmodeledSourceRoots(
+                            unownedGenerated = unowned,
+                            vacant = vacant,
+                            unread = ownersOutsideModel(root, captured.unreadRoots, known),
+                        ),
+                    ownersByPath = ownersByPath,
+                    ideRoots = ideRoots.map { it.path }.toSet(),
+                    excludedRoots = captured.excludedRoots.toSet(),
                 )
             )
         }
 
+        private fun CanonicalWorkspaceRoot.holds(path: Path): Boolean =
+            path.isAbsolute && path.normalize() == path && path.startsWith(Path.of(value))
+
         /**
-         * The vacant or unread roots that this scope owns, one owner for each path in path order. A directory that a populated
-         * module also declares belongs to that module. A root outside the workspace, or one whose identity the model
-         * cannot express, cannot be named in a rejection and is left out.
+         * The vacant or unread roots that this scope owns, one owner for each path in path order. A directory that a
+         * populated module also declares belongs to that module. A root outside the workspace, or one whose identity
+         * the model cannot express, cannot be named in a rejection and is left out.
          */
         private fun ownersOutsideModel(
             root: CanonicalWorkspaceRoot,

@@ -148,12 +148,15 @@ class RelationOmissionWireTest {
     fun `a convention gap keeps its name in wire and CLI output`() {
         val document =
             RelationOmissionWireDocument(
-                RelationProviderDocument.INTELLIJ_REFERENCES_V2,
-                RelationLimitationDocument.PROVIDER_INCOMPLETE,
-                RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
-                RelationOmissionSamplesWireDocument.Complete(emptyList()),
-                RelationOmissionCauseWireDocument.ConventionSearch(ConventionSearchGapWireDocument.CompiledDeclaration),
-                RelationRemediationDocument.REPAIR_PROVIDER,
+                provider = RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                reason = RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                measurement = RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
+                samples = RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                cause =
+                    RelationOmissionCauseWireDocument.ConventionSearch(
+                        ConventionSearchGapWireDocument.CompiledDeclaration
+                    ),
+                remediation = RelationRemediationDocument.REPAIR_PROVIDER,
             )
         val encoded = Json.encodeToString(RelationOmissionWireDocument.serializer(), document)
         assertEquals(javaClass.getResource("/relation-omission-convention-gap.json")!!.readText().trim(), encoded)
@@ -167,7 +170,10 @@ class RelationOmissionWireTest {
             Json.encodeToString(RelationOmissionCliDocument.serializer(), admitted.value.toCliDocument()),
         )
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("COMPILED_DECLARATION", "unknown"))
+            Json.decodeFromString(
+                RelationOmissionWireDocument.serializer(),
+                encoded.replace("COMPILED_DECLARATION", "unknown"),
+            )
         }
     }
 
@@ -175,12 +181,15 @@ class RelationOmissionWireTest {
     fun `a convention cause cannot explain a reason other than an incomplete provider`() {
         val incomplete =
             RelationOmissionWireDocument(
-                RelationProviderDocument.INTELLIJ_REFERENCES_V2,
-                RelationLimitationDocument.PROVIDER_INCOMPLETE,
-                RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
-                RelationOmissionSamplesWireDocument.Complete(emptyList()),
-                RelationOmissionCauseWireDocument.ConventionSearch(ConventionSearchGapWireDocument.CompiledDeclaration),
-                RelationRemediationDocument.REPAIR_PROVIDER,
+                provider = RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                reason = RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                measurement = RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
+                samples = RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                cause =
+                    RelationOmissionCauseWireDocument.ConventionSearch(
+                        ConventionSearchGapWireDocument.CompiledDeclaration
+                    ),
+                remediation = RelationRemediationDocument.REPAIR_PROVIDER,
             )
         assertTrue(incomplete.toContract() is WireDocumentConversion.Converted)
         assertTrue(
