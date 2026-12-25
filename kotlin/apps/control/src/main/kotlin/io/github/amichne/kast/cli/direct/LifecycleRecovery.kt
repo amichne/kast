@@ -58,7 +58,9 @@ internal fun GradleImportRejection.recovery(): String =
         GradleImportFailureCause.BUILD_FAILED ->
             location?.let { "Fix the build at ${it.file}:${it.line}, then repeat the command. $GRADLE_CHECK" }
                 ?: "Fix the Gradle build, then repeat the command. $GRADLE_CHECK"
-        GradleImportFailureCause.PARTIAL_MODEL -> "Fix the reported sync error, then repeat the command. $GRADLE_CHECK"
+        GradleImportFailureCause.PARTIAL_MODEL ->
+            "Fix the reported sync error, then repeat the command. To pass an environment variable such as " +
+                "ANDROID_HOME to Gradle, name it in KAST_GRADLE_IMPORT_VARIABLES. $GRADLE_CHECK"
         GradleImportFailureCause.ROOT_MODULE_MISSING ->
             "Fix the root build script and settings file, then repeat the command. $GRADLE_CHECK"
         GradleImportFailureCause.NETWORK_UNREACHABLE ->
