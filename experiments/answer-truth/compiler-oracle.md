@@ -62,19 +62,19 @@ counts. No case is removed.
 - The compiler sees only the compiled scope. A use in another module of the workspace is not graded here.
 - A COMPILE_FAILED or NOT_ANNOTATABLE probe has no expected set. It is reported, not graded.
 
-## Results on the 1.0.0 candidate, 23 December 2026
+## Results on the 1.0.0 candidate, 25 December 2026
 
-This run grades the 1.0.0 candidate against [the frozen probes](#the-frozen-probes-14-december-2026). No probe was
-compiled again.
+This run grades the 1.0.0 candidate against [the frozen probes](#the-frozen-probes-14-december-2026).
+[Closure oracle](closure-oracle.md) grades the other lists of the same build.
 
-- Build: Kast 0.0.5825, pre-release `developer-v0.0.5825`, from main commit
-  `55f4de15ad2777a82b4cbfaf2ce7fa8c0f202162`, public contract 24. Installed with `bash install.sh --commit` in an
+- Build: Kast 0.0.5933, pre-release `developer-v0.0.5933`, from main commit
+  `7a3548a2ace6aaaebdc6838328416dd41b219612`, public contract 24. Installed with `bash install.sh --commit` in an
   isolated home on Linux x86-64.
-- Digests (SHA-256): build record `31737c88…`, bundle `eb226c5e…`, qualification `25289c3a…`, executable
-  `b17acf68…`. The recipe is the `kast-recipe` of the installed bundle, `ef0c1f26…`, the file at the same commit.
+- Digests (SHA-256): build record `1c151829…`, bundle `ae399338…`, runtime `05d35312…`, qualification `40dd7a6b…`.
+  The recipe is the `kast-recipe` of the installed bundle.
 - Cases: [`cases/compiler-http4k-core.json`](cases/compiler-http4k-core.json), digest `8aefa1c1…`. `report`
   accepted the checkout: the same revision, no tracked change, and 355 scope files with contents `710909b8…`.
-- The Kast ledger has SHA-256 `12ac4e51…`.
+- The Kast ledger has SHA-256 `7987f3e2…`.
 
 ### Both primary bars pass
 
@@ -109,14 +109,12 @@ Text search [misses uses in 11 cases](#text-search-finds-a-different-set-on-two-
 
 | Source | Median | 95th percentile | Slowest |
 | --- | ---: | ---: | ---: |
-| Kast scoped to `core/core` | 0.50 s | 1.21 s | 28 s |
-| Kast unscoped | 0.52 s | 4.20 s | 600 s, the timeout (3 cases) |
+| Kast scoped to `core/core` | 0.32 s | 0.75 s | 22 s |
+| Kast unscoped | 0.33 s | 3.60 s | 600 s, the timeout (3 cases) |
 
 The times are from a cloud container with 4 processors and 16 GB of memory, with 2 queries at a time and a
-running Host. The first query, which imports and indexes the workspace, took 8 minutes. It is not in the ledger.
-
-The unscoped answers name uses in 216 modules. 5,018 of their sites, in 164 declarations, are outside the
-compiled scope. This run does not grade them.
+running Host. The first query, which imports and indexes the workspace, took 3 minutes 35 seconds with a warm Gradle
+cache. It is not in the ledger.
 
 ### Deviations from the plan
 
@@ -126,14 +124,11 @@ compiled scope. This run does not grade them.
   artifacts from Google's mirror of Maven Central, for the build and for the Kast import.
 - `ask` ran once, with 2 jobs and the 600 s timeout.
 
-### What this shows, and what it does not
+### What this shows
 
-- On http4k `core/core` at `3200e873`, each complete answer of Kast 0.0.5825 was the compiler's own set of
-  resolved uses, inside the scope that the compiler saw: 671 scoped and 659 unscoped.
-- This is one workspace. It is not a bound for other repositories. A held-out bound is
-  [#1707](https://github.com/amichne/kast/issues/1707). No workflow runs this oracle yet
-  ([#1708](https://github.com/amichne/kast/issues/1708)).
-- Kast and kotlinc share the K2 frontend. The bytecode oracle is the check that does not.
+On http4k `core/core` at `3200e873`, each complete answer of Kast 0.0.5933 was the compiler's own set of resolved
+uses, inside the scope that the compiler saw: 671 scoped and 659 unscoped. Kast and kotlinc share the K2 frontend. The
+bytecode oracle does not, and it gives the same sets.
 
 ## The frozen probes, 14 December 2026
 
@@ -176,6 +171,8 @@ the compiled scope:
 
 - Extra lines are not uses of the declaration: other declarations with the same name, comments, strings and
   KDoc. They are 91% of what the search returns.
+- In `core/core` alone, the search is exact for 234 of the 673 declarations. It returns 24,456 extra lines, 90% of its
+  27,136 lines, and it misses the same 46 uses.
 - The 46 missed uses are in 11 cases. The source line does not contain the name: `store[target]` calls
   `get`, `it + ("name" to …)` calls `plus`, `ZipkinTraces(updated, it)` calls the `invoke` of a companion
   object. No name search can find these.

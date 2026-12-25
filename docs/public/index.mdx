@@ -155,7 +155,7 @@ On a disposable branch, make one change without telling your agent where. Ask it
 - <a id="check-a-module-boundary" href="/module-boundaries#check-it-yourself">Add an import from a retired module.</a> Can the agent identify the dependency even without a call?
 - <a id="find-a-call-you-missed-in-a-diff" href="/review-changes#try-a-parameter-swap">Swap two same-typed parameters.</a> Leave one call untouched. Does the agent flag that line?
 
-We also <a id="measured-on-a-public-project" href="/find-uses#which-calls-does-text-search-miss">compared Kast with the Kotlin compiler</a> on one http4k module. Kast 0.0.5825 found exactly the same call sites for 671 of 673 declarations and said it couldn’t complete the other two. Whole-word search matched for 227. A separate experiment covers [what an agent catches in review](/review-changes#can-my-agent-find-a-call-i-missed-in-a-diff).
+We also <a id="measured-on-a-public-project" href="/find-uses#which-calls-does-text-search-miss">compared Kast with the Kotlin compiler</a> on the core module of http4k. Kast found exactly the same call sites for 671 of 673 declarations and reported the other two as incomplete. Whole-word search matched for 234. We [checked 2,105 more complete lists](/answers#how-we-check-complete-lists), such as callers and implementations, and found no error. A separate experiment covers [what an agent catches in review](/review-changes#can-my-agent-find-a-call-i-missed-in-a-diff).
 
 ## Next
 

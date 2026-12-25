@@ -46,6 +46,25 @@ If Kast can tell before reading the results that the search will be incomplete, 
 
 `kast impact` can trace a proven call even without the flag. Check `seed_listing.completeness` separately to see whether other starting calls might exist.
 
+## How we check complete lists
+
+“Complete” is a claim that you can test, so we test it against sources that share nothing with Kast’s search. We built [http4k](https://github.com/http4k/http4k), asked Kast 2,804 questions about its `core/core` module and its other modules, and compared every complete list with the compiler’s warnings, the compiled class files or the source text.
+
+| Question | Complete lists | Wrong |
+| --- | ---: | ---: |
+| [Who calls this function?](/callers) | 526 | **0** |
+| [What does this function call?](/callers) | 580 | **0** |
+| [What implements or overrides this?](/implementations) | 114 | **0** |
+| [Which members does this override?](/implementations#find-the-implementations) | 542 | **0** |
+| [Which calls go through the interface?](/implementations#include-calls-through-the-interface) | 62 | **0** |
+| [Does this name exist?](/find-uses) No. | 153 | **0** |
+| [Which files in this module use that module?](/module-boundaries) | 128 | **0** |
+| **Total** | **2,105** | **0** |
+
+Kast reported the other 699 answers as incomplete, often because a function value, such as a lambda, goes to code that decides when to run it. You can [follow that lambda](/lambda-callers) or [declare what the code does with it](/callbacks).
+
+The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md) has the method, the commands and the checks. A [second test](https://github.com/amichne/kast/tree/main/experiments/answer-truth#closure-cases) covers each kind of claim on small projects that you can read, including Kotlin Multiplatform, compiler plugins and cases that Kast must refuse. For uses, see [the comparison with the compiler](/find-uses#which-calls-does-text-search-miss).
+
 ## Read completeness in JSON
 
 In text, the first line says `complete` or `not complete` and names any gaps. With `--json`, the agent commands `find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check` report a `completeness` object:
@@ -71,7 +90,7 @@ Nested lists, such as uses of one changed declaration in `kast affected`, have t
 </Accordion>
 
 <Accordion title="How to read a refusal">
-  Invalid requests exit `2`. Valid requests that Kast cannot answer exit `64`. For example, `kast query plan` can return:
+  Invalid requests exit `2`. A query that Kast rejects after it starts exits `10`. A lookup that does not find one declaration exits `64`. For example, `kast query plan` can return:
 
   ```json
   {"type":"REJECTED","failure":"RUN_REQUIRED"}
