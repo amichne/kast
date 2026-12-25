@@ -105,6 +105,7 @@
     {"id": "invoke-object-lambda", "claim": "uses without the name", "kind": "positive", "project": "jvm", "command": ["uses", "invoke@share-invoke"], "rows": ["share-let"]},
     {"id": "invoke-companion-in-class", "claim": "uses without the name", "kind": "positive", "project": "jvm", "command": ["uses", "invoke@lane-invoke"], "rows": ["lane-pass"]},
     {"id": "invoke-companion-in-subclass", "claim": "uses without the name", "kind": "positive", "project": "jvm", "command": ["uses", "invoke@track-invoke"], "rows": ["track-held"]},
+    {"id": "invoke-object-reference", "claim": "uses without the name", "kind": "positive", "project": "jvm", "command": ["uses", "invoke@reference-invoke"], "rows": ["reference-let"]},
     {"id": "invoke-companion", "claim": "uses without the name", "kind": "positive", "project": "jvm", "command": ["uses", "invoke@gate-invoke"], "rows": ["gate-call", "gate-companion", "gate-typealias"]},
     {"id": "operator-component", "claim": "uses without the name", "kind": "positive", "project": "jvm", "command": ["uses", "component1@component"], "rows": ["uses-component"]},
     {"id": "operator-iterator", "claim": "uses without the name", "kind": "positive", "project": "jvm", "command": ["uses", "iterator@iterator"], "rows": ["uses-iterator"]},

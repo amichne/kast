@@ -218,7 +218,8 @@ internal class InvokedObject(
             }
             is KtQualifiedExpression ->
                 user.receiverExpression === value && user.selectorExpression?.let { selects(user, it) } == true
-            is KtCallableReferenceExpression -> user.receiverExpression === value
+            is KtCallableReferenceExpression ->
+                user.receiverExpression === value && symbols(user.callableReference).keepReceiver()
             is KtClassLiteralExpression -> value is KtNameReferenceExpression && symbols(value).none(::isObject)
             else -> false
         }
@@ -227,12 +228,12 @@ internal class InvokedObject(
     private fun KaSession.selects(access: KtQualifiedExpression, selector: KtExpression): Boolean {
         val name = (selector as? KtCallExpression)?.calleeExpression ?: selector
         val selected = (name as? KtSimpleNameExpression)?.let { symbols(it) }.orEmpty()
-        return selected.isNotEmpty() &&
-            selected.all { symbol ->
-                symbol is KaClassLikeSymbol || symbol is KaCallableSymbol && !isGenericExtension(symbol)
-            } &&
-            (selected.all { it is KaClassLikeSymbol } || !hasObjectType(access))
+        return selected.keepReceiver() && (selected.all { it is KaClassLikeSymbol } || !hasObjectType(access))
     }
+
+    /** Whether each selected declaration is known, and none can give its receiver to anything else. */
+    private fun Collection<KaSymbol>.keepReceiver(): Boolean =
+        isNotEmpty() && all { it is KaClassLikeSymbol || it is KaCallableSymbol && !isGenericExtension(it) }
 
     /** A generic function or property can give its receiver, or a context argument, to a lambda or a result. */
     private fun KaSession.keepsImplicitReceiver(name: KtNameReferenceExpression): Boolean =

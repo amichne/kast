@@ -42,6 +42,13 @@ class Gate(val width: Int) {
     }
 }
 
+/** A bound reference to a generic extension holds the object. */
+object Reference {
+    operator fun invoke(value: Int): Int = value //#reference-invoke
+}
+
+fun referenced(): Reference = (Reference::also) { it(1) } //#reference-let
+
 interface Passed
 
 fun <T : Passed, R> T.pass(use: (T) -> R): R = use(this)
