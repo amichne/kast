@@ -31,7 +31,7 @@ internal class UnreadDeclarationSources(private val project: Project, private va
             is SymbolCompilation.Rejected,
             is SymbolCompilation.SourceRootsNotImported -> compilation
             is SymbolCompilation.Compiled -> {
-                val files = if (unread.isEmpty) emptyList() else readAction { files(request) }
+                val files = readAction { if (unread.isEmpty) emptyList() else files(request) }
                 if (files.isEmpty()) compilation
                 else
                     compilation.copy(
@@ -62,13 +62,13 @@ internal class UnreadDeclarationSources(private val project: Project, private va
         when (val target = request.target) {
             // One file of the imported model.
             is SymbolDiscoveryTarget.Location -> emptyList()
-            is SymbolDiscoveryTarget.All -> sites(request, UnreadSourceEvidence.AnySource)
+            is SymbolDiscoveryTarget.All -> sites(request, UnreadSourceEvidence.Declarations)
             is SymbolDiscoveryTarget.Text -> sites(request, UnreadSourceEvidence.Text(target.pattern.value))
             is SymbolDiscoveryTarget.TextDeclarations ->
-                sites(request, UnreadSourceEvidence.Names(setOf(target.word.value)))
+                sites(request, UnreadSourceEvidence.NamedDeclarations(setOf(target.word.value)))
             is SymbolDiscoveryTarget.Name ->
                 when (target.match) {
-                    SymbolDiscoveryMatch.FUZZY -> sites(request, UnreadSourceEvidence.AnySource)
+                    SymbolDiscoveryMatch.FUZZY -> sites(request, UnreadSourceEvidence.Declarations)
                     SymbolDiscoveryMatch.EXACT_NAME -> named(request, target.kind, target.pattern.value)
                 }
         }
@@ -76,10 +76,10 @@ internal class UnreadDeclarationSources(private val project: Project, private va
     private fun named(request: SymbolDiscoveryRequest, kind: SymbolNameDiscoveryKind, name: String): List<Path> =
         when (kind) {
             SymbolNameDiscoveryKind.FILE ->
-                sites(request, UnreadSourceEvidence.AnySource).filter { it.fileName.toString() == name }
+                sites(request, UnreadSourceEvidence.Declarations).filter { it.fileName.toString() == name }
             SymbolNameDiscoveryKind.CLASS,
             SymbolNameDiscoveryKind.SYMBOL ->
-                sites(request, UnreadSourceEvidence.Names(setOf(name))).filter { declares(it, name) }
+                sites(request, UnreadSourceEvidence.NamedDeclarations(setOf(name))).filter { declares(it, name) }
         }
 
     private fun sites(request: SymbolDiscoveryRequest, evidence: UnreadSourceEvidence): List<Path> =

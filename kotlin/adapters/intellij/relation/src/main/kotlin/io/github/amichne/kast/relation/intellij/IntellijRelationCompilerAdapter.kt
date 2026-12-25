@@ -281,10 +281,7 @@ internal class IntellijRelationCompilerQuery(
                 limits = limits,
                 allowance = allowance,
             )
-        when (val coverage = unreadUses.leaveOpen(request, open, collector)) {
-            UnreadSourceCoverage.Searchable -> Unit
-            is UnreadSourceCoverage.Refused -> return finish(collector.finish(coverage.termination), namedCache)
-        }
+        unreadUses.leaveOpen(open, collector)
         val termination =
             IntellijK2RelationSearch(
                     project,

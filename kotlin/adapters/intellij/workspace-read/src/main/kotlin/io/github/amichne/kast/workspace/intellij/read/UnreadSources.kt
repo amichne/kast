@@ -1,6 +1,9 @@
 package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.project.Project
+import com.intellij.psi.search.FilenameIndex
+import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
@@ -22,11 +25,17 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** What an unread file must contain before a row of a read can be in it. */
 sealed interface UnreadSourceEvidence {
-    /** Any source file. The rows need no name, such as the calls of an operator or the subtypes of a class. */
-    data object AnySource : UnreadSourceEvidence
+    /** A Kotlin or Java file, because the rows are declarations of these languages. */
+    data object Declarations : UnreadSourceEvidence
 
-    /** One of [names] as a whole identifier. Kotlin and Java source names each row with one of them. */
+    /** A Kotlin or Java file with one of [names] as a whole identifier. */
+    data class NamedDeclarations(val names: Set<String>) : UnreadSourceEvidence
+
+    /** One of [names] as a whole identifier. Source in each language names each row with one of them. */
     data class Names(val names: Set<String>) : UnreadSourceEvidence
+
+    /** As [Names], or any file of a language with syntax, such as `a + b`, that can call one of [names]. */
+    data class NamesOrSyntax(val names: Set<String>) : UnreadSourceEvidence
 
     /** [text] anywhere, in any letter case, as a text search reads it. */
     data class Text(val text: String) : UnreadSourceEvidence
@@ -36,13 +45,32 @@ sealed interface UnreadSourceEvidence {
 data class UnreadSourceSite(val file: Path, val start: Int, val end: Int)
 
 /**
- * The source of the selected Gradle build that no import can read, such as the source of an Android module. Kast has no
- * compiler facts for these files, so it reads only their text: a file without the name of a declaration holds no use of
- * it, and any other file leaves the answer open.
+ * The source of the selected Gradle build for which Kast has no compiler facts: each file in [unreadRoots], such as the
+ * source of an Android module, and each Groovy and Scala file in [readRoots]. Kast reads only the text of these files: a
+ * file without the name of a declaration holds no use of it, and any other file leaves the answer open. [otherLanguages]
+ * gives the Groovy and Scala files of the project.
  */
-class UnreadSources(private val roots: List<ModelOwnedSourceRoot>) {
+class UnreadSources(
+    unreadRoots: List<ModelOwnedSourceRoot>,
+    readRoots: List<ModelOwnedSourceRoot> = emptyList(),
+    otherLanguages: () -> List<Path> = { emptyList() },
+) {
+    private class UnreadFile(val path: Path, val language: SourceLanguage, val owners: List<ModelOwnedSourceRoot>)
+
+    private val files: List<UnreadFile> by lazy {
+        val unread = unreadRoots.groupBy { Path.of(it.sourceRoot.value) }
+        val read = readRoots.groupBy { Path.of(it.sourceRoot.value) }
+        val inUnread = unread.flatMap { (root, owners) -> sourceFiles(root).map { UnreadFile(it.first, it.second, owners) } }
+        val inRead =
+            otherLanguages().mapNotNull { file ->
+                val owners = generateSequence(file.parent) { it.parent }.firstNotNullOfOrNull(read::get)
+                owners?.let { UnreadFile(file, SourceLanguage.of(file) ?: return@mapNotNull null, it) }
+            }
+        (inUnread + inRead).distinctBy(UnreadFile::path)
+    }
+
     val isEmpty: Boolean
-        get() = roots.isEmpty()
+        get() = files.isEmpty()
 
     private val texts = ConcurrentHashMap<Path, String>()
 
@@ -53,12 +81,10 @@ class UnreadSources(private val roots: List<ModelOwnedSourceRoot>) {
         constraints: SymbolDiscoveryConstraints,
         evidence: UnreadSourceEvidence,
     ): List<UnreadSourceSite> =
-        roots
-            .filter { it.isSelected(scope, constraints.sourceSets) }
-            .flatMap { sourceFiles(Path.of(it.sourceRoot.value)) }
-            .filter { constraints.admits(workspace, it) }
-            .distinct()
-            .mapNotNull { site(it, evidence) }
+        files
+            .filter { file -> file.owners.any { it.isSelected(scope, constraints.sourceSets) } }
+            .filter { constraints.admits(workspace, it.path) }
+            .mapNotNull { site(it.path, it.language, evidence) }
 
     private fun ModelOwnedSourceRoot.isSelected(
         scope: SymbolSearchScope,
@@ -88,23 +114,28 @@ class UnreadSources(private val roots: List<ModelOwnedSourceRoot>) {
         }
     }
 
-    private fun site(file: Path, evidence: UnreadSourceEvidence): UnreadSourceSite? {
+    private fun site(file: Path, language: SourceLanguage, evidence: UnreadSourceEvidence): UnreadSourceSite? {
         ProgressManager.checkCanceled()
         return when (evidence) {
-            UnreadSourceEvidence.AnySource -> UnreadSourceSite(file, 0, 1)
-            is UnreadSourceEvidence.Names -> {
-                // A file whose text is not available can hold every name.
-                val text = text(file) ?: return UnreadSourceSite(file, 0, 1)
-                evidence.names
-                    .mapNotNull { name -> text.identifier(name)?.let { UnreadSourceSite(file, it, it + name.length) } }
-                    .minByOrNull(UnreadSourceSite::start)
-            }
+            UnreadSourceEvidence.Declarations -> if (language.declares) UnreadSourceSite(file, 0, 1) else null
+            is UnreadSourceEvidence.NamedDeclarations -> if (language.declares) named(file, evidence.names) else null
+            is UnreadSourceEvidence.Names -> named(file, evidence.names)
+            is UnreadSourceEvidence.NamesOrSyntax ->
+                if (language.callsBySyntax(evidence.names)) UnreadSourceSite(file, 0, 1) else named(file, evidence.names)
             is UnreadSourceEvidence.Text -> {
                 val text = text(file) ?: return UnreadSourceSite(file, 0, 1)
                 val start = text.indexOf(evidence.text, ignoreCase = true)
                 if (start < 0) null else UnreadSourceSite(file, start, start + evidence.text.length)
             }
         }
+    }
+
+    private fun named(file: Path, names: Set<String>): UnreadSourceSite? {
+        // A file whose text is not available can hold every name.
+        val text = text(file) ?: return UnreadSourceSite(file, 0, 1)
+        return names
+            .mapNotNull { name -> text.identifier(name)?.let { UnreadSourceSite(file, it, it + name.length) } }
+            .minByOrNull(UnreadSourceSite::start)
     }
 
     /** The text of one file that [sites] returned; null when it is not available. */
@@ -148,26 +179,75 @@ private fun String.identifier(name: String): Int? =
                 (end == length || !this[end].isJavaIdentifierPart())
         }
 
-/** Kotlin and Java source below [root], without scripts. Generated output below `build` has its own root. */
-private fun sourceFiles(root: Path): List<Path> {
-    val files = ArrayList<Path>()
+/** The files of [project] in a language that Kast has no compiler for. Call it in a read action. */
+internal fun otherLanguageFiles(project: Project): List<Path> =
+    SourceLanguage.entries
+        .filterNot(SourceLanguage::declares)
+        .flatMap { FilenameIndex.getAllFilesByExt(project, it.extension, GlobalSearchScope.projectScope(project)) }
+        .map { Path.of(it.path) }
+        .sorted()
+
+/** A language whose source can name a Kotlin or Java declaration. */
+internal enum class SourceLanguage(val extension: String, val declares: Boolean) {
+    KOTLIN("kt", declares = true) {
+        override fun callsBySyntax(names: Set<String>): Boolean = true
+    },
+    JAVA("java", declares = true) {
+        override fun callsBySyntax(names: Set<String>): Boolean = false
+    },
+    GROOVY("groovy", declares = false) {
+        override fun callsBySyntax(names: Set<String>): Boolean = names.any(GROOVY_OPERATORS::contains)
+    },
+    SCALA("scala", declares = false) {
+        /** `==` calls `equals`. Each other operator of Scala is a method with that name. */
+        override fun callsBySyntax(names: Set<String>): Boolean = "equals" in names
+    };
+
+    /** Whether source without one of [names] can still call a method with that name. */
+    abstract fun callsBySyntax(names: Set<String>): Boolean
+
+    companion object {
+        fun of(file: Path): SourceLanguage? =
+            entries.firstOrNull { it.extension == file.fileName.toString().substringAfterLast('.', "") }
+    }
+}
+
+/** The Kotlin operator names that an operator or a loop of Groovy calls too. */
+private val GROOVY_OPERATORS =
+    setOf(
+        "compareTo",
+        "div",
+        "equals",
+        "hasNext",
+        "iterator",
+        "minus",
+        "minusAssign",
+        "next",
+        "plus",
+        "plusAssign",
+        "divAssign",
+    )
+
+/** Source below [root], without scripts. Generated output below `build` has its own root. */
+private fun sourceFiles(root: Path): List<Pair<Path, SourceLanguage>> {
+    val files = ArrayList<Pair<Path, SourceLanguage>>()
     if (!Files.isDirectory(root)) return files
     Files.walkFileTree(
         root,
         object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 ProgressManager.checkCanceled()
-                val name = file.fileName.toString()
-                if (attrs.isRegularFile && (name.endsWith(".kt") || name.endsWith(".java"))) files.add(file)
+                val language = SourceLanguage.of(file)
+                if (attrs.isRegularFile && language != null) files.add(file to language)
                 return FileVisitResult.CONTINUE
             }
 
             override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
                 // Its text is not available either, so it can hold every name.
-                files.add(file)
+                files.add(file to (SourceLanguage.of(file) ?: SourceLanguage.KOTLIN))
                 return FileVisitResult.CONTINUE
             }
         },
     )
-    return files.sorted()
+    return files.sortedBy { it.first }
 }

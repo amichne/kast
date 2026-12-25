@@ -1,11 +1,14 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.psi.search.searches.DefinitionsScopedSearch
+import com.intellij.util.Processor
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -38,24 +41,9 @@ internal class UnreadSourceUses(private val unread: UnreadSources) {
                 }
         }
 
-    /**
-     * Leaves the read open for each of [sites]. An answer with such a site cannot be complete, so a reader that needs a
-     * complete answer waits for no search.
-     */
-    fun leaveOpen(
-        request: RelationRequest,
-        sites: List<RelationOccurrence>,
-        collector: IntellijRelationCollector,
-    ): UnreadSourceCoverage {
-        if (sites.isEmpty()) return UnreadSourceCoverage.Searchable
-        collector.leaveUnread(sites)
-        return when (request.acceptedCompleteness) {
-            RelationAcceptedCompleteness.COMPLETE ->
-                UnreadSourceCoverage.Refused(
-                    IntellijRelationTermination.Refused(setOf(RelationLimitation.SOURCE_NOT_IMPORTED))
-                )
-            RelationAcceptedCompleteness.PARTIAL -> UnreadSourceCoverage.Searchable
-        }
+    /** Leaves the read open for each of [sites]. The search still gives the rows of the source that Kast can read. */
+    fun leaveOpen(sites: List<RelationOccurrence>, collector: IntellijRelationCollector) {
+        if (sites.isNotEmpty()) collector.leaveUnread(sites)
     }
 
     private fun sites(request: RelationRequest, evidence: UnreadSourceEvidence): List<RelationOccurrence> {
@@ -75,13 +63,6 @@ internal class UnreadSourceUses(private val unread: UnreadSources) {
     }
 }
 
-internal sealed interface UnreadSourceCoverage {
-    /** The search can add rows. Open sites are on record already. */
-    data object Searchable : UnreadSourceCoverage
-
-    data class Refused(val termination: IntellijRelationTermination.Refused) : UnreadSourceCoverage
-}
-
 /** Whether another file can hold a row of a read, and what the text of such a file contains. */
 private sealed interface UnreadRows {
     data object None : UnreadRows
@@ -97,16 +78,15 @@ private sealed interface UnreadRows {
                 is IntellijRelationPlan.Definitions ->
                     when {
                         plan.subject.isLocalToFile() -> None
-                        // A subtype of a subtype does not name the subject.
                         plan.subject is KtClassOrObject || plan.subject is PsiClass ->
-                            Possible(UnreadSourceEvidence.AnySource)
+                            Possible(UnreadSourceEvidence.Names(plan.subject.namesWithSubtypes()))
                         else -> Possible(UnreadSourceEvidence.Names(plan.subject.usedNames()))
                     }
                 is IntellijRelationPlan.References ->
                     when {
                         plan.subject.isLocalToFile() -> None
                         plan.conventionSyntax != null || ConventionSiteSyntax.unreported(plan.subject).isNotEmpty() ->
-                            Possible(UnreadSourceEvidence.AnySource)
+                            Possible(UnreadSourceEvidence.NamesOrSyntax(plan.subject.usedNames()))
                         else -> Possible(UnreadSourceEvidence.Names(plan.subject.usedNames()))
                     }
             }
@@ -144,6 +124,23 @@ private fun PsiNamedElement.namingClass(): PsiNamedElement? =
         is KtConstructor<*> -> getContainingClassOrObject()
         else -> null
     }
+
+/**
+ * An unread subtype names a supertype: the subject, a subtype that Kast can read, or an unread subtype of one of them.
+ * Without one of these names in unread source, there is no unread subtype.
+ */
+private fun PsiNamedElement.namesWithSubtypes(): Set<String> {
+    val names = usedNames().toMutableSet()
+    DefinitionsScopedSearch.search(this, GlobalSearchScope.projectScope(project), true)
+        .forEach(
+            Processor { subtype ->
+                ProgressManager.checkCanceled()
+                (subtype as? PsiNamedElement)?.let { names += it.namesWithAliases() }
+                true
+            }
+        )
+    return names
+}
 
 private fun PsiNamedElement.namesWithAliases(): Set<String> {
     val names = linkedSetOf<String>()

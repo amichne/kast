@@ -143,10 +143,7 @@ internal class NativeValueImplementationDispatch(
                 IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS,
             )
         val unreadUses = UnreadSourceUses(projection.unread)
-        when (val coverage = unreadUses.leaveOpen(question, unreadUses.of(question, plan), collector)) {
-            UnreadSourceCoverage.Searchable -> Unit
-            is UnreadSourceCoverage.Refused -> return collector.finish(coverage.termination)
-        }
+        unreadUses.leaveOpen(unreadUses.of(question, plan), collector)
         val termination =
             IntellijK2RelationSearch(
                     project = subject.declaration.project,

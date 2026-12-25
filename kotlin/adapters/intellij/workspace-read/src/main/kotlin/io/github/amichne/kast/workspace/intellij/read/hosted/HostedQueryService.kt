@@ -19,6 +19,7 @@ import io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmission
 import io.github.amichne.kast.workspace.intellij.read.IntellijSemanticSourceFileAdmission
 import io.github.amichne.kast.workspace.intellij.read.ProjectReadEpochDiagnostics
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
+import io.github.amichne.kast.workspace.intellij.read.otherLanguageFiles
 import io.github.amichne.kast.workspace.intellij.read.readHostedConfiguration
 import java.nio.file.Path
 import java.util.UUID
@@ -161,7 +162,9 @@ class HostedQueryService(
                                 return@retryMovedHostedRead HostedSemanticRead.Rejected(captured.failure)
                         }
                     runHostedReadTransaction(progress, freshnessCheck.current) { timeAllowance ->
-                        val unreadSources = UnreadSources(sourceScope.unreadRoots)
+                        val unreadSources = UnreadSources(sourceScope.unreadRoots, sourceScope.model.sourceRoots) {
+                                otherLanguageFiles(project)
+                            }
                         val context =
                             HostedSemanticReadContext(
                                 authority = authority,
