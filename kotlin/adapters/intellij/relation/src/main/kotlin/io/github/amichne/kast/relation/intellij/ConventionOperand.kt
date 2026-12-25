@@ -6,6 +6,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.types.KaErrorType
+import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression
@@ -85,6 +86,15 @@ internal fun PsiElement.hasOpenConventionOperand(observation: IntellijReadObserv
     val operand = conventionOperand()
     if (operand == ConventionOperand.Unknown) return false
     return observation.observedAnalyze(this as? KtElement ?: return false) { isOpen(operand) }
+}
+
+/** Whether a call expression calls `invoke` of a value, or K2 cannot tell which function it calls. */
+internal fun PsiElement.canCallInvoke(observation: IntellijReadObservation): Boolean {
+    val call = this as? KtElement ?: return true
+    return observation.observedAnalyze(call) {
+        isOpen(conventionOperand()) ||
+            conventionReferences().filterIsInstance<KtReference>().any { it.resolveToSymbols().isNotEmpty() }
+    }
 }
 
 private fun KaSession.isOpen(operand: ConventionOperand): Boolean =

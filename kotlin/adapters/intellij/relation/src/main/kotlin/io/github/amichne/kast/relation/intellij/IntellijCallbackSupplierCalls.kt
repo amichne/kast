@@ -343,7 +343,7 @@ private class References(
                 }
             }
         val exhausted =
-            context.observation.forEachReference(function, context.scope.nativeScope, admission, false, ::visit)
+            context.observation.forEachReference(function, context.scope.nativeScope, admission, process = ::visit)
         when (val completed = completion) {
             is Refinement.Rejected -> return completed
             is Refinement.Refined -> Unit

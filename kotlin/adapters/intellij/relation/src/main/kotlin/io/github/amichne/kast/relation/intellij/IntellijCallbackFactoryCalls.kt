@@ -66,7 +66,7 @@ private class CallbackFactoryReferenceCollector(
                 }
             }
         val exhausted =
-            context.observation.forEachReference(function, context.scope.nativeScope, admission, false, ::process)
+            context.observation.forEachReference(function, context.scope.nativeScope, admission, process = ::process)
         return when (val admitted = outcome) {
             is Refinement.Rejected -> admitted
             is Refinement.Refined ->

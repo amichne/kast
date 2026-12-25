@@ -38,7 +38,12 @@ internal class IntellijReferenceInventory(
         val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
         val javaUses = JavaUnresolvedUses(subject, scope.request.meaning)
         val exhausted =
-            observation.forEachReference(subject, scope.nativeScope, admission) { reference ->
+            observation.forEachReference(
+                subject,
+                scope.nativeScope,
+                admission,
+                conventions = NativeConventionSearch.NAMED_USES_ONLY,
+            ) { reference ->
                 if (delegations.replaces(reference)) return@forEachReference true
                 aliases.observe(reference)
                 kotlinUses.observe(reference)

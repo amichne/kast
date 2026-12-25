@@ -23,6 +23,8 @@ import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
 import java.util.TreeMap
 import org.jetbrains.kotlin.idea.KotlinFileType
+import org.jetbrains.kotlin.idea.search.ideaExtensions.KotlinReferencesSearchOptions
+import org.jetbrains.kotlin.idea.search.ideaExtensions.KotlinReferencesSearchParameters
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 
@@ -34,6 +36,7 @@ internal fun IntellijReadObservation.forEachReference(
     scope: GlobalSearchScope,
     admission: NativeRelationScopeAdmission,
     ignoreAccessScope: Boolean = false,
+    conventions: NativeConventionSearch = NativeConventionSearch.FOLLOW_TYPES,
     process: (PsiReference) -> Boolean,
 ): Boolean =
     try {
@@ -42,7 +45,7 @@ internal fun IntellijReadObservation.forEachReference(
             if (scope is EnumeratedRelationScope) scope.referencePartitions(admission) else sequenceOf(scope)
         var exhausted = true
         for (partition in partitions) {
-            if (!referenceSearch(subject, { admission.wrap(partition) }, ignoreAccessScope, process)) {
+            if (!referenceSearch(subject, { admission.wrap(partition) }, ignoreAccessScope, conventions, process)) {
                 exhausted = false
                 break
             }
@@ -57,17 +60,25 @@ internal fun IntellijReadObservation.forEachReference(
     scope: LocalSearchScope,
     ignoreAccessScope: Boolean = false,
     process: (PsiReference) -> Boolean,
-): Boolean = referenceSearch(subject, { scope }, ignoreAccessScope, process)
+): Boolean = referenceSearch(subject, { scope }, ignoreAccessScope, NativeConventionSearch.FOLLOW_TYPES, process)
 
 private fun IntellijReadObservation.referenceSearch(
     subject: PsiElement,
     scope: () -> SearchScope,
     ignoreAccessScope: Boolean,
+    conventions: NativeConventionSearch,
     process: (PsiReference) -> Boolean,
 ): Boolean =
     search(IntellijReadSearch.REFERENCES) { search ->
         com.intellij.openapi.progress.ProgressManager.checkCanceled()
-        ReferencesSearch.search(subject, scope(), ignoreAccessScope)
+        ReferencesSearch.search(
+                KotlinReferencesSearchParameters(
+                    elementToSearch = subject,
+                    scope = scope(),
+                    ignoreAccessScope = ignoreAccessScope,
+                    kotlinOptions = conventions.options,
+                )
+            )
             .forEach(
                 Processor { reference ->
                     search.callbackEntered()
@@ -78,6 +89,20 @@ private fun IntellijReadObservation.referenceSearch(
                 }
             )
     }
+
+/** How native reference search finds the uses that do not name a Kotlin operator or a data class property. */
+internal enum class NativeConventionSearch(val options: KotlinReferencesSearchOptions) {
+    /** It follows the receiver type from declaration to declaration. The work has no limit in a large library. */
+    FOLLOW_TYPES(KotlinReferencesSearchOptions.Empty),
+
+    /** It reports the uses that name the subject. A reader that needs the others finds them itself. */
+    NAMED_USES_ONLY(
+        KotlinReferencesSearchOptions.Empty.copy(
+            searchForComponentConventions = false,
+            searchForOperatorConventions = false,
+        )
+    ),
+}
 
 /** The word index receives its scope restriction before enumeration and applies only syntax checks to a hit. */
 internal class KotlinNameSearch(

@@ -115,15 +115,8 @@ internal class IntellijK2RelationSearch(
         fun references(plan: IntellijRelationPlan.References): IntellijRelationTermination {
             if (request.meaning == RelationMeaning.TypeUses) return readReferences(plan, ConventionSiteSearch.None)
             val sites =
-                when (
-                    val coverage =
-                        projection.conventionSearchCoverage(
-                            project,
-                            subject,
-                            { observation.conventionLinkScope(project, subject, searchedScope()) },
-                        )
-                ) {
-                    ConventionSearchCoverage.Exhaustive -> openSites(plan)
+                when (val coverage = projection.conventionSearchCoverage(subject)) {
+                    ConventionSearchCoverage.NamedUses -> ConventionSiteSearch.None
                     is ConventionSearchCoverage.Inventoried -> siteInventory(coverage.syntax)
                     is ConventionSearchCoverage.Incomplete -> {
                         limitations += RelationLimitation.PROVIDER_INCOMPLETE
@@ -132,7 +125,8 @@ internal class IntellijK2RelationSearch(
                         when (request.acceptedCompleteness) {
                             RelationAcceptedCompleteness.COMPLETE ->
                                 return IntellijRelationTermination.Refused(limitations)
-                            RelationAcceptedCompleteness.PARTIAL -> ConventionSiteSearch.None
+                            RelationAcceptedCompleteness.PARTIAL ->
+                                subject.conventionSyntax()?.let(::siteInventory) ?: ConventionSiteSearch.None
                         }
                     }
                 }
@@ -140,23 +134,8 @@ internal class IntellijK2RelationSearch(
             return readReferences(plan, ConventionSiteSearch.All(unreported + sites))
         }
 
-        /** Native search follows types, so it never reports an operator whose operand has no type. */
-        private fun openSites(plan: IntellijRelationPlan.References): ConventionSiteSearch =
-            when (val syntax = plan.conventionSyntax) {
-                null -> ConventionSiteSearch.None
-                else -> siteInventory(syntax) { site -> site.hasOpenConventionOperand(observation) }
-            }
-
-        private fun siteInventory(
-            syntax: ConventionSiteSyntax,
-            admits: (PsiElement) -> Boolean = { true },
-        ): ConventionSiteSearch =
-            ConventionSiteSearch.Inventory(
-                project,
-                syntax,
-                observation.conventionSiteScope(project, subject, searchedScope()),
-                admits,
-            )
+        private fun siteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
+            observation.conventionSiteInventory(project, subject, syntax, searchedScope())
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
         private fun searchedScope(): CompiledRelationScope =

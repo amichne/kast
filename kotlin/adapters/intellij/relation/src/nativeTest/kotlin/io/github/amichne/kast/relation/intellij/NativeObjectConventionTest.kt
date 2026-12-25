@@ -20,12 +20,12 @@ class NativeObjectConventionTest : NativeConventionFixture() {
         }
     }
 
-    fun testAnObjectValueThatLeavesANamingUseFailsClosed() {
+    fun testACallOfAnObjectValueThatNoNameStatesIsFound() {
         val fixture = conventionFixture(SOURCE)
         for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.References)) {
             // Passed to a generic delegate, returned as `this`, cast to, and given to an extension.
-            for (subject in LEAKING) {
-                assertEquals("$subject $meaning", Rows.Incomplete, fixture.rows(subject, meaning))
+            for ((subject, caller) in PASSED_ON) {
+                assertEquals("$subject $meaning", Rows.Complete(setOf(caller)), fixture.rows(subject, meaning))
             }
         }
     }
@@ -44,7 +44,14 @@ class NativeObjectConventionTest : NativeConventionFixture() {
         }
 }
 
-private val LEAKING = listOf("Leaky.invoke", "Selfish.invoke", "Cast.invoke", "Extended.invoke", "Money.invoke")
+private val PASSED_ON =
+    mapOf(
+        "Leaky.invoke" to "useLeaky",
+        "Selfish.invoke" to "useSelfish",
+        "Cast.invoke" to "useCast",
+        "Extended.invoke" to "useExtended",
+        "Money.invoke" to "useMoney",
+    )
 
 private val SOURCE =
     """
@@ -65,7 +72,7 @@ private val SOURCE =
     fun useNamedAuth(): Boolean = Auth.named("a") { it > 0 }
     fun useKey(): Boolean = Filters.ApiKey { it > 0 }
     fun useLeaky(): Boolean { val leaked by Bag(Leaky); return leaked { true } }
-    fun useSelfish(): Boolean = Selfish.self() { true }
+    fun useSelfish(): Boolean = (Selfish.self()) { true }
     fun useCast(value: Any): Boolean = (value as Cast) { true }
     fun useExtended(): Boolean = Extended.let { it { true } }
     fun useMoney(money: Money): Int { val held by Bag(money); return held(1) }
