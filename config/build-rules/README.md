@@ -3,9 +3,9 @@
 Run `mise run ci:gate-ratchet`. The CI source job runs the same task.
 
 No change may make the build catch a mistake later than it does now, or miss it.
-Each file in `kotlin/reject` is one mistake. `gates.json` records the first stage that catches it, in production source
-and in test source. The task adds each program to `:platform:root-syntax`, runs the stages, and compares the result with
-the base branch. The build must accept the programs in `kotlin/accept`.
+Each file in `kotlin/reject` is one mistake. `gates.json` records the first stage that catches it, in production source,
+in test source and in `build-logic`. The task adds each program to `:platform:root-syntax` or to the `build-logic` tests,
+runs the stages, and compares the result with the base branch. The build must accept the programs in `kotlin/accept`.
 
 ## When the task fails
 
@@ -26,7 +26,12 @@ When a review or a defect shows a mistake that no check caught, add a program fo
 
 - One module stands for all others. `same_build` names them, because each module gets its settings from
   `kast.kotlin-quality`. A module that changes those settings itself is not detected.
-- `unread` lists the Kotlin files that no gate reads, such as `build-logic`. The list can only become shorter.
+- The `build-logic` gate uses test source. A program in `build-logic/src/main` becomes part of the plugin that runs the
+  check, so its result depends on what Gradle compiled before. The gate does not detect a change that affects only
+  `build-logic/src/main`.
+- `build-logic` has no `Detekt` and accepts compiler warnings. `NEVER` in `gates.json` names the mistakes that
+  this leaves open.
+- `unread` lists the Kotlin files that no gate reads. The list can only become shorter.
 - Compiler and `Detekt` settings, `verifyClosedFlow` and its scanners are covered. Spotless, file length, JSON
   contracts and the architecture check have no program yet.
 
