@@ -87,6 +87,8 @@ export KAST_GRADLE_IMPORT_VARIABLES=ANDROID_HOME
 
 If a Host already runs for the workspace, stop it with `kast stop --workspace .`.
 
-Set up the SDK before you rely on an answer. Without it, the import leaves out Android modules, or `kast check` reports each Android class as unresolved.
+Without the SDK, some versions of the Android Gradle plugin cannot describe a module. The query then fails with `IMPORT_FAILED` and gives the message of the plugin. With other versions the import completes, and `kast check` reports each class of the Android platform as unresolved.
+
+A library that Gradle cannot download does not stop the import. `kast check` reports its classes as unresolved.
 
 To move an index between machines or prepare a cache for CI, [export and import an index](/reuse-index).
