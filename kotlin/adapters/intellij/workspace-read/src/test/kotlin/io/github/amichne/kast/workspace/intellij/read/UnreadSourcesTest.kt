@@ -154,7 +154,7 @@ class UnreadSourcesTest {
         (CanonicalWorkspaceRoot.fromCanonicalPath(workspace) as Refinement.Refined).value
 
     private companion object {
-        /** The import read no project, as for a module with the Android plugin. */
+        /** The import read no project. */
         val NO_PROJECT_READ = emptyMap<GradleProjectDirectory, GradleProjectSourceModel>()
     }
 }

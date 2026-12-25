@@ -37,9 +37,9 @@ data class UnreadSourceSite(val file: Path, val start: Int, val end: Int)
 
 /**
  * The source of the selected Gradle build for which Kast has no compiler facts: each file in [unreadRoots], such as the
- * source of an Android module, and each Groovy and Scala file in [readRoots]. Kast reads only the text of these files:
- * a file without the name of a declaration holds no use of it, and any other file leaves the answer open.
- * [otherLanguages] gives the Groovy and Scala files of the project.
+ * source of a target that Gradle cannot build here, and each Groovy and Scala file in [readRoots]. Kast reads only the
+ * text of these files: a file without the name of a declaration holds no use of it, and any other file leaves the
+ * answer open. [otherLanguages] gives the Groovy and Scala files of the project.
  */
 class UnreadSources(
     unreadRoots: List<ModelOwnedSourceRoot>,

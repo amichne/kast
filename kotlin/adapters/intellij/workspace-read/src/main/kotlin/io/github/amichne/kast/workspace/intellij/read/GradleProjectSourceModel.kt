@@ -7,7 +7,7 @@ internal enum class GradleProjectSourceModel {
 
     /**
      * A multiplatform project. The import has no source set for a target that it cannot read on this machine, such as
-     * an Apple target on Linux or an Android target.
+     * an Apple target on Linux.
      */
     MULTIPLATFORM,
 }
