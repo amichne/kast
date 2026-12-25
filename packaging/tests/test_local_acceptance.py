@@ -14,6 +14,7 @@ PIN = local.inputs.decode(
     json.dumps(
         {
             "schemaVersion": 1,
+            "releaseTag": "v1.2.3",
             "runId": 45714938504,
             "runAttempt": 2,
             "revision": "e" * 40,
@@ -79,11 +80,8 @@ class LocalAcceptanceTest(unittest.TestCase):
             self.assertEqual(local.Failure.GRADLE_HOME_UNAVAILABLE, raised.exception.failure)
             self.assertFalse(missing.exists())
 
-    def test_the_baseline_artifact_is_the_one_the_pinned_attempt_uploaded(self) -> None:
-        self.assertEqual("ci-product-candidate-" + "e" * 40 + "-2", local.artifact_name(PIN))
-
     def test_a_supplied_or_cached_baseline_is_never_downloaded_again(self) -> None:
-        def no_download(run_id: int, name: str, destination: Path) -> None:
+        def no_download(pin: local.inputs.BaselinePin, destination: Path) -> None:
             raise AssertionError("unexpected download")
 
         supplied = self.root / "copy"
@@ -101,24 +99,27 @@ class LocalAcceptanceTest(unittest.TestCase):
 
     def test_one_download_fills_the_cache_and_a_failed_one_leaves_nothing(self) -> None:
         cache = self.root / "cache"
-        calls: list[tuple[int, str]] = []
+        calls: list[local.inputs.BaselinePin] = []
 
-        def download(run_id: int, name: str, destination: Path) -> None:
-            calls.append((run_id, name))
+        def download(pin: local.inputs.BaselinePin, destination: Path) -> None:
+            calls.append(pin)
+            destination.mkdir()
             _ = (destination / "build-record.json").write_text("{}")
 
         retained = local.obtain_baseline(PIN, None, cache, download)
         self.assertEqual(cache / PIN.record_sha256, retained)
-        self.assertEqual([(45714938504, local.artifact_name(PIN))], calls)
+        self.assertEqual([PIN], calls)
+        self.assertEqual([retained.name], [path.name for path in cache.iterdir()])
         self.assertEqual(["build-record.json"], [path.name for path in retained.iterdir()])
 
         other = self.root / "other"
 
-        def failed(run_id: int, name: str, destination: Path) -> None:
+        def failed(pin: local.inputs.BaselinePin, destination: Path) -> None:
+            destination.mkdir()
             _ = (destination / "partial").write_text("partial")
-            raise local.Rejected(local.Failure.BASELINE_UNAVAILABLE, name)
+            raise local.inputs.Rejected(local.inputs.Failure.BASELINE_UNAVAILABLE, "v1.2.3")
 
-        with self.assertRaises(local.Rejected):
+        with self.assertRaises(local.inputs.Rejected):
             _ = local.obtain_baseline(PIN, None, other, failed)
         self.assertEqual([], list(other.iterdir()))
 
