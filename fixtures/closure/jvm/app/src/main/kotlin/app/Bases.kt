@@ -59,11 +59,11 @@ fun directWritten(): Any = Written() //#written-kotlin-new
 
 class JavaPlainPrimary : JavaPlain() //#java-plain-kotlin-primary
 
-class JavaPlainExplicit : JavaPlain {
+class JavaPlainExplicit : JavaPlain { //#java-plain-kotlin-explicit-type
     constructor() : super() //#java-plain-kotlin-super
 }
 
-class JavaPlainAdded : JavaPlain {
+class JavaPlainAdded : JavaPlain { //#java-plain-kotlin-added-type
     constructor() //#java-plain-kotlin-added
 }
 
