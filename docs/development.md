@@ -616,7 +616,8 @@ For new dependency checksums, follow [build evidence and dependency trust](#buil
 Name each module that compiles against the platform, and every other module that the upgrade changes:
 
 ```shell
-mise run module :protocol:contract :workspace:intellij-read :symbol:intellij :source:intellij \
+mise run module :protocol:contract :workspace:gradle-android :workspace:intellij-read \
+  :symbol:intellij :source:intellij \
   :relation:intellij :diagnostic:intellij :change:intellij :runtime:hosted
 ```
 

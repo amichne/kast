@@ -39,6 +39,13 @@ class CasesTest(unittest.TestCase):
         projects = {path.name for path in fixture.FIXTURE.iterdir() if path.is_dir()}
         self.assertEqual(projects, set(fixture.COMPILE_TASKS))
 
+    def test_prepare_needs_an_existing_android_sdk(self) -> None:
+        with tempfile.TemporaryDirectory() as sdk:
+            self.assertEqual(fixture.android_sdk({"ANDROID_HOME": sdk}), Path(sdk).resolve())
+            for environment in ({}, {"ANDROID_HOME": ""}, {"ANDROID_HOME": f"{sdk}/absent"}):
+                with self.assertRaisesRegex(fixture.Claim, "^ANDROID_HOME: "):
+                    fixture.android_sdk(environment)
+
 
 class MarkersTest(unittest.TestCase):
     def test_a_repeated_marker_is_refused(self) -> None:

@@ -118,6 +118,10 @@ dependencyResolutionManagement {
         maven("https://packages.jetbrains.team/maven/p/ij/intellij-dependencies")
         maven("https://www.jetbrains.com/intellij-repository/releases")
         mavenCentral()
+        exclusiveContent {
+            forRepository { google() }
+            filter { includeModule("com.android.tools.build", "builder-model") }
+        }
 
     }
 }
