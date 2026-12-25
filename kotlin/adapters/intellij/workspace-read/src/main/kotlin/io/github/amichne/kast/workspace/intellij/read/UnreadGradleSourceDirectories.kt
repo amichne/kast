@@ -19,7 +19,9 @@ internal fun unreadGradleSourceDirectories(
     val languages = if (read[project.directory] == GradleProjectSourceModel.WHOLE) OTHER else COMPILED + OTHER
     UnreadSourceFiles.sourceSetDirectories(project).flatMap { sourceSet ->
         languages.map(sourceSet::resolve).filter(Files::isDirectory).map { directory ->
-            project.unreadDirectory(sourceSet.fileName.toString(), directory)
+            sourceSet.fileName.toString().let { name ->
+                project.unreadDirectory(name, directory, conventionalKind(name))
+            }
         }
     }
 }
@@ -29,16 +31,44 @@ private val COMPILED = listOf("kotlin", "java")
 /** An import can leave these out, and Kast has no compiler facts for them in each case. */
 private val OTHER = listOf("groovy", "scala")
 
-private fun CachedGradleProject.unreadDirectory(sourceSet: String, directory: Path): WorkspaceSourceRootBoundary =
+/**
+ * The code directories that the Gradle model of [projects] declares and that exist. A source set of an Android build
+ * variant that the import leaves out has no module, so only this model names it. The caller removes the directories
+ * that a module reads.
+ */
+internal fun declaredGradleSourceDirectories(projects: List<CachedGradleProject>): List<WorkspaceSourceRootBoundary> =
+    projects.flatMap { project ->
+        project.project.sourceSetModel.sourceSets.values.flatMap { sourceSet ->
+            sourceSet.sources
+                .filterKeys { type -> !type.isResource && !type.isExcluded }
+                .flatMap { (type, directories) ->
+                    UnreadSourceFiles.existing(project, directories.srcDirs).map { directory ->
+                        project.unreadDirectory(
+                            sourceSet.name,
+                            directory,
+                            if (type.isTest) WorkspaceSourceRootKind.TEST else WorkspaceSourceRootKind.PRODUCTION,
+                        )
+                    }
+                }
+        }
+    }
+
+private fun CachedGradleProject.unreadDirectory(
+    sourceSet: String,
+    directory: Path,
+    kind: WorkspaceSourceRootKind,
+): WorkspaceSourceRootBoundary =
     WorkspaceSourceRootBoundary(
         ideaModuleName = "${project.name}.$sourceSet",
         linkedBuildRoot = build.path,
         gradleProjectPath = project.path,
         sourceSetName = sourceSet,
         sourceRoot = directory,
-        sourceKind =
-            if (sourceSet.startsWith("test") || sourceSet.endsWith("Test") || sourceSet.startsWith("androidTest"))
-                WorkspaceSourceRootKind.TEST
-            else WorkspaceSourceRootKind.PRODUCTION,
+        sourceKind = kind,
         provenance = WorkspaceSourceRootProvenance.AUTHORED,
     )
+
+private fun conventionalKind(sourceSet: String): WorkspaceSourceRootKind =
+    if (sourceSet.startsWith("test") || sourceSet.endsWith("Test") || sourceSet.startsWith("androidTest"))
+        WorkspaceSourceRootKind.TEST
+    else WorkspaceSourceRootKind.PRODUCTION
