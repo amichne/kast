@@ -46,6 +46,7 @@ private constructor(
             capture: IntellijExactRevalidationCapture? = null,
         ): ProjectBoundIntellijSymbolPorts {
             val compiledModel = WorkspaceSearchScopeModelCompilation.Compiled(model)
+            val unread = UnreadDeclarationSources(project, fileAdmission.unread())
             return ProjectBoundIntellijSymbolPorts(
                 SymbolCompilerPort { request ->
                     if (request.unsupportedByBoundHost()) {
@@ -89,6 +90,7 @@ private constructor(
                                 )
                             )
                             .compile(project, request, compiledModel, imported)
+                            .let { unread.qualify(request, it) }
                     }
                 },
                 object : SymbolExactCompilerPort {

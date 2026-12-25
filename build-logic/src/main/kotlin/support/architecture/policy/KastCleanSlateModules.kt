@@ -419,6 +419,11 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
                 ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY,
             ),
+            // Only the names and the text of source that no Gradle import holds.
+            scopedEffects = mapOf(
+                ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(UnreadSourceFilesAuthority.owner),
+                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(UnreadSourceFilesAuthority.owner),
+            ),
         ),
         ModulePolicy(ModuleId.RUNTIME_COMPOSITION, ModuleLifecycle.RETIRED, ModuleRole.COMPOSITION, emptySet(), emptySet()),
         target(
@@ -532,12 +537,14 @@ internal object KastCleanSlateModules {
         vararg dependencies: ModuleId,
         lifecycle: ModuleLifecycle = ModuleLifecycle.PLANNED,
         additionalEffects: Set<ForbiddenEffect> = emptySet(),
+        scopedEffects: Map<ForbiddenEffect, Set<JvmClassName>> = emptyMap(),
     ): ModulePolicy = ModulePolicy(
         id = id,
         lifecycle = lifecycle,
         role = ModuleRole.IDE_READ_ONLY,
         allowedProjectDependencies = dependencies.toSet(),
         allowedEffects = setOf(ForbiddenEffect.INTELLIJ_PLATFORM) + additionalEffects,
+        allowedScopedEffectCallers = scopedEffects,
     )
 
 }

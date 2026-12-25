@@ -62,6 +62,7 @@ In `callers`, a callable reference that an inline call runs, such as `xs.forEach
 function a caller. `callers` lists each other callable reference by `file:line` with the reason it has no caller row.
 A constructor reference such as `::Name` counts for the class and for the constructor that the compiler selects.
 `implementations` is transitive. It includes abstract classes, sub-interfaces, anonymous objects, and members of local declarations as `local function`.
+For an `expect` declaration it includes each `actual` declaration. A use of an `expect` declaration in common code is a use of each `actual` one.
 Each `implementations` and `callees` row names its declaration at `file:line`.
 
 `callers` reads every page. If Kast cannot prove the answer complete, it keeps the proven callers, lists each source
@@ -69,7 +70,9 @@ use in the same scope that has no proven caller, and exits 10. `uses --dispatch`
 an override. Each verb accepts the relation scope flags; `callers` also accepts `--declared-effects`.
 If Kast knows before the read that `uses` or `callers` cannot be complete, it refuses at once and names each gap.
 Add `--accepted-completeness=partial` to read the confirmed rows. Report them as a partial answer: they never show that
-a use is absent. `affected` and `impact` also accept the flag. Every partial answer exits 10.
+a use is absent. `implementations`, `affected` and `impact` also accept the flag. Every partial answer exits 10.
+`not_imported` names each file that can hold more rows and that Kast has no compiler facts for, such as Groovy or Scala
+source. Read those files yourself.
 A `callers` answer that is not complete, such as `CALLBACK_GRAPH_UNPROVEN`, can still come with a complete `uses` list.
 When the question is which lines to change, answer it from `uses`.
 Do not compose `kast query` calls when a verb answers the question. A verb applies the paging, recovery and

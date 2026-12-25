@@ -62,21 +62,23 @@ private fun IntellijNativeDiscoveryExecution.qualifiedBy(
     when (this) {
         is IntellijNativeDiscoveryExecution.Rejected -> this
         is IntellijNativeDiscoveryExecution.Produced ->
-            IntellijNativeDiscoveryExecution.Produced(
-                when (val produced = outcome) {
-                    is SymbolDiscoveryOutcome.Complete ->
-                        SymbolDiscoveryOutcome.Qualified(
-                            produced.batch,
-                            SymbolDiscoveryQualifications.from(setOf(qualification)).discoveryRefined(),
-                            SymbolDiscoveryProgress.Exhausted,
-                        )
-                    is SymbolDiscoveryOutcome.Qualified ->
-                        SymbolDiscoveryOutcome.Qualified(
-                            produced.batch,
-                            SymbolDiscoveryQualifications.from(produced.qualifications.values + qualification)
-                                .discoveryRefined(),
-                            produced.progress,
-                        )
-                }
+            IntellijNativeDiscoveryExecution.Produced(outcome.qualifiedBy(qualification))
+    }
+
+/** The same rows, without the claim that they are all of them. The provider still reached the end of its order. */
+internal fun SymbolDiscoveryOutcome.qualifiedBy(
+    qualification: SymbolDiscoveryQualification
+): SymbolDiscoveryOutcome.Qualified =
+    when (this) {
+        is SymbolDiscoveryOutcome.Complete ->
+            SymbolDiscoveryOutcome.Qualified(
+                batch,
+                SymbolDiscoveryQualifications.from(setOf(qualification)).discoveryRefined(),
+                SymbolDiscoveryProgress.Exhausted,
+            )
+        is SymbolDiscoveryOutcome.Qualified ->
+            copy(
+                qualifications =
+                    SymbolDiscoveryQualifications.from(qualifications.values + qualification).discoveryRefined()
             )
     }

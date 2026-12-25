@@ -19,6 +19,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.declarationLeafAt
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
@@ -37,7 +38,26 @@ internal class IntellijK2RelationProjection(
     val limits: ReadLimits,
     val observation: IntellijReadObservation = IntellijReadObservation.None,
     val workAllowance: WorkAllowance = defaultRelationCompilerTypeAllowance(),
+    val unread: UnreadSources = UnreadSources.None,
+    val counterparts: TargetCounterparts = TargetCounterparts.None,
 ) {
+    /** The same reads, where a reference to one of [counterparts] is also a reference to [subject]. */
+    fun sharing(subject: PsiNamedElement, counterparts: SubjectCounterparts): IntellijK2RelationProjection =
+        when (val projected = if (counterparts.searched.isEmpty()) null else project(subject)) {
+            null,
+            IntellijRelationDeclarationProjection.Unsupported -> this
+            is IntellijRelationDeclarationProjection.Projected ->
+                IntellijK2RelationProjection(
+                    project = project,
+                    workspaceRoot = workspaceRoot,
+                    limits = limits,
+                    observation = observation,
+                    workAllowance = workAllowance,
+                    unread = unread,
+                    counterparts = TargetCounterparts.Of(counterparts.searched.toSet(), projected.evidence),
+                )
+        }
+
     fun callOwner(lexical: ContainingDeclaration): Refinement<ContainingDeclaration.Found, CallOwnershipFailure> =
         refineCallOwnership(lexical, observation)
 
@@ -165,7 +185,7 @@ internal class IntellijK2RelationProjection(
             is IntellijRelationReferenceAdmission.Admitted.ExactSymbol ->
                 confirmExactTarget(admitted.reference, admitted.plan)
             is IntellijRelationReferenceAdmission.Admitted.ClassConstruction ->
-                confirmClassConstruction(admitted, workspaceRoot, observation, workAllowance)
+                confirmClassConstruction(admitted, workspaceRoot, observation, workAllowance, counterparts)
         }
 
     /** A local name in `value()` reads the binding. Only a caller or callee question needs its invoke target. */
@@ -185,7 +205,7 @@ internal class IntellijK2RelationProjection(
     }
 
     private fun confirmKotlinTarget(reference: KtReference, plan: IntellijRelationPlan.References) =
-        resolveKotlinTarget(reference, plan.endpoint).checkMemberReceiver(reference, plan.subject, observation)
+        resolveKotlinTarget(reference, plan.endpoint).unlessOpen(reference, plan, observation)
 
     private fun resolveKotlinTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
         if (reference.namesDeclarationSet()) return confirmDeclarationSetTarget(reference, subject)
@@ -206,6 +226,8 @@ internal class IntellijK2RelationProjection(
         reference: KtReference,
         subject: RelationEndpoint,
     ): IntellijReferenceTargetResult {
+        val named = confirmConstructingAlias(reference, subject)
+        if (named is IntellijReferenceTargetResult.Confirmed) return named
         val resolved = resolve(reference)
         return if (resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke(observation))
             IntellijReferenceTargetResult.Different

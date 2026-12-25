@@ -19,6 +19,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadStage
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadUnexpectedFailure
+import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.workspace.intellij.read.attempt
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.observeReadAction
@@ -57,6 +58,7 @@ internal class IntellijRelationCompilerQuery(
     private val scopes: IntellijRelationScopeReuse<CompiledRelationScope> = IntellijRelationScopeReuse.Disabled(),
     private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
         io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
+    private val unread: UnreadSources = UnreadSources.None,
 ) {
     private fun prepareSummaries(
         request: RelationRequest,
@@ -263,10 +265,15 @@ internal class IntellijRelationCompilerQuery(
         val projection = admitted.projection
         val subject = admitted.subject
         val namedCache = preparedSummaries.namedRelations
-        when (val reused = readNamedPartition(namedCache, request, projection, scope, allowance)) {
-            io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Miss -> Unit
-            is io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Found -> return reused.complete
-        }
+        val plan = subject.plan(request)
+        val unreadUses = UnreadSourceUses(unread, observation)
+        val open = unreadUses.of(request, plan)
+        // A retained partition is complete, and unread source is not a part of its key.
+        if (open.isEmpty())
+            when (val reused = readNamedPartition(namedCache, request, projection, scope, allowance)) {
+                io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Miss -> Unit
+                is io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Found -> return reused.complete
+            }
         val collector =
             IntellijRelationCollector(
                 request,
@@ -274,6 +281,7 @@ internal class IntellijRelationCompilerQuery(
                 limits = limits,
                 allowance = allowance,
             )
+        unreadUses.leaveOpen(open, collector)
         val termination =
             IntellijK2RelationSearch(
                     project,
@@ -287,7 +295,7 @@ internal class IntellijRelationCompilerQuery(
                     inventories = inventories,
                     effects = effects,
                 )
-                .read(request, subject.plan(request), collector)
+                .read(request, plan, collector)
         return finish(collector.finish(termination), namedCache)
     }
 }

@@ -39,7 +39,17 @@ internal enum class IntellijDefinitionRelation {
     RUNNABLE_IMPLEMENTATIONS,
     INHERITORS,
     OVERRIDES,
-    SUPERS,
+    SUPERS;
+
+    /** An `actual` declaration implements its `expect`. It inherits from it or overrides it in no other sense. */
+    fun includesActuals(): Boolean =
+        when (this) {
+            IMPLEMENTATIONS,
+            RUNNABLE_IMPLEMENTATIONS -> true
+            INHERITORS,
+            OVERRIDES,
+            SUPERS -> false
+        }
 }
 
 internal sealed interface IntellijRelationPlanKind {
@@ -90,7 +100,13 @@ internal sealed interface IntellijRelationPlan {
         override val subject: PsiNamedElement,
         val endpoint: RelationEndpoint,
         val confirmation: IntellijReferenceConfirmationPlan,
-    ) : IntellijRelationPlan
+    ) : IntellijRelationPlan {
+        /** How Kotlin source names the subject. */
+        val kotlinTarget: KotlinUseTarget by lazy { KotlinUseTarget.of(subject) }
+
+        /** The syntax that calls the subject without its name. */
+        val conventionSyntax: ConventionSiteSyntax? by lazy { subject.conventionSyntax() }
+    }
 
     data class Callees(override val subject: PsiNamedElement) : IntellijRelationPlan
 

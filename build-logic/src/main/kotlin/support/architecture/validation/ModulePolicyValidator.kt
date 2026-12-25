@@ -236,6 +236,7 @@ private object ModuleRoleBoundaries {
                 ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
                 ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY,
             ),
+            allowedScopedEffects = setOf(ForbiddenEffect.PHYSICAL_SOURCE_READ, ForbiddenEffect.REPOSITORY_TRAVERSAL),
         )
         ModuleRole.IDE_HOST -> boundary(
             role,

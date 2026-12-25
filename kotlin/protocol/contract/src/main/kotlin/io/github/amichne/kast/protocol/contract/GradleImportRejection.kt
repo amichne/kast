@@ -37,6 +37,8 @@ enum class GradleImportFailureCause {
     NETWORK_UNREACHABLE,
     /** A TLS handshake failed, for example when a proxy's certificate is not in the trust store Gradle uses. */
     TLS_REJECTED,
+    /** The import finished, but Kast cannot match an IntelliJ module or source folder with the Gradle model. */
+    SOURCE_MODEL_REJECTED,
     /** The import ended with another exception. */
     IMPORT_EXCEPTION,
 }

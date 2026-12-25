@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.relation.contract.RelationProviderLocator
@@ -16,34 +17,44 @@ internal class IntellijDefinitionInventory(
     private val limits: ReadLimits,
     private val observation: IntellijReadObservation,
 ) {
-    fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
+    /** Each `actual` of an `expect` subject, and the declarations below the subject on every platform. */
+    fun prepare(subject: PsiNamedElement, counterparts: SubjectCounterparts): RelationInventoryPreparation {
         observation.phase(IntellijReadPhase.DEFINITION_INVENTORY)
         val inventory = IntellijRelationInventory<RelationProviderLocator.Definition>(collector, limits, observation)
         val admission = NativeRelationScopeAdmission(observation) { collector.admitProviderCallback(cancellationCheck) }
-        val exhausted =
-            observation.forEachDefinition(subject, scope.nativeScope, admission) { provider ->
-                if (
-                    collector.admitProviderCallback(cancellationCheck) !=
-                        IntellijRelationProviderEnumerationAdmission.READY
-                )
-                    return@forEachDefinition false
-                when (scope.admitProviderSite(provider.containingFile?.virtualFile)) {
-                    RelationProviderScopeAdmission.ADMITTED ->
-                        collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
-                            inventory.append(locators.definition(provider))
-                    RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
-                    RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
-                        observation.count(
-                            io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SCOPE_FILTERED
-                        )
-                        true
-                    }
-                    RelationProviderScopeAdmission.UNAVAILABLE ->
-                        collector.blockPartition(
-                            io.github.amichne.kast.relation.contract.RelationLimitation.PROVIDER_INCOMPLETE
-                        )
-                }
+        val actuals =
+            when (counterparts) {
+                is SubjectCounterparts.Actuals -> counterparts.declarations
+                is SubjectCounterparts.Expects,
+                SubjectCounterparts.None -> emptyList()
             }
+        val exhausted =
+            actuals.all { append(it, inventory) } &&
+                (listOf(subject) + counterparts.searched).all { declaration ->
+                    observation.forEachDefinition(declaration, scope.nativeScope, admission) { append(it, inventory) }
+                }
         return inventory.finish(exhausted, RelationProviderState::definitions)
+    }
+
+    private fun append(
+        provider: PsiElement,
+        inventory: IntellijRelationInventory<RelationProviderLocator.Definition>,
+    ): Boolean {
+        if (collector.admitProviderCallback(cancellationCheck) != IntellijRelationProviderEnumerationAdmission.READY)
+            return false
+        return when (scope.admitProviderSite(provider.containingFile?.virtualFile)) {
+            RelationProviderScopeAdmission.ADMITTED ->
+                collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
+                    inventory.append(locators.definition(provider))
+            RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
+            RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
+                observation.count(io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SCOPE_FILTERED)
+                true
+            }
+            RelationProviderScopeAdmission.UNAVAILABLE ->
+                collector.blockPartition(
+                    io.github.amichne.kast.relation.contract.RelationLimitation.PROVIDER_INCOMPLETE
+                )
+        }
     }
 }

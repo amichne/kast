@@ -115,7 +115,7 @@ internal fun QueryRunResult.withLocatedOmission(
                 captured.summary.copy(
                     omissionCount = ProtocolOffset.parse(1).fixtureValue(),
                     omissionReasons = BoundedProtocolList.create(listOf(reason)).fixtureValue(),
-                    omissionSamples = QueryOmissionSamplesDocument.of(listOf(sample)),
+                    omissionSamples = QueryOmissionSamplesDocument.of(listOf(sample), unsampled = 0L),
                 )
             )
     )

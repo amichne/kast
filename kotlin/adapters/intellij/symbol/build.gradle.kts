@@ -102,6 +102,7 @@ val nativeIdeaLibraries =
 dependencies {
     add(nativeTest.implementationConfigurationName, nativeIdeaLibraries)
     add(nativeTest.implementationConfigurationName, testFixtures(project(":evidence:read")))
+    add(nativeTest.implementationConfigurationName, testFixtures(project(":workspace:contract")))
     add(nativeTest.implementationConfigurationName, "com.jetbrains.intellij.platform:test-framework:$ideaPlatformBuild")
     add(
         nativeTest.implementationConfigurationName,

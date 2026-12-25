@@ -96,7 +96,7 @@ class NativeCallbackCandidateFilterTest : NativeReferenceFixtureTest() {
                     observation = counts,
                     admitsReference = admits,
                 )
-                .prepare(fixture.target)
+                .prepare(fixture.target, SubjectCounterparts.None)
         return Preparation(result, counts)
     }
 

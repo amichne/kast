@@ -77,7 +77,9 @@ internal sealed interface JavaDelegation {
             val resolution = call.resolveMethodGenerics()
             return when (val constructor = resolution.element) {
                 is PsiMethod ->
-                    if (resolution.isValidResult) called(constructor) else IntellijJavaConstruction.Unresolved
+                    if (!resolution.isValidResult || call.hasOpenConstructor(constructor.containingClass))
+                        IntellijJavaConstruction.Unresolved
+                    else called(constructor)
                 else -> withoutConstructor(constructed)
             }
         }

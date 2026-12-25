@@ -108,6 +108,12 @@ internal fun presentSites(outcome: SitesOutcome): PublicPreparedOutput =
                     CompletenessState.COMPLETE -> PublicShellExit.COMPLETE
                     CompletenessState.PARTIAL -> PublicShellExit.SEMANTIC
                 },
+                answer =
+                    when (outcome.report.completeness.state) {
+                        CompletenessState.COMPLETE -> PublicSemanticAnswer.ABSENT
+                        // A filter reads a partial report too. Its exit status keeps the gap.
+                        CompletenessState.PARTIAL -> PublicSemanticAnswer.PARTIAL
+                    },
             )
         is SitesStop.Refused ->
             PublicPreparedOutput(

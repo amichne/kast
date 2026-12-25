@@ -92,6 +92,10 @@ data class QueryOriginalEvidenceSummaryDocument(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("omission_samples")
     val omissionSamples: QueryOmissionSamplesDocument = QueryOmissionSamplesDocument.None,
+    /** The library declarations that the source answer leaves out. They are resolved, so they are not omissions. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("library_declarations")
+    val libraryDeclarations: QueryLibraryDeclarations = QueryLibraryDeclarations.None,
 ) {
     companion object {
         /**
@@ -141,16 +145,18 @@ data class QueryOriginalEvidenceSummaryDocument(
         /** One sample for each located omission; the samples document keeps its own bound. */
         private fun omissionSamples(omissions: List<QueryRelationOmissionDocument>): QueryOmissionSamplesDocument =
             QueryOmissionSamplesDocument.of(
-                omissions.flatMap { omission ->
-                    omission.evidence.samples.locations.values.map { location ->
-                        QueryOmissionSampleDocument(
-                            location.file,
-                            location.range.startInclusive,
-                            location.range.endExclusive,
-                            omission.evidence.reason,
-                        )
-                    }
-                }
+                unsampled = omissions.sumOf { it.evidence.unsampled },
+                samples =
+                    omissions.flatMap { omission ->
+                        omission.evidence.samples.locations.values.map { location ->
+                            QueryOmissionSampleDocument(
+                                location.file,
+                                location.range.startInclusive,
+                                location.range.endExclusive,
+                                omission.evidence.reason,
+                            )
+                        }
+                    },
             )
     }
 }

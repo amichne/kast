@@ -63,16 +63,16 @@ class QueryOriginalEvidenceSummaryEncodingTest {
             }
         val summary =
             QueryOriginalEvidenceSummaryDocument(
-                offset(0),
-                offset(8),
-                offset(8),
-                omissionSamples = QueryOmissionSamplesDocument.of(samples + samples.first()),
+                failureCount = offset(0),
+                omissionCount = offset(8),
+                evidenceCount = offset(8),
+                omissionSamples = QueryOmissionSamplesDocument.of(samples + samples.first(), unsampled = 2L),
             )
         val encoded = json.encodeToString(QueryOriginalEvidenceSummaryDocument.serializer(), summary)
         val block = Json.parseToJsonElement(encoded).jsonObject.getValue("omission_samples").jsonObject
         assertEquals(setOf("limit", "listed", "remaining"), block.keys)
         assertEquals("5", block.getValue("limit").jsonPrimitive.content)
-        assertEquals("3", block.getValue("remaining").jsonPrimitive.content)
+        assertEquals("5", block.getValue("remaining").jsonPrimitive.content)
         val listed = block.getValue("listed").jsonArray.map { it.jsonObject }
         assertEquals(
             listOf("a/A.kt:1", "a/A.kt:3", "a/A.kt:5", "a/A.kt:7", "b/B.kt:0"),

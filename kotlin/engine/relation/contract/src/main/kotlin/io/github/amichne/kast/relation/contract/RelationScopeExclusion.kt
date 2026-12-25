@@ -25,7 +25,7 @@ enum class RelationScopeExclusionFailure {
     TARGET_INSIDE_EXACT_DOMAIN,
 }
 
-/** A resolved call leaves the declared domain; this is evidence, not an unresolved in-domain obligation. */
+/** A resolved call or a super leaves the declared domain; this is evidence, not an unresolved in-domain obligation. */
 @ConsistentCopyVisibility
 data class RelationScopeExclusion
 private constructor(
@@ -52,7 +52,7 @@ private constructor(
             effectiveDomain == request.scopeFingerprint &&
             effectiveScope == request.searchScope &&
             effectiveConstraints == request.searchConstraints &&
-            request.meaning == RelationMeaning.Callees &&
+            request.meaning.namesTargetsOutsideTheDomain() &&
             occurrence.file == request.subject.file
 
     fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
@@ -90,7 +90,7 @@ private constructor(
             reason: RelationScopeExclusionReason,
         ): Refinement<RelationScopeExclusion, RelationScopeExclusionFailure> =
             when {
-                request.meaning != RelationMeaning.Callees ->
+                !request.meaning.namesTargetsOutsideTheDomain() ->
                     Refinement.Rejected(RelationScopeExclusionFailure.MEANING_MISMATCH)
                 occurrence.file != request.subject.file ->
                     Refinement.Rejected(RelationScopeExclusionFailure.OCCURRENCE_OWNER_MISMATCH)
@@ -119,3 +119,16 @@ private constructor(
             }
     }
 }
+
+/** A callee or a super can be outside the domain. Each other meaning searches only the domain itself. */
+private fun RelationMeaning.namesTargetsOutsideTheDomain(): Boolean =
+    when (this) {
+        RelationMeaning.Callees,
+        RelationMeaning.Supers -> true
+        RelationMeaning.References,
+        RelationMeaning.Callers,
+        RelationMeaning.Implementations,
+        RelationMeaning.Inheritors,
+        RelationMeaning.Overrides,
+        RelationMeaning.TypeUses -> false
+    }
