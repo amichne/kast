@@ -12,10 +12,10 @@ The table is in order of the evidence that it can give now.
 
 | Instrument | Claim that it supports | Room to improve | State |
 | --- | --- | --- | --- |
-| Name frequency on [http4k](name-frequency.md) and [Konsist](name-frequency-konsist.md): 24 cases in each | A complete caller list costs less with Kast. For Haiku, fewer lists need a check | Cost: lower on 46 of 48 cases for Haiku and 47 of 48 for Sonnet. Lists: large for Haiku. For Sonnet, two runs on Konsist show no clear gain. | Keep as the headline, to measure cost. |
+| Name frequency on [http4k](name-frequency.md) and [Konsist](name-frequency-konsist.md): 24 cases in each | A complete caller list costs less with Kast for Sonnet. For Haiku, fewer lists need a check | Cost: lower on 46 of 48 cases for Sonnet and 36 of 48 for Haiku. Lists: large for Haiku. For Sonnet, two runs on Konsist show no clear gain. | Keep as the headline, to measure cost and lists to check. |
 | [Gate D](README.md#gate-d): find the call that a diff breaks | An affected report makes a review find more defects | Terra alone found 23 and 24 of 44. With the report and the request to check it, 44 of 44. Haiku alone found 39, and 44 with the report. | Keep for Terra. Haiku leaves too little room. Sol has no run on it. |
 | [Compiler oracle](compiler-oracle.md): 676 declarations | Kast answers are correct, and it states when they are complete | 0 wrong answers. Kast declined 2 scoped and 14 unscoped questions. | Keep. It guards correctness without a model. |
-| [Wide change sets](#wide-change-sets): 6 files, 75 functions | An agent finds every caller across a large change | Correctness: little for Haiku. Cost: Haiku with Kast cost 0.43 times source. | Keep to measure cost. Sol has no run on it. |
+| [Wide change sets](#wide-change-sets): 6 files, 75 functions | An agent finds every caller across a large change | Correctness: little for Haiku. Cost: Haiku with Kast cost 0.43 times source, and 1.21 times on the [1.0.0 candidate](name-frequency.md#cost) with another prompt. | Keep to measure cost. Sol has no run on it. |
 | [Gates A and B](README.md#results) | The same as the compiler oracle, on 200 functions and 30 diffs | 7 declined questions | Keep. Gate D uses the same recipe. |
 | [List retrieval](navigation.md) | The first list from Kast needs fewer corrections than a text search | Kast is near its limit | Keep the retrieval. Do not run the agent stage again. |
 
