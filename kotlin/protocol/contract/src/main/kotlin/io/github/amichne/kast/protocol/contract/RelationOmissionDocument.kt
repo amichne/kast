@@ -73,6 +73,19 @@ private constructor(
     val samples: RelationOmissionSamplesDocument,
     val cause: RelationOmissionCauseDocument,
 ) {
+    /** The omitted places that [samples] does not hold. A place that the provider observed twice counts twice. */
+    val unsampled: Long
+        get() =
+            when (samples.retention) {
+                RelationOmissionSampleRetentionDocument.COMPLETE -> 0L
+                RelationOmissionSampleRetentionDocument.TRUNCATED ->
+                    when (val measured = measurement) {
+                        is RelationOmissionMeasurementDocument.ObservedOnPage ->
+                            measured.items.value - samples.locations.values.size
+                        RelationOmissionMeasurementDocument.UnmeasuredOnPage -> 1L
+                    }
+            }
+
     val remediation: RelationRemediationDocument
         get() =
             when (reason) {

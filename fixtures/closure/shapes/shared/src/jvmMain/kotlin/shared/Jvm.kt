@@ -8,9 +8,13 @@ actual class Clock { //#jvm-clock
     actual fun now(): Int = 1 //#jvm-now
 
     actual val zone: String = "jvm" //#jvm-zone
+
+    override fun toString(): String = zone //#jvm-spelled
 }
 
 fun jvmReads(clock: Clock): Int = clock.now() //#jvm-reads
+
+fun jvmSpells(clock: Clock): String = clock.toString() //#jvm-spells
 
 actual class Slot actual constructor(size: Int) //#jvm-slot
 
@@ -24,6 +28,14 @@ class Round : Shape { //#round
 
 class Printed { //#printed
     fun text(): String = "jvm" //#printed-text
+
+    val status: String = "new" //#printed-status
+
+    fun status(): String = status //#printed-status-call
 }
+
+fun jvmStates(printed: Printed): String = printed.status //#jvm-status
+
+fun jvmStatesCall(printed: Printed): String = printed.status() //#jvm-status-call
 
 actual typealias Label = Printed //#jvm-label

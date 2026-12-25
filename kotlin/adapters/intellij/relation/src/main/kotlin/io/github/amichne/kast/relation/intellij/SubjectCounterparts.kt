@@ -23,13 +23,17 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
+import org.jetbrains.kotlin.analysis.api.types.KaType
+import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.idea.stubindex.KotlinClassShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinFunctionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinPropertyShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasShortNameIndex
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
@@ -181,12 +185,25 @@ private class CounterpartReader(private val observation: IntellijReadObservation
             expects.filterIsInstance<KtNamedDeclaration>().flatMap(::actuals).filter { it != subject },
         )
 
-    fun expects(actual: KtNamedDeclaration): List<PsiNamedElement> =
-        observation.observedAnalyze(actual) {
-            (nativeSymbol(actual) as? KaDeclarationSymbol)?.getExpectsForActual().orEmpty().mapNotNull {
-                it.psi as? KtNamedDeclaration
+    /**
+     * The compiler also matches an override with a member that the `expect` class only inherits, such as `toString` of
+     * `Any`. That member has uses through each other type, so only a member that the `expect` class declares counts.
+     */
+    fun expects(actual: KtNamedDeclaration): List<KtNamedDeclaration> {
+        val matched =
+            observation.observedAnalyze(actual) {
+                (nativeSymbol(actual) as? KaDeclarationSymbol)?.getExpectsForActual().orEmpty().mapNotNull {
+                    it.psi as? KtNamedDeclaration
+                }
+            }
+        return when (val owner = actual.owningClass()) {
+            null -> matched
+            else -> {
+                val owners = expects(owner)
+                matched.filter { expect -> owners.any { it == expect.owningClass() } }
             }
         }
+    }
 
     /**
      * The compiler matches an `actual` with its `expect`, but not the reverse. Each declaration of the project that has
@@ -257,31 +274,60 @@ private class CounterpartReader(private val observation: IntellijReadObservation
         }
     }
 
-    /** The members of the class of [alias] with the name and the parameter types of [expect]. */
+    /** The members that the class of [alias] declares with the kind, the name and the parameter types of [expect]. */
     private fun aliasedMembers(alias: KtTypeAlias, expect: KtNamedDeclaration): List<PsiNamedElement> {
         val name = expect.name
         if (name == null) return emptyList()
-        val parameters =
-            observation.observedAnalyze(expect) {
-                (nativeSymbol(expect) as? KaCallableSymbol)?.let { parameterClasses(it) }
-            }
+        val shape =
+            observation.observedAnalyze(expect) { (nativeSymbol(expect) as? KaCallableSymbol)?.let { shape(it) } }
         return observation.observedAnalyze(alias) {
             val aliased = (nativeSymbol(alias) as? KaTypeAliasSymbol)?.expandedType?.expandedSymbol
             aliased
-                ?.memberScope
+                ?.declaredMemberScope
                 ?.callables(Name.identifier(name))
                 .orEmpty()
-                .filter { parameterClasses(it) == parameters }
+                .filter { shape(it) == shape }
                 .mapNotNull { it.psi as? PsiNamedElement }
                 .toList()
         }
     }
 
-    private fun KaSession.parameterClasses(callable: KaCallableSymbol): List<String> =
-        (callable as? KaFunctionSymbol)?.valueParameters.orEmpty().map { parameter ->
-            val type = parameter.returnType.fullyExpandedType
-            (type as? KaClassType)?.classId?.asString() ?: type.toString()
+    private fun KaSession.shape(callable: KaCallableSymbol): CallableShape {
+        val receiver = callable.receiverParameter?.let { ParameterShape.of(this, it.returnType) }
+        return when (callable) {
+            is KaFunctionSymbol ->
+                CallableShape.Function(
+                    receiver,
+                    callable.valueParameters.map { ParameterShape.of(this, it.returnType) },
+                )
+            is KaVariableSymbol -> CallableShape.Variable(receiver)
         }
+    }
+}
+
+/** What tells one member from another with the same name. */
+private sealed interface CallableShape {
+    data class Function(val receiver: ParameterShape?, val parameters: List<ParameterShape>) : CallableShape
+
+    data class Variable(val receiver: ParameterShape?) : CallableShape
+}
+
+private sealed interface ParameterShape {
+    data class OfClass(val id: ClassId) : ParameterShape
+
+    /** An `expect` class and the class of its alias can give a type parameter different names. */
+    data object OfTypeParameter : ParameterShape
+
+    data class Other(val text: String) : ParameterShape
+
+    companion object {
+        fun of(session: KaSession, type: KaType): ParameterShape =
+            when (val expanded = with(session) { type.lowerBoundIfFlexible().fullyExpandedType }) {
+                is KaClassType -> OfClass(expanded.classId)
+                is KaTypeParameterType -> OfTypeParameter
+                else -> Other(expanded.toString())
+            }
+    }
 }
 
 private fun <Declaration : KtDeclaration> Collection<Declaration>.inSourceOrder(): List<Declaration> =

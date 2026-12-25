@@ -145,16 +145,18 @@ data class QueryOriginalEvidenceSummaryDocument(
         /** One sample for each located omission; the samples document keeps its own bound. */
         private fun omissionSamples(omissions: List<QueryRelationOmissionDocument>): QueryOmissionSamplesDocument =
             QueryOmissionSamplesDocument.of(
-                omissions.flatMap { omission ->
-                    omission.evidence.samples.locations.values.map { location ->
-                        QueryOmissionSampleDocument(
-                            location.file,
-                            location.range.startInclusive,
-                            location.range.endExclusive,
-                            omission.evidence.reason,
-                        )
-                    }
-                }
+                unsampled = omissions.sumOf { it.evidence.unsampled },
+                samples =
+                    omissions.flatMap { omission ->
+                        omission.evidence.samples.locations.values.map { location ->
+                            QueryOmissionSampleDocument(
+                                location.file,
+                                location.range.startInclusive,
+                                location.range.endExclusive,
+                                omission.evidence.reason,
+                            )
+                        }
+                    },
             )
     }
 }

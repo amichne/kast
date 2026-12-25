@@ -18,4 +18,8 @@ actual interface Shape { //#js-shape
 
 actual class Label { //#js-label
     actual fun text(): String = "js" //#js-text
+
+    actual val status: String = "new" //#js-status
+
+    actual override fun toString(): String = status //#js-spelled
 }

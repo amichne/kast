@@ -99,24 +99,26 @@ private fun omissionSamples(
     unread: List<SymbolDiscoveryFileIdentity>,
 ): QueryOmissionSamplesDocument =
     QueryOmissionSamplesDocument.of(
-        omissions.flatMap { omission ->
-            omission.evidence.samples.locations.map { location ->
-                QueryOmissionSampleDocument(
-                    file = ProtocolText.parse(location.file.stableValue).required(),
-                    start = summaryOffset(location.range.startInclusive),
-                    end = summaryOffset(location.range.endExclusive),
-                    reason = RelationLimitationDocument.valueOf(omission.evidence.reason.name),
-                )
-            }
-        } +
-            unread.map { file ->
-                QueryOmissionSampleDocument(
-                    file = ProtocolText.parse(file.stableValue).required(),
-                    start = summaryOffset(0),
-                    end = summaryOffset(1),
-                    reason = RelationLimitationDocument.SOURCE_NOT_IMPORTED,
-                )
-            }
+        unsampled = omissions.sumOf { it.evidence.unsampled },
+        samples =
+            omissions.flatMap { omission ->
+                omission.evidence.samples.locations.map { location ->
+                    QueryOmissionSampleDocument(
+                        file = ProtocolText.parse(location.file.stableValue).required(),
+                        start = summaryOffset(location.range.startInclusive),
+                        end = summaryOffset(location.range.endExclusive),
+                        reason = RelationLimitationDocument.valueOf(omission.evidence.reason.name),
+                    )
+                }
+            } +
+                unread.map { file ->
+                    QueryOmissionSampleDocument(
+                        file = ProtocolText.parse(file.stableValue).required(),
+                        start = summaryOffset(0),
+                        end = summaryOffset(1),
+                        reason = RelationLimitationDocument.SOURCE_NOT_IMPORTED,
+                    )
+                },
     )
 
 /** The resolved callees and supers that are not rows because a library declares them. */

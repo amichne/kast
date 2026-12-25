@@ -32,6 +32,14 @@ class Square : Shape { //#square
 
 expect class Label { //#expect-label
     fun text(): String //#expect-text
+
+    val status: String //#expect-status
+
+    override fun toString(): String //#expect-spelled
 }
 
 fun prints(label: Label): String = label.text() //#common-text
+
+fun states(label: Label): String = label.status //#common-status
+
+fun spells(value: Any): String = value.toString() //#any-spelled

@@ -13,9 +13,9 @@ data class QueryOmissionSampleDocument(
 )
 
 /**
- * The first [LIMIT] located omissions, ordered by file, range and reason. [remaining] counts the retained located
- * omissions that are not listed. A provider keeps at most three locations for one omission, so an omission can have
- * more locations than either count shows. A sample locates an omission; it does not prove what the omission hides.
+ * Up to [LIMIT] located omissions, ordered by file, range and reason. [remaining] counts each other omitted place. A
+ * provider keeps at most three locations for one omission, so fewer than [LIMIT] can be listed when more remain. A
+ * sample locates an omission; it does not prove what the omission hides.
  */
 @Serializable
 @ConsistentCopyVisibility
@@ -28,7 +28,6 @@ private constructor(
     init {
         require(limit.value == LIMIT) { "Omission samples state the fixed bound $LIMIT" }
         require(listed.values.size <= LIMIT) { "Omission samples list more than their bound" }
-        require(remaining.value == 0 || listed.values.size == LIMIT) { "Omission samples hold back a sample they fit" }
     }
 
     /** The listed files that no import can read. */
@@ -38,19 +37,21 @@ private constructor(
     companion object {
         const val LIMIT = 5
 
-        val None: QueryOmissionSamplesDocument = of(emptyList())
+        val None: QueryOmissionSamplesDocument = of(emptyList(), unsampled = 0L)
 
-        fun of(samples: List<QueryOmissionSampleDocument>): QueryOmissionSamplesDocument {
+        /** [unsampled] counts the omitted places that the provider observed and did not keep in [samples]. */
+        fun of(samples: List<QueryOmissionSampleDocument>, unsampled: Long): QueryOmissionSamplesDocument {
             val ordered =
                 samples
                     .distinct()
                     .sortedWith(
                         compareBy({ it.file.value }, { it.start.value }, { it.end.value }, { it.reason.ordinal })
                     )
+            val remaining = (ordered.size - ordered.take(LIMIT).size + unsampled).coerceAtMost(Int.MAX_VALUE.toLong())
             return QueryOmissionSamplesDocument(
                 required(ProtocolOffset.parse(LIMIT)),
                 required(BoundedProtocolList.create(ordered.take(LIMIT))),
-                required(ProtocolOffset.parse(ordered.size - ordered.take(LIMIT).size)),
+                required(ProtocolOffset.parse(remaining.toInt())),
             )
         }
     }
