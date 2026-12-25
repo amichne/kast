@@ -8,7 +8,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 /** Diagnostic identities preserve bounded observations even when admission of the value itself fails. */
 data class BoundedModuleName private constructor(val value: String, val truncated: Boolean) {
     companion object {
-        internal fun observe(raw: String, limits: ReadLimits = ReadLimits.Default): BoundedModuleName {
+        fun observe(raw: String, limits: ReadLimits = ReadLimits.Default): BoundedModuleName {
             val bound = limits[ReadLimitParameter.MODEL_IDENTITY_CHARACTERS].value.coerceAtMost(512)
             return BoundedModuleName(raw.take(bound), raw.length > bound)
         }
@@ -17,7 +17,7 @@ data class BoundedModuleName private constructor(val value: String, val truncate
 
 data class BoundedSourceRootIdentity private constructor(val value: String, val truncated: Boolean) {
     companion object {
-        internal fun observe(raw: String, limits: ReadLimits = ReadLimits.Default): BoundedSourceRootIdentity {
+        fun observe(raw: String, limits: ReadLimits = ReadLimits.Default): BoundedSourceRootIdentity {
             val bound = limits[ReadLimitParameter.MODEL_CLASSPATH_URL_CHARACTERS].value.coerceAtMost(8192)
             return BoundedSourceRootIdentity(raw.take(bound), raw.length > bound)
         }
