@@ -469,14 +469,17 @@ def declares_in_source(expected: Expected, owner: ClassType, method: ClassMethod
     return header is not None and header >= start
 
 
+def bridges_to(owner: ClassType, bridge: ClassMethod, method: ClassMethod) -> bool:
+    """Whether the compiler made `bridge` to give `method` the signature of a member that it overrides."""
+    return bool(bridge.flags & ACC_BRIDGE) and f"{owner.name}.{method.name} {method.descriptor}" in owner.calls.get(
+        f"{bridge.name} {bridge.descriptor}", ())
+
+
 def declares_override(expected: Expected, owner: ClassType, name: str, signatures: set[tuple[str, str]]) -> bool:
     """Whether the type declares a member `name` with one of the JVM signatures, itself or through a generic bridge."""
-    if not any((m.name, m.descriptor) in signatures for m in owner.methods):
-        return False
-    direct = [m for m in owner.methods if (m.name, m.descriptor) in signatures and not m.flags & ACC_BRIDGE]
-    own = direct or [m for m in owner.methods if m.name.split("-", 1)[0] == name and any(
-        len(re.findall(PARAMETER, m.descriptor.split(")")[0])) == len(re.findall(PARAMETER, d.split(")")[0]))
-        for _, d in signatures)]
+    direct = [m for m in owner.methods if (m.name, m.descriptor) in signatures]
+    own = [m for m in owner.methods if not m.flags & ACC_BRIDGE and m.name.split("-", 1)[0] == name
+           and (m in direct or any(bridges_to(owner, bridge, m) for bridge in direct))]
     return any(declares_in_source(expected, owner, m) and not m.flags & (ACC_PRIVATE | ACC_STATIC) for m in own)
 
 
@@ -501,9 +504,9 @@ def overridden(expected: Expected, target: Target) -> list[str]:
     known = program.types.get(target.owner)
     if known is None:
         return []
-    arities = {len(re.findall(PARAMETER, m.descriptor.split(")")[0])) for m in overridable(expected, target)}
-    signatures = {(m.name, m.descriptor) for m in known.methods if m.name.split("-", 1)[0] == target.name
-                  and len(re.findall(PARAMETER, m.descriptor.split(")")[0])) in arities}
+    selected = overridable(expected, target)
+    signatures = {(m.name, m.descriptor) for m in known.methods
+                  if m in selected or any(bridges_to(known, m, method) for method in selected)}
     return [member_key(expected, program.types[above], target.name) for above in sorted(program.above(target.owner))
             if above in program.types
             and any((m.name, m.descriptor) in signatures and not m.flags & (ACC_PRIVATE | ACC_STATIC)
@@ -730,6 +733,26 @@ def declaration_of(name: str) -> Mapping[str, re.Pattern[str]]:
     return {"kt": kotlin, "kts": kotlin, "java": java}
 
 
+def enum_entries(text: str) -> frozenset[str]:
+    """The entries of each enum in a Kotlin or Java source."""
+    found: set[str] = set()
+    for header in re.finditer(r"\benum\s+(?:class\s+)?\w+[^{;=]*\{", text):
+        depth, at = 0, header.end()
+        for token in re.finditer(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])+'|@[\w.]+|\w+|[{(\[]|[})\]]|;", text[at:], re.DOTALL):
+            word = token[0]
+            if word in "{([":
+                depth += 1
+            elif word in "})]":
+                depth -= 1
+                if depth < 0:
+                    break
+            elif word == ";" and depth == 0:
+                break
+            elif depth == 0 and re.fullmatch(r"\w+", word):
+                found.add(word)
+    return frozenset(found)
+
+
 def grade_absence(expected: Expected, row: Record) -> Verdict:
     """A complete `find` with no declaration is right when no source declares the name."""
     if not is_complete(row):
@@ -737,8 +760,10 @@ def grade_absence(expected: Expected, row: Record) -> Verdict:
     if row["answer"].get("declarations"):
         return Verdict(Grade.DECLARED)
     header = declaration_of(row["id"])
-    declared = tuple(sorted(path for path, text in expected.files.items() if header[path.rsplit(".", 1)[1]].search(text)))
+    declared = tuple(sorted(path for path, text in expected.files.items()
+                            if header[path.rsplit(".", 1)[1]].search(text) or row["id"] in enum_entries(text)))
     return Verdict(Grade.WRONG if declared else Grade.EXACT, declared)
+
 
 def grade_boundary(expected: Expected, row: Record) -> Verdict:
     declares, uses = row["id"].split(" <- ")

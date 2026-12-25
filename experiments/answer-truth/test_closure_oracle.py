@@ -177,13 +177,37 @@ class AbsenceTest(unittest.TestCase):
     def test_a_declaration_in_kotlin_or_java_makes_the_absence_wrong(self) -> None:
         for path, text in (("A.kt", "fun <T> List<T>.gone() = 1"), ("A.kt", "class A(val gone: Int)"),
                            ("J.java", "class J { public void gone() {} }"), ("J.java", "class J { List<A> gone; }"),
-                           ("J.java", "class J { int[] gone = {}; }"), ("J.java", "record gone() {}")):
+                           ("J.java", "class J { int[] gone = {}; }"), ("J.java", "record gone() {}"),
+                           ("A.kt", "enum class E(val a: Int) {\n    @Old(1) FIRST(1), // one\n    gone(2) { };\n}"),
+                           ("J.java", "enum E implements I { FIRST, gone }")):
             self.assertIs(self.grade(path, text), co.Grade.WRONG, text)
 
     def test_text_and_uses_are_not_declarations(self) -> None:
         for path, text in (("A.kt", "// gone\nval a = gone()"), ("J.java", "class J { int a() { return gone(); } }"),
-                           ("J.java", "class J { Object a = new gone(); }"), ("J.java", "class J { /* gone */ }")):
+                           ("J.java", "class J { Object a = new gone(); }"), ("J.java", "class J { /* gone */ }"),
+                           ("A.kt", "enum class E { A(\"}\", gone), B; fun f() = gone }")):
             self.assertIs(self.grade(path, text), co.Grade.EXACT, text)
+
+
+class OverloadTest(unittest.TestCase):
+    source = ("package p\nclass Child : Base<Int>, Other {\n    override fun f(x: Int) {}\n    override fun f(x: String) {}\n}\n"
+              "interface Base<T> { fun f(x: T) }\ninterface Other { fun f(x: String) }\n")
+
+    def test_a_member_overrides_the_family_of_its_own_signature_only(self) -> None:
+        generic, text = "(Ljava/lang/Object;)V", "(Ljava/lang/String;)V"
+        child = dataclasses.replace(known("p/Child", "java/lang/Object", "p/Base", "p/Other", methods=(
+            co.ClassMethod("<init>", "()V", 1, 2), co.ClassMethod("f", "(I)V", 1, 3), co.ClassMethod("f", text, 1, 4),
+            co.ClassMethod("f", generic, co.ACC_BRIDGE | co.ACC_SYNTHETIC, 2))), calls={f"f {generic}": ("p/Child.f (I)V",)})
+        facts = expected([child, known("p/Base", methods=(co.ClassMethod("f", generic, co.ACC_ABSTRACT, None),)),
+                          known("p/Other", methods=(co.ClassMethod("f", text, co.ACC_ABSTRACT, None),))], text=self.source)
+
+        def target(owner: str, line: int) -> co.Target:
+            return co.Target("t", "f", FILE, line, owner, frozenset())
+
+        self.assertEqual(["p.Base.f"], co.overridden(facts, target("p/Child", 3)))
+        self.assertEqual(["p.Other.f"], co.overridden(facts, target("p/Child", 4)))
+        for owner in ("p/Base", "p/Other"):
+            self.assertEqual(["p.Child.f"], co.overriders(facts, target(owner, 0)))
 
 
 class EditCaseTest(unittest.TestCase):
