@@ -1,0 +1,182 @@
+"""Rules of the closure and edit oracles, with explicit class facts and answers."""
+
+from __future__ import annotations
+
+import struct
+import unittest
+from typing import ClassVar
+
+import closure_oracle as co
+import compiler_oracle as compiler
+import edit_oracle as eo
+from callsite_oracle import JvmMethod, MethodId
+
+FILE = "core/core/src/main/kotlin/p/A.kt"
+
+
+def class_bytes(name: str, parent: str, interfaces: list[str], invoked: tuple[str, str, str]) -> bytes:
+    """A class file with no member of its own that names one method of another class."""
+    pool: list[bytes] = []
+
+    def add(entry: bytes) -> int:
+        pool.append(entry)
+        return len(pool)
+
+    def text(value: str) -> int:
+        return add(b"\x01" + struct.pack(">H", len(value)) + value.encode())
+
+    def type_named(value: str) -> int:
+        return add(b"\x07" + struct.pack(">H", text(value)))
+
+    this, above, others = type_named(name), type_named(parent), [type_named(i) for i in interfaces]
+    owner, member, descriptor = type_named(invoked[0]), text(invoked[1]), text(invoked[2])
+    pair = add(b"\x0c" + struct.pack(">HH", member, descriptor))
+    add(b"\x0a" + struct.pack(">HH", owner, pair))
+    label, source = text("SourceFile"), text("A.kt")
+    return (b"\xca\xfe\xba\xbe" + struct.pack(">HHH", 0, 65, len(pool) + 1) + b"".join(pool)
+            + struct.pack(">HHHH", 0x0400, this, above, len(others)) + b"".join(struct.pack(">H", i) for i in others)
+            + struct.pack(">HHH", 0, 0, 1) + struct.pack(">HIH", label, 2, source))
+
+
+def known(name: str, *parents: str, flags: int = 0, methods: tuple[co.ClassMethod, ...] = (),
+          unnamed: bool = False, names: frozenset[str] = frozenset()) -> co.ClassType:
+    return co.ClassType(name, flags, parents, "A.kt", methods, names, frozenset(), unnamed)
+
+
+def expected(types: list[co.ClassType] | None = None, sites: tuple[str, ...] = (), text: str = "",
+             names_at: dict[str, frozenset[str]] | None = None) -> co.Expected:
+    listed = types or []
+    program = co.Program({t.name: t for t in listed}, {t.name: co.MODULE for t in listed}, frozenset(),
+                         {t.name: FILE for t in listed})
+    target = co.Target("t", "f", FILE, 2, "p/Base", frozenset(sites))
+    uses = frozenset(compiler.Use(s.rsplit(":", 1)[0], int(s.rsplit(":", 1)[1]), 1, compiler.UseKind.USE) for s in sites)
+    return co.Expected({"t": target}, {"t": compiler.Compiled("t", uses)}, program, names_at or {}, frozenset(),
+                       {FILE: text})
+
+
+def callers(state: str, *rows: tuple[str, int], excluded: int = 0, listed: tuple[int, ...] = ()) -> co.Record:
+    return {"relation": "callers", "id": "t", "status": 0 if state == "COMPLETE" else 10, "seconds": 1, "answer": {
+        "completeness": {"state": state}, "excluded_callback_calls": excluded,
+        "source_uses": {"type": "LISTED", "uses": [{"file": FILE, "line": line} for line in listed]},
+        "callers": [{"caller": name, "uses": [{"file": FILE, "line": line, "attribution": {"kind": "LEXICAL"}}]}
+                    for name, line in rows]}}
+
+
+class CalleesTest(unittest.TestCase):
+    def test_a_property_with_the_name_of_a_function_is_not_that_function(self) -> None:
+        def item(kind: str) -> co.Record:
+            return {"file": FILE, "line": 1, "name": "f", "signature": {"type": kind}}
+
+        self.assertIsNone(co.nearest(expected(), item("PROPERTY")))
+        self.assertEqual("t", getattr(co.nearest(expected(), item("FUNCTION")), "id", None))
+
+
+class ReadClassTest(unittest.TestCase):
+    def test_the_hierarchy_the_source_and_the_invoked_methods_come_from_the_file(self) -> None:
+        read = co.read_class(class_bytes("p/Sub", "p/Base", ["p/Face"], ("p/Other", "go", "(I)V")))
+        self.assertEqual(("p/Sub", ("p/Base", "p/Face"), "A.kt"), (read.name, read.parents, read.source))
+        self.assertEqual(frozenset({"p/Other.go (I)V"}), read.named_methods)
+        self.assertIn("p/Other", read.named_types)
+
+
+class SourceNamesTest(unittest.TestCase):
+    def names(self, owner: str, name: str, jvm_names: dict[str, str] | None = None) -> frozenset[str]:
+        return co.source_names(JvmMethod(MethodId(owner, name, "()V"), FILE, (3,), ()), jvm_names or {})
+
+    def test_a_lambda_and_a_local_object_belong_to_the_function_that_holds_them(self) -> None:
+        self.assertIn("p.f", self.names("p/AKt", "f$lambda$0"))
+        self.assertIn("p.Box.f", self.names("p/Box$f$1", "invoke"))
+        self.assertIn("invoke", self.names("p/Box$f$1", "invoke"))
+        self.assertIn("inner", self.names("p/AKt", "f$inner"))
+
+    def test_an_anonymous_object_in_a_companion_belongs_to_the_function_that_constructs_it(self) -> None:
+        self.assertIn("p.Box.Companion.f", self.names("p/Box$Companion$f$1", "<init>"))
+        self.assertIn("p.Box.Companion.f", self.names("p/Box$Companion$f$1", "invoke"))
+
+    def test_a_named_member_of_an_anonymous_object_is_not_run_by_the_function_that_constructs_it(self) -> None:
+        self.assertEqual({"load"}, {n for n in self.names("p/Box$Companion$f$1", "load") if "$" not in n and n.count(".") < 2})
+        self.assertNotIn("p.Box.Companion.f", self.names("p/Box$Companion$f$1", "load"))
+
+    def test_an_accessor_belongs_to_its_property_and_a_renamed_method_to_its_source_name(self) -> None:
+        self.assertIn("p.Box.size", self.names("p/Box", "getSize"))
+        renamed = co.jvm_names('@JvmName("create")\n    operator fun invoke(x: Int) = 1')
+        self.assertIn("p.Box.invoke", self.names("p/Box", "create", renamed))
+
+    def test_an_initializer_stands_for_the_properties_of_its_type_only(self) -> None:
+        names = self.names("p/Box", "<init>")
+        self.assertTrue(co.names_caller("p.Box.size", names))
+        self.assertTrue(co.names_caller("p.Box.Companion.size", names))
+        self.assertFalse(co.names_caller("p.Bag.size", names))
+        self.assertTrue(co.names_caller("size", self.names("p/Box$f$1", "<init>")))
+        self.assertFalse(co.names_caller("size", names))
+
+
+class CallersTest(unittest.TestCase):
+    site = f"{FILE}:9"
+    facts = expected(sites=(site,), names_at={site: frozenset({"p.g"})})
+
+    def test_a_complete_list_must_hold_each_call_and_the_function_that_makes_it(self) -> None:
+        self.assertEqual(co.Grade.EXACT, co.grade_callers(self.facts, callers("COMPLETE", ("p.g", 9))).grade)
+        self.assertEqual(co.Grade.WRONG, co.grade_callers(self.facts, callers("COMPLETE")).grade)
+        self.assertEqual(co.Grade.WRONG, co.grade_callers(self.facts, callers("COMPLETE", ("p.h", 9))).grade)
+        self.assertEqual(co.Grade.WRONG,
+                         co.grade_callers(self.facts, callers("COMPLETE", ("p.g", 9), ("p.g", 20))).grade)
+
+    def test_a_call_that_kast_counts_as_not_run_is_shown_to_the_reader(self) -> None:
+        verdict = co.grade_callers(self.facts, callers("COMPLETE", excluded=1))
+        self.assertEqual((co.Grade.EXCLUDES_CALLS, (self.site,)), (verdict.grade, verdict.missing))
+
+    def test_a_partial_answer_must_still_list_each_source_use(self) -> None:
+        self.assertEqual(co.Grade.NOT_COMPLETE, co.grade_callers(self.facts, callers("PARTIAL", listed=(9,))).grade)
+        self.assertEqual(co.Grade.WRONG_ROW, co.grade_callers(self.facts, callers("PARTIAL")).grade)
+
+
+class HierarchyTest(unittest.TestCase):
+    source = "package p\ninterface Base { fun f(x: Int) }\nabstract class Mid : Base\nclass Leaf : Mid() {\n    override fun f(x: Int) {}\n}\nclass Made(b: Base) : Base by b\n"
+    method = co.ClassMethod("f", "(I)V", co.ACC_ABSTRACT, None)
+    types: ClassVar[list[co.ClassType]] = [known("p/Base", "java/lang/Object", methods=(method,)), known("p/Mid", "p/Base", flags=co.ACC_ABSTRACT),
+             known("p/Leaf", "p/Mid", methods=(co.ClassMethod("<init>", "()V", 1, 4), co.ClassMethod("f", "(I)V", 1, 5))),
+             known("p/Made", "java/lang/Object", "p/Base", methods=(co.ClassMethod("f", "(I)V", 1, None),))]
+
+    def answer(self, relation: str, identity: str, *names: str) -> co.Record:
+        return {"relation": relation, "id": identity, "status": 0, "seconds": 1, "answer": {
+            "completeness": {"state": "COMPLETE"},
+            "items": [{"signature": {"qualified_identity": n}, "file": FILE} for n in names]}}
+
+    def test_every_type_below_counts_with_the_abstract_ones(self) -> None:
+        facts = expected(self.types, text=self.source)
+        whole = self.answer("implementations", "p/Base", "p.Mid", "p.Leaf", "p.Made")
+        self.assertEqual(co.Grade.EXACT, co.grade_hierarchy(facts, whole).grade)
+        verdict = co.grade_hierarchy(facts, self.answer("implementations", "p/Base", "p.Leaf", "p.Made"))
+        self.assertEqual((co.Grade.WRONG, ("p.Mid",)), (verdict.grade, verdict.missing))
+
+    def test_a_delegated_member_is_not_an_override_in_the_source(self) -> None:
+        facts = expected(self.types, text=self.source)
+        self.assertEqual(["p.Leaf.f"], co.overriders(facts, facts.targets["t"]))
+
+
+class EditCaseTest(unittest.TestCase):
+    files: ClassVar[dict[str, str]] = {"core/core/src/main/kotlin/p/T.kt": "package p\n\ndata class T(\n    val a: Int = (1)\n) : Any()\n\n"
+                                                 "fun T.twice(n: Int) =\n    a * n\n\nfun T.once() = a\nval x = 1\n"}
+
+    def test_an_extension_becomes_a_member_with_the_same_body_and_a_control_with_a_new_name(self) -> None:
+        capture, control = eo.cases(self.files, 1)
+        self.assertEqual("fun twice(n: Int) =\n    a * n", capture.declaration)
+        self.assertEqual("fun twiceZq(n: Int) =\n    a * n", control.declaration)
+
+    def test_a_type_with_no_body_gets_one_after_its_supertypes(self) -> None:
+        capture = eo.cases(self.files, 2)[2]
+        self.assertIn(") : Any() {\n    fun once() = a\n}\n", eo.insert(self.files[capture.file], capture))
+
+    def test_a_verified_edit_is_wrong_when_it_moves_a_call_or_does_not_compile(self) -> None:
+        verified, clean = {"status": 0, "changed": True}, {"compiled": True, "moved": []}
+        self.assertEqual(eo.Outcome.VERIFIED_AND_UNCHANGED, eo.outcome(verified, clean))
+        self.assertEqual(eo.Outcome.WRONG, eo.outcome(verified, clean | {"moved": ["A.class: p/TKt.twice (I)I"]}))
+        self.assertEqual(eo.Outcome.WRONG, eo.outcome(verified, clean | {"compiled": False}))
+        self.assertEqual(eo.Outcome.WRONG, eo.outcome({"status": 10, "changed": True}, clean))
+        self.assertEqual(["A.class: gone"], eo.moved_calls({"A.class": frozenset({"gone", "kept"})},
+                                                          {"A.class": frozenset({"kept", "new"})}))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -62,6 +62,8 @@ A verified receipt names what Kast compared in `application.binding_comparison`:
 
 The comparison does not cover libraries or code outside the workspace.
 
+We [tested this check](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md#no-verified-edit-is-wrong) with 136 edits to http4k and compiled each edit with Gradle. Of the edits that compile, 20 changed what existing code calls. **Kast refused all 20.** Each of the 24 edits that Kast verified compiled and changed no existing call.
+
 `kast edit replace-body` needs no such comparison. Names that a block body declares are not visible outside it. Kast rejects a body for an inline function, and a body that has a contract.
 
 ## Correct a rejected edit
