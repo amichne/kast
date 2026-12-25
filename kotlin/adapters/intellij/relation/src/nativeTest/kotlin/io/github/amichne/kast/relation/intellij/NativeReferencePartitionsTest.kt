@@ -84,15 +84,16 @@ class NativeReferencePartitionsTest : HeavyPlatformTestCase() {
             ProgressManager.getInstance()
                 .runProcess(
                     {
-                        cancelled.forEachReference(
-                            fixture.target,
-                            scope(fixture, cancelled),
-                            nativeScopeTestAdmission(fixture.request, cancelled),
-                        ) {
-                            indicator.cancel()
-                            ProgressManager.checkCanceled()
-                            true
-                        }
+                        val _ =
+                            cancelled.forEachReference(
+                                fixture.target,
+                                scope(fixture, cancelled),
+                                nativeScopeTestAdmission(fixture.request, cancelled),
+                            ) {
+                                indicator.cancel()
+                                ProgressManager.checkCanceled()
+                                true
+                            }
                     },
                     indicator,
                 )
@@ -132,7 +133,7 @@ class NativeReferencePartitionsTest : HeavyPlatformTestCase() {
     fun testPartitionsBoundNativeQueryFanoutAndPreserveCombinedFallback() {
         val fixture = fixture()
         repeat(PARTITION_CAPACITY_EXTRA_FILES) { number ->
-            file(fixture.caller.parent, "Extra$number.kt", "package proof\nval extra$number = 1\n")
+            val _ = file(fixture.caller.parent, "Extra$number.kt", "package proof\nval extra$number = 1\n")
         }
         ready()
         val atCapacity = scope(fixture, PartitionObservation()) as EnumeratedRelationScope
@@ -236,7 +237,7 @@ class NativeReferencePartitionsTest : HeavyPlatformTestCase() {
     private fun addNoise(count: Int) {
         repeat(count) {
             val name = "noise${roots.size}"
-            file(sourceModule(name), "Noise.kt", "package $name\nfun target() = 3\nfun local() = target()\n")
+            val _ = file(sourceModule(name), "Noise.kt", "package $name\nfun target() = 3\nfun local() = target()\n")
         }
         ready()
     }

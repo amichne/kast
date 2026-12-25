@@ -264,7 +264,9 @@ class DiscoveryDirectoryNativeTest : HeavyPlatformTestCase() {
         val _ = file(folder(selected, "nested"), "TargetChild.kt", "package proof\nclass TargetChild\n")
         val unrelated = folder(source, "unrelated")
         val _ = file(unrelated, "Target.kt", "package other\nclass Target\n")
-        repeat(UNRELATED_FILES) { file(unrelated, "Noise$it.kt", "package other\nclass Noise$it\n") }
+        repeat(UNRELATED_FILES) {
+            val _ = file(unrelated, "Noise$it.kt", "package other\nclass Noise$it\n")
+        }
         val _ = file(folder(source, "selected-other"), "Target.kt", "package sibling\nclass Target\n")
         PsiDocumentManager.getInstance(project).commitAllDocuments()
         IndexingTestUtil.waitUntilIndexesAreReady(project)

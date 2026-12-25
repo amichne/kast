@@ -27,6 +27,7 @@ enum class RelationRemediation {
     USE_SUPPORTED_DECLARATIONS,
     RETRY_PROVIDER,
     REPAIR_PROVIDER,
+    READ_OMITTED_SOURCE,
 }
 
 enum class RelationOmissionEvidenceFailure {
@@ -44,6 +45,18 @@ private constructor(
     val samples: RelationOmissionSamples,
     val cause: RelationOmissionCause,
 ) {
+    /** The omitted places that [samples] does not hold. A place that the provider observed twice counts twice. */
+    val unsampled: Long
+        get() =
+            when (samples.retention) {
+                RelationOmissionSampleRetention.COMPLETE -> 0L
+                RelationOmissionSampleRetention.TRUNCATED ->
+                    when (val measured = measurement) {
+                        is RelationOmissionMeasurement.ObservedOnPage -> measured.items.value - samples.locations.size
+                        RelationOmissionMeasurement.UnmeasuredOnPage -> 1L
+                    }
+            }
+
     val remediation: RelationRemediation
         get() =
             when (reason) {
@@ -60,6 +73,7 @@ private constructor(
                 RelationLimitation.PROVIDER_INCOMPLETE,
                 RelationLimitation.PROVIDER_STALLED,
                 RelationLimitation.PARTITION_INVENTORY_UNAVAILABLE -> RelationRemediation.REPAIR_PROVIDER
+                RelationLimitation.SOURCE_NOT_IMPORTED -> RelationRemediation.READ_OMITTED_SOURCE
             }
 
     companion object {

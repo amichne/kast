@@ -65,7 +65,7 @@ internal class NativeForwardedLambdaRowsTest : NativeLambdaCompletenessFixtureTe
     private fun assertBothUnproven(source: String): Unit = runBlocking {
         val fixture = fixture(source)
         val _ = assertCallbackGraphUnproven(fixture, request())
-        assertCallbackGraphUnproven(fixture, callees("entry"))
+        val _ = assertCallbackGraphUnproven(fixture, callees("entry"))
     }
 
     private fun relay(last: String, entry: String) =

@@ -1014,6 +1014,21 @@
             ]
         },
         {
+            "owner": ":workspace:gradle-android",
+            "affected": [
+                ":runtime:hosted",
+                ":workspace:gradle-android"
+            ],
+            "sourceRoots": [
+                "kotlin/adapters/gradle/android-model/src/main/java",
+                "kotlin/adapters/gradle/android-model/src/main/kotlin",
+                "kotlin/adapters/gradle/android-model/src/main/resources",
+                "kotlin/adapters/gradle/android-model/src/test/java",
+                "kotlin/adapters/gradle/android-model/src/test/kotlin",
+                "kotlin/adapters/gradle/android-model/src/test/resources"
+            ]
+        },
+        {
             "owner": ":workspace:intellij-read",
             "affected": [
                 ":change:intellij",

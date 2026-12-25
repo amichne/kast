@@ -1,0 +1,117 @@
+package io.github.amichne.kast.relation.intellij
+
+import com.intellij.ide.highlighter.JavaFileType
+import com.intellij.openapi.progress.ProgressManager
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiJavaCodeReferenceElement
+import com.intellij.psi.PsiMember
+import com.intellij.psi.PsiMethodReferenceExpression
+import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiReference
+import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.psi.search.PsiSearchHelper
+import com.intellij.psi.search.UsageSearchContext
+import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
+import io.github.amichne.kast.workspace.intellij.read.search
+
+/**
+ * Native reference search drops a Java name that does not resolve, such as `describe` in `holder.getLeaf().describe()`
+ * when an annotation processor generates `getLeaf`. This search visits each Java occurrence of the subject's names and
+ * admits those that [leavesOpen] reports. Confirmation then names the site as unresolved, never as a use.
+ */
+internal class JavaUnresolvedUses(private val subject: PsiNamedElement, meaning: RelationMeaning) {
+    private val members: List<PsiMember> =
+        when (meaning) {
+            // A type use names a class, and a class name resolves without a receiver.
+            RelationMeaning.TypeUses -> emptyList()
+            RelationMeaning.References,
+            is RelationMeaning.CallEdge,
+            RelationMeaning.Implementations,
+            RelationMeaning.Inheritors,
+            RelationMeaning.Overrides,
+            RelationMeaning.Supers -> subject.javaMembers()
+        }
+    private val known = hashSetOf<PsiElement>()
+
+    fun observe(reference: PsiReference) {
+        if (reference.element is PsiJavaCodeReferenceElement) known += reference.element
+    }
+
+    fun forEach(
+        observation: IntellijReadObservation,
+        scope: GlobalSearchScope,
+        admission: NativeRelationScopeAdmission,
+        collector: IntellijRelationCollector,
+        process: (PsiReference) -> Boolean,
+    ): Boolean =
+        try {
+            members
+                .groupBy { it.usedName }
+                .all { (name, named) ->
+                    val work = SelectorWork(collector)
+                    val sites =
+                        if (name == null) JavaNameSites.None else observation.javaNames(name, scope, admission, work)
+                    work.finish(sites.exhausted) &&
+                        sites.found.sortedWith(SITE_ORDER).all { site ->
+                            ProgressManager.checkCanceled()
+                            admission.check()
+                            !named.leavesOpen(site) || process(site)
+                        }
+                }
+        } catch (_: NativeRelationScopeStopped) {
+            false
+        }
+
+    /** Names are collected before any of them is resolved, because the index can visit several files at once. */
+    private fun IntellijReadObservation.javaNames(
+        name: String,
+        scope: GlobalSearchScope,
+        admission: NativeRelationScopeAdmission,
+        work: SelectorWork,
+    ): JavaNameSites {
+        val helper = PsiSearchHelper.getInstance(subject.project)
+        val java = GlobalSearchScope.getScopeRestrictedByFileTypes(scope, JavaFileType.INSTANCE)
+        val found = linkedSetOf<PsiJavaCodeReferenceElement>()
+        val exhausted =
+            search(IntellijReadSearch.REFERENCES) { search ->
+                helper.processElementsWithWord(
+                    { element, _ ->
+                        when (val site = element.javaNameSite(name)) {
+                            null -> true
+                            in known -> true
+                            else -> {
+                                search.callbackEntered()
+                                admission.check()
+                                synchronized(found) { site in found || work.reserve() && found.add(site) }
+                            }
+                        }
+                    },
+                    admission.wrap(java).intersectWith(helper.getUseScope(subject)),
+                    name,
+                    UsageSearchContext.IN_CODE,
+                    true,
+                )
+            }
+        return JavaNameSites(found, exhausted)
+    }
+}
+
+private class JavaNameSites(val found: Set<PsiJavaCodeReferenceElement>, val exhausted: Boolean) {
+    companion object {
+        val None = JavaNameSites(emptySet(), exhausted = true)
+    }
+}
+
+/** `Owner::new` holds the name of the class in its qualifier, and the whole reference selects the constructor. */
+private fun PsiElement.javaNameSite(name: String): PsiJavaCodeReferenceElement? {
+    val site = (this as? PsiJavaCodeReferenceElement)?.takeIf { it.referenceName == name }
+    if (site == null) return null
+    val construction = site.parent as? PsiMethodReferenceExpression
+    return if (construction != null && construction.isConstructor && construction.qualifier === site) construction
+    else site
+}
+
+private val SITE_ORDER =
+    compareBy<PsiJavaCodeReferenceElement>({ it.containingFile.virtualFile?.path.orEmpty() }, { it.textOffset })

@@ -54,11 +54,12 @@ Defines workspace identity and read authority, then admits bounded semantic read
 ## Subdirectories
 
 - [contract/](contract/) - roots, model identities, epochs, and read evidence.
+- [adapters/gradle/android-model/](../../adapters/gradle/android-model/) - variant, source and dependency facts of Android projects, read in the Gradle daemon.
 - [adapters/intellij/workspace-read/](../../adapters/intellij/workspace-read/) - IDE model capture, freshness listeners, read admission, and diagnostics.
 
 ## Entry Points
 
-- Gradle projects: `:workspace:contract` and `:workspace:intellij-read`.
+- Gradle projects: `:workspace:contract`, `:workspace:gradle-android` and `:workspace:intellij-read`.
 - [HostedReadTransactionTest.kt](../../adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransactionTest.kt) - freshness transitions.
 - [HostedQueryExecutorTest.kt](../../adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedQueryExecutorTest.kt) - execution and cancellation outcomes.
 

@@ -10,6 +10,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallableReferences
 import io.github.amichne.kast.protocol.contract.QueryEvidenceFailureKind
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWalkFailureKind
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryLibraryDeclarations
 import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
 import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
@@ -30,7 +31,10 @@ import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
 import io.github.amichne.kast.relation.contract.RelationCallableTarget
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationScopeExclusionReason
 import io.github.amichne.kast.relation.contract.callbackRow
+import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 
 /** Pure metadata over original facts, before presentation selection or issued-reference effects. */
@@ -40,62 +44,95 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
     val callbacks = callbackObservations()
     val completion = QueryCallbackCompletion.from(QueryQuestionDocument.from(request))
     return QueryOriginalEvidenceSummaryDocument(
-        summaryOffset(failures.size),
-        summaryOffset(omissions.size),
-        summaryOffset(evidenceCount()),
-        finite(failures.map { it.summaryKind() }),
-        finite(omissions.map { RelationLimitationDocument.valueOf(it.evidence.reason.name) }),
-        finite(
-            failures.filterIsInstance<QueryItemFailure.Refinement>().map {
-                QueryExactFailureDocument.valueOf(it.reason.name)
-            }
-        ),
-        finite(
-            failures.filterIsInstance<QueryItemFailure.ExactReference>().map {
-                QueryExactFailureDocument.valueOf(it.reason.name)
-            }
-        ),
-        finite(failures.predicateReasons()),
-        finite(sourceFailures.sourceReasons()),
-        finite(
-            sourceFailures.filterIsInstance<QuerySourceFailure.EnumerationIncomplete>().flatMap {
-                it.qualification.limitations.map { limitation -> SourceReadLimitationDocument.valueOf(limitation.name) }
-            }
-        ),
-        finite(
-            failures.filterIsInstance<QueryItemFailure.Relation>().map {
-                it.reason.document()
-            }
-        ),
-        finite(
-            walks.filterIsInstance<TraversalRejection.OneHopRejected>().map {
-                it.reason.document()
-            }
-        ),
-        finite(walks.map { it.summaryKind() }),
-        if (completion == QueryCallbackCompletion.SOURCE_RELATIONSHIPS)
-            callbacks.firstNotNullOfOrNull { it.unprovenNavigationCause() }
-        else null,
-        summaryOffset(callbacks.excludedCallCount()),
-        QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
-        omissionSamples(omissions),
+        failureCount = summaryOffset(failures.size),
+        omissionCount = summaryOffset(omissions.size),
+        evidenceCount = summaryOffset(evidenceCount()),
+        failureKinds = finite(failures.map { it.summaryKind() }),
+        omissionReasons = finite(omissions.map { RelationLimitationDocument.valueOf(it.evidence.reason.name) }),
+        refinementReasons = finite(failures.refinementReasons()),
+        exactReasons = finite(failures.exactReasons()),
+        predicateReasons = finite(failures.predicateReasons()),
+        sourceReasons = finite(sourceFailures.sourceReasons()),
+        sourceLimitations = finite(sourceFailures.sourceLimitations()),
+        relationReasons =
+            finite(
+                failures.filterIsInstance<QueryItemFailure.Relation>().map {
+                    it.reason.document()
+                }
+            ),
+        walkOneHopReasons =
+            finite(
+                walks.filterIsInstance<TraversalRejection.OneHopRejected>().map {
+                    it.reason.document()
+                }
+            ),
+        walkReasons = finite(walks.map { it.summaryKind() }),
+        firstUnprovenCallback =
+            if (completion == QueryCallbackCompletion.SOURCE_RELATIONSHIPS)
+                callbacks.firstNotNullOfOrNull { it.unprovenNavigationCause() }
+            else null,
+        excludedCallbackCalls = summaryOffset(callbacks.excludedCallCount()),
+        callableReferences =
+            QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
+        omissionSamples = omissionSamples(omissions, discoveryObservations.flatMap { it.unreadSources }),
+        libraryDeclarations = QueryLibraryDeclarations.of(libraryNames()),
     )
 }
 
-/** One sample for each located omission; the samples document keeps its own bound. */
-private fun omissionSamples(omissions: List<QueryRelationOmission>): QueryOmissionSamplesDocument =
+private fun List<QueryItemFailure>.refinementReasons(): List<QueryExactFailureDocument> =
+    filterIsInstance<QueryItemFailure.Refinement>().map { QueryExactFailureDocument.valueOf(it.reason.name) }
+
+private fun List<QueryItemFailure>.exactReasons(): List<QueryExactFailureDocument> =
+    filterIsInstance<QueryItemFailure.ExactReference>().map { QueryExactFailureDocument.valueOf(it.reason.name) }
+
+private fun List<QuerySourceFailure>.sourceLimitations(): List<SourceReadLimitationDocument> =
+    filterIsInstance<QuerySourceFailure.EnumerationIncomplete>().flatMap { failure ->
+        failure.qualification.limitations.map { SourceReadLimitationDocument.valueOf(it.name) }
+    }
+
+/**
+ * One sample for each located omission and for each unread file that can hold a declaration; the samples document keeps
+ * its own bound.
+ */
+private fun omissionSamples(
+    omissions: List<QueryRelationOmission>,
+    unread: List<SymbolDiscoveryFileIdentity>,
+): QueryOmissionSamplesDocument =
     QueryOmissionSamplesDocument.of(
-        omissions.flatMap { omission ->
-            omission.evidence.samples.locations.map { location ->
-                QueryOmissionSampleDocument(
-                    ProtocolText.parse(location.file.stableValue).required(),
-                    summaryOffset(location.range.startInclusive),
-                    summaryOffset(location.range.endExclusive),
-                    RelationLimitationDocument.valueOf(omission.evidence.reason.name),
-                )
+        unsampled = omissions.sumOf { it.evidence.unsampled },
+        samples =
+            omissions.flatMap { omission ->
+                omission.evidence.samples.locations.map { location ->
+                    QueryOmissionSampleDocument(
+                        file = ProtocolText.parse(location.file.stableValue).required(),
+                        start = summaryOffset(location.range.startInclusive),
+                        end = summaryOffset(location.range.endExclusive),
+                        reason = RelationLimitationDocument.valueOf(omission.evidence.reason.name),
+                    )
+                }
+            } +
+                unread.map { file ->
+                    QueryOmissionSampleDocument(
+                        file = ProtocolText.parse(file.stableValue).required(),
+                        start = summaryOffset(0),
+                        end = summaryOffset(1),
+                        reason = RelationLimitationDocument.SOURCE_NOT_IMPORTED,
+                    )
+                },
+    )
+
+/** The resolved callees and supers that are not rows because a library declares them. */
+private fun QueryResult.libraryNames(): List<ProtocolText> =
+    (relationObservations.flatMap { it.scopeExclusions } +
+            walkObservations.flatMap { observation -> observation.scopeExclusions.map { it.exclusion } })
+        .filter { it.reason == RelationScopeExclusionReason.LIBRARY_POLICY }
+        .map { exclusion ->
+            val target = exclusion.target
+            when (val identity = target.qualifiedIdentity) {
+                is ExactDeclarationQualifiedIdentity.Available -> ProtocolText.parse(identity.value).required()
+                ExactDeclarationQualifiedIdentity.Unavailable -> ProtocolText.parse(target.name.value).required()
             }
         }
-    )
 
 /**
  * The callable references of a callers read that no caller row credits. Each is a value the compiler passes as a

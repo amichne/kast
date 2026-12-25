@@ -1,10 +1,8 @@
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.protocol.contract.ConventionTypeLinkRoleDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.RelationProviderDocument
 import io.github.amichne.kast.protocol.contract.RelationRemediationDocument
-import io.github.amichne.kast.protocol.contract.UnsearchableConventionRoleDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationOmissionCliDocument
 import io.github.amichne.kast.protocol.wire.presentation.toCliDocument
 import kotlinx.serialization.json.Json
@@ -151,26 +149,21 @@ class RelationOmissionWireTest {
     }
 
     @Test
-    fun `a convention type link names its role and declaration location in wire and CLI output`() {
+    fun `a convention gap keeps its name in wire and CLI output`() {
         val document =
             RelationOmissionWireDocument(
-                RelationProviderDocument.INTELLIJ_REFERENCES_V2,
-                RelationLimitationDocument.PROVIDER_INCOMPLETE,
-                RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
-                RelationOmissionSamplesWireDocument.Complete(emptyList()),
-                RelationOmissionCauseWireDocument.ConventionSearch(
-                    ConventionSearchGapWireDocument.TypeLink(
-                        ConventionTypeLinkRoleDocument.GET_VALUE,
-                        ConventionLinkLocationWireDocument.Located(
-                            "src/lens/path.kt",
-                            SourceRangeWireDocument(2410, 2418),
-                        ),
-                    )
-                ),
-                RelationRemediationDocument.REPAIR_PROVIDER,
+                provider = RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                reason = RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                measurement = RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
+                samples = RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                cause =
+                    RelationOmissionCauseWireDocument.ConventionSearch(
+                        ConventionSearchGapWireDocument.CompiledDeclaration
+                    ),
+                remediation = RelationRemediationDocument.REPAIR_PROVIDER,
             )
         val encoded = Json.encodeToString(RelationOmissionWireDocument.serializer(), document)
-        assertEquals(javaClass.getResource("/relation-omission-convention-type-link.json")!!.readText().trim(), encoded)
+        assertEquals(javaClass.getResource("/relation-omission-convention-gap.json")!!.readText().trim(), encoded)
         val admitted = document.toContract() as WireDocumentConversion.Converted
         assertEquals(
             encoded,
@@ -184,41 +177,33 @@ class RelationOmissionWireTest {
             val _ =
                 Json.decodeFromString(
                     RelationOmissionWireDocument.serializer(),
-                    encoded.replace("TYPE_LINK", "unknown"),
+                    encoded.replace("COMPILED_DECLARATION", "unknown"),
                 )
         }
     }
 
     @Test
     fun `a convention cause cannot explain a reason other than an incomplete provider`() {
-        val gaps =
-            listOf(
-                ConventionSearchGapWireDocument.NoProvider(UnsearchableConventionRoleDocument.SET),
-                ConventionSearchGapWireDocument.CompiledDeclaration,
-                ConventionSearchGapWireDocument.TypeLink(
-                    ConventionTypeLinkRoleDocument.ITERATOR,
-                    ConventionLinkLocationWireDocument.Unavailable,
-                ),
+        val incomplete =
+            RelationOmissionWireDocument(
+                provider = RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                reason = RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                measurement = RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
+                samples = RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                cause =
+                    RelationOmissionCauseWireDocument.ConventionSearch(
+                        ConventionSearchGapWireDocument.CompiledDeclaration
+                    ),
+                remediation = RelationRemediationDocument.REPAIR_PROVIDER,
             )
-        for (gap in gaps) {
-            val incomplete =
-                RelationOmissionWireDocument(
-                    RelationProviderDocument.INTELLIJ_REFERENCES_V2,
-                    RelationLimitationDocument.PROVIDER_INCOMPLETE,
-                    RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
-                    RelationOmissionSamplesWireDocument.Complete(emptyList()),
-                    RelationOmissionCauseWireDocument.ConventionSearch(gap),
-                    RelationRemediationDocument.REPAIR_PROVIDER,
+        assertTrue(incomplete.toContract() is WireDocumentConversion.Converted)
+        assertTrue(
+            incomplete
+                .copy(
+                    reason = RelationLimitationDocument.UNRESOLVED_TARGET,
+                    remediation = RelationRemediationDocument.CHECK_DIAGNOSTICS,
                 )
-            assertTrue(incomplete.toContract() is WireDocumentConversion.Converted)
-            assertTrue(
-                incomplete
-                    .copy(
-                        reason = RelationLimitationDocument.UNRESOLVED_TARGET,
-                        remediation = RelationRemediationDocument.CHECK_DIAGNOSTICS,
-                    )
-                    .toContract() is WireDocumentConversion.Rejected
-            )
-        }
+                .toContract() is WireDocumentConversion.Rejected
+        )
     }
 }

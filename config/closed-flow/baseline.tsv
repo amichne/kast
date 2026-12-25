@@ -29,7 +29,7 @@ kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relatio
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/CallbackValueRoutes.kt	DISCARDS_REASON	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ConstructorDelegationCalls.kt	DROPS_OUTCOME	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ConventionModuleScope.kt	ESCAPES_CLOSURE	1
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ConventionSearchCoverage.kt	DISCARDS_REASON	3
+kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ConventionSearchCoverage.kt	DISCARDS_REASON	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ConventionSiteInventory.kt	DISCARDS_REASON	2
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ConventionSiteInventory.kt	DROPS_OUTCOME	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ImmutableCallbackEnumeration.kt	ASSUMES_TYPE	1
@@ -90,7 +90,6 @@ kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relatio
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijSupersInventory.kt	DROPS_OUTCOME	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijValueFlowNative.kt	ESCAPES_CLOSURE	2
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijValueReceiverProjection.kt	DISCARDS_REASON	3
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/KotlinMemberCallSearch.kt	DISCARDS_REASON	3
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeBranchIdentity.kt	NESTED_IN_EXPRESSION	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeContractDescription.kt	DISCARDS_REASON	3
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeImplicitLambdaParameter.kt	DISCARDS_REASON	2
@@ -127,8 +126,6 @@ kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relatio
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueSourceReceiver.kt	DISCARDS_REASON	2
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueSourceReturns.kt	DISCARDS_REASON	2
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueSourceReturns.kt	DROPS_OUTCOME	1
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ObjectValueReach.kt	NESTED_IN_EXPRESSION	1
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ObjectValueReach.kt	DISCARDS_REASON	6
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ObservedRelationSearch.kt	ESCAPES_CLOSURE	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/ObservedRelationSearch.kt	DISCARDS_REASON	3
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/RelationLocalOwnerCallableIdentity.kt	ESCAPES_CLOSURE	7
@@ -601,7 +598,7 @@ kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/Cano
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalRelationOmissions.kt	DISCARDS_REASON	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalRelationOmissions.kt	ERASES_OUTCOME	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalRelationOmissions.kt	ESCAPES_CLOSURE	1
-kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalRelationOmissions.kt	NESTED_IN_EXPRESSION	8
+kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalRelationOmissions.kt	NESTED_IN_EXPRESSION	7
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalSelectorCodec.kt	ASSUMES_TYPE	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalSelectorDocumentAdmission.kt	ERASES_OUTCOME	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalSelectorDocumentAdmission.kt	ESCAPES_CLOSURE	10

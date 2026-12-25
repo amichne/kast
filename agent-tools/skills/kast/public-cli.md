@@ -100,7 +100,8 @@ Use only requests present in the answer. Preserve the original expansion scope.
 - `.document.rejection.detail.header` gives the stop, the coverage and the count of confirmed rows.
   Its `absence` is always `NOT_PROVEN`.
 - `omission_samples` in the original evidence summary lists up to five omitted locations as file, range and reason.
-  `remaining` counts the located omissions that the list does not show.
+  `remaining` counts the omitted locations that the list does not show. To see them, limit the read to a
+  directory with `--relation-in`.
 - `seed_query` asks for source uses of the same symbols. It can identify the enclosing declaration even when
   Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
   In that case use `kast uses --ref "$ref"` with the same relation scope for each exact ref.

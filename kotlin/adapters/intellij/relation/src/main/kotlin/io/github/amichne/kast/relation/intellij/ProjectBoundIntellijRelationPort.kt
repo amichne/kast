@@ -37,13 +37,14 @@ object ProjectBoundIntellijRelationPort {
             }
             val query =
                 IntellijRelationCompilerQuery(
-                    IntellijRelationScopeCompiler(fileAdmission = fileAdmission::admits),
-                    observation,
-                    limits,
-                    summaries,
-                    inventories,
-                    scopes,
-                    effects,
+                    scopeCompiler = IntellijRelationScopeCompiler(fileAdmission = fileAdmission::admits),
+                    observation = observation,
+                    limits = limits,
+                    summaries = summaries,
+                    inventories = inventories,
+                    scopes = scopes,
+                    effects = effects,
+                    unread = fileAdmission.unread(),
                 )
             query.read(project, authority, request, compiledModel)
         }

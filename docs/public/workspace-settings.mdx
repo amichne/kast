@@ -72,4 +72,23 @@ kast stop --workspace .
   Kast keeps a snapshot for each of up to three Git repositories. When it saves a fourth, it removes the least recently used repository snapshot. Checkouts outside Git and [imported indexes](/reuse-index) use a shared slot. Run `kast status` in the new worktree to see which source Kast selected.
 </Accordion>
 
+## Android projects
+
+Kast imports Android applications and libraries, and the Android source sets of Kotlin Multiplatform modules, without Android Studio. Two facts about the build decide what an answer covers:
+
+- **Variant.** Kast imports one build variant of each module: the default build type and flavors that the build declares, or else `debug` and the first flavor by name. A library gets the variant that its application uses. Unit tests and device tests of that variant are included. Kast does not compile source that only another variant has. When that source contains the name, the answer is not complete and names the file.
+- **Generated code.** `R`, `BuildConfig` and other generated classes exist after a build. If `kast check` cannot resolve them, build the module with Gradle and ask again.
+
+Gradle finds the Android SDK through `sdk.dir` in `local.properties`. A new Git worktree does not have that file. Then set `ANDROID_HOME`, and name it in the variables that Kast passes to the import:
+
+```shell
+export KAST_GRADLE_IMPORT_VARIABLES=ANDROID_HOME
+```
+
+If a Host already runs for the workspace, stop it with `kast stop --workspace .`.
+
+Without the SDK, some versions of the Android Gradle plugin cannot describe a module. The query then fails with `IMPORT_FAILED` and gives the message of the plugin. With other versions the import completes, and `kast check` reports each class of the Android platform as unresolved.
+
+A library that Gradle cannot download does not stop the import. `kast check` reports its classes as unresolved.
+
 To move an index between machines or prepare a cache for CI, [export and import an index](/reuse-index).

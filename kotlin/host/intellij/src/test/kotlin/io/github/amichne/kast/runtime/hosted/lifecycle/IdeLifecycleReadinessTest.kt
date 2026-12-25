@@ -88,6 +88,37 @@ class IdeLifecycleReadinessTest {
     }
 
     @Test
+    fun `a second wait settles again and cannot repeat the reload`() = runTest {
+        val operation =
+            (NativeWorkspacePreparation.admit("parent", 5000, { testScheduler.currentTime * NANOS_PER_MILLI })
+                    as Refinement.Refined)
+                .value
+        var current: WorkspaceCapabilityReadiness = missing()
+        var reloads = 0
+        val readiness =
+            IdeLifecycleReadiness(
+                isDisposed = { false },
+                target = target,
+                observe = { current },
+                reloadModel = {
+                    reloads++
+                    current = facts.ready()
+                    IdeLifecycleResult.Synced(target)
+                },
+                operation = operation,
+            )
+        assertEquals(IdeLifecycleResult.Opened(target), readiness.await())
+        val settled = testScheduler.currentTime
+
+        assertEquals(IdeLifecycleResult.Opened(target), readiness.await())
+        assertEquals(200, testScheduler.currentTime - settled)
+
+        current = missing()
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED), readiness.await())
+        assertEquals(1, reloads)
+    }
+
+    @Test
     fun `a completed reload cannot admit a project after the parent deadline`() = runTest {
         var now = 0L
         val operation = (NativeWorkspacePreparation.admit("parent", 500, { now }) as Refinement.Refined).value

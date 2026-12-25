@@ -10,7 +10,6 @@ import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationOmissionSampleRetention
 import io.github.amichne.kast.relation.contract.RelationProviderKind
-import io.github.amichne.kast.relation.contract.UnsearchableConventionRole
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -57,9 +56,8 @@ class RelationOmissionObservationTest {
     @Test
     fun `a convention search gap names the incomplete provider omission and no other reason`() {
         val observation = IntellijRelationOmissionObservation(RelationProviderKind.INTELLIJ_REFERENCES_V2)
-        val gap = ConventionSearchGap.NoProvider(UnsearchableConventionRole.HAS_NEXT)
+        val gap = ConventionSearchGap.CompiledDeclaration
         observation.attribute(gap)
-        observation.attribute(ConventionSearchGap.CompiledDeclaration)
         val evidence =
             observation
                 .summarize(setOf(RelationLimitation.UNRESOLVED_TARGET, RelationLimitation.PROVIDER_INCOMPLETE))

@@ -21,32 +21,6 @@ internal fun RelationOmissionCause.explains(reason: RelationLimitation): Boolean
 
 /** The rule that kept exhausted native reference search from proving every convention use of one subject. */
 sealed interface ConventionSearchGap {
-    /** Native search has no provider for the syntax that calls this role, such as a `for` loop step. */
-    data class NoProvider(val role: UnsearchableConventionRole) : ConventionSearchGap
-
     /** Native search misses the convention uses of a compiled declaration. */
     data object CompiledDeclaration : ConventionSearchGap
-
-    /**
-     * Native search follows inferred types, and that route stops at a value from this source declaration. The link can
-     * produce the subject's receiver. [location] is the link's name, when the file has a detached identity.
-     */
-    data class TypeLink(val role: ConventionTypeLinkRole, val location: RelationOmissionSample) : ConventionSearchGap
-}
-
-/** Convention roles whose call syntax has no native reference provider. */
-enum class UnsearchableConventionRole {
-    /** The indexed write in a compound assignment, `a[i] += x`. */
-    SET,
-    HAS_NEXT,
-    NEXT,
-    GET_VALUE,
-    SET_VALUE,
-}
-
-/** Convention roles whose result type native search does not follow to a later convention call. */
-enum class ConventionTypeLinkRole {
-    ITERATOR,
-    NEXT,
-    GET_VALUE,
 }

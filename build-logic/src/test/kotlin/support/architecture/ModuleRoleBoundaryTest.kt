@@ -35,6 +35,7 @@ class ModuleRoleBoundaryTest {
             ModuleRole.SERVICE to "kast.role.service",
             ModuleRole.IDE_READ_ONLY to "kast.role.ide-read-only",
             ModuleRole.IDE_HOST to "kast.role.ide-host",
+            ModuleRole.GRADLE_MODEL_ADAPTER to "kast.role.gradle-model",
             ModuleRole.INTELLIJ_READ_ADAPTER to "kast.role.intellij-read",
             ModuleRole.INTELLIJ_WRITE_ADAPTER to "kast.role.intellij-write",
             ModuleRole.HEADLESS_LAUNCH to "kast.role.headless-launch",

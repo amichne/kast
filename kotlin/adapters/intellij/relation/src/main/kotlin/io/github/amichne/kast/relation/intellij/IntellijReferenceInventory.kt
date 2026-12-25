@@ -11,11 +11,12 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
 import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 
 /**
  * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls, typealias
- * constructions, unresolved member calls and Kast's own convention sites. Only detached locators survive preparation.
- * Each candidate still needs exact compiler confirmation.
+ * constructions, unresolved Java and Kotlin uses and Kast's own convention sites. Only detached locators survive
+ * preparation. Each candidate still needs exact compiler confirmation.
  */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
@@ -24,36 +25,60 @@ internal class IntellijReferenceInventory(
     private val cancellationCheck: () -> Unit,
     private val limits: ReadLimits,
     private val observation: IntellijReadObservation,
-    private val memberCalls: KotlinMemberCallSearch = KotlinMemberCallSearch.None,
+    private val kotlinUses: KotlinUnresolvedUses = KotlinUnresolvedUses.None,
     private val conventionSites: ConventionSiteSearch = ConventionSiteSearch.None,
     private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
-    fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
+    /** The uses of [subject] and of each declaration that stands for it on another platform. */
+    fun prepare(subject: PsiNamedElement, counterparts: SubjectCounterparts): RelationInventoryPreparation {
         observation.phase(referenceInventoryPhase(scope.request.meaning))
         val inventory = IntellijRelationInventory<RelationProviderLocator.Reference>(collector, limits, observation)
         val admission = NativeRelationScopeAdmission(observation) { collector.admitProviderCallback(cancellationCheck) }
+        val exhausted =
+            (listOf(subject) + counterparts.searched).all { appendUses(it, admission, inventory) } &&
+                kotlinUses.forEach(admission, collector, observation) { append(it, inventory) } &&
+                conventionSites.forEachSite(admission, collector, observation) { append(it, inventory) }
+        return inventory.finish(exhausted, RelationProviderState::references)
+    }
+
+    private fun appendUses(
+        subject: PsiNamedElement,
+        admission: NativeRelationScopeAdmission,
+        inventory: IntellijRelationInventory<RelationProviderLocator.Reference>,
+    ): Boolean {
         val aliases = AliasedCompanionUses(locators.projection, scope.request.meaning, subject)
         val delegations = ConstructorDelegationCalls(subject, scope.request.meaning)
         val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
-        val exhausted =
-            observation.forEachReference(subject, scope.nativeScope, admission) { reference ->
-                if (delegations.replaces(reference)) return@forEachReference true
-                aliases.observe(reference)
-                memberCalls.observe(reference)
-                conventionSites.observe(reference)
-                delegations.observe(reference)
-                typeAliases.observe(reference)
-                append(reference, inventory)
+        val javaUses = JavaUnresolvedUses(subject, scope.request.meaning)
+        return observation.forEachReference(
+            subject = subject,
+            scope = scope.nativeScope,
+            admission = admission,
+            conventions = NativeConventionSearch.NAMED_USES_ONLY,
+        ) { reference ->
+            if (delegations.replaces(reference)) return@forEachReference true
+            aliases.observe(reference)
+            kotlinUses.observe(reference)
+            conventionSites.observe(reference)
+            delegations.observe(reference)
+            typeAliases.observe(reference)
+            javaUses.observe(reference)
+            append(reference, inventory)
+        } &&
+            appendPropertyUses(subject, admission, inventory) &&
+            aliases.sites().all { append(it, inventory) } &&
+            delegations.forEach(observation, scope.nativeScope, admission, collector::blockPartition) {
+                append(it, inventory)
             } &&
-                appendPropertyUses(subject, admission, inventory) &&
-                aliases.sites().all { append(it, inventory) } &&
-                delegations.forEach(observation, scope.nativeScope, admission, collector::blockPartition) {
-                    append(it, inventory)
-                } &&
-                typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
-                memberCalls.forEachUnresolved(admission, collector, observation) { append(it, inventory) } &&
-                conventionSites.forEachSite(admission, collector, observation) { append(it, inventory) }
-        return inventory.finish(exhausted, RelationProviderState::references)
+            typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
+            javaUses.forEach(
+                observation = observation,
+                scope = scope.nativeScope,
+                admission = admission,
+                collector = collector,
+            ) {
+                append(it, inventory)
+            }
     }
 
     /**
@@ -70,9 +95,18 @@ internal class IntellijReferenceInventory(
         if (scope.request.meaning == RelationMeaning.TypeUses) return true
         val projection = locators.projection
         return projection.javaPropertyNames(subject).all { name ->
-            val query = KotlinNameSearch(name, scope.nativeScope)
+            val query =
+                KotlinNameSearch(
+                    name = name,
+                    scope = scope.nativeScope,
+                    eligible = { it is KtNameReferenceExpression && it.canUsePropertySyntax() },
+                )
             observation.forEachKotlinName(locators.project, query, admission) { site ->
-                when (val property = projection.javaPropertySite(site)) {
+                when (
+                    val property =
+                        (site as? KtNameReferenceExpression)?.let(projection::javaPropertySite)
+                            ?: JavaPropertySite.NotJavaProperty
+                ) {
                     is JavaPropertySite.Accessed ->
                         property.accessors.none { it.asString() == subject.name } ||
                             append(site.mainReference, inventory)

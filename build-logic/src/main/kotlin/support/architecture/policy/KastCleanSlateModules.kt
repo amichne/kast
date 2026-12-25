@@ -404,6 +404,11 @@ internal object KastCleanSlateModules {
                 ),
             ),
         ),
+        target(
+            ModuleId.WORKSPACE_GRADLE_ANDROID,
+            ModuleRole.GRADLE_MODEL_ADAPTER,
+            effects = setOf(ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.GRADLE_PLATFORM),
+        ),
         ideRead(
             ModuleId.WORKSPACE_INTELLIJ_READ,
             ModuleId.PROTOCOL_CONTRACT,
@@ -413,6 +418,11 @@ internal object KastCleanSlateModules {
             additionalEffects = setOf(
                 ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
                 ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY,
+            ),
+            // Only the names and the text of source that no Gradle import holds.
+            scopedEffects = mapOf(
+                ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(UnreadSourceFilesAuthority.owner),
+                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(UnreadSourceFilesAuthority.owner),
             ),
         ),
         ModulePolicy(ModuleId.RUNTIME_COMPOSITION, ModuleLifecycle.RETIRED, ModuleRole.COMPOSITION, emptySet(), emptySet()),
@@ -447,6 +457,7 @@ internal object KastCleanSlateModules {
             ModuleId.RELATION_SERVICE,
             ModuleId.RELATION_INTELLIJ,
             ModuleId.WORKSPACE_CONTRACT,
+            ModuleId.WORKSPACE_GRADLE_ANDROID,
             ModuleId.WORKSPACE_INTELLIJ_READ,
             ModuleId.DIAGNOSTIC_CONTRACT,
             ModuleId.DIAGNOSTIC_SERVICE,
@@ -496,6 +507,11 @@ internal object KastCleanSlateModules {
                     HostedWorkspaceRefreshAuthority.effectSetFilesOwner,
                 ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,
+                // IDEA names each project of the import that it runs by a Tooling API value. These only pass it back.
+                ForbiddenEffect.GRADLE_PLATFORM to setOf(
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/android/AndroidGradleProjectResolver"),
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/android/MultiplatformAndroidModules"),
+                ),
             ),
         ),
         ModulePolicy(ModuleId.INDEXER, ModuleLifecycle.RETIRED, ModuleRole.INDEXER_HOST, emptySet(), emptySet()),
@@ -521,12 +537,14 @@ internal object KastCleanSlateModules {
         vararg dependencies: ModuleId,
         lifecycle: ModuleLifecycle = ModuleLifecycle.PLANNED,
         additionalEffects: Set<ForbiddenEffect> = emptySet(),
+        scopedEffects: Map<ForbiddenEffect, Set<JvmClassName>> = emptyMap(),
     ): ModulePolicy = ModulePolicy(
         id = id,
         lifecycle = lifecycle,
         role = ModuleRole.IDE_READ_ONLY,
         allowedProjectDependencies = dependencies.toSet(),
         allowedEffects = setOf(ForbiddenEffect.INTELLIJ_PLATFORM) + additionalEffects,
+        allowedScopedEffectCallers = scopedEffects,
     )
 
 }

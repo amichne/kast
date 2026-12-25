@@ -21,11 +21,14 @@ listOf("kast.role.cli", "kast.role.coordinator").forEach { role ->
     plugins.withId(role) { runtimeRelease.set(21) }
 }
 
+// The Gradle daemon of a workspace loads this module, and it can run on any Java that Gradle supports.
+plugins.withId("kast.role.gradle-model") { runtimeRelease.set(8) }
+
 java { withSourcesJar() }
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(runtimeRelease.map { JvmTarget.fromTarget(it.toString()) })
+        jvmTarget.set(runtimeRelease.map { release -> JvmTarget.fromTarget(if (release == 8) "1.8" else "$release") })
         freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
     }
 }
