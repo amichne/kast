@@ -537,12 +537,40 @@ def fetch_asset(
 def fetch_release(
     tag: str, expected_digest: str, directory: Path, source: product.ReleaseSource
 ) -> product.ProductRecord | candidate.Failure:
-    if (
-        not catalog.VERSION.fullmatch(tag.removeprefix("developer-v"))
-        or not tag.startswith("developer-v")
-        or not catalog.DIGEST.fullmatch(expected_digest)
-        or directory.exists()
+    """Fetch one developer release, whose tag names the version in its record."""
+    if not catalog.VERSION.fullmatch(tag.removeprefix("developer-v")) or not tag.startswith(
+        "developer-v"
     ):
+        return candidate.Failure.INVALID_IDENTITY
+    return _fetch_tagged(
+        tag,
+        expected_digest,
+        directory,
+        source,
+        lambda record: tag == f"developer-v{record.version}",
+    )
+
+
+def fetch_baseline(
+    tag: str, expected_digest: str, directory: Path, source: product.ReleaseSource
+) -> product.ProductRecord | candidate.Failure:
+    """Fetch the sealed product that a public release promoted.
+
+    Its record keeps the build version, so only the reviewed digest binds the record to the tag.
+    """
+    if not product.VERSION.fullmatch(tag.removeprefix("v")) or not tag.startswith("v"):
+        return candidate.Failure.INVALID_IDENTITY
+    return _fetch_tagged(tag, expected_digest, directory, source, lambda _: True)
+
+
+def _fetch_tagged(
+    tag: str,
+    expected_digest: str,
+    directory: Path,
+    source: product.ReleaseSource,
+    named: Callable[[product.ProductRecord], bool],
+) -> product.ProductRecord | candidate.Failure:
+    if not catalog.DIGEST.fullmatch(expected_digest) or directory.exists():
         return candidate.Failure.INVALID_IDENTITY
     base = f"{product.RELEASE_URL}/{tag}"
     raw = source.read(f"{base}/build-record.json", product.MAXIMUM_RECORD_BYTES)
@@ -551,7 +579,7 @@ def fetch_release(
     if hashlib.sha256(raw).hexdigest() != expected_digest:
         return candidate.Failure.PAYLOAD_MISMATCH
     record = product.decode_product_record(raw)
-    if isinstance(record, product.Failure) or tag != f"developer-v{record.version}":
+    if isinstance(record, product.Failure) or not named(record):
         return candidate.Failure.INVALID_RECORD
     directory.mkdir()
     (directory / "payload").mkdir()

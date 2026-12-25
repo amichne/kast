@@ -135,6 +135,31 @@ class ScriptedTransfers:
         return product.DownloadedFile(destination, hashlib.sha256(step).hexdigest(), len(step))
 
 
+class RetainedRelease:
+    """Serves one tag's assets from a sealed product directory; other addresses are absent."""
+
+    def __init__(self, tag: str, directory: Path) -> None:
+        self.base = f"{product.RELEASE_URL}/{tag}/"
+        self.directory = directory
+
+    def body(self, url: str) -> bytes | product.TransferRejection:
+        name = url.removeprefix(self.base)
+        paths = (self.directory / name, self.directory / "payload" / name)
+        found = [path for path in paths if url.startswith(self.base) and path.is_file()]
+        return found[0].read_bytes() if found else product.TransferFailure.NOT_FOUND
+
+    def read(self, url: str, limit: int) -> bytes | product.TransferRejection:
+        return self.body(url)
+
+    def download(
+        self, url: str, destination: Path, limit: int
+    ) -> product.DownloadedFile | product.TransferRejection:
+        body = self.body(url)
+        if not isinstance(body, bytes):
+            return body
+        return ScriptedTransfers((body,)).download(url, destination, limit)
+
+
 def fixture(
     directory: Path, bundle_manifest: str = "setup-kast/manifest.json"
 ) -> product.ProductRecord:
@@ -1102,6 +1127,43 @@ class ProductCandidateTest(unittest.TestCase):
                     if isinstance(result, product.DownloadedFile)
                     else result,
                 )
+
+    def test_a_public_release_supplies_the_baseline_that_its_digest_names(self) -> None:
+        failure = candidate.candidate.Failure
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sealed = root / "sealed"
+            record = fixture(sealed)
+            accepted_fixture(sealed, record)
+            digest = product.file_digest(sealed / "build-record.json")
+            source = RetainedRelease("v1.2.3", sealed)
+            fetched = root / "fetched"
+            self.assertEqual(record, candidate.fetch_baseline("v1.2.3", digest, fetched, source))
+            self.assertEqual(
+                {path.name for path in (sealed / "payload").iterdir()},
+                {path.name for path in (fetched / "payload").iterdir()},
+            )
+            # A developer release must name its version; a public tag never does.
+            rejected = (
+                ("v1.2.3", "0" * 64, failure.PAYLOAD_MISMATCH),
+                ("v1.2.4", digest, failure.DOWNLOAD_FAILED),
+                ("developer-v0.0.123", digest, failure.INVALID_IDENTITY),
+                ("1.2.3", digest, failure.INVALID_IDENTITY),
+            )
+            for tag, expected, result in rejected:
+                with self.subTest(tag=tag, digest=expected):
+                    self.assertEqual(
+                        result, candidate.fetch_baseline(tag, expected, root / "none", source)
+                    )
+                    self.assertFalse((root / "none").exists())
+            self.assertEqual(
+                failure.INVALID_IDENTITY,
+                candidate.fetch_release("v1.2.3", digest, root / "none", source),
+            )
+            self.assertEqual(
+                failure.INVALID_IDENTITY,
+                candidate.fetch_baseline("v1.2.3", digest, fetched, source),
+            )
 
     def test_catalog_preserves_complete_targets(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
