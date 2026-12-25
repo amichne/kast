@@ -101,7 +101,8 @@ internal sealed interface KotlinUseTarget {
 
         private fun KaSession.isOverloadOpen(site: KtSimpleNameExpression): Boolean {
             if (form !is KotlinUseForm.Call || !form.hasOverloads) return false
-            if (site.valueArguments().none { it !is KtLambdaExpression && it.expressionType is KaErrorType }) return false
+            if (site.valueArguments().none { it !is KtLambdaExpression && it.expressionType is KaErrorType })
+                return false
             val selected = site.mainReference.resolveToSymbols()
             return selected.isEmpty() || selected.any { isDeclaredBeside(it) }
         }

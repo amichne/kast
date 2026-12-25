@@ -39,7 +39,17 @@ internal enum class IntellijDefinitionRelation {
     RUNNABLE_IMPLEMENTATIONS,
     INHERITORS,
     OVERRIDES,
-    SUPERS,
+    SUPERS;
+
+    /** An `actual` declaration implements its `expect`. It inherits from it or overrides it in no other sense. */
+    fun includesActuals(): Boolean =
+        when (this) {
+            IMPLEMENTATIONS,
+            RUNNABLE_IMPLEMENTATIONS -> true
+            INHERITORS,
+            OVERRIDES,
+            SUPERS -> false
+        }
 }
 
 internal sealed interface IntellijRelationPlanKind {

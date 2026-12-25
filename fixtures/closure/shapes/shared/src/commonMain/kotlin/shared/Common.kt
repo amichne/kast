@@ -5,3 +5,33 @@ expect fun platform(): String //#expect-platform
 fun common(): Int = 1 //#common
 
 fun describe(): String = platform() + common() //#describe
+
+expect class Clock { //#expect-clock
+    fun now(): Int //#expect-now
+
+    val zone: String //#expect-zone
+}
+
+fun reads(clock: Clock): Int = clock.now() //#common-now
+
+fun names(clock: Clock): String = clock.zone //#common-zone
+
+expect class Slot(size: Int) //#expect-slot
+
+fun slot(): Slot = Slot(1) //#common-slot
+
+expect interface Shape { //#expect-shape
+    fun area(): Int //#expect-area
+}
+
+fun measure(shape: Shape): Int = shape.area() //#common-area
+
+class Square : Shape { //#square
+    override fun area(): Int = 1 //#square-area
+}
+
+expect class Label { //#expect-label
+    fun text(): String //#expect-text
+}
+
+fun prints(label: Label): String = label.text() //#common-text

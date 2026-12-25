@@ -55,8 +55,8 @@ internal class IntellijSupersInventory(
     }
 
     /**
-     * Admits one super under the destination scope. A source exclusion is counted. A library declaration is admitted, so
-     * that the read can name it as evidence. Every other refusal stops.
+     * Admits one super under the destination scope. A source exclusion is counted. A library declaration is admitted,
+     * so that the read can name it as evidence. Every other refusal stops.
      */
     private fun enumerate(
         declaration: PsiNamedElement,

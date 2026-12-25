@@ -56,8 +56,8 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(subject: PsiN
     }
 
 /**
- * The elements of [syntax] in [searched] that can call [subject]. A plain function call is the only frequent element that
- * no convention can call, so K2 removes it before it enters the inventory.
+ * The elements of [syntax] in [searched] that can call [subject]. A plain function call is the only frequent element
+ * that no convention can call, so K2 removes it before it enters the inventory.
  */
 internal fun IntellijReadObservation.conventionSiteInventory(
     project: Project,

@@ -66,8 +66,8 @@ internal fun PsiElement.conventionOperand(): ConventionOperand =
                 val access = (parent as? KtQualifiedExpression)?.takeIf { it.selectorExpression === this }
                 ConventionOperand.Callee(callee, access?.receiverExpression)
             } ?: ConventionOperand.Unknown
-        is KtDestructuringDeclarationEntry -> (parent as? KtDestructuringDeclaration)?.operand()
-                ?: ConventionOperand.Unknown
+        is KtDestructuringDeclarationEntry ->
+            (parent as? KtDestructuringDeclaration)?.operand() ?: ConventionOperand.Unknown
         is KtWhenConditionWithExpression -> comparedWhen()?.subjectExpression.asOperand()
         else -> ConventionOperand.Unknown
     }

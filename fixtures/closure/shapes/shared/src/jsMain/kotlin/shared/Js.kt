@@ -3,3 +3,19 @@ package shared
 actual fun platform(): String = "js" //#js-platform
 
 fun onJs(): String = platform() + common() //#on-js
+
+actual class Clock { //#js-clock
+    actual fun now(): Int = 2 //#js-now
+
+    actual val zone: String = "js" //#js-zone
+}
+
+actual class Slot actual constructor(size: Int) //#js-slot
+
+actual interface Shape { //#js-shape
+    actual fun area(): Int //#js-area
+}
+
+actual class Label { //#js-label
+    actual fun text(): String = "js" //#js-text
+}

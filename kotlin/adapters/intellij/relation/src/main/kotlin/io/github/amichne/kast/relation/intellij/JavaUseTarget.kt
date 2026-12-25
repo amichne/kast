@@ -111,9 +111,10 @@ private fun PsiMethod.isOverloadOf(other: PsiMethod): Boolean {
         InheritanceUtil.isInheritorOrSelf(otherOwner, owner, true)
 }
 
-private fun PsiMethod.overrides(other: PsiMethod): Boolean = findSuperMethods().any {
-    it.navigationElement == other.navigationElement
-}
+private fun PsiMethod.overrides(other: PsiMethod): Boolean =
+    findSuperMethods().any {
+        it.navigationElement == other.navigationElement
+    }
 
 private fun PsiMethod.overloads(): List<PsiMethod> =
     containingClass?.findMethodsByName(name, true)?.toList() ?: listOf(this)
@@ -193,24 +194,28 @@ private fun PsiExpression.receiver(): JavaReceiver {
         named is PsiClass -> JavaReceiver.Classes(listOf(named))
         named is PsiPackage -> JavaReceiver.NoMembers
         JavaExpressionProof().isUnproven(this) -> JavaReceiver.Unproven
-        else ->
-            PsiUtil.resolveClassInType(type)?.let { JavaReceiver.Classes(listOf(it)) } ?: JavaReceiver.NoMembers
+        else -> PsiUtil.resolveClassInType(type)?.let { JavaReceiver.Classes(listOf(it)) } ?: JavaReceiver.NoMembers
     }
 }
 
 /** An unqualified name comes from a class around it, from a supertype of such a class, or from a static import. */
 private fun PsiElement.unqualifiedReceiver(): JavaReceiver {
     val imports =
-        (containingFile as? PsiJavaFile)?.importList?.importStaticStatements.orEmpty().map(
-            PsiImportStaticStatement::resolveTargetClass
-        )
+        (containingFile as? PsiJavaFile)
+            ?.importList
+            ?.importStaticStatements
+            .orEmpty()
+            .map(PsiImportStaticStatement::resolveTargetClass)
     if (imports.any { it == null }) return JavaReceiver.Unproven
-    val around = generateSequence(PsiTreeUtil.getParentOfType(this, PsiClass::class.java)) {
-        PsiTreeUtil.getParentOfType(it, PsiClass::class.java)
-    }
+    val around =
+        generateSequence(PsiTreeUtil.getParentOfType(this, PsiClass::class.java)) {
+            PsiTreeUtil.getParentOfType(it, PsiClass::class.java)
+        }
     return JavaReceiver.Classes(around.toList() + imports.filterNotNull())
 }
 
-/** Whether an argument without a proven type decides the constructor that this `new`, `this(...)` or `super(...)` calls. */
+/**
+ * Whether an argument without a proven type decides the constructor that this `new`, `this(...)` or `super(...)` calls.
+ */
 internal fun PsiCall.hasOpenConstructor(constructed: PsiClass?): Boolean =
     constructed != null && hasOpenOverload(constructed.constructors.toList())

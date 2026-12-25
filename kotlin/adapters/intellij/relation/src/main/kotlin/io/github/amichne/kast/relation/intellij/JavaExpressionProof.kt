@@ -104,7 +104,9 @@ private fun PsiVariable.inferenceSource(): JavaInferenceSource {
         when (this) {
             is PsiLocalVariable -> initializer?.takeIf { typeElement.isInferredType }
             is PsiParameter ->
-                (declarationScope as? PsiForeachStatement)?.iteratedValue?.takeIf { typeElement?.isInferredType == true }
+                (declarationScope as? PsiForeachStatement)?.iteratedValue?.takeIf {
+                    typeElement?.isInferredType == true
+                }
             else -> null
         }
     if (value != null) return JavaInferenceSource.Value(value)
@@ -115,7 +117,6 @@ private fun PsiVariable.inferenceSource(): JavaInferenceSource {
         JavaInferenceSource.Lambda(call)
     else JavaInferenceSource.Written
 }
-
 
 /** No type, or a class type whose class does not resolve. An array has the state of its elements. */
 internal fun PsiType?.isUnresolved(): Boolean =

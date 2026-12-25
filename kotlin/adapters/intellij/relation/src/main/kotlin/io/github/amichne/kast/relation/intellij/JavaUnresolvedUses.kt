@@ -42,18 +42,19 @@ internal class JavaUnresolvedUses(private val subject: PsiNamedElement, meaning:
         process: (PsiReference) -> Boolean,
     ): Boolean =
         try {
-            members.groupBy { it.usedName }.all { (name, named) ->
-                val work = SelectorWork(collector)
-                val sites =
-                    if (name == null) JavaNameSites.None
-                    else observation.javaNames(name, scope, admission, work)
-                work.finish(sites.exhausted) &&
-                    sites.found.sortedWith(SITE_ORDER).all { site ->
-                        ProgressManager.checkCanceled()
-                        admission.check()
-                        !named.leavesOpen(site) || process(site)
-                    }
-            }
+            members
+                .groupBy { it.usedName }
+                .all { (name, named) ->
+                    val work = SelectorWork(collector)
+                    val sites =
+                        if (name == null) JavaNameSites.None else observation.javaNames(name, scope, admission, work)
+                    work.finish(sites.exhausted) &&
+                        sites.found.sortedWith(SITE_ORDER).all { site ->
+                            ProgressManager.checkCanceled()
+                            admission.check()
+                            !named.leavesOpen(site) || process(site)
+                        }
+                }
         } catch (_: NativeRelationScopeStopped) {
             false
         }

@@ -39,7 +39,25 @@ internal class IntellijK2RelationProjection(
     val observation: IntellijReadObservation = IntellijReadObservation.None,
     val workAllowance: WorkAllowance = defaultRelationCompilerTypeAllowance(),
     val unread: UnreadSources = UnreadSources.None,
+    val counterparts: TargetCounterparts = TargetCounterparts.None,
 ) {
+    /** The same reads, where a reference to one of [counterparts] is also a reference to [subject]. */
+    fun sharing(subject: PsiNamedElement, counterparts: SubjectCounterparts): IntellijK2RelationProjection =
+        when (val projected = if (counterparts.declarations.isEmpty()) null else project(subject)) {
+            null,
+            IntellijRelationDeclarationProjection.Unsupported -> this
+            is IntellijRelationDeclarationProjection.Projected ->
+                IntellijK2RelationProjection(
+                    project,
+                    workspaceRoot,
+                    limits,
+                    observation,
+                    workAllowance,
+                    unread,
+                    TargetCounterparts.Of(counterparts.declarations.toSet(), projected.evidence),
+                )
+        }
+
     fun callOwner(lexical: ContainingDeclaration): Refinement<ContainingDeclaration.Found, CallOwnershipFailure> =
         refineCallOwnership(lexical, observation)
 
@@ -167,7 +185,7 @@ internal class IntellijK2RelationProjection(
             is IntellijRelationReferenceAdmission.Admitted.ExactSymbol ->
                 confirmExactTarget(admitted.reference, admitted.plan)
             is IntellijRelationReferenceAdmission.Admitted.ClassConstruction ->
-                confirmClassConstruction(admitted, workspaceRoot, observation, workAllowance)
+                confirmClassConstruction(admitted, workspaceRoot, observation, workAllowance, counterparts)
         }
 
     /** A local name in `value()` reads the binding. Only a caller or callee question needs its invoke target. */

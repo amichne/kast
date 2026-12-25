@@ -42,6 +42,7 @@ internal class IntellijRetainedRelationRead(
         collector: IntellijRelationCollector,
         process: (PsiReference) -> Boolean,
         termination: (ProviderTermination) -> IntellijRelationTermination,
+        counterparts: SubjectCounterparts = SubjectCounterparts.None,
     ): IntellijRelationTermination =
         termination(
             readRelationInventory(
@@ -59,7 +60,7 @@ internal class IntellijRetainedRelationRead(
                             conventionSites,
                             admitsReference,
                         )
-                        .prepare(subject)
+                        .prepare(subject, counterparts)
                 },
                 { state, locator ->
                     observation.phase(IntellijReadPhase.REFERENCE_CONFIRMATION)
@@ -83,6 +84,7 @@ internal class IntellijRetainedRelationRead(
         collector: IntellijRelationCollector,
         process: (IntellijRestoredDefinition) -> Boolean,
         termination: (ProviderTermination) -> IntellijRelationTermination,
+        counterparts: SubjectCounterparts = SubjectCounterparts.None,
     ): IntellijRelationTermination =
         termination(
             readRelationInventory(
@@ -90,7 +92,7 @@ internal class IntellijRetainedRelationRead(
                 collector,
                 {
                     IntellijDefinitionInventory(scope, locators, collector, cancellationCheck, limits, observation)
-                        .prepare(subject)
+                        .prepare(subject, counterparts)
                 },
                 { state, locator ->
                     observation.phase(IntellijReadPhase.DEFINITION_CONFIRMATION)

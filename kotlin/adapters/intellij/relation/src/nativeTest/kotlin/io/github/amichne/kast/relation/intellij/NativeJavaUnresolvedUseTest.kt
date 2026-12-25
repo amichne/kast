@@ -45,12 +45,11 @@ class NativeJavaUnresolvedUseTest : NativeConventionFixture() {
                 "inherited" to 1,
                 "imported(int)" to 1,
             )
-        val failures =
-            expected.mapNotNull { (name, open) ->
-                val read = fixture.read(RelationMeaning.References) { fixture.java(name) }
-                val seen = (read as? RelationCompilation.Qualified)?.openSites()
-                if (seen == open) null else "$name: $read"
-            }
+        val failures = expected.mapNotNull { (name, open) ->
+            val read = fixture.read(RelationMeaning.References) { fixture.java(name) }
+            val seen = (read as? RelationCompilation.Qualified)?.openSites()
+            if (seen == open) null else "$name: $read"
+        }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
@@ -72,12 +71,11 @@ class NativeJavaUnresolvedUseTest : NativeConventionFixture() {
                 "size" to 1,
                 "decided(int,Object)" to 0,
             )
-        val failures =
-            expected.mapNotNull { (name, uses) ->
-                val read = fixture.read(RelationMeaning.References) { fixture.java(name) }
-                val seen = (read as? RelationCompilation.Complete)?.batch?.referenceOccurrences?.size
-                if (seen == uses) null else "$name: $read"
-            }
+        val failures = expected.mapNotNull { (name, uses) ->
+            val read = fixture.read(RelationMeaning.References) { fixture.java(name) }
+            val seen = (read as? RelationCompilation.Complete)?.batch?.referenceOccurrences?.size
+            if (seen == uses) null else "$name: $read"
+        }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

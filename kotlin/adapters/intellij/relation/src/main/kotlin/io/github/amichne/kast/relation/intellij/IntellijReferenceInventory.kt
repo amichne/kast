@@ -15,8 +15,8 @@ import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 
 /**
  * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls, typealias
- * constructions, unresolved Java and Kotlin uses and Kast's own convention sites. Only detached locators survive preparation.
- * Each candidate still needs exact compiler confirmation.
+ * constructions, unresolved Java and Kotlin uses and Kast's own convention sites. Only detached locators survive
+ * preparation. Each candidate still needs exact compiler confirmation.
  */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
@@ -29,40 +29,49 @@ internal class IntellijReferenceInventory(
     private val conventionSites: ConventionSiteSearch = ConventionSiteSearch.None,
     private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
-    fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
+    /** The uses of [subject] and of each declaration that stands for it on another platform. */
+    fun prepare(subject: PsiNamedElement, counterparts: SubjectCounterparts): RelationInventoryPreparation {
         observation.phase(referenceInventoryPhase(scope.request.meaning))
         val inventory = IntellijRelationInventory<RelationProviderLocator.Reference>(collector, limits, observation)
         val admission = NativeRelationScopeAdmission(observation) { collector.admitProviderCallback(cancellationCheck) }
+        val exhausted =
+            (listOf(subject) + counterparts.declarations).all { appendUses(it, admission, inventory) } &&
+                kotlinUses.forEach(admission, collector, observation) { append(it, inventory) } &&
+                conventionSites.forEachSite(admission, collector, observation) { append(it, inventory) }
+        return inventory.finish(exhausted, RelationProviderState::references)
+    }
+
+    private fun appendUses(
+        subject: PsiNamedElement,
+        admission: NativeRelationScopeAdmission,
+        inventory: IntellijRelationInventory<RelationProviderLocator.Reference>,
+    ): Boolean {
         val aliases = AliasedCompanionUses(locators.projection, scope.request.meaning, subject)
         val delegations = ConstructorDelegationCalls(subject, scope.request.meaning)
         val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
         val javaUses = JavaUnresolvedUses(subject, scope.request.meaning)
-        val exhausted =
-            observation.forEachReference(
-                subject,
-                scope.nativeScope,
-                admission,
-                conventions = NativeConventionSearch.NAMED_USES_ONLY,
-            ) { reference ->
-                if (delegations.replaces(reference)) return@forEachReference true
-                aliases.observe(reference)
-                kotlinUses.observe(reference)
-                conventionSites.observe(reference)
-                delegations.observe(reference)
-                typeAliases.observe(reference)
-                javaUses.observe(reference)
-                append(reference, inventory)
+        return observation.forEachReference(
+            subject,
+            scope.nativeScope,
+            admission,
+            conventions = NativeConventionSearch.NAMED_USES_ONLY,
+        ) { reference ->
+            if (delegations.replaces(reference)) return@forEachReference true
+            aliases.observe(reference)
+            kotlinUses.observe(reference)
+            conventionSites.observe(reference)
+            delegations.observe(reference)
+            typeAliases.observe(reference)
+            javaUses.observe(reference)
+            append(reference, inventory)
+        } &&
+            appendPropertyUses(subject, admission, inventory) &&
+            aliases.sites().all { append(it, inventory) } &&
+            delegations.forEach(observation, scope.nativeScope, admission, collector::blockPartition) {
+                append(it, inventory)
             } &&
-                appendPropertyUses(subject, admission, inventory) &&
-                aliases.sites().all { append(it, inventory) } &&
-                delegations.forEach(observation, scope.nativeScope, admission, collector::blockPartition) {
-                    append(it, inventory)
-                } &&
-                typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
-                javaUses.forEach(observation, scope.nativeScope, admission, collector) { append(it, inventory) } &&
-                kotlinUses.forEach(admission, collector, observation) { append(it, inventory) } &&
-                conventionSites.forEachSite(admission, collector, observation) { append(it, inventory) }
-        return inventory.finish(exhausted, RelationProviderState::references)
+            typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
+            javaUses.forEach(observation, scope.nativeScope, admission, collector) { append(it, inventory) }
     }
 
     /**
@@ -79,7 +88,7 @@ internal class IntellijReferenceInventory(
         if (scope.request.meaning == RelationMeaning.TypeUses) return true
         val projection = locators.projection
         return projection.javaPropertyNames(subject).all { name ->
-            val query = 
+            val query =
                 KotlinNameSearch(
                     name = name,
                     scope = scope.nativeScope,

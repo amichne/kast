@@ -136,9 +136,7 @@ internal fun IntellijReferenceTargetResult.unlessOpen(
     val site = reference.element
     val target = plan.kotlinTarget
     val open =
-        target is KotlinUseTarget.Named &&
-            site is KtSimpleNameExpression &&
-            target.isOpenAt(site, observation) ||
+        target is KotlinUseTarget.Named && site is KtSimpleNameExpression && target.isOpenAt(site, observation) ||
             plan.conventionSyntax?.admits(site) == true && site.hasOpenConventionOperand(observation)
     return if (open) IntellijReferenceTargetResult.Unresolved else this
 }

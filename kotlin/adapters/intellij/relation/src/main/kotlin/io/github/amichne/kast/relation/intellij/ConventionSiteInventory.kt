@@ -310,7 +310,8 @@ internal sealed interface ConventionSiteSearch {
                     when {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                         !spells(psi.viewProvider.contents) -> true
-                        else -> sites(psi, admission).filter(admits).all { site -> references(site, collector, process) }
+                        else ->
+                            sites(psi, admission).filter(admits).all { site -> references(site, collector, process) }
                     }
                 }
             } catch (_: NativeRelationScopeStopped) {

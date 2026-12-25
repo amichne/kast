@@ -18,6 +18,8 @@ import io.github.amichne.kast.relation.contract.RelationScopeExclusionReason
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.idea.references.KtReference
 
 /** Request-local K2-confirmed implementation of all eight closed one-hop relation meanings. */
@@ -53,7 +55,15 @@ internal class IntellijK2RelationSearch(
         if (DumbService.isDumb(project)) {
             return resumable(RelationLimitation.DUMB_MODE_TRANSITION)
         }
-        val state = SearchState(request, plan.subject, collector)
+        val counterparts =
+            when (plan) {
+                is IntellijRelationPlan.References,
+                is IntellijRelationPlan.Definitions -> SubjectCounterparts.of(plan.subject, observation)
+                is IntellijRelationPlan.Callees,
+                is IntellijRelationPlan.Supers -> SubjectCounterparts.None
+            }
+        val state =
+            SearchState(request, plan.subject, collector, counterparts, projection.sharing(plan.subject, counterparts))
         return when (plan) {
             is IntellijRelationPlan.References -> state.references(plan)
             is IntellijRelationPlan.Callees -> state.callees()
@@ -66,6 +76,8 @@ internal class IntellijK2RelationSearch(
         private val request: RelationRequest,
         private val subject: PsiNamedElement,
         private val collector: IntellijRelationCollector,
+        private val counterparts: SubjectCounterparts,
+        private val projection: IntellijK2RelationProjection,
     ) {
         private val limitations = linkedSetOf<RelationLimitation>()
         private val javaMembers by lazy { subject.javaMembers() }
@@ -135,7 +147,11 @@ internal class IntellijK2RelationSearch(
         }
 
         private fun siteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
-            observation.conventionSiteInventory(project, subject, syntax, searchedScope())
+            ConventionSiteSearch.All(
+                (listOf(subject) + counterparts.declarations).map {
+                    observation.conventionSiteInventory(project, it, syntax, searchedScope())
+                }
+            )
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
         private fun searchedScope(): CompiledRelationScope =
@@ -170,6 +186,7 @@ internal class IntellijK2RelationSearch(
                     collector = collector,
                     process = { reference -> processReference(plan, reference) },
                     termination = ::termination,
+                    counterparts = counterparts,
                 )
 
         private fun processReference(plan: IntellijRelationPlan.References, reference: PsiReference): Boolean {
@@ -292,6 +309,7 @@ internal class IntellijK2RelationSearch(
                         processDefinition(definition, relation)
                     },
                     ::termination,
+                    counterparts,
                 )
 
         fun supers(): IntellijRelationTermination =
@@ -333,7 +351,7 @@ internal class IntellijK2RelationSearch(
                 is IntellijRestoredDefinition.Unsupported ->
                     incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, definition.element)
                 is IntellijRestoredDefinition.Normalized ->
-                    when (projection.confirmDefinition(subject, definition.declaration, relation)) {
+                    when (confirmDefinition(definition.declaration, relation)) {
                         IntellijK2DefinitionConfirmation.DIFFERENT_RELATION -> collector.dismissProviderItem()
                         IntellijK2DefinitionConfirmation.UNSUPPORTED ->
                             incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, definition.element)
@@ -348,6 +366,34 @@ internal class IntellijK2RelationSearch(
                     }
             }
         }
+
+        private fun confirmDefinition(
+            declaration: PsiNamedElement,
+            relation: IntellijDefinitionRelation,
+        ): IntellijK2DefinitionConfirmation {
+            if (
+                counterparts is SubjectCounterparts.Actuals &&
+                    relation.includesActuals() &&
+                    declaration in counterparts.declarations
+            )
+                return IntellijK2DefinitionConfirmation.CONFIRMED
+            if (counterparts is SubjectCounterparts.Expects && isOnOtherPlatform(declaration, counterparts))
+                return IntellijK2DefinitionConfirmation.DIFFERENT_RELATION
+            val confirmations =
+                (listOf(subject) + counterparts.declarations).map {
+                    projection.confirmDefinition(it, declaration, relation)
+                }
+            return confirmations.firstOrNull { it == IntellijK2DefinitionConfirmation.CONFIRMED }
+                ?: confirmations.first()
+        }
+
+        /**
+         * A declaration that sees the `actual` of another platform, and not the subject, never runs with the subject.
+         */
+        private fun isOnOtherPlatform(declaration: PsiNamedElement, expects: SubjectCounterparts.Expects): Boolean =
+            observation.observedAnalyze(declaration.kaModule(null)) {
+                !subject.canBeAnalysed() && expects.siblings.any { it.canBeAnalysed() }
+            }
 
         fun callees(): IntellijRelationTermination =
             retainedReader().callees(request, subjectSource, collector, ::processCallee, ::termination)

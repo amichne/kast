@@ -34,7 +34,8 @@ internal fun PsiReference.javaConstruction(): IntellijJavaConstruction {
         return if (constructed != null && constructed.constructors.isEmpty()) IntellijJavaConstruction.NotConstruction
         else IntellijJavaConstruction.Unresolved
     }
-    if (!resolution.isValidResult || call.hasOpenConstructor(constructor.containingClass)) return IntellijJavaConstruction.Unresolved
+    if (!resolution.isValidResult || call.hasOpenConstructor(constructor.containingClass))
+        return IntellijJavaConstruction.Unresolved
     return (constructor.navigationElement as? PsiNamedElement)?.let(IntellijJavaConstruction::Called)
         ?: IntellijJavaConstruction.Unresolved
 }

@@ -35,12 +35,11 @@ class NativeKotlinUnresolvedUseTest : NativeConventionFixture() {
                 "not" to 1,
                 "iterator" to 1,
             )
-        val failures =
-            expected.mapNotNull { (name, open) ->
-                val read = fixture.read(name, RelationMeaning.References)
-                val seen = (read as? RelationCompilation.Qualified)?.openSites()
-                if (seen == open) null else "$name: $read"
-            }
+        val failures = expected.mapNotNull { (name, open) ->
+            val read = fixture.read(name, RelationMeaning.References)
+            val seen = (read as? RelationCompilation.Qualified)?.openSites()
+            if (seen == open) null else "$name: $read"
+        }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
         val invoke = fixture.read("invoke", RelationMeaning.References)
         // `missing()(1)`, and `missing` itself, which can be a value.
@@ -50,12 +49,11 @@ class NativeKotlinUnresolvedUseTest : NativeConventionFixture() {
     fun testAProvenSiteDoesNotKeepTheReadOpen() {
         val fixture = conventionFixture(SOURCE)
         val expected = mapOf("unused" to 0, "single" to 1, "minus" to 0, "local" to 0, "typed" to 1)
-        val failures =
-            expected.mapNotNull { (name, uses) ->
-                val read = fixture.read(name, RelationMeaning.References)
-                val seen = (read as? RelationCompilation.Complete)?.batch?.referenceOccurrences?.size
-                if (seen == uses) null else "$name: $read"
-            }
+        val failures = expected.mapNotNull { (name, uses) ->
+            val read = fixture.read(name, RelationMeaning.References)
+            val seen = (read as? RelationCompilation.Complete)?.batch?.referenceOccurrences?.size
+            if (seen == uses) null else "$name: $read"
+        }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

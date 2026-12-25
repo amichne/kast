@@ -24,6 +24,8 @@ internal fun KaSession.confirmDefinitionInSession(
     relation: IntellijDefinitionRelation,
     workAllowance: WorkAllowance,
 ): IntellijK2DefinitionConfirmation {
+    // The derived side sees each declaration above it, so one that it cannot see is not above it.
+    if (!subject.canBeAnalysed() || !candidate.canBeAnalysed()) return different()
     val subjectSymbol = nativeSymbol(subject)
     val candidateSymbol = nativeSymbol(candidate)
     return when (relation) {
