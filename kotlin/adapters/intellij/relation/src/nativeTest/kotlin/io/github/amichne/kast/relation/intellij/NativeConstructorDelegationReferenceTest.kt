@@ -96,6 +96,30 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
         assertEquals(listOf(CALLER_BOX, target(source.indexOf("this(0)"))), offsets)
     }
 
+    /**
+     * A construction breaks with the constructor, so it is a use of the class. The type `Crate` names the alias only.
+     */
+    fun testReferencesOfAClassIncludeDelegationCallsAndConstructionsThroughATypealias() {
+        val source =
+            "package proof\n" +
+                "open class Box(val n: Int) { constructor() : this(0) }\n" +
+                "typealias Crate = Box\n" +
+                "class Sub : Box { constructor() : super(1) }\n" +
+                "fun crate(): Crate = Crate(2)\n"
+        val offsets =
+            completeOffsets(
+                source,
+                { file -> file.declarations.filterIsInstance<KtClass>().single { it.name == "Box" } },
+            )
+        assertEquals(
+            listOf(CALLER_BOX) +
+                listOf("this(0)", "Box\nclass Sub", "Box { constructor() : super", "super(1)", "Crate(2)").map {
+                    target(source.indexOf(it))
+                },
+            offsets,
+        )
+    }
+
     private fun constructorOf(name: String): (KtFile) -> KtNamedDeclaration = { file ->
         file.declarations.filterIsInstance<KtClass>().single { it.name == name }.primaryConstructor
             as KtNamedDeclaration
