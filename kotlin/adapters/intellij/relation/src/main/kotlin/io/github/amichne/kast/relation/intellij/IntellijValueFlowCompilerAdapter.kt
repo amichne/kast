@@ -43,6 +43,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadStage
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadUnexpectedFailure
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadUnexpectedKind
+import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.kotlin.analysis.api.types.KaErrorType
@@ -59,6 +60,7 @@ sealed interface ValueSiteResolution {
 class IntellijValueFlowCompilerAdapter(
     internal val observation: IntellijReadObservation = IntellijReadObservation.None,
     private val limits: ReadLimits = ReadLimits.Default,
+    private val unread: UnreadSources = UnreadSources.None,
 ) {
     suspend fun seed(
         project: Project,
@@ -303,6 +305,7 @@ class IntellijValueFlowCompilerAdapter(
                 limits,
                 observation,
                 request.budget.resources.workAllowance,
+                unread,
             )
         val owner =
             when (val value = projection.subject(ownerScope, request.subject)) {

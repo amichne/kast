@@ -5,8 +5,6 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
-import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationCompilerRejection
@@ -268,7 +266,8 @@ internal class IntellijRelationCompilerQuery(
         val subject = admitted.subject
         val namedCache = preparedSummaries.namedRelations
         val plan = subject.plan(request)
-        val open = UnreadSourceUses(unread).of(request, plan)
+        val unreadUses = UnreadSourceUses(unread)
+        val open = unreadUses.of(request, plan)
         // A retained partition is complete, and unread source is not a part of its key.
         if (open.isEmpty())
             when (val reused = readNamedPartition(namedCache, request, projection, scope, allowance)) {
@@ -282,16 +281,9 @@ internal class IntellijRelationCompilerQuery(
                 limits = limits,
                 allowance = allowance,
             )
-        if (open.isNotEmpty()) {
-            collector.leaveUnread(open)
-            // The answer cannot be complete, so a reader that needs a complete answer waits for no read.
-            when (request.acceptedCompleteness) {
-                RelationAcceptedCompleteness.COMPLETE -> {
-                    val refused = IntellijRelationTermination.Refused(setOf(RelationLimitation.SOURCE_NOT_IMPORTED))
-                    return finish(collector.finish(refused), namedCache)
-                }
-                RelationAcceptedCompleteness.PARTIAL -> Unit
-            }
+        when (val coverage = unreadUses.leaveOpen(request, open, collector)) {
+            UnreadSourceCoverage.Searchable -> Unit
+            is UnreadSourceCoverage.Refused -> return finish(collector.finish(coverage.termination), namedCache)
         }
         val termination =
             IntellijK2RelationSearch(

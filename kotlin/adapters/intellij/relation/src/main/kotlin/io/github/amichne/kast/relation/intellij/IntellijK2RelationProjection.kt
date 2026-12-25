@@ -19,6 +19,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.declarationLeafAt
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
@@ -37,6 +38,7 @@ internal class IntellijK2RelationProjection(
     val limits: ReadLimits,
     val observation: IntellijReadObservation = IntellijReadObservation.None,
     val workAllowance: WorkAllowance = defaultRelationCompilerTypeAllowance(),
+    val unread: UnreadSources = UnreadSources.None,
 ) {
     fun callOwner(lexical: ContainingDeclaration): Refinement<ContainingDeclaration.Found, CallOwnershipFailure> =
         refineCallOwnership(lexical, observation)

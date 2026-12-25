@@ -10,6 +10,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallableReferences
 import io.github.amichne.kast.protocol.contract.QueryEvidenceFailureKind
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWalkFailureKind
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryLibraryDeclarations
 import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
 import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
@@ -30,7 +31,10 @@ import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
 import io.github.amichne.kast.relation.contract.RelationCallableTarget
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationScopeExclusionReason
 import io.github.amichne.kast.relation.contract.callbackRow
+import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 
 /** Pure metadata over original facts, before presentation selection or issued-reference effects. */
@@ -78,12 +82,16 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
         else null,
         summaryOffset(callbacks.excludedCallCount()),
         QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
-        omissionSamples(omissions),
+        omissionSamples(omissions, discoveryObservations.flatMap { it.unreadSources }),
+        QueryLibraryDeclarations.of(libraryNames()),
     )
 }
 
-/** One sample for each located omission; the samples document keeps its own bound. */
-private fun omissionSamples(omissions: List<QueryRelationOmission>): QueryOmissionSamplesDocument =
+/** One sample for each located omission and for each unread file that can hold a declaration; the samples document keeps its own bound. */
+private fun omissionSamples(
+    omissions: List<QueryRelationOmission>,
+    unread: List<SymbolDiscoveryFileIdentity>,
+): QueryOmissionSamplesDocument =
     QueryOmissionSamplesDocument.of(
         omissions.flatMap { omission ->
             omission.evidence.samples.locations.map { location ->
@@ -94,8 +102,29 @@ private fun omissionSamples(omissions: List<QueryRelationOmission>): QueryOmissi
                     RelationLimitationDocument.valueOf(omission.evidence.reason.name),
                 )
             }
-        }
+        } +
+            unread.map { file ->
+                QueryOmissionSampleDocument(
+                    ProtocolText.parse(file.stableValue).required(),
+                    summaryOffset(0),
+                    summaryOffset(1),
+                    RelationLimitationDocument.SOURCE_NOT_IMPORTED,
+                )
+            }
     )
+
+/** The resolved callees and supers that are not rows because a library declares them. */
+private fun QueryResult.libraryNames(): List<ProtocolText> =
+    (relationObservations.flatMap { it.scopeExclusions } +
+            walkObservations.flatMap { observation -> observation.scopeExclusions.map { it.exclusion } })
+        .filter { it.reason == RelationScopeExclusionReason.LIBRARY_POLICY }
+        .map { exclusion ->
+            val target = exclusion.target
+            when (val identity = target.qualifiedIdentity) {
+                is ExactDeclarationQualifiedIdentity.Available -> ProtocolText.parse(identity.value).required()
+                ExactDeclarationQualifiedIdentity.Unavailable -> ProtocolText.parse(target.name.value).required()
+            }
+        }
 
 /**
  * The callable references of a callers read that no caller row credits. Each is a value the compiler passes as a

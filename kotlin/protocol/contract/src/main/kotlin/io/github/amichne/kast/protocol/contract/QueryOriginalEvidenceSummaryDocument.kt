@@ -92,6 +92,10 @@ data class QueryOriginalEvidenceSummaryDocument(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("omission_samples")
     val omissionSamples: QueryOmissionSamplesDocument = QueryOmissionSamplesDocument.None,
+    /** The library declarations that the source answer leaves out. They are resolved, so they are not omissions. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("library_declarations")
+    val libraryDeclarations: QueryLibraryDeclarations = QueryLibraryDeclarations.None,
 ) {
     companion object {
         /**

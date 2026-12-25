@@ -7,6 +7,8 @@ import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
+import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationRequest
@@ -36,6 +38,26 @@ internal class UnreadSourceUses(private val unread: UnreadSources) {
                 }
         }
 
+    /**
+     * Leaves the read open for each of [sites]. An answer with such a site cannot be complete, so a reader that needs a
+     * complete answer waits for no search.
+     */
+    fun leaveOpen(
+        request: RelationRequest,
+        sites: List<RelationOccurrence>,
+        collector: IntellijRelationCollector,
+    ): UnreadSourceCoverage {
+        if (sites.isEmpty()) return UnreadSourceCoverage.Searchable
+        collector.leaveUnread(sites)
+        return when (request.acceptedCompleteness) {
+            RelationAcceptedCompleteness.COMPLETE ->
+                UnreadSourceCoverage.Refused(
+                    IntellijRelationTermination.Refused(setOf(RelationLimitation.SOURCE_NOT_IMPORTED))
+                )
+            RelationAcceptedCompleteness.PARTIAL -> UnreadSourceCoverage.Searchable
+        }
+    }
+
     private fun sites(request: RelationRequest, evidence: UnreadSourceEvidence): List<RelationOccurrence> {
         val workspace = request.subject.lease.workspaceRoot
         return unread.sites(workspace, request.searchScope, request.searchConstraints, evidence).mapNotNull { site ->
@@ -51,6 +73,13 @@ internal class UnreadSourceUses(private val unread: UnreadSources) {
             }
         }
     }
+}
+
+internal sealed interface UnreadSourceCoverage {
+    /** The search can add rows. Open sites are on record already. */
+    data object Searchable : UnreadSourceCoverage
+
+    data class Refused(val termination: IntellijRelationTermination.Refused) : UnreadSourceCoverage
 }
 
 /** Whether another file can hold a row of a read, and what the text of such a file contains. */

@@ -127,6 +127,7 @@ private fun SitesPageDocument<*>.completeness(
         excludedCallbackCalls = evidenceSummary?.excludedCallbackCalls?.value ?: 0,
         proofModel = question.proofModel,
         evidenceComplete = evidenceComplete,
+        notImported = evidenceSummary?.omissionSamples?.notImported().orEmpty().map { it.value },
         listing = listing,
     )
 

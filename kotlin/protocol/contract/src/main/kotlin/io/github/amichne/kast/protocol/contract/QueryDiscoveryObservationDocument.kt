@@ -3,7 +3,6 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
@@ -148,9 +147,6 @@ enum class QueryDiscoveryDeclarationLanguageDocument {
     KOTLIN_AND_JAVA,
 }
 
-private val NoUnreadSources: BoundedProtocolList<ProtocolText> =
-    (BoundedProtocolList.create(emptyList<ProtocolText>()) as Refinement.Refined).value
-
 /** The observed universe remains separate from page measurements and exhaustion. */
 @Serializable
 data class QueryDiscoveryUniverseDocument(
@@ -178,10 +174,6 @@ data class QueryDiscoveryObservationDocument(
     @SerialName("inventory_nanoseconds") val inventoryNanoseconds: QueryDiscoveryNanosecondsDocument,
     @SerialName("declaration_scan_nanoseconds") val declarationScanNanoseconds: QueryDiscoveryNanosecondsDocument,
     @SerialName("projection_nanoseconds") val projectionNanoseconds: QueryDiscoveryNanosecondsDocument,
-    /** The first files that no import can read and that can hold a requested declaration. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    @SerialName("unread_sources")
-    val unreadSources: BoundedProtocolList<ProtocolText> = NoUnreadSources,
 ) {
     companion object {
         val Empty: BoundedProtocolList<QueryDiscoveryObservationDocument> =

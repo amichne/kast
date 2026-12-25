@@ -31,6 +31,10 @@ private constructor(
         require(remaining.value == 0 || listed.values.size == LIMIT) { "Omission samples hold back a sample they fit" }
     }
 
+    /** The listed files that no import can read. */
+    fun notImported(): List<ProtocolText> =
+        listed.values.filter { it.reason == RelationLimitationDocument.SOURCE_NOT_IMPORTED }.map { it.file }.distinct()
+
     companion object {
         const val LIMIT = 5
 
