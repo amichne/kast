@@ -1,5 +1,8 @@
 # Paired navigation on http4k
 
+[The compiler oracle](compiler-oracle.md) grades the 1.0.0 candidate on the same 676 declarations. The dated runs below compare
+retrieval methods and agents, and each run names its build.
+
 ## Retrieval results on 12 December 2026
 
 Kast reduced the number of irrelevant locations to inspect. It also took longer per lookup.
