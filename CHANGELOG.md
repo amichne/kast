@@ -17,6 +17,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - The caller of a call in a property initializer of a class is the class, as for an `init` block. `kast walk` therefore continues to the code that constructs the class.
 - `kast implementations` includes abstract classes, sub-interfaces and abstract members at each level.
 - Kast answers for Java enums and records, and for their constants, components and members. Earlier versions refused each of them. A Java annotation type is still refused.
+- `kast uses` and `callers` for a package-private Java declaration include Kotlin files that declare its package in another directory. Earlier versions left them out and said that the answer was complete.
 - In a Kotlin Multiplatform project, a call in common code to an `expect` declaration is a use of each `actual` declaration, also through an `actual typealias`. `kast implementations` for an `expect` declaration lists each `actual` one.
 - `kast uses`, `callers` and `implementations` connect Java and Kotlin code through a getter that Lombok generates.
 - An answer is not complete when a file that Kast has no compiler facts for, such as Groovy or Scala source or the source of a Multiplatform target that the build leaves out, contains the name of the declaration. The answer names the file in `not_imported`. `--accepted-completeness=partial` gives the proven rows, also for `kast implementations`. `kast find` counts the text matches in these files and in `buildSrc`.
