@@ -9,6 +9,8 @@ agent studies were removed because source search was sufficient.
 [Name frequency](name-frequency.md) is the headline test: it compares the cost of a complete caller list when the names are rare or common.
 [Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. The lower cost occurs there too.
 
+[Closure cases](#closure-cases) check each claim that a list is complete, on small projects that you can read in one sitting.
+
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.
 An optional third arm asks a language server, such as JetBrains' Kotlin LSP, for references on the same declarations.
@@ -57,6 +59,22 @@ python3 compiler_oracle.py report --inventory INVENTORY.json --checkout CHECKOUT
 
 `KAST_RECIPE_KAST` selects the `kast` executable the recipe calls; the default is `kast` on `PATH`.
 The `affected` and `build` commands edit the checkout and restore it with `git checkout`. They refuse a dirty checkout.
+
+## Closure cases
+
+[`fixtures/closure`](../../fixtures/closure) holds two Gradle projects: Kotlin and Java modules, and a build with compiler plugins,
+Kotlin Multiplatform and an included build. A comment such as `//#charge-first` names its line.
+[`closure-cases.json`](closure-cases.json) holds one Kast command for each case and the lines that the answer must hold.
+A person reads the expected lines from the source. A claim has a positive case and, where one can exist, an empty case
+and a case that Kast must refuse.
+
+```sh
+python3 closure_fixture.py prepare --out WORKSPACES    # copy the projects and compile them; needs a JDK
+python3 closure_fixture.py run --workspaces WORKSPACES --kast KAST --out REPORT.json
+```
+
+`run` prints the Kast build and the counts for each claim. It exits 1 when one answer differs from its case.
+`WRONG_COMPLETE` and `NOT_REFUSED` are the severe verdicts: Kast said that a list is complete when it is not.
 
 ## Cases
 

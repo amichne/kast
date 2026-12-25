@@ -236,7 +236,7 @@ internal class IntellijCallbackSupplierCalls(
         call: KtCallElement
     ): Refinement<CompilerGroundedSymbolEvidence, CallbackInvocationFlowCause> {
         val declaration =
-            when (val found = call.nearestDeclaration()) {
+            when (val found = call.suppliedDeclaration()) {
                 is ContainingDeclaration.Deferred -> found.enclosingDeclaration()
                 is ContainingDeclaration.Found,
                 ContainingDeclaration.Unsupported -> found

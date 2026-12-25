@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.diagnostic.Logger
+import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -15,7 +16,8 @@ internal sealed interface HostedEndpointOwnerProcess {
         }
     }
 
-    data object Active : HostedEndpointOwnerProcess
+    /** A process that can execute. Its start time shows whether it can be the process that wrote a descriptor. */
+    data class Active(val startedAt: Instant) : HostedEndpointOwnerProcess
 
     data object Unavailable : HostedEndpointOwnerProcess
 
@@ -26,7 +28,7 @@ internal sealed interface HostedEndpointOwnerProcess {
                 when (observed) {
                     Absent -> HostedEndpointOwnerState.ABSENT
                     is Zombie -> HostedEndpointOwnerState.ZOMBIE
-                    Active -> HostedEndpointOwnerState.ACTIVE
+                    is Active -> HostedEndpointOwnerState.ACTIVE
                     Unavailable -> HostedEndpointOwnerState.UNAVAILABLE
                 }
             Logger.getInstance(DeadHostedEndpointOwner::class.java)
@@ -37,7 +39,11 @@ internal sealed interface HostedEndpointOwnerProcess {
 }
 
 /** Field 2 can contain spaces and parentheses; field 22 binds the exact zombie incarnation. */
-internal fun parseLinuxOwnerProcess(pid: Long, stat: String): HostedEndpointOwnerProcess {
+internal fun parseLinuxOwnerProcess(
+    pid: Long,
+    stat: String,
+    executing: () -> HostedEndpointOwnerProcess,
+): HostedEndpointOwnerProcess {
     if (!stat.startsWith("$pid (") || stat.length > MAXIMUM_PROCESS_STAT_CHARACTERS)
         return HostedEndpointOwnerProcess.Unavailable
     val end = stat.lastIndexOf(')')
@@ -55,7 +61,7 @@ internal fun parseLinuxOwnerProcess(pid: Long, stat: String): HostedEndpointOwne
         "t",
         "I",
         "P",
-        "X" -> HostedEndpointOwnerProcess.Active
+        "X" -> executing()
         else -> HostedEndpointOwnerProcess.Unavailable
     }
 }

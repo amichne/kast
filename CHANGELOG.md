@@ -10,10 +10,16 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - An answer no longer looks complete when a source directory in its scope was created after the workspace import. The query is rejected with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED`, the directories and a recovery command. A relation, such as `kast uses`, `callers`, `callees`, `implementations` or `walk`, checks every source directory of the workspace, also with `--relation-in`. `kast check` reports a partial answer.
 - `kast callers`, `kast callees` and `kast walk` over either relation no longer report a complete answer when a lambda makes the call and no row names it: a default value used by an omitted argument, a lambda that a factory returns, a `lazy` value outside a property delegate, or, for callees, a lambda passed to a function that Kast cannot prove runs it in place. The answer is partial with `CALLBACK_GRAPH_UNPROVEN` and exits `10`.
 - `kast callees` lists a call in a lambda, with the attribution `CALLBACK_IN_PLACE`, when the receiving function runs the lambda before it returns. `kast callers` and `kast callees` now read who runs each outer lambda before they name a call in a nested lambda. With `--relation-in`, `kast callers` is partial when unknown code can run a lambda that a function outside the directory supplies.
+- A read or write of a Kotlin property that can run code, such as a getter body, a delegate or an override, is a call. `kast callers`, `kast callees` and `kast walk` include it.
+- `kast callers` names no caller for a call in a Java lambda, a Java anonymous class or a Java method reference. The answer is partial and lists the site. A receiver label such as `this@name(...)` is not a call of `name`.
+- `kast callers` and `kast uses` include calls that the source does not name: a Java `for` loop calls `iterator`, a Java `try` with resources calls `close`, and a `when` comparison calls `equals`. `kast callers` for a class includes `super()`, `this()`, the `super()` that the compiler adds, and Java anonymous subclasses. It does not include Java code that only names the class, as in `Name.method()` or `new Box<Name>()`.
+- The caller of a call in a property initializer of a class is the class, as for an `init` block. `kast walk` therefore continues to the code that constructs the class.
+- `kast implementations` includes abstract classes, sub-interfaces and abstract members at each level.
 - Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying. A rejected edit reports its cause, the compiler errors and the next action in `error.explanation`.
 - `kast edit add-declaration` rejects a declaration that existing code would call in place of its earlier target, and restores the file. A verified receipt names the compared scope in `application.binding_comparison`.
 - Kast rejects an edit, and `kast check` is partial, while a source directory of the workspace is not imported.
 - Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`. A rule that Kast does not need is `ALREADY_ANSWERED`, and `proof` names the evidence.
+- A workspace starts after its Host was killed, also when another process now has the process number of that Host.
 
 ### Changes for scripts
 
