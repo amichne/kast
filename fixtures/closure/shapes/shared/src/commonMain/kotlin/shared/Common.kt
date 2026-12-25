@@ -47,3 +47,7 @@ fun prints(label: Label): String = label.text() //#common-text
 fun states(label: Label): String = label.status //#common-status
 
 fun spells(value: Any): String = value.toString() //#any-spelled
+
+expect class Port<A : Number, B : CharSequence>() { //#expect-port
+    fun put(value: A): Int //#expect-put
+}

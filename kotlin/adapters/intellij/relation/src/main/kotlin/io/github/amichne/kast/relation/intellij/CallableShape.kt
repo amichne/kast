@@ -4,8 +4,10 @@ package io.github.amichne.kast.relation.intellij
 
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
@@ -25,8 +27,8 @@ internal sealed interface CallableShape {
 internal sealed interface TypeShape {
     data class OfClass(val id: ClassId, val nullable: Boolean, val arguments: List<TypeShape>) : TypeShape
 
-    /** An `expect` class and the class of its alias can give a type parameter different names. */
-    data class OfTypeParameter(val nullable: Boolean) : TypeShape
+    /** An `expect` class and the class of its alias can give type parameters other names, but not another order. */
+    data class OfTypeParameter(val scope: TypeParameterScope, val position: Int, val nullable: Boolean) : TypeShape
 
     /** A Java type, which is each type between its bounds. */
     data class Flexible(val lower: TypeShape, val upper: TypeShape) : TypeShape
@@ -36,17 +38,33 @@ internal sealed interface TypeShape {
     data class Other(val text: String) : TypeShape
 }
 
+internal enum class TypeParameterScope {
+    CALLABLE,
+    CLASS,
+    OUTER,
+}
+
 internal fun KaSession.shape(callable: KaCallableSymbol): CallableShape {
-    val receiver = listOfNotNull(callable.receiverParameter).map { shape(it.returnType) }
+    val parameters =
+        mapOf(
+            TypeParameterScope.CALLABLE to callable.typeParameters,
+            TypeParameterScope.CLASS to (callable.containingDeclaration as? KaClassSymbol)?.typeParameters.orEmpty(),
+        )
+    val receiver = listOfNotNull(callable.receiverParameter).map { shape(it.returnType, parameters) }
     return when (callable) {
-        is KaFunctionSymbol -> CallableShape.Function(receiver, callable.valueParameters.map { shape(it.returnType) })
+        is KaFunctionSymbol ->
+            CallableShape.Function(receiver, callable.valueParameters.map { shape(it.returnType, parameters) })
         is KaVariableSymbol -> CallableShape.Variable(receiver)
     }
 }
 
-private fun KaSession.shape(type: KaType): TypeShape =
+private fun KaSession.shape(
+    type: KaType,
+    parameters: Map<TypeParameterScope, List<KaTypeParameterSymbol>>,
+): TypeShape =
     when (val expanded = type.fullyExpandedType) {
-        is KaFlexibleType -> TypeShape.Flexible(shape(expanded.lowerBound), shape(expanded.upperBound))
+        is KaFlexibleType ->
+            TypeShape.Flexible(shape(expanded.lowerBound, parameters), shape(expanded.upperBound, parameters))
         is KaClassType ->
             TypeShape.OfClass(
                 id = expanded.classId,
@@ -55,11 +73,15 @@ private fun KaSession.shape(type: KaType): TypeShape =
                     expanded.typeArguments.map { argument ->
                         when (argument) {
                             is KaStarTypeProjection -> TypeShape.Star
-                            is KaTypeArgumentWithVariance -> shape(argument.type)
+                            is KaTypeArgumentWithVariance -> shape(argument.type, parameters)
                         }
                     },
             )
-        is KaTypeParameterType -> TypeShape.OfTypeParameter(expanded.isMarkedNullable)
+        is KaTypeParameterType -> {
+            val scope = parameters.entries.firstOrNull { expanded.symbol in it.value }?.key ?: TypeParameterScope.OUTER
+            val position = parameters[scope].orEmpty().indexOf(expanded.symbol)
+            TypeShape.OfTypeParameter(scope = scope, position = position, nullable = expanded.isMarkedNullable)
+        }
         else -> TypeShape.Other(expanded.toString())
     }
 

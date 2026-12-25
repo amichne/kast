@@ -27,3 +27,7 @@ actual class Label { //#js-label
 
     actual override fun toString(): String = status //#js-spelled
 }
+
+actual class Port<A : Number, B : CharSequence> actual constructor() { //#js-port
+    actual fun put(value: A): Int = 1 //#js-put
+}

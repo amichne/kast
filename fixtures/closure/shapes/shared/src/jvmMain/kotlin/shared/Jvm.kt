@@ -51,3 +51,15 @@ fun jvmStates(printed: Printed): String = printed.status //#jvm-status
 fun jvmStatesCall(printed: Printed): String = printed.status() //#jvm-status-call
 
 actual typealias Label = Printed //#jvm-label
+
+class Entry<A : Number, B : CharSequence> { //#port-entry
+    fun put(value: A): Int = 1 //#entry-put
+
+    fun put(value: B): Int = 2 //#entry-put-right
+}
+
+actual typealias Port<A, B> = Entry<A, B> //#jvm-port
+
+fun jvmPuts(entry: Entry<Int, String>): Int = entry.put(1) //#jvm-put
+
+fun jvmPutsRight(entry: Entry<Int, String>): Int = entry.put("1") //#jvm-put-right
