@@ -226,7 +226,7 @@ class NativeJavaAccessorTest : NativeConventionFixture() {
                         KtNameReferenceExpression::class.java,
                         false,
                     )
-                val roles = projection.javaAccessorRoles(checkNotNull(site))
+                val roles = projection.propertyRoles(checkNotNull(site))
                 roles to projection.resolveConvention(site.mainReference, roles.single())
             }
         assertEquals(listOf(ConventionCallRole.JAVA_GETTER) to ConventionCallTarget.Binary, selected)

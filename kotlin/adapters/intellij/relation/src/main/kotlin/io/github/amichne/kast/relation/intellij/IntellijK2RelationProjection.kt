@@ -286,6 +286,7 @@ internal class IntellijK2RelationProjection(
             when (relation) {
                 IntellijDefinitionRelation.SUPERS -> subject
                 IntellijDefinitionRelation.IMPLEMENTATIONS,
+                IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS,
                 IntellijDefinitionRelation.INHERITORS,
                 IntellijDefinitionRelation.OVERRIDES -> candidate
             }

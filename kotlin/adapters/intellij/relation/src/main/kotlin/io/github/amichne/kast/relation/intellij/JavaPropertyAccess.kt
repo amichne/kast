@@ -72,7 +72,7 @@ internal fun IntellijK2RelationProjection.javaPropertySite(site: KtNameReference
         val property = symbols.singleOrNull() as? KaSyntheticJavaPropertySymbol
         when {
             property != null -> {
-                val use = accessorUse(site.accessedExpression())
+                val use = accessorUse(site)
                 val accessors = use.roles.mapNotNull { accessor(property, it)?.name }
                 // A role without an accessor leaves the site's target unproven.
                 if (accessors.size == use.roles.size) JavaPropertySite.Accessed(use, accessors)
@@ -85,13 +85,18 @@ internal fun IntellijK2RelationProjection.javaPropertySite(site: KtNameReference
         }
     }
 
-/** The Java accessors that one Kotlin name calls through property syntax in the body of a callee subject. */
-internal fun IntellijK2RelationProjection.javaAccessorRoles(site: KtNameReferenceExpression): List<ConventionCallRole> =
+/** The accessors that one Kotlin name calls through property syntax in the body of a callee subject. */
+internal fun IntellijK2RelationProjection.propertyRoles(site: KtNameReferenceExpression): List<ConventionCallRole> =
     if (!site.canNameProperty()) emptyList()
     else
         when (val property = javaPropertySite(site)) {
             is JavaPropertySite.Accessed -> property.use.roles
-            JavaPropertySite.NotJavaProperty,
+            JavaPropertySite.NotJavaProperty ->
+                when (resolvePropertyCall(site.mainReference)) {
+                    ConventionCallTarget.NoCall -> emptyList()
+                    ConventionCallTarget.Binary,
+                    is ConventionCallTarget.Selected -> listOf(ConventionCallRole.KOTLIN_PROPERTY)
+                }
             JavaPropertySite.Unresolved -> emptyList()
         }
 
@@ -155,7 +160,7 @@ private fun IntellijK2RelationProjection.overridesJava(function: KtNamedFunction
         }
 
 /** Syntax excludes names that another callee item owns and names that cannot read or write a property. */
-private fun KtNameReferenceExpression.canNameProperty(): Boolean =
+internal fun KtNameReferenceExpression.canNameProperty(): Boolean =
     canUsePropertySyntax() &&
         when (val owner = parent) {
             is KtCallElement -> owner.calleeExpression !== this
@@ -186,7 +191,9 @@ private fun KtNameReferenceExpression.accessedExpression(): KtExpression {
     return generateSequence(selected) { it.parent as? KtParenthesizedExpression }.last()
 }
 
-private fun KaSession.accessorUse(accessed: KtExpression): JavaAccessorUse {
+/** The accessors that a read, an assignment or a compound assignment of the property at [site] runs. */
+internal fun KaSession.accessorUse(site: KtNameReferenceExpression): JavaAccessorUse {
+    val accessed = site.accessedExpression()
     val operation = accessed.parent
     return when {
         operation is KtBinaryExpression && operation.left === accessed && operation.operationToken == KtTokens.EQ ->

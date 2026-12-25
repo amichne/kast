@@ -64,6 +64,7 @@ Depends on gate 1. See [#1790](https://github.com/amichne/kast/issues/1790).
 
 - [ ] Install the candidate in isolation. Run `compiler_oracle.py ask` and `report` from
       [`experiments/answer-truth`](../experiments/answer-truth/compiler-oracle.md) on those bytes.
+- [ ] Run [`closure_fixture.py`](../experiments/answer-truth/README.md#closure-cases) on those bytes. Every case matches.
 - [ ] Record the build, the workspace, the case digest and the result next to the build.
 - [ ] The public claim in `README.md` and `docs/public/index.mdx` names that workspace and build,
       or [#1707](https://github.com/amichne/kast/issues/1707) supplies a held-out bound.

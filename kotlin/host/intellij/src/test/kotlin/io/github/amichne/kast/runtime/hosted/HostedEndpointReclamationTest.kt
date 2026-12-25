@@ -8,6 +8,7 @@ import java.net.UnixDomainSocketAddress
 import java.nio.channels.ServerSocketChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import java.util.UUID
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -108,6 +109,17 @@ class HostedEndpointReclamationTest {
         assertEquals(before, Files.readString(directory.resolve("endpoint.json")))
         assertTrue(Files.exists(directory.resolve("host.sock")))
     }
+
+    @Test
+    fun `endpoint of a dead owner is reclaimed when a later process has its number`() =
+        fixture { directory, root, host ->
+            stale(directory, root, ProcessHandle.current().pid())
+            val started = ProcessHandle.current().info().startInstant().orElseThrow()
+            Files.setLastModifiedTime(directory.resolve("endpoint.json"), FileTime.from(started.minusSeconds(60)))
+            val opened = OwnedHostedEndpoint.open(directory, root, host)
+            assertTrue(opened is Refinement.Refined, opened.toString())
+            (opened as Refinement.Refined).value.close()
+        }
 
     @Test
     fun `wrong root and malformed descriptor preserve both artifacts`() {

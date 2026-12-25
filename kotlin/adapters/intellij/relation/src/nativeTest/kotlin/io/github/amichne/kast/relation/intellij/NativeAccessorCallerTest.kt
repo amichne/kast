@@ -12,7 +12,8 @@ import org.jetbrains.kotlin.psi.KtProperty
 
 /**
  * A property accessor body executes when its property is read or written, so a call inside it has the property as its
- * named caller, exactly like a call in a function body or in the property's initializer.
+ * named caller, as a call in a function body does. The class runs the initializer of its property, so the class is the
+ * caller there.
  */
 class NativeAccessorCallerTest : NativeConventionFixture() {
     override val fixtureSdkName = "accessor-caller-jdk"
@@ -26,15 +27,14 @@ class NativeAccessorCallerTest : NativeConventionFixture() {
                 "viaSetter" to "written",
                 "viaTopLevelGetter" to "topLevelRead",
                 "viaExtensionGetter" to "extensionRead",
-                "viaInitializer" to "initialized",
+                "viaInitializer" to "Holder",
                 "viaFunction" to "plain",
             )
         for ((target, caller) in expected) {
             val batch = fixture.complete(target, RelationMeaning.Callers)
             val fact = batch.facts.singleOrNull() ?: error("$target needs exactly one caller: ${batch.facts}")
             assertEquals(target, caller, fact.source.name.value)
-            val kind = if (caller == "plain") CompilerSymbolKind.FUNCTION else CompilerSymbolKind.PROPERTY
-            assertEquals(target, kind, fact.source.kind)
+            assertEquals(target, KINDS[caller] ?: CompilerSymbolKind.PROPERTY, fact.source.kind)
             assertEquals(target, SOURCE.lastIndexOf("$target("), fact.occurrence.range.startInclusive)
             assertEquals(target, emptyList<Any>(), batch.callbackObservations)
         }
@@ -70,6 +70,8 @@ class NativeAccessorCallerTest : NativeConventionFixture() {
         return (read as RelationCompilation.Complete).batch
     }
 }
+
+private val KINDS = mapOf("plain" to CompilerSymbolKind.FUNCTION, "Holder" to CompilerSymbolKind.CLASSLIKE)
 
 private val SOURCE =
     """
