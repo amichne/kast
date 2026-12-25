@@ -34,6 +34,7 @@ class NativeKotlinUnresolvedUseTest : NativeConventionFixture() {
                 "component1" to 2,
                 "not" to 1,
                 "iterator" to 1,
+                "around" to 1,
             )
         val failures = expected.mapNotNull { (name, open) ->
             val read = fixture.read(name, RelationMeaning.References)
@@ -48,7 +49,7 @@ class NativeKotlinUnresolvedUseTest : NativeConventionFixture() {
 
     fun testAProvenSiteDoesNotKeepTheReadOpen() {
         val fixture = conventionFixture(SOURCE)
-        val expected = mapOf("unused" to 0, "single" to 1, "minus" to 0, "local" to 0, "typed" to 1)
+        val expected = mapOf("unused" to 0, "single" to 1, "minus" to 0, "local" to 0, "typed" to 1, "outside" to 0)
         val failures = expected.mapNotNull { (name, uses) ->
             val read = fixture.read(name, RelationMeaning.References)
             val seen = (read as? RelationCompilation.Complete)?.batch?.referenceOccurrences?.size
@@ -93,6 +94,8 @@ private val SOURCE =
         fun overloaded(value: Int): Int = value
         fun overloaded(value: String): Int = 1
         fun single(value: Any?): Int = 1
+        fun around(): Int = 1
+        fun outside(): Int = 1
         operator fun plus(other: Int): Target = this
         operator fun minus(other: Int): Target = this
         operator fun contains(other: Int): Boolean = true
@@ -133,6 +136,8 @@ private val SOURCE =
         target.typed
         other.typed
         other.unused
+        outside()
     }
+    class Unread : Missing() { fun runs() = around() }
     """
         .trimIndent()

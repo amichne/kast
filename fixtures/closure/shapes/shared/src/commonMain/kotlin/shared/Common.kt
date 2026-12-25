@@ -35,6 +35,10 @@ expect class Label { //#expect-label
 
     val status: String //#expect-status
 
+    fun pick(value: Int): String //#expect-pick
+
+    fun same(other: Label): Boolean //#expect-same
+
     override fun toString(): String //#expect-spelled
 }
 

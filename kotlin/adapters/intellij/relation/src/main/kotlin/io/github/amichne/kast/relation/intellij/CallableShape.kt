@@ -1,0 +1,95 @@
+@file:OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class)
+
+package io.github.amichne.kast.relation.intellij
+
+import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
+import org.jetbrains.kotlin.analysis.api.types.KaClassType
+import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
+import org.jetbrains.kotlin.analysis.api.types.KaStarTypeProjection
+import org.jetbrains.kotlin.analysis.api.types.KaType
+import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance
+import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
+import org.jetbrains.kotlin.name.ClassId
+
+/** What tells one member from another with the same name. It holds no compiler type, so it outlives its session. */
+internal sealed interface CallableShape {
+    data class Function(val receiver: List<TypeShape>, val parameters: List<TypeShape>) : CallableShape
+
+    data class Variable(val receiver: List<TypeShape>) : CallableShape
+}
+
+internal sealed interface TypeShape {
+    data class OfClass(val id: ClassId, val nullable: Boolean, val arguments: List<TypeShape>) : TypeShape
+
+    /** An `expect` class and the class of its alias can give a type parameter different names. */
+    data class OfTypeParameter(val nullable: Boolean) : TypeShape
+
+    /** A Java type, which is each type between its bounds. */
+    data class Flexible(val lower: TypeShape, val upper: TypeShape) : TypeShape
+
+    data object Star : TypeShape
+
+    data class Other(val text: String) : TypeShape
+}
+
+internal fun KaSession.shape(callable: KaCallableSymbol): CallableShape {
+    val receiver = listOfNotNull(callable.receiverParameter).map { shape(it.returnType) }
+    return when (callable) {
+        is KaFunctionSymbol -> CallableShape.Function(receiver, callable.valueParameters.map { shape(it.returnType) })
+        is KaVariableSymbol -> CallableShape.Variable(receiver)
+    }
+}
+
+private fun KaSession.shape(type: KaType): TypeShape =
+    when (val expanded = type.fullyExpandedType) {
+        is KaFlexibleType -> TypeShape.Flexible(shape(expanded.lowerBound), shape(expanded.upperBound))
+        is KaClassType ->
+            TypeShape.OfClass(
+                id = expanded.classId,
+                nullable = expanded.isMarkedNullable,
+                arguments =
+                    expanded.typeArguments.map { argument ->
+                        when (argument) {
+                            is KaStarTypeProjection -> TypeShape.Star
+                            is KaTypeArgumentWithVariance -> shape(argument.type)
+                        }
+                    },
+            )
+        is KaTypeParameterType -> TypeShape.OfTypeParameter(expanded.isMarkedNullable)
+        else -> TypeShape.Other(expanded.toString())
+    }
+
+/** The class that an `actual typealias` gives to an `expect` class on this platform, or [id] itself. */
+internal fun KaSession.expandedClass(id: ClassId): ClassId =
+    when (val alias = findClassLike(id)) {
+        is KaTypeAliasSymbol -> alias.expandedType.expandedSymbol?.classId ?: id
+        else -> id
+    }
+
+/** Whether an `expect` member with this shape has [actual] as its member. [expand] names the class on that platform. */
+internal fun CallableShape.matches(actual: CallableShape, expand: (ClassId) -> ClassId): Boolean =
+    when (this) {
+        is CallableShape.Function ->
+            actual is CallableShape.Function &&
+                receiver.matches(actual.receiver, expand) &&
+                parameters.matches(actual.parameters, expand)
+        is CallableShape.Variable -> actual is CallableShape.Variable && receiver.matches(actual.receiver, expand)
+    }
+
+private fun List<TypeShape>.matches(actual: List<TypeShape>, expand: (ClassId) -> ClassId): Boolean =
+    size == actual.size && zip(actual).all { (left, right) -> left.matches(right, expand) }
+
+private fun TypeShape.matches(actual: TypeShape, expand: (ClassId) -> ClassId): Boolean =
+    when {
+        actual is TypeShape.Flexible -> matches(actual.lower, expand) || matches(actual.upper, expand)
+        this is TypeShape.Flexible -> lower.matches(actual, expand) || upper.matches(actual, expand)
+        this is TypeShape.OfClass && actual is TypeShape.OfClass ->
+            expand(id) == expand(actual.id) &&
+                nullable == actual.nullable &&
+                arguments.matches(actual.arguments, expand)
+        else -> this == actual
+    }

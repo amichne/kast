@@ -201,6 +201,8 @@
     {"id": "multiplatform-typealias-inherited-member", "claim": "Multiplatform", "kind": "empty", "project": "shapes", "command": ["uses", "toString@expect-spelled"], "rows": []},
     {"id": "multiplatform-typealias-property", "claim": "Multiplatform", "kind": "positive", "project": "shapes", "command": ["uses", "status@expect-status"], "rows": ["common-status", "js-spelled", "jvm-status", "printed-status-call"]},
     {"id": "multiplatform-typealias-same-name", "claim": "Multiplatform", "kind": "positive", "project": "shapes", "command": ["uses", "status@printed-status-call"], "rows": ["jvm-status-call"]},
+    {"id": "multiplatform-typealias-overload", "claim": "Multiplatform", "kind": "positive", "project": "shapes", "command": ["uses", "pick@expect-pick"], "rows": ["jvm-pick"]},
+    {"id": "multiplatform-typealias-own-type", "claim": "Multiplatform", "kind": "positive", "project": "shapes", "command": ["uses", "same@expect-same"], "rows": ["jvm-same"]},
     {"id": "multiplatform-none", "claim": "Multiplatform", "kind": "empty", "project": "shapes", "command": ["callers", "onJvm@on-jvm"], "rows": []},
     {"id": "generated-receiver-call", "claim": "Java receivers that a plugin generates", "kind": "refusal", "project": "shapes", "command": ["callers", "describe@leaf-describe"], "rows": []},
     {"id": "generated-receiver-uses", "claim": "Java receivers that a plugin generates", "kind": "refusal", "project": "shapes", "command": ["uses", "describe@leaf-describe"], "rows": []},

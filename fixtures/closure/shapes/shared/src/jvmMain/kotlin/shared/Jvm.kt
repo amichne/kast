@@ -32,7 +32,19 @@ class Printed { //#printed
     val status: String = "new" //#printed-status
 
     fun status(): String = status //#printed-status-call
+
+    fun pick(value: Int): String = "jvm" //#printed-pick
+
+    fun pick(value: Int?): String = "null" //#printed-pick-null
+
+    fun same(other: Printed): Boolean = this === other //#printed-same
 }
+
+fun jvmPicks(printed: Printed): String = printed.pick(1) //#jvm-pick
+
+fun jvmPicksNull(printed: Printed): String = printed.pick(null) //#jvm-pick-null
+
+fun jvmSame(printed: Printed): Boolean = printed.same(printed) //#jvm-same
 
 fun jvmStates(printed: Printed): String = printed.status //#jvm-status
 

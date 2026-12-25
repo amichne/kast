@@ -17,23 +17,16 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
-import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
-import org.jetbrains.kotlin.analysis.api.types.KaClassType
-import org.jetbrains.kotlin.analysis.api.types.KaType
-import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.idea.stubindex.KotlinClassShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinFunctionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinPropertyShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasShortNameIndex
 import org.jetbrains.kotlin.lexer.KtTokens
-import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
@@ -278,55 +271,17 @@ private class CounterpartReader(private val observation: IntellijReadObservation
     private fun aliasedMembers(alias: KtTypeAlias, expect: KtNamedDeclaration): List<PsiNamedElement> {
         val name = expect.name
         if (name == null) return emptyList()
-        val shape =
-            observation.observedAnalyze(expect) { (nativeSymbol(expect) as? KaCallableSymbol)?.let { shape(it) } }
+        val shape = observation.observedAnalyze(expect) { (nativeSymbol(expect) as? KaCallableSymbol)?.let(::shape) }
         return observation.observedAnalyze(alias) {
             val aliased = (nativeSymbol(alias) as? KaTypeAliasSymbol)?.expandedType?.expandedSymbol
             aliased
                 ?.declaredMemberScope
                 ?.callables(Name.identifier(name))
                 .orEmpty()
-                .filter { shape(it) == shape }
+                .filter { member -> shape != null && shape.matches(shape(member), ::expandedClass) }
                 .mapNotNull { it.psi as? PsiNamedElement }
                 .toList()
         }
-    }
-
-    private fun KaSession.shape(callable: KaCallableSymbol): CallableShape {
-        val receiver = callable.receiverParameter?.let { ParameterShape.of(this, it.returnType) }
-        return when (callable) {
-            is KaFunctionSymbol ->
-                CallableShape.Function(
-                    receiver,
-                    callable.valueParameters.map { ParameterShape.of(this, it.returnType) },
-                )
-            is KaVariableSymbol -> CallableShape.Variable(receiver)
-        }
-    }
-}
-
-/** What tells one member from another with the same name. */
-private sealed interface CallableShape {
-    data class Function(val receiver: ParameterShape?, val parameters: List<ParameterShape>) : CallableShape
-
-    data class Variable(val receiver: ParameterShape?) : CallableShape
-}
-
-private sealed interface ParameterShape {
-    data class OfClass(val id: ClassId) : ParameterShape
-
-    /** An `expect` class and the class of its alias can give a type parameter different names. */
-    data object OfTypeParameter : ParameterShape
-
-    data class Other(val text: String) : ParameterShape
-
-    companion object {
-        fun of(session: KaSession, type: KaType): ParameterShape =
-            when (val expanded = with(session) { type.lowerBoundIfFlexible().fullyExpandedType }) {
-                is KaClassType -> OfClass(expanded.classId)
-                is KaTypeParameterType -> OfTypeParameter
-                else -> Other(expanded.toString())
-            }
     }
 }
 

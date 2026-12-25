@@ -37,6 +37,7 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFunctionLiteral
@@ -51,6 +52,7 @@ import org.jetbrains.kotlin.psi.KtPostfixExpression
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
+import org.jetbrains.kotlin.psi.KtScript
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtValueArgumentName
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
@@ -95,6 +97,7 @@ internal sealed interface KotlinUseTarget {
             return when {
                 site.parent is KtValueArgumentName -> site.mainReference.resolveToSymbols().isEmpty()
                 receiver != null -> form.hasReceiver && receiverChainHasError(receiver) || isOverloadOpen(site)
+                form.hasReceiver && !site.canHaveImplicitReceiver(declaration) -> false
                 else -> form.hasReceiver && isImplicitReceiverOpen(site) || isOverloadOpen(site)
             }
         }
@@ -274,6 +277,21 @@ private fun KtSimpleNameExpression.explicitReceiver(): KtExpression? {
         else -> null
     }
 }
+
+/**
+ * Whether an unqualified name here can be the member [declaration]: a class, a lambda or a receiver type around it can
+ * supply the receiver, an import can name a member of an object, and the expected type can supply an enum entry.
+ */
+private fun KtSimpleNameExpression.canHaveImplicitReceiver(declaration: PsiNamedElement): Boolean =
+    declaration is KtEnumEntry ||
+        containingKtFile.importDirectives.any { it.importedName == getReferencedNameAsName() } ||
+        parents.any { around ->
+            around is KtClassOrObject ||
+                around is KtFunctionLiteral ||
+                around is KtScript ||
+                around is KtCallableDeclaration &&
+                    (around.receiverTypeReference != null || around.contextReceivers.isNotEmpty())
+        }
 
 /**
  * An unqualified name can come from a lambda receiver without a type, as in `missing().apply { flag = true }`. A local

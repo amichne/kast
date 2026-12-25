@@ -21,5 +21,9 @@ actual class Label { //#js-label
 
     actual val status: String = "new" //#js-status
 
+    actual fun pick(value: Int): String = "js" //#js-pick
+
+    actual fun same(other: Label): Boolean = this === other //#js-same
+
     actual override fun toString(): String = status //#js-spelled
 }
