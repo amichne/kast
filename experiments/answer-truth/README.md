@@ -7,7 +7,7 @@ Start with [the evaluation corpus](corpus.md). It states what each instrument ca
 agent studies were removed because source search was sufficient.
 [Wide change sets](corpus.md#wide-change-sets) ask for every caller of every function in one file. Haiku 5.5 and Sonnet 5.6 have run them.
 [Name frequency](name-frequency.md) is the headline test: it compares the cost of a complete caller list when the names are rare or common.
-[Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. The lower cost occurs there too.
+[Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. Kast cost less there for both models.
 
 [Closure cases](#closure-cases) check each claim that a list is complete, on small projects that you can read in one sitting.
 
@@ -211,6 +211,7 @@ finds most omitted calls with source search alone. [`gate-d-d6-haiku.tsv`](gate-
 | `text` | 44 of 44 | +11.4 points, p = 0.063 | $0.102 | 1.20 times |
 | `text-instructed` | 44 of 44 | +11.4 points, p = 0.063 | $0.107 | 1.28 times |
 
+- A repeat on the 1.0.0 candidate, Kast 0.0.5933, found 39, 44 and 44 of 44. Its costs were $0.093, $0.107 and $0.109.
 - The report corrected all 5 misses and caused none. In each miss, the review said that the change can break callers, or
   that the parameter has no use, but it did not name the call.
 - The request added nothing, because the report alone already found all 44.
