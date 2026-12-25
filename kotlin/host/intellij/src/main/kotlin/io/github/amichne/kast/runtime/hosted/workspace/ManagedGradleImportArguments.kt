@@ -8,3 +8,9 @@ package io.github.amichne.kast.runtime.hosted.workspace
 internal const val MANAGED_GRADLE_IMPORT_ARGUMENTS =
     "-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false " +
         "-Pandroid.injected.build.model.v2=true"
+
+/**
+ * The facts that Kast adds to the imported model of IDEA. Raise it when an import gives other facts for the same build,
+ * because an upgrade of Kast otherwise keeps a saved model without them.
+ */
+internal const val MANAGED_GRADLE_IMPORT_REVISION = 2

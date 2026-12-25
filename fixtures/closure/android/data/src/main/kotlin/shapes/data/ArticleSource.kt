@@ -2,7 +2,7 @@ package shapes.data
 
 import shapes.model.Article
 
-interface ArticleSource {
+interface ArticleSource { //#article-source
     fun load(): List<Article>
 }
 
