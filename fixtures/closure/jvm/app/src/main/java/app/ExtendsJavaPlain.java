@@ -1,13 +1,13 @@
 package app;
 
 class ExtendsJavaPlain {
-    static class Explicit extends JavaPlain {
+    static class Explicit extends JavaPlain { //#java-plain-java-explicit-type
         Explicit() {
             super(); //#java-plain-java-super
         }
     }
 
-    static class Added extends JavaPlain {
+    static class Added extends JavaPlain { //#java-plain-java-added-type
         Added() { //#java-plain-java-added
         }
     }
