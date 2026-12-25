@@ -276,7 +276,9 @@ internal class IdeLifecycleNative(
                 is Refinement.Rejected -> return blocked(admitted.failure)
             }
         state.progress(LifecycleRequest(operation.requestId), operation.enter(IdeLifecycleStage.IMPORTING))
-        val settled =
+        // Only the first settling follows the comparison of the saved model.
+        var recheck = recheckInputs
+        val settle: suspend () -> IdeLifecycleResult = {
             IdeLifecycleReadiness(
                     isDisposed = { project.isDisposed },
                     target,
@@ -300,10 +302,11 @@ internal class IdeLifecycleNative(
                                 }
                     },
                     operation = operation,
-                    recheckInputs = recheckInputs,
+                    recheckInputs = recheck.also { recheck = null },
                 )
                 .await()
-        return if (settled is IdeLifecycleResult.Opened) admitSourceModel(project, root, target) else settled
+        }
+        return admitSourceModel(project, root, target, settle)
     }
 
     private suspend fun sync(
