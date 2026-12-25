@@ -328,8 +328,24 @@ first_page() {
     payload=${rest#"$completeness",}
 }
 
+# The 1-based lines of file $1 that hold the UTF-16 offsets $2 and $3, as "FIRST LAST". It prints nothing when this
+# checkout cannot give both: the file is absent or shorter, an offset is missing, or a lone carriage return ends a line.
+lines_at() {
+    case "$2:$3" in :*|*:|*:*:*|*[!0-9:]*) return 0 ;; esac
+    if [ -f "$1" ]; then
+        KAST_LINES_FILE=$1 LC_ALL=C awk -v first="$2" -v last="$3" "$LINE_OF"'
+            BEGIN {
+                path = ENVIRON["KAST_LINES_FILE"]
+                if (path !~ /^\//) path = "./" path
+                first = line_of(path, first); last = line_of(path, last)
+                if (first != "" && last != "") print first, last
+            }'
+    fi
+}
+
 # The 1-based line of the UTF-16 offset $2 in file $1. Count bytes only for ASCII without carriage returns:
-# Kast normalizes CRLF to LF. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
+# Kast normalizes CRLF to LF. lines_at counts any other prefix. For a file that this checkout cannot read and for a
+# missing offset, Kast maps the selector $3, and it withholds the lines of a declaration over its byte limit.
 site_line() {
     case "$2" in
         ''|*[!0-9]*) ;;
@@ -344,12 +360,19 @@ site_line() {
             fi
             ;;
     esac
-    kast_json source read --ref "$3" --jq '.document.text.lines.start_inclusive'
+    counted=$(lines_at "$1" "$2" "$2")
+    if [ -n "$counted" ]; then printf '%s' "${counted% *}"; return 0; fi
+    mapped=$(kast_json source read --ref "$3" --jq '.document.text.lines.start_inclusive') || {
+        status=$?
+        [ "$mapped" != null ] || refuse LINE_UNAVAILABLE
+        pass_through "$mapped" "$status"
+    }
+    printf '%s' "$mapped"
 }
 
 # Both ends of a nonempty declaration range. Count ASCII bytes in one bounded pass. A final marker lets
 # awk distinguish a short read from a file with no trailing newline. The last character is at END - 1.
-# A BOM, non-ASCII byte or CR needs the normalized UTF-16 positions from the same source observation.
+# A BOM, non-ASCII byte or CR needs the normalized UTF-16 positions of lines_at. Kast maps the selector $4 last.
 declaration_span() {
     case "$2:$3" in
         :*|*:|*:*:*|*[!0-9:]*) ;;
@@ -374,8 +397,21 @@ declaration_span() {
             fi
             ;;
     esac
-    bounds=$(kast_json source read --ref "$4" --jq '[.document.text.lines.start_inclusive,.document.text.lines.end_inclusive]') ||
-        pass_through "$bounds" $?
+    counted=""
+    case "$2:$3" in
+        :*|*:|*:*:*|*[!0-9:]*) ;;
+        *) if [ "$2" -lt "$3" ]; then counted=$(lines_at "$1" "$2" "$(($3 - 1))"); fi ;;
+    esac
+    if [ -n "$counted" ]; then
+        bounds="[${counted% *},${counted#* }]"
+    else
+        bounds=$(kast_json source read --ref "$4" \
+            --jq '[.document.text.lines.start_inclusive,.document.text.lines.end_inclusive]') || {
+            status=$?
+            [ "$bounds" != "[null,null]" ] || refuse LINE_UNAVAILABLE
+            pass_through "$bounds" "$status"
+        }
+    fi
     first=${bounds#\[}
     first=${first%%,*}
     last=${bounds#*,}
@@ -628,8 +664,12 @@ constructor_offset() {
         }' "$1"
 }
 
-# Discover through the regular paged collect. Only opaque exact refs cross
-# the shell list boundary. Kast's JSON encoder owns file names and signatures.
+# The projection of a declaration to "REF@START@END", its ref and its UTF-16 range.
+PLACED_REF='(.ref + "@" + (.location.range.start_inclusive // "" | tostring) + "@"
+  + (.location.range.end_exclusive // "" | tostring))'
+
+# Discover through the regular paged collect. Only opaque exact refs and the
+# range of each declaration cross the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
     selector_file=$1 selector_name=$2 selector_line=$3 selector_offset=$4
     [ -f "$selector_file" ] || refuse SELECTOR_FILE_UNAVAILABLE "$selector_file"
@@ -649,7 +689,7 @@ select_declaration() {
     fi
     case "$selector_line" in 0*|*[!0-9]*) refuse POSITION_INVALID --line "$selector_line" ;; esac
     case "$selector_offset" in *[!0-9]*) refuse POSITION_INVALID --offset "$selector_offset" ;; esac
-    discovery=$(SYMBOL='.ref' cmd_collect "$@" --fields name,signature,location) || {
+    discovery=$(SYMBOL=$PLACED_REF cmd_collect "$@" --fields name,signature,location) || {
         status=$?
         case "$discovery" in
             *'"reason":"DISCOVERY_NAME_COMPILER_GENERATED"'*) refuse COMPILER_GENERATED ;;
@@ -669,14 +709,13 @@ select_declaration() {
         entry=${refs%%,*}
         case "$refs" in *,*) refs=${refs#*,} ;; *) refs="" ;; esac
         # An issued ref is `exact:vN:PAYLOAD`, and current Kast appends `:DIGEST`.
-        ref=$(printf '%s' "$entry" | sed -n 's/^"\(exact:v[0-9][0-9]*:[A-Za-z0-9_-][A-Za-z0-9_:-]*\)"$/\1/p')
-        [ -n "$ref" ] || refuse EXACT_REF_UNAVAILABLE
+        placed=$(printf '%s' "$entry" |
+            sed -n 's/^"\(exact:v[0-9][0-9]*:[A-Za-z0-9_-][A-Za-z0-9_:-]*@[0-9]*@[0-9]*\)"$/\1/p')
+        [ -n "$placed" ] || refuse EXACT_REF_UNAVAILABLE
+        ref=${placed%%@*} range=${placed#*@}
         if [ -z "$selector_line$choices$refs" ]; then printf '%s' "$ref"; return; fi
-        bounds=$(kast_json source read --ref "$ref" --jq '[.document.text.lines.start_inclusive,.document.text.lines.end_inclusive]') ||
-            pass_through "$bounds" $?
-        line=$(printf '%s' "$bounds" | sed -n 's/^\[\([1-9][0-9]*\),[1-9][0-9]*\]$/\1/p')
-        last=$(printf '%s' "$bounds" | sed -n 's/^\[[1-9][0-9]*,\([1-9][0-9]*\)\]$/\1/p')
-        [ -n "$line" ] && [ -n "$last" ] || refuse LINE_UNAVAILABLE
+        span=$(declaration_span "$selector_file" "${range%@*}" "${range#*@}" "$ref") || pass_through "$span" $?
+        line=${span%-*} last=${span#*-}
         choices="${choices:+$choices }$ref@$line"
         if [ -z "$selector_line" ] || { [ "$selector_line" -ge "$line" ] && [ "$selector_line" -le "$last" ]; }; then
             selected=$ref matches=$((matches + 1))
@@ -957,13 +996,14 @@ LOCATED_SYMBOL=$(printf '%s\n' "$SYMBOL" |
     sed 's/file: \.location\.file,$/file: .location.file, start: .location.range.start_inclusive,/')
 
 # awk: line_of(PATH, START) is the 1-based line of the file that holds UTF-16 offset START, or empty for a file that
-# this checkout cannot read, such as a library, or a START past its end.
+# this checkout cannot read, such as a library, a file where a lone carriage return ends a line, or a START past its end.
 LINE_OF='function load(path,   text, plain, continuation, supplementary, position, n) {
     if (path in lines) return
     position = 0; n = 0
     while ((getline text < path) > 0) {
         if (n == 0) sub(/^\357\273\277/, "", text)
         sub(/\r$/, "", text)
+        if (index(text, "\r")) { n = 0; break }
         n++; offset[path, n] = position
         plain = text; continuation = gsub(/[\200-\277]/, "", plain)
         plain = text; supplementary = gsub(/[\360-\367]/, "", plain)

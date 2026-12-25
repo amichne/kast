@@ -1093,28 +1093,38 @@ class DispatchSitesTest(KastRecipeCase):
 class DeclarationSelectorTest(KastRecipeCase):
     def setUp(self) -> None:
         super().setUp()
-        (self.directory / "A File.kt").touch()
+        # Each line has five UTF-16 units and six bytes. The two declarations are lines 10 to 15 and lines 42 to 50.
+        (self.directory / "A File.kt").write_text("// é\n" * 60)
         self.discovery = {
             "prefix": ["query", "--name", "submit", "--in", "A File.kt"],
-            "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A","exact:v5:B"]]',
+            "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A@45@74","exact:v5:B@205@249"]]',
         }
-        self.lines = [
-            {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[10,15]"},
-            {"prefix": ["source", "read", "--ref", "exact:v5:B"], "stdout": "[42,50]"},
-        ]
 
     def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
         (self.directory / "src").mkdir(parents=True)
         sites = sites_reply("exact:v5:B", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq")
-        result, _ = self.run_recipe([self.discovery, *self.lines, sites], "uses", "--relation-in", "src",
+        result, _ = self.run_recipe([self.discovery, sites], "uses", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual([], json.loads(result.stdout)["uses"])
 
+    def test_a_line_in_a_file_shorter_than_the_declaration_comes_from_kast(self) -> None:
+        (self.directory / "A File.kt").write_text("// é\n")
+        lines = [{"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[10,15]"},
+                 {"prefix": ["source", "read", "--ref", "exact:v5:B"], "stdout": "[42,50]"}]
+        arguments = ("uses", "--file", "A File.kt", "--line", "44", "--name", "submit")
+        sites = sites_reply("exact:v5:B", "--omit-line-text", "--list-callable-references")
+        result, _ = self.run_recipe([self.discovery, *lines, sites], *arguments)
+        self.assertEqual(0, result.returncode, result.stdout)
+        # Kast withholds the text and the lines of a declaration over its byte limit.
+        withheld = {**lines[0], "stdout": "[null,null]", "status": 11}
+        result, _ = self.run_recipe([self.discovery, withheld], *arguments)
+        self.assertEqual((64, "LINE_UNAVAILABLE"), (result.returncode, json.loads(result.stdout)["failure"]))
+
     def test_a_ref_with_a_digest_segment_is_selected_unchanged(self) -> None:
         # Kast 0.0.5209 issues `exact:v3:PAYLOAD:DIGEST`; the selector once refused the second colon.
         ref = "exact:v3:eyJyb290Ijoi-_x:3fb545b5e546"
-        self.discovery["stdout"] = f'["null {RESULT}",{COMPLETENESS},["{ref}"]]'
+        self.discovery["stdout"] = f'["null {RESULT}",{COMPLETENESS},["{ref}@45@74"]]'
         sites = sites_reply(ref, "--omit-line-text", "--list-callable-references")
         result, _ = self.run_recipe([self.discovery, sites], "uses", "--file", "A File.kt", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stdout)
@@ -1127,7 +1137,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         ]
         details = [{"prefix": ["query", "--ref", c["ref"]], "stdout": json.dumps(c)} for c in candidates]
         for flags, reason in [([], "AMBIGUOUS_DECLARATION"), (["--line", "41"], "NO_DECLARATION_AT_LINE")]:
-            result, _ = self.run_recipe([self.discovery, *self.lines, *details],
+            result, _ = self.run_recipe([self.discovery, *details],
                                         "collect", "--name", "submit", "--file", "A File.kt", *flags)
             self.assertEqual(64, result.returncode)
             self.assertEqual({"type": "RECIPE_REJECTED", "failure": reason, "candidates": candidates},
@@ -1144,7 +1154,7 @@ class DeclarationSelectorTest(KastRecipeCase):
              "ref": "exact:v5:B"},
         ]
         details = [{"prefix": ["query", "--ref", c["ref"]], "stdout": json.dumps(c)} for c in candidates]
-        result, _ = self.run_recipe([self.discovery, *self.lines, *details],
+        result, _ = self.run_recipe([self.discovery, *details],
                                     "collect", "--name", "submit", "--file", "A File.kt", text=True)
         self.assertEqual((64, "Refused: AMBIGUOUS_DECLARATION.\n"
                               "Candidates:\n"
@@ -1154,7 +1164,7 @@ class DeclarationSelectorTest(KastRecipeCase):
 
     def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
         discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
-                     "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'}
+                     "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A@0@4"]]'}
         sites = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references")
         result, _ = self.run_recipe([discovery, sites], "uses", "--file", "A File.kt", "--offset", "0")
         self.assertEqual(0, result.returncode)
@@ -1353,8 +1363,7 @@ class FindTest(KastRecipeCase):
         offset = len(prefix.encode("utf-16-le")) // 2
         end = len(source.rstrip().encode("utf-16-le")) // 2
         row = f"exact:v5:A|demo.value|a.kt|0|{end}|{offset}|FUNCTION"
-        last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[1,4]"}
-        result, _ = self.run_recipe([self.declarations(row), last, self.uses_at("")],
+        result, _ = self.run_recipe([self.declarations(row), self.uses_at("")],
                                     "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
         answer = json.loads(result.stdout)
@@ -1371,8 +1380,7 @@ class FindTest(KastRecipeCase):
                 (self.directory / "a.kt").write_bytes((bom + source.replace("\n", newline)).encode())
                 start = len(prefix.encode("utf-16-le")) // 2
                 row = f"exact:v5:A|demo.value|a.kt|{start}|{start + 15}|{start + 4}|FUNCTION"
-                line = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[3,3]"}
-                result, _ = self.run_recipe([self.declarations(row), line, self.uses_at("")],
+                result, _ = self.run_recipe([self.declarations(row), self.uses_at("")],
                                             "find", "value", "--fields", "lines")
                 self.assertEqual(0, result.returncode, result.stderr)
                 answer = json.loads(result.stdout)
@@ -1660,12 +1668,11 @@ class FindTest(KastRecipeCase):
         self.assertEqual("NAME_INVALID", lines[1]["failure"])
         self.assertEqual(({"state": "COMPLETE", "gaps": []}, []), (lines[2]["completeness"], lines[2]["declarations"]))
 
-    def test_a_non_ascii_declaration_asks_kast_for_its_last_line(self) -> None:
+    def test_a_non_ascii_declaration_counts_utf16_units_to_its_last_line(self) -> None:
         # "é" is two UTF-8 bytes and one UTF-16 unit, so byte arithmetic would misplace the end.
         (self.directory / "a.kt").write_text('fun value() =\n    "é"\n')
         uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", accounted=[])
-        last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[1,2]"}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21|4|FUNCTION"), last, uses],
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21|4|FUNCTION"), uses],
                                     "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("a.kt:1-2", json.loads(result.stdout)["declarations"][0]["at"])
@@ -2800,7 +2807,7 @@ class RelationVerbTest(KastRecipeCase):
         for file, name, line, offset in (("Box.java", "Box", 3, 33), ("Slot.kt", "Slot", 2, 28)):
             with self.subTest(file=file):
                 plan = [{"prefix": ["query", "--file", file, "--offset", str(offset)],
-                         "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'},
+                         "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A@0@4"]]'},
                         *self.relation_plan("callees")]
                 result, _ = self.run_recipe(plan, "callees", "--name", name, "--file", file, "--line", str(line))
                 self.assertEqual(0, result.returncode, result.stderr + result.stdout)
@@ -3287,7 +3294,7 @@ class WalkTest(KastRecipeCase):
 
     def test_a_declaration_selected_by_name_and_file_is_walked(self) -> None:
         discovery = {"prefix": ["query", "--name", "target", "--in", "Steps.kt"],
-                     "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:T"]]'}
+                     "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:T@0@4"]]'}
         result, calls = self.run_recipe([discovery, *self.complete_plan()], "walk", "--name", "target", "--file",
                                         "Steps.kt", "--relation", "callers", "--depth", "2")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -3468,7 +3475,7 @@ class FlagRulesTest(KastRecipeCase):
     def test_impact_traces_a_declaration_selected_by_name_and_file(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         plan = [{"prefix": ["query", "--name", "value", "--in", "a.kt"],
-                 "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'},
+                 "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A@0@4"]]'},
                 {"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A", "--seed", "2"],
                  "stdout": impact_report("traced")}]
         result, _ = self.run_recipe(plan, "impact", "--seed", "2", "--name", "value", "--file", "a.kt")
