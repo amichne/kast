@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.symbol.contract.isKotlinConventionName
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -40,7 +41,8 @@ internal sealed interface ConventionSearchCoverage {
 internal fun IntellijK2RelationProjection.conventionSearchCoverage(subject: PsiNamedElement): ConventionSearchCoverage =
     when (subject) {
         // Kotlin accepts a matching Java method as an operator without a modifier.
-        is PsiMethod -> subject.operatorCoverage(isKotlinConventionName(subject.name))
+        is PsiRecordComponent,
+        is PsiMethod -> subject.operatorCoverage(isKotlinConventionName(subject.name.orEmpty()))
         is KtNamedFunction -> subject.operatorCoverage(isConventionSubject(subject))
         // A data class property is also the target of its generated component function.
         is KtParameter -> subject.inventoried()

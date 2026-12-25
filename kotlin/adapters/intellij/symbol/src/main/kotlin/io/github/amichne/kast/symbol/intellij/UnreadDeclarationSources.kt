@@ -7,7 +7,6 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiNamedElement
-import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.Refinement
@@ -117,8 +116,6 @@ private fun PsiNamedElement.declaredKinds(): Set<CompilerSymbolKind> =
         is KtNamedDeclaration -> setOfNotNull(discoveryCompilerKind())
         is PsiTypeParameter -> emptySet()
         is PsiClass -> setOf(CompilerSymbolKind.CLASSLIKE)
-        // The record declares the property and its accessor through this one component.
-        is PsiRecordComponent -> setOf(CompilerSymbolKind.FUNCTION, CompilerSymbolKind.PROPERTY)
         is PsiMember -> inventoryFamilies()
         else -> emptySet()
     }
