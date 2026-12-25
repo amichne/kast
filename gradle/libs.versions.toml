@@ -21,8 +21,10 @@ ktor = "3.6.3"
 jackson-jq = "1.6.5"
 jackson2 = "2.23.1"
 asm = "9.11.1"
+android-builder-model = "9.3.2"
 
 [libraries]
+android-builder-model = { module = "com.android.tools.build:builder-model", version.ref = "android-builder-model" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 # Test-only: KotlinCoreEnvironment fixtures still link K1 classes absent from the 263 plugin jars.
 idea-kotlin-compiler-fe10 = { module = "org.jetbrains.kotlin:kotlin-compiler-fe10-for-ide", version.ref = "idea-kotlin-compiler" }
