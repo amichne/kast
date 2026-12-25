@@ -30,6 +30,7 @@ Look for the failed preparation stage. If indexing is still in progress, wait an
   | Not trusted | Run a query from the exact project root. Only an explicit query grants trust. |
   | `IMPORT_FAILED` | Read `cause`, `message` and `location` in `.document.failure.cause.gradle_import`, then do the action in `.document.recovery`. |
   | `NETWORK_UNREACHABLE`, `TLS_REJECTED` | These are values of `gradle_import.cause`. Set the proxy and trust store in the workspace Gradle home. `kast status --json` names it as `gradleHome`. |
+  | `SOURCE_MODEL_REJECTED` | This is a value of `gradle_import.cause`. Kast cannot match a module with its Gradle project, and `message` names the module. [Open an issue](https://github.com/amichne/kast/issues) with that message. |
   | `GRADLE_DISTRIBUTION_UNAVAILABLE` | Add a usable `gradle/wrapper/gradle-wrapper.properties`. |
   | `GRADLE_JVM_UNAVAILABLE` | Check `.document.failure.cause.gradle_jvm.reason`. The setting to inspect appears in `.document.recovery`. |
 

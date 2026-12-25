@@ -276,7 +276,8 @@ internal class IdeLifecycleNative(
                 is Refinement.Rejected -> return blocked(admitted.failure)
             }
         state.progress(LifecycleRequest(operation.requestId), operation.enter(IdeLifecycleStage.IMPORTING))
-        return IdeLifecycleReadiness(
+        val readiness =
+            IdeLifecycleReadiness(
                 isDisposed = { project.isDisposed },
                 target,
                 observe = {
@@ -303,7 +304,7 @@ internal class IdeLifecycleNative(
                 operation = operation,
                 recheckInputs = recheckInputs,
             )
-            .await()
+        return admitSourceModel(project, root, target, readiness)
     }
 
     private suspend fun sync(

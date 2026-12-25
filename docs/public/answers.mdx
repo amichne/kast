@@ -26,7 +26,7 @@ Suppose your agent reports “nothing uses `refund`.” Three choices determine 
 
 - **Declaration.** A result for `refund(Order)` says nothing about `refund(Invoice)`. Check the [overload](/find-uses#select-an-overload).
 - **Relationship.** `checkout::refund` can refer to a function without calling it there. A [list of callers](/callers) cannot replace a [list of uses](/find-uses#before-you-delete-a-function).
-- **Scope.** A search limited to `main` excludes tests. Kast reads every module and source set that Gradle imports, including the common and platform source sets of a Kotlin Multiplatform project. It does not import a Gradle included build. `kast find` names each included build that contains the name. Even a complete static search cannot rule out runtime lookups through reflection or dependency injection.
+- **Scope.** A search limited to `main` excludes tests. Kast reads every module and source set that Gradle imports. In an Android module, that is [one build variant](/workspace-settings#android-projects). In a Kotlin Multiplatform project, a call in common code to an `expect` declaration is also a use of each `actual` declaration. When a file that Kast cannot compile contains the name, such as Groovy source, Scala source or another Android build variant, the answer is not complete and names that file. Kast does not import a Gradle included build or `buildSrc`. `kast find` names each of them that contains the name. Even a complete static search cannot rule out runtime lookups through reflection or dependency injection.
 
 If a call appears inside a lambda, check [who invokes it](/lambda-callers). If the answer relies on a rule, cite the [declared effect set and rule](/callbacks#what-a-declared-effect-changes). If a use appears missing, check text matches and [diagnostics](/diagnostics) for unresolved dependencies.
 
@@ -41,6 +41,7 @@ If Kast can tell before reading the results that the search will be incomplete, 
 | `kast find` | Confirmed uses of each declaration. |
 | `kast callers` | Proven callers and, separately, source uses with no proven caller. |
 | `kast uses` | Confirmed uses. |
+| `kast implementations` | Confirmed implementations. |
 | `kast affected` | Confirmed uses outside the diff. Declaration, supers and removal lists still require completeness. |
 | `kast impact` | Confirmed value paths. The flag also applies to the caller list that supplies starting calls. |
 
@@ -63,7 +64,7 @@ If Kast can tell before reading the results that the search will be incomplete, 
 
 Kast reported the other 699 answers as incomplete, often because a function value, such as a lambda, goes to code that decides when to run it. You can [follow that lambda](/lambda-callers) or [declare what the code does with it](/callbacks).
 
-The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md) has the method, the commands and the checks. A [second test](https://github.com/amichne/kast/tree/main/experiments/answer-truth#closure-cases) covers each kind of claim on small projects that you can read, including Kotlin Multiplatform, compiler plugins and cases that Kast must refuse. For uses, see [the comparison with the compiler](/find-uses#which-calls-does-text-search-miss).
+The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md) has the method, the commands and the checks. A [second test](https://github.com/amichne/kast/tree/main/experiments/answer-truth#closure-cases) covers each kind of claim on small projects that you can read, including Kotlin Multiplatform, Lombok, compiler plugins, Groovy and Scala source, and cases that Kast must refuse. For uses, see [the comparison with the compiler](/find-uses#which-calls-does-text-search-miss).
 
 ## Read completeness in JSON
 

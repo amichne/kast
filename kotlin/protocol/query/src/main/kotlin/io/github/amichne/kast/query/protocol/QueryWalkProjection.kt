@@ -162,6 +162,7 @@ internal fun RelationLimitation.protocolDocument(): RelationLimitationDocument =
         RelationLimitation.PROVIDER_FAILURE -> RelationLimitationDocument.PROVIDER_FAILURE
         RelationLimitation.PROVIDER_INCOMPLETE -> RelationLimitationDocument.PROVIDER_INCOMPLETE
         RelationLimitation.PROVIDER_STALLED -> RelationLimitationDocument.PROVIDER_STALLED
+        RelationLimitation.SOURCE_NOT_IMPORTED -> RelationLimitationDocument.SOURCE_NOT_IMPORTED
     }
 
 internal fun TraversalLimitation.protocolDocument(): TraversalLimitationDocument =

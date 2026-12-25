@@ -60,6 +60,7 @@ enum class ModuleId(val projectPath: String) {
     WORKSPACE_CONTRACT(":workspace:contract"),
     WORKSPACE_SERVICE(":workspace:service"),
     WORKSPACE_INTELLIJ(":workspace:intellij"),
+    WORKSPACE_GRADLE_ANDROID(":workspace:gradle-android"),
     WORKSPACE_INTELLIJ_READ(":workspace:intellij-read"),
     SYMBOL_CONTRACT(":symbol:contract"),
     SYMBOL_SERVICE(":symbol:service"),

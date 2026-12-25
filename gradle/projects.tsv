@@ -28,6 +28,7 @@ boundary	:protocol:contract	kotlin/protocol/contract	protocol	CONTRACT
 member	:protocol:registry	kotlin/protocol/registry	protocol	CONTRACT
 member	:protocol:wire	kotlin/protocol/wire	protocol	CONTRACT
 boundary	:workspace:contract	kotlin/engine/workspace/contract	workspace	CONTRACT
+member	:workspace:gradle-android	kotlin/adapters/gradle/android-model	workspace	GRADLE_MODEL_ADAPTER
 member	:workspace:intellij-read	kotlin/adapters/intellij/workspace-read	workspace	IDE_READ_ONLY
 boundary	:symbol:contract	kotlin/engine/symbol/contract	symbol	CONTRACT
 member	:symbol:service	kotlin/engine/symbol/service	symbol	SERVICE

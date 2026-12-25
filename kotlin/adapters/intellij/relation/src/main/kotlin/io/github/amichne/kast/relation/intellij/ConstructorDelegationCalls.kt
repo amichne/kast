@@ -14,11 +14,15 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.Processor
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
+import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
 import org.jetbrains.kotlin.asJava.classes.KtLightClass
 import org.jetbrains.kotlin.asJava.toLightClass
+import org.jetbrains.kotlin.idea.stubindex.KotlinSuperClassIndex
+import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIndex
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
@@ -184,9 +188,34 @@ private sealed interface DelegatingClass {
                 localSubclasses(scope)
             } else
                 when (val light = declaration.toLightClass()) {
-                    null -> DirectSubclasses.Unavailable
+                    null -> namedSubclasses(observation, scope, admission)
                     else -> observation.indexedSubclasses(light, scope, admission)
                 }
+
+        /**
+         * An `expect` class and a class of a target other than the JVM have no light class, and no Java class extends
+         * them. The index gives each class that names the owner, or a typealias of it, in its supertype list.
+         */
+        private fun namedSubclasses(
+            observation: IntellijReadObservation,
+            scope: GlobalSearchScope,
+            admission: NativeRelationScopeAdmission,
+        ): DirectSubclasses {
+            val name = declaration.name ?: return DirectSubclasses.Unavailable
+            val project = declaration.project
+            val names = linkedSetOf(name)
+            val pending = ArrayDeque(names)
+            while (pending.isNotEmpty()) {
+                admission.check()
+                KotlinTypeAliasByExpansionShortNameIndex[pending.removeFirst(), project, scope].mapNotNull { it.name }
+                    .filterTo(pending, names::add)
+            }
+            val classes =
+                observation.call(IntellijReadCall.NAMED_DECLARATION_INDEX) {
+                    names.flatMap { KotlinSuperClassIndex[it, project, scope] }
+                }
+            return DirectSubclasses.Found(classes.distinct().map(::Kotlin))
+        }
 
         /** Only a file inside [scope] is read; outside it, no subclass can enter the inventory. */
         private fun localSubclasses(scope: GlobalSearchScope): DirectSubclasses =
@@ -240,7 +269,7 @@ private fun IntellijReadObservation.indexedSubclasses(
 private sealed interface DirectSubclasses {
     data class Found(val classes: List<DelegatingClass>) : DirectSubclasses
 
-    /** The owner has no light class or no file, so its subclasses cannot be listed. */
+    /** The owner has no name or no file, so its subclasses cannot be listed. */
     data object Unavailable : DirectSubclasses
 }
 

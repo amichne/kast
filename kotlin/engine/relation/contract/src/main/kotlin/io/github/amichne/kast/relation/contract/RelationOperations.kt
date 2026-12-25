@@ -18,6 +18,8 @@ enum class RelationLimitation {
     CANDIDATE_LIMIT_REACHED,
     RETENTION_LIMIT_REACHED,
     PARTITION_INVENTORY_UNAVAILABLE,
+    /** Source of the build that no import can read can hold a row. A new import gives the same result. */
+    SOURCE_NOT_IMPORTED,
 }
 
 @JvmInline value class RelationExactCount internal constructor(val value: Int)

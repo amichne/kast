@@ -138,7 +138,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         val inner = prepare(EffectSetCase.NESTED, "nested-inner.json")
         val _ = assertCallbackGraphUnproven(inner, request())
         val (innerProtocol, innerAdmitted) = admit(inner)
-        assertCallbackGraphUnproven(inner, innerAdmitted, innerProtocol)
+        val _ = assertCallbackGraphUnproven(inner, innerAdmitted, innerProtocol)
     }
 
     /** A rule for the outer callable closes the owner, and the answer names both rules. */

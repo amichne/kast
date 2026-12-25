@@ -19,6 +19,7 @@ enum class ModuleRoleConvention(
     SERVICE(ModuleRole.SERVICE, "kast.role.service"),
     IDE_READ_ONLY(ModuleRole.IDE_READ_ONLY, "kast.role.ide-read-only"),
     IDE_HOST(ModuleRole.IDE_HOST, "kast.role.ide-host"),
+    GRADLE_MODEL(ModuleRole.GRADLE_MODEL_ADAPTER, "kast.role.gradle-model"),
     INTELLIJ_READ(ModuleRole.INTELLIJ_READ_ADAPTER, "kast.role.intellij-read"),
     INTELLIJ_WRITE(ModuleRole.INTELLIJ_WRITE_ADAPTER, "kast.role.intellij-write"),
     HEADLESS_LAUNCH(ModuleRole.HEADLESS_LAUNCH, "kast.role.headless-launch"),
@@ -235,6 +236,7 @@ private object ModuleRoleBoundaries {
                 ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
                 ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY,
             ),
+            allowedScopedEffects = setOf(ForbiddenEffect.PHYSICAL_SOURCE_READ, ForbiddenEffect.REPOSITORY_TRAVERSAL),
         )
         ModuleRole.IDE_HOST -> boundary(
             role,
@@ -245,6 +247,7 @@ private object ModuleRoleBoundaries {
                 ModuleRole.CONTRACT,
                 ModuleRole.SERVICE,
                 ModuleRole.IDE_READ_ONLY,
+                ModuleRole.GRADLE_MODEL_ADAPTER,
                 ModuleRole.INTELLIJ_READ_ADAPTER,
                 ModuleRole.INTELLIJ_WRITE_ADAPTER,
                 ModuleRole.COMPOSITION,
@@ -263,7 +266,16 @@ private object ModuleRoleBoundaries {
             ),
             allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.PHYSICAL_SOURCE_READ, ForbiddenEffect.SOURCE_CONTENT_HASH,
                 ForbiddenEffect.GRADLE_IMPORT, ForbiddenEffect.RECURSIVE_VFS_REFRESH, ForbiddenEffect.REPOSITORY_TRAVERSAL,
-                ForbiddenEffect.PROJECT_OPEN, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION),
+                ForbiddenEffect.PROJECT_OPEN, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, ForbiddenEffect.GRADLE_PLATFORM),
+        )
+        // Its classes run in the Gradle daemon of a workspace, where no Host module exists.
+        ModuleRole.GRADLE_MODEL_ADAPTER -> boundary(
+            role,
+            ModuleCost.BOUNDED_READ,
+            ModuleRoleConvention.GRADLE_MODEL,
+            emptySet(),
+            emptySet(),
+            allowedEffects = setOf(ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.GRADLE_PLATFORM),
         )
         ModuleRole.INTELLIJ_READ_ADAPTER -> boundary(
             role,

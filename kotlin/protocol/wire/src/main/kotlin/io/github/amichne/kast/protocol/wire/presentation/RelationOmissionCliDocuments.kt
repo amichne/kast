@@ -1,8 +1,6 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
-import io.github.amichne.kast.protocol.contract.ConventionLinkLocationDocument
 import io.github.amichne.kast.protocol.contract.ConventionSearchGapDocument
-import io.github.amichne.kast.protocol.contract.ConventionTypeLinkRoleDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument
 import io.github.amichne.kast.protocol.contract.RelationOmissionDocument
@@ -11,7 +9,6 @@ import io.github.amichne.kast.protocol.contract.RelationOmissionSampleRetentionD
 import io.github.amichne.kast.protocol.contract.RelationOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.RelationProviderDocument
 import io.github.amichne.kast.protocol.contract.RelationRemediationDocument
-import io.github.amichne.kast.protocol.contract.UnsearchableConventionRoleDocument
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -37,28 +34,7 @@ sealed interface RelationOmissionCauseCliDocument {
 
 @Serializable
 sealed interface ConventionSearchGapCliDocument {
-    @Serializable
-    @SerialName("NO_PROVIDER")
-    data class NoProvider(val role: UnsearchableConventionRoleDocument) : ConventionSearchGapCliDocument
-
     @Serializable @SerialName("COMPILED_DECLARATION") data object CompiledDeclaration : ConventionSearchGapCliDocument
-
-    @Serializable
-    @SerialName("TYPE_LINK")
-    data class TypeLink(val role: ConventionTypeLinkRoleDocument, val location: ConventionLinkLocationCliDocument) :
-        ConventionSearchGapCliDocument
-}
-
-@Serializable
-sealed interface ConventionLinkLocationCliDocument {
-    @Serializable
-    @SerialName("LOCATED")
-    data class Located(
-        @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
-        val range: SourceRangeCliDocument,
-    ) : ConventionLinkLocationCliDocument
-
-    @Serializable @SerialName("UNAVAILABLE") data object Unavailable : ConventionLinkLocationCliDocument
 }
 
 @Serializable
@@ -114,27 +90,9 @@ private fun RelationOmissionCauseDocument.toCliDocument(): RelationOmissionCause
         RelationOmissionCauseDocument.Unattributed -> RelationOmissionCauseCliDocument.Unattributed
         is RelationOmissionCauseDocument.ConventionSearch ->
             RelationOmissionCauseCliDocument.ConventionSearch(
-                when (val convention = gap) {
-                    is ConventionSearchGapDocument.NoProvider ->
-                        ConventionSearchGapCliDocument.NoProvider(convention.role)
+                when (gap) {
                     ConventionSearchGapDocument.CompiledDeclaration ->
                         ConventionSearchGapCliDocument.CompiledDeclaration
-                    is ConventionSearchGapDocument.TypeLink ->
-                        ConventionSearchGapCliDocument.TypeLink(
-                            convention.role,
-                            when (val location = convention.location) {
-                                is ConventionLinkLocationDocument.Located ->
-                                    ConventionLinkLocationCliDocument.Located(
-                                        location.location.file.value,
-                                        SourceRangeCliDocument(
-                                            location.location.range.startInclusive.value,
-                                            location.location.range.endExclusive.value,
-                                        ),
-                                    )
-                                ConventionLinkLocationDocument.Unavailable ->
-                                    ConventionLinkLocationCliDocument.Unavailable
-                            },
-                        )
                 }
             )
     }
