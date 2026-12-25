@@ -26,7 +26,7 @@ class Widget(val size: Int) { //#widget
     constructor() : this(0) //#widget-empty
 }
 
-typealias Gadget = Widget
+typealias Gadget = Widget //#gadget
 
 class Amount(val cents: Int) { //#amount
     operator fun plus(other: Amount): Amount = Amount(cents + other.cents) //#plus

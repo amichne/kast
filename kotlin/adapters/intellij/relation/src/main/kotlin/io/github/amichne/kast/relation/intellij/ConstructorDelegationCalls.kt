@@ -34,8 +34,8 @@ import org.jetbrains.kotlin.psi.KtUserType
  * A delegation call `this(...)` or `super(...)` has keyword text, and a compiler adds a missing `super()`, so the
  * class-name search of native reference search visits neither. The `this` calls of a class are in the class; the
  * `super` calls are in its direct subclasses. Each call enters the inventory through its own reference, and
- * confirmation still proves its exact target. A constructor read admits the calls of that constructor, and a callers
- * read of a class admits the calls of each of its constructors.
+ * confirmation still proves its exact target. A constructor read admits the calls of that constructor, and a read of a
+ * class admits the calls of each of its constructors.
  */
 internal class ConstructorDelegationCalls(subject: PsiNamedElement, meaning: RelationMeaning) {
     private val target = DelegationTarget.of(subject, meaning)
@@ -100,7 +100,7 @@ private sealed interface DelegationTarget {
     companion object {
         fun of(subject: PsiNamedElement, meaning: RelationMeaning): DelegationTarget =
             when (meaning) {
-                RelationMeaning.References -> constructor(subject)
+                RelationMeaning.References,
                 RelationMeaning.Callers -> constructor(subject).orElse { constructedClass(subject) }
                 // A type use names a class, and the other meanings never enter reference inventory.
                 RelationMeaning.TypeUses,

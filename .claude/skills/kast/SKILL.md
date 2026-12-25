@@ -61,6 +61,7 @@ reference such as `::name` apart. A signature change breaks a callable reference
 In `callers`, a callable reference that an inline call runs, such as `xs.forEach(::name)`, makes the enclosing
 function a caller. `callers` lists each other callable reference by `file:line` with the reason it has no caller row.
 A constructor reference such as `::Name` counts for the class and for the constructor that the compiler selects.
+For a class, `uses` also lists each construction through a typealias and each `this()` or `super()` call.
 `implementations` is transitive. It includes abstract classes, sub-interfaces, anonymous objects, and members of local declarations as `local function`.
 For an `expect` declaration it includes each `actual` declaration. A use of an `expect` declaration in common code is a use of each `actual` one.
 Each `implementations` and `callees` row names its declaration at `file:line`.
