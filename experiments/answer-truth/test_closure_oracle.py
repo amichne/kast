@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import struct
 import unittest
 from typing import ClassVar
@@ -15,7 +16,7 @@ FILE = "core/core/src/main/kotlin/p/A.kt"
 
 
 def class_bytes(name: str, parent: str, interfaces: list[str], invoked: tuple[str, str, str]) -> bytes:
-    """A class file with no member of its own that names one method of another class."""
+    """A class file with one method, `run`, that calls one method of another class directly and through a lambda."""
     pool: list[bytes] = []
 
     def add(entry: bytes) -> int:
@@ -31,16 +32,27 @@ def class_bytes(name: str, parent: str, interfaces: list[str], invoked: tuple[st
     this, above, others = type_named(name), type_named(parent), [type_named(i) for i in interfaces]
     owner, member, descriptor = type_named(invoked[0]), text(invoked[1]), text(invoked[2])
     pair = add(b"\x0c" + struct.pack(">HH", member, descriptor))
-    add(b"\x0a" + struct.pack(">HH", owner, pair))
-    label, source = text("SourceFile"), text("A.kt")
+    method = add(b"\x0a" + struct.pack(">HH", owner, pair))
+    handle = add(b"\x0f" + struct.pack(">BH", 6, method))
+    dynamic = add(b"\x12" + struct.pack(">HH", 0, pair))
+    label, source, run, nothing = text("SourceFile"), text("A.kt"), text("run"), text("()V")
+    code_label, bootstrap_label = text("Code"), text("BootstrapMethods")
+    # iconst_0, a tableswitch with one case and 2 bytes of padding, wide iinc, invokestatic, invokedynamic, return.
+    code = (b"\x03\xaa\x00\x00" + struct.pack(">iiii", 23, 0, 0, 23) + b"\xc4\x84\x00\x01\x00\xb8"
+            + b"\xb8" + struct.pack(">H", method) + b"\xba" + struct.pack(">HH", dynamic, 0) + b"\xb1")
+    body = struct.pack(">HHI", 2, 2, len(code)) + code + struct.pack(">HH", 0, 0)
+    bootstraps = struct.pack(">HHHH", 1, handle, 1, handle)
     return (b"\xca\xfe\xba\xbe" + struct.pack(">HHH", 0, 65, len(pool) + 1) + b"".join(pool)
             + struct.pack(">HHHH", 0x0400, this, above, len(others)) + b"".join(struct.pack(">H", i) for i in others)
-            + struct.pack(">HHH", 0, 0, 1) + struct.pack(">HIH", label, 2, source))
+            + struct.pack(">HH", 0, 1) + struct.pack(">HHHH", 9, run, nothing, 1)
+            + struct.pack(">HI", code_label, len(body)) + body
+            + struct.pack(">H", 2) + struct.pack(">HIH", label, 2, source)
+            + struct.pack(">HI", bootstrap_label, len(bootstraps)) + bootstraps)
 
 
 def known(name: str, *parents: str, flags: int = 0, methods: tuple[co.ClassMethod, ...] = (),
           unnamed: bool = False, names: frozenset[str] = frozenset()) -> co.ClassType:
-    return co.ClassType(name, flags, parents, "A.kt", methods, names, frozenset(), unnamed)
+    return co.ClassType(name, flags, parents, "A.kt", methods, names, {}, unnamed)
 
 
 def expected(types: list[co.ClassType] | None = None, sites: tuple[str, ...] = (), text: str = "",
@@ -75,7 +87,7 @@ class ReadClassTest(unittest.TestCase):
     def test_the_hierarchy_the_source_and_the_invoked_methods_come_from_the_file(self) -> None:
         read = co.read_class(class_bytes("p/Sub", "p/Base", ["p/Face"], ("p/Other", "go", "(I)V")))
         self.assertEqual(("p/Sub", ("p/Base", "p/Face"), "A.kt"), (read.name, read.parents, read.source))
-        self.assertEqual(frozenset({"p/Other.go (I)V"}), read.named_methods)
+        self.assertEqual({"run ()V": ("p/Other.go (I)V", "p/Other.go (I)V")}, read.calls)
         self.assertIn("p/Other", read.named_types)
 
 
@@ -155,6 +167,25 @@ class HierarchyTest(unittest.TestCase):
         self.assertEqual(["p.Leaf.f"], co.overriders(facts, facts.targets["t"]))
 
 
+class AbsenceTest(unittest.TestCase):
+    def grade(self, path: str, text: str) -> co.Grade:
+        facts = dataclasses.replace(expected(), files={path: text})
+        row = {"relation": "absence", "id": "gone", "status": 0, "seconds": 1,
+               "answer": {"completeness": {"state": "COMPLETE"}, "declarations": []}}
+        return co.grade_absence(facts, row).grade
+
+    def test_a_declaration_in_kotlin_or_java_makes_the_absence_wrong(self) -> None:
+        for path, text in (("A.kt", "fun <T> List<T>.gone() = 1"), ("A.kt", "class A(val gone: Int)"),
+                           ("J.java", "class J { public void gone() {} }"), ("J.java", "class J { List<A> gone; }"),
+                           ("J.java", "class J { int[] gone = {}; }"), ("J.java", "record gone() {}")):
+            self.assertIs(self.grade(path, text), co.Grade.WRONG, text)
+
+    def test_text_and_uses_are_not_declarations(self) -> None:
+        for path, text in (("A.kt", "// gone\nval a = gone()"), ("J.java", "class J { int a() { return gone(); } }"),
+                           ("J.java", "class J { Object a = new gone(); }"), ("J.java", "class J { /* gone */ }")):
+            self.assertIs(self.grade(path, text), co.Grade.EXACT, text)
+
+
 class EditCaseTest(unittest.TestCase):
     files: ClassVar[dict[str, str]] = {"core/core/src/main/kotlin/p/T.kt": "package p\n\ndata class T(\n    val a: Int = (1)\n) : Any()\n\n"
                                                  "fun T.twice(n: Int) =\n    a * n\n\nfun T.once() = a\nval x = 1\n"}
@@ -174,8 +205,6 @@ class EditCaseTest(unittest.TestCase):
         self.assertEqual(eo.Outcome.WRONG, eo.outcome(verified, clean | {"moved": ["A.class: p/TKt.twice (I)I"]}))
         self.assertEqual(eo.Outcome.WRONG, eo.outcome(verified, clean | {"compiled": False}))
         self.assertEqual(eo.Outcome.WRONG, eo.outcome({"status": 10, "changed": True}, clean))
-        self.assertEqual(["A.class: gone"], eo.moved_calls({"A.class": frozenset({"gone", "kept"})},
-                                                          {"A.class": frozenset({"kept", "new"})}))
 
 
 if __name__ == "__main__":

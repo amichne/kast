@@ -101,8 +101,38 @@ class ClassType:
     source: str | None  # The file name, without a directory.
     methods: tuple[ClassMethod, ...]
     named_types: frozenset[str]
-    named_methods: frozenset[str]  # `owner.name descriptor` of each method that the code can invoke.
+    calls: Mapping[str, tuple[str, ...]]  # `name descriptor` of each method, with `owner.name descriptor` of each method it invokes.
     unnamed: bool  # A local class, an anonymous object, or a class inside one.
+
+
+# The size of each instruction with a fixed size, by operation code: chapter 6.5 of the JVM specification.
+INSTRUCTION_SIZES = {code: size for size, spans in {
+    1: ((0, 15), (26, 53), (59, 131), (133, 152), (172, 177), (190, 191), (194, 195)),
+    2: ((16, 16), (18, 18), (21, 25), (54, 58), (169, 169), (188, 188)),
+    3: ((17, 17), (19, 20), (132, 132), (153, 168), (178, 184), (187, 187), (189, 189), (192, 193), (198, 199)),
+    4: ((197, 197),),
+    5: ((185, 186), (200, 201)),
+}.items() for first, last in spans for code in range(first, last + 1)}
+TABLESWITCH, LOOKUPSWITCH, WIDE, IINC = 170, 171, 196, 132
+INVOCATIONS = range(182, 187)  # invokevirtual, invokespecial, invokestatic, invokeinterface and invokedynamic.
+
+
+def invocations(code: bytes) -> list[int]:
+    """The constant pool index of each method that the instructions invoke, in order."""
+    found, at = [], 0
+    while at < len(code):
+        operation = code[at]
+        if operation in (TABLESWITCH, LOOKUPSWITCH):
+            operands = at + 4 - at % 4
+            low, high = struct.unpack_from(">ii", code, operands + 4)
+            at = operands + (12 + 4 * (high - low + 1) if operation == TABLESWITCH else 8 + 8 * low)
+        elif operation == WIDE:
+            at += 6 if code[at + 1] == IINC else 4
+        else:
+            if operation in INVOCATIONS:
+                found.append(struct.unpack_from(">H", code, at + 1)[0])
+            at += INSTRUCTION_SIZES[operation]
+    return found
 
 
 def read_class(data: bytes) -> ClassType:
@@ -168,16 +198,19 @@ def read_class(data: bytes) -> ClassType:
             at = end
 
     methods: list[ClassMethod] = []
+    invoked_at: dict[str, list[int]] = {}
     for is_method in (False, True):
         for _ in range(u2()):
             member_flags, member, descriptor = u2(), text(u2()), text(u2())
             lines: list[int] = []
+            invoked_here: list[int] = []
 
-            def code(label: str, _end: int, lines: list[int] = lines) -> None:
+            def code(label: str, _end: int, invoked_here: list[int] = invoked_here) -> None:
                 nonlocal at
                 if label == "Code":
                     u4()
                     size = u4()
+                    invoked_here.extend(invocations(data[at:at + size]))
                     at += size
                     handlers = u2()
                     at += 8 * handlers
@@ -192,6 +225,9 @@ def read_class(data: bytes) -> ClassType:
             attributes(code)
             if is_method:
                 methods.append(ClassMethod(member, descriptor, member_flags, lines[0] if lines else None))
+                invoked_at[f"{member} {descriptor}"] = invoked_here
+
+    bootstraps: list[list[int]] = []
 
     def class_attribute(label: str, _end: int) -> None:
         nonlocal source, unnamed
@@ -199,17 +235,34 @@ def read_class(data: bytes) -> ClassType:
             source = text(u2())
         elif label == "EnclosingMethod":
             unnamed = True
+        elif label == "BootstrapMethods":
+            for _ in range(u2()):
+                u2()
+                bootstraps.append([u2() for _ in range(u2())])
 
     attributes(class_attribute)
     named = {class_name(i) for i, (tag, _) in pool.items() if tag == 7}
     named |= {t for tag, value in pool.values() if tag == 1 for t in re.findall(r"L([\w/$]+);", value)}
-    invoked = {f"{class_name(value[0])}.{text(pool[value[1]][1][0])} {text(pool[value[1]][1][1])}"
-               for tag, value in pool.values() if tag in (10, 11)}
-    return ClassType(name, flags, tuple(parents), source, tuple(methods), frozenset(named), frozenset(invoked), unnamed)
 
+    def method_name(position: int) -> str:
+        owner, member = pool[position][1]
+        name_at, descriptor_at = pool[member][1]
+        return f"{class_name(owner)}.{text(name_at)} {text(descriptor_at)}"
 
-def method_references(data: bytes) -> frozenset[str]:
-    return read_class(data).named_methods
+    def invoked_methods(position: int) -> list[str]:
+        """The method of a direct call, or the methods that a dynamic call (a lambda or a reference) holds."""
+        tag, value = pool[position]
+        if tag != 18:
+            return [method_name(position)]
+        handles = [pool[argument][1][1] for argument in bootstraps[value[0]] if pool[argument][0] == 15]
+        return [method_name(handle) for handle in handles if pool[handle][0] in (10, 11)]
+
+    calls = {method: tuple(name for position in positions for name in invoked_methods(position))
+             for method, positions in invoked_at.items()}
+    return ClassType(name, flags, tuple(parents), source, tuple(methods), frozenset(named), calls, unnamed)
+
+def method_calls(data: bytes) -> Mapping[str, tuple[str, ...]]:
+    return read_class(data).calls
 
 
 @dataclass(frozen=True)
@@ -667,17 +720,25 @@ def grade_dispatch(expected: Expected, row: Record) -> Verdict:
     return compare(is_complete(row), {f"{use['file']}:{use['line']}" for use in answer.get("uses", [])}, wanted)
 
 
+def declaration_of(name: str) -> Mapping[str, re.Pattern[str]]:
+    """The text of a declaration of the name, by the ending of the source file."""
+    kotlin = re.compile(rf"\b(?:class|interface|object|typealias|fun|va[lr])\s+(?:<[^>\n]*>\s*)?(?:[\w.<>?, *]+\.)?"
+                        rf"{re.escape(name)}\b")
+    # A Java member has a type before its name, and `(`, `=`, `;` or `,` after it. A local variable has the same form.
+    java = re.compile(rf"\b(?:class|interface|enum|record)\s+{re.escape(name)}\b"
+                      rf"|(?<!\breturn)(?<!\bnew)(?<!\bthrow)(?<!\belse)(?<=[\w>\]])\s+{re.escape(name)}\s*(?:\[\s*\]\s*)?[(=;,]")
+    return {"kt": kotlin, "kts": kotlin, "java": java}
+
+
 def grade_absence(expected: Expected, row: Record) -> Verdict:
     """A complete `find` with no declaration is right when no source declares the name."""
     if not is_complete(row):
         return Verdict(Grade.NOT_COMPLETE)
     if row["answer"].get("declarations"):
         return Verdict(Grade.DECLARED)
-    header = re.compile(rf"\b(?:class|interface|object|typealias|fun|va[lr])\s+(?:<[^>\n]*>\s*)?(?:[\w.<>?, *]+\.)?"
-                        rf"{re.escape(row['id'])}\b")
-    declared = tuple(sorted(path for path, text in expected.files.items() if header.search(text)))
+    header = declaration_of(row["id"])
+    declared = tuple(sorted(path for path, text in expected.files.items() if header[path.rsplit(".", 1)[1]].search(text)))
     return Verdict(Grade.WRONG if declared else Grade.EXACT, declared)
-
 
 def grade_boundary(expected: Expected, row: Record) -> Verdict:
     declares, uses = row["id"].split(" <- ")

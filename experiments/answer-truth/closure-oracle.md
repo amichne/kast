@@ -41,8 +41,8 @@ Kast 0.0.5933, pre-release `developer-v0.0.5933`, main commit `7a3548a2ace6aaaeb
 
 `edit_oracle.py` adds one member to a type of `core/core` in 136 ways, with `kast edit add-declaration`. In 68 of them, an existing
 extension function becomes a member of the same name, so existing calls can move to the new member. The other 68 are the same members
-under a name that no source holds. Gradle then compiles each edit without Kast, and the test compares the methods that the class files
-call before and after.
+under a name that no source holds. Gradle then compiles each edit without Kast. The test reads the calls of each existing method from
+the class files, in order, before and after the edit. One call that goes to another method shows as a moved call.
 
 | What Kast decided | Edits | What Gradle and the class files show |
 | --- | ---: | --- |

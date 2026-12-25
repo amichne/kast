@@ -182,18 +182,25 @@ def command_ask(arguments: argparse.Namespace) -> None:
     compiler._require_clean(checkout)
 
 
-def named_methods(checkout: Path) -> dict[str, frozenset[str]]:
-    """The methods that each class file of the module names, as `owner.name descriptor`."""
-    named = {}
-    for file in sorted((checkout / closure.MODULE / "build/classes").rglob("*.class")):
-        named[file.relative_to(checkout).as_posix()] = closure.method_references(file.read_bytes())
-    return named
+Calls = Mapping[str, tuple[str, ...]]
 
 
-def moved_calls(before: Mapping[str, frozenset[str]], after: Mapping[str, frozenset[str]]) -> list[str]:
-    """The class files that no longer name a method that they named before."""
-    return sorted(f"{file}: {method}" for file, methods in before.items()
-                  for method in methods - after.get(file, frozenset()))
+def method_calls(checkout: Path) -> dict[str, Calls]:
+    """The calls of each method in each class file of the module, in the order of the instructions."""
+    return {file.relative_to(checkout).as_posix(): closure.method_calls(file.read_bytes())
+            for file in sorted((checkout / closure.MODULE / "build/classes").rglob("*.class"))}
+
+
+def moved_calls(before: Mapping[str, Calls], after: Mapping[str, Calls]) -> list[str]:
+    """The methods that no longer make the same calls in the same order, each with its first different call."""
+    moved = []
+    for file, methods in before.items():
+        for method, calls in methods.items():
+            now = after.get(file, {}).get(method, ())
+            if now != calls:
+                first = next((a for a, b in zip(calls, now) if a != b), "another number of calls")
+                moved.append(f"{file}: {method}: {first}")
+    return sorted(moved)
 
 
 def command_compile(arguments: argparse.Namespace) -> None:
@@ -208,7 +215,7 @@ def command_compile(arguments: argparse.Namespace) -> None:
     passed, output = build()
     if not passed:
         raise SystemExit(f"BASELINE_FAILED: {output[-2000:]}")
-    before = named_methods(checkout)
+    before = method_calls(checkout)
     done = completed_ids(out)
     with out.open("a", encoding="utf-8") as ledger:
         for case in cases(read_sources(checkout), arguments.cases):
@@ -218,7 +225,7 @@ def command_compile(arguments: argparse.Namespace) -> None:
             with restored(path):
                 path.write_text(insert(path.read_text(encoding="utf-8"), case), encoding="utf-8")
                 passed, output = build()
-                moved = moved_calls(before, named_methods(checkout)) if passed else []
+                moved = moved_calls(before, method_calls(checkout)) if passed else []
             ledger.write(json.dumps({"id": case.id, "compiled": passed, "moved": moved,
                                      "error": None if passed else compiler.first_error(output, checkout)}) + "\n")
             ledger.flush()

@@ -48,11 +48,13 @@ class CasesTest(unittest.TestCase):
 
 
 class GradesTest(unittest.TestCase):
-    def test_a_call_that_a_class_file_no_longer_names_has_moved(self) -> None:
-        before = {"User.class": frozenset({"Ext.grow (LBox;)V", "Box.size ()I"})}
-        after = {"User.class": frozenset({"Box.grow ()V", "Box.size ()I"})}
-        self.assertEqual(edits.moved_calls(before, after), ["User.class: Ext.grow (LBox;)V"])
-        self.assertEqual(edits.moved_calls(before, before), [])
+    def test_a_call_that_goes_to_another_method_has_moved(self) -> None:
+        extension, member = "Ext.grow (LBox;)V", "Box.grow ()V"
+        before = {"User.class": {"run ()V": (extension, extension)}}
+        after = {"User.class": {"run ()V": (extension, member), "added ()V": (member,)}}
+        self.assertEqual(edits.moved_calls(before, after), [f"User.class: run ()V: {extension}"])
+        self.assertEqual(edits.moved_calls(before, {**before, "New.class": {}}), [])
+        self.assertEqual(edits.moved_calls(before, {}), ["User.class: run ()V: another number of calls"])
 
     def test_each_outcome(self) -> None:
         kept, moved = {"compiled": True, "moved": []}, {"compiled": True, "moved": ["User.class: Ext.grow"]}
