@@ -20,5 +20,6 @@
   </applicationListeners>
   <extensions defaultExtensionNs="com.intellij">
     <postStartupActivity implementation="io.github.amichne.kast.runtime.hosted.HostedEndpointStartup"/>
+    <useScopeEnlarger implementation="io.github.amichne.kast.relation.intellij.KotlinPackageUseScope"/>
   </extensions>
 </idea-plugin>
