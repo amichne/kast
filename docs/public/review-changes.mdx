@@ -58,7 +58,9 @@ This traces references, implementations or overrides, direct callers and one mor
 
 ## Can my agent find a call I missed in a diff?
 
-We prepared [44 changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each left one call that needed updating. In run `d5`, we scored whether the same agent identified that call under each condition.
+We prepared [44 changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each left one call that needed updating. **Kast’s list of unchanged uses contained that call all 44 times.**
+
+We then gave one agent the same 44 changes under three conditions and scored whether it reported the call.
 
 | What the agent received | Reviews that found the call |
 | --- | ---: |
@@ -66,10 +68,10 @@ We prepared [44 changes to http4k](https://github.com/amichne/kast/tree/main/exp
 | The task and Kast’s list of unchanged uses | 33 of 44 |
 | The task, the list and a request to check each use | **44 of 44** |
 
-Finding the missed call was one part of the review. In an earlier run, the agent also flagged calls that were correct. The gain varied across agents and setups.
+The list puts the missed call in front of the agent. The request makes the agent check it. The prompt at the top of this page asks for both.
 
-<Accordion title="What this measures">
-  The account swap above illustrates the risk. The study used changes that caused calls with an omitted argument to throw. In run `d4`, the agent also flagged 14 unaffected uses across five reviews.
+<Accordion title="How we ran the test">
+  Each change adds a parameter whose default value throws. A call that omits the argument compiles, then fails when it runs. The agent was GPT-6.1 Terra at low effort, with five conditions and 220 reviews.
 
-  In run `d6`, Haiku 5.5 found 39 of 44 without the list and 44 with it. That improvement fell short of the [study’s threshold](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results). The agent, harness and Kast build all changed between runs.
+  Haiku 5.5 found 39 of the 44 calls with the task alone and all 44 with the list. The [results](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results) give each run, its Kast build and the correct uses that an agent also flagged.
 </Accordion>

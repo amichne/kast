@@ -693,19 +693,38 @@ def probes_for(cases: Sequence[Mapping[str, object]], source: Callable[[str], Se
     return found
 
 
-def score_affected(report: Mapping[str, object], probes: Sequence[Probe]) -> dict[str, object]:
-    """Compare one affected report with the probes inserted into the working tree."""
+def unshifted(site: str, insertions: Mapping[str, Sequence[int]]) -> str:
+    """The `path:line` site before the insertions. No site is on an inserted comment."""
+    path, line = site.rsplit(":", 1)
+    before = range(int(line) - len(insertions.get(path, ())), int(line) + 1)
+    return next(f"{path}:{number}" for number in before if shifted(f"{path}:{number}", insertions) == site)
+
+
+def score_affected(
+    report: Mapping[str, object], probes: Sequence[Probe], line_text: Callable[[str, int], str]
+) -> dict[str, object]:
+    """Compare one affected report with the probes inserted into the working tree.
+
+    `line_text` reads the source without the insertions. The report also holds two kinds of row that the oracle leaves
+    out: a callable reference such as `::name`, and, for a changed override, each member that it overrides.
+    """
     insertions: dict[str, list[int]] = {}
     for probe in probes:
         insertions.setdefault(probe.file, []).append(probe.after)
     changed = cast(list[dict[str, object]], report.get("changed", []))
     problems: list[str] = []
+
+    def text_at(site: str) -> str:
+        path, line = site.rsplit(":", 1)
+        return line_text(path, int(line))
+
     for probe in probes:
         header = int(shifted(f"{probe.file}:{probe.header}", insertions).rsplit(":", 1)[1])
         matches = [
             entry
             for entry in changed
-            if entry["file"] == probe.file
+            if "overridden_by" not in entry
+            and entry["file"] == probe.file
             and entry["name"] == probe.name
             and int(cast(int, entry["first"])) <= header <= int(cast(int, entry["last"]))
         ]
@@ -714,13 +733,18 @@ def score_affected(report: Mapping[str, object], probes: Sequence[Probe]) -> dic
             continue
         entry = matches[0]
         expected = {shifted(site, insertions) for site in probe.sites}
-        reported = set(cast(list[str], entry["production"])) | set(cast(list[str], entry["tests"]))
+        listed = set(cast(list[str], entry["production"])) | set(cast(list[str], entry["tests"]))
+        reference = re.compile(rf"::{re.escape(probe.name)}\b")
+        references = {site for site in listed - expected if reference.search(text_at(unshifted(site, insertions)))}
+        reported = listed - references
         if reported != expected:
             problems.append(
                 f"USES_DIFFER:{probe.case_id}:missing={sorted(expected - reported)}:extra={sorted(reported - expected)}"
             )
-    if len(changed) != len(probes):
-        problems.append(f"CHANGED_COUNT:{len(changed)}!={len(probes)}")
+    names = {probe.name for probe in probes}
+    own = [entry for entry in changed if entry.get("overridden_by") not in names]
+    if len(own) != len(probes):
+        problems.append(f"CHANGED_COUNT:{len(own)}!={len(probes)}")
     if report.get("unmapped_lines") != 0:
         problems.append(f"UNMAPPED:{report.get('unmapped_lines')}")
     completeness = report.get("completeness")
@@ -759,6 +783,7 @@ def command_affected(arguments: argparse.Namespace) -> None:
     def source(path: str) -> list[str]:
         return (checkout / path).read_text(encoding="utf-8").split("\n")
 
+    line_text = line_reader(checkout)
     eligible = probes_for(cases, source)
     generator = random.Random(arguments.seed)
     singles = sorted(generator.sample(eligible, min(arguments.diffs, len(eligible))), key=lambda probe: probe.case_id)
@@ -780,7 +805,7 @@ def command_affected(arguments: argparse.Namespace) -> None:
                 report = cast(dict[str, object], json.loads(stdout))
             except json.JSONDecodeError:
                 report = {"type": "unparseable", "exit": exit_code}
-            scored = score_affected(report, probes)
+            scored = score_affected(report, probes, line_text)
             row = {
                 "kind": kind,
                 "cases": [probe.case_id for probe in probes],

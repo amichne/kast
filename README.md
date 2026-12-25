@@ -77,10 +77,12 @@ It cannot select a Java field yet, it does not list the calls inside a Java meth
 
 We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references.
 
-- Kast 0.0.5825 returned the exact set of call sites for 671 declarations. It couldn’t give a complete answer for the other two.
-- Whole-word search returned the exact set for 227 declarations.
+- Kast returned the exact set of call sites for 671 declarations. It reported the other two answers as incomplete.
+- Whole-word search returned the exact set for 234 declarations.
 
-These results cover one module and one Kast build. The [experiment](experiments/answer-truth/compiler-oracle.md) records the scope, method and results. A separate experiment covers [what an agent catches in review](experiments/answer-truth/README.md).
+We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called 2,105 of those lists complete. **All 2,105 matched the compiled code or the source text.**
+
+The experiments record the scope, method and results for [uses](experiments/answer-truth/compiler-oracle.md) and [the other lists](experiments/answer-truth/closure-oracle.md). A separate experiment covers [what an agent catches in review](experiments/answer-truth/README.md).
 
 To test Kast on your own code, [plant a change and ask your agent to find it](https://kast.michne.com/#check-it-yourself).
 
