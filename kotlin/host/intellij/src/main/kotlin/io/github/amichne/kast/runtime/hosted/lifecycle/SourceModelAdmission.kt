@@ -32,12 +32,12 @@ internal suspend fun admitSourceModel(
     project: Project,
     root: CanonicalWorkspaceRoot,
     target: IdeProjectTarget,
-    settle: suspend () -> IdeLifecycleResult,
+    readiness: IdeLifecycleReadiness,
 ): IdeLifecycleResult =
     admitSourceModel(
         target = target,
         log = PathManager.getLogDir().resolve(WorkspaceImportEvidence.HOST_LOG),
-        settle = settle,
+        settle = readiness::await,
         capture = { captureSourceModel(project, root) },
         refreshSourceRoots = { refreshImportedSourceRoots(project) },
     )

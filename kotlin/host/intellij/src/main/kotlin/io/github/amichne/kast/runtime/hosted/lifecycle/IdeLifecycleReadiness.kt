@@ -23,6 +23,8 @@ internal fun interface ManagedInputRecheck {
  *
  * Ready must hold on every observation for [SETTLE_NANOS] before preparation completes. One Ready sample can fall
  * between two native dumb cycles, and a query admitted there is rejected after evaluation.
+ *
+ * A second [await] settles again within the same reload allowance.
  */
 internal class IdeLifecycleReadiness(
     private val isDisposed: () -> Boolean,
@@ -36,6 +38,7 @@ internal class IdeLifecycleReadiness(
     private var readySinceNanos: Long? = null
 
     suspend fun await(): IdeLifecycleResult {
+        readySinceNanos = null
         val remaining =
             when (val admitted = operation.remaining()) {
                 is Refinement.Refined -> admitted.value
