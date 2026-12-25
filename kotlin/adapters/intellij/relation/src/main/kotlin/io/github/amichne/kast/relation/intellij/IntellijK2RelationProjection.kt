@@ -185,7 +185,7 @@ internal class IntellijK2RelationProjection(
     }
 
     private fun confirmKotlinTarget(reference: KtReference, plan: IntellijRelationPlan.References) =
-        resolveKotlinTarget(reference, plan.endpoint).checkMemberReceiver(reference, plan.subject, observation)
+        resolveKotlinTarget(reference, plan.endpoint).unlessOpen(reference, plan, observation)
 
     private fun resolveKotlinTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
         if (reference.namesDeclarationSet()) return confirmDeclarationSetTarget(reference, subject)

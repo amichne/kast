@@ -5,12 +5,15 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.psi.search.PsiSearchHelper
+import com.intellij.psi.search.UsageSearchContext
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.ConventionTypeLinkRole
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
@@ -69,6 +72,40 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(
     subject: PsiNamedElement,
     links: () -> GlobalSearchScope,
 ): ConventionSearchCoverage =
+    when (val declared = declaredCoverage(project, subject, links)) {
+        is ConventionSearchCoverage.Inventoried,
+        is ConventionSearchCoverage.Incomplete -> declared
+        ConventionSearchCoverage.Exhaustive ->
+            when (val syntax = subject.conventionSyntax()) {
+                null -> declared
+                else ->
+                    if (hasGeneratedJavaMembers(project, links())) ConventionSearchCoverage.Inventoried(syntax)
+                    else declared
+            }
+    }
+
+/**
+ * Lombok adds accessors to a Java class without a declaration in any file. The Kotlin compiler types a value that comes
+ * from such an accessor, but native search has no declaration to follow to it.
+ */
+private fun hasGeneratedJavaMembers(project: Project, scope: GlobalSearchScope): Boolean =
+    !PsiSearchHelper.getInstance(project)
+        .processCandidateFilesForText(
+            GlobalSearchScope.getScopeRestrictedByFileTypes(scope, JavaFileType.INSTANCE),
+            UsageSearchContext.IN_CODE,
+            true,
+            LOMBOK_PACKAGE,
+        ) {
+            false
+        }
+
+private const val LOMBOK_PACKAGE = "lombok"
+
+private fun IntellijK2RelationProjection.declaredCoverage(
+    project: Project,
+    subject: PsiNamedElement,
+    links: () -> GlobalSearchScope,
+): ConventionSearchCoverage =
     when (subject) {
         is PsiMethod -> javaMethodCoverage(subject)
         is KtNamedFunction ->
@@ -105,7 +142,7 @@ private fun covered(native: NativeSearchReach, syntax: ConventionSiteSyntax?): C
             syntax?.let(ConventionSearchCoverage::Inventoried) ?: ConventionSearchCoverage.Incomplete(native.gap)
     }
 
-private fun KtParameter.componentPosition(): Int? =
+internal fun KtParameter.componentPosition(): Int? =
     (ownerFunction as? KtPrimaryConstructor)?.valueParameters?.indexOf(this)?.takeIf { it >= 0 }
 
 /**
@@ -180,7 +217,7 @@ private fun IntellijK2RelationProjection.isConventionSubject(function: KtNamedFu
         }
     }
 
-private fun KtParameter.isDataComponent(): Boolean =
+internal fun KtParameter.isDataComponent(): Boolean =
     hasValOrVar() &&
         ((ownerFunction as? KtPrimaryConstructor)?.getContainingClassOrObject() as? KtClass)?.isData() == true
 

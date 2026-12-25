@@ -24,7 +24,7 @@ import io.github.amichne.kast.workspace.intellij.read.search
 import java.util.TreeMap
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.name.Name
-import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 
 /**
  * Counts the executed lazy query and every callback, including excluded sites. Native executor internals are opaque.
@@ -85,26 +85,26 @@ internal class KotlinNameSearch(
     val scope: GlobalSearchScope,
     val restrict: (GlobalSearchScope) -> SearchScope = { it },
     val packages: KotlinNamePackages? = null,
-    val eligible: (KtNameReferenceExpression) -> Boolean = { true },
+    val eligible: (KtSimpleNameExpression) -> Boolean = { true },
     val reserve: () -> Boolean = { true },
 )
 
 /** Only a search with an auxiliary use for names outside the destination needs to visit an excluded file. */
 internal class KotlinNamePackages(
     val constraint: SymbolDiscoveryPackageConstraint,
-    val auxiliary: ((KtNameReferenceExpression) -> Boolean)?,
+    val auxiliary: ((KtSimpleNameExpression) -> Boolean)?,
 )
 
 /**
  * Enumerates the Kotlin names selected by [query]. The word index selects candidate files before any PSI is read, and
- * only a name that can denote a value reaches [process]. Native reference search filters candidates through resolution,
+ * only a name that the query admits reaches [process]. Native reference search filters candidates through resolution,
  * so it drops a name that the compiler cannot resolve; this enumeration keeps such a name for the caller.
  */
 internal fun IntellijReadObservation.forEachKotlinName(
     project: Project,
     query: KotlinNameSearch,
     admission: NativeRelationScopeAdmission,
-    process: (KtNameReferenceExpression) -> Boolean,
+    process: (KtSimpleNameExpression) -> Boolean,
 ): Boolean =
     try {
         admission.check()
@@ -120,7 +120,7 @@ private class KotlinNameIndex(
     private val query: KotlinNameSearch,
     private val admission: NativeRelationScopeAdmission,
     private val observation: IntellijReadObservation,
-    private val process: (KtNameReferenceExpression) -> Boolean,
+    private val process: (KtSimpleNameExpression) -> Boolean,
 ) {
     private val helper = PsiSearchHelper.getInstance(project)
     private val word = query.name.asString()
@@ -179,17 +179,17 @@ private class KotlinNameIndex(
         return names(scope) { site -> query.eligible(site) && auxiliary(site) }
     }
 
-    private fun names(scope: SearchScope, eligible: (KtNameReferenceExpression) -> Boolean): Boolean {
+    private fun names(scope: SearchScope, eligible: (KtSimpleNameExpression) -> Boolean): Boolean {
         // The helper can visit several files at once. Reserve and append together, before sorting or any K2
         // analysis. Hold no lock while inspecting PSI or checking scope.
-        val sites = mutableListOf<KtNameReferenceExpression>()
+        val sites = mutableListOf<KtSimpleNameExpression>()
         val exhausted =
             observation.search(IntellijReadSearch.REFERENCES) { search ->
                 ProgressManager.checkCanceled()
                 helper.processElementsWithWord(
                     // The helper offers the occurrence's leaf and then each enclosing element.
                     { element, _ ->
-                        if (element is KtNameReferenceExpression && element.getReferencedName() == word) {
+                        if (element is KtSimpleNameExpression && element.getReferencedName() == word) {
                             search.callbackEntered()
                             admission.check()
                             return@processElementsWithWord sites.offerName(element, eligible, query.reserve)
@@ -247,12 +247,12 @@ internal class KotlinNameFilePage private constructor(private val after: String?
     }
 }
 
-private fun MutableList<KtNameReferenceExpression>.offerName(
-    site: KtNameReferenceExpression,
-    eligible: (KtNameReferenceExpression) -> Boolean,
+private fun MutableList<KtSimpleNameExpression>.offerName(
+    site: KtSimpleNameExpression,
+    eligible: (KtSimpleNameExpression) -> Boolean,
     reserve: () -> Boolean,
 ): Boolean {
-    if (!site.canUsePropertySyntax() || !eligible(site)) return true
+    if (!eligible(site)) return true
     return synchronized(this) { reserve() && add(site) }
 }
 

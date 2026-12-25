@@ -30,7 +30,7 @@ internal class IntellijRetainedRelationRead(
     private val observation: IntellijReadObservation,
     private val cancellationCheck: () -> Unit,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
-    private val memberCalls: KotlinMemberCallSearch = KotlinMemberCallSearch.None,
+    private val kotlinUses: KotlinUnresolvedUses = KotlinUnresolvedUses.None,
     private val conventionSites: ConventionSiteSearch = ConventionSiteSearch.None,
     private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
@@ -55,7 +55,7 @@ internal class IntellijRetainedRelationRead(
                             cancellationCheck,
                             limits,
                             observation,
-                            memberCalls,
+                            kotlinUses,
                             conventionSites,
                             admitsReference,
                         )

@@ -90,7 +90,13 @@ internal sealed interface IntellijRelationPlan {
         override val subject: PsiNamedElement,
         val endpoint: RelationEndpoint,
         val confirmation: IntellijReferenceConfirmationPlan,
-    ) : IntellijRelationPlan
+    ) : IntellijRelationPlan {
+        /** How Kotlin source names the subject. */
+        val kotlinTarget: KotlinUseTarget by lazy { KotlinUseTarget.of(subject) }
+
+        /** The syntax that calls the subject without its name. */
+        val conventionSyntax: ConventionSiteSyntax? by lazy { subject.conventionSyntax() }
+    }
 
     data class Callees(override val subject: PsiNamedElement) : IntellijRelationPlan
 

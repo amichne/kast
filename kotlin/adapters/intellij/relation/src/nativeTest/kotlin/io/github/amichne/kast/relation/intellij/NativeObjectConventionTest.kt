@@ -49,6 +49,7 @@ private val LEAKING = listOf("Leaky.invoke", "Selfish.invoke", "Cast.invoke", "E
 private val SOURCE =
     """
     package consumer
+    fun <T, R> T.let(block: (T) -> R): R = block(this)
     class Bag<T>(val value: T) { operator fun getValue(owner: Any?, property: Any?): T = value }
     object Auth {
         operator fun invoke(validate: (Int) -> Boolean) = validate(1)

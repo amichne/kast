@@ -68,6 +68,7 @@ internal class IntellijK2RelationSearch(
         private val collector: IntellijRelationCollector,
     ) {
         private val limitations = linkedSetOf<RelationLimitation>()
+        private val javaMembers by lazy { subject.javaMembers() }
         private val resultProjection = IntellijCallbackResultProjection(project, scope, collector, observation)
 
         private val referenceEmitter =
@@ -122,7 +123,7 @@ internal class IntellijK2RelationSearch(
                             { observation.conventionLinkScope(project, subject, searchedScope()) },
                         )
                 ) {
-                    ConventionSearchCoverage.Exhaustive -> ConventionSiteSearch.None
+                    ConventionSearchCoverage.Exhaustive -> openSites(plan)
                     is ConventionSearchCoverage.Inventoried -> siteInventory(coverage.syntax)
                     is ConventionSearchCoverage.Incomplete -> {
                         limitations += RelationLimitation.PROVIDER_INCOMPLETE
@@ -135,15 +136,26 @@ internal class IntellijK2RelationSearch(
                         }
                     }
                 }
-            val unreported = ConventionSiteSyntax.unreported(subject).map(::siteInventory)
+            val unreported = ConventionSiteSyntax.unreported(subject).map { siteInventory(it) }
             return readReferences(plan, ConventionSiteSearch.All(unreported + sites))
         }
 
-        private fun siteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
+        /** Native search follows types, so it never reports an operator whose operand has no type. */
+        private fun openSites(plan: IntellijRelationPlan.References): ConventionSiteSearch =
+            when (val syntax = plan.conventionSyntax) {
+                null -> ConventionSiteSearch.None
+                else -> siteInventory(syntax) { site -> site.hasOpenConventionOperand(observation) }
+            }
+
+        private fun siteInventory(
+            syntax: ConventionSiteSyntax,
+            admits: (PsiElement) -> Boolean = { true },
+        ): ConventionSiteSearch =
             ConventionSiteSearch.Inventory(
                 project,
                 syntax,
                 observation.conventionSiteScope(project, subject, searchedScope()),
+                admits,
             )
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
@@ -157,7 +169,7 @@ internal class IntellijK2RelationSearch(
             IntellijRetainedRelationRead(
                     project = project,
                     scope = searchedScope(),
-                    memberCalls = KotlinMemberCallSearch.select(plan, scope, searchedScope()),
+                    kotlinUses = KotlinUnresolvedUses.select(plan.kotlinTarget, scope, searchedScope()),
                     conventionSites = conventionSites,
                     projection = projection,
                     limits = limits,
@@ -218,6 +230,8 @@ internal class IntellijK2RelationSearch(
                 return incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
             }
             if (!plan.admitsJava(reference)) return collector.dismissProviderItem()
+            if (request.meaning != RelationMeaning.TypeUses && javaMembers.leavesOpen(reference.element))
+                return incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference)
             if (request.meaning == RelationMeaning.References || request.meaning == RelationMeaning.TypeUses) {
                 return referenceEmitter.confirm(
                     reference,
