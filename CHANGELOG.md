@@ -19,6 +19,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - `kast edit add-declaration` rejects a declaration that existing code would call in place of its earlier target, and restores the file. A verified receipt names the compared scope in `application.binding_comparison`.
 - Kast rejects an edit, and `kast check` is partial, while a source directory of the workspace is not imported.
 - Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`. A rule that Kast does not need is `ALREADY_ANSWERED`, and `proof` names the evidence.
+- A workspace starts after its Host was killed, also when another process now has the process number of that Host.
 
 ### Changes for scripts
 

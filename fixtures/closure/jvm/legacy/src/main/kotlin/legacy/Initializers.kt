@@ -11,6 +11,8 @@ class Started { //#started
 
     val later: Int by lazy { inLazy() } //#started-later
 
+    val labeled: Int by lazy(initializer = saved@{ inLabeled() }) //#started-labeled
+
     val placed: Int = placedBy { inPlaced() } //#started-placed
 
     val stored: Lazy<Int> = lazy { inStored() } //#started-stored
@@ -33,6 +35,8 @@ fun inStart(): Int = 1 //#in-start
 fun inSlot(): Int = 1 //#in-slot
 
 fun inLazy(): Int = 1 //#in-lazy
+
+fun inLabeled(): Int = 1 //#in-labeled
 
 fun starts(): Started = Started() //#starts
 

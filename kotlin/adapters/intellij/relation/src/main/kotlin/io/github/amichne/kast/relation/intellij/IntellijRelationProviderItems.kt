@@ -17,11 +17,13 @@ import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.name.CallableId
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.name.StandardClassIds
+import org.jetbrains.kotlin.psi.KtAnnotatedExpression
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtFunction
+import org.jetbrains.kotlin.psi.KtLabeledExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
@@ -157,7 +159,7 @@ private fun KtCallExpression.initializedProperty(): KtProperty? {
     val site =
         generateSequence(parent) { it.parent }
             .firstOrNull {
-                it !is KtParenthesizedExpression && it !is KtQualifiedExpression && it !is KtPropertyDelegate
+                !it.wrapsExpression() && it !is KtQualifiedExpression && it !is KtPropertyDelegate
             }
     return (site as? KtProperty)?.takeUnless { it.isLocal }
 }
@@ -180,10 +182,11 @@ private fun KtFunction.supplyingDeclaration(): ContainingDeclaration {
 }
 
 private fun PsiElement.wrapsArgument(): Boolean =
-    this is KtLambdaExpression ||
-        this is KtParenthesizedExpression ||
-        this is KtValueArgument ||
-        this is KtValueArgumentList
+    this is KtLambdaExpression || this is KtValueArgument || this is KtValueArgumentList || wrapsExpression()
+
+/** Parentheses, a label and an annotation do not change the value of the expression in them. */
+private fun PsiElement.wrapsExpression(): Boolean =
+    this is KtParenthesizedExpression || this is KtLabeledExpression || this is KtAnnotatedExpression
 
 private fun PsiElement.lexicalDeclaration(): ContainingDeclaration {
     for ((element, part) in generateSequence(this to this) { (element, _) -> element.parent?.let { it to element } }) {
