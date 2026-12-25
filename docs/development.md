@@ -706,8 +706,8 @@ mise run local-acceptance --part fresh --candidate "$CANDIDATE"
 mise run local-acceptance --part upgrade --candidate "$CANDIDATE"
 ```
 
-The task downloads the baseline that `config/ci/acceptance-baseline.json` pins, so it needs an authenticated `gh`.
-It admits the baseline's provenance and recorded platform build as CI does.
+The task downloads the public release that `config/ci/acceptance-baseline.json` pins.
+It admits the baseline's provenance and recorded platform build as CI does, which needs an authenticated `gh`.
 The `upgrade` part queries the baseline, upgrades it to the candidate, and removes it.
 The `fresh` part runs every other acceptance case, then removes the product and installs it again.
 A reader that rejects a recorded line fails here, for example with `RUNTIME_MISMATCH`, instead of in `main` CI.

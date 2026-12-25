@@ -74,8 +74,9 @@ Depends on gate 1. See [#1790](https://github.com/amichne/kast/issues/1790).
 ### 3. Installed upgrade from stable 0.55.2
 
 Depends on gate 1. The CI upgrade part starts from the baseline in
-[`config/ci/acceptance-baseline.json`](../config/ci/acceptance-baseline.json). That baseline is a main CI build
-(`eb052f6`), not stable `0.55.2` (`5640beb`, build `0.0.5106`). So CI does not prove this gate. Do it by hand.
+[`config/ci/acceptance-baseline.json`](../config/ci/acceptance-baseline.json), which is stable `0.55.2`
+(`5640beb`, build `0.0.5106`). But CI installs it with the candidate's command, not with the script and the command of
+`0.55.2`. So CI does not prove this gate. Do it by hand.
 
 For the Mac, dispatch the **Homebrew installation** workflow with the candidate revision:
 
