@@ -54,7 +54,7 @@ class NativeCallbackExpiryTest : NativeReferenceFixtureTest() {
                     limits = ReadLimits.Default,
                     observation = observed,
                 )
-                .prepare(fixture.target)
+                .prepare(fixture.target, SubjectCounterparts.None)
 
         assertEquals(RelationInventoryPreparation.Unavailable, prepared)
         assertEquals(1, observed.searches.get())

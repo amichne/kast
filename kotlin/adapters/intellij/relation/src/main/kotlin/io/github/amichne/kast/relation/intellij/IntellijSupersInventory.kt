@@ -18,7 +18,6 @@ import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 
 private enum class SupersEnumerationStep {
@@ -41,8 +40,8 @@ internal class IntellijSupersInventory(
         val declarations =
             observation.observedAnalyze(subject.kaModule(null)) {
                 when (val symbol = nativeSymbol(subject)) {
-                    is KaCallableSymbol -> sourceDeclarations(symbol.allOverriddenSymbols)
-                    is KaClassSymbol -> transitiveSuperclasses(symbol)?.asSequence()?.let(::sourceDeclarations)
+                    is KaCallableSymbol -> namedDeclarations(symbol.allOverriddenSymbols)
+                    is KaClassSymbol -> transitiveSuperclasses(symbol)?.asSequence()?.let(::namedDeclarations)
                     else -> null
                 }
             } ?: return unsupported(inventory)
@@ -55,7 +54,10 @@ internal class IntellijSupersInventory(
         return inventory.finish(true, RelationProviderState::definitions)
     }
 
-    /** Admits one super under the destination scope; a scope exclusion is counted, every other refusal stops. */
+    /**
+     * Admits one super under the destination scope. A source exclusion is counted. A library declaration is admitted,
+     * so that the read can name it as evidence. Every other refusal stops.
+     */
     private fun enumerate(
         declaration: PsiNamedElement,
         inventory: IntellijRelationInventory<RelationProviderLocator.Definition>,
@@ -63,15 +65,15 @@ internal class IntellijSupersInventory(
         if (collector.admitProviderCallback(cancellationCheck) != IntellijRelationProviderEnumerationAdmission.READY)
             return SupersEnumerationStep.STOP
         return when (scope.admitSuperProviderSite(declaration.containingFile?.virtualFile)) {
-            RelationProviderScopeAdmission.ADMITTED ->
+            RelationProviderScopeAdmission.ADMITTED,
+            RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED ->
                 if (
                     collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
                         inventory.append(locators.definition(declaration))
                 )
                     SupersEnumerationStep.CONTINUE
                 else SupersEnumerationStep.STOP
-            RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
-            RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
+            RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED -> {
                 observation.count(io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SCOPE_FILTERED)
                 SupersEnumerationStep.CONTINUE
             }
@@ -87,10 +89,9 @@ internal class IntellijSupersInventory(
     }
 }
 
-private fun KaSession.sourceDeclarations(symbols: Sequence<out KaSymbol>): List<PsiNamedElement>? {
+private fun KaSession.namedDeclarations(symbols: Sequence<out KaSymbol>): List<PsiNamedElement>? {
     val declarations = linkedSetOf<PsiNamedElement>()
     for (symbol in symbols) {
-        if (symbol.origin == KaSymbolOrigin.LIBRARY || symbol.origin == KaSymbolOrigin.JAVA_LIBRARY) continue
         val declaration = symbol.psi as? PsiNamedElement ?: return null
         declarations += declaration
     }

@@ -16,6 +16,12 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - `kast callers` and `kast uses` include calls that the source does not name: a Java `for` loop calls `iterator`, a Java `try` with resources calls `close`, and a `when` comparison calls `equals`. `kast callers` for a class includes `super()`, `this()`, the `super()` that the compiler adds, and Java anonymous subclasses. It does not include Java code that only names the class, as in `Name.method()` or `new Box<Name>()`.
 - The caller of a call in a property initializer of a class is the class, as for an `init` block. `kast walk` therefore continues to the code that constructs the class.
 - `kast implementations` includes abstract classes, sub-interfaces and abstract members at each level.
+- In a Kotlin Multiplatform project, a call in common code to an `expect` declaration is a use of each `actual` declaration, also through an `actual typealias`. `kast implementations` for an `expect` declaration lists each `actual` one.
+- `kast uses`, `callers` and `implementations` connect Java and Kotlin code through a getter that Lombok generates.
+- An answer is not complete when a file that Kast has no compiler facts for, such as Groovy or Scala source, contains the name of the declaration. The answer names the file in `not_imported`. `--accepted-completeness=partial` gives the proven rows, also for `kast implementations`. `kast find` counts the text matches in these files and in `buildSrc`.
+- `kast uses` and `callers` for an operator, such as `plus` or `get`, check only the calls that the types allow.
+- A list of supers or callees names the library declarations that it leaves out.
+- A workspace is ready only when Kast can match each module with its Gradle project. If not, the preparation fails with `SOURCE_MODEL_REJECTED` and names the module. Kast reads a project with `buildSrc` on Gradle 7.
 - Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying. A rejected edit reports its cause, the compiler errors and the next action in `error.explanation`.
 - `kast edit add-declaration` rejects a declaration that existing code would call in place of its earlier target, and restores the file. A verified receipt names the compared scope in `application.binding_comparison`.
 - Kast rejects an edit, and `kast check` is partial, while a source directory of the workspace is not imported.

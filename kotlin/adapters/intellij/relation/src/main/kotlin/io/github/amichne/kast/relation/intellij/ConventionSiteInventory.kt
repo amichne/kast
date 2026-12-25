@@ -248,8 +248,8 @@ private val OPERATOR_TOKENS: Map<String, Map<IElementType, String>> =
  *
  * [None] adds nothing. [All] joins several searches. [Inventory] reads every file of [Inventory.files] in the language
  * of its syntax, in path order. A file whose text does not spell the syntax is not parsed. Only an element that the
- * syntax admits, and that native search did not already deliver, enters the reference inventory. No K2 work happens
- * before confirmation.
+ * syntax admits, and that native search did not already deliver, enters the reference inventory. K2 work before
+ * confirmation is only that of [Inventory.admits].
  */
 internal sealed interface ConventionSiteSearch {
     fun observe(reference: PsiReference)
@@ -288,6 +288,7 @@ internal sealed interface ConventionSiteSearch {
         private val project: Project,
         private val syntax: ConventionSiteSyntax,
         private val files: GlobalSearchScope,
+        private val admits: (PsiElement) -> Boolean = { true },
     ) : ConventionSiteSearch {
         private val delivered = hashSetOf<SiteKey>()
 
@@ -309,7 +310,8 @@ internal sealed interface ConventionSiteSearch {
                     when {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                         !spells(psi.viewProvider.contents) -> true
-                        else -> sites(psi, admission).all { site -> references(site, collector, process) }
+                        else ->
+                            sites(psi, admission).filter(admits).all { site -> references(site, collector, process) }
                     }
                 }
             } catch (_: NativeRelationScopeStopped) {

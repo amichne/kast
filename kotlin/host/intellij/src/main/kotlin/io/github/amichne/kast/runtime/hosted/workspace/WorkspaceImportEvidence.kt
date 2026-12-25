@@ -39,7 +39,7 @@ internal class WorkspaceImportEvidence(private val root: CanonicalWorkspaceRoot)
     fun settle(result: WorkspaceRefreshEffectResult): WorkspaceRefreshSettlement =
         if (result == WorkspaceRefreshEffectResult.FAILED) failed.get() ?: result else result
 
-    private companion object {
+    companion object {
         const val HOST_LOG = "idea.log"
     }
 }

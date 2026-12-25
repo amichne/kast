@@ -71,9 +71,12 @@ internal object HostedWorkspaceRefreshAuthority {
             // Loads persisted VFS children of the imported refresh scope so the refresh lists those directories again.
             // Or walks one declared effect set glob's literal base, depth-bounded, never the whole repository.
             ForbiddenEffect.REPOSITORY_TRAVERSAL ->
-                effect.module == ModuleId.RUNTIME_HOSTED &&
-                    ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
-                        (effect.caller == effectSetExpand && effect.target == effectSetWalk))
+                if (effect.caller.owner == UnreadSourceFilesAuthority.owner)
+                    UnreadSourceFilesAuthority.retainsTraversal(effect)
+                else
+                    effect.module == ModuleId.RUNTIME_HOSTED &&
+                        ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
+                            (effect.caller == effectSetExpand && effect.target == effectSetWalk))
             else -> true
         }
     }

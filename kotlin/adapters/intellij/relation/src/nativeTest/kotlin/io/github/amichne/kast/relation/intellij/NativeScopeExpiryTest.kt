@@ -48,7 +48,7 @@ class NativeScopeExpiryTest : NativeReferenceFixtureTest() {
                     limits = ReadLimits.Default,
                     observation = observed,
                 )
-                .prepare(fixture.target)
+                .prepare(fixture.target, SubjectCounterparts.None)
         assertSame(RelationInventoryPreparation.Unavailable, prepared)
         assertEquals(0, observed.searches.get())
         assertEquals(0, observed.callbacks.get())
@@ -94,7 +94,7 @@ class NativeScopeExpiryTest : NativeReferenceFixtureTest() {
                     limits = ReadLimits.Default,
                     observation = observed,
                 )
-                .prepare(fixture.target)
+                .prepare(fixture.target, SubjectCounterparts.None)
 
         assertSame(RelationInventoryPreparation.Unavailable, prepared)
         assertEquals(1, observed.searches.get())

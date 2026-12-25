@@ -3,7 +3,6 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 
@@ -42,13 +41,7 @@ private fun IntellijK2RelationProjection.confirmJavaDeclaration(
     when (val result = project(declaration)) {
         IntellijRelationDeclarationProjection.Unsupported -> IntellijReferenceTargetResult.Unresolved
         is IntellijRelationDeclarationProjection.Projected ->
-            when (
-                val proof =
-                    RelationConfirmedReferenceTarget.fromCompiler(
-                        subject,
-                        result.evidence,
-                    )
-            ) {
+            when (val proof = counterparts.confirm(subject, declaration, result.evidence)) {
                 is Refinement.Refined ->
                     IntellijReferenceTargetResult.Confirmed(proof.value, IntellijReferenceNaming.DECLARATION)
                 is Refinement.Rejected -> IntellijReferenceTargetResult.Different
