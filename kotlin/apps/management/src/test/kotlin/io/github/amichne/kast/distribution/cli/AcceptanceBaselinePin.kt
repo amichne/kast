@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 private data class AcceptanceBaselinePin(
     val schemaVersion: Int,
+    val releaseTag: String,
     val runId: Long,
     val runAttempt: Int,
     val revision: String,
