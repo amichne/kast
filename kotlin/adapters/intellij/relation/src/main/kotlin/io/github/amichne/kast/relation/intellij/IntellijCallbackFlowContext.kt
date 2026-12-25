@@ -172,7 +172,7 @@ internal class IntellijCallbackFlowContext(
     }
 
     fun owner(element: PsiElement): RelationCallableBody? =
-        when (val found = element.nearestDeclaration()) {
+        when (val found = element.suppliedDeclaration()) {
             is ContainingDeclaration.Found ->
                 when (val result = projection.project(found.declaration)) {
                     is IntellijRelationDeclarationProjection.Projected ->

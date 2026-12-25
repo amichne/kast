@@ -71,7 +71,7 @@ internal class IntellijDeferredSupplierExecution(private val context: IntellijCa
         element: PsiElement,
         occurrence: RelationOccurrence,
     ): Refinement<CallbackDeferredSupplier, CallbackInvocationFlowCause> {
-        val found = element.nearestDeclaration() as? ContainingDeclaration.Found ?: return rejected()
+        val found = element.suppliedDeclaration() as? ContainingDeclaration.Found ?: return rejected()
         val evidence = context.receiverDeclaration(found.declaration) ?: return rejected()
         return CallbackDeferredSupplier.fromCompiler(context.scope.request.subject.lease.identity, occurrence, evidence)
     }

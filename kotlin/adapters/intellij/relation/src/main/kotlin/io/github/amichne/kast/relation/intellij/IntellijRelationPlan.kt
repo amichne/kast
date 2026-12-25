@@ -11,12 +11,18 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import org.jetbrains.kotlin.idea.references.KtInvokeFunctionReference
 import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.psi.KtAnnotatedExpression
 import org.jetbrains.kotlin.psi.KtBreakExpression
 import org.jetbrains.kotlin.psi.KtCallElement
+import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
 import org.jetbrains.kotlin.psi.KtContinueExpression
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtExpressionWithLabel
 import org.jetbrains.kotlin.psi.KtLabelReferenceExpression
+import org.jetbrains.kotlin.psi.KtLabeledExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression
+import org.jetbrains.kotlin.psi.KtPostfixExpression
 import org.jetbrains.kotlin.psi.KtReturnExpression
 import org.jetbrains.kotlin.psi.KtTypeReference
 
@@ -27,7 +33,10 @@ internal enum class IntellijExactReferenceShape {
 }
 
 internal enum class IntellijDefinitionRelation {
+    /** Every declaration below the subject. A change to the subject can also require a change to an abstract one. */
     IMPLEMENTATIONS,
+    /** The declarations below the subject that a call can run. An abstract declaration has no body to run. */
+    RUNNABLE_IMPLEMENTATIONS,
     INHERITORS,
     OVERRIDES,
     SUPERS,
@@ -199,7 +208,7 @@ internal fun IntellijRelationPlan.References.admit(
 ): IntellijRelationReferenceAdmission =
     when (val plan = confirmation) {
         is IntellijReferenceConfirmationPlan.ExactSymbol ->
-            if (plan.shape.admits(reference) || plan.shape.admitsPropertyUse(reference, subject)) {
+            if (plan.shape.admits(reference) || plan.shape.admitsPropertyCall(reference, subject, observation)) {
                 IntellijRelationReferenceAdmission.Admitted.ExactSymbol(reference, this)
             } else {
                 IntellijRelationReferenceAdmission.Skipped
@@ -232,10 +241,19 @@ private fun IntellijExactReferenceShape.admits(reference: KtReference): Boolean 
                 PsiTreeUtil.getParentOfType(reference.element, KtTypeReference::class.java, false) != null
         }
 
+/** A name calls a Java accessor through property syntax, or a Kotlin property whose access can run code. */
+private fun IntellijExactReferenceShape.admitsPropertyCall(
+    reference: KtReference,
+    subject: PsiNamedElement,
+    observation: IntellijReadObservation,
+): Boolean =
+    admitsPropertyUse(reference, subject) ||
+        this == IntellijExactReferenceShape.CALL && observation.accessCallsProperty(reference, subject)
+
 /**
  * Kotlin property syntax calls a Java accessor without a call expression. Only a name that the compiler's naming rule
- * derives from the subject's name can do so, which keeps reads of Kotlin properties out of a caller read. K2
- * confirmation then proves that the name resolves to the Java property and that the site calls the subject.
+ * derives from the subject's name can do so. K2 confirmation then proves that the name resolves to the Java property
+ * and that the site calls the subject.
  */
 private fun IntellijExactReferenceShape.admitsPropertyUse(reference: KtReference, subject: PsiNamedElement): Boolean {
     if (this != IntellijExactReferenceShape.CALL) return false
@@ -250,10 +268,24 @@ private fun PsiElement.isJumpLabel(): Boolean {
         (jump is KtReturnExpression || jump is KtBreakExpression || jump is KtContinueExpression)
 }
 
+/**
+ * The name that a call selects. A callee can hold other names, such as the label in `this@name(argument)` or the type
+ * argument in `Base<Argument>()`. The call does not select those.
+ */
 private fun PsiElement.isCallCallee(): Boolean {
     val call = PsiTreeUtil.getParentOfType(this, KtCallElement::class.java, false) ?: return false
-    return call.calleeExpression?.textRange?.contains(textRange) == true
+    return call.calleeExpression?.selectedName() === this
 }
+
+private tailrec fun KtExpression.selectedName(): KtExpression? =
+    when (this) {
+        is KtConstructorCalleeExpression -> constructorReferenceExpression
+        is KtParenthesizedExpression -> expression?.selectedName()
+        is KtLabeledExpression -> baseExpression?.selectedName()
+        is KtAnnotatedExpression -> baseExpression?.selectedName()
+        is KtPostfixExpression -> baseExpression?.selectedName()
+        else -> this
+    }
 
 /**
  * Proof transition: `(IntellijRelationPlan.References, CallableReferenceSupply.Inlined) -> Admitted`.
@@ -275,11 +307,11 @@ internal fun IntellijRelationPlan.References.admitInlined(
 /** Shape filtering remains separate from Java resolution and K2 identity confirmation. */
 internal fun IntellijRelationPlan.References.admitsJava(reference: com.intellij.psi.PsiReference): Boolean =
     when (val plan = confirmation) {
-        IntellijReferenceConfirmationPlan.ClassConstruction -> reference.element.isJavaCallCallee()
+        IntellijReferenceConfirmationPlan.ClassConstruction -> reference.isJavaCall()
         is IntellijReferenceConfirmationPlan.ExactSymbol ->
             when (plan.shape) {
                 IntellijExactReferenceShape.ANY -> true
-                IntellijExactReferenceShape.CALL -> reference.element.isJavaCallCallee()
+                IntellijExactReferenceShape.CALL -> reference.isJavaCall()
                 IntellijExactReferenceShape.TYPE ->
                     PsiTreeUtil.getParentOfType(
                         reference.element,
@@ -289,13 +321,18 @@ internal fun IntellijRelationPlan.References.admitsJava(reference: com.intellij.
             }
     }
 
+private fun com.intellij.psi.PsiReference.isJavaCall(): Boolean =
+    this is JavaImplicitCallReference || element.isJavaCallCallee()
+
+/** The name that a Java call selects. Its qualifier and its type arguments are other names, which it does not call. */
 private fun PsiElement.isJavaCallCallee(): Boolean {
+    if (isJavaMethodReference()) return true
     val call = PsiTreeUtil.getParentOfType(this, com.intellij.psi.PsiCallExpression::class.java, false) ?: return false
     val callee =
         when (call) {
-            is com.intellij.psi.PsiNewExpression -> call.classReference
+            is com.intellij.psi.PsiNewExpression -> call.classOrAnonymousClassReference
             is com.intellij.psi.PsiMethodCallExpression -> call.methodExpression
             else -> null
         }
-    return callee?.textRange?.contains(textRange) == true
+    return callee != null && (this === callee || this === callee.referenceNameElement)
 }

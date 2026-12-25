@@ -81,7 +81,7 @@ kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relatio
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationPageCompletion.kt	DISCARDS_REASON	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationPageCompletion.kt	ERASES_OUTCOME	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationPlan.kt	DISCARDS_REASON	4
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationProviderItems.kt	ASSUMES_TYPE	2
+kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationProviderItems.kt	ASSUMES_TYPE	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationScopeCompiler.kt	DISCARDS_REASON	2
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationTargetSites.kt	DISCARDS_REASON	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijResolvedCallableEvidence.kt	DISCARDS_REASON	7

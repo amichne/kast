@@ -717,6 +717,7 @@ val answerTruthTest = tasks.register<Exec>("answerTruthTest") {
     group = "verification"
     description = "Checks the answer-truth suite's scoring and the review-placement case rules."
     inputs.dir(layout.projectDirectory.dir("experiments/answer-truth"))
+    inputs.dir(layout.projectDirectory.dir("fixtures/closure"))
     // The suite imports the call-site oracle from the natural-task evaluation.
     inputs.dir(layout.projectDirectory.dir("experiments/natural-tasks"))
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/answer-truth", "-p", "test_*.py")

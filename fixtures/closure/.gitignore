@@ -1,0 +1,4 @@
+.gradle/
+.kast/
+.kotlin/
+build/

@@ -141,6 +141,21 @@ class AffectedScoreTest(unittest.TestCase):
         return {"completeness": {"state": "COMPLETE", "gaps": []}, "base": "HEAD", "changed": [entry], "removed": [],
                 "unmapped_lines": 0, **overrides}
 
+    @staticmethod
+    def text(path: str, line: int) -> str:
+        return "    map(::f)" if (path, line) == ("c.kt", 7) else "f()"
+
+    def test_a_callable_reference_and_an_overridden_member_are_not_problems(self) -> None:
+        report = self.report()
+        report["changed"][0]["tests"] = ["c.kt:7"]  # type: ignore[index]
+        report["changed"].append({"name": "p.Base.f", "file": "d.kt", "overridden_by": "f", "production": [], "tests": []})  # type: ignore[union-attr]
+        self.assertEqual({"outcome": "EXACT_COMPLETE", "problems": []}, at.score_affected(report, [self.PROBE], self.text))
+
+    def test_an_extra_call_is_a_problem(self) -> None:
+        report = self.report()
+        report["changed"][0]["tests"] = ["c.kt:8"]  # type: ignore[index]
+        self.assertEqual("WRONG_COMPLETE", at.score_affected(report, [self.PROBE], self.text)["outcome"])
+
     def test_insertion_lands_after_the_first_line_that_opens_a_block(self) -> None:
         lines = ["", "fun f(", "  x: Int", ") {", "  x", "}"]
         self.assertEqual(4, at.insertion_line(lines, 2, 6))
@@ -151,19 +166,19 @@ class AffectedScoreTest(unittest.TestCase):
                          tuple(at.shifted(site, {"a.kt": [2]}) for site in ("a.kt:2", "a.kt:9", "b.kt:4")))
 
     def test_shifted_sites_score_exact(self) -> None:
-        self.assertEqual({"outcome": "EXACT_COMPLETE", "problems": []}, at.score_affected(self.report(), [self.PROBE]))
+        self.assertEqual({"outcome": "EXACT_COMPLETE", "problems": []}, at.score_affected(self.report(), [self.PROBE], self.text))
 
     def test_a_missing_use_in_a_complete_report_is_wrong_complete(self) -> None:
         report = self.report()
         report["changed"][0]["production"] = ["b.kt:4"]  # type: ignore[index]
-        scored = at.score_affected(report, [self.PROBE])
+        scored = at.score_affected(report, [self.PROBE], self.text)
         self.assertEqual("WRONG_COMPLETE", scored["outcome"])
         self.assertEqual(["USES_DIFFER:a.kt:2:f:missing=['a.kt:10']:extra=[]"], scored["problems"])
 
     def test_unmapped_lines_and_extra_declarations_are_problems(self) -> None:
         report = self.report(unmapped_lines=1, completeness={"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE"]})
         report["changed"].append({"name": "g", "file": "c.kt", "first": 1, "last": 1, "production": [], "tests": []})  # type: ignore[union-attr]
-        scored = at.score_affected(report, [self.PROBE])
+        scored = at.score_affected(report, [self.PROBE], self.text)
         self.assertEqual(("WRONG_QUALIFIED", ["CHANGED_COUNT:2!=1", "UNMAPPED:1"]),
                          (scored["outcome"], scored["problems"]))
 

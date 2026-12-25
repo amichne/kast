@@ -146,4 +146,13 @@ private val REVIEWED_LAZY_BINARIES =
             "e33934f3107bea95658842c372477374e1e72da60a342d812e33cebc02bc36e2",
             "fb9e798106688608b11437fbc7fb03c28d807a495b5e12f6fcc86e6aa89d1bb5",
         ),
+        // Kotlin stdlib 2.5.0. The instructions of all six classes equal 2.4.20.
+        listOf(
+            "0581515cc0c224e34f445fb90559da4a7b23b9b1e42b722fe63c15daa5e03542",
+            "7fed0d25dcdbf3972bc6544bd2fc4b1d3c7eabbad4d6f7a1d2e517c488dc9341",
+            "9b67f8aa3a5459b6f019e02f683073f6f481f37f0470a57a3ef8a192ceeb0542",
+            "a4290bbd9d29e1fb7b5dc04d4f64e46ac84e1485ed457b2ccd32d70f5c89919f",
+            "2966a684ff1426202e550d2722ae69744818383ab51ae88abd12c1460f0c403c",
+            "276b8ec935a365bdb38ac0889b10a413ae110a67d9faca9dbb164debd7d5b490",
+        ),
     )

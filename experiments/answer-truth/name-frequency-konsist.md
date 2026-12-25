@@ -96,7 +96,7 @@ The run ended on 22 December 2026 UTC. [`name-frequency-konsist.tsv`](name-frequ
 sessions: the 96 source sessions of the first run and the 96 repeated Kast sessions. Each one gave a result. Each session in the
 repeated Kast arm got answers from Kast.
 
-**Kast cost less for both models, as on http4k. Haiku 5.5 also gave many more lists that need no check. For Sonnet 5.6, that
+**Kast cost less for both models. Haiku 5.5 also gave many more lists that need no check. For Sonnet 5.6, that
 advantage comes from rules that the prompt did not state clearly.** The cost pattern was not significant for either model.
 
 | Registered measure, limit p < 0.0167 | Haiku 5.5 | Sonnet 5.6 |

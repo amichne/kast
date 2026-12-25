@@ -3,7 +3,6 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.application.ApplicationManager
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
-import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import kotlinx.coroutines.runBlocking
@@ -82,21 +81,11 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
         assertEquals(listOf("Caller.java:${caller.source.indexOf("super(1)")}"), offsets)
     }
 
-    /** An implicit `super()` call has no keyword to anchor, so the read names the omission. */
-    fun testAnImplicitSuperCallQualifiesTheReferencesOfADefaultableConstructor() {
+    /** Kotlin adds the `super()` call, so the use is at the `constructor` keyword. */
+    fun testReferencesOfADefaultableConstructorIncludeAnAddedSuperCall() {
         val source = "package proof\nopen class Box(val n: Int = 0)\nclass Sub : Box { constructor() }\n"
-        val compilation =
-            read(
-                targetSource = source,
-                select = constructorOf("Box"),
-                caller = KOTLIN_CALLER,
-                meaning = RelationMeaning.References,
-            )
-        assertTrue(
-            "An unanchored implicit call must qualify the read, received $compilation",
-            compilation is RelationCompilation.Qualified &&
-                compilation.coverage.limitations == setOf(RelationLimitation.UNSUPPORTED_ITEM),
-        )
+        val offsets = completeOffsets(source, constructorOf("Box"))
+        assertEquals(listOf(CALLER_BOX, target(source.indexOf("constructor()"))), offsets)
     }
 
     /** A constructor that needs an argument cannot be selected by an implicit `super()` call. */
