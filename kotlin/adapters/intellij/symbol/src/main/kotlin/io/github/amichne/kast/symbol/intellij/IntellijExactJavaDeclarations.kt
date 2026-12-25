@@ -9,6 +9,7 @@ import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiField
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
+import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.impl.java.stubs.index.JavaStubIndexKeys
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.stubs.StubIndex
@@ -36,27 +37,40 @@ internal fun collectExactJavaDeclarations(
         return membership == IntellijDiscoveryItemAdmission.FILTERED || accept(member)
     }
     val index = StubIndex.getInstance()
-    if (
-        CompilerSymbolKind.CLASSLIKE in kinds &&
-            !index.processElements(
-                JavaStubIndexKeys.CLASS_SHORT_NAMES,
+    return kinds.select(CompilerSymbolKind.CLASSLIKE) {
+        index.processElements(
+            JavaStubIndexKeys.CLASS_SHORT_NAMES,
+            name,
+            project,
+            javaScope,
+            PsiClass::class.java,
+            ::admit,
+        )
+    } &&
+        kinds.select(CompilerSymbolKind.FUNCTION) {
+            index.processElements(JavaStubIndexKeys.METHODS, name, project, javaScope, PsiMethod::class.java) {
+                it.isConstructor || admit(it)
+            }
+        } &&
+        kinds.select(CompilerSymbolKind.PROPERTY) {
+            index.processElements(
+                JavaStubIndexKeys.RECORD_COMPONENTS,
                 name,
                 project,
                 javaScope,
-                PsiClass::class.java,
+                PsiRecordComponent::class.java,
                 ::admit,
             )
-    )
-        return false
-    return (CompilerSymbolKind.FUNCTION !in kinds ||
-        index.processElements(JavaStubIndexKeys.METHODS, name, project, javaScope, PsiMethod::class.java) {
-            it.isConstructor || admit(it)
-        }) &&
+        } &&
         // PROPERTY selects a plain field and ENUM_ENTRY an enum constant; another family's field is skipped.
         index.processElements(JavaStubIndexKeys.FIELDS, name, project, javaScope, PsiField::class.java) {
-            it.selectionFamily() !in kinds || admit(it)
+            it.selectionFamily() !in kinds || it.holdsRecordComponent() || admit(it)
         }
 }
+
+/** A family that the request does not select reads no index, so it does not stop the search. */
+private fun Set<CompilerSymbolKind>.select(kind: CompilerSymbolKind, read: () -> Boolean): Boolean =
+    kind !in this || read()
 
 /** A library search also selects compiled Java declarations by their own name. */
 private fun javaSelectionScope(request: SymbolDiscoveryRequest, scope: GlobalSearchScope): GlobalSearchScope =

@@ -66,13 +66,13 @@ class UnreadDeclarationSourcesNativeTest : HeavyPlatformTestCase() {
         assertEquals(emptySet<String>(), open("PENNY", CompilerSymbolKind.PROPERTY))
     }
 
-    fun testARecordComponentIsAPropertyAndAnAccessor() {
+    fun testARecordComponentIsAProperty() {
         write("Lot.java", "record Lot(int amount) {}")
 
         assertEquals(setOf("Lot.java"), open("Lot", CompilerSymbolKind.CLASSLIKE))
         assertEquals(emptySet<String>(), open("Lot", CompilerSymbolKind.FUNCTION))
         assertEquals(setOf("Lot.java"), open("amount", CompilerSymbolKind.PROPERTY))
-        assertEquals(setOf("Lot.java"), open("amount", CompilerSymbolKind.FUNCTION))
+        assertEquals(emptySet<String>(), open("amount", CompilerSymbolKind.FUNCTION))
         assertEquals(emptySet<String>(), open("amount", CompilerSymbolKind.CLASSLIKE))
     }
 

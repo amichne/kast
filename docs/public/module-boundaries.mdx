@@ -31,7 +31,7 @@ kast recipe collect --all --in legacy --source-set main \
 
 Each row names the target in `legacy`, the file in `app` and the context, such as `CODE`, `TYPE` or `IMPORT`. Inspect those locations before removing the dependency.
 
-A [complete, empty answer](/answers) rules out static references between these two scopes in the imported Gradle model. It leaves runtime uses through reflection or dependency injection open. If a declaration kind is unproven, such as a Java record or a Java anonymous class in `legacy`, report the limitation.
+A [complete, empty answer](/answers) rules out static references between these two scopes in the imported Gradle model. It leaves runtime uses through reflection or dependency injection open. If a declaration kind is unproven, such as a Java annotation type or a Java anonymous class in `legacy`, report the limitation.
 
 ## Check it yourself
 

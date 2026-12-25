@@ -6,8 +6,10 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNameIdentifierOwner
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
@@ -61,20 +63,29 @@ internal sealed interface SubjectCounterparts {
         val inheriting: List<PsiNamedElement>,
     ) : SubjectCounterparts
 
+    /**
+     * The subject is a record component, and the record writes its accessor. A call of [accessor] reads the subject.
+     */
+    data class WrittenAccessor(val accessor: PsiMethod) : SubjectCounterparts {
+        override val declarations: List<PsiNamedElement> = listOf(accessor)
+        override val classes: List<PsiNamedElement> = emptyList()
+    }
+
     companion object {
         fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): SubjectCounterparts =
             when (plan) {
                 is IntellijRelationPlan.References ->
-                    of(
-                        plan.subject,
-                        observation,
-                        throughClass =
-                            when (plan.confirmation) {
-                                // A name of a class is not a name of its typealias.
-                                is IntellijReferenceConfirmationPlan.ExactSymbol -> false
-                                IntellijReferenceConfirmationPlan.ClassConstruction -> true
-                            },
-                    )
+                    (plan.subject as? PsiRecordComponent)?.writtenAccessor()?.let(::WrittenAccessor)
+                        ?: of(
+                            plan.subject,
+                            observation,
+                            throughClass =
+                                when (plan.confirmation) {
+                                    // A name of a class is not a name of its typealias.
+                                    is IntellijReferenceConfirmationPlan.ExactSymbol -> false
+                                    IntellijReferenceConfirmationPlan.ClassConstruction -> true
+                                },
+                        )
                 is IntellijRelationPlan.Definitions ->
                     when (val subject = plan.subject) {
                         is KtTypeAlias -> ofAlias(subject, observation)
@@ -93,6 +104,7 @@ internal sealed interface SubjectCounterparts {
                         None -> Expects(emptyList(), emptyList(), classes = listOf(aliased))
                         is Expects -> found.copy(classes = found.classes + aliased)
                         is Actuals -> found.copy(classes = found.classes + aliased)
+                        is WrittenAccessor -> found
                     }
             }
 
@@ -128,6 +140,7 @@ internal sealed interface SubjectCounterparts {
                 None -> None
                 is Expects -> if (found.declarations.isEmpty()) None else found
                 is Actuals -> if (found.declarations.isEmpty() && found.inheriting.isEmpty()) None else found
+                is WrittenAccessor -> found
             }
         }
     }
@@ -145,6 +158,7 @@ internal fun SubjectCounterparts.leaveInherited(
         when (this) {
             is SubjectCounterparts.Actuals -> inheriting
             is SubjectCounterparts.Expects,
+            is SubjectCounterparts.WrittenAccessor,
             SubjectCounterparts.None -> emptyList()
         }
     when (position) {
@@ -199,6 +213,7 @@ internal fun IntellijK2RelationProjection.confirmDefinition(
     relation: IntellijDefinitionRelation,
 ): IntellijK2DefinitionConfirmation {
     when (counterparts) {
+        is SubjectCounterparts.WrittenAccessor,
         SubjectCounterparts.None -> Unit
         is SubjectCounterparts.Actuals ->
             if (relation.includesActuals() && declaration in counterparts.declarations)

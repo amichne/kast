@@ -5,6 +5,8 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.WorkAllowance
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -13,6 +15,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
+import org.jetbrains.kotlin.psi.KtClassOrObject
 
 /**
  * Confirms one closed definition meaning between a subject and a candidate inside one K2 session. Index enumeration
@@ -26,6 +29,8 @@ internal fun KaSession.confirmDefinitionInSession(
 ): IntellijK2DefinitionConfirmation {
     // The derived side sees each declaration above it, so one that it cannot see is not above it.
     if (!subject.canBeAnalysed() || !candidate.canBeAnalysed()) return different()
+    val throughBody = confirmConstantBody(subject, candidate, relation)
+    if (throughBody != null) return throughBody
     val subjectSymbol = nativeSymbol(subject)
     val candidateSymbol = nativeSymbol(candidate)
     return when (relation) {
@@ -38,6 +43,48 @@ internal fun KaSession.confirmDefinitionInSession(
         IntellijDefinitionRelation.SUPERS -> confirmSuper(subjectSymbol, candidateSymbol, workAllowance)
     }
 }
+
+/** The compiler gives no symbol for the body of an enum constant, or for a method that a Java body declares. */
+private fun KaSession.confirmConstantBody(
+    subject: PsiNamedElement,
+    candidate: PsiNamedElement,
+    relation: IntellijDefinitionRelation,
+): IntellijK2DefinitionConfirmation? =
+    when (relation) {
+        IntellijDefinitionRelation.INHERITORS -> confirmBodyClass(subject, candidate) { it == subject }
+        IntellijDefinitionRelation.IMPLEMENTATIONS,
+        IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS ->
+            candidate.asConstantBodyMethod()?.confirmOverride(subject, OverrideDistance.ANY)
+                ?: confirmBodyClass(subject, candidate) { it == subject || isSubclass(it, subject) }
+        IntellijDefinitionRelation.OVERRIDES ->
+            candidate.asConstantBodyMethod()?.confirmOverride(subject, OverrideDistance.DIRECT)
+        IntellijDefinitionRelation.SUPERS ->
+            subject.asConstantBodyMethod()?.confirmOverride(candidate, OverrideDistance.ANY)
+    }
+
+/** The body is a subclass of its enum alone, so each class above the enum is above the body. */
+private fun confirmBodyClass(
+    subject: PsiNamedElement,
+    candidate: PsiNamedElement,
+    isBelow: (enum: PsiNamedElement) -> Boolean,
+): IntellijK2DefinitionConfirmation? {
+    if (!candidate.hasConstantBody() || subject !is PsiClass && subject !is KtClassOrObject) return null
+    val enum = candidate.enumOfConstant() ?: return IntellijK2DefinitionConfirmation.UNSUPPORTED
+    return if (isBelow(enum)) confirmed() else different()
+}
+
+private fun KaSession.isSubclass(enum: PsiNamedElement, subject: PsiNamedElement): Boolean {
+    val child = nativeSymbol(enum)
+    val parent = nativeSymbol(subject)
+    return child is KaClassSymbol && parent is KaClassSymbol && child.isSubClassOf(parent)
+}
+
+private fun PsiMethod.confirmOverride(
+    above: PsiNamedElement,
+    distance: OverrideDistance,
+): IntellijK2DefinitionConfirmation =
+    if (above.navigationElement in overriddenDeclarations(distance).map { it.navigationElement }) confirmed()
+    else different()
 
 private fun KaSession.confirmInheritor(
     parentSymbol: KaSymbol?,

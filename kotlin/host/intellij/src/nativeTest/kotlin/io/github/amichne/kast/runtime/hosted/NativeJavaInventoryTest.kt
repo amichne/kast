@@ -75,10 +75,25 @@ class NativeJavaInventoryTest : NativeSmartModeFixtureTest() {
         assertEquals(Rows.Complete(setOf("Consumer")), fixture.rows(inventory("src/app", CONSTRUCTOR)))
     }
 
+    fun testInventoryIncludesJavaEnumsAndRecordsAndTheirMembers() = runBlocking {
+        val fixture = prepare()
+        val expected =
+            mapOf(
+                CLASS to setOf("Special", "Pair"),
+                CONSTRUCTOR to setOf("Special"),
+                ENUM_ENTRY to setOf("FIRST"),
+                FUNCTION to setOf("act"),
+                PROPERTY to setOf("rank", "left"),
+            )
+        for ((kind, names) in expected) {
+            assertEquals("$kind", Rows.Complete(names), fixture.rows(inventory("src/special", kind)))
+        }
+    }
+
     fun testUnselectableJavaDeclarationsLeaveTheirKindsUnproven() = runBlocking {
         val fixture = prepare()
-        for (kind in listOf(CLASS, CONSTRUCTOR, FUNCTION, PROPERTY)) {
-            assertEquals("$kind", Rows.Unproven, fixture.rows(inventory("src/special", kind)))
+        for (kind in listOf(CLASS, FUNCTION, PROPERTY)) {
+            assertEquals("$kind", Rows.Unproven, fixture.rows(inventory("src/marked", kind)))
         }
     }
 
@@ -87,9 +102,9 @@ class NativeJavaInventoryTest : NativeSmartModeFixtureTest() {
         val fixture = prepare()
         assertEquals(Rows.Complete(setOf("seen")), fixture.rows(inventory("src/app", PROPERTY)))
         assertEquals(Rows.Complete(emptySet()), fixture.rows(inventory("src/legacy", TYPE_ALIAS)))
-        assertEquals(Rows.Complete(emptySet()), fixture.rows(inventory("src/special", TYPE_ALIAS)))
+        assertEquals(Rows.Complete(emptySet()), fixture.rows(inventory("src/marked", TYPE_ALIAS)))
         val foreign = QueryPackageScopeDocument(packetQueryText("absent"), QueryContainmentDocument.DIRECT)
-        assertEquals(Rows.Complete(emptySet()), fixture.rows(inventory("src/special", CLASS, packageName = foreign)))
+        assertEquals(Rows.Complete(emptySet()), fixture.rows(inventory("src/marked", CLASS, packageName = foreign)))
     }
 
     private sealed interface Rows {
@@ -139,6 +154,7 @@ class NativeJavaInventoryTest : NativeSmartModeFixtureTest() {
 
 private val CLASS = QueryDeclarationKindDocument.CLASS
 private val CONSTRUCTOR = QueryDeclarationKindDocument.CONSTRUCTOR
+private val ENUM_ENTRY = QueryDeclarationKindDocument.ENUM_ENTRY
 private val FUNCTION = QueryDeclarationKindDocument.FUNCTION
 private val PROPERTY = QueryDeclarationKindDocument.PROPERTY
 private val TYPE_ALIAS = QueryDeclarationKindDocument.TYPE_ALIAS
@@ -164,6 +180,8 @@ private val SOURCES =
             public enum Special { FIRST; private final int rank = 1; Special() {} void act() {} }
             """
                 .trimIndent(),
+        "special/Pair.java" to "package special; public record Pair(int left) {}",
+        "marked/Marked.java" to "package marked; public @interface Marked { int weight(); }",
         "app/Consumer.kt" to
             """
             package app

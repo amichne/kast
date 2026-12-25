@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
@@ -45,7 +46,8 @@ internal class ConstructorDelegationCalls(subject: PsiNamedElement, meaning: Rel
     fun observe(reference: PsiReference) {
         if (
             reference.element is KtConstructorDelegationReferenceExpression ||
-                reference.element is PsiReferenceExpression
+                reference.element is PsiReferenceExpression ||
+                reference.element is PsiEnumConstant
         )
             observed += reference.element
     }
@@ -117,7 +119,7 @@ private sealed interface DelegationTarget {
                 is PsiMethod ->
                     subject.containingClass
                         ?.takeIf { subject.isConstructor }
-                        ?.let { Constructed(DelegatingClass.Java(it)) } ?: None
+                        ?.let { Constructed(DelegatingClass.Java(it, readsConstants = true)) } ?: None
                 else -> None
             }
 
@@ -152,8 +154,20 @@ private sealed interface DelegatingClass {
         admission: NativeRelationScopeAdmission,
     ): DirectSubclasses
 
-    class Java(private val declaration: PsiClass) : DelegatingClass {
+    /** With [readsConstants], each constant of an enum is a call of the class's own constructor. */
+    class Java(private val declaration: PsiClass, private val readsConstants: Boolean = false) : DelegatingClass {
         override fun delegations(kind: DelegationKind): Sequence<DelegationSite> =
+            written(kind) + if (kind == DelegationKind.THIS && readsConstants) constants() else emptySequence()
+
+        private fun constants(): Sequence<DelegationSite> =
+            declaration.fields.asSequence().filterIsInstance<PsiEnumConstant>().map { constant ->
+                when (val reference = constant.reference) {
+                    null -> DelegationSite.Unanchored
+                    else -> DelegationSite.Anchored(listOf(reference))
+                }
+            }
+
+        private fun written(kind: DelegationKind): Sequence<DelegationSite> =
             declaration
                 .javaDelegations()
                 .asSequence()

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.Refinement
@@ -11,8 +12,10 @@ internal fun IntellijK2RelationProjection.confirmJavaReferenceTarget(
     reference: PsiReference,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
+    if (reference.element is PsiEnumConstant)
+        return confirmJavaConstruction(reference, subject) ?: IntellijReferenceTargetResult.Different
     val declaration =
-        reference.resolve()?.navigationElement as? PsiNamedElement
+        (reference.methodThroughConstant() ?: reference.resolve())?.navigationElement as? PsiNamedElement
             ?: return confirmJavaDeclarationSetTarget(reference, subject)
     return when (val direct = confirmJavaDeclaration(declaration, subject)) {
         IntellijReferenceTargetResult.Different ->
