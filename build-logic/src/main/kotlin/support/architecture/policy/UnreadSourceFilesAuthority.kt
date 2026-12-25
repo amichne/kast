@@ -6,13 +6,13 @@ package support.architecture
  */
 internal object UnreadSourceFilesAuthority {
     val owner = JvmClassName("io/github/amichne/kast/workspace/intellij/read/UnreadSourceFiles")
-    private val sourceSets = JvmMember.of("java/nio/file/Files", "newDirectoryStream",
+    private val children = JvmMember.of("java/nio/file/Files", "newDirectoryStream",
         "(Ljava/nio/file/Path;Ljava/nio/file/DirectoryStream\$Filter;)Ljava/nio/file/DirectoryStream;")
     private val sourceRoot = JvmMember.of("java/nio/file/Files", "walkFileTree",
         "(Ljava/nio/file/Path;Ljava/util/Set;ILjava/nio/file/FileVisitor;)Ljava/nio/file/Path;")
 
     fun retainsTraversal(effect: EffectObservation): Boolean =
         effect.module == ModuleId.WORKSPACE_INTELLIJ_READ &&
-            ((effect.caller.name.value == "sourceSetDirectories" && effect.target == sourceSets) ||
+            ((effect.caller.name.value == "childDirectories" && effect.target == children) ||
                 (effect.caller.name.value == "below" && effect.target == sourceRoot))
 }

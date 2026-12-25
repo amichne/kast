@@ -12,8 +12,10 @@ import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.KotlinCallSyntax
 import io.github.amichne.kast.workspace.intellij.read.UnreadSourceEvidence
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
+import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIndex
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClassOrObject
@@ -114,8 +116,7 @@ private sealed interface UnreadRows {
             UnreadSourceEvidence.NamesOrSyntax(
                 names = plan.names(observation) { it.usedNames() },
                 methods = plan.names(observation) { it.methodNames() },
-                kotlinConvention =
-                    plan.conventionSyntax != null || ConventionSiteSyntax.unreported(plan.subject).isNotEmpty(),
+                kotlin = plan.kotlinCallSyntax(),
                 propertyByName = plan.subject.isPropertyByName(),
             )
     }
@@ -126,6 +127,18 @@ private fun IntellijRelationPlan.names(
     observation: IntellijReadObservation,
     names: (PsiNamedElement) -> Set<String>,
 ): Set<String> = (listOf(subject) + SubjectCounterparts.of(this, observation).searched).flatMapTo(linkedSetOf(), names)
+
+private fun IntellijRelationPlan.References.kotlinCallSyntax(): KotlinCallSyntax {
+    val syntax =
+        (listOfNotNull(conventionSyntax) + ConventionSiteSyntax.unreported(subject)).filter {
+            it.fileType == KotlinFileType.INSTANCE
+        }
+    return when {
+        syntax.isEmpty() -> KotlinCallSyntax.None
+        syntax.any { it.spellings.isEmpty() } -> KotlinCallSyntax.Anywhere
+        else -> KotlinCallSyntax.Spelled(syntax.flatMapTo(linkedSetOf(), ConventionSiteSyntax::spellings))
+    }
+}
 
 private fun PsiNamedElement.isLocal(): Boolean =
     when (this) {
