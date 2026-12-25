@@ -53,7 +53,16 @@ internal class IntellijK2RelationSearch(
         if (DumbService.isDumb(project)) {
             return resumable(RelationLimitation.DUMB_MODE_TRANSITION)
         }
-        val state = SearchState(request, plan.subject, collector)
+        val counterparts = SubjectCounterparts.of(plan, observation)
+        counterparts.leaveInherited(request.position, projection, collector)
+        val state =
+            SearchState(
+                request = request,
+                subject = plan.subject,
+                collector = collector,
+                counterparts = counterparts,
+                projection = projection.sharing(plan.subject, counterparts),
+            )
         return when (plan) {
             is IntellijRelationPlan.References -> state.references(plan)
             is IntellijRelationPlan.Callees -> state.callees()
@@ -66,8 +75,11 @@ internal class IntellijK2RelationSearch(
         private val request: RelationRequest,
         private val subject: PsiNamedElement,
         private val collector: IntellijRelationCollector,
+        private val counterparts: SubjectCounterparts,
+        private val projection: IntellijK2RelationProjection,
     ) {
         private val limitations = linkedSetOf<RelationLimitation>()
+        private val javaMembers by lazy { subject.javaMembers() }
         private val resultProjection = IntellijCallbackResultProjection(project, scope, collector, observation)
 
         private val referenceEmitter =
@@ -89,11 +101,11 @@ internal class IntellijK2RelationSearch(
             )
 
         private val scopeExclusions =
-            CalleeScopeExclusions(
+            RelationScopeExclusions(
                 request = request,
                 projection = projection,
                 collector = collector,
-                omit = ::incompleteItem,
+                omit = { limitation, element, range -> incompleteItem(limitation, element, range) },
             )
 
         private val callbackEmitter =
@@ -114,15 +126,8 @@ internal class IntellijK2RelationSearch(
         fun references(plan: IntellijRelationPlan.References): IntellijRelationTermination {
             if (request.meaning == RelationMeaning.TypeUses) return readReferences(plan, ConventionSiteSearch.None)
             val sites =
-                when (
-                    val coverage =
-                        projection.conventionSearchCoverage(
-                            project,
-                            subject,
-                            { observation.conventionLinkScope(project, subject, searchedScope()) },
-                        )
-                ) {
-                    ConventionSearchCoverage.Exhaustive -> ConventionSiteSearch.None
+                when (val coverage = projection.conventionSearchCoverage(subject)) {
+                    ConventionSearchCoverage.NamedUses -> ConventionSiteSearch.None
                     is ConventionSearchCoverage.Inventoried -> siteInventory(coverage.syntax)
                     is ConventionSearchCoverage.Incomplete -> {
                         limitations += RelationLimitation.PROVIDER_INCOMPLETE
@@ -131,19 +136,25 @@ internal class IntellijK2RelationSearch(
                         when (request.acceptedCompleteness) {
                             RelationAcceptedCompleteness.COMPLETE ->
                                 return IntellijRelationTermination.Refused(limitations)
-                            RelationAcceptedCompleteness.PARTIAL -> ConventionSiteSearch.None
+                            RelationAcceptedCompleteness.PARTIAL ->
+                                subject.conventionSyntax()?.let(::siteInventory) ?: ConventionSiteSearch.None
                         }
                     }
                 }
-            val unreported = ConventionSiteSyntax.unreported(subject).map(::siteInventory)
+            val unreported = ConventionSiteSyntax.unreported(subject).map { siteInventory(it) }
             return readReferences(plan, ConventionSiteSearch.All(unreported + sites))
         }
 
         private fun siteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
-            ConventionSiteSearch.Inventory(
-                project,
-                syntax,
-                observation.conventionSiteScope(project, subject, searchedScope()),
+            ConventionSiteSearch.All(
+                (listOf(subject) + counterparts.declarations).map { target ->
+                    observation.conventionSiteInventory(
+                        project = project,
+                        subject = target,
+                        syntax = syntax,
+                        searched = searchedScope(),
+                    )
+                }
             )
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
@@ -154,32 +165,29 @@ internal class IntellijK2RelationSearch(
             plan: IntellijRelationPlan.References,
             conventionSites: ConventionSiteSearch,
         ): IntellijRelationTermination =
-            IntellijRetainedRelationRead(
-                    project = project,
-                    scope = searchedScope(),
-                    memberCalls = KotlinMemberCallSearch.select(plan, scope, searchedScope()),
-                    conventionSites = conventionSites,
-                    projection = projection,
-                    limits = limits,
-                    observation = observation,
-                    cancellationCheck = cancellationCheck,
-                    inventories =
-                        if (request.meaning == RelationMeaning.Callers)
-                            inventories.callbackEvidence(callbackEvidence.sources.fingerprint)
-                        else inventories,
-                    admitsReference = { reference ->
-                        request.meaning != RelationMeaning.Callers ||
-                            reference.element.containingFile?.virtualFile?.let(scope.nativeScope::contains) == true ||
-                            IntellijCallbackCallerProjection.isCandidate(reference)
-                    },
-                )
-                .references(
-                    request = request,
-                    subject = subject,
-                    collector = collector,
-                    process = { reference -> processReference(plan, reference) },
-                    termination = ::termination,
-                )
+            termination(
+                IntellijRetainedRelationRead(
+                        project = project,
+                        scope = searchedScope(),
+                        kotlinUses = KotlinUnresolvedUses.select(plan.kotlinTarget, scope, searchedScope()),
+                        conventionSites = conventionSites,
+                        projection = projection,
+                        limits = limits,
+                        observation = observation,
+                        cancellationCheck = cancellationCheck,
+                        inventories =
+                            if (request.meaning == RelationMeaning.Callers)
+                                inventories.callbackEvidence(callbackEvidence.sources.fingerprint)
+                            else inventories,
+                        admitsReference = { reference ->
+                            request.meaning != RelationMeaning.Callers ||
+                                reference.element.containingFile?.virtualFile?.let(scope.nativeScope::contains) ==
+                                    true ||
+                                IntellijCallbackCallerProjection.isCandidate(reference)
+                        },
+                    )
+                    .references(request, subject, collector, counterparts) { processReference(plan, it) }
+            )
 
         private fun processReference(plan: IntellijRelationPlan.References, reference: PsiReference): Boolean {
             observation.phase(io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase.REFERENCE_CONFIRMATION)
@@ -218,6 +226,8 @@ internal class IntellijK2RelationSearch(
                 return incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
             }
             if (!plan.admitsJava(reference)) return collector.dismissProviderItem()
+            if (request.meaning != RelationMeaning.TypeUses && javaMembers.leavesOpen(reference.element))
+                return incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference)
             if (request.meaning == RelationMeaning.References || request.meaning == RelationMeaning.TypeUses) {
                 return referenceEmitter.confirm(
                     reference,
@@ -290,26 +300,30 @@ internal class IntellijK2RelationSearch(
             )
 
         fun definitions(relation: IntellijDefinitionRelation): IntellijRelationTermination =
-            retainedReader()
-                .definitions(
-                    request,
-                    subject,
-                    collector,
-                    { definition ->
-                        processDefinition(definition, relation)
-                    },
-                    ::termination,
-                )
+            termination(
+                retainedReader().definitions(request, subject, collector, counterparts) {
+                    processDefinition(it, relation)
+                }
+            )
 
         fun supers(): IntellijRelationTermination =
-            retainedReader()
-                .supers(
-                    request,
-                    subject,
-                    collector,
-                    { definition -> processDefinition(definition, IntellijDefinitionRelation.SUPERS) },
-                    ::termination,
-                )
+            termination(retainedReader().supers(request, subject, collector, process = ::processSuper))
+
+        /** The inventory holds each super that K2 names. A super in a library is evidence, not a row. */
+        private fun processSuper(definition: IntellijRestoredDefinition): Boolean =
+            when (definition) {
+                is IntellijRestoredDefinition.Unsupported ->
+                    processDefinition(definition, IntellijDefinitionRelation.SUPERS)
+                is IntellijRestoredDefinition.Normalized ->
+                    when (scope.admitSuperProviderSite(definition.declaration.containingFile?.virtualFile)) {
+                        RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED ->
+                            scopeExclusions.excludeLibrarySuper(subject, definition.declaration)
+                        RelationProviderScopeAdmission.ADMITTED,
+                        RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
+                        RelationProviderScopeAdmission.UNAVAILABLE ->
+                            processDefinition(definition, IntellijDefinitionRelation.SUPERS)
+                    }
+            }
 
         private fun processDefinition(
             definition: IntellijRestoredDefinition,
@@ -324,7 +338,14 @@ internal class IntellijK2RelationSearch(
                 is IntellijRestoredDefinition.Unsupported ->
                     incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, definition.element)
                 is IntellijRestoredDefinition.Normalized ->
-                    when (projection.confirmDefinition(subject, definition.declaration, relation)) {
+                    when (
+                        projection.confirmDefinition(
+                            subject,
+                            counterparts,
+                            declaration = definition.declaration,
+                            relation,
+                        )
+                    ) {
                         IntellijK2DefinitionConfirmation.DIFFERENT_RELATION -> collector.dismissProviderItem()
                         IntellijK2DefinitionConfirmation.UNSUPPORTED ->
                             incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, definition.element)
@@ -341,7 +362,9 @@ internal class IntellijK2RelationSearch(
         }
 
         fun callees(): IntellijRelationTermination =
-            retainedReader().callees(request, subjectSource, collector, ::processCallee, ::termination)
+            termination(
+                retainedReader().callees(request, subject = subjectSource, collector, process = ::processCallee)
+            )
 
         private fun processCallee(candidate: CalleeProviderItem): Boolean =
             when (candidate) {
@@ -469,19 +492,11 @@ internal class IntellijK2RelationSearch(
                 RelationProviderScopeAdmission.ADMITTED -> Unit
                 RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
                     observation.terminated(IntellijReadTermination.LIBRARY_POLICY_EXCLUSION)
-                    return scopeExclusions.exclude(
-                        target,
-                        reference,
-                        RelationScopeExclusionReason.LIBRARY_POLICY,
-                    )
+                    return scopeExclusions.exclude(target, reference, RelationScopeExclusionReason.LIBRARY_POLICY)
                 }
                 RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED -> {
                     observation.terminated(IntellijReadTermination.CALLEE_OUTSIDE_NATIVE_SCOPE)
-                    return scopeExclusions.exclude(
-                        target,
-                        reference,
-                        RelationScopeExclusionReason.SOURCE_DOMAIN,
-                    )
+                    return scopeExclusions.exclude(target, reference, RelationScopeExclusionReason.SOURCE_DOMAIN)
                 }
                 RelationProviderScopeAdmission.UNAVAILABLE ->
                     return incompleteItem(

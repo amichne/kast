@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaJavaFieldSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -316,6 +317,10 @@ private fun KaCallableSymbol.callableSourceProjection(): SourceCompilerProjectio
                 sourcePropertySignature(identity),
             )
         }
+        is KaJavaFieldSymbol -> {
+            val identity = callableId?.asSingleFqName()?.asString() ?: return SourceCompilerProjectionResult.Rejected
+            projected(CompilerSymbolKind.PROPERTY, identity, sourceFieldSignature(identity))
+        }
         else -> SourceCompilerProjectionResult.Rejected
     }
 }
@@ -361,6 +366,16 @@ private fun KaKotlinPropertySymbol.sourcePropertySignature(
         receiverParameter?.returnType?.toString(),
         contextReceivers.map { it.type.toString() },
         returnType.toString(),
+    )
+
+private fun KaJavaFieldSymbol.sourceFieldSignature(
+    identity: String
+): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> =
+    CanonicalCompilerSignature.property(
+        rawQualifiedIdentity = identity,
+        rawReceiverType = null,
+        rawContextReceiverTypes = emptyList(),
+        rawReturnType = returnType.toString(),
     )
 
 private fun projected(

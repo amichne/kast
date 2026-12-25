@@ -125,6 +125,7 @@ internal data class SitesOccurrenceDocument(
  * The completeness summary of one collected answer, in the field order that the recipe shell matches. [state] is
  * complete exactly when [gaps] is empty: [of] computes both from the same facts, so they cannot disagree.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @ConsistentCopyVisibility
 @Serializable
 internal data class SitesCompleteness
@@ -135,6 +136,8 @@ private constructor(
     val total: Int,
     @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
     @SerialName("proof_model") val proofModel: QueryProofModelDocument,
+    /** The files that no import can read and that can hold a site. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("not_imported") val notImported: List<String> = emptyList(),
     val gaps: List<CompletenessGap>,
 ) {
     companion object {
@@ -147,12 +150,22 @@ private constructor(
             excludedCallbackCalls: Int,
             proofModel: QueryProofModelDocument,
             evidenceComplete: Boolean,
+            notImported: List<String> = emptyList(),
             /** The gaps of a listing that accepted a partial answer, empty when the listing is complete. */
             listing: List<CompletenessGap> = emptyList(),
         ): SitesCompleteness {
             val gaps = (pageGaps(exhaustive, failures, omissions, evidenceComplete) + listing).canonicalGaps()
             val state = if (gaps.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
-            return SitesCompleteness(state, failures, omissions, total, excludedCallbackCalls, proofModel, gaps)
+            return SitesCompleteness(
+                state,
+                failures,
+                omissions,
+                total,
+                excludedCallbackCalls,
+                proofModel,
+                notImported,
+                gaps,
+            )
         }
     }
 }

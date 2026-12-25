@@ -201,6 +201,7 @@ enum class RelationLimitationDocument {
     PROVIDER_FAILURE,
     PROVIDER_INCOMPLETE,
     PROVIDER_STALLED,
+    SOURCE_NOT_IMPORTED,
 }
 
 /** Wire-bound cumulative committed traversal work, independent of page size. */

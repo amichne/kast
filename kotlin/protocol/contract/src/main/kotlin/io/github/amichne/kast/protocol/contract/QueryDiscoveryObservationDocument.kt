@@ -93,6 +93,7 @@ enum class QueryDiscoveryStopDocument {
     UNSUPPORTED_ITEM,
     EXACT_DEFINITION_UNAVAILABLE,
     JAVA_DECLARATIONS_UNREAD,
+    SOURCE_NOT_IMPORTED,
 }
 
 @Serializable

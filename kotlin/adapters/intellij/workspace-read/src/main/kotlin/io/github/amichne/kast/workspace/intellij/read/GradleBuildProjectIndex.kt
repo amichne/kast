@@ -29,6 +29,24 @@ private constructor(
         return Refinement.Refined(owner)
     }
 
+    /**
+     * Whether [rawProjectPath] is in the `buildSrc` directory of a build in the imported tree. Gradle builds `buildSrc`
+     * on its own. The import of a Gradle version before 8 attaches its module to the selected build, and leaves its
+     * project out of the tree.
+     */
+    fun isDetachedBuildSrc(rawProjectPath: String?): Boolean =
+        when (val parsed = GradleProjectDirectory.observe(rawProjectPath, limits)) {
+            is Refinement.Rejected -> false
+            is Refinement.Refined ->
+                parsed.value !in projects &&
+                    projects.values.flatten().map(CachedGradleProject::build).distinct().any {
+                        parsed.value.isInside(it.path.resolve("buildSrc"))
+                    }
+        }
+
+    /** Each project of the selected build. An included build and `buildSrc` have their own root project. */
+    fun selectedProjects(): List<CachedGradleProject> = projects.values.flatten().filter { it.build == selected }
+
     companion object {
         fun capture(
             root: CanonicalWorkspaceRoot,
@@ -101,6 +119,8 @@ private data class PendingGradleProject(val project: ExternalProject, val build:
 
 /** One Gradle project directory; never interchangeable with a Gradle build root. */
 internal class GradleProjectDirectory private constructor(private val path: Path) {
+    fun isInside(directory: Path): Boolean = path.startsWith(directory)
+
     override fun equals(other: Any?): Boolean = other is GradleProjectDirectory && path == other.path
 
     override fun hashCode(): Int = path.hashCode()

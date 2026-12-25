@@ -1,82 +1,4 @@
 {
-  "01c3390059678c5145666422": [
-    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",
-    {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 0,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": []
-    },
-    []
-  ],
-  "021668e79c0a6a4415142a0e": [
-    "1 result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 none none",
-    {
-      "state": "PARTIAL",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": [
-        "EVIDENCE_INCOMPLETE"
-      ]
-    },
-    [
-      {
-        "depth": 1,
-        "ref": "exact:v5:run",
-        "kind": "FUNCTION",
-        "name": "run",
-        "signature": {
-          "type": "FUNCTION",
-          "qualified_identity": "demo.Steps.run",
-          "receiver": {
-            "type": "ABSENT"
-          },
-          "context_receivers": [],
-          "value_parameters": [],
-          "type_parameter_count": 0
-        },
-        "file": "Steps.kt",
-        "start": 0,
-        "edge": {
-          "meaning": "CALLERS",
-          "from": "exact:v5:T",
-          "from_name": "demo.target",
-          "site": {
-            "file": "Steps.kt",
-            "start": 20
-          },
-          "attribution": {
-            "kind": "LEXICAL"
-          }
-        }
-      }
-    ]
-  ],
-  "0d275bdff784912f9c7e794a": [
-    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d EXHAUSTIVE:0 none none",
-    {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 0,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": []
-    },
-    []
-  ],
   "18cfd910e0d0e4ece04c4947": [
     "FINAL 2 0",
     [
@@ -206,6 +128,54 @@
     "uses_total": 1,
     "accounted": "b.kt:1:12\nb.kt:2:8"
   },
+  "3172821e3a4500562ed60e0f": [
+    "1 result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 none none",
+    {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": [
+        "EVIDENCE_INCOMPLETE"
+      ]
+    },
+    [
+      {
+        "depth": 1,
+        "ref": "exact:v5:run",
+        "kind": "FUNCTION",
+        "name": "run",
+        "signature": {
+          "type": "FUNCTION",
+          "qualified_identity": "demo.Steps.run",
+          "receiver": {
+            "type": "ABSENT"
+          },
+          "context_receivers": [],
+          "value_parameters": [],
+          "type_parameter_count": 0
+        },
+        "file": "Steps.kt",
+        "start": 0,
+        "edge": {
+          "meaning": "CALLERS",
+          "from": "exact:v5:T",
+          "from_name": "demo.target",
+          "site": {
+            "file": "Steps.kt",
+            "start": 20
+          },
+          "attribution": {
+            "kind": "LEXICAL"
+          }
+        }
+      }
+    ]
+  ],
   "3252ce74cafaadd3baa07972": {
     "completeness": {
       "state": "COMPLETE",
@@ -228,6 +198,21 @@
     "uses_total": 2,
     "accounted": "b.kt:1:8\nb.kt:1:24"
   },
+  "32f0141bdd2e6f2351a43b5e": [
+    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d EXHAUSTIVE:0 none none",
+    {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 0,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": []
+    },
+    []
+  ],
   "3ace6d3ceeb67920d1928223": [
     "MORE 1 0",
     [
@@ -247,41 +232,6 @@
       }
     ]
   ],
-  "3dbc1c9307be5af00c5d1fd5": {
-    "type": "REJECTED_DOCUMENT",
-    "document": {
-      "operation": "query.run",
-      "status": "REJECTED",
-      "next_action": "REPORT_FAILURE",
-      "rejection": {
-        "type": "COMPLETION_UNPROVEN",
-        "detail": {
-          "model": "COMPILER_RESOLVED_STATIC_V1",
-          "cause": {
-            "type": "OMITTED_EVIDENCE"
-          },
-          "original_coverage": {
-            "type": "PARTIAL"
-          },
-          "stop": "COMPLETED",
-          "evidence": {
-            "type": "RETAINED",
-            "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
-            "next_query": {
-              "type": "READ_RESULT",
-              "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
-              "cursor": 0,
-              "output": {
-                "type": "TRAVERSAL_RECORDS"
-              },
-              "execution_budget": null
-            },
-            "instruction": "Retained output is available. Report these rows as an incomplete answer."
-          }
-        }
-      }
-    }
-  },
   "475dbfde6a34ef058ca86901": {
     "completeness": {
       "state": "COMPLETE",
@@ -380,6 +330,56 @@
     "uses_total": 3,
     "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
   },
+  "5a774d0ba3bdade775ace67a": [
+    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 OMITTED_EVIDENCE TRAVERSAL_INCOMPLETE",
+    {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 1,
+      "total": 1,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": [
+        "NOT_EXHAUSTIVE",
+        "OMISSIONS",
+        "PARTIAL_REPLY"
+      ]
+    },
+    [
+      {
+        "depth": 1,
+        "ref": "exact:v5:run",
+        "kind": "FUNCTION",
+        "name": "run",
+        "signature": {
+          "type": "FUNCTION",
+          "qualified_identity": "demo.Steps.run",
+          "receiver": {
+            "type": "ABSENT"
+          },
+          "context_receivers": [],
+          "value_parameters": [],
+          "type_parameter_count": 0
+        },
+        "file": "Steps.kt",
+        "start": 0,
+        "edge": {
+          "meaning": "CALLERS",
+          "from": "exact:v5:T",
+          "from_name": "demo.target",
+          "site": {
+            "file": "Steps.kt",
+            "start": 20
+          },
+          "attribution": {
+            "kind": "LEXICAL"
+          }
+        }
+      }
+    ]
+  ],
   "5c5b272501b341a787fc857c": {
     "completeness": {
       "state": "COMPLETE",
@@ -406,20 +406,6 @@
     "import_lines": 0,
     "callable_references": 1,
     "labels": 0
-  },
-  "667e4ed655964b60b615351d": {
-    "type": "REJECTED_DOCUMENT",
-    "document": {
-      "operation": "query.run",
-      "status": "REJECTED",
-      "next_action": "REPORT_FAILURE",
-      "rejection": {
-        "type": "INVALID_REQUEST",
-        "detail": {
-          "reason": "relation-unsupported-for-subject"
-        }
-      }
-    }
   },
   "760167b591c446a68748b78c": {
     "completeness": {
@@ -544,26 +530,6 @@
     "callable_references": 0,
     "labels": 0
   },
-  "986f0c7cb80ce32981b26961": [
-    "null none",
-    {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 4,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": []
-    },
-    [
-      "exact:v5:0|local function value|core/src/a.kt|0|15|4|FUNCTION",
-      "exact:v5:1|local property value|core/src/a.kt|0|15|4|FUNCTION",
-      "exact:v5:2|anonymous object|core/src/a.kt|0|15|4|FUNCTION",
-      "exact:v5:3|local declaration value|core/src/a.kt|0|15|4|FUNCTION"
-    ]
-  ],
   "9b7def042978edcf25b2f01a": [
     "FINAL 2 0",
     [
@@ -605,6 +571,20 @@
     "callable_references": 0,
     "labels": 0
   },
+  "a016f4dde0b557e2321279ff": {
+    "type": "REJECTED_DOCUMENT",
+    "document": {
+      "operation": "query.run",
+      "status": "REJECTED",
+      "next_action": "REPORT_FAILURE",
+      "rejection": {
+        "type": "INVALID_REQUEST",
+        "detail": {
+          "reason": "relation-unsupported-for-subject"
+        }
+      }
+    }
+  },
   "a2f4260d46297047cdaf1b25": {
     "completeness": {
       "state": "COMPLETE",
@@ -645,62 +625,34 @@
     "uses_total": 1,
     "accounted": "b.kt:1:8"
   },
-  "a6719b65a9ec02e07ed8ba7d": [
-    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 OMITTED_EVIDENCE TRAVERSAL_INCOMPLETE",
-    {
-      "state": "PARTIAL",
-      "failures": 0,
-      "omissions": 1,
-      "total": 1,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": [
-        "NOT_EXHAUSTIVE",
-        "OMISSIONS",
-        "PARTIAL_REPLY"
-      ]
-    },
-    [
-      {
-        "depth": 1,
-        "ref": "exact:v5:run",
-        "kind": "FUNCTION",
-        "name": "run",
-        "signature": {
-          "type": "FUNCTION",
-          "qualified_identity": "demo.Steps.run",
-          "receiver": {
-            "type": "ABSENT"
-          },
-          "context_receivers": [],
-          "value_parameters": [],
-          "type_parameter_count": 0
-        },
-        "file": "Steps.kt",
-        "start": 0,
-        "edge": {
-          "meaning": "CALLERS",
-          "from": "exact:v5:T",
-          "from_name": "demo.target",
-          "site": {
-            "file": "Steps.kt",
-            "start": 20
-          },
-          "attribution": {
-            "kind": "LEXICAL"
-          }
-        }
-      }
-    ]
-  ],
   "a67b9bee16830ba6fc2a01c8": {
     "type": "PARTIAL",
     "document": {
       "status": "PARTIAL",
       "items": []
     }
+  },
+  "a69e6a2675f902421a4fe41e": {
+    "completeness": {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": [
+        "OMISSIONS",
+        "PARTIAL_REPLY"
+      ]
+    },
+    "uses": {
+      "b.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "b.kt:1:8"
   },
   "abd805fa2d1bbc74dfe7f03e": {
     "completeness": {
@@ -743,6 +695,41 @@
     "labels": 0,
     "uses_total": 1,
     "accounted": "b.kt:2:8"
+  },
+  "ba7f1fd95d03111dbc388936": {
+    "type": "REJECTED_DOCUMENT",
+    "document": {
+      "operation": "query.run",
+      "status": "REJECTED",
+      "next_action": "REPORT_FAILURE",
+      "rejection": {
+        "type": "COMPLETION_UNPROVEN",
+        "detail": {
+          "model": "COMPILER_RESOLVED_STATIC_V1",
+          "cause": {
+            "type": "OMITTED_EVIDENCE"
+          },
+          "original_coverage": {
+            "type": "PARTIAL"
+          },
+          "stop": "COMPLETED",
+          "evidence": {
+            "type": "RETAINED",
+            "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
+            "next_query": {
+              "type": "READ_RESULT",
+              "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
+              "cursor": 0,
+              "output": {
+                "type": "TRAVERSAL_RECORDS"
+              },
+              "execution_budget": null
+            },
+            "instruction": "Retained output is available. Report these rows as an incomplete answer."
+          }
+        }
+      }
+    }
   },
   "beaa6a0d98f650a9dd79cc46": [
     "FINAL 0 0",
@@ -843,6 +830,26 @@
     "uses_total": 5,
     "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
   },
+  "e29c8787a5b10879ccfee859": [
+    "null none",
+    {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 4,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": []
+    },
+    [
+      "exact:v5:0|local function value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:1|local property value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:2|anonymous object|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:3|local declaration value|core/src/a.kt|0|15|4|FUNCTION"
+    ]
+  ],
   "e778a8a8df4a140e042e6884": {
     "completeness": {
       "state": "COMPLETE",
@@ -864,6 +871,21 @@
     "uses_total": 1,
     "accounted": "b.kt:1:16"
   },
+  "fa1afda22913507769b0fd74": [
+    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",
+    {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 0,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": []
+    },
+    []
+  ],
   "fced461e62214643628ef24b": {
     "completeness": {
       "state": "COMPLETE",

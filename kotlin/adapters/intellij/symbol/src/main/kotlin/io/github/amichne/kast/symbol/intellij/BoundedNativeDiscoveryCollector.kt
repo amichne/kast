@@ -308,6 +308,7 @@ private fun SymbolDiscoveryQualification.observedTermination(): IntellijReadTerm
         SymbolDiscoveryQualification.BYTE_LIMIT_REACHED -> IntellijReadTermination.BYTE_LIMIT
         SymbolDiscoveryQualification.UNSUPPORTED_ITEM,
         SymbolDiscoveryQualification.JAVA_DECLARATIONS_UNREAD -> IntellijReadTermination.UNSUPPORTED_ITEM
+        SymbolDiscoveryQualification.SOURCE_NOT_IMPORTED -> IntellijReadTermination.SOURCE_NOT_IMPORTED
         SymbolDiscoveryQualification.UNSCOPED_PROVIDER -> IntellijReadTermination.UNSCOPED_PROVIDER
         SymbolDiscoveryQualification.PROVIDER_FAILURE -> IntellijReadTermination.PROVIDER_FAILURE
         SymbolDiscoveryQualification.DUMB_MODE_TRANSITION -> IntellijReadTermination.INDEXING

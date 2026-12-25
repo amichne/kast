@@ -137,6 +137,13 @@ internal class NativeValueImplementationDispatch(
                 limits = projection.limits,
                 allowance = allowance,
             )
+        val plan =
+            IntellijRelationPlan.Definitions(
+                subject.declaration,
+                IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS,
+            )
+        val unreadUses = UnreadSourceUses(projection.unread, projection.observation)
+        unreadUses.leaveOpen(unreadUses.of(question, plan), collector)
         val termination =
             IntellijK2RelationSearch(
                     project = subject.declaration.project,
@@ -147,14 +154,7 @@ internal class NativeValueImplementationDispatch(
                     observation = projection.observation,
                     limits = projection.limits,
                 )
-                .read(
-                    question,
-                    IntellijRelationPlan.Definitions(
-                        subject.declaration,
-                        IntellijDefinitionRelation.RUNNABLE_IMPLEMENTATIONS,
-                    ),
-                    collector,
-                )
+                .read(question, plan, collector)
         return collector.finish(termination)
     }
 }

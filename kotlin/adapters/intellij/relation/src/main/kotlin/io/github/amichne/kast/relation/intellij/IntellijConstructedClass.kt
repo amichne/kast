@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
@@ -38,13 +39,31 @@ internal fun IntellijK2RelationProjection.confirmConstructedClassReference(
     }
 }
 
+/**
+ * `Alias(...)` calls a constructor of the class that the typealias expands to, and it names the typealias. The compiler
+ * keeps that name as the abbreviation of the constructed type. The class can be in a library, so this proof comes
+ * before the proof of the constructor.
+ */
+internal fun IntellijK2RelationProjection.confirmConstructingAlias(
+    reference: KtReference,
+    subject: RelationEndpoint,
+): IntellijReferenceTargetResult? {
+    if (subject.kind != CompilerSymbolKind.TYPE_ALIAS && counterparts == TargetCounterparts.None) return null
+    val alias =
+        observation.observedAnalyze(reference.element) {
+            (reference.resolveToSymbol() as? KaConstructorSymbol)?.returnType?.abbreviation?.symbol?.psi
+                as? PsiNamedElement
+        }
+    return if (alias == null) null else confirmDeclaration(alias, subject)
+}
+
 private fun IntellijK2RelationProjection.constructedClass(reference: KtReference): IntellijConstructedClass =
     observation.observedAnalyze(reference.element) {
         val constructor =
             reference.resolveToSymbol() as? KaConstructorSymbol
                 ?: return@observedAnalyze IntellijConstructedClass.NotConstructor
         val owner =
-            constructor.containingSymbol as? KaClassSymbol
+            declaredConstructor(constructor).containingSymbol as? KaClassSymbol
                 ?: return@observedAnalyze unresolvedOwner(IntellijReadTermination.K2_CALLABLE_CONTAINER_UNSUPPORTED)
         when (val declaration = owner.psi) {
             null -> unresolvedOwner(IntellijReadTermination.K2_SYMBOL_WITHOUT_PSI)

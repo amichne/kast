@@ -11,6 +11,7 @@ import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
+import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtImportDirective
 
 /** The existing bounded locator inventory separates native reference callbacks from K2 caller refinement. */
@@ -81,27 +82,54 @@ internal class NativeValueCallerReferences(
         declaration: PsiNamedElement,
         collector: IntellijRelationCollector,
         process: (PsiReference) -> Boolean,
-    ): IntellijRelationTermination =
-        IntellijRetainedRelationRead(
-                project = declaration.project,
-                scope = selected,
-                projection = projection,
-                limits = projection.limits,
-                observation = projection.observation,
-                cancellationCheck = ProgressManager::checkCanceled,
-                admitsReference = ::valueCallerReference,
+    ): IntellijRelationTermination {
+        val plan =
+            IntellijRelationPlan.References(
+                declaration,
+                question.subject,
+                IntellijReferenceConfirmationPlan.ExactSymbol(IntellijExactReferenceShape.ANY),
             )
-            .references(
-                request = question,
-                subject = declaration,
-                collector = collector,
-                process = { reference ->
-                    val continued = process(reference)
-                    val dismissed = collector.dismissProviderItem()
-                    continued && dismissed
-                },
-                termination = ::callerReferenceTermination,
-            )
+        return callerReferenceTermination(
+            IntellijRetainedRelationRead(
+                    project = declaration.project,
+                    scope = selected,
+                    projection = projection,
+                    limits = projection.limits,
+                    observation = projection.observation,
+                    cancellationCheck = ProgressManager::checkCanceled,
+                    conventionSites =
+                        when (val syntax = declaration.conventionSyntax()) {
+                            null -> ConventionSiteSearch.None
+                            else ->
+                                projection.observation.conventionSiteInventory(
+                                    project = declaration.project,
+                                    subject = declaration,
+                                    syntax = syntax,
+                                    searched = selected,
+                                )
+                        },
+                    admitsReference = ::valueCallerReference,
+                )
+                .references(
+                    request = question,
+                    subject = declaration,
+                    collector = collector,
+                    process = { reference ->
+                        val continued = isOtherConventionCall(reference, plan) || process(reference)
+                        val dismissed = collector.dismissProviderItem()
+                        continued && dismissed
+                    },
+                    counterparts = SubjectCounterparts.None,
+                )
+        )
+    }
+
+    /** The inventory holds each site of the declaration's call syntax. K2 separates the calls of other declarations. */
+    private fun isOtherConventionCall(reference: PsiReference, plan: IntellijRelationPlan.References): Boolean =
+        plan.conventionSyntax != null &&
+            reference is KtReference &&
+            reference.element.isConventionCallSite() &&
+            projection.confirmReferenceTarget(reference, plan) == IntellijReferenceTargetResult.Different
 }
 
 private fun valueCallerReference(reference: PsiReference): Boolean =

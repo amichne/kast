@@ -50,7 +50,7 @@ internal fun PsiElement.javaInventoryDeclaration(request: SymbolDiscoveryRequest
  * The kinds in which Kotlin can use a Java member. A record component has no member of its own, so its record stands
  * for the property and its accessor.
  */
-private fun PsiMember.inventoryFamilies(): Set<CompilerSymbolKind> =
+internal fun PsiMember.inventoryFamilies(): Set<CompilerSymbolKind> =
     when (this) {
         is PsiTypeParameter -> emptySet()
         is PsiEnumConstant -> setOf(CompilerSymbolKind.ENUM_ENTRY)

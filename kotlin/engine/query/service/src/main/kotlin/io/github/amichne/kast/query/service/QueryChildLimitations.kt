@@ -17,7 +17,8 @@ internal fun permanentDiscoveryLimitations(qualifications: Set<SymbolDiscoveryQu
                 SymbolDiscoveryQualification.UNSCOPED_PROVIDER,
                 SymbolDiscoveryQualification.UNSUPPORTED_ITEM,
                 SymbolDiscoveryQualification.EXACT_DEFINITION_UNAVAILABLE,
-                SymbolDiscoveryQualification.JAVA_DECLARATIONS_UNREAD -> null
+                SymbolDiscoveryQualification.JAVA_DECLARATIONS_UNREAD,
+                SymbolDiscoveryQualification.SOURCE_NOT_IMPORTED -> null
             }
         }
 
@@ -37,6 +38,7 @@ internal fun permanentRelationLimitations(limitations: Set<RelationLimitation>):
                 RelationLimitation.UNSUPPORTED_ITEM,
                 RelationLimitation.PROVIDER_FAILURE,
                 RelationLimitation.PROVIDER_INCOMPLETE,
-                RelationLimitation.PROVIDER_STALLED -> null
+                RelationLimitation.PROVIDER_STALLED,
+                RelationLimitation.SOURCE_NOT_IMPORTED -> null
             }
         }

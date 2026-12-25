@@ -64,9 +64,9 @@ class NativeConventionInventoryTest : NativeConventionFixture() {
         assertEquals(listOf("useCompanion", "useNamed", "useValue"), fixture.callers("Traces.Companion.invoke"))
     }
 
-    /** Every call expression of the subject's module can be an invoke; the noise module's calls spend nothing. */
+    /** Only a call that K2 resolves to an invoke is an item; the noise module's calls spend nothing. */
     fun testCallsOfAModuleThatCannotSeeTheCompanionSpendNoInvokeWork() {
-        inventoryFixture(COMPANION).assertExactWork("Traces.Companion.invoke", units = 6)
+        inventoryFixture(COMPANION).assertExactWork("Traces.Companion.invoke", units = 3)
     }
 
     fun testComparisonAndEqualityOnAnOverrideAreCalls() {
@@ -79,9 +79,8 @@ class NativeConventionInventoryTest : NativeConventionFixture() {
     fun testOtherOperatorsSpendNoComparisonOrEqualityWork() {
         val fixture = inventoryFixture(COMPARISON)
         fixture.assertExactWork("Version.compareTo", units = 2)
-        // The equality inside `equals` compares two Int values; K2 still decides that site. Native search delivers
-        // `a == null`, and confirmation drops it because a comparison with `null` calls no `equals`.
-        fixture.assertExactWork("Version.equals", units = 4)
+        // The equality inside `equals` compares two Int values; K2 still decides that site.
+        fixture.assertExactWork("Version.equals", units = 3)
     }
 
     private fun NativeReferenceFixture.callers(name: String): List<String> {

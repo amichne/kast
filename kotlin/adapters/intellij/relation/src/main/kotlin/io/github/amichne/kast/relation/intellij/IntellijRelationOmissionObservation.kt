@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
@@ -32,6 +33,17 @@ internal class IntellijRelationOmissionObservation(private val provider: Relatio
             val retained = samples[reason] ?: RelationOmissionSamples.Empty
             samples[reason] = retained.observe(sample.occurrence)
         }
+    }
+
+    fun unread(sites: List<RelationOccurrence>): RelationLimitation {
+        sites.forEach { record(RelationLimitation.SOURCE_NOT_IMPORTED, RelationOmissionSample.Located(it)) }
+        return RelationLimitation.SOURCE_NOT_IMPORTED
+    }
+
+    /** The class at [sample] inherits the subject, and not each use of the inherited member is a use of the subject. */
+    fun inherited(sample: RelationOmissionSample): RelationLimitation {
+        record(RelationLimitation.UNSUPPORTED_ITEM, sample)
+        return RelationLimitation.UNSUPPORTED_ITEM
     }
 
     fun observeReferenceOwnership(

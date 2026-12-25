@@ -75,6 +75,7 @@ internal enum class RelationLimitationWireDocument {
     PROVIDER_FAILURE,
     PROVIDER_INCOMPLETE,
     PROVIDER_STALLED,
+    SOURCE_NOT_IMPORTED,
 }
 
 @Serializable

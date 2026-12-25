@@ -8,7 +8,6 @@ import com.intellij.psi.PsiReference
 import com.intellij.psi.javadoc.PsiDocComment
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.idea.references.KtReference
@@ -81,12 +80,14 @@ internal fun IntellijK2RelationProjection.confirmDeclaration(
     declaration: PsiNamedElement,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
+    // A counterpart can be in a library, which has no evidence of its own here.
     val evidence =
-        when (val result = project(declaration)) {
-            is IntellijRelationDeclarationProjection.Projected -> result.evidence
-            IntellijRelationDeclarationProjection.Unsupported -> return IntellijReferenceTargetResult.Unresolved
-        }
-    return when (val proof = RelationConfirmedReferenceTarget.fromCompiler(subject, evidence)) {
+        counterparts.evidence(declaration)
+            ?: when (val result = project(declaration)) {
+                is IntellijRelationDeclarationProjection.Projected -> result.evidence
+                IntellijRelationDeclarationProjection.Unsupported -> return IntellijReferenceTargetResult.Unresolved
+            }
+    return when (val proof = counterparts.confirm(subject, declaration, evidence)) {
         is Refinement.Refined ->
             IntellijReferenceTargetResult.Confirmed(proof.value, IntellijReferenceNaming.DECLARATION)
         is Refinement.Rejected -> IntellijReferenceTargetResult.Different

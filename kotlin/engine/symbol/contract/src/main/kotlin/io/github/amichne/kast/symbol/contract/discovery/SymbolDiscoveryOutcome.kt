@@ -174,6 +174,8 @@ enum class SymbolDiscoveryQualification {
      * Kotlin declarations stand; the absence of any other declaration is unproven.
      */
     JAVA_DECLARATIONS_UNREAD,
+    /** The scope holds source that no import can read, and a requested declaration can be in it. */
+    SOURCE_NOT_IMPORTED,
 }
 
 enum class SymbolDiscoveryQualificationFailure {
@@ -219,5 +221,7 @@ sealed interface SymbolDiscoveryOutcome {
         val qualifications: SymbolDiscoveryQualifications,
         override val progress: SymbolDiscoveryProgress =
             SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.PARTIAL_PROVIDER),
+        /** The files of [SymbolDiscoveryQualification.SOURCE_NOT_IMPORTED]. */
+        val unreadSources: List<SymbolDiscoveryFileIdentity> = emptyList(),
     ) : SymbolDiscoveryOutcome
 }

@@ -1,6 +1,7 @@
 package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.externalSystem.model.DataNode
+import com.intellij.openapi.externalSystem.model.ProjectKeys
 import com.intellij.openapi.externalSystem.model.project.ExternalSystemSourceType
 import com.intellij.openapi.externalSystem.model.project.IExternalSystemSourceType
 import com.intellij.openapi.externalSystem.model.project.ModuleData
@@ -47,6 +48,7 @@ internal class LiveSelectedGradleModuleRoots(
     private val absentRoots = ArrayList<CapturedIdeFolder.Absent>()
     private val unownedGeneratedRoots = ArrayList<UnownedGeneratedIdeRoot>()
     private val declaredRoots = linkedSetOf<Path>()
+    private val importedGeneratedRoots = HashSet<Path>()
     private var moduleRoots = 0
 
     fun capture(
@@ -60,6 +62,7 @@ internal class LiveSelectedGradleModuleRoots(
         }
         val owner = admitted.owner.project
         val node = kotlinSourceSetNode()
+        if (node != null) importedGeneratedRoots += generatedContentRoots(node)
         if (ideRoots.isEmpty() && absentRoots.isEmpty())
             return Refinement.Refined(vacantModule(owner, node, sourceSetsFor))
         val sourceSets =
@@ -123,6 +126,14 @@ internal class LiveSelectedGradleModuleRoots(
             is Refinement.Refined -> occupied.copy(vacantRoots = entries.toList())
         }
     }
+
+    // A Gradle plugin can declare its output through `KotlinSourceSet.generatedKotlin`. IDEA's Kotlin import then marks
+    // the root as generated in the module's content roots, which make the IDE's roots, but the Gradle source set still
+    // lists it with the authored directories.
+    private fun generatedContentRoots(node: DataNode<out ModuleData>): List<Path> =
+        ExternalSystemApiUtil.getChildren(node, ProjectKeys.CONTENT_ROOT)
+            .flatMap { root -> GENERATED_CODE.flatMap { type -> root.data.getPaths(type) } }
+            .mapNotNull { root -> outputRoot(root.path) }
 
     // IDEA's Gradle import adds each source set's annotation-processor output as a generated root. It takes that
     // directory from the imported annotation-processing model, not from the source set's directories, so the source
@@ -314,7 +325,7 @@ internal class LiveSelectedGradleModuleRoots(
                     sourceRoot = path,
                     sourceKind = if (type.isTest) WorkspaceSourceRootKind.TEST else WorkspaceSourceRootKind.PRODUCTION,
                     provenance =
-                        if (type.isGenerated) WorkspaceSourceRootProvenance.GENERATED
+                        if (type.isGenerated || path in importedGeneratedRoots) WorkspaceSourceRootProvenance.GENERATED
                         else WorkspaceSourceRootProvenance.AUTHORED,
                 )
         return Refinement.Refined(Unit)
@@ -346,4 +357,8 @@ internal class LiveSelectedGradleModuleRoots(
 
     private fun rejected(cause: IdeRootMappingFailure) =
         Refinement.Rejected(NamedGradleSourceScopeFailure.RootMapping(cause))
+
+    private companion object {
+        val GENERATED_CODE = listOf(ExternalSystemSourceType.SOURCE_GENERATED, ExternalSystemSourceType.TEST_GENERATED)
+    }
 }

@@ -11,15 +11,11 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeHostCompatibilityCandidate
 import io.github.amichne.kast.protocol.contract.IdeHostCompatibilityPolicy
-import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
-import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.workspace.contract.*
 import io.github.amichne.kast.workspace.intellij.read.AdmittedIdeProjectSession
 import io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmission
-import io.github.amichne.kast.workspace.intellij.read.IntellijSemanticSourceFileAdmission
 import io.github.amichne.kast.workspace.intellij.read.ProjectReadEpochDiagnostics
 import io.github.amichne.kast.workspace.intellij.read.readHostedConfiguration
-import java.nio.file.Path
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 
@@ -91,14 +87,20 @@ class HostedQueryService(
         val session = configured.session
         return executor
             .execute(
-                endpoint,
-                configured.limits,
+                endpoint = endpoint,
+                limits = configured.limits,
                 executionBudget = executionBudget,
                 publication = publication,
                 completion = completion,
                 observeReadIdentity = observeReadIdentity,
                 deadline =
-                    deadline ?: HostedReadDeadline(configured.limits, System::nanoTime, executionBudget, publication),
+                    deadline
+                        ?: HostedReadDeadline(
+                            limits = configured.limits,
+                            clock = System::nanoTime,
+                            request = executionBudget,
+                            publication = publication,
+                        ),
                 outcome = { result: HostedSemanticRead<Value> ->
                     when (result) {
                         is HostedSemanticRead.Rejected -> HostedDiagnosticOutcome.Rejected(result.failure)
@@ -117,7 +119,13 @@ class HostedQueryService(
                     progress.advance(HostedQueryStage.PROJECT_ADMISSION)
                     val admitted =
                         when (
-                            val admission = session.admit(project, root, compatibility.candidate, compatibility.policy)
+                            val admission =
+                                session.admit(
+                                    project = project,
+                                    expectedRoot = root,
+                                    compatibilityCandidate = compatibility.candidate,
+                                    compatibilityPolicy = compatibility.policy,
+                                )
                         ) {
                             is ExistingProjectAdmission.Admitted -> admission.project
                             is ExistingProjectAdmission.Rejected ->
@@ -148,12 +156,22 @@ class HostedQueryService(
                         }
                     progress.diagnostics?.bind(authority.reference)
                     val freshnessCheck =
-                        freshnessOwner.capture(admitted, admittedEpoch.epoch, authority, progress.observation)
+                        freshnessOwner.capture(
+                            admitted = admitted,
+                            epoch = admittedEpoch.epoch,
+                            authority = authority,
+                            observation = progress.observation,
+                        )
                     progress.advance(HostedQueryStage.MODEL_CAPTURE)
                     val sourceScope =
                         when (
                             val captured =
-                                namedSourceScope.capture(admitted, admittedEpoch.epoch, progress, freshnessCheck)
+                                namedSourceScope.capture(
+                                    admitted = admitted,
+                                    epoch = admittedEpoch.epoch,
+                                    progress = progress,
+                                    freshness = freshnessCheck,
+                                )
                         ) {
                             is Refinement.Refined -> captured.value
                             is Refinement.Rejected ->
@@ -164,22 +182,7 @@ class HostedQueryService(
                             HostedSemanticReadContext(
                                 authority = authority,
                                 model = sourceScope.model,
-                                sourceFiles =
-                                    object : IntellijSemanticSourceFileAdmission {
-                                        override fun admits(
-                                            path: Path,
-                                            sourceSets: SymbolDiscoverySourceSets,
-                                            generatedSources: SymbolGeneratedSourcePolicy,
-                                        ): Boolean =
-                                            sourceScope.contains(
-                                                path,
-                                                sourceSets,
-                                                progress.observation,
-                                                generatedSources,
-                                            )
-
-                                        override fun excludes(path: Path): Boolean = sourceScope.excludes(path)
-                                    },
+                                sourceFiles = HostedSourceFileAdmission(project, sourceScope, progress.observation),
                                 vacantRoots = sourceScope.vacantRoots,
                                 observation = progress.observation,
                                 limits = progress.limits,

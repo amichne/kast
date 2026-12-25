@@ -73,6 +73,28 @@ class SelectedGradleBuildTest {
     }
 
     @Test
+    fun `a buildSrc module that an older Gradle attaches to the selected build is a build of its own`() {
+        for (path in listOf("/workspace/buildSrc", "/workspace/buildSrc/plugins")) {
+            assertEquals(
+                Refinement.Refined(SelectedGradleModuleAdmission.ForeignBuild),
+                AdmittedSelectedBuildModule.admit(
+                    gradleModule("workspace.buildSrc", "/workspace", path),
+                    index,
+                    ReadLimits.Default,
+                ),
+            )
+        }
+        assertInstanceOf(
+            Refinement.Rejected::class.java,
+            AdmittedSelectedBuildModule.admit(
+                gradleModule("workspace.other", "/workspace", "/workspace/other"),
+                index,
+                ReadLimits.Default,
+            ),
+        )
+    }
+
+    @Test
     fun `unknown Gradle ownership fails closed without observing folders`() {
         for (module in
             listOf(

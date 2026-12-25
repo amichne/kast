@@ -43,6 +43,7 @@ internal fun RelationLimitationDocument.toWireDocument(): RelationLimitationWire
         RelationLimitationDocument.PROVIDER_FAILURE -> RelationLimitationWireDocument.PROVIDER_FAILURE
         RelationLimitationDocument.PROVIDER_INCOMPLETE -> RelationLimitationWireDocument.PROVIDER_INCOMPLETE
         RelationLimitationDocument.PROVIDER_STALLED -> RelationLimitationWireDocument.PROVIDER_STALLED
+        RelationLimitationDocument.SOURCE_NOT_IMPORTED -> RelationLimitationWireDocument.SOURCE_NOT_IMPORTED
     }
 
 internal fun RelationLimitationWireDocument.toContract(): RelationLimitationDocument =
@@ -61,4 +62,5 @@ internal fun RelationLimitationWireDocument.toContract(): RelationLimitationDocu
         RelationLimitationWireDocument.PROVIDER_FAILURE -> RelationLimitationDocument.PROVIDER_FAILURE
         RelationLimitationWireDocument.PROVIDER_INCOMPLETE -> RelationLimitationDocument.PROVIDER_INCOMPLETE
         RelationLimitationWireDocument.PROVIDER_STALLED -> RelationLimitationDocument.PROVIDER_STALLED
+        RelationLimitationWireDocument.SOURCE_NOT_IMPORTED -> RelationLimitationDocument.SOURCE_NOT_IMPORTED
     }
