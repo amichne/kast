@@ -10,6 +10,7 @@ import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationProviderConsumption
 import io.github.amichne.kast.relation.contract.RelationProviderItemDescriptor
@@ -252,6 +253,14 @@ internal class IntellijRelationCollector(
 
     /** Names the convention rule behind a provider qualification; the caller retains the limitation itself. */
     fun attribute(gap: io.github.amichne.kast.relation.contract.ConventionSearchGap) = omissions.attribute(gap)
+
+    /** Source that no import can read holds [sites], where a row of this read can be. */
+    fun leaveUnread(sites: List<RelationOccurrence>) {
+        sites.forEach {
+            omissions.record(RelationLimitation.SOURCE_NOT_IMPORTED, RelationOmissionSample.Located(it))
+        }
+        qualify(RelationLimitation.SOURCE_NOT_IMPORTED)
+    }
 
     /** Records one explicit compiler/provider coverage loss without manufacturing a fact. */
     fun qualify(limitation: RelationLimitation) {

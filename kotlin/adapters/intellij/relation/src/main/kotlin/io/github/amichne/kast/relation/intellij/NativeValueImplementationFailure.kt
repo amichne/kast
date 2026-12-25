@@ -20,6 +20,7 @@ internal fun RelationLimitation.nativeImplementationCause(): ValueFlowUnsupporte
         RelationLimitation.PROVIDER_STALLED,
         RelationLimitation.CANDIDATE_LIMIT_REACHED,
         RelationLimitation.RETENTION_LIMIT_REACHED,
+        RelationLimitation.SOURCE_NOT_IMPORTED,
         RelationLimitation.PARTITION_INVENTORY_UNAVAILABLE -> ValueFlowUnsupportedCause.UNMODELED_CALL
     }
 

@@ -5,6 +5,9 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
+import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.relation.contract.RelationRequest
@@ -57,6 +60,7 @@ internal class IntellijRelationCompilerQuery(
     private val scopes: IntellijRelationScopeReuse<CompiledRelationScope> = IntellijRelationScopeReuse.Disabled(),
     private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
         io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
+    private val unread: UnreadSources = UnreadSources.None,
 ) {
     private fun prepareSummaries(
         request: RelationRequest,
@@ -263,10 +267,14 @@ internal class IntellijRelationCompilerQuery(
         val projection = admitted.projection
         val subject = admitted.subject
         val namedCache = preparedSummaries.namedRelations
-        when (val reused = readNamedPartition(namedCache, request, projection, scope, allowance)) {
-            io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Miss -> Unit
-            is io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Found -> return reused.complete
-        }
+        val plan = subject.plan(request)
+        val open = UnreadSourceUses(unread).of(request, plan)
+        // A retained partition is complete, and unread source is not a part of its key.
+        if (open.isEmpty())
+            when (val reused = readNamedPartition(namedCache, request, projection, scope, allowance)) {
+                io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Miss -> Unit
+                is io.github.amichne.kast.relation.contract.NamedRelationCacheLookup.Found -> return reused.complete
+            }
         val collector =
             IntellijRelationCollector(
                 request,
@@ -274,6 +282,17 @@ internal class IntellijRelationCompilerQuery(
                 limits = limits,
                 allowance = allowance,
             )
+        if (open.isNotEmpty()) {
+            collector.leaveUnread(open)
+            // The answer cannot be complete, so a reader that needs a complete answer waits for no read.
+            when (request.acceptedCompleteness) {
+                RelationAcceptedCompleteness.COMPLETE -> {
+                    val refused = IntellijRelationTermination.Refused(setOf(RelationLimitation.SOURCE_NOT_IMPORTED))
+                    return finish(collector.finish(refused), namedCache)
+                }
+                RelationAcceptedCompleteness.PARTIAL -> Unit
+            }
+        }
         val termination =
             IntellijK2RelationSearch(
                     project,
@@ -287,7 +306,7 @@ internal class IntellijRelationCompilerQuery(
                     inventories = inventories,
                     effects = effects,
                 )
-                .read(request, subject.plan(request), collector)
+                .read(request, plan, collector)
         return finish(collector.finish(termination), namedCache)
     }
 }

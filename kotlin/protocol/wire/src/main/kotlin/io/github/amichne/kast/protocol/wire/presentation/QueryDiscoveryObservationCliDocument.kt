@@ -3,6 +3,7 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryNanosecondsDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryObservationDocument
@@ -44,6 +45,9 @@ private constructor(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("projection_nanoseconds")
     val projectionNanoseconds: QueryDiscoveryNanosecondsDocument? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("unread_sources")
+    val unreadSources: List<ProtocolText> = emptyList(),
 ) {
     fun compact(): QueryDiscoveryObservationCliDocument =
         copy(
@@ -70,6 +74,7 @@ private constructor(
                 value.inventoryNanoseconds,
                 value.declarationScanNanoseconds,
                 value.projectionNanoseconds,
+                value.unreadSources.values,
             )
     }
 }

@@ -27,6 +27,7 @@ enum class RelationRemediation {
     USE_SUPPORTED_DECLARATIONS,
     RETRY_PROVIDER,
     REPAIR_PROVIDER,
+    READ_OMITTED_SOURCE,
 }
 
 enum class RelationOmissionEvidenceFailure {
@@ -60,6 +61,7 @@ private constructor(
                 RelationLimitation.PROVIDER_INCOMPLETE,
                 RelationLimitation.PROVIDER_STALLED,
                 RelationLimitation.PARTITION_INVENTORY_UNAVAILABLE -> RelationRemediation.REPAIR_PROVIDER
+                RelationLimitation.SOURCE_NOT_IMPORTED -> RelationRemediation.READ_OMITTED_SOURCE
             }
 
     companion object {

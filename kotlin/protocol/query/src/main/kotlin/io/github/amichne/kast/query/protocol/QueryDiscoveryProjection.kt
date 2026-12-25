@@ -59,6 +59,15 @@ internal fun QueryDiscoveryObservation.projectDiscoveryObservation(): QueryDisco
         timings.inventory.value.nanosecondsDocument(),
         timings.declarationScan.value.nanosecondsDocument(),
         timings.projection.value.nanosecondsDocument(),
+        BoundedProtocolList.create(
+                unreadSources.map {
+                    when (val path = ProtocolText.parse(it)) {
+                        is Refinement.Refined -> path.value
+                        is Refinement.Rejected -> return null
+                    }
+                }
+            )
+            .valueOrNull() ?: return null,
     )
 }
 

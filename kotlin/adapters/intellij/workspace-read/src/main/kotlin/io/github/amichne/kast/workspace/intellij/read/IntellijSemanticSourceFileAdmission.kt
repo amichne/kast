@@ -22,4 +22,7 @@ fun interface IntellijSemanticSourceFileAdmission {
      * which keeps such files as evidence against completion.
      */
     fun excludes(path: Path): Boolean = false
+
+    /** The source of the build that no import can read. A read whose rows could be there is incomplete. */
+    fun unread(): UnreadSources = UnreadSources.None
 }

@@ -88,4 +88,5 @@ internal fun RelationLimitation.observedTermination(): IntellijReadTermination =
         RelationLimitation.CANDIDATE_LIMIT_REACHED -> IntellijReadTermination.CANDIDATE_CAP
         RelationLimitation.RETENTION_LIMIT_REACHED -> IntellijReadTermination.RETENTION_LIMIT
         RelationLimitation.PARTITION_INVENTORY_UNAVAILABLE -> IntellijReadTermination.RELATION_PROVIDER_INCOMPLETE
+        RelationLimitation.SOURCE_NOT_IMPORTED -> IntellijReadTermination.SOURCE_NOT_IMPORTED
     }

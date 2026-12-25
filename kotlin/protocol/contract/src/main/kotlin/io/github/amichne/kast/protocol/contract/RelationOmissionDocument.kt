@@ -20,6 +20,7 @@ enum class RelationRemediationDocument {
     USE_SUPPORTED_DECLARATIONS,
     RETRY_PROVIDER,
     REPAIR_PROVIDER,
+    READ_OMITTED_SOURCE,
 }
 
 sealed interface RelationOmissionMeasurementDocument {
@@ -119,6 +120,7 @@ private constructor(
                 RelationLimitationDocument.PROVIDER_STALLED,
                 RelationLimitationDocument.PARTITION_INVENTORY_UNAVAILABLE ->
                     RelationRemediationDocument.REPAIR_PROVIDER
+                RelationLimitationDocument.SOURCE_NOT_IMPORTED -> RelationRemediationDocument.READ_OMITTED_SOURCE
             }
 
     companion object {

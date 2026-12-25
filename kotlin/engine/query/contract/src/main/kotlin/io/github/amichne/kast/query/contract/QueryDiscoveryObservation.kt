@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBlockCause
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryElapsedNanoseconds
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMeasurements
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
@@ -72,6 +73,8 @@ private constructor(
     val examinedWorkUnits: SymbolDiscoveryWorkCount,
     val timings: SymbolDiscoveryTimings,
     val measurements: SymbolDiscoveryMeasurements,
+    /** The first files that no import can read and that can hold a requested declaration, in path order. */
+    val unreadSources: List<String>,
 ) {
     /** Instrumentation counts as retained state even though it does not consume semantic row capacity. */
     val retainedBytes: Long
@@ -101,7 +104,8 @@ private constructor(
                 targetBytes +
                 scopeBytes +
                 2L * (authority.workspaceRoot.value.length + authority.identity.revisionKey.length) +
-                constraints.fingerprintFields().sumOf { 48L + 2L * it.length }
+                constraints.fingerprintFields().sumOf { 48L + 2L * it.length } +
+                unreadSources.sumOf { 48L + 2L * it.length }
         }
 
     /** Conservative canonical UTF-8 envelope contribution; fixed field names and numeric widths are reserved. */
@@ -141,10 +145,14 @@ private constructor(
                     count(measurements.reacquiredFiles, other.measurements.reacquiredFiles),
                     count(measurements.examinedLeaves, other.measurements.examinedLeaves),
                 ),
+            unreadSources = (unreadSources + other.unreadSources).distinct().sorted().take(MAXIMUM_UNREAD_SOURCES),
         )
     }
 
     companion object {
+        /** Enough names to find each unread module of an ordinary build. */
+        const val MAXIMUM_UNREAD_SOURCES = 3
+
         fun from(request: SymbolDiscoveryRequest, outcome: SymbolDiscoveryOutcome): QueryDiscoveryObservation {
             val batch =
                 when (outcome) {
@@ -178,10 +186,21 @@ private constructor(
                 batch.examinedWorkUnits,
                 batch.timings,
                 batch.measurements,
+                when (outcome) {
+                    is SymbolDiscoveryOutcome.Complete -> emptyList()
+                    is SymbolDiscoveryOutcome.Qualified ->
+                        outcome.unreadSources.map { it.path() }.sorted().take(MAXIMUM_UNREAD_SOURCES)
+                },
             )
         }
     }
 }
+
+private fun SymbolDiscoveryFileIdentity.path(): String =
+    when (this) {
+        is SymbolDiscoveryFileIdentity.Workspace -> path.value
+        is SymbolDiscoveryFileIdentity.External -> url.value
+    }
 
 private const val DISCOVERY_ENVELOPE_RESERVED_BYTES = 4_096L
 

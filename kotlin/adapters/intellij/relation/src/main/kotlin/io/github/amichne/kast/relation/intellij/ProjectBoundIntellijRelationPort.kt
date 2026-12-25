@@ -44,6 +44,7 @@ object ProjectBoundIntellijRelationPort {
                     inventories,
                     scopes,
                     effects,
+                    fileAdmission.unread(),
                 )
             query.read(project, authority, request, compiledModel)
         }
