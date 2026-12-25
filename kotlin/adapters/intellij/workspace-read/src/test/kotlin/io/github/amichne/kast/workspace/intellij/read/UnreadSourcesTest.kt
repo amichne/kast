@@ -55,6 +55,9 @@ class UnreadSourcesTest {
             setOf("Shop.groovy", "Till.scala"),
             unread.found(workspace, UnreadSourceEvidence.Names(names)).keys,
         )
+        // Groovy does not check access, so it can call a private method.
+        val private = UnreadSourceEvidence.OfPrivate(UnreadSourceEvidence.Names(names))
+        assertEquals(setOf("Shop.groovy"), unread.found(workspace, private).keys)
         val declared = UnreadSourceEvidence.NamedDeclarations(names)
         assertEquals(emptyMap<String, Int>(), unread.found(workspace, declared))
         // Groovy has a + b for plus. In Scala + is a method with the name $plus, so only its name can call plus.

@@ -38,6 +38,12 @@ class Printed { //#printed
     fun pick(value: Int?): String = "null" //#printed-pick-null
 
     fun same(other: Printed): Boolean = this === other //#printed-same
+
+    context(count: Int)
+    fun mark(): String = "count" //#printed-mark
+
+    context(name: String)
+    fun mark(): String = name //#printed-mark-name
 }
 
 fun jvmPicks(printed: Printed): String = printed.pick(1) //#jvm-pick
@@ -45,6 +51,10 @@ fun jvmPicks(printed: Printed): String = printed.pick(1) //#jvm-pick
 fun jvmPicksNull(printed: Printed): String = printed.pick(null) //#jvm-pick-null
 
 fun jvmSame(printed: Printed): Boolean = printed.same(printed) //#jvm-same
+
+fun jvmMarks(printed: Printed): String = with(1) { printed.mark() } //#jvm-mark
+
+fun jvmMarksName(printed: Printed): String = with("a") { printed.mark() } //#jvm-mark-name
 
 fun jvmStates(printed: Printed): String = printed.status //#jvm-status
 

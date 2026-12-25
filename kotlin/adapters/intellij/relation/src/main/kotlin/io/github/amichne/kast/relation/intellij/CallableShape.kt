@@ -19,9 +19,13 @@ import org.jetbrains.kotlin.name.ClassId
 
 /** What tells one member from another with the same name. It holds no compiler type, so it outlives its session. */
 internal sealed interface CallableShape {
-    data class Function(val receiver: List<TypeShape>, val parameters: List<TypeShape>) : CallableShape
+    data class Function(
+        val context: List<TypeShape>,
+        val receiver: List<TypeShape>,
+        val parameters: List<TypeShape>,
+    ) : CallableShape
 
-    data class Variable(val receiver: List<TypeShape>) : CallableShape
+    data class Variable(val context: List<TypeShape>, val receiver: List<TypeShape>) : CallableShape
 }
 
 internal sealed interface TypeShape {
@@ -51,10 +55,15 @@ internal fun KaSession.shape(callable: KaCallableSymbol): CallableShape {
             TypeParameterScope.CLASS to (callable.containingDeclaration as? KaClassSymbol)?.typeParameters.orEmpty(),
         )
     val receiver = listOfNotNull(callable.receiverParameter).map { shape(it.returnType, parameters) }
+    val context = callable.contextReceivers.map { shape(it.type, parameters) }
     return when (callable) {
         is KaFunctionSymbol ->
-            CallableShape.Function(receiver, callable.valueParameters.map { shape(it.returnType, parameters) })
-        is KaVariableSymbol -> CallableShape.Variable(receiver)
+            CallableShape.Function(
+                context = context,
+                receiver = receiver,
+                parameters = callable.valueParameters.map { shape(it.returnType, parameters) },
+            )
+        is KaVariableSymbol -> CallableShape.Variable(context, receiver)
     }
 }
 
@@ -97,9 +106,13 @@ internal fun CallableShape.matches(actual: CallableShape, expand: (ClassId) -> C
     when (this) {
         is CallableShape.Function ->
             actual is CallableShape.Function &&
+                context.matches(actual.context, expand) &&
                 receiver.matches(actual.receiver, expand) &&
                 parameters.matches(actual.parameters, expand)
-        is CallableShape.Variable -> actual is CallableShape.Variable && receiver.matches(actual.receiver, expand)
+        is CallableShape.Variable ->
+            actual is CallableShape.Variable &&
+                context.matches(actual.context, expand) &&
+                receiver.matches(actual.receiver, expand)
     }
 
 private fun List<TypeShape>.matches(actual: List<TypeShape>, expand: (ClassId) -> ClassId): Boolean =

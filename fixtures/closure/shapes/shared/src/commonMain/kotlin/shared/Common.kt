@@ -39,6 +39,9 @@ expect class Label { //#expect-label
 
     fun same(other: Label): Boolean //#expect-same
 
+    context(count: Int)
+    fun mark(): String //#expect-mark
+
     override fun toString(): String //#expect-spelled
 }
 

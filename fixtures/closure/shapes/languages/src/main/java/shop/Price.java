@@ -9,6 +9,18 @@ public final class Price {
         return 1;
     }
 
+    private static int secret() { //#price-secret
+        return 1;
+    }
+
+    private static int hidden() { //#price-hidden
+        return secret(); //#java-secret
+    }
+
+    static int shown() {
+        return hidden(); //#java-hidden
+    }
+
     public static int change() { //#price-change
         return 1;
     }

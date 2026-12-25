@@ -84,10 +84,15 @@ private sealed interface UnreadRows {
                 // The declaration itself holds each call and each super, and an unread one does not resolve there.
                 is IntellijRelationPlan.Callees,
                 is IntellijRelationPlan.Supers -> None
-                is IntellijRelationPlan.Definitions ->
-                    if (plan.subject.isLocalToFile()) None else Possible(definitions(plan, observation))
-                is IntellijRelationPlan.References ->
-                    if (plan.subject.isLocalToFile()) None else Possible(uses(plan, observation))
+                is IntellijRelationPlan.Definitions -> of(plan.subject) { definitions(plan, observation) }
+                is IntellijRelationPlan.References -> of(plan.subject) { uses(plan, observation) }
+            }
+
+        private fun of(subject: PsiNamedElement, evidence: () -> UnreadSourceEvidence): UnreadRows =
+            when {
+                subject.isLocal() -> None
+                subject.isPrivate() -> Possible(UnreadSourceEvidence.OfPrivate(evidence()))
+                else -> Possible(evidence())
             }
 
         private fun definitions(
@@ -122,11 +127,16 @@ private fun IntellijRelationPlan.names(
     names: (PsiNamedElement) -> Set<String>,
 ): Set<String> = (listOf(subject) + SubjectCounterparts.of(this, observation).searched).flatMapTo(linkedSetOf(), names)
 
-private fun PsiNamedElement.isLocalToFile(): Boolean =
+private fun PsiNamedElement.isLocal(): Boolean =
     when (this) {
-        is KtProperty -> isLocal || hasModifier(KtTokens.PRIVATE_KEYWORD)
-        is KtNamedFunction -> isLocal || hasModifier(KtTokens.PRIVATE_KEYWORD)
-        is KtClassOrObject -> isLocal || hasModifier(KtTokens.PRIVATE_KEYWORD)
+        is KtProperty -> isLocal
+        is KtNamedFunction -> isLocal
+        is KtClassOrObject -> isLocal
+        else -> false
+    }
+
+private fun PsiNamedElement.isPrivate(): Boolean =
+    when (this) {
         is KtNamedDeclaration -> hasModifier(KtTokens.PRIVATE_KEYWORD)
         is PsiMember -> hasModifierProperty(PsiModifier.PRIVATE)
         else -> false

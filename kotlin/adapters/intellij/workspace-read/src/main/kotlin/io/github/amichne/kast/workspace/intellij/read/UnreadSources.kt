@@ -37,6 +37,11 @@ sealed interface UnreadSourceEvidence {
         val propertyByName: Boolean,
     ) : UnreadSourceEvidence
 
+    /**
+     * As [evidence] for a private declaration, which only a language without access checks can use from another file.
+     */
+    data class OfPrivate(val evidence: UnreadSourceEvidence) : UnreadSourceEvidence
+
     /** [text] anywhere, in any letter case, as a text search reads it. */
     data class Text(val text: String) : UnreadSourceEvidence
 }
@@ -128,12 +133,14 @@ class UnreadSources(
 
     private fun site(file: Path, language: SourceLanguage, evidence: UnreadSourceEvidence): UnreadSourceSite? {
         ProgressManager.checkCanceled()
+        if (!language.canHold(evidence)) return null
         return when (evidence) {
-            UnreadSourceEvidence.Declarations -> if (language.declares) UnreadSourceSite(file, 0, 1) else null
-            is UnreadSourceEvidence.NamedDeclarations -> if (language.declares) named(file, evidence.names) else null
+            UnreadSourceEvidence.Declarations -> UnreadSourceSite(file, 0, 1)
+            is UnreadSourceEvidence.NamedDeclarations -> named(file, evidence.names)
             is UnreadSourceEvidence.Names -> named(file, evidence.names)
             is UnreadSourceEvidence.NamesOrSyntax ->
                 if (language.callsBySyntax(evidence)) UnreadSourceSite(file, 0, 1) else named(file, evidence.names)
+            is UnreadSourceEvidence.OfPrivate -> site(file, language, evidence.evidence)
             is UnreadSourceEvidence.Text -> containing(file, evidence.text)
         }
     }
@@ -191,7 +198,7 @@ private fun String.identifier(name: String): Int? =
         }
 
 /** A language whose source can name a Kotlin or Java declaration. */
-internal enum class SourceLanguage(val extension: String, val declares: Boolean) {
+internal enum class SourceLanguage(val extension: String, val declares: Boolean, val checksAccess: Boolean = true) {
     KOTLIN("kt", declares = true) {
         override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean = read.kotlinConvention
     },
@@ -199,7 +206,7 @@ internal enum class SourceLanguage(val extension: String, val declares: Boolean)
         override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
             read.methods.any(JAVA_STATEMENTS::contains)
     },
-    GROOVY("groovy", declares = false) {
+    GROOVY("groovy", declares = false, checksAccess = false) {
         override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
             read.propertyByName || read.methods.any { it in GROOVY_SYNTAX || it.endsWith("Assign") }
     },
@@ -208,6 +215,17 @@ internal enum class SourceLanguage(val extension: String, val declares: Boolean)
         override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
             read.methods.any { it in SCALA_SYNTAX || '$' in it }
     };
+
+    /** Whether source of this language can hold a row of a read, whatever its text is. */
+    fun canHold(evidence: UnreadSourceEvidence): Boolean =
+        when (evidence) {
+            UnreadSourceEvidence.Declarations,
+            is UnreadSourceEvidence.NamedDeclarations -> declares
+            is UnreadSourceEvidence.OfPrivate -> !checksAccess
+            is UnreadSourceEvidence.Names,
+            is UnreadSourceEvidence.NamesOrSyntax,
+            is UnreadSourceEvidence.Text -> true
+        }
 
     /** Whether source without one of the names of [read] can still call its subject. */
     abstract fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean
