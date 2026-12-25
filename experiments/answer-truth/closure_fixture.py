@@ -52,6 +52,7 @@ COMPILE_TASKS = {
         ":plugins:classes",
         ":shared:compileTestKotlinJvm",
         ":shared:compileKotlinJs",
+        ":targets:compileKotlinJvm",
         ":tools:classes",
     ),
 }

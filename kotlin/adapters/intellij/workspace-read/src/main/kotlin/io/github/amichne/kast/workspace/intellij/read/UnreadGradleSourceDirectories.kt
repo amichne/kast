@@ -53,7 +53,7 @@ internal fun declaredGradleSourceDirectories(projects: List<CachedGradleProject>
         }
     }
 
-private fun CachedGradleProject.unreadDirectory(
+internal fun CachedGradleProject.unreadDirectory(
     sourceSet: String,
     directory: Path,
     kind: WorkspaceSourceRootKind,

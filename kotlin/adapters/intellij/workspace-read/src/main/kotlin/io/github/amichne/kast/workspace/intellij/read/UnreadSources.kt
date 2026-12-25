@@ -29,13 +29,13 @@ sealed interface UnreadSourceEvidence {
 
     /**
      * As [Names], or any file of a language with syntax, such as `a + b`, that calls one of [methods] without its name.
-     * [kotlinConvention] tells if Kotlin has such syntax for the subject, and [propertyByName] if the subject is
+     * [kotlin] is the syntax that Kotlin has for the subject, and [propertyByName] tells if the subject is
      * `get(String)` or `set(String, value)`, which Groovy calls for `a.b`.
      */
     data class NamesOrSyntax(
         val names: Set<String>,
         val methods: Set<String>,
-        val kotlinConvention: Boolean,
+        val kotlin: KotlinCallSyntax,
         val propertyByName: Boolean,
     ) : UnreadSourceEvidence
 
@@ -46,6 +46,18 @@ sealed interface UnreadSourceEvidence {
 
     /** [text] anywhere, in any letter case, as a text search reads it. */
     data class Text(val text: String) : UnreadSourceEvidence
+}
+
+/** How Kotlin source can call a declaration without its name. */
+sealed interface KotlinCallSyntax {
+    /** It cannot. */
+    data object None : KotlinCallSyntax
+
+    /** Only in a file that contains one of [tokens], such as `+` for `plus`. */
+    data class Spelled(val tokens: Set<String>) : KotlinCallSyntax
+
+    /** Each file can, as `value()` calls `invoke`. */
+    data object Anywhere : KotlinCallSyntax
 }
 
 /** One place in an unread file that can hold a row of a read. */
@@ -157,7 +169,8 @@ class UnreadSources(
             is UnreadSourceEvidence.NamedDeclarations -> named(file, evidence.names)
             is UnreadSourceEvidence.Names -> named(file, evidence.names)
             is UnreadSourceEvidence.NamesOrSyntax ->
-                if (language.callsBySyntax(evidence)) UnreadSourceSite(file, 0, 1) else named(file, evidence.names)
+                if (language.callsBySyntax(evidence, text(file).orEmpty())) UnreadSourceSite(file, 0, 1)
+                else named(file, evidence.names)
             is UnreadSourceEvidence.OfPrivate -> site(file, language, evidence.evidence)
             is UnreadSourceEvidence.Text -> containing(file, evidence.text)
         }
@@ -218,19 +231,24 @@ private fun String.identifier(name: String): Int? =
 /** A language whose source can name a Kotlin or Java declaration. */
 internal enum class SourceLanguage(val extension: String, val declares: Boolean, val checksAccess: Boolean = true) {
     KOTLIN("kt", declares = true) {
-        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean = read.kotlinConvention
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax, text: String): Boolean =
+            when (val syntax = read.kotlin) {
+                KotlinCallSyntax.None -> false
+                is KotlinCallSyntax.Spelled -> syntax.tokens.any(text::contains)
+                KotlinCallSyntax.Anywhere -> true
+            }
     },
     JAVA("java", declares = true) {
-        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax, text: String): Boolean =
             read.methods.any(JAVA_STATEMENTS::contains)
     },
     GROOVY("groovy", declares = false, checksAccess = false) {
-        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax, text: String): Boolean =
             read.propertyByName || read.methods.any { it in GROOVY_SYNTAX || it.endsWith("Assign") }
     },
     SCALA("scala", declares = false) {
         /** Scala encodes an operator in the name of its method: `a + b` calls `$plus`. */
-        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean =
+        override fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax, text: String): Boolean =
             read.methods.any { it in SCALA_SYNTAX || '$' in it }
     };
 
@@ -245,8 +263,8 @@ internal enum class SourceLanguage(val extension: String, val declares: Boolean,
             is UnreadSourceEvidence.Text -> true
         }
 
-    /** Whether source without one of the names of [read] can still call its subject. */
-    abstract fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax): Boolean
+    /** Whether source with this [text], without one of the names of [read], can still call its subject. */
+    abstract fun callsBySyntax(read: UnreadSourceEvidence.NamesOrSyntax, text: String): Boolean
 
     companion object {
         fun of(file: Path): SourceLanguage? = entries.firstOrNull {

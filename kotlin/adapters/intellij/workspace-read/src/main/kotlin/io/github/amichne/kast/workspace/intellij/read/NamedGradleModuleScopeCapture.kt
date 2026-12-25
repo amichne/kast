@@ -30,6 +30,7 @@ internal class NamedGradleModuleScopeCapture(
         if (modules.isEmpty()) return rejected(NamedGradleSourceScopeFailure.MODEL_UNAVAILABLE)
         val read = ArrayList<CapturedSelectedGradleModuleRoots>()
         val sourceModels = HashMap<GradleProjectDirectory, GradleProjectSourceModel>()
+        val imported = ArrayList<ImportedProjectRoots>()
         for (module in modules) {
             ProgressManager.checkCanceled()
             val admitted =
@@ -60,11 +61,12 @@ internal class NamedGradleModuleScopeCapture(
                     is Refinement.Refined -> result.value
                 }
             read += captured
+            imported += ImportedProjectRoots.of(admitted.owner, captured)
             if (captured.entries.isNotEmpty() || captured.vacantRoots.isNotEmpty())
                 sourceModels.merge(admitted.owner.directory, node.sourceModel(), ::maxOf)
         }
         val projects = index.selectedProjects()
-        val unread = declaredGradleSourceDirectories(projects) + unreadGradleSourceDirectories(projects, sourceModels)
+        val unread = projects.unreadDirectories(sourceModels, imported)
         return NamedGradleSourceScope.admit(
             root = index.root,
             observation = read.observed(unread),
@@ -72,6 +74,14 @@ internal class NamedGradleModuleScopeCapture(
             diagnostics = observation,
         )
     }
+
+    private fun List<CachedGradleProject>.unreadDirectories(
+        read: Map<GradleProjectDirectory, GradleProjectSourceModel>,
+        imported: List<ImportedProjectRoots>,
+    ): List<WorkspaceSourceRootBoundary> =
+        declaredGradleSourceDirectories(this) +
+            unreadGradleSourceDirectories(this, read) +
+            removedTargetDirectories(this, read, imported)
 
     /** The roots of all selected modules, and the directories of [unread]. */
     private fun List<CapturedSelectedGradleModuleRoots>.observed(
