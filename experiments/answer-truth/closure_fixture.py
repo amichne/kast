@@ -10,13 +10,14 @@ Usage:
   python closure_fixture.py run --workspaces DIR [--kast KAST] [--jobs N] [--only TEXT ...] [--out REPORT.json]
 
 `prepare` copies the projects into DIR, gives each one this repository's Gradle wrapper and one commit, and compiles
-it. `run` exits 1 when an answer differs from its case.
+it. ANDROID_HOME names the Android SDK for the Android project. `run` exits 1 when an answer differs from its case.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -37,6 +38,12 @@ CASES = HERE / "closure-cases.json"
 SCHEMA = "kast.answer-truth.closure-cases.v1"
 TIMEOUT_SECONDS = 600
 COMPILE_TASKS = {
+    "android": (
+        ":app:compileDemoDebugAndroidTestKotlin",
+        ":app:compileDemoDebugUnitTestKotlin",
+        ":data:compileDemoDebugUnitTestKotlin",
+        ":shared:compileKotlinJvm",
+    ),
     "jvm": ("classes", "testClasses"),
     "shapes": (
         ":core:classes",
@@ -48,6 +55,8 @@ COMPILE_TASKS = {
         ":tools:classes",
     ),
 }
+# The Android plugin and Kast read the location of the SDK from `local.properties`, as in each Android checkout.
+ANDROID_PROJECT = "android"
 COMPLETE_EXIT = 0
 INCOMPLETE_EXIT = 10
 _MARKER = re.compile(r"//#([a-z0-9][a-z0-9-]*)\s*$")
@@ -325,7 +334,14 @@ def summary(graded: Iterable[Graded]) -> dict[str, dict[str, int]]:
     return {claim: dict(sorted(counts.items())) for claim, counts in sorted(out.items())}
 
 
-def prepare(out: Path, init_script: Path | None) -> None:
+def android_sdk(environment: Mapping[str, str]) -> Path:
+    location = environment.get("ANDROID_HOME", "")
+    if not location or not Path(location).is_dir():
+        raise Claim("ANDROID_HOME: set it to an Android SDK that holds the platform of `fixtures/closure/android`")
+    return Path(location).resolve()
+
+
+def prepare(out: Path, init_script: Path | None, sdk: Path) -> None:
     for project, tasks in COMPILE_TASKS.items():
         workspace = out / project
         shutil.copytree(FIXTURE / project, workspace)
@@ -334,6 +350,8 @@ def prepare(out: Path, init_script: Path | None) -> None:
         shutil.copytree(REPOSITORY / "gradle" / "wrapper", workspace / "gradle" / "wrapper")
         for command in (("init", "-q"), ("add", "-A"), (*_IDENTITY, "commit", "-qm", "Closure fixture")):
             subprocess.run(["git", *command], cwd=workspace, check=True)
+        if project == ANDROID_PROJECT:
+            (workspace / "local.properties").write_text(f"sdk.dir={sdk.as_posix()}\n", encoding="utf-8")
         initialized = ["-I", str(init_script.resolve())] if init_script else []
         subprocess.run(["./gradlew", "-q", *initialized, *tasks], cwd=workspace, check=True)
         print(workspace)
@@ -384,7 +402,7 @@ def main(argv: Sequence[str]) -> int:
     options = parser.parse_args(argv)
     try:
         if options.command == "prepare":
-            prepare(options.out, options.init_script)
+            prepare(options.out, options.init_script, android_sdk(os.environ))
             return 0
         return run(options)
     except Claim as problem:

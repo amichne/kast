@@ -1,9 +1,9 @@
 ---
 type: Engineering Guide
-title: "IntelliJ, SQLite and headless launch adapters"
+title: "IntelliJ, Gradle, SQLite and headless launch adapters"
 description: "Connect each implementation to its domain guide, authority and verification task."
 resource: "repo://kotlin/adapters"
-tags: [kast, kotlin, intellij, sqlite]
+tags: [kast, kotlin, intellij, gradle, sqlite]
 timestamp: "2026-12-12T19:03:40Z"
 source_revision: 940f712b55edcda584883cb22680c0ef3efd1e7f
 code_sources:
@@ -21,7 +21,7 @@ x-slopsentral-claims: |
     pins lines kotlin/adapters/intellij/change/build.gradle.kts#L6-L6
 ---
 
-# IntelliJ, SQLite and headless launch adapters
+# IntelliJ, Gradle, SQLite and headless launch adapters
 
 ## Scope
 
@@ -32,6 +32,7 @@ Read the matching domain guide for invariants, failure cases and fixture instruc
 | Implementation | Domain guide | Project for `mise run module` |
 | --- | --- | --- |
 | [Read admission](intellij/workspace-read/) | [Workspace](../engine/workspace/AGENTS.md) | `:workspace:intellij-read` |
+| [Android model from the Gradle daemon](gradle/android-model/) | [Workspace](../engine/workspace/AGENTS.md) | `:workspace:gradle-android` |
 | [Discovery and resolution](intellij/symbol/) | [Symbol](../engine/symbol/AGENTS.md) | `:symbol:intellij` |
 | [PSI source capture](intellij/source/) | [Source](../engine/source/AGENTS.md) | `:source:intellij` |
 | [Connections and callback evidence](intellij/relation/) | [Relation](../engine/relation/AGENTS.md) | `:relation:intellij` |
@@ -39,6 +40,8 @@ Read the matching domain guide for invariants, failure cases and fixture instruc
 | [Writes and rollback](intellij/change/) | [Change](../engine/change/AGENTS.md) | `:change:intellij` |
 | [Durable journals and plans](sqlite/evidence/) | [Evidence](../engine/evidence/AGENTS.md) | `:evidence:sqlite` |
 | [Managed launch outside IntelliJ](headless/launch/) | [Installation](../distribution/AGENTS.md) | `:headless:launch` |
+
+The Gradle daemon of the workspace loads the Android model adapter, so `kast.role.gradle-model` compiles it for Java 8 and permits no Kast dependency. The [Host resolver](../host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/android/AndroidGradleProjectResolver.kt) makes IDEA source sets from its model.
 
 For a live write, begin with [the IntelliJ bindings](intellij/change/src/main/kotlin/io/github/amichne/kast/change/intellij/HostedMutationBindings.kt). For a prior attempt, begin with [the SQLite bindings](sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStores.kt). Both consume the proof types in [the mutation contract](../engine/change/mutation/). The Host selects the implementations.
 

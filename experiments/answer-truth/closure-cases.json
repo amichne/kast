@@ -222,6 +222,16 @@
     {"id": "unread-subtype", "claim": "source without compiler facts", "kind": "refusal", "project": "shapes", "command": ["implementations", "Offer@offer", "--accepted-completeness=partial"], "rows": ["sale"]},
     {"id": "unread-override", "claim": "source without compiler facts", "kind": "refusal", "project": "shapes", "command": ["implementations", "amount@offer-amount", "--accepted-completeness=partial"], "rows": ["sale-amount"]},
     {"id": "included-build-name", "claim": "included builds", "kind": "refusal", "project": "shapes", "command": ["find", "tool"], "rows": []},
-    {"id": "included-build-uses", "claim": "included builds", "kind": "positive", "project": "shapes", "command": ["uses", "usedByTools@used-by-tools"], "rows": ["used-inside"]}
+    {"id": "included-build-uses", "claim": "included builds", "kind": "positive", "project": "shapes", "command": ["uses", "usedByTools@used-by-tools"], "rows": ["used-inside"]},
+    {"id": "android-library-callers", "claim": "Android modules", "kind": "positive", "project": "android", "command": ["callers", "newest@newest"], "rows": ["shapes.data.latest@latest", "shapes.data.NewestTest.newestHasTheHighestId@test-newest"]},
+    {"id": "android-library-in-application", "claim": "Android modules", "kind": "positive", "project": "android", "command": ["uses", "latest@latest"], "rows": ["app-describe"]},
+    {"id": "android-flavor-source", "claim": "Android modules", "kind": "positive", "project": "android", "command": ["callers", "articleSource@demo-source"], "rows": ["shapes.app.MainActivity.screenText@app-describe"]},
+    {"id": "android-jvm-module", "claim": "Android modules", "kind": "positive", "project": "android", "command": ["callers", "describe@describe"], "rows": ["shapes.app.MainActivity.screenText@app-describe"]},
+    {"id": "android-modules-with-one-name", "claim": "Android modules", "kind": "positive", "project": "android", "command": ["uses", "TopicKey@topic-key"], "rows": ["android-topic", "app-keys", "test-topic-key"]},
+    {"id": "android-other-module-with-one-name", "claim": "Android modules", "kind": "positive", "project": "android", "command": ["uses", "SearchKey@search-key"], "rows": ["app-keys"]},
+    {"id": "android-device-test-none", "claim": "Android modules", "kind": "empty", "project": "android", "command": ["callers", "deviceArticle@device-article"], "rows": []},
+    {"id": "android-multiplatform-common", "claim": "Android and Multiplatform", "kind": "positive", "project": "android", "command": ["uses", "greeting@greeting"], "rows": ["android-greeting"]},
+    {"id": "android-multiplatform-platform", "claim": "Android and Multiplatform", "kind": "positive", "project": "android", "command": ["uses", "androidGreeting@android-greeting"], "rows": ["android-topic", "app-greeting"]},
+    {"id": "android-multiplatform-expect", "claim": "Android and Multiplatform", "kind": "positive", "project": "android", "command": ["uses", "platformName@platform-expect"], "rows": ["greeting"]}
   ]
 }

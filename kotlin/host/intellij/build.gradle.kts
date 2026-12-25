@@ -25,7 +25,7 @@ val hostedIdeaDistribution =
         isCanBeResolved = true
     }
 val platform: FileCollection =
-    listOf(IdeaLibraryFamily.PLATFORM, IdeaLibraryFamily.GRADLE, IdeaLibraryFamily.JAVA)
+    listOf(IdeaLibraryFamily.PLATFORM, IdeaLibraryFamily.GRADLE, IdeaLibraryFamily.JAVA, IdeaLibraryFamily.KOTLIN)
         .map { family -> ideaLibraries(hostedIdeaDistribution, family) }
         .reduce(FileCollection::plus)
 val ideReleaseLine = ideBuild.substringBefore('.')
@@ -125,6 +125,7 @@ dependencies {
     implementation(project(":traversal:contract"))
     implementation(project(":traversal:service"))
     implementation(project(":workspace:contract"))
+    implementation(project(":workspace:gradle-android"))
     implementation(project(":workspace:intellij-read"))
     hostedIdeaDistribution("com.jetbrains.intellij.idea:ideaIC:$ideBuild@zip") { isTransitive = false }
     compileOnly(platform)
@@ -140,7 +141,7 @@ dependencies {
 val hostedPlugin =
     tasks.register<Zip>("hostedPlugin") {
         val componentVersionSuffix = "-${project.version}.jar"
-        val externalJarPrefixes = setOf("sqlite-jdbc-", "kotlinx-serialization-")
+        val externalJarPrefixes = setOf("sqlite-jdbc-", "kotlinx-serialization-", "builder-model-")
         group = "distribution"
         description = "Packages the project-owned managed Host index endpoint."
         archiveFileName.set("kast-ide-hosted-v${project.version}-idea-$ideReleaseLine.zip")
@@ -161,6 +162,7 @@ val hostedPlugin =
             )
             from(configurations.runtimeClasspath) {
                 include(
+                    "builder-model-*.jar",
                     "sqlite-jdbc-*.jar",
                     "kotlinx-serialization-core-jvm-*.jar",
                     "kotlinx-serialization-json-jvm-*.jar",
