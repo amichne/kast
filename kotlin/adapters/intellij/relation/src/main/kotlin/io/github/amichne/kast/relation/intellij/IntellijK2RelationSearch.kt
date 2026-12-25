@@ -90,11 +90,11 @@ internal class IntellijK2RelationSearch(
             )
 
         private val scopeExclusions =
-            CalleeScopeExclusions(
+            RelationScopeExclusions(
                 request = request,
                 projection = projection,
                 collector = collector,
-                omit = ::incompleteItem,
+                omit = { limitation, element, range -> incompleteItem(limitation, element, range) },
             )
 
         private val callbackEmitter =
@@ -321,9 +321,25 @@ internal class IntellijK2RelationSearch(
                     request,
                     subject,
                     collector,
-                    { definition -> processDefinition(definition, IntellijDefinitionRelation.SUPERS) },
+                    ::processSuper,
                     ::termination,
                 )
+
+        /** The inventory holds each super that K2 names. A super in a library is evidence, not a row. */
+        private fun processSuper(definition: IntellijRestoredDefinition): Boolean =
+            when (definition) {
+                is IntellijRestoredDefinition.Unsupported ->
+                    processDefinition(definition, IntellijDefinitionRelation.SUPERS)
+                is IntellijRestoredDefinition.Normalized ->
+                    when (scope.admitSuperProviderSite(definition.declaration.containingFile?.virtualFile)) {
+                        RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED ->
+                            scopeExclusions.excludeLibrarySuper(subject, definition.declaration)
+                        RelationProviderScopeAdmission.ADMITTED,
+                        RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
+                        RelationProviderScopeAdmission.UNAVAILABLE ->
+                            processDefinition(definition, IntellijDefinitionRelation.SUPERS)
+                    }
+            }
 
         private fun processDefinition(
             definition: IntellijRestoredDefinition,

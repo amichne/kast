@@ -29,6 +29,9 @@ private constructor(
         return Refinement.Refined(owner)
     }
 
+    /** Each project of the selected build. An included build and `buildSrc` have their own root project. */
+    fun selectedProjects(): List<CachedGradleProject> = projects.values.flatten().filter { it.build == selected }
+
     companion object {
         fun capture(
             root: CanonicalWorkspaceRoot,

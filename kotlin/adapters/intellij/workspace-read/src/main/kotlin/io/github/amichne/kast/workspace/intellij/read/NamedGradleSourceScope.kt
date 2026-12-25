@@ -32,6 +32,7 @@ internal sealed interface NamedGradleModelObservation {
         val excludedRoots: Set<Path> = emptySet(),
         val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot> = emptyList(),
         val vacantRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
+        val unreadRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
     ) : NamedGradleModelObservation
 }
 
@@ -77,12 +78,16 @@ enum class NamedGradleCaptureStage {
  *
  * [vacantRoots] belong to source sets that had no code folder at import. They stay outside [model], so a scope that
  * names such a source set keeps its result; only the unimported-source check reads them.
+ *
+ * [unreadRoots] hold source of the selected build that no import can read. A new import does not change that, so a read
+ * whose rows could be there is incomplete. They stay outside [model] too.
  */
 internal class NamedGradleSourceScope
 private constructor(
     val model: WorkspaceSearchScopeModel,
     val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot>,
     val vacantRoots: List<ModelOwnedSourceRoot>,
+    val unreadRoots: List<ModelOwnedSourceRoot>,
     private val ownersByPath: Map<Path, List<ModelOwnedSourceRoot>>,
     private val ideRoots: Set<Path>,
     private val excludedRoots: Set<Path>,
@@ -188,11 +193,14 @@ private constructor(
                 return rejected(NamedGradleSourceScopeFailure.IDE_ROOT_INCOHERENT)
             }
             diagnostics.count(IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED, amount = unowned.size)
+            val vacant = ownersOutsideModel(root, captured.vacantRoots, ownersByPath.keys)
+            val known = ownersByPath.keys + captured.excludedRoots + vacant.map { Path.of(it.sourceRoot.value) }
             return Refinement.Refined(
                 NamedGradleSourceScope(
                     model,
                     unowned,
-                    vacantOwners(root, captured.vacantRoots, ownersByPath.keys),
+                    vacant,
+                    ownersOutsideModel(root, captured.unreadRoots, known),
                     ownersByPath,
                     ideRoots.map { it.path }.toSet(),
                     captured.excludedRoots.toSet(),
@@ -201,16 +209,16 @@ private constructor(
         }
 
         /**
-         * The vacant roots that this scope owns, one owner for each path in path order. A directory that a populated
+         * The vacant or unread roots that this scope owns, one owner for each path in path order. A directory that a populated
          * module also declares belongs to that module. A root outside the workspace, or one whose identity the model
          * cannot express, cannot be named in a rejection and is left out.
          */
-        private fun vacantOwners(
+        private fun ownersOutsideModel(
             root: CanonicalWorkspaceRoot,
-            vacant: List<WorkspaceSourceRootBoundary>,
+            outside: List<WorkspaceSourceRootBoundary>,
             owned: Set<Path>,
         ): List<ModelOwnedSourceRoot> =
-            vacant
+            outside
                 .filter { it.sourceRoot !in owned }
                 .distinctBy { it.sourceRoot }
                 .flatMap { boundary ->

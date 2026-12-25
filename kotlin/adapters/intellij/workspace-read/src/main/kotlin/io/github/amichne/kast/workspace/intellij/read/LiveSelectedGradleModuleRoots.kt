@@ -32,6 +32,11 @@ internal data class CapturedSelectedGradleModuleRoots(
     val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot>,
     /** Roots of a source set whose module had no code folder at import. They stay outside [entries]. */
     val vacantRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
+    /**
+     * Source directories that the Gradle model of this module declares and that no import can read, such as those of
+     * another build variant. They stay outside [entries]; a read that could need one of them is incomplete.
+     */
+    val unreadRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
 )
 
 /** Source observation is inaccessible until the module carries proof of selected-build ownership. */
