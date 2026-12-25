@@ -94,6 +94,10 @@ For an unresolved caller, Kast counts the excluded call in `excluded_callback_ca
   Any code that reads `client.value` can run the first lambda. The second delegate is a local variable, not a property that a row can name. `kast callers` of `target` is not complete for either form, with the cause `UNSUPPORTED_CALLBACK_SUPPLY`. For a complete answer, use a property with a `by lazy` delegate.
 </Accordion>
 
+<Accordion title="A lambda in Java source">
+  Kast names no caller for a call inside a Java lambda, a Java anonymous class or a Java method reference such as `Widget::render`. The method that writes the lambda does not run it. `kast callers` is not complete, exits `10` and lists the site with the remaining source uses. `kast uses` lists every site and stays complete.
+</Accordion>
+
 <Accordion title="Interpret attribution in the JSON answer">
   Each row’s `attribution.kind` describes the evidence for its caller. A callees row has `LEXICAL` or `CALLBACK_IN_PLACE` only.
 

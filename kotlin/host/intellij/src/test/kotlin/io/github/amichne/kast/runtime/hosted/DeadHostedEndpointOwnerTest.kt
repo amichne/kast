@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -39,7 +40,7 @@ class DeadHostedEndpointOwnerTest {
         Files.writeString(descriptor, content)
         for (current in
             listOf(
-                HostedEndpointOwnerProcess.Active,
+                HostedEndpointOwnerProcess.Active(Instant.EPOCH),
                 HostedEndpointOwnerProcess.Unavailable,
                 HostedEndpointOwnerProcess.Zombie(101),
             )) {

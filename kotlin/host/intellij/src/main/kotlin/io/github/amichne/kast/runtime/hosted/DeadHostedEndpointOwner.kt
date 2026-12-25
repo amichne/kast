@@ -9,20 +9,25 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.READ
+import java.time.Instant
 import java.util.UUID
 
-/** Retirement requires an absent process or the same kernel-proven Linux zombie. */
+/**
+ * Retirement requires proof that the owner exited: its process is absent, or it is the same kernel-proven Linux zombie,
+ * or its number now belongs to a process that started after the owner wrote the descriptor.
+ */
 internal class DeadHostedEndpointOwner
 private constructor(
     private val pid: Long,
     private val admitted: HostedEndpointOwnerProcess,
+    private val writtenAt: Instant,
     private val observe: (Long) -> HostedEndpointOwnerProcess,
 ) {
     fun remainsExited(): Boolean =
         when (val current = observe(pid)) {
             HostedEndpointOwnerProcess.Absent -> true
             is HostedEndpointOwnerProcess.Zombie -> current == admitted
-            HostedEndpointOwnerProcess.Active,
+            is HostedEndpointOwnerProcess.Active -> current.startedAt > writtenAt
             HostedEndpointOwnerProcess.Unavailable -> false
         }
 
@@ -30,17 +35,18 @@ private constructor(
         /** Process metadata reads stay in the existing endpoint ownership I/O boundary. */
         fun observeProcess(pid: Long): HostedEndpointOwnerProcess =
             try {
+                val process = ProcessHandle.of(pid)
                 when {
                     pid <= 0 -> HostedEndpointOwnerProcess.Unavailable
-                    ProcessHandle.of(pid).isEmpty -> HostedEndpointOwnerProcess.Absent
-                    System.getProperty("os.name") != "Linux" -> HostedEndpointOwnerProcess.Active
+                    process.isEmpty -> HostedEndpointOwnerProcess.Absent
+                    System.getProperty("os.name") != "Linux" -> process.get().observeExecuting()
                     else -> {
                         val bytes =
                             Files.newInputStream(Path.of("/proc/$pid/stat"), READ, NOFOLLOW_LINKS).use {
                                 it.readNBytes(MAXIMUM_PROCESS_STAT_BYTES + 1)
                             }
                         if (bytes.size > MAXIMUM_PROCESS_STAT_BYTES) HostedEndpointOwnerProcess.Unavailable
-                        else parseLinuxOwnerProcess(pid, bytes.decodeToString())
+                        else parseLinuxOwnerProcess(pid, bytes.decodeToString()) { process.get().observeExecuting() }
                     }
                 }
             } catch (_: java.io.IOException) {
@@ -49,6 +55,12 @@ private constructor(
             } catch (_: SecurityException) {
                 HostedEndpointOwnerProcess.Unavailable
             }
+
+        private fun ProcessHandle.observeExecuting(): HostedEndpointOwnerProcess =
+            info()
+                .startInstant()
+                .map<HostedEndpointOwnerProcess>(HostedEndpointOwnerProcess::Active)
+                .orElse(HostedEndpointOwnerProcess.Unavailable)
 
         fun read(
             path: Path,
@@ -70,18 +82,28 @@ private constructor(
                 if (!matchesIdentity(descriptor, root, socket)) return rejected()
                 val pid = descriptor.get("hostPid")?.asString?.toLongOrNull() ?: return rejected()
                 if (pid <= 0) return rejected()
+                val writtenAt = Files.getLastModifiedTime(path, NOFOLLOW_LINKS).toInstant()
                 val process = observe(pid)
-                if (process !is HostedEndpointOwnerProcess.Zombie && process != HostedEndpointOwnerProcess.Absent)
-                    return rejected()
+                if (!process.provesExit(writtenAt)) return rejected()
                 val host = descriptor.get("host")?.asString ?: return rejected()
                 if (UUID.fromString(host).toString() != host) return rejected()
-                Refinement.Refined(DeadHostedEndpointOwner(pid, process, observe))
+                Refinement.Refined(
+                    DeadHostedEndpointOwner(pid = pid, admitted = process, writtenAt = writtenAt, observe = observe)
+                )
             } catch (_: java.io.IOException) {
                 rejected()
             } catch (_: RuntimeException) {
                 rejected()
             }
         }
+
+        private fun HostedEndpointOwnerProcess.provesExit(writtenAt: Instant): Boolean =
+            when (this) {
+                HostedEndpointOwnerProcess.Absent,
+                is HostedEndpointOwnerProcess.Zombie -> true
+                is HostedEndpointOwnerProcess.Active -> startedAt > writtenAt
+                HostedEndpointOwnerProcess.Unavailable -> false
+            }
 
         private fun readDescriptor(path: Path): Refinement<String, HostedEndpointFailure> {
             val buffer = ByteBuffer.allocate(MAX_DESCRIPTOR_BYTES + 1)

@@ -36,7 +36,8 @@ internal class IntellijReferenceInventory(
         val delegations = ConstructorDelegationCalls(subject, scope.request.meaning)
         val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
         val exhausted =
-            observation.forEachReference(subject, scope.nativeScope, admission, false) { reference ->
+            observation.forEachReference(subject, scope.nativeScope, admission) { reference ->
+                if (delegations.replaces(reference)) return@forEachReference true
                 aliases.observe(reference)
                 memberCalls.observe(reference)
                 conventionSites.observe(reference)
