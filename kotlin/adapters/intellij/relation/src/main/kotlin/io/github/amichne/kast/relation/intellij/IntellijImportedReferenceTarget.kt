@@ -6,6 +6,7 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiReference
 import com.intellij.psi.javadoc.PsiDocComment
+import com.intellij.psi.javadoc.PsiDocReferenceHolder
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
@@ -45,11 +46,19 @@ internal fun IntellijK2RelationProjection.confirmJavaDeclarationSetTarget(
     reference: PsiReference,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
+    if (reference.leavesLinkToClassName()) return IntellijReferenceTargetResult.Different
     if (reference !is PsiPolyVariantReference || !reference.namesJavaDeclarationSet()) {
         return IntellijReferenceTargetResult.Unresolved
     }
     return confirmCandidates(reference.multiResolve(false).map { it.element?.navigationElement }, subject)
 }
+
+/**
+ * `{@link Type}` holds a reference for a member and, in it, the name of the class. The reference for a member has no
+ * target when the name resolves to the class. The name is then the use, and the link calls no constructor.
+ */
+private fun PsiReference.leavesLinkToClassName(): Boolean =
+    element is PsiDocReferenceHolder && element.firstChild?.reference?.resolve() != null
 
 private fun PsiReference.namesJavaDeclarationSet(): Boolean =
     PsiTreeUtil.getParentOfType(element, PsiDocComment::class.java, false) != null ||
