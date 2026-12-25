@@ -71,6 +71,7 @@ class ManagedGradleTrustStoreTest {
     fun `only a system trust store adds an argument after the fixed import arguments`() {
         assertEquals(
             "-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false " +
+                "-Pandroid.injected.build.model.v2=true " +
                 "-Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts",
             managedGradleImportArguments(ManagedGradleTrustStore.System(debian)),
         )
