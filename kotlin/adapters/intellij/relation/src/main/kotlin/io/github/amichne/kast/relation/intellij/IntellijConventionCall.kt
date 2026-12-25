@@ -231,7 +231,7 @@ internal fun KaSession.resolvedSymbolDeclaration(
 ): IntellijK2ResolvedDeclaration {
     // A call through a typealias resolves to a typealiased constructor; its declaration is the class's constructor.
     val psi = (if (symbol is KaConstructorSymbol) declaredConstructor(symbol) else symbol).psi
-    val declaration = psi as? PsiNamedElement
+    val declaration = psi?.statedInSource() as? PsiNamedElement
     return when {
         psi == null -> {
             observation.terminated(IntellijReadTermination.K2_SYMBOL_WITHOUT_PSI)

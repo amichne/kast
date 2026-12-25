@@ -11,8 +11,11 @@ import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.PsiTypeParameter
+import com.intellij.psi.util.JavaPsiRecordUtil
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.workspace.intellij.read.bodiedConstant
 
 internal sealed interface IntellijJavaLocation {
     data class Found(val declaration: PsiNamedElement, val kind: CompilerSymbolKind) : IntellijJavaLocation
@@ -39,31 +42,26 @@ internal fun PsiJavaFile.javaDeclarationAt(offset: Int): IntellijJavaLocation {
 /** Source shape admits a candidate. Exact selection still needs the Kotlin Analysis API identity. */
 internal fun PsiNamedElement.javaLocationKind(): CompilerSymbolKind? =
     when (this) {
-        is PsiEnumConstant ->
-            if (containingClass?.isNamedJavaSourceEnum() == true) CompilerSymbolKind.ENUM_ENTRY else null
-        is PsiClass -> if (isNamedJavaSourceClass()) CompilerSymbolKind.CLASSLIKE else null
+        is PsiEnumConstant -> CompilerSymbolKind.ENUM_ENTRY.takeIf { hasNamedOwner() }
+        is PsiClass -> CompilerSymbolKind.CLASSLIKE.takeIf { isNamedJavaSourceClass() }
         is PsiMethod ->
-            when {
-                containingClass?.isNamedJavaSourceClass() != true -> null
-                isConstructor -> CompilerSymbolKind.CONSTRUCTOR
-                else -> CompilerSymbolKind.FUNCTION
+            (if (isConstructor) CompilerSymbolKind.CONSTRUCTOR else CompilerSymbolKind.FUNCTION).takeIf {
+                hasNamedOwner()
             }
-        // Kotlin reads a Java field as a property.
-        is PsiField -> if (containingClass?.isNamedJavaSourceClass() == true) CompilerSymbolKind.PROPERTY else null
+        // Kotlin reads a Java field and a record component as a property.
+        is PsiRecordComponent -> CompilerSymbolKind.PROPERTY.takeIf { hasNamedOwner() }
+        is PsiField -> CompilerSymbolKind.PROPERTY.takeIf { hasNamedOwner() && !holdsRecordComponent() }
         else -> null
     }
 
 internal fun PsiJavaFile.isJavaSource(): Boolean = virtualFile?.fileType == JavaFileType.INSTANCE
 
-/** A named enum whose enclosing classes are named source classes; its constants are enum entries. */
-private fun PsiClass.isNamedJavaSourceEnum(): Boolean =
-    isEnum &&
-        name != null &&
-        when (val parent = parent) {
-            is PsiJavaFile -> true
-            is PsiClass -> parent.isNamedJavaSourceClass()
-            else -> false
-        }
+/** A member of a named class, or of the body of an enum constant, which the constant names. */
+private fun PsiMember.hasNamedOwner(): Boolean =
+    (bodiedConstant()?.containingClass ?: containingClass)?.isNamedJavaSourceClass() == true
+
+/** A record class file lists the private field of each component; the component stands for it. */
+internal fun PsiField.holdsRecordComponent(): Boolean = JavaPsiRecordUtil.getComponentForField(this) != null
 
 private fun PsiClass.isNamedJavaSourceClass(): Boolean =
     generateSequence(this) { it.parent as? PsiClass }
@@ -72,8 +70,6 @@ private fun PsiClass.isNamedJavaSourceClass(): Boolean =
             owner !is PsiTypeParameter &&
                 owner !is PsiImplicitClass &&
                 owner.name != null &&
-                !owner.isEnum &&
-                !owner.isRecord &&
                 !owner.isAnnotationType &&
                 (parent is PsiClass || parent is PsiJavaFile)
         }

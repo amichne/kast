@@ -22,6 +22,8 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
+import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -128,19 +130,29 @@ internal class IntellijKotlinCompilerSymbolLookup(
         file: SymbolDiscoveryFileIdentity,
     ): IntellijCompilerSymbolProjectionResult =
         observation.observedAnalyze(declaration.kaModule(null)) {
-            val symbol =
-                when (declaration) {
-                    is KtNamedDeclaration -> declaration.symbol
-                    is PsiClass -> declaration.namedClassSymbol
-                    is PsiMember -> declaration.callableSymbol
-                    else -> null
-                }
-            symbol?.toCompilerProjection(
-                session = this,
-                observation = observation,
-                file = file,
-                workAllowance = capture?.executionWorkAllowance ?: defaultLocalCompilerTypeAllowance(),
-            ) ?: compilerProjectionRejected()
+            when (val member = javaMemberIdentity(declaration)) {
+                is JavaMemberIdentity.Proven ->
+                    IntellijCompilerSymbolProjectionResult.Projected(
+                        IntellijCompilerSymbolProjection(member.kind, member.qualifiedIdentity, member.signature)
+                    )
+                JavaMemberIdentity.Unavailable -> compilerProjectionRejected()
+                JavaMemberIdentity.OfSymbol ->
+                    symbolOf(declaration)
+                        ?.toCompilerProjection(
+                            session = this,
+                            observation = observation,
+                            file = file,
+                            workAllowance = capture?.executionWorkAllowance ?: defaultLocalCompilerTypeAllowance(),
+                        ) ?: compilerProjectionRejected()
+            }
+        }
+
+    private fun KaSession.symbolOf(declaration: PsiNamedElement): KaSymbol? =
+        when (declaration) {
+            is KtNamedDeclaration -> declaration.symbol
+            is PsiClass -> declaration.namedClassSymbol
+            is PsiMember -> declaration.callableSymbol
+            else -> null
         }
 }
 

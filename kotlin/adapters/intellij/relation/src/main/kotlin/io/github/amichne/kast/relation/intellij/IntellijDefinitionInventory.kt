@@ -26,6 +26,7 @@ internal class IntellijDefinitionInventory(
             when (counterparts) {
                 is SubjectCounterparts.Actuals -> counterparts.declarations
                 is SubjectCounterparts.Expects,
+                is SubjectCounterparts.WrittenAccessor,
                 SubjectCounterparts.None -> emptyList()
             }
         val exhausted =

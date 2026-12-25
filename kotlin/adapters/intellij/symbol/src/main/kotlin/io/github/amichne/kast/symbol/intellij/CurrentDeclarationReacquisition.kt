@@ -11,8 +11,11 @@ import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
+import com.intellij.psi.impl.java.stubs.index.JavaStubIndexKeys
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.PsiShortNamesCache
+import com.intellij.psi.stubs.StubIndex
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -173,14 +176,23 @@ private class CurrentDeclarationRead(
                         null,
                     )
                 CompilerSymbolKind.PROPERTY ->
-                    cache.processFieldsWithName(
+                    StubIndex.getInstance().processElements(
+                        JavaStubIndexKeys.RECORD_COMPONENTS,
                         name,
-                        { field ->
-                            field.containingFile != file || field is PsiEnumConstant || collector.collect(field)
-                        },
+                        project,
                         nativeScope,
-                        null,
-                    )
+                        PsiRecordComponent::class.java,
+                    ) {
+                        it.containingFile != file || collector.collect(it)
+                    } &&
+                        cache.processFieldsWithName(
+                            name,
+                            { field ->
+                                field.containingFile != file || field is PsiEnumConstant || collector.collect(field)
+                            },
+                            nativeScope,
+                            null,
+                        )
                 CompilerSymbolKind.TYPE_ALIAS ->
                     return Refinement.Rejected(ExactRevalidationRejection.UNSUPPORTED_DECLARATION)
             }
@@ -265,6 +277,7 @@ private fun PsiNamedElement.hasReacquisitionKind(kind: CompilerSymbolKind): Bool
     when (this) {
         is PsiClass,
         is PsiMethod,
+        is PsiRecordComponent,
         is PsiField -> javaLocationKind() == kind
         is KtEnumEntry -> kind == CompilerSymbolKind.ENUM_ENTRY
         is KtClassOrObject -> kind == CompilerSymbolKind.CLASSLIKE

@@ -49,7 +49,7 @@ internal class IntellijReferenceInventory(
         val aliases = AliasedCompanionUses(locators.projection, scope.request.meaning, subject)
         val delegations = ConstructorDelegationCalls(subject, scope.request.meaning)
         val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
-        val javaUses = JavaUnresolvedUses(subject, scope.request.meaning)
+        val javaUses = JavaUnsearchedUses(subject, scope.request.meaning)
         return observation.forEachReference(
             subject = subject,
             scope = scope.nativeScope,

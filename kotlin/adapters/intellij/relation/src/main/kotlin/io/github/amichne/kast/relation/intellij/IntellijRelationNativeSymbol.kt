@@ -8,6 +8,8 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
+import io.github.amichne.kast.workspace.intellij.read.recordAccessor
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
@@ -25,6 +27,8 @@ internal fun KaSession.nativeSymbol(declaration: PsiNamedElement): KaSymbol? =
             }
         is KtNamedDeclaration -> declaration.symbol
         is PsiClass -> declaration.namedClassSymbol
+        // The accessor takes the place of the component in each override relation.
+        is PsiRecordComponent -> recordAccessor(declaration)
         is PsiMember -> declaration.callableSymbol
         else -> null
     }

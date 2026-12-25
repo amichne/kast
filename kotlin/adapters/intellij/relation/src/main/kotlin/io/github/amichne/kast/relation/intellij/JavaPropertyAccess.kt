@@ -8,6 +8,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundVariableAccessCall
@@ -138,10 +139,15 @@ internal fun PsiNamedElement.accessorPropertyNames(): List<Name> =
     when (this) {
         is PsiMethod ->
             if (isConstructor || hasModifierProperty(PsiModifier.STATIC)) emptyList()
-            else accessorPropertyNames(name, parameterList.parametersCount)
+            else componentPropertyNames() + accessorPropertyNames(name, parameterList.parametersCount)
+        is PsiRecordComponent -> calledJavaMethod()?.accessorPropertyNames().orEmpty()
         is KtNamedFunction -> accessorPropertyNames(name.orEmpty(), valueParameters.size)
         else -> emptyList()
     }
+
+/** Kotlin reads a record component as a property with the name of the component, and the accessor supplies it. */
+private fun PsiMethod.componentPropertyNames(): List<Name> =
+    listOfNotNull(accessedComponent()?.name?.takeIf(Name::isValidIdentifier)?.let(Name::identifier))
 
 private fun accessorPropertyNames(method: String, parameters: Int): List<Name> =
     when {

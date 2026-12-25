@@ -9,6 +9,7 @@ import com.intellij.psi.PsiForeachStatement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiPattern
 import com.intellij.psi.PsiReferenceBase
 import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiResourceExpression
@@ -33,6 +34,12 @@ internal sealed class JavaImplicitCallReference(site: PsiElement, range: TextRan
                 ?.visibleSignatures
                 ?.firstOrNull { it.name == call.name && it.parameterTypes.isEmpty() }
                 ?.method
+    }
+
+    /** The pattern `int a` in `Point(int a, int b)` calls the accessor `x()` of `record Point(int x, int y)`. */
+    class Component(private val pattern: PsiPattern) :
+        JavaImplicitCallReference(pattern, TextRange(0, pattern.textLength)) {
+        override fun resolve(): PsiElement? = pattern.matchedComponent()?.calledJavaMethod()
     }
 
     /**
@@ -115,6 +122,7 @@ internal fun PsiElement.javaImplicitCalls(): List<JavaImplicitCallReference> =
     when (this) {
         is PsiForeachStatement -> listOfNotNull(iteratorCall())
         is PsiResourceListElement -> listOf(closeCall())
+        is PsiPattern -> if (readsComponent()) listOf(JavaImplicitCallReference.Component(this)) else emptyList()
         is PsiReferenceExpression,
         is PsiMethod,
         is PsiClass -> listOfNotNull(javaDelegation())

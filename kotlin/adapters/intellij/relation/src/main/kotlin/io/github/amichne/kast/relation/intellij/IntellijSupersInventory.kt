@@ -38,13 +38,15 @@ internal class IntellijSupersInventory(
         observation.phase(IntellijReadPhase.DEFINITION_INVENTORY)
         val inventory = IntellijRelationInventory<RelationProviderLocator.Definition>(collector, limits, observation)
         val declarations =
-            observation.observedAnalyze(subject.kaModule(null)) {
-                when (val symbol = nativeSymbol(subject)) {
-                    is KaCallableSymbol -> namedDeclarations(symbol.allOverriddenSymbols)
-                    is KaClassSymbol -> transitiveSuperclasses(symbol)?.asSequence()?.let(::namedDeclarations)
-                    else -> null
+            subject.asConstantBodyMethod()?.overriddenDeclarations(OverrideDistance.ANY)
+                ?: observation.observedAnalyze(subject.kaModule(null)) {
+                    when (val symbol = nativeSymbol(subject)) {
+                        is KaCallableSymbol -> namedDeclarations(symbol.allOverriddenSymbols)
+                        is KaClassSymbol -> transitiveSuperclasses(symbol)?.asSequence()?.let(::namedDeclarations)
+                        else -> null
+                    }
                 }
-            } ?: return unsupported(inventory)
+                ?: return unsupported(inventory)
         for (declaration in declarations) {
             when (enumerate(declaration, inventory)) {
                 SupersEnumerationStep.CONTINUE -> Unit

@@ -12,6 +12,7 @@ import com.intellij.psi.PsiField
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.InheritanceUtil
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -168,6 +169,8 @@ internal sealed interface KotlinUseForm {
                 is KtEnumEntry -> Value(hasReceiver = true)
                 is PsiMethod -> if (subject.isConstructor) null else subject.callForm()
                 is PsiField -> Value(!subject.hasModifierProperty(PsiModifier.STATIC))
+                // Property syntax has its own search, as for each other Java accessor.
+                is PsiRecordComponent -> subject.calledJavaMethod()?.callForm()
                 else -> null
             }
 

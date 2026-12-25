@@ -338,7 +338,7 @@ internal fun IntellijRelationPlan.References.admitsJava(reference: com.intellij.
     }
 
 private fun com.intellij.psi.PsiReference.isJavaCall(): Boolean =
-    this is JavaImplicitCallReference || element.isJavaCallCallee()
+    this is JavaImplicitCallReference || element is com.intellij.psi.PsiEnumConstant || element.isJavaCallCallee()
 
 /** The name that a Java call selects. Its qualifier and its type arguments are other names, which it does not call. */
 private fun PsiElement.isJavaCallCallee(): Boolean {
