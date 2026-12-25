@@ -7,8 +7,11 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
+import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolCompilation
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
@@ -21,7 +24,6 @@ import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import java.nio.file.Path
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
-import org.jetbrains.kotlin.psi.KtParameter
 
 /** The files that no import can read and that can hold a declaration that one discovery asks for. */
 internal class UnreadDeclarationSources(private val project: Project, private val unread: UnreadSources) {
@@ -79,7 +81,9 @@ internal class UnreadDeclarationSources(private val project: Project, private va
                 sites(request, UnreadSourceEvidence.Declarations).filter { it.fileName.toString() == name }
             SymbolNameDiscoveryKind.CLASS,
             SymbolNameDiscoveryKind.SYMBOL ->
-                sites(request, UnreadSourceEvidence.NamedDeclarations(setOf(name))).filter { declares(it, name) }
+                sites(request, UnreadSourceEvidence.NamedDeclarations(setOf(name))).filter {
+                    declares(it, name, request.requestedDeclarationKinds())
+                }
         }
 
     private fun sites(request: SymbolDiscoveryRequest, evidence: UnreadSourceEvidence): List<Path> =
@@ -94,24 +98,27 @@ internal class UnreadDeclarationSources(private val project: Project, private va
                 it.file
             }
 
-    /** The parser needs no import, so the declared names of an unread file are exact. */
-    private fun declares(file: Path, name: String): Boolean {
+    /** The parser needs no import, so the declared names and kinds of an unread file are exact. */
+    private fun declares(file: Path, name: String, requested: Set<CompilerSymbolKind>): Boolean {
         val text = unread.text(file)
         if (text == null) return true
         val fileName = file.fileName.toString()
         val type = if (fileName.endsWith(".java")) JavaFileType.INSTANCE else KotlinFileType.INSTANCE
         val parsed = PsiFileFactory.getInstance(project).createFileFromText(fileName, type, text)
         return PsiTreeUtil.collectElementsOfType(parsed, PsiNamedElement::class.java).any {
-            it.name == name && it.isDiscoverable()
+            it.name == name && it.declaredKinds().any(requested::contains)
         }
     }
 }
 
-private fun PsiNamedElement.isDiscoverable(): Boolean =
+/** The kinds in which a discovery can select the name of this declaration. */
+private fun PsiNamedElement.declaredKinds(): Set<CompilerSymbolKind> =
     when (this) {
-        is KtParameter -> hasValOrVar()
-        is KtNamedDeclaration,
-        is PsiClass,
-        is PsiMember -> true
-        else -> false
+        is KtNamedDeclaration -> setOfNotNull(discoveryCompilerKind())
+        is PsiTypeParameter -> emptySet()
+        is PsiClass -> setOf(CompilerSymbolKind.CLASSLIKE)
+        // The record declares the property and its accessor through this one component.
+        is PsiRecordComponent -> setOf(CompilerSymbolKind.FUNCTION, CompilerSymbolKind.PROPERTY)
+        is PsiMember -> inventoryFamilies()
+        else -> emptySet()
     }
