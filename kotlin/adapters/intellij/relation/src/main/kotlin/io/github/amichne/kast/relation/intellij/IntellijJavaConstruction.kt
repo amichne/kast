@@ -2,6 +2,7 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiAnonymousClass
 import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiNewExpression
@@ -21,6 +22,7 @@ internal sealed interface IntellijJavaConstruction {
 internal fun PsiReference.javaConstruction(): IntellijJavaConstruction {
     if (this is JavaImplicitCallReference.Delegation) return construction()
     val name = element
+    if (name is PsiEnumConstant) return name.construction()
     val call =
         when (val parent = name.parent) {
             is PsiNewExpression -> parent.takeIf { it.classReference === name }
@@ -38,4 +40,19 @@ internal fun PsiReference.javaConstruction(): IntellijJavaConstruction {
         return IntellijJavaConstruction.Unresolved
     return (constructor.navigationElement as? PsiNamedElement)?.let(IntellijJavaConstruction::Called)
         ?: IntellijJavaConstruction.Unresolved
+}
+
+/** `LOW(1)` calls a constructor of its enum, and the name of the constant is the only text of the call. */
+private fun PsiEnumConstant.construction(): IntellijJavaConstruction {
+    val resolution = resolveMethodGenerics()
+    return when (val constructor = resolution.element) {
+        is PsiMethod ->
+            if (!resolution.isValidResult || hasOpenConstructor(containingClass)) IntellijJavaConstruction.Unresolved
+            else
+                (constructor.navigationElement as? PsiNamedElement)?.let(IntellijJavaConstruction::Called)
+                    ?: IntellijJavaConstruction.Unresolved
+        else ->
+            if (containingClass?.constructors.isNullOrEmpty()) IntellijJavaConstruction.NotConstruction
+            else IntellijJavaConstruction.Unresolved
+    }
 }

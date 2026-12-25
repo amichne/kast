@@ -2,6 +2,8 @@ package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
@@ -37,7 +39,7 @@ internal data class IntellijGeneratedMemberOwner(
     fun generatedKind(name: String): CompilerSymbolKind? =
         when {
             enum && name in ENUM_FUNCTIONS -> CompilerSymbolKind.FUNCTION
-            enum && name == "entries" -> CompilerSymbolKind.PROPERTY
+            enum && name == ENUM_ENTRIES -> CompilerSymbolKind.PROPERTY
             data && !extendsClass && name in DATA_FUNCTIONS -> CompilerSymbolKind.FUNCTION
             data && primaryProperties > 0 && name == "copy" -> CompilerSymbolKind.FUNCTION
             data && name.componentIndex()?.let { it in 1..primaryProperties } == true -> CompilerSymbolKind.FUNCTION
@@ -45,9 +47,6 @@ internal data class IntellijGeneratedMemberOwner(
         }
 
     private companion object {
-        val ENUM_FUNCTIONS = setOf("values", "valueOf")
-        val DATA_FUNCTIONS = setOf("equals", "hashCode", "toString")
-
         /**
          * Only the canonical spelling `componentN`, N a positive decimal without a leading zero or sign, is generated.
          */
@@ -82,16 +81,43 @@ internal class NativeIntellijGeneratedMemberProbe(private val project: Project) 
     ): Boolean {
         val virtualFile = LocalFileSystem.getInstance().findFileByNioFile(file) ?: return false
         if (virtualFile.isDirectory || !scope.nativeScope.contains(virtualFile)) return false
-        val source = PsiManager.getInstance(project).findFile(virtualFile) as? KtFile ?: return false
+        val source = PsiManager.getInstance(project).findFile(virtualFile) ?: return false
         // Ordinary discovery filters a file outside the requested package, so its owners cannot change the answer.
-        val admission = packageName.admitPackage { IntellijPackageEvidence.Known(source.packageFqName.asString()) }
+        val admission = packageName.admitPackage { source.packageEvidence() }
         if (admission != IntellijDiscoveryItemAdmission.ADMITTED) return false
-        return PsiTreeUtil.collectElementsOfType(source, KtClassOrObject::class.java).any { owner ->
-            (locals == SymbolLocalDeclarationPolicy.INCLUDE || !owner.isLocal) &&
-                owner.generatedMemberOwner().generatedKind(name) in kinds
+        return when (source) {
+            is KtFile ->
+                PsiTreeUtil.collectElementsOfType(source, KtClassOrObject::class.java).any { owner ->
+                    (locals == SymbolLocalDeclarationPolicy.INCLUDE || !owner.isLocal) &&
+                        owner.generatedMemberOwner().generatedKind(name) in kinds
+                }
+            is PsiJavaFile ->
+                source.isJavaSource() &&
+                    PsiTreeUtil.collectElementsOfType(source, PsiClass::class.java).any { owner ->
+                        owner.javaLocationKind() != null && owner.javaGeneratedKind(name) in kinds
+                    }
+            else -> false
         }
     }
 }
+
+/**
+ * The kind of the member named [name] that Java adds to this enum or record. An enum gets `values` and `valueOf`, and
+ * Kotlin reads its `entries`. A record gets an accessor for each component, `equals`, `hashCode` and `toString`.
+ */
+private fun PsiClass.javaGeneratedKind(name: String): CompilerSymbolKind? =
+    when {
+        isEnum && name in ENUM_FUNCTIONS -> CompilerSymbolKind.FUNCTION
+        isEnum && name == ENUM_ENTRIES -> CompilerSymbolKind.PROPERTY
+        isRecord && (name in DATA_FUNCTIONS || recordComponents.any { it.name == name }) -> CompilerSymbolKind.FUNCTION
+        else -> null
+    }
+
+private const val ENUM_ENTRIES = "entries"
+
+private val ENUM_FUNCTIONS = setOf("values", "valueOf")
+
+private val DATA_FUNCTIONS = setOf("equals", "hashCode", "toString")
 
 private fun KtClassOrObject.generatedMemberOwner(): IntellijGeneratedMemberOwner =
     IntellijGeneratedMemberOwner(

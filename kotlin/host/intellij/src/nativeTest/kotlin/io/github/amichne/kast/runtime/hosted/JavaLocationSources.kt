@@ -30,6 +30,7 @@ internal val javaLocationSource =
         public interface Contract { int convert(int value); }
         public record Pair(int value) {}
         public enum Mode { ACTIVE }
+        public @interface Marker {}
         public void unsupported() { class Local {} }
     }
     """
@@ -164,7 +165,7 @@ internal suspend fun assertWarmJavaNames(
 
 /** Each declaration exists in `Endpoint.java`, and no supported kind can select it. Both exact-name routes meet it. */
 internal fun unsupportedJavaByName() =
-    listOf(null, "src").map { directory -> javaByName("Pair", QueryDeclarationKindDocument.CLASS, directory) }
+    listOf(null, "src").map { directory -> javaByName("Marker", QueryDeclarationKindDocument.CLASS, directory) }
 
 /** Kotlin reads the field `ignored` in `Endpoint.java` as a property. Both exact-name routes select it. */
 internal fun fieldJavaByName() =

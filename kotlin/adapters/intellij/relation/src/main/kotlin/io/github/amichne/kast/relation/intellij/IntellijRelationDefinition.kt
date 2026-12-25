@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiEnumConstantInitializer
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiNamedElement
 import java.util.Collections
@@ -23,7 +24,8 @@ internal fun normalizeRelationDefinition(element: PsiElement): IntellijRelationD
     // Origin/navigation cycles and unusually deep wrappers cannot authorize a declaration.
     repeat(MAXIMUM_DEFINITION_WRAPPERS) {
         if (!current.isValid || !visited.add(current)) return IntellijRelationDefinition.Unsupported
-        if (current is KtNamedDeclaration) return IntellijRelationDefinition.Supported(current)
+        val named = current.namedInSource()
+        if (named != null) return IntellijRelationDefinition.Supported(named)
         val origin = (current as? KtLightElement<*, *>)?.kotlinOrigin
         val next = origin ?: current.navigationElement
         if (next !== current) {
@@ -38,3 +40,11 @@ internal fun normalizeRelationDefinition(element: PsiElement): IntellijRelationD
 private fun supportedJavaDefinition(element: PsiElement): IntellijRelationDefinition =
     if (element is PsiMember && element is PsiNamedElement) IntellijRelationDefinition.Supported(element)
     else IntellijRelationDefinition.Unsupported
+
+private fun PsiElement.namedInSource(): PsiNamedElement? =
+    when (this) {
+        is KtNamedDeclaration -> this
+        // The body of an enum constant is a class without a name, and the constant names it.
+        is PsiEnumConstantInitializer -> enumConstant
+        else -> null
+    }

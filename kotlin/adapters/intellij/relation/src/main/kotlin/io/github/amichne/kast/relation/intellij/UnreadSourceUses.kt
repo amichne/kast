@@ -5,6 +5,7 @@ import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationOccurrence
@@ -151,6 +152,8 @@ private fun PsiNamedElement.isLocal(): Boolean =
 private fun PsiNamedElement.isPrivate(): Boolean =
     when (this) {
         is KtNamedDeclaration -> hasModifier(KtTokens.PRIVATE_KEYWORD)
+        // Each use outside the record calls the accessor, which is public.
+        is PsiRecordComponent -> false
         is PsiMember -> hasModifierProperty(PsiModifier.PRIVATE)
         else -> false
     }
@@ -170,6 +173,7 @@ private fun PsiNamedElement.usedNames(): Set<String> {
 private fun PsiNamedElement.methodNames(): Set<String> =
     when (this) {
         is KtNamedFunction,
+        is PsiRecordComponent,
         is PsiMethod -> (listOf(name) + javaMembers().map { it.usedName }).filterNotNullTo(linkedSetOf())
         else -> emptySet()
     }
