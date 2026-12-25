@@ -59,7 +59,7 @@ No edit that moves an existing call was verified. After each refusal, the file h
 | --- | --- |
 | `callers` | The frozen compiler probes give the call sites. The method that holds each call in the class files gives the caller. |
 | `callees` | The same calls, read from the caller's side, for the 941 functions of the inventory. |
-| `implementations`, `--supers` | The type hierarchy and the method tables of the class files. |
+| `implementations`, `--supers` | The type hierarchy and the method tables of the class files. The line of each member tells one overload from another. |
 | `uses --dispatch` | The call sites of the function, of each function above it and of each function that overrides it. |
 | Absent names | A text search for a declaration of the name in every Kotlin and Java source of the checkout. 151 of the 153 names are in no source, and 2 are there only as text. |
 | Module references | The types that the class files of one module name in the other module. The class files do not hold an import, a constant or a type argument, so Kast can name more files. The check is that no file is missing. |

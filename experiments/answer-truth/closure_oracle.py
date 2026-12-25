@@ -456,16 +456,23 @@ def types_below(expected: Expected, name: str) -> list[ClassType]:
             and not t.name.endswith(("$DefaultImpls", "$WhenMappings")) and name in program.above(t.name)]
 
 
+def source_line(expected: Expected, owner: ClassType, method: ClassMethod) -> int | None:
+    """The line of the member's name in the source of the type."""
+    path = expected.program.paths.get(owner.name)
+    if path is None or method.first_line is None:
+        return None
+    return truth.find_header(expected.files[path].split("\n"), method.name.split("-", 1)[0], method.first_line)
+
+
 def declares_in_source(expected: Expected, owner: ClassType, method: ClassMethod) -> bool:
     """Whether the type's source declares the member. A bridge, a delegate (`by`) and a default method that the
     compiler copies from an interface have no declaration there, and their code carries the line of the type."""
-    path = expected.program.paths.get(owner.name)
-    if path is None or method.flags & (ACC_BRIDGE | ACC_SYNTHETIC):
+    if owner.name not in expected.program.paths or method.flags & (ACC_BRIDGE | ACC_SYNTHETIC):
         return False
     if method.first_line is None:
         return bool(method.flags & ACC_ABSTRACT)
     start = min((m.first_line for m in owner.methods if m.name == "<init>" and m.first_line), default=1)
-    header = truth.find_header(expected.files[path].split("\n"), method.name.split("-", 1)[0], method.first_line)
+    header = source_line(expected, owner, method)
     return header is not None and header >= start
 
 
@@ -475,12 +482,37 @@ def bridges_to(owner: ClassType, bridge: ClassMethod, method: ClassMethod) -> bo
         f"{bridge.name} {bridge.descriptor}", ())
 
 
-def declares_override(expected: Expected, owner: ClassType, name: str, signatures: set[tuple[str, str]]) -> bool:
-    """Whether the type declares a member `name` with one of the JVM signatures, itself or through a generic bridge."""
+@dataclass(frozen=True)
+class Member:
+    """One declared member. `overload` tells it from the others with its name: by its line, or for an abstract member,
+    which has no line in the class file, by its number of parameters."""
+
+    key: str
+    overload: str
+
+
+def overload_at(line: int) -> str:
+    return f"line {line}"
+
+
+def overload_with(parameters: int) -> str:
+    return f"{parameters} parameters"
+
+
+def declared_member(expected: Expected, owner: ClassType, name: str, method: ClassMethod) -> Member:
+    line = source_line(expected, owner, method)
+    types = re.findall(PARAMETER, method.descriptor.split(")")[0])
+    passed = [t for t in types if t != "Lkotlin/coroutines/Continuation;"]
+    return Member(member_key(expected, owner, name), overload_at(line) if line else overload_with(len(passed)))
+
+
+def overrides_in(expected: Expected, owner: ClassType, name: str, signatures: set[tuple[str, str]]) -> set[Member]:
+    """The members `name` that the type declares with one of the JVM signatures, itself or through a generic bridge."""
     direct = [m for m in owner.methods if (m.name, m.descriptor) in signatures]
     own = [m for m in owner.methods if not m.flags & ACC_BRIDGE and m.name.split("-", 1)[0] == name
            and (m in direct or any(bridges_to(owner, bridge, m) for bridge in direct))]
-    return any(declares_in_source(expected, owner, m) and not m.flags & (ACC_PRIVATE | ACC_STATIC) for m in own)
+    return {declared_member(expected, owner, name, m) for m in own
+            if declares_in_source(expected, owner, m) and not m.flags & (ACC_PRIVATE | ACC_STATIC)}
 
 
 def member_key(expected: Expected, owner: ClassType, name: str) -> str:
@@ -491,14 +523,14 @@ def type_key(expected: Expected, owner: ClassType) -> str:
     return f"local in {expected.program.paths.get(owner.name)}" if owner.unnamed else source_owner(owner.name)
 
 
-def overriders(expected: Expected, target: Target) -> list[str]:
+def overriders(expected: Expected, target: Target) -> list[Member]:
     """The members of the module that override `target`."""
     signatures = {(m.name, m.descriptor) for m in overridable(expected, target)}
-    return [member_key(expected, below, target.name) for below in types_below(expected, target.owner)
-            if declares_override(expected, below, target.name, signatures)]
+    return [member for below in types_below(expected, target.owner)
+            for member in overrides_in(expected, below, target.name, signatures)]
 
 
-def overridden(expected: Expected, target: Target) -> list[str]:
+def overridden(expected: Expected, target: Target) -> list[Member]:
     """The workspace members that `target` overrides. Its class also holds the signature of each, as a bridge."""
     program = expected.program
     known = program.types.get(target.owner)
@@ -507,10 +539,8 @@ def overridden(expected: Expected, target: Target) -> list[str]:
     selected = overridable(expected, target)
     signatures = {(m.name, m.descriptor) for m in known.methods
                   if m in selected or any(bridges_to(known, m, method) for method in selected)}
-    return [member_key(expected, program.types[above], target.name) for above in sorted(program.above(target.owner))
-            if above in program.types
-            and any((m.name, m.descriptor) in signatures and not m.flags & (ACC_PRIVATE | ACC_STATIC)
-                    and declares_in_source(expected, program.types[above], m) for m in program.types[above].methods)]
+    return [member for above in sorted(program.above(target.owner)) if above in program.types
+            for member in overrides_in(expected, program.types[above], target.name, signatures)]
 
 
 # The questions.
@@ -648,6 +678,21 @@ def item_key(item: Record) -> str:
     return identity if identity else f"local in {item['file']}"
 
 
+def name_line(expected: Expected, item: Record) -> int:
+    """The line of the function's name. The line of Kast's row is the first one of the declaration, with its annotations."""
+    lines = expected.files[item["file"]].split("\n")
+    name = re.compile(rf"\bfun\b.*\b{re.escape(item['name'])}\b")
+    return next((n for n in range(item["line"], len(lines) + 1) if name.search(lines[n - 1])), item["line"])
+
+
+def item_member(expected: Expected, item: Record, wanted: frozenset[Member]) -> Member:
+    """The member that Kast names. The line decides, unless the expected member is abstract and has none."""
+    signature = item["signature"]
+    receiver = signature["receiver"]["type"] != "ABSENT"
+    abstract = Member(item_key(item), overload_with(len(signature["value_parameters"]) + receiver))
+    return abstract if abstract in wanted else Member(item_key(item), overload_at(name_line(expected, item)))
+
+
 def grade_callers(expected: Expected, row: Record) -> Verdict:
     target, answer = expected.targets[row["id"]], row["answer"] or {}
     wanted = expected.compiler_sites(target) or frozenset()
@@ -702,19 +747,18 @@ def grade_callees(expected: Expected, row: Record) -> Verdict:
 
 def grade_hierarchy(expected: Expected, row: Record) -> Verdict:
     answer, target = row["answer"] or {}, expected.targets.get(row["id"])
-    found = [item_key(item) for item in answer.get("items", [])]
     if target is None:
-        wanted = [type_key(expected, below) for below in types_below(expected, row["id"])]
-    elif row["relation"] == Relation.SUPERS.value:
-        wanted = overridden(expected, target)
-    else:
-        wanted = overriders(expected, target)
-    return compare(is_complete(row), found, wanted)
+        return compare(is_complete(row), [item_key(item) for item in answer.get("items", [])],
+                       [type_key(expected, below) for below in types_below(expected, row["id"])])
+    supers = row["relation"] == Relation.SUPERS.value
+    wanted = overridden(expected, target) if supers else overriders(expected, target)
+    found = [item_member(expected, item, frozenset(wanted)) for item in answer.get("items", [])]
+    return compare(is_complete(row), *([f"{m.key} ({m.overload})" for m in members] for members in (found, wanted)))
 
 
 def grade_dispatch(expected: Expected, row: Record) -> Verdict:
     target, answer = expected.targets[row["id"]], row["answer"] or {}
-    family = {target.qualified, *overridden(expected, target), *overriders(expected, target)}
+    family = {target.qualified, *(m.key for m in (*overridden(expected, target), *overriders(expected, target)))}
     rows = [t for t in expected.targets.values() if t.qualified in family and
             (t.qualified != target.qualified or t.id == target.id)]
     if {t.qualified for t in rows} != family or len(rows) != len(family):

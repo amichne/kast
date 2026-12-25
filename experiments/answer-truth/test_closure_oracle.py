@@ -164,7 +164,7 @@ class HierarchyTest(unittest.TestCase):
 
     def test_a_delegated_member_is_not_an_override_in_the_source(self) -> None:
         facts = expected(self.types, text=self.source)
-        self.assertEqual(["p.Leaf.f"], co.overriders(facts, facts.targets["t"]))
+        self.assertEqual([co.Member("p.Leaf.f", co.overload_at(5))], co.overriders(facts, facts.targets["t"]))
 
 
 class AbsenceTest(unittest.TestCase):
@@ -190,13 +190,13 @@ class AbsenceTest(unittest.TestCase):
 
 
 class OverloadTest(unittest.TestCase):
-    source = ("package p\nclass Child : Base<Int>, Other {\n    override fun f(x: Int) {}\n    override fun f(x: String) {}\n}\n"
+    source = ("package p\nclass Child : Base<Int>, Other {\n    override fun f(x: Int) {}\n    @Old\n    override fun f(x: String) {}\n}\n"
               "interface Base<T> { fun f(x: T) }\ninterface Other { fun f(x: String) }\n")
 
     def test_a_member_overrides_the_family_of_its_own_signature_only(self) -> None:
         generic, text = "(Ljava/lang/Object;)V", "(Ljava/lang/String;)V"
         child = dataclasses.replace(known("p/Child", "java/lang/Object", "p/Base", "p/Other", methods=(
-            co.ClassMethod("<init>", "()V", 1, 2), co.ClassMethod("f", "(I)V", 1, 3), co.ClassMethod("f", text, 1, 4),
+            co.ClassMethod("<init>", "()V", 1, 2), co.ClassMethod("f", "(I)V", 1, 3), co.ClassMethod("f", text, 1, 5),
             co.ClassMethod("f", generic, co.ACC_BRIDGE | co.ACC_SYNTHETIC, 2))), calls={f"f {generic}": ("p/Child.f (I)V",)})
         facts = expected([child, known("p/Base", methods=(co.ClassMethod("f", generic, co.ACC_ABSTRACT, None),)),
                           known("p/Other", methods=(co.ClassMethod("f", text, co.ACC_ABSTRACT, None),))], text=self.source)
@@ -204,10 +204,20 @@ class OverloadTest(unittest.TestCase):
         def target(owner: str, line: int) -> co.Target:
             return co.Target("t", "f", FILE, line, owner, frozenset())
 
-        self.assertEqual(["p.Base.f"], co.overridden(facts, target("p/Child", 3)))
-        self.assertEqual(["p.Other.f"], co.overridden(facts, target("p/Child", 4)))
-        for owner in ("p/Base", "p/Other"):
-            self.assertEqual(["p.Child.f"], co.overriders(facts, target(owner, 0)))
+        one, two = co.overload_with(1), co.overload_at(5)
+        self.assertEqual([co.Member("p.Base.f", one)], co.overridden(facts, target("p/Child", 3)))
+        self.assertEqual([co.Member("p.Other.f", one)], co.overridden(facts, target("p/Child", 5)))
+        self.assertEqual([co.Member("p.Child.f", co.overload_at(3))], co.overriders(facts, target("p/Base", 0)))
+        self.assertEqual([co.Member("p.Child.f", two)], co.overriders(facts, target("p/Other", 0)))
+
+        def answer(line: int) -> co.Record:
+            return {"relation": "implementations", "id": "t", "status": 0, "seconds": 1, "answer": {
+                "completeness": {"state": "COMPLETE"}, "items": [{"name": "f", "file": FILE, "line": line, "signature": {
+                    "qualified_identity": "p.Child.f", "receiver": {"type": "ABSENT"}, "value_parameters": ["T"]}}]}}
+
+        other = dataclasses.replace(facts, targets={"t": target("p/Other", 0)})
+        self.assertEqual(co.Grade.EXACT, co.grade_hierarchy(other, answer(4)).grade)  # The line of the annotation.
+        self.assertEqual(co.Grade.WRONG, co.grade_hierarchy(other, answer(3)).grade)  # The other overload.
 
 
 class EditCaseTest(unittest.TestCase):
