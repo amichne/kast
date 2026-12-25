@@ -7,6 +7,7 @@ import io.github.amichne.kast.workspace.gradle.android.AndroidComponentKind
 import io.github.amichne.kast.workspace.gradle.android.AndroidDependency
 import io.github.amichne.kast.workspace.gradle.android.AndroidJavaLevel
 import io.github.amichne.kast.workspace.gradle.android.AndroidProjectModel
+import io.github.amichne.kast.workspace.gradle.android.AndroidSourceScope
 import io.github.amichne.kast.workspace.gradle.android.GradleIdentityPath
 import io.github.amichne.kast.workspace.gradle.android.JvmProjectPart
 import java.io.File
@@ -35,6 +36,29 @@ internal fun AndroidProjectModel.Selected.sourceSets(
         component.compilation.value to component.sourceSet(project, projects, directories, languageLevel)
     }
 }
+
+/** The source that the build declares outside the selected variant, by the source set that declares it. */
+internal fun AndroidProjectModel.Selected.unselectedSourceSets(): Map<String, DefaultExternalSourceSet> =
+    unselected
+        .groupBy { it.sourceSet }
+        .mapValues { (sourceSet, declared) ->
+            DefaultExternalSourceSet().also { imported ->
+                imported.name = sourceSet
+                imported.compilerArguments = emptyList()
+                for ((scope, sources) in declared.groupBy { it.scope }) {
+                    val directories = DefaultExternalSourceDirectorySet()
+                    directories.name = sourceSet
+                    directories.srcDirs = sources.mapTo(LinkedHashSet()) { it.directory }
+                    imported.addSource(scope.sourceTypes().authored, directories)
+                }
+            }
+        }
+
+private fun AndroidSourceScope.sourceTypes(): ComponentSourceTypes =
+    when (this) {
+        AndroidSourceScope.PRODUCTION -> PRODUCTION_TYPES
+        AndroidSourceScope.TEST -> TEST_TYPES
+    }
 
 private class SourceDirectories(
     val authored: Set<File>,
