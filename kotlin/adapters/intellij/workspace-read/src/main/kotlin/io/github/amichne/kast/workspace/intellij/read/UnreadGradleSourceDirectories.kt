@@ -68,7 +68,8 @@ internal fun CachedGradleProject.unreadDirectory(
         provenance = WorkspaceSourceRootProvenance.AUTHORED,
     )
 
-private fun conventionalKind(sourceSet: String): WorkspaceSourceRootKind =
+/** A source set without an import has only its name to show if it holds tests. */
+internal fun conventionalKind(sourceSet: String): WorkspaceSourceRootKind =
     if (sourceSet.startsWith("test") || sourceSet.endsWith("Test") || sourceSet.startsWith("androidTest"))
         WorkspaceSourceRootKind.TEST
     else WorkspaceSourceRootKind.PRODUCTION

@@ -33,6 +33,19 @@ class RemovedTargetDirectoriesTest {
     }
 
     @Test
+    fun `the name of a source set tells if a directory holds tests`(@TempDir dir: Path) {
+        val build = Build(dir.toRealPath())
+        build.directories("app/code/commonMain", "app/code/commonTest", "app/code/iosMain", "app/code/iosTest")
+        val common = build.imported("app", Declared("commonMain", "code/commonMain", PRODUCTION))
+        val test = build.imported("app", Declared("commonTest", "code/commonTest", TEST))
+
+        assertEquals(
+            listOf(Found("app/code/iosMain", "iosMain", PRODUCTION), Found("app/code/iosTest", "iosTest", TEST)),
+            build.removed(MULTIPLATFORM, common, test),
+        )
+    }
+
+    @Test
     fun `the layout holds for a project of the build that lost all its targets`(@TempDir dir: Path) {
         val build = Build(dir.toRealPath())
         build.directories("app/jvm/src", "curl/desktop/src", "tool/desktop/src")

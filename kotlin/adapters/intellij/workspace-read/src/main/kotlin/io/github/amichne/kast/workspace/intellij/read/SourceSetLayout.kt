@@ -1,7 +1,6 @@
 package io.github.amichne.kast.workspace.intellij.read
 
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import java.nio.file.Files
 import java.nio.file.Path
@@ -14,7 +13,6 @@ internal data class SourceSetLayout(
     private val before: String,
     private val after: String,
     private val suffix: String,
-    private val kind: WorkspaceSourceRootKind,
 ) {
     /** The directories of [project] with this layout that exist, except in [builds], which have their own source. */
     fun directories(project: CachedGradleProject, builds: Set<Path>): List<WorkspaceSourceRootBoundary> =
@@ -22,7 +20,10 @@ internal data class SourceSetLayout(
             .filterNot { it in builds || it == UnreadSourceFiles.buildDirectory(project) }
             .map { it to it.resolve(after).normalize() }
             .filter { (named, directory) -> Files.isDirectory(directory) && !UnreadSourceFiles.isBuild(named) }
-            .map { (named, directory) -> project.unreadDirectory("${named.fileName}$suffix", directory, kind) }
+            .map { (named, directory) ->
+                val sourceSet = "${named.fileName}$suffix"
+                project.unreadDirectory(sourceSet, directory, conventionalKind(sourceSet))
+            }
 
     companion object {
         private val SUFFIXES = listOf("", "Main", "Test")
@@ -42,7 +43,6 @@ internal data class SourceSetLayout(
                         before = names.take(index).joinToString("/"),
                         after = names.drop(index + 1).joinToString("/"),
                         suffix = suffix,
-                        kind = root.sourceKind,
                     )
             }
         }
