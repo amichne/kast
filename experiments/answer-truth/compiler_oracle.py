@@ -22,10 +22,15 @@ Usage:
   python compiler_oracle.py freeze --inventory INVENTORY.json --checkout DIR --compiler COMPILER.jsonl \\
       --task TASK [--task ...] --scope ROOT [--scope ...] --out cases/compiler-http4k-core.json
   python compiler_oracle.py report --inventory INVENTORY.json --checkout DIR \\
-      --frozen cases/compiler-http4k-core.json --kast KAST.jsonl [--out ROWS.json]
+      --frozen cases/compiler-http4k-core.json --kast KAST.jsonl [--kast-build VERSION] \\
+      [--known-incomplete cases/compiler-http4k-core-not-complete.json] [--summary SUMMARY.json] [--out ROWS.json]
 
 The cases are the 200 frozen cases of cases/http4k-core.json and the 476 pinned other-name rows of
 the navigation comparison. Run `probe` and `ask` on an unchanged checkout, never at the same time.
+
+`report` exits 1 and names each declaration whose complete answer is wrong, or that Kast did not answer. An answer
+that is not complete does not fail it. `--known-incomplete` names the declarations that were not complete before, and
+the summary then lists each difference.
 """
 
 from __future__ import annotations
@@ -459,7 +464,7 @@ def _done(path: Path) -> set[str]:
     return {json.loads(line)["id"] for line in path.read_text().splitlines()} if path.exists() else set()
 
 
-def command_probe(arguments: argparse.Namespace) -> None:
+def command_probe(arguments: argparse.Namespace) -> int:
     checkout = Path(arguments.checkout).resolve()
     _require_clean(checkout)
     selected = cases(truth._load(Path(arguments.inventory)))
@@ -476,6 +481,7 @@ def command_probe(arguments: argparse.Namespace) -> None:
                 ledger.write(json.dumps(probe(row, checkout, command).encode()) + "\n")
                 ledger.flush()
     _require_clean(checkout)
+    return 0
 
 
 def kast_answer(status: int, stdout: str, seconds: float) -> KastAnswer:
@@ -504,7 +510,7 @@ def run_recipe(recipe: Path, checkout: Path, arguments: Sequence[str], timeout: 
     return process.returncode, stdout, time.monotonic() - started
 
 
-def command_ask(arguments: argparse.Namespace) -> None:
+def command_ask(arguments: argparse.Namespace) -> int:
     checkout = Path(arguments.checkout).resolve()
     _require_clean(checkout)
     recipe = Path(arguments.recipe)
@@ -527,12 +533,28 @@ def command_ask(arguments: argparse.Namespace) -> None:
         for result in pool.map(ask, [row for row in selected if row["id"] not in done]):
             ledger.write(json.dumps(result.encode()) + "\n")
             ledger.flush()
+    return 0
 
 
 class Grade(Enum):
     EXACT_COMPLETE = "EXACT_COMPLETE"
     WRONG_COMPLETE = "WRONG_COMPLETE"
     NOT_COMPLETE = "NOT_COMPLETE"
+    NO_ANSWER = "NO_ANSWER"
+
+
+# The rejections in which Kast answers that it cannot prove the list. A timeout, a Host that did not start or a form
+# that this program does not know is no answer, so a run of only those cannot pass as a run without a wrong list.
+DECLINED = frozenset({"kast:COMPLETION_UNPROVEN", "recipe:NO_DECLARATION"})
+SCOPES = ("kast_module", "kast_workspace")
+
+
+def fails(result: Grade) -> bool:
+    match result:
+        case Grade.WRONG_COMPLETE | Grade.NO_ANSWER:
+            return True
+        case Grade.EXACT_COMPLETE | Grade.NOT_COMPLETE:
+            return False
 
 
 def expected_sites(uses: Iterable[Use], inside: Callable[[str], bool]) -> frozenset[str]:
@@ -541,6 +563,8 @@ def expected_sites(uses: Iterable[Use], inside: Callable[[str], bool]) -> frozen
 
 
 def grade(answer: KastAnswer, expected: frozenset[str], inside: Callable[[str], bool]) -> Grade:
+    if answer.rejection is not None and answer.rejection not in DECLINED:
+        return Grade.NO_ANSWER
     found = _found(answer, inside)
     if found is None:
         return Grade.NOT_COMPLETE
@@ -654,6 +678,50 @@ def summary(rows: Sequence[Mapping[str, object]], files: Mapping[str, Sequence[s
     }
 
 
+def failures(rows: Sequence[Mapping[str, object]]) -> list[str]:
+    """One line for each answer that fails a run. It names the declaration, the scope and the lines that differ."""
+    found = []
+    for row in rows:
+        for scope in SCOPES:
+            if scope not in row or not fails(result := Grade(row[scope])):
+                continue
+            if result is Grade.NO_ANSWER:
+                detail = str(row[f"{scope}_rejection"])
+            else:
+                missing, extra = cast(dict[str, list[list[str]]], row["differences"])[scope]
+                detail = f"missing {missing}, extra {extra}"
+            found.append(f"{result.value} {row['id']} ({scope}): {detail}")
+    return found
+
+
+@dataclass(frozen=True)
+class KnownIncomplete:
+    """The declarations of each scope that Kast did not answer completely when the file was written."""
+
+    schema: ClassVar[str] = "kast.answer-truth.not-complete.v1"
+    ids: Mapping[str, frozenset[str]]
+
+    @staticmethod
+    def decode(value: object) -> KnownIncomplete:
+        record = _exact(_object(value, "list of incomplete answers"), {"schema", *SCOPES}, "list of incomplete answers")
+        if record["schema"] != KnownIncomplete.schema:
+            raise ValueError(f"The schema of the incomplete answers is not {KnownIncomplete.schema}")
+        for scope in SCOPES:
+            if not isinstance(record[scope], list) or not all(isinstance(one, str) for one in record[scope]):
+                raise ValueError(f"{scope} is an array of strings")
+        return KnownIncomplete({scope: frozenset(record[scope]) for scope in SCOPES})
+
+    def changes(self, rows: Sequence[Mapping[str, object]]) -> Record:
+        """For each scope, the declarations that are not complete now and were before, and the reverse."""
+        out: Record = {}
+        for scope in SCOPES:
+            now = frozenset(str(row["id"]) for row in rows if row.get(scope) == Grade.NOT_COMPLETE.value)
+            out[scope] = {"before": len(self.ids[scope]), "now": len(now),
+                          "no_longer_complete": sorted(now - self.ids[scope]),
+                          "now_complete": sorted(self.ids[scope] - now)}
+        return out
+
+
 def _ledger[T](path: Path, decode: Callable[[object], T], identify: Callable[[T], str]) -> dict[str, T]:
     rows = [decode(json.loads(line)) for line in path.read_text().splitlines()]
     index = {identify(row): row for row in rows}
@@ -694,7 +762,7 @@ def load_frozen(path: Path) -> FrozenOracle:
         raise SystemExit(f"{path}: {error}") from error
 
 
-def command_freeze(arguments: argparse.Namespace) -> None:
+def command_freeze(arguments: argparse.Namespace) -> int:
     checkout = Path(arguments.checkout).resolve()
     inventory = truth._load(Path(arguments.inventory))
     workspace = Workspace.decode(inventory["workspace"])
@@ -703,9 +771,10 @@ def command_freeze(arguments: argparse.Namespace) -> None:
     ledger = _ledger(Path(arguments.compiler), ProbeRun.decode, lambda run: run.probe.id)
     document = freeze(cases(inventory), ledger, workspace, arguments.task, arguments.scope, files)
     truth._write(Path(arguments.out), document.encode())
+    return 0
 
 
-def command_report(arguments: argparse.Namespace) -> None:
+def command_report(arguments: argparse.Namespace) -> int:
     checkout = Path(arguments.checkout).resolve()
     selected = cases(truth._load(Path(arguments.inventory)))
     document = load_frozen(Path(arguments.frozen))
@@ -718,10 +787,20 @@ def command_report(arguments: argparse.Namespace) -> None:
     rows = report(selected, compiler, kast, files, navigation.MODULE)
     if arguments.out:
         truth._write(Path(arguments.out), rows)
-    print(json.dumps(summary(rows, files), indent=1))
+    result = {"kast": arguments.kast_build, "cases_digest": document.probes_digest(), **summary(rows, files)}
+    if arguments.known_incomplete:
+        known = KnownIncomplete.decode(truth._load(Path(arguments.known_incomplete)))
+        result["not_complete_changes"] = known.changes(rows)
+    if arguments.summary:
+        truth._write(Path(arguments.summary), result)
+    print(json.dumps(result, indent=1))
+    failed = failures(rows)
+    for line in failed:
+        print(line)
+    return 1 if failed else 0
 
 
-def main(argv: Sequence[str]) -> None:
+def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("probe")
@@ -751,10 +830,13 @@ def main(argv: Sequence[str]) -> None:
     grade_parser.add_argument("--checkout", required=True)
     grade_parser.add_argument("--frozen", required=True)
     grade_parser.add_argument("--kast", required=True)
+    grade_parser.add_argument("--kast-build", default="unrecorded")
+    grade_parser.add_argument("--known-incomplete")
+    grade_parser.add_argument("--summary")
     grade_parser.add_argument("--out")
     arguments = parser.parse_args(argv)
-    {"probe": command_probe, "ask": command_ask, "freeze": command_freeze, "report": command_report}[arguments.command](arguments)
+    return {"probe": command_probe, "ask": command_ask, "freeze": command_freeze, "report": command_report}[arguments.command](arguments)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    raise SystemExit(main(sys.argv[1:]))

@@ -78,6 +78,28 @@ python3 closure_fixture.py run --workspaces WORKSPACES --kast KAST --out REPORT.
 
 `run` prints the Kast build and the counts for each claim. It exits 1 when one answer differs from its case.
 `WRONG_COMPLETE` and `NOT_REFUSED` are the severe verdicts: Kast said that a list is complete when it is not.
+With `--fail-on wrong-answer`, an answer that is only not complete does not fail the run.
+
+## Checks in CI
+
+[`answer-truth.yml`](../../.github/workflows/answer-truth.yml) tests published preview builds. It fails when a complete answer is
+wrong, and the log and the job summary name each case or declaration.
+
+| Check | Starts | Fails on | Reports |
+| --- | --- | --- | --- |
+| [Closure cases](#closure-cases) | After each developer release | `WRONG_COMPLETE`, `NOT_REFUSED`, `WRONG_ROWS`, `NO_ANSWER` | `NOT_COMPLETE` |
+| [Compiler oracle](compiler-oracle.md) on http4k | Each day | `WRONG_COMPLETE`, `NO_ANSWER` | `NOT_COMPLETE`, against the known list |
+
+- `NO_ANSWER` is a timeout, a Host that did not start, or an output that the program cannot read. It fails, because such a run proves nothing.
+- The cases come from the commit of the build. A manual run uses the cases of its own ref:
+  `gh workflow run answer-truth.yml -f build=developer-v0.0.N`.
+- [`compiler-http4k-core-not-complete.json`](cases/compiler-http4k-core-not-complete.json) lists the declarations that Kast does not
+  answer completely. The report names each difference from it. Update the list when a change is intended.
+- Each run keeps an artifact for 30 days: the Kast build, the digest of the frozen cases, the counts and each answer that differs.
+  A failed run also keeps the Host logs.
+- `ghcr.io/amichne/kast-answer-truth-http4k` holds the http4k checkout with its generated sources, its Gradle home and an index of
+  its libraries. Kast does not run code generators, so without the generated sources 21 answers of 1.0.0 stay open. A run makes the image
+  again when the preparation, the frozen cases, the JDK or the IDE in Kast changes. Each build imports the project itself.
 
 ## Cases
 

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import io
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -112,6 +117,52 @@ class GradeTest(unittest.TestCase):
                 reply = fixture.Reply(status, {"completeness": {"state": state}, "callers": []})
                 answer = fixture.read(reply, NAMES)
                 self.assertEqual(fixture.Verdict.NO_ANSWER, self.verdict(case(fixture.Kind.EMPTY), answer))
+
+    def test_a_gate_on_wrong_answers_tolerates_only_an_answer_that_is_not_complete(self) -> None:
+        verdicts = {level: {one for one in fixture.Verdict if not fixture.fails(one, level)} for level in fixture.FailOn}
+        self.assertEqual(
+            {
+                fixture.FailOn.DIFFERENCE: {fixture.Verdict.MATCH},
+                fixture.FailOn.WRONG_ANSWER: {fixture.Verdict.MATCH, fixture.Verdict.NOT_COMPLETE},
+            },
+            verdicts,
+        )
+
+
+class RunTest(unittest.TestCase):
+    """The exit status, the named case and the record of one run, with a scripted `kast`."""
+
+    def run_with(self, document: dict[str, object], status: int) -> tuple[int, str, dict[str, object]]:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shutil.copytree(fixture.FIXTURE / "jvm", root / "jvm")
+            kast = root / "kast"
+            kast.write_text(
+                "#!/bin/sh\n"
+                'if [ "$1" = --version ]; then echo 9.9.9; exit 0; fi\n'
+                f"cat <<'EOF'\n{json.dumps(document)}\nEOF\nexit {status}\n",
+                encoding="utf-8",
+            )
+            kast.chmod(0o755)
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = fixture.main(["run", "--workspaces", directory, "--kast", str(kast), "--only", "callers-none",
+                                     "--fail-on", "wrong-answer", "--out", str(root / "report.json")])
+            return code, printed.getvalue(), json.loads((root / "report.json").read_text(encoding="utf-8"))
+
+    def test_a_wrong_complete_answer_fails_the_run_and_names_its_case(self) -> None:
+        extra = {"caller": "a.f", "uses": [{"file": "a/A.kt", "line": 1}]}
+        code, printed, report = self.run_with({"completeness": {"state": "COMPLETE"}, "callers": [extra]}, 0)
+        self.assertEqual(1, code)
+        self.assertIn("WRONG_COMPLETE callers-none: ", printed)
+        self.assertEqual("9.9.9", report["kast"])
+        self.assertEqual(hashlib.sha256(fixture.CASES.read_bytes()).hexdigest(), report["cases_sha256"])
+
+    def test_an_answer_that_is_not_complete_is_reported_and_passes(self) -> None:
+        code, printed, report = self.run_with({"completeness": {"state": "PARTIAL"}, "callers": []}, 10)
+        self.assertEqual(0, code)
+        self.assertIn("NOT_COMPLETE callers-none: ", printed)
+        self.assertEqual(["callers-none"], [one["id"] for one in report["differences"]])
 
 
 if __name__ == "__main__":
