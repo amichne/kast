@@ -182,6 +182,12 @@ class AbsenceTest(unittest.TestCase):
                            ("J.java", "enum E implements I { FIRST, gone }")):
             self.assertIs(self.grade(path, text), co.Grade.WRONG, text)
 
+    def test_a_declaration_makes_no_claim_of_absence_when_its_uses_are_open(self) -> None:
+        for state in ("COMPLETE", "PARTIAL"):
+            row = {"relation": "absence", "id": "gone", "status": 0, "seconds": 1,
+                   "answer": {"completeness": {"state": state}, "declarations": [{"declaration": "p.gone"}]}}
+            self.assertIs(co.grade_absence(expected(), row).grade, co.Grade.DECLARED)
+
     def test_text_and_uses_are_not_declarations(self) -> None:
         for path, text in (("A.kt", "// gone\nval a = gone()"), ("J.java", "class J { int a() { return gone(); } }"),
                            ("J.java", "class J { Object a = new gone(); }"), ("J.java", "class J { /* gone */ }"),

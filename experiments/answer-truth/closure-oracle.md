@@ -3,27 +3,27 @@
 [The compiler oracle](compiler-oracle.md) grades `kast uses`. This test grades the other lists that Kast calls complete, and
 the edits that Kast verifies, on the same http4k checkout. No expected value comes from Kast.
 
-## Results on the 1.0.0 candidate, 25 December 2026
+## Results on the 1.0.0 candidate, 26 December 2026
 
-Kast 0.0.5933, pre-release `developer-v0.0.5933`, main commit `7a3548a2ace6aaaebdc6838328416dd41b219612`. Workspace: http4k
+Kast 0.0.5999, pre-release `developer-v0.0.5999`, main commit `c939fd01b466ec56b8270b27616f7245efcaf605`. Workspace: http4k
 `3200e87303028fd098792f49eca11711aa678037`.
 
 ### No complete list is wrong
 
 | List | Questions | Complete and exact | Complete and wrong | Not complete |
 | --- | ---: | ---: | ---: | ---: |
-| `callers` | 673 | 526 | **0** | 147 |
+| `callers` | 673 | 523 | **0** | 150 |
 | `callees` | 941 | 580 | **0** | 361 |
 | `implementations` of types and members | 123 | 114 | **0** | 9 |
-| `implementations --supers` | 546 | 542 | **0** | 4 |
+| `implementations --supers` | 546 | 477 | **0** | 69 |
 | `uses --dispatch` | 98 | 62 | **0** | 36 |
 | `find` of a name with no declaration | 227 | 153 | **0** | 74 |
-| References from one module to another | 196 | 128 | **0** | 68 |
-| **All** | **2,804** | **2,105** | **0** | **699** |
+| References from one module to another | 196 | 169 | **0** | 27 |
+| **All** | **2,804** | **2,078** | **0** | **726** |
 
 - No answer that Kast called incomplete held a wrong row.
-- The exact lists hold 894 callers, 942 callees, 222 implementations, 91 overridden members and 246 calls through an interface.
-  343 of the exact `callers` answers have at least one caller, and 183 are complete and empty.
+- The exact lists hold 853 callers, 942 callees, 222 implementations, 90 overridden members and 246 calls through an interface.
+  341 of the exact `callers` answers have at least one caller, and 182 are complete and empty.
 - In the module references, Kast named one file that the class files do not show: `ConfigurableJacksonYaml.kt` in
   `core/format/jackson-yaml`. Its imports name inline functions of `core/format/jackson`, so Kast is right.
 - 75 more names that `find` looked for have a declaration. They are not claims of absence, so the table leaves them out.
@@ -32,10 +32,11 @@ Kast 0.0.5933, pre-release `developer-v0.0.5933`, main commit `7a3548a2ace6aaaeb
 
 - `callees`, 361: in 263 the caller invokes a function value, or passes one, and the source does not show what then runs. The others
   hold a construct that Kast does not list, or a call that does not resolve.
-- `callers`, 147: 62 need proof of who runs a lambda. 80 have a candidate that Kast could not classify.
-  3 reached the time limit of 120 s.
+- `callers`, 150: 63 need proof of who runs a lambda. 86 have a candidate that Kast could not classify, and 1 names a function in a
+  local class.
+- Overridden members, 69: 65 override a member of a library, such as `toString`, and Kast lists members of the source only.
 - Absent names, 74: the word occurs in a comment, a string or a local declaration.
-- Module references, 68: most using modules hold a reference that does not resolve in the imported project.
+- Module references, 27: one of the two modules is `gradle/gradle-plugins`, an included build that holds only build logic.
 
 ### No verified edit is wrong
 
@@ -82,4 +83,4 @@ python3 edit_oracle.py report --answers EDITS.jsonl --compiled COMPILED.jsonl
 ```
 
 The checkout must hold the class files of its build. Stop the Kast Host before `compile`: on 16 GB of memory, the Host and Gradle
-do not fit together. The run used a cloud container with 4 processors and 16 GB of memory. `closure_oracle.py ask` took 18 minutes.
+do not fit together. The run used a cloud container with 4 processors and 16 GB of memory. `closure_oracle.py ask` took 16 minutes.

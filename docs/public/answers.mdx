@@ -53,16 +53,16 @@ If Kast can tell before reading the results that the search will be incomplete, 
 
 | Question | Complete lists | Wrong |
 | --- | ---: | ---: |
-| [Who calls this function?](/callers) | 526 | **0** |
+| [Who calls this function?](/callers) | 523 | **0** |
 | [What does this function call?](/callers) | 580 | **0** |
 | [What implements or overrides this?](/implementations) | 114 | **0** |
-| [Which members does this override?](/implementations#find-the-implementations) | 542 | **0** |
+| [Which members does this override?](/implementations#find-the-implementations) | 477 | **0** |
 | [Which calls go through the interface?](/implementations#include-calls-through-the-interface) | 62 | **0** |
 | [Does this name exist?](/find-uses) No. | 153 | **0** |
-| [Which files in this module use that module?](/module-boundaries) | 128 | **0** |
-| **Total** | **2,105** | **0** |
+| [Which files in this module use that module?](/module-boundaries) | 169 | **0** |
+| **Total** | **2,078** | **0** |
 
-Kast reported the other 699 answers as incomplete, often because a function value, such as a lambda, goes to code that decides when to run it. You can [follow that lambda](/lambda-callers) or [declare what the code does with it](/callbacks).
+Kast reported the other 726 answers as incomplete, often because a function value, such as a lambda, goes to code that decides when to run it. You can [follow that lambda](/lambda-callers) or [declare what the code does with it](/callbacks).
 
 The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md) has the method, the commands and the checks. A [second test](https://github.com/amichne/kast/tree/main/experiments/answer-truth#closure-cases) covers each kind of claim on small projects that you can read, including Kotlin Multiplatform, Lombok, compiler plugins, Groovy and Scala source, and cases that Kast must refuse. For uses, see [the comparison with the compiler](/find-uses#which-calls-does-text-search-miss).
 

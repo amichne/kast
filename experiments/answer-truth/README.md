@@ -128,26 +128,26 @@ An oracle error that Kast happens to share stays invisible to this suite.
 
 ## Results
 
-Gates A and B, the compiler comparison and the closure comparison ran on 25 December 2026 on the 1.0.0 candidate: Kast 0.0.5933, main
-commit `7a3548a2`. An agent run, gate D, names its own build below.
+Gates A and B, the compiler comparison and the closure comparison ran on 26 December 2026 on the 1.0.0 candidate: Kast 0.0.5999, main
+commit `c939fd01`. An agent run, gate D, names its own build below.
 
 | Gate | Bar | Result |
 | --- | --- | --- |
-| A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 198 of 200 (99%), 32 s |
-| B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 |
-| B timing | at most 10 s for 20 declarations | 3.9 s |
+| A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 199 of 200 (99.5%), 2 min 16 s |
+| B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 29 of 30 (97%) |
+| B timing | at most 10 s for 20 declarations | 5.5 s |
 | D, the report | it holds the omitted call | 44 of 44, for the diffs of `d6` |
 | D, run `d4`, repeated in `d5` | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass |
 | D, run `d6` with Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail |
 
-- [The compiler oracle](compiler-oracle.md#results-on-the-100-candidate-25-december-2026) compares uses with kotlinc for 673
-  declarations: 0 wrong of 671 complete answers in `core/core`, and 0 wrong of 659 complete unscoped answers in the 14 compiled
+- [The compiler oracle](compiler-oracle.md#results-on-the-100-candidate-26-december-2026) compares uses with kotlinc for 673
+  declarations: 0 wrong of 672 complete answers in `core/core`, and 0 wrong of 651 complete unscoped answers in the 14 compiled
   modules. Whole-word text search was exact on 234 and 227.
 - [The closure oracle](closure-oracle.md) compares callers, callees, implementations, supers, dispatch, absent names and module
-  references: 0 wrong of 2,105 complete lists. It also compares 136 edits with Gradle.
-- [The closure cases](#closure-cases): 182 of 182 match.
+  references: 0 wrong of 2,078 complete lists. It also compares 136 edits with Gradle.
+- [The closure cases](#closure-cases): 365 of 365 match.
 
-Gate A's 2 rejections are `ZipkinTraces.invoke` on a companion (COMPLETION_UNPROVEN) and `remove` in a local class (NO_DECLARATION).
+Gate A's 1 rejection is `remove` in a local class (NO_DECLARATION).
 
 Gate B counts two kinds of row as correct that the bytecode oracle leaves out: a callable reference such as `::name`, and each member
 that a changed override overrides.
@@ -212,7 +212,7 @@ finds most omitted calls with source search alone. [`gate-d-d6-haiku.tsv`](gate-
 | `text` | 44 of 44 | +11.4 points, p = 0.063 | $0.102 | 1.20 times |
 | `text-instructed` | 44 of 44 | +11.4 points, p = 0.063 | $0.107 | 1.28 times |
 
-- A repeat on the 1.0.0 candidate, Kast 0.0.5933, found 39, 44 and 44 of 44. Its costs were $0.093, $0.107 and $0.109.
+- A repeat on Kast 0.0.5933 found 39, 44 and 44 of 44. Its costs were $0.093, $0.107 and $0.109.
 - The report corrected all 5 misses and caused none. In each miss, the review said that the change can break callers, or
   that the parameter has no use, but it did not name the call.
 - The request added nothing, because the report alone already found all 44.
