@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtContainerNodeForControlStructureBody
 import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtFunctionLiteral
 import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLabeledExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -55,7 +56,7 @@ internal class ImmutableCallbackEnumeration(
         when (val retained = summaries.retention.admitImmutableValue(use.value)) {
             is Refinement.Refined -> uses += use
             is Refinement.Rejected -> {
-                obligations += retained.failure
+                obligation(retained.failure)
                 stopped = true
             }
         }
@@ -74,11 +75,11 @@ internal class ImmutableCallbackEnumeration(
                     is Refinement.Refined ->
                         pending.add(ImmutableCallbackPending(next, transported.value, item.visited + item.expression))
                     is Refinement.Rejected -> {
-                        obligations += retained.failure
+                        obligation(retained.failure)
                         stopped = true
                     }
                 }
-            is Refinement.Rejected -> obligations += transported.failure
+            is Refinement.Rejected -> obligation(transported.failure)
         }
     }
 
@@ -91,7 +92,7 @@ internal class ImmutableCallbackEnumeration(
             when (val permitted = context.permit()) {
                 is Refinement.Refined -> Unit
                 is Refinement.Rejected -> {
-                    obligations += permitted.failure
+                    obligation(permitted.failure)
                     break
                 }
             }
@@ -122,6 +123,10 @@ internal class ImmutableCallbackEnumeration(
         return visitParent(item, value, endpoint, owner)
     }
 
+    /**
+     * A use that this read cannot follow. The scan stays incomplete for every cause. A proof of the enclosing body
+     * discharges [CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION], but it says nothing about this use.
+     */
     fun obligation(cause: CallbackInvocationFlowCause): Refinement<Unit, CallbackInvocationFlowFailure> {
         obligations += cause
         scan = CallbackInvocationScan.INCOMPLETE
@@ -195,8 +200,8 @@ internal fun ImmutableCallbackEnumeration.visitParent(
         is KtContainerNodeForControlStructureBody -> ifBranch(item, value, parent, endpoint)
         is KtWhenEntry -> whenBranch(item, value, parent, endpoint)
         is KtBlockExpression -> block(item, value, parent)
-        is KtReturnExpression,
-        is KtNamedFunction -> returned(item, owner)
+        is KtReturnExpression -> returned(item, context.returnTarget(parent))
+        is KtNamedFunction -> returned(item, parent)
         is KtParameter -> default(item, value, endpoint)
         else -> obligation(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
     }
@@ -263,13 +268,15 @@ internal fun ImmutableCallbackEnumeration.block(
         }
         TryBranchResultPosition.Unavailable -> Unit
     }
-    if (
-        parent.statements.lastOrNull() === value &&
-            (parent.parent is KtContainerNodeForControlStructureBody || parent.parent is KtWhenEntry)
-    )
-        pending.addFirst(item.copy(expression = parent, visited = item.visited + item.expression))
-    else retain(ImmutableCallbackInvocationUse.Unused(item.value))
-
+    if (parent.statements.lastOrNull() !== value) retain(ImmutableCallbackInvocationUse.Unused(item.value))
+    else
+        when (parent.parent) {
+            is KtContainerNodeForControlStructureBody,
+            is KtWhenEntry -> pending.addFirst(item.copy(expression = parent, visited = item.visited + item.expression))
+            // The last statement is the result of the lambda, so the code that runs the lambda receives the value.
+            is KtFunctionLiteral -> return obligation(CallbackInvocationFlowCause.RETURNED_CALLBACK)
+            else -> retain(ImmutableCallbackInvocationUse.Unused(item.value))
+        }
     return Refinement.Refined(Unit)
 }
 
@@ -295,7 +302,7 @@ internal fun ImmutableCallbackEnumeration.default(
                 is Refinement.Rejected -> return flow
             }
         }
-        is CallbackBindingPreparation.Unavailable -> obligations += binding.cause
+        is CallbackBindingPreparation.Unavailable -> obligation(binding.cause)
         is CallbackBindingPreparation.ContractRejected -> return Refinement.Rejected(binding.cause)
         is CallbackBindingPreparation.DeferredDependency,
         is CallbackBindingPreparation.DependencyContract,
