@@ -21,6 +21,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - `kast uses` and `callers` for a constructor include Kotlin calls through an import alias, and for a Java constructor with parameters the superclass call of a Kotlin class, as in `class Sub : Base(1)`. Earlier versions left these out and said that the answer was complete.
 - In a Kotlin Multiplatform project, a call in common code to an `expect` declaration is a use of each `actual` declaration, also through an `actual typealias`. `kast implementations` for an `expect` declaration lists each `actual` one.
 - `kast uses`, `callers` and `implementations` connect Java and Kotlin code through a getter that Lombok generates.
+- `kast find NAME` and `--name NAME` accept a Kotlin name that source writes in backticks, such as `kast find 'does a thing'`. Earlier versions refused it, and `kast find` read each word as one name.
 - An answer is not complete when a file that Kast has no compiler facts for, such as Groovy or Scala source or the source of a Multiplatform target that the build leaves out, contains the name of the declaration. The answer names the file in `not_imported`. `--accepted-completeness=partial` gives the proven rows, also for `kast implementations`. `kast find` counts the text matches in these files and in `buildSrc`.
 - `kast uses` and `callers` for an operator, such as `plus` or `get`, check only the calls that the types allow.
 - A list of supers or callees names the library declarations that it leaves out.
