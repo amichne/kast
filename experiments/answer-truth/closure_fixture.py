@@ -7,15 +7,18 @@ wrong complete answer is the worst result: Kast says that the list is complete, 
 
 Usage:
   python closure_fixture.py prepare --out DIR [--init-script FILE]
-  python closure_fixture.py run --workspaces DIR [--kast KAST] [--jobs N] [--only TEXT ...] [--out REPORT.json]
+  python closure_fixture.py run --workspaces DIR [--kast KAST] [--jobs N] [--only TEXT ...] [--fail-on LEVEL]
+      [--out REPORT.json]
 
 `prepare` copies the projects into DIR, gives each one this repository's Gradle wrapper and one commit, and compiles
 it. ANDROID_HOME names the Android SDK for the Android project. `run` exits 1 when an answer differs from its case.
+With `--fail-on wrong-answer`, an answer that is only not complete is reported and does not fail the run.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -88,6 +91,25 @@ class Verdict(Enum):
     NOT_COMPLETE = "NOT_COMPLETE"
     NOT_REFUSED = "NOT_REFUSED"
     NO_ANSWER = "NO_ANSWER"
+
+
+class FailOn(Enum):
+    """Which verdicts fail a run. A release needs every case to match. A gate on each build stops wrong answers."""
+
+    DIFFERENCE = "difference"
+    WRONG_ANSWER = "wrong-answer"
+
+
+def fails(verdict: Verdict, level: FailOn) -> bool:
+    match verdict:
+        case Verdict.MATCH:
+            return False
+        case Verdict.NOT_COMPLETE:
+            # Kast states that it does not know. That is a weaker answer and not a wrong one.
+            return level is FailOn.DIFFERENCE
+        case Verdict.WRONG_COMPLETE | Verdict.WRONG_ROWS | Verdict.NOT_REFUSED | Verdict.NO_ANSWER:
+            # NO_ANSWER fails too: a run in which Kast did not answer shows nothing.
+            return True
 
 
 @dataclass(frozen=True, order=True)
@@ -358,6 +380,10 @@ def prepare(out: Path, init_script: Path | None, sdk: Path) -> None:
         print(workspace)
 
 
+def cases_digest(path: Path = CASES) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def run(options: argparse.Namespace) -> int:
     started = time.monotonic()
     cases = [case for case in load_cases() if not options.only or any(text in case.id for text in options.only)]
@@ -372,6 +398,7 @@ def run(options: argparse.Namespace) -> int:
     counts = Counter(one.verdict for one in graded)
     report = {
         "kast": version,
+        "cases_sha256": cases_digest(),
         "seconds": round(time.monotonic() - started),
         "cases": len(graded),
         "verdicts": {verdict.value: counts[verdict] for verdict in Verdict},
@@ -385,7 +412,7 @@ def run(options: argparse.Namespace) -> int:
             if one.verdict is not Verdict.MATCH
         ]
         options.out.write_text(json.dumps({**report, "differences": differences}, indent=2) + "\n", encoding="utf-8")
-    return 0 if counts[Verdict.MATCH] == len(graded) else 1
+    return 1 if any(fails(one.verdict, options.fail_on) for one in graded) else 0
 
 
 def main(argv: Sequence[str]) -> int:
@@ -399,6 +426,8 @@ def main(argv: Sequence[str]) -> int:
     running.add_argument("--kast", default="kast")
     running.add_argument("--jobs", type=int, default=4)
     running.add_argument("--only", nargs="+", default=[])
+    running.add_argument("--fail-on", type=FailOn, choices=list(FailOn), default=FailOn.DIFFERENCE,
+                         metavar="{" + ",".join(level.value for level in FailOn) + "}")
     running.add_argument("--out", type=Path)
     options = parser.parse_args(argv)
     try:

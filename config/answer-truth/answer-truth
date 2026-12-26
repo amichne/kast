@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+# The commands of .github/workflows/answer-truth.yml: test one published preview build against answers that never came
+# from Kast. experiments/answer-truth/README.md#checks-in-ci describes the two checks.
+#
+#   answer-truth select       Name a preview build and the commit whose cases test it.
+#   answer-truth install      Install the build ANSWER_TRUTH_BUILD from the assets of its release.
+#   answer-truth closure      Compile the closure projects, then ask each closure case.
+#   answer-truth http4k-open  Restore the prepared http4k workspace, or prepare it when no image holds it.
+#   answer-truth http4k-push  Publish a workspace that http4k-open prepared, for the next run.
+#   answer-truth http4k-ask   Ask Kast for the uses of each frozen declaration and grade each answer.
+#
+# Settings:
+#   ANSWER_TRUTH_BUILD   release tag of the build, such as developer-v0.0.5999.
+#   ANSWER_TRUTH_BEFORE  select takes the newest build that was public at this time; unset, the newest one.
+#   ANSWER_TRUTH_WORK    directory for the workspaces and the evidence. A prepared workspace holds its absolute path.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+repository=$(cd "$here/../.." && pwd -P)
+experiment=$repository/experiments/answer-truth
+github_repository=${GITHUB_REPOSITORY:-amichne/kast}
+work=${ANSWER_TRUTH_WORK:-$repository/build/answer-truth}
+evidence=$work/evidence
+store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
+kast=$HOME/.local/bin/kast
+# The recipe that the build delivers, and not the one of this checkout.
+recipe=${XDG_DATA_HOME:-$HOME/.local/share}/kast/installation/share/kast/agent-tools/plugins/kast/skills/kast/scripts/kast-recipe
+target=linux-x86_64
+
+http4k=$work/http4k
+http4k_url=https://github.com/http4k/http4k
+http4k_cases=$experiment/cases/compiler-http4k-core.json
+http4k_image=ghcr.io/amichne/kast-answer-truth-http4k
+# http4k builds with JDK 21, as the frozen cases did. This directory pins it.
+http4k_jdks=$repository/experiments/site-migration/jdks
+
+fail() {
+  echo "$1" >&2
+  exit "${2:-1}"
+}
+
+require() {
+  local tool
+  for tool in "$@"; do
+    command -v "$tool" >/dev/null || fail "MISSING_TOOL: $tool is not on PATH" 2
+  done
+}
+
+# Prints FILE in the job summary as one code block, and in the log.
+summarize() {
+  { printf '### %s\n\n```text\n' "$1"; cat "$2"; printf '```\n'; } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
+# Writes one public asset of the release TAG to FILE, or to standard output for `-`.
+release_asset() { # tag, asset, file
+  curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 30 --output "$3" \
+    "https://github.com/$github_repository/releases/download/$1/$2"
+}
+
+select_build() {
+  require curl gh jq
+  local tag=${ANSWER_TRUTH_BUILD:-} before=${ANSWER_TRUTH_BEFORE:-9999} revision
+  if [[ -z $tag ]]; then
+    tag=$(gh release list --repo "$github_repository" --limit 30 --json tagName,publishedAt \
+      | jq -r --arg before "$before" \
+        '[.[] | select((.tagName | startswith("developer-v")) and .publishedAt <= $before)] | max_by(.publishedAt).tagName // empty')
+    [[ -n $tag ]] || fail "NO_PREVIEW_BUILD: $github_repository has no preview build that was public at $before"
+  fi
+  # The cases of the build's own commit test it: a case that a later commit adds can need a later build. A push or a
+  # manual run names its own commit, so a branch tests its change to this check.
+  if [[ ${GITHUB_EVENT_NAME:-} == push || ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]; then
+    revision=${GITHUB_SHA:?MISSING_ENV: GITHUB_SHA}
+  else
+    revision=$(release_asset "$tag" build-record.json - | jq -er .sourceRevision)
+  fi
+  echo "answer-truth select build=$tag revision=$revision"
+  if [[ -n ${GITHUB_OUTPUT:-} ]]; then printf 'build=%s\nrevision=%s\n' "$tag" "$revision" >> "$GITHUB_OUTPUT"; fi
+}
+
+# The assets of one release are the product directory that install.sh takes. The preview catalog is not used: it lists
+# only the newest builds, and GitHub serves an old copy of it for some minutes after a release.
+install_build() {
+  require curl jq
+  local tag=${ANSWER_TRUTH_BUILD:?MISSING_ENV: set ANSWER_TRUTH_BUILD to a release tag} product name
+  [[ ${GITHUB_ACTIONS:-} == true || ${ANSWER_TRUTH_REPLACE_INSTALLATION:-} == 1 ]] \
+    || fail "INSTALLATION_PROTECTED: this replaces the installed Kast; set ANSWER_TRUTH_REPLACE_INSTALLATION=1 to allow it"
+  product=$(mktemp -d)
+  mkdir "$product/payload"
+  release_asset "$tag" build-record.json "$product/build-record.json"
+  while IFS= read -r name; do
+    release_asset "$tag" "$name" "$product/payload/$name"
+  done < <(jq -er --arg target "$target" '.targets[] | select(.target == $target)
+    | .bundle.name, .runtime.name, .runtimeBase.name, .qualification.receipt.name' "$product/build-record.json")
+  "$repository/install.sh" --local-artifact "$product" --replace-existing
+  mkdir -p "$evidence"
+  jq -er --arg target "$target" '.targets[] | select(.target == $target) | .inputs.donorSha256' "$product/build-record.json" \
+    > "$work/ide"
+  rm -rf -- "$product"
+  jq .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json" > "$evidence/build.json"
+}
+
+# Runs at the end of each command that starts a Host. The Host logs explain an answer that did not come. A command that
+# passes does not need them.
+keep_host_logs() {
+  local status=$? log
+  ((status != 0)) && [[ -d $store/containers ]] || return "$status"
+  while IFS= read -r -d '' log; do
+    mkdir -p "$evidence/hosts/$log"
+    cp -R "$store/containers/$log/." "$evidence/hosts/$log/"
+  done < <(cd "$store/containers" && find . -type d -path '*/state/log' -prune -print0)
+  return "$status"
+}
+
+closure() {
+  require mise python3
+  local status=0
+  mise -C "$repository" install --locked java
+  JAVA_HOME=$(mise -C "$repository" where java)
+  export JAVA_HOME
+  mkdir -p "$evidence"
+  python3 "$experiment/closure_fixture.py" prepare --out "$work/closure"
+  # The builds of `prepare` and the Hosts of `run` do not need memory at the same time.
+  (cd "$work/closure/jvm" && ./gradlew --stop >/dev/null)
+  python3 "$experiment/closure_fixture.py" run --workspaces "$work/closure" --kast "$kast" --fail-on wrong-answer \
+    --out "$evidence/closure.json" > "$evidence/closure.txt" || status=$?
+  summarize "Closure cases" "$evidence/closure.txt"
+  return "$status"
+}
+
+# A new image is needed when the preparation, the frozen cases, the JDK, an absolute path or the IDE that Kast runs in
+# differs. An index belongs to one IDE, and most Kast builds share it, so the Kast build is not part of the name.
+http4k_reference() {
+  local key
+  [[ -f $work/ide ]] || fail "MISSING_BUILD: run answer-truth install first; no $work/ide"
+  key=$({ declare -f http4k_prepare http4k_pack; cat "$http4k_cases" "$http4k_jdks/mise.lock" "$work/ide"; echo "$http4k $store"; } | sha256sum)
+  printf '%s:%s\n' "$http4k_image" "${key:0:16}"
+}
+
+http4k_java() {
+  local version
+  # The lock admits only the exact version, so read it from the pins.
+  version=$(mise -C "$http4k_jdks" ls --current --json java \
+    | jq -er '.[].requested_version | select(startswith("temurin-21."))')
+  mise -C "$http4k_jdks" install --locked "java@$version"
+  JAVA_HOME=$(mise -C "$http4k_jdks" where "java@$version")
+  export JAVA_HOME
+}
+
+# Checks out the revision of the frozen cases, generates its sources, and lets Kast import and index it. Kast imports
+# a build but does not run its code generators. Without the KSP sources, calls in the modules that use them do not
+# resolve and leave 21 answers open. The class files give the inventory, which names the declarations of the cases.
+http4k_prepare() {
+  local revision
+  revision=$(jq -er .workspace.revision "$http4k_cases")
+  git init --quiet "$http4k"
+  git -C "$http4k" fetch --quiet --depth 1 "$http4k_url" "$revision"
+  git -C "$http4k" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+  # Kast's own Gradle home, so one download serves the build and the import. Kast requires private directories.
+  install -d -m 700 "$store/shared" "$store/shared/gradle"
+  (cd "$http4k" && GRADLE_USER_HOME=$store/shared/gradle ./gradlew --no-daemon --console=plain --quiet \
+    kspKotlin :http4k-core:testClasses :http4k-core:compileTestJava)
+  python3 "$experiment/answer_truth.py" inventory --checkout "$http4k" --module-dir core/core --kotlin-module http4k-core \
+    --source-set main --source-set test --source-set testFixtures \
+    --repository "$http4k_url" --revision "$revision" --out "$work/http4k-inventory.json"
+  KAST_WORKSPACE_PREPARATION_WAIT=indefinite "$kast" workspace wait --workspace "$http4k"
+  # The export holds the index of the libraries and the JDK. It leaves out the imported model and the index of the
+  # sources, because each build that is tested must do these itself. It also stops the Host.
+  "$kast" index export --workspace "$http4k" --output "$work/http4k-index.zip"
+}
+
+# Writes the checkout, its inventory, the index and the Gradle home with its JDK to one archive with absolute paths.
+http4k_pack() { # archive
+  tar -C / --exclude="${store#/}/shared/gradle/daemon" -cf - "${store#/}/shared/gradle" "${store#/}/shared/jdks" \
+    "${http4k#/}" "${work#/}/http4k-inventory.json" "${work#/}/http4k-index.zip" | zstd -q -T0 -3 -o "$1"
+}
+
+http4k_unpack() { # archive
+  # Kast requires a private store, and the archive holds no mode for this directory.
+  install -d -m 700 "$store/shared"
+  zstd -q -d -c "$1" | tar -C / -xpf -
+  "$kast" index import --input "$work/http4k-index.zip"
+}
+
+http4k_open() {
+  require docker jq mise python3 zstd
+  local image container
+  image=$(http4k_reference)
+  mkdir -p "$work"
+  # The SDKs of a hosted runner leave too little disk for the Gradle home, the archive and the image.
+  if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+  fi
+  http4k_java
+  if docker pull --quiet "$image"; then
+    container=$(docker create "$image" none)
+    docker cp "$container:/http4k.tar.zst" "$work/http4k.tar.zst"
+    docker rm "$container" >/dev/null
+    docker image rm "$image" >/dev/null
+    http4k_unpack "$work/http4k.tar.zst"
+    rm "$work/http4k.tar.zst"
+    echo "answer-truth http4k-open outcome=RESTORED image=$image"
+  else
+    http4k_prepare
+    echo "answer-truth http4k-open outcome=PREPARED image=$image"
+  fi
+}
+
+http4k_push() {
+  require docker jq zstd
+  local image context
+  image=$(http4k_reference)
+  if docker manifest inspect "$image" >/dev/null 2>&1; then
+    echo "answer-truth http4k-push outcome=PUBLISHED_BEFORE image=$image"
+    return 0
+  fi
+  context=$(mktemp -d "$work/image.XXXXXX")
+  http4k_pack "$context/http4k.tar.zst"
+  printf 'FROM scratch\nCOPY http4k.tar.zst /\nLABEL org.opencontainers.image.source=https://github.com/%s\n' \
+    "$github_repository" > "$context/Dockerfile"
+  docker build --quiet --provenance=false --sbom=false --tag "$image" "$context"
+  docker push --quiet "$image"
+  echo "answer-truth http4k-push outcome=PUBLISHED image=$image bytes=$(wc -c < "$context/http4k.tar.zst")"
+  rm -rf -- "$context"
+}
+
+http4k_ask() {
+  require jq mise python3
+  local status=0
+  http4k_java
+  mkdir -p "$evidence"
+  export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
+  "$kast" workspace wait --workspace "$http4k"
+  KAST_RECIPE_KAST=$kast python3 "$experiment/compiler_oracle.py" ask --inventory "$work/http4k-inventory.json" --checkout "$http4k" \
+    --recipe "$recipe" --out "$evidence/http4k-answers.jsonl"
+  python3 "$experiment/compiler_oracle.py" report --inventory "$work/http4k-inventory.json" --checkout "$http4k" \
+    --frozen "$http4k_cases" --kast "$evidence/http4k-answers.jsonl" --kast-build "$("$kast" --version)" \
+    --known-incomplete "$experiment/cases/compiler-http4k-core-not-complete.json" \
+    --summary "$evidence/http4k.json" --out "$evidence/http4k-rows.json" > "$evidence/http4k.txt" || status=$?
+  summarize "Compiler oracle on http4k" "$evidence/http4k.txt"
+  return "$status"
+}
+
+case "${1:-}" in
+  select) select_build ;;
+  install) install_build ;;
+  closure) trap keep_host_logs EXIT; closure ;;
+  http4k-open) trap keep_host_logs EXIT; http4k_open ;;
+  http4k-push) http4k_push ;;
+  http4k-ask) trap keep_host_logs EXIT; http4k_ask ;;
+  *) fail "USAGE: answer-truth select|install|closure|http4k-open|http4k-push|http4k-ask" 2 ;;
+esac
