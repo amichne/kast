@@ -80,7 +80,7 @@ class SelectedIdeInstallationTest {
         val target = assertInstanceOf(SelectedIdeLaunch.Resolved::class.java, SelectedIdeInstallation.resolve(home))
         assertEquals(home.resolve("MacOS/real-idea").toString(), target.executable)
         assertEquals(home.parent.toString(), target.bundle)
-        fixture(root, "263.9999.1", listOf("../MacOS/real-idea"))
+        val _ = fixture(root, "263.9999.1", listOf("../MacOS/real-idea"))
         assertInstanceOf(SelectedIdeLaunch.Resolved::class.java, SelectedIdeInstallation.resolve(home))
     }
 
@@ -169,7 +169,7 @@ class SelectedIdeInstallationTest {
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.UNSUPPORTED_PLATFORM_LINE),
             SelectedIdeInstallation.resolve(home),
         )
-        fixture(root, "263.1", listOf("../MacOS/real-idea", "../MacOS/other"))
+        val _ = fixture(root, "263.1", listOf("../MacOS/real-idea", "../MacOS/other"))
         assertEquals(
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.AMBIGUOUS_LAUNCHER),
             SelectedIdeInstallation.resolve(home),
@@ -202,7 +202,7 @@ class SelectedIdeInstallationTest {
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.INVALID_LAUNCHER),
             SelectedIdeInstallation.resolve(home),
         )
-        fixture(root, "263.1", listOf("../MacOS/missing"))
+        val _ = fixture(root, "263.1", listOf("../MacOS/missing"))
         assertEquals(
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.EXECUTABLE_UNAVAILABLE),
             SelectedIdeInstallation.resolve(home),

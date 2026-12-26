@@ -61,11 +61,12 @@ class ProjectCloseAuthorityTest {
     @Test
     fun `authority never overrides shared use and release never closes`() {
         val target = target()
-        state.begin(
-            IdeLifecycleCommand.Present("present", "other", target),
-            LifecycleRequest("present"),
-            LifecycleClient("other"),
-        )
+        val _ =
+            state.begin(
+                IdeLifecycleCommand.Present("present", "other", target),
+                LifecycleRequest("present"),
+                LifecycleClient("other"),
+            )
         state.complete(LifecycleRequest("present"), IdeLifecycleResult.Presented(target))
         val wire = IdeLifecycleCommand.AuthorizedClose("close", client.value, target, confirmation(target))
         val authority = (ProjectCloseAuthority.UserDirected.admit(wire) as Refinement.Refined).value
@@ -78,11 +79,12 @@ class ProjectCloseAuthorityTest {
                 authority,
             ),
         )
-        state.begin(
-            IdeLifecycleCommand.Release("release", "other", target),
-            LifecycleRequest("release"),
-            LifecycleClient("other"),
-        )
+        val _ =
+            state.begin(
+                IdeLifecycleCommand.Release("release", "other", target),
+                LifecycleRequest("release"),
+                LifecycleClient("other"),
+            )
         assertEquals(0, state.inspect().single().users)
         assertEquals(IdeProjectOwnership.PRESENTED, state.inspect().single().ownership)
         assertInstanceOf(

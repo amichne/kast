@@ -135,7 +135,7 @@ class WorkspacePreparationDeadlineTest {
                 newId = { fixture.id(++issued) },
                 nanoTime = { currentTime * 1_000_000 },
             )
-        preparations.prepare(fixture.root)
+        val _ = preparations.prepare(fixture.root)
         runCurrent()
         val retry = (preparations.prepareForDemand(fixture.root) as Refinement.Refined).value
         runCurrent()

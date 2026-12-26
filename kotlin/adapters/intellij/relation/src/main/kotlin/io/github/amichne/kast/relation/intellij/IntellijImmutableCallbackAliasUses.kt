@@ -28,20 +28,21 @@ internal fun ImmutableCallbackEnumeration.property(
             is Refinement.Rejected -> return obligation(admitted.failure)
         }
     var matched = false
-    context.observation.forEachReference(parent, LocalSearchScope(owner.declaration)) { reference ->
-        if (stopped) return@forEachReference false
-        if (admitLocalReference() is Refinement.Rejected) return@forEachReference false
-        if (
-            localReference(
-                reference,
-                parent,
-                ImmutableCallbackPending(item.expression, bound, item.visited),
-                endpoint,
-            ) == LocalBindingReferenceConfirmation.EXACT_BINDING
-        )
-            matched = true
-        !stopped
-    }
+    val _ =
+        context.observation.forEachReference(parent, LocalSearchScope(owner.declaration)) { reference ->
+            if (stopped) return@forEachReference false
+            if (admitLocalReference() is Refinement.Rejected) return@forEachReference false
+            if (
+                localReference(
+                    reference,
+                    parent,
+                    ImmutableCallbackPending(item.expression, bound, item.visited),
+                    endpoint,
+                ) == LocalBindingReferenceConfirmation.EXACT_BINDING
+            )
+                matched = true
+            !stopped
+        }
     if (!matched && !stopped) retain(ImmutableCallbackInvocationUse.Unused(bound))
 
     return Refinement.Refined(Unit)

@@ -41,7 +41,7 @@ class HostedSmartModeWaitCodecTest {
             json.encodeToString(HostedSmartModeWaitObservation(HostedSmartModeWaitOutcome.READY, 0, 0, 15_000))
         val incompatible = encoded.replace("READY", "UNRECOGNIZED")
         assertThrows(SerializationException::class.java) {
-            json.decodeFromString<HostedSmartModeWaitObservation>(incompatible)
+            val _ = json.decodeFromString<HostedSmartModeWaitObservation>(incompatible)
         }
     }
 }

@@ -221,7 +221,10 @@ internal class NativeRelationSearchScopeTest : RelationFileEnumerationFixture() 
     fun `external cancellation and fixture failure propagate without becoming owned scope stops`() {
         for (failure in listOf(ProcessCanceledException(), IllegalStateException("Unexpected fixture access"))) {
             val admission = NativeRelationScopeAdmission(IntellijReadObservation.None) { throw failure }
-            val caught = assertThrows<RuntimeException> { admission.wrap(nativeScope { true }) }
+            val caught =
+                assertThrows<RuntimeException> {
+                    val _ = admission.wrap(nativeScope { true })
+                }
             assertSame(failure, caught)
         }
     }

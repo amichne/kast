@@ -64,9 +64,10 @@ class ImpactCallbackInputFailureProjectionTest {
             Json.decodeFromString<ImpactFlowObligationEvidenceDocument>(encoded),
         )
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<ImpactFlowObligationEvidenceDocument>(
-                encoded.replace("SUPPLIER_IDENTITY_MISMATCH", "UNKNOWN")
-            )
+            val _ =
+                Json.decodeFromString<ImpactFlowObligationEvidenceDocument>(
+                    encoded.replace("SUPPLIER_IDENTITY_MISMATCH", "UNKNOWN")
+                )
         }
     }
 

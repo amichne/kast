@@ -71,7 +71,7 @@ class QueryOutputOwnershipTest {
                     QueryExecutionPublicationResult.PREPARED
                 },
             )
-        protocol.executePage(QueryRunRequest.Resume(issued.token), lease, budget)
+        val _ = protocol.executePage(QueryRunRequest.Resume(issued.token), lease, budget)
         now = 1_000_001L
         assertEquals(
             QueryPublicationCommit.Rejected(QueryPublicationFailure.EXPIRED),
@@ -155,7 +155,7 @@ class QueryOutputOwnershipTest {
         val issued =
             store.issueOutput(request(), lease, page, initial, QueryRetentionByteCount.parse(512).refined())
                 as QueryOutputIssuance.Issued
-        store.commitPublication(initial, page.advertisingOutput(issued.token))
+        val _ = store.commitPublication(initial, page.advertisingOutput(issued.token))
         var calls = 0
         val protocol =
             CanonicalQueryProtocol(
@@ -200,19 +200,20 @@ class QueryOutputOwnershipTest {
 
     private suspend fun checkpoint(authority: SemanticReadAuthority): QueryCheckpoint {
         lateinit var retained: QueryCheckpoint
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    retained =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    complete()
-                },
-                CanonicalQueryReferences(),
-            )
-            .executePage(request(), authority, budget)
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        retained =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        complete()
+                    },
+                    CanonicalQueryReferences(),
+                )
+                .executePage(request(), authority, budget)
         return retained
     }
 

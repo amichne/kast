@@ -64,10 +64,11 @@ class QueryCompletionBasisTest {
     @Test
     fun `a static model cannot carry sets and a declared model cannot omit them`() {
         assertThrows<IllegalArgumentException> {
-            QueryProofModelDocument(id = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1)
+            val _ = QueryProofModelDocument(id = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1)
         }
         assertThrows<IllegalArgumentException> {
-            QueryProofModelDocument(declaredEffectSets = bounded(listOf(applied("acme-flow", 1, "1", emptyList()))))
+            val _ =
+                QueryProofModelDocument(declaredEffectSets = bounded(listOf(applied("acme-flow", 1, "1", emptyList()))))
         }
     }
 
@@ -157,8 +158,12 @@ class QueryCompletionBasisTest {
         val decoded = selection("named.json")
         assertEquals(listOf("a", "b"), (decoded.selection() as DeclaredEffectSetSelection.Named).ids.map { it.value })
         assertEquals(DeclaredEffectSetSelection.All, selection("all.json").selection())
-        assertThrows<SerializationException> { selection("named-empty.json") }
-        assertThrows<SerializationException> { selection("named-repeated.json") }
+        assertThrows<SerializationException> {
+            val _ = selection("named-empty.json")
+        }
+        assertThrows<SerializationException> {
+            val _ = selection("named-repeated.json")
+        }
     }
 }
 

@@ -89,7 +89,7 @@ class StableLocalImpactValueConditionsTest {
         for (malformed in invalid) {
             assertNotEquals(encoded, malformed)
             assertThrows(kotlinx.serialization.SerializationException::class.java) {
-                Json.decodeFromString<ImpactValueConditionDocument>(malformed)
+                val _ = Json.decodeFromString<ImpactValueConditionDocument>(malformed)
             }
         }
     }
@@ -181,11 +181,13 @@ class ImpactValueConditionsTest {
         assertEquals(site, decoded)
         assertTrue(decoded.admitsExecutionOwner())
         assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString<ImpactValueSiteReferenceDocument>(encoded.replace("STABLE_RECEIVER", "ASSUMED"))
+            val _ =
+                Json.decodeFromString<ImpactValueSiteReferenceDocument>(encoded.replace("STABLE_RECEIVER", "ASSUMED"))
         }
         val unconditional = Json.encodeToString(source)
         assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString<ImpactValueSiteReferenceDocument>(unconditional.replace(",\"conditions\":[]", ""))
+            val _ =
+                Json.decodeFromString<ImpactValueSiteReferenceDocument>(unconditional.replace(",\"conditions\":[]", ""))
         }
     }
 
@@ -307,7 +309,7 @@ class ImpactValueConditionsTest {
         assertEquals(site, Json.decodeFromString<ImpactValueSiteReferenceDocument>(encoded))
         assertTrue(site.admitsExecutionOwner())
         assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString<ImpactValueSiteReferenceDocument>(encoded.replace("UNSAFE", "UNCHECKED"))
+            val _ = Json.decodeFromString<ImpactValueSiteReferenceDocument>(encoded.replace("UNSAFE", "UNCHECKED"))
         }
         val first = source.copy(conditions = f.bounded(listOf(unsafe)))
         for (changed in

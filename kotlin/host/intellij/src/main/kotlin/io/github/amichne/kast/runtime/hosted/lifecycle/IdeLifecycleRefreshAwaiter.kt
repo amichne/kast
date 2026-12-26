@@ -43,7 +43,7 @@ private fun refreshResult(
 ): IdeLifecycleResult =
     when (terminal) {
         is WorkspaceRefreshResult.Complete -> {
-            operation.enter(IdeLifecycleStage.ADMISSION)
+            val _ = operation.enter(IdeLifecycleStage.ADMISSION)
             IdeLifecycleResult.Synced(target)
         }
         is WorkspaceRefreshResult.Failed ->

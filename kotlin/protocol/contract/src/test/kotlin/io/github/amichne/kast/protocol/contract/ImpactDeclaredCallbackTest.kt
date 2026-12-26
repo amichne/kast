@@ -67,7 +67,7 @@ class ImpactDeclaredCallbackTest {
             )) {
             assertNotEquals(encoded, malformed)
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString<ImpactDeclaredCallbackValueBindingDocument>(malformed)
+                val _ = Json.decodeFromString<ImpactDeclaredCallbackValueBindingDocument>(malformed)
             }
         }
     }

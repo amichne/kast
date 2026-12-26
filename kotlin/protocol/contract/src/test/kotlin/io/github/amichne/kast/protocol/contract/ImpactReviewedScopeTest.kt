@@ -101,7 +101,7 @@ class ImpactReviewedScopeTest {
             )) {
             assertNotEquals(encoded, malformed)
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString<ImpactReviewedValueBindingDocument>(malformed)
+                val _ = Json.decodeFromString<ImpactReviewedValueBindingDocument>(malformed)
             }
         }
     }

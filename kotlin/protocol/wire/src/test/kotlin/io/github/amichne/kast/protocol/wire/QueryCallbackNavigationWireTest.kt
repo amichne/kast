@@ -336,13 +336,13 @@ class QueryCallbackNavigationWireTest {
         assertEquals(12, malformed.size)
         for (raw in malformed) {
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(QueryCallbackNavigationWireDocument.serializer(), raw)
+                val _ = wireJson.decodeFromString(QueryCallbackNavigationWireDocument.serializer(), raw)
             }
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(QueryCallbackNavigationNodeWireDocument.serializer(), raw)
+                val _ = wireJson.decodeFromString(QueryCallbackNavigationNodeWireDocument.serializer(), raw)
             }
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(QueryCallbackNavigationEvidenceWireDocument.serializer(), raw)
+                val _ = wireJson.decodeFromString(QueryCallbackNavigationEvidenceWireDocument.serializer(), raw)
             }
         }
     }

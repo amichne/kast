@@ -14,7 +14,6 @@ import io.github.amichne.kast.query.contract.QueryStepSyntax
 import io.github.amichne.kast.query.contract.QueryWalkArrival
 import io.github.amichne.kast.query.contract.QueryWalkCoverage
 import io.github.amichne.kast.relation.contract.RelationEndpoint
-import io.github.amichne.kast.relation.contract.RelationEndpointFingerprint
 import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
@@ -332,7 +331,7 @@ private fun assertImmutableWalkSnapshot(retained: QueryRetainedResult, cursor: Q
         (child.checkpoint.frontier as MutableList<TraversalFrontierEntry>).clear()
     }
     assertThrows(UnsupportedOperationException::class.java) {
-        (child.checkpoint.visited as MutableSet<RelationEndpointFingerprint>).clear()
+        (child.checkpoint.visited as MutableSet<TraversalExpansionKey>).clear()
     }
 }
 

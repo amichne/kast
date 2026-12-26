@@ -54,7 +54,7 @@ class IntellijSourcePageCollectorTest {
                     collect(execution) { attempt ->
                         assertEquals(SourceExecutionAdmission.ADMITTED, attempt.admitUnit())
                         providerCalls += 1
-                        attempt.offer(entity(1))
+                        val _ = attempt.offer(entity(1))
                         throw cancellation
                     }
             },
@@ -64,7 +64,7 @@ class IntellijSourcePageCollectorTest {
             collect(execution) { attempt ->
                 assertEquals(SourceExecutionAdmission.ADMITTED, attempt.admitUnit())
                 providerCalls += 1
-                attempt.offer(retained)
+                val _ = attempt.offer(retained)
                 assertEquals(SourceExecutionAdmission.WORK_LIMIT_REACHED, attempt.admitUnit())
                 NativeSourceEntityProjection.Projected(
                     attempt.finish().withLimitation(SourceReadLimitation.WORK_LIMIT_REACHED)
@@ -82,13 +82,14 @@ class IntellijSourcePageCollectorTest {
         var providerCalls = 0
         val execution = execution(time = 2, clock = { now })
         assertThrows(CancellationException::class.java) {
-            collect(execution) { attempt ->
-                assertEquals(SourceExecutionAdmission.ADMITTED, attempt.admitUnit())
-                providerCalls += 1
-                attempt.offer(entity(1))
-                now = 1_000_000L
-                throw CancellationException("Controlled read-attempt cancellation")
-            }
+            val _ =
+                collect(execution) { attempt ->
+                    assertEquals(SourceExecutionAdmission.ADMITTED, attempt.admitUnit())
+                    providerCalls += 1
+                    val _ = attempt.offer(entity(1))
+                    now = 1_000_000L
+                    throw CancellationException("Controlled read-attempt cancellation")
+                }
         }
         now = 2_000_000L
         val result =
@@ -124,7 +125,9 @@ class IntellijSourcePageCollectorTest {
     fun `resumption receives only unfinished facts and preserves cumulative entity count`() {
         val collector = collector(start = 2, limit = 2)
         val entities = (0..4).map { entity(it) }
-        entities.drop(2).forEach { collector.offer(it) }
+        entities.drop(2).forEach {
+            val _ = collector.offer(it)
+        }
         val page = collector.finish() as IntellijSourceEntityPage.Prefix
         assertEquals(entities.subList(2, 4), page.entities)
         assertEquals(4, page.nextOrdinal)
@@ -134,7 +137,7 @@ class IntellijSourcePageCollectorTest {
     @Test
     fun `ordered input proof includes excluded entities`() {
         val collector = collector()
-        collector.offer(entity(3, depth = 1))
+        val _ = collector.offer(entity(3, depth = 1))
         assertEquals(SourceEntityCollectionAdmission.STOPPED, collector.offer(entity(1, depth = 1)))
         assertEquals(
             IntellijSourceReadRejection.CONTRACT_VIOLATION,

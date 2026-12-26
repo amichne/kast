@@ -33,7 +33,7 @@ class HostedWorkspaceReadinessHistoryTest {
         val evidence = assertInstanceOf(WorkspaceReadinessDetail.PreviouslyObservedModel::class.java, current.detail)
         assertSame(first, evidence.observation)
         assertSame(rejected.detail, evidence.currentDetail)
-        fixture.advance()
+        val _ = fixture.advance()
         val second = fixture.ready()
         assertSame(second, history.record(second))
         val subsequent = history.record(unavailable(fixture)) as WorkspaceCapabilityReadiness.Unavailable
@@ -46,7 +46,7 @@ class HostedWorkspaceReadinessHistoryTest {
         val foreign = WorkspaceReadinessFixture(root, UUID(0, 2))
         val history = HostedWorkspaceReadinessHistory()
         val first = fixture.ready()
-        history.record(first)
+        val _ = history.record(first)
         val different = unavailable(foreign)
         assertSame(different, history.record(different))
         val disposed =
@@ -94,7 +94,7 @@ class HostedWorkspaceReadinessHistoryTest {
             assertSame(rejected.detail, evidence.currentDetail)
         }
         val production = HostedWorkspaceReadinessHistory()
-        production.record(first)
+        val _ = production.record(first)
         requireRetainedRejection(production.record(rejected))
         assertThrows(AssertionError::class.java) { requireRetainedRejection(rejected) }
         assertThrows(AssertionError::class.java) { requireRetainedRejection(first) }
@@ -134,7 +134,7 @@ class HostedWorkspaceReadinessHistoryTest {
     ): WorkspaceCapabilityReadiness =
         when (event) {
             Event.MODEL -> {
-                fixture.advance()
+                val _ = fixture.advance()
                 fixture.ready()
             }
             Event.UNAVAILABLE -> unavailable(fixture)

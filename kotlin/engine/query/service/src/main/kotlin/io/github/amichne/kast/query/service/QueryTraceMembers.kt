@@ -111,7 +111,7 @@ internal class QueryTraceMembers(private val source: SourceReadOperations, priva
                 is io.github.amichne.kast.kernel.ResourceBudget.Bounded -> state.consume(resources.workUnitLimit.value)
                 io.github.amichne.kast.kernel.ResourceBudget.RunnerControlled -> state.consume(1L)
             }
-            state.observeTime()
+            val _ = state.observeTime()
             receipt.sourceResult(result)
             when (result) {
                 is SourceReadResult.Rejected -> reject(task, result.reason, state, tasks)

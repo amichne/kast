@@ -19,21 +19,22 @@ class ReadEvidenceVisibilityTest {
 
     @Test
     fun `a consumer compares published evidence and handles every refusal`() {
-        compile(
-            ExitCode.OK,
-            """
-            fun current(a: SemanticReadLease, b: SemanticReadLease) =
-                a.workspaceRoot == b.workspaceRoot && a.generation >= b.generation
-            fun later(a: EvidenceGeneration, b: EvidenceGeneration) =
-                SemanticReadRevisionKey.published(a).compareTo(SemanticReadRevisionKey.published(b))
-            fun describe(failure: LiveReadEvidenceFailure): String = when (failure) {
-                LiveReadEvidenceFailure.INVALID_ROOT -> "root"
-                LiveReadEvidenceFailure.INVALID_EPOCH -> "epoch"
-                LiveReadEvidenceFailure.UNSUPPORTED_VERSION -> "version"
-            }
-            """
-                .trimIndent(),
-        )
+        val _ =
+            compile(
+                ExitCode.OK,
+                """
+                fun current(a: SemanticReadLease, b: SemanticReadLease) =
+                    a.workspaceRoot == b.workspaceRoot && a.generation >= b.generation
+                fun later(a: EvidenceGeneration, b: EvidenceGeneration) =
+                    SemanticReadRevisionKey.published(a).compareTo(SemanticReadRevisionKey.published(b))
+                fun describe(failure: LiveReadEvidenceFailure): String = when (failure) {
+                    LiveReadEvidenceFailure.INVALID_ROOT -> "root"
+                    LiveReadEvidenceFailure.INVALID_EPOCH -> "epoch"
+                    LiveReadEvidenceFailure.UNSUPPORTED_VERSION -> "version"
+                }
+                """
+                    .trimIndent(),
+            )
     }
 
     @Test

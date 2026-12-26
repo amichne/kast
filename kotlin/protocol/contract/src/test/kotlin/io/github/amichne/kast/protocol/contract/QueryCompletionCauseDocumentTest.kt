@@ -102,7 +102,7 @@ class QueryCompletionCauseDocumentTest {
                     InvalidInvestigationFailure("REQUIRED_OBLIGATIONS_UNRESOLVED", required),
                 )
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), encoded)
+                val _ = Json.decodeFromJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), encoded)
             }
         }
     }
@@ -140,10 +140,11 @@ class QueryCompletionCauseDocumentTest {
             Json.decodeFromJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), encoded),
         )
         assertThrows(IllegalArgumentException::class.java) {
-            Json.decodeFromJsonElement(
-                QueryInvestigationCompletionFailureDocument.serializer(),
-                stopCounts("impact-stop-counts.invalid.json"),
-            )
+            val _ =
+                Json.decodeFromJsonElement(
+                    QueryInvestigationCompletionFailureDocument.serializer(),
+                    stopCounts("impact-stop-counts.invalid.json"),
+                )
         }
     }
 
@@ -160,7 +161,7 @@ class QueryCompletionCauseDocumentTest {
         for (failure in listOf(null, "UNKNOWN")) {
             val encoded = Json.encodeToJsonElement(InvalidRetentionCause.serializer(), InvalidRetentionCause(failure))
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromJsonElement(QueryCompletionCauseDocument.serializer(), encoded)
+                val _ = Json.decodeFromJsonElement(QueryCompletionCauseDocument.serializer(), encoded)
             }
         }
     }
@@ -177,7 +178,7 @@ class QueryCompletionCauseDocumentTest {
             )) {
             val encoded = Json.encodeToJsonElement(InvalidCompletionCause.serializer(), invalid)
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromJsonElement(QueryCompletionCauseDocument.serializer(), encoded)
+                val _ = Json.decodeFromJsonElement(QueryCompletionCauseDocument.serializer(), encoded)
             }
         }
     }
@@ -190,7 +191,7 @@ class QueryCompletionCauseDocumentTest {
                 MissingGraphSubject(graph.cause, graph.origin, graph.group, graph.observation),
             )
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromJsonElement(QueryCallbackGraphFailureDocument.serializer(), encoded)
+            val _ = Json.decodeFromJsonElement(QueryCallbackGraphFailureDocument.serializer(), encoded)
         }
     }
 }

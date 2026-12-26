@@ -53,7 +53,10 @@ internal class HostedWorkspaceRefresh(
                     )
             },
         )
-    private val triggers = WorkspaceRefreshTaskTrigger(project, root, scope) { command -> execute(command) }
+    private val triggers =
+        WorkspaceRefreshTaskTrigger(project, root, scope) { command ->
+            val _ = execute(command)
+        }
 
     fun refreshForRead(complete: (HostedVfsRefreshOutcome) -> Unit): () -> Unit =
         refreshForRead(

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:CanonicalOperationDefinitionsTest.kt:CanonicalOperationDefinitionsTest$when (definition.operation) { CanonicalOperation.SOURCE_READ -> 7 CanonicalOperation.DIAGNOSTIC_CHECK -> 6 CanonicalOperation.QUERY_RUN -> 11 CanonicalOperation.CHANGE_APPLY -> 6 CanonicalOperation.CHANGE -> 5 CanonicalOperation.CHANGE_PLAN -> 4 CanonicalOperation.CHANGE_RECOVER, CanonicalOperation.DECLARED_EFFECTS_CHECK -> 3 else -> 2 }</ID>
+  </CurrentIssues>
+</SmellBaseline>

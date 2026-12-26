@@ -40,7 +40,9 @@ class LocalSupplementFileAdmissionTest {
                     qualifications::add,
                     walk = ScopedDeclarationWalk.LOCALS,
                 )
-            fixture.files.forEach { files.accept(it.virtualFile) }
+            fixture.files.forEach {
+                val _ = files.accept(it.virtualFile)
+            }
             assertEquals(listOf("Locals.kt"), files.values.map { it.name })
             assertEquals(ScopedFileCollectionStop.NONE, files.stop)
             assertEquals(emptyList<SymbolDiscoveryQualification>(), qualifications)

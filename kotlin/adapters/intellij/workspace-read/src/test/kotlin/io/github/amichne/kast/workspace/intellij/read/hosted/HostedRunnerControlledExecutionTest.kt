@@ -143,7 +143,7 @@ class HostedRunnerControlledExecutionTest {
                 },
             ) { progress ->
                 runHostedReadTransaction(progress, { Refinement.Refined(Unit) }) {
-                    progress.publicationEffects.prepare(recordingPublication(publication))
+                    val _ = progress.publicationEffects.prepare(recordingPublication(publication))
                     42
                 }
             }

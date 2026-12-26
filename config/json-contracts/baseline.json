@@ -774,7 +774,7 @@
     {
       "fingerprint": {
         "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
-        "scope": "type:HostExitRecordTest/fun:an unknown reason is rejected()/declaration:<anonymous>",
+        "scope": "type:HostExitRecordTest/fun:an unknown reason is rejected()/declaration:<anonymous>/val:_",
         "kind": "JSON_LITERAL",
         "sha256": "4141d966ac383580d072fff6b5feb40cff516ffc2e0a88a97435106a6e688b0c"
       },
@@ -784,7 +784,7 @@
     {
       "fingerprint": {
         "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
-        "scope": "type:HostExitRecordTest/fun:a record without a schema version is rejected()/declaration:<anonymous>",
+        "scope": "type:HostExitRecordTest/fun:a record without a schema version is rejected()/declaration:<anonymous>/val:_",
         "kind": "JSON_LITERAL",
         "sha256": "96fd3ddef539dcc30b37288e4b6e179bc4e63452f464e25a49e78c33e79ad1ad"
       },
@@ -794,7 +794,7 @@
     {
       "fingerprint": {
         "path": "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/HostProgressRecordTest.kt",
-        "scope": "type:HostProgressRecordTest/fun:a record without a schema version is rejected()/declaration:<anonymous>",
+        "scope": "type:HostProgressRecordTest/fun:a record without a schema version is rejected()/declaration:<anonymous>/val:_",
         "kind": "JSON_LITERAL",
         "sha256": "f0b7cd149463a93462be15273ccfc549346972793fcf11d17ada3f6ed8963ddb"
       },
@@ -964,7 +964,7 @@
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
-        "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects constrained primitives at parse time()/declaration:<anonymous>",
+        "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects constrained primitives at parse time()/declaration:<anonymous>/val:_",
         "kind": "JSON_LITERAL",
         "sha256": "ed68069e35f04697bb8fa663fcdb170cbf4628b95a7fc294a9f1b36c890f3983"
       },
@@ -974,7 +974,7 @@
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
-        "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects constrained primitives at parse time()/declaration:<anonymous>",
+        "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects constrained primitives at parse time()/declaration:<anonymous>/val:_",
         "kind": "JSON_LITERAL",
         "sha256": "059aede24a826ae7536b38c3be61b60214819df88df04b7540c5127e14e79d02"
       },
@@ -984,7 +984,7 @@
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
-        "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects non-canonical aggregate syntax at parse time()/declaration:<anonymous>",
+        "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects non-canonical aggregate syntax at parse time()/declaration:<anonymous>/val:_",
         "kind": "JSON_LITERAL",
         "sha256": "23b0a0c796ac092ed66d86d3c38c37719246a0dc0e8d829d6c8d54e369987bea"
       },
@@ -1084,7 +1084,7 @@
     {
       "fingerprint": {
         "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
-        "scope": "type:HostedEndpointTest/fun:request evidence distinguishes completed transport from rejected frames without semantic dispatch()/declaration:<anonymous>/val:admitted/declaration:<anonymous>",
+        "scope": "type:HostedEndpointTest/fun:request evidence distinguishes completed transport from rejected frames without semantic dispatch()/declaration:<anonymous>/val:admitted/declaration:<anonymous>/val:_",
         "kind": "JSON_LITERAL",
         "sha256": "151fa7e196b2acfc31ff24c8033fc9a47c6f195c4fcf823aa75f4f0522d5516a"
       },

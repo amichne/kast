@@ -121,7 +121,7 @@ class VfsPassiveAdmissionNegativeTest {
         source.observation = { throw ProcessCanceledException() }
 
         assertThrows(ProcessCanceledException::class.java) {
-            admittedProject.admitVfsPassiveRead(expectedEpoch)
+            val _ = admittedProject.admitVfsPassiveRead(expectedEpoch)
         }
         assertEquals(2, source.observationCount)
     }

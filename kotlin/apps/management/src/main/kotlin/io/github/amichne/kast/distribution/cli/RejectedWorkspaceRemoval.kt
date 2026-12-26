@@ -10,7 +10,7 @@ import java.nio.file.Path
 
 /** The runtime may already be gone. Only check the recorded IDE profile inside its private HOME. */
 internal fun admitRemovalProfile(home: Path): Refinement<Unit, ContainerFailure> {
-    requireWorkspaceRemoval(admitPrivateContainerDirectory(home))
+    val _ = requireWorkspaceRemoval(admitPrivateContainerDirectory(home))
     val profile = ContainerProfileRoot.of(home.parent.parent)
     val launch = requireWorkspaceRemoval(readContainerRecord<SelectedIdeLaunch>(profile.selectedIde))
     if (launch !is SelectedIdeLaunch.Resolved) return Refinement.Rejected(ContainerFailure.INVALID_RECORD)

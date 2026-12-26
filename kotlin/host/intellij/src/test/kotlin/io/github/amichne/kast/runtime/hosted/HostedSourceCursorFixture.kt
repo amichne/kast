@@ -78,21 +78,24 @@ internal fun sourceCursorRequest(fixture: HostedSourcePagingFixture) =
         ),
     )
 
+internal fun sourceCursorSemantic(fixture: HostedSourcePagingFixture, token: ProtocolText): HostedSourceOutcome =
+    OperationOutcome.Qualified(
+        fixture.outcome.evidence,
+        SourceReadQualification.create(
+                fixture.outcome.qualification.knownMinimumEntityCount,
+                listOf(SourceReadLimitationDocument.ENTITY_LIMIT_REACHED),
+                SourceQualifiedProgressDocument.Resumable(
+                    SourceCheckpointDocument.Upstream(token),
+                    ReadResumeActionDocument.RESUME,
+                ),
+            )
+            .sourceFixtureValue(),
+    )
+
 internal fun sourceCursorFitted(fixture: HostedSourcePagingFixture, token: ProtocolText) =
     HostedResponse.Canonical.encode(
         CanonicalOperationWireBindings.sourceRead,
-        OperationOutcome.Qualified(
-            fixture.outcome.evidence,
-            SourceReadQualification.create(
-                    fixture.outcome.qualification.knownMinimumEntityCount,
-                    listOf(SourceReadLimitationDocument.ENTITY_LIMIT_REACHED),
-                    SourceQualifiedProgressDocument.Resumable(
-                        SourceCheckpointDocument.Upstream(token),
-                        ReadResumeActionDocument.RESUME,
-                    ),
-                )
-                .sourceFixtureValue(),
-        ),
+        sourceCursorSemantic(fixture, token),
         ReadLimits.Default,
     )
 

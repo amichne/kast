@@ -5,6 +5,10 @@
     <ID>AbstractClassCanBeConcreteClass:CompleteOnlyCallbackQueryCase.kt:CompleteOnlyCallbackQueryCase$CompleteOnlyCallbackQueryCase</ID>
     <ID>AbstractClassCanBeConcreteClass:ForeignCallbackSupplierCase.kt:ForeignCallbackSupplierCase$ForeignCallbackSupplierCase</ID>
     <ID>AbstractClassCanBeConcreteClass:QueryStateLifetimeCase.kt:QueryStateLifetimeCase$QueryStateLifetimeCase</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:ImpactReviewedEntryGroupProjectionTest.kt:ImpactReviewedEntryGroupProjectionTest$when (condition) { is ImpactValueConditionDocument.ReviewedEntryComponentStable -> condition.copy(binding = authority) is ImpactValueConditionDocument.ReviewedEntryPrefixNormal -> condition.copy(binding = authority) else -> condition }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryOutputPublicationFixture.kt:when (this) { is OperationOutcome.Complete -> QueryPreparedCoverageDocument.Complete is OperationOutcome.Qualified -> when (val progress = qualification.progress) { is QueryQualifiedProgressDocument.Resumable -> when (val checkpoint = progress.checkpoint) { is QueryCheckpointDocument.Upstream -> QueryPreparedCoverageDocument.Resumable is QueryCheckpointDocument.RetainedOutput -> checkpoint.upstream } is QueryQualifiedProgressDocument.TerminalIncomplete -> QueryPreparedCoverageDocument.TerminalIncomplete(progress.reason) is QueryQualifiedProgressDocument.RetentionUnavailable -> progress.upstream } else -> error("Unreachable rejected fixture") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryOutputPublicationFixture.kt:when (this) { is OperationOutcome.Qualified -> qualification.knownMinimum else -> (QueryKnownMinimum.parse(evidence.payload.items.values.size) as Refinement.Refined).value }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryRetainedRowAdmissionTest.kt:QueryRetainedRowAdmissionTest$when (it) { is QueryResultItemDocument.ExactSymbol -> it.rowId is QueryResultItemDocument.BindingRow -> it.rowId else -> error("Unexpected retained row: $it") }</ID>
     <ID>HasPlatformType:CanonicalSourceIssuanceTest.kt:SourceIssuanceFixture$val path = Path.of("/workspace/Subject.kt")</ID>
     <ID>ImplicitDefaultLocale:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$"%02x".format(it.toInt() and 255)</ID>
     <ID>LargeClass:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest</ID>
@@ -651,6 +655,51 @@
     <ID>NoNameShadowing:AutomaticDenseRetentionTest.kt:AutomaticDenseRetentionTest${ it.rowId }</ID>
     <ID>NoNameShadowing:ImpactValueConditionProjectionTest.kt:end</ID>
     <ID>UnnecessaryLet:ImpactWitnessPresentationTest.kt:ImpactWitnessPresentationTest$let(QueryQuestionDocument::from)</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticDenseStoreQuotaTest.kt:AutomaticDenseStoreQuotaTest$payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticPrivateReplayTest.kt:AutomaticPrivateReplayTest$(from as OperationOutcome.Qualified).qualification.progress.continuationToken!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticPrivateReplayTest.kt:AutomaticPrivateReplayTest$result.evidence.payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticRelationTimeGrantTest.kt:AutomaticRelationTimeGrantTest$complete.evidence.payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticRowQueryTest.kt:AutomaticRowQueryTest$complete.evidence.payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticRowQueryTest.kt:AutomaticRowQueryTest$complete.evidence.payload.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticRowQueryTest.kt:AutomaticRowQueryTest$evidence.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticRowQueryTest.kt:AutomaticRowQueryTest$payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticRowQueryTest.kt:AutomaticRowQueryTest$result.evidence.payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticRowQueryTest.kt:AutomaticRowQueryTest$result.evidence.payload.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryEvidenceTest.kt:AutomaticSymbolQueryEvidenceTest$final.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryEvidenceTest.kt:AutomaticSymbolQueryEvidenceTest$first.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryEvidenceTest.kt:AutomaticSymbolQueryEvidenceTest$last.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryEvidenceTest.kt:AutomaticSymbolQueryEvidenceTest$payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryEvidenceTest.kt:AutomaticSymbolQueryEvidenceTest$payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryEvidenceTest.kt:AutomaticSymbolQueryEvidenceTest$payload.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryEvidenceTest.kt:AutomaticSymbolQueryEvidenceTest$suffix.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryLimitsTest.kt:AutomaticSymbolQueryLimitsTest$progress.continuationToken!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryReplayTest.kt:AutomaticSymbolQueryReplayTest$first!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryReplayTest.kt:AutomaticSymbolQueryReplayTest$successor!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryTest.kt:AutomaticSymbolQueryTest$page.qualification.progress.continuationToken!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryTest.kt:AutomaticSymbolQueryTest$payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryTest.kt:AutomaticSymbolQueryTest$payload.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:AutomaticSymbolQueryTest.kt:AutomaticSymbolQueryTest$result.evidence.payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:BinaryCallerCallbackProjectionTest.kt:BinaryCallerCallbackProjectionTest$projected!!</ID>
+    <ID>UnsafeCallOnNullableType:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$scope.directory!!</ID>
+    <ID>UnsafeCallOnNullableType:CanonicalQueryRetentionProtocolTest.kt:CanonicalQueryRetentionProtocolTest$first.qualification.progress.continuationToken!!</ID>
+    <ID>UnsafeCallOnNullableType:DiagnosticPublicationFailureTest.kt:DiagnosticPublicationFailureTest$result.evidence.payload.progress!!</ID>
+    <ID>UnsafeCallOnNullableType:DiagnosticPublicationFixture.kt:DiagnosticPublicationFixture$page.evidence.payload.progress!!</ID>
+    <ID>UnsafeCallOnNullableType:ImpactFindingPresentationTest.kt:ImpactFindingPresentationTest$first.evidence.payload.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:ImpactFindingPresentationTest.kt:ImpactFindingPresentationTest$pages.first().nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:ImpactFindingPresentationTest.kt:ImpactFindingPresentationTest$prefix.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:ImpactSiteAccountingPresentationTest.kt:ImpactSiteAccountingPresentationTest$first.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryConcatAdmissionTest.kt:QueryConcatAdmissionTest$first.qualification.progress.continuationToken!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryRetainedCallbackPresentationTest.kt:QueryRetainedCallbackPresentationTest$first.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryRetainedCallbackPresentationTest.kt:QueryRetainedCallbackPresentationTest$page.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryRetainedCallbackPresentationTest.kt:QueryRetainedCallbackPresentationTest$result.evidence.payload.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryTextMatchProjectionTest.kt:QueryTextMatchProjectionTest$item.matches!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryTextMatchProjectionTest.kt:QueryTextMatchProjectionTest$restored.matches!!</ID>
+    <ID>UnsafeCallOnNullableType:ReacquiringQueryReferencesTest.kt:ReacquiringQueryReferencesTest$reads.readAcquisitions()!!</ID>
+    <ID>UnsafeCallOnNullableType:RetainedGraphDeliveryTest.kt:RetainedGraphDeliveryTest$graph!!</ID>
+    <ID>UnsafeCallOnNullableType:RunnerControlledAutomaticQueryTest.kt:RunnerControlledAutomaticQueryTest$assertInstanceOf( io.github.amichne.kast.protocol.contract.QueryRunResult::class.java, result.evidence.payload, ) .invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:RunnerControlledAutomaticQueryTest.kt:RunnerControlledAutomaticQueryTest$payload.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:RunnerControlledWalkPageTest.kt:RunnerControlledWalkPageTest$payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:TraceSourceRelationshipCompletionTest.kt:TraceSourceRelationshipCompletionTest$retained.evidenceWindow!!</ID>
     <ID>UnusedPrivateFunction:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
     <ID>UnusedPrivateFunction:QueryCheckpointReplayTest.kt:QueryCheckpointReplayTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
     <ID>UnusedPrivateFunction:QueryImpactSourceRetentionTest.kt:QueryImpactSourceRetentionTest$private fun declaration</ID>
@@ -664,7 +713,6 @@
     <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val terminal: Boolean = false</ID>
     <ID>UnusedPrivateProperty:QueryCheckpointPublicationTest.kt:QueryCheckpointPublicationTest$private val largerGrant = ExecutionBudgetDocument(maxWorkUnits = WorkUnitLimit.parse(200).refined())</ID>
     <ID>UnusedPrivateProperty:QueryOutputOwnershipTest.kt:QueryOutputOwnershipTest$private val largerGrant = ExecutionBudgetDocument(maxWorkUnits = WorkUnitLimit.parse(200).refined())</ID>
-    <ID>UnusedVariable:AutomaticImpactQueryTest.kt:AutomaticImpactQueryTest.Case$val otherPage = assertInstanceOf(OperationOutcome.Complete::class.java, other)</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.query.contract.*</ID>

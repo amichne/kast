@@ -271,6 +271,7 @@ class DiscoveryScopeGrantNativeTest : HeavyPlatformTestCase() {
             parent.createChildDirectory(this, name)
         }
 
+    @IgnorableReturnValue
     private fun file(parent: VirtualFile, name: String, text: String): VirtualFile =
         WriteCommandAction.writeCommandAction(project).compute<VirtualFile, RuntimeException> {
             parent.createChildData(this, name).also { it.setBinaryContent(text.toByteArray()) }

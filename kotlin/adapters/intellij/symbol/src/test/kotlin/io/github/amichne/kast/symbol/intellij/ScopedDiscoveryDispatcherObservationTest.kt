@@ -126,7 +126,10 @@ class ScopedDiscoveryDispatcherObservationTest {
             assertSame(
                 cancelled,
                 assertThrows<ProcessCanceledException> {
-                    fixture.query().discoverExactIndexedDeclarations(project, scope, fixture.request, indexes = indexes)
+                    val _ =
+                        fixture
+                            .query()
+                            .discoverExactIndexedDeclarations(project, scope, fixture.request, indexes = indexes)
                 },
             )
             indexes.assertConsumed()
@@ -153,7 +156,7 @@ class ScopedDiscoveryDispatcherObservationTest {
             assertSame(
                 cancelled,
                 assertThrows<ProcessCanceledException> {
-                    query.discoverExactIndexedDeclarations(project, scope, fixture.request, indexes = indexes)
+                    val _ = query.discoverExactIndexedDeclarations(project, scope, fixture.request, indexes = indexes)
                 },
             )
             indexes.assertConsumed()

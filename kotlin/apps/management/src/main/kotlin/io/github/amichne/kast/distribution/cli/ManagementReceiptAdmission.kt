@@ -81,7 +81,7 @@ internal fun validSha256(raw: String): Boolean =
 private fun validRecordedBuild(receipt: ManagementReceipt): Boolean {
     val identity = receipt.installedBuild
     return try {
-        ManagementBuildBinding(identity, receipt.updatePolicy)
+        val _ = ManagementBuildBinding(identity, receipt.updatePolicy)
         true
     } catch (_: IllegalArgumentException) {
         false

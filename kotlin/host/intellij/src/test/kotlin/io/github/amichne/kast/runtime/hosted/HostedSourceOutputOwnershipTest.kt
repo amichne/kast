@@ -22,8 +22,7 @@ class HostedSourceOutputOwnershipTest {
         val first = store.acquire(fixture.request, fixture.owner.authority, null, 65_536).sourceFixtureValue()
         val proof = sourceCursorProof(fixture)
         val native = ProtocolText.parse(first.issue(proof).sourceFixtureValue().value).sourceFixtureValue()
-        val semantic =
-            (sourceCursorFitted(fixture, native) as HostedResponse.Canonical<*, *, *>).semantic as HostedSourceOutcome
+        val semantic = sourceCursorSemantic(fixture, native)
         val response =
             encodeHostedSourceResponse(
                 semantic,
@@ -76,8 +75,7 @@ class HostedSourceOutputOwnershipTest {
         val native = ProtocolText.parse(first.issue(proof).sourceFixtureValue().value).sourceFixtureValue()
         val before = store.retentionMeasurements()
         assertEquals(2, before.retainedEntries.value)
-        val original =
-            (sourceCursorFitted(fixture, native) as HostedResponse.Canonical<*, *, *>).semantic as HostedSourceOutcome
+        val original = sourceCursorSemantic(fixture, native)
         val response =
             encodeHostedSourceResponse(
                 original,

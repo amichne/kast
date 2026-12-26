@@ -21,10 +21,10 @@ class RelationRetainedCoverageTest {
         val initial = fixture.request(RelationMeaning.References)
         val first = IntellijRelationCollector(initial, { 0L })
         val retained = detachedRelationInventory(initial, listOf("unsupported", "filtered"))
-        first.retainProviderState(retained, preparedPartition = true)
-        first.beginProviderItem(fixture.providerItem("unsupported"))
-        first.examineIncomplete(RelationLimitation.UNSUPPORTED_ITEM)
-        first.retainProviderState(retained.consume())
+        val _ = first.retainProviderState(retained, preparedPartition = true)
+        val _ = first.beginProviderItem(fixture.providerItem("unsupported"))
+        val _ = first.examineIncomplete(RelationLimitation.UNSUPPORTED_ITEM)
+        val _ = first.retainProviderState(retained.consume())
         val page =
             assertInstanceOf(
                 RelationCompilation.Qualified::class.java,
@@ -52,9 +52,9 @@ class RelationRetainedCoverageTest {
                 )
                 .refined()
         val last = IntellijRelationCollector(resumed, { 0L })
-        last.beginProviderItem(fixture.providerItem("filtered"))
-        last.dismissProviderItem()
-        last.retainProviderState(continuation.providerState.consume())
+        val _ = last.beginProviderItem(fixture.providerItem("filtered"))
+        val _ = last.dismissProviderItem()
+        val _ = last.retainProviderState(continuation.providerState.consume())
         val result =
             assertInstanceOf(
                 RelationCompilation.Qualified::class.java,

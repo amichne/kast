@@ -88,7 +88,11 @@ class HostedReadFreshnessTest {
     @Test
     fun `a write that never ends leaves the check to the enclosing deadline`() {
         assertThrows(TimeoutCancellationException::class.java) {
-            runTest { withTimeout(50) { HostedReadFreshness({ current }, { preempted }).current() } }
+            runTest {
+                withTimeout(50) {
+                    val _ = HostedReadFreshness({ current }, { preempted }).current()
+                }
+            }
         }
     }
 

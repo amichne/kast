@@ -265,6 +265,7 @@ class UnreadSourcesTest {
             provenance = io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance.AUTHORED,
         )
 
+    @IgnorableReturnValue
     private fun write(workspace: Path, path: String, text: String): Path =
         workspace.resolve(path).also { file ->
             Files.createDirectories(file.parent)

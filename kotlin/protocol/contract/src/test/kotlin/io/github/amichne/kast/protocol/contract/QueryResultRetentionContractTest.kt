@@ -29,9 +29,10 @@ class QueryResultRetentionContractTest {
     @Test
     fun `obsolete successful capacity state is rejected`() {
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<QueryResultRetention>(
-                Json.encodeToString(ExpectedRetentionKindDocument("CAPACITY_EXCEEDED"))
-            )
+            val _ =
+                Json.decodeFromString<QueryResultRetention>(
+                    Json.encodeToString(ExpectedRetentionKindDocument("CAPACITY_EXCEEDED"))
+                )
         }
     }
 }

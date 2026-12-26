@@ -199,7 +199,7 @@ private fun TraversalResult.OfPlan.toStageResult(
     when (this) {
         is TraversalResult.Complete -> {
             state.consume(page.examinedWorkUnits.value.coerceAtLeast(1L))
-            state.observeTime()
+            val _ = state.observeTime()
             QueryWalkStageResult.Read(
                 page.records.map { it.toQuerySymbol(task.value, state) },
                 null,
@@ -209,7 +209,7 @@ private fun TraversalResult.OfPlan.toStageResult(
         is TraversalResult.Qualified -> {
             state.consume(page.examinedWorkUnits.value.coerceAtLeast(1L))
             state.traversalLimited(qualification)
-            state.observeTime()
+            val _ = state.observeTime()
             QueryWalkStageResult.Read(
                 page.records.map { it.toQuerySymbol(task.value, state) },
                 (qualification as? TraversalQualification.Resumable)?.continuation,

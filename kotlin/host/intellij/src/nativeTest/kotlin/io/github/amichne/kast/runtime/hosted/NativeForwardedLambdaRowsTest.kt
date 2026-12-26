@@ -49,14 +49,14 @@ internal class NativeForwardedLambdaRowsTest : NativeLambdaCompletenessFixtureTe
     /** `entry` runs the lambda now, and a reader of the returned value can run it again. No row names the reader. */
     fun testALambdaThatAlsoRunsLaterLeavesTheCallersQueryUnproven(): Unit = runBlocking {
         val fixture = fixture(RUN_AND_KEPT)
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         assertEquals(setOf("entry" to IN_PLACE), partialResult(fixture.protocol().run(fixture, partial())).rows())
     }
 
     /** The row stands. The read of the lambda supply finds no summary for a parameter that a `lazy` body also uses. */
     fun testALambdaThatAlsoRunsLaterIsStillACallee(): Unit = runBlocking {
         val fixture = fixture(RUN_AND_KEPT)
-        assertCallbackGraphUnproven(fixture, callees("entry"))
+        val _ = assertCallbackGraphUnproven(fixture, callees("entry"))
         val query = callees("entry").copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
         val rows = partialResult(fixture.protocol().run(fixture, query)).rows()
         assertEquals(setOf("both" to LEXICAL, "target" to IN_PLACE), rows)
@@ -64,8 +64,8 @@ internal class NativeForwardedLambdaRowsTest : NativeLambdaCompletenessFixtureTe
 
     private fun assertBothUnproven(source: String): Unit = runBlocking {
         val fixture = fixture(source)
-        assertCallbackGraphUnproven(fixture, request())
-        assertCallbackGraphUnproven(fixture, callees("entry"))
+        val _ = assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, callees("entry"))
     }
 
     private fun relay(last: String, entry: String) =

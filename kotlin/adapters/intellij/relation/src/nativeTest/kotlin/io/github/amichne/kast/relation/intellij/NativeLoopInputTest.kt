@@ -41,7 +41,7 @@ class NativeLoopInputTest : NativeLoopInputFixtureTest() {
     override val fixtureSdkName = "loop-input-jdk"
 
     fun testCompilerSelectsExactIteratorGuardAndNextAtDistinctLoopSites() {
-        packetFixture(listOf(CONTROLS))
+        val _ = packetFixture(listOf(CONTROLS))
         ReadAction.run<RuntimeException> {
             val virtual = checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath(NATIVE_PATH))
             val file = PsiManager.getInstance(project).findFile(virtual) as KtFile

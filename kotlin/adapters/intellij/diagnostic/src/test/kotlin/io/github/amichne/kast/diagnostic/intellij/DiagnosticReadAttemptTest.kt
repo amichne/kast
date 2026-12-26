@@ -50,11 +50,12 @@ class DiagnosticReadAttemptTest {
             val observed =
                 assertThrows(RuntimeException::class.java) {
                     runBlocking {
-                        guardedDiagnosticCompilation {
+                        val _ = guardedDiagnosticCompilation {
                             diagnosticCompilationAttempt(scope) { collector ->
                                 assertEquals(IntellijDiagnosticCollectionAdmission.ACCEPTED, collector.accept(fact(1)))
-                                collector.recordAnalyzed(scope.files.first())
-                                collector.recordLimitation(scope.files.last(), DiagnosticLimitationReason.INDEXING)
+                                val _ = collector.recordAnalyzed(scope.files.first())
+                                val _ =
+                                    collector.recordLimitation(scope.files.last(), DiagnosticLimitationReason.INDEXING)
                                 throw cancelled
                             }
                         }
@@ -64,8 +65,10 @@ class DiagnosticReadAttemptTest {
             val clean = runBlocking {
                 guardedDiagnosticCompilation {
                     diagnosticCompilationAttempt(scope) { collector ->
-                        collector.accept(fact(2))
-                        scope.files.forEach { collector.recordAnalyzed(it) }
+                        val _ = collector.accept(fact(2))
+                        scope.files.forEach {
+                            val _ = collector.recordAnalyzed(it)
+                        }
                     }
                 }
             }
@@ -83,7 +86,7 @@ class DiagnosticReadAttemptTest {
             val observed =
                 assertThrows(RuntimeException::class.java) {
                     runBlocking {
-                        guardedDiagnosticEnumeration {
+                        val _ = guardedDiagnosticEnumeration {
                             diagnosticEnumerationAttempt(request, allowance, 100000) { collector ->
                                 assertTrue(collector.accept { Refinement.Refined(scope.files.first()) })
                                 throw cancelled

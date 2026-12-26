@@ -50,7 +50,7 @@ class HostedWorkspaceReadinessTest {
         val detail = assertInstanceOf(WorkspaceReadinessDetail.UnsettledReads::class.java, pending.detail)
         assertSame(ready, detail.retainedObservation)
         assertEquals(listOf(operation), detail.operations)
-        lifetime.complete(permit)
+        val _ = lifetime.complete(permit)
         // Quiescence alone is not freshness: the caller supplies a new native observation to the rule.
         val current = observeWorkspaceReadiness(identity, ExistingProjectValidation.Validated, source::observe)
         assertSame(current, observeWorkspaceReadSettlement(current, lifetime.settlement()))

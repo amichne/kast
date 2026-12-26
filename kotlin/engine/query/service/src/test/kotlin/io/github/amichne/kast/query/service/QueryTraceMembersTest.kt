@@ -292,7 +292,7 @@ class QueryTraceMembersTest {
                 .refined()
         val task = f.task.copy(page = SourceReadPage.Continue(cursor), qualification = qualification)
         val tasks = ArrayDeque<PipelineTask>(listOf(task))
-        f.members(SourceReadOperations { partial }).advance(task, f.state, tasks)
+        val _ = f.members(SourceReadOperations { partial }).advance(task, f.state, tasks)
         assertInstanceOf(PipelineTask.TraceMember::class.java, tasks.single())
         assertTrue(QueryLimitation.SOURCE_INCOMPLETE in f.state.limitations)
         val failure = assertInstanceOf(QueryItemFailure.Source::class.java, f.state.drainFailures().single())
@@ -320,7 +320,7 @@ class QueryTraceMembersTest {
                 )
                 .refined()
         val tasks = ArrayDeque<PipelineTask>(listOf(f.task))
-        f.members(SourceReadOperations { partial }).advance(f.task, f.state, tasks)
+        val _ = f.members(SourceReadOperations { partial }).advance(f.task, f.state, tasks)
         assertTrue(QueryLimitation.SOURCE_INCOMPLETE in f.state.limitations)
         val failure = assertInstanceOf(QueryItemFailure.Source::class.java, f.state.drainFailures().single())
         assertSame(qualification, (failure.reason as QuerySourceFailure.EnumerationIncomplete).qualification)
@@ -335,8 +335,8 @@ class QueryTraceMembersTest {
                 SourceReadOperations { traceMemberSourceRead(f.owner, listOf("execute")) },
                 failure = SymbolExactRejection.COMPILER_IDENTITY_UNAVAILABLE,
             )
-        members.advance(f.task, f.state, tasks)
-        members.advance(tasks.first() as PipelineTask.TraceMember, f.state, tasks)
+        val _ = members.advance(f.task, f.state, tasks)
+        val _ = members.advance(tasks.first() as PipelineTask.TraceMember, f.state, tasks)
         assertTrue(tasks.isEmpty())
         assertTrue(QueryLimitation.REFINEMENT_INCOMPLETE in f.state.limitations)
         val failure = assertInstanceOf(QueryItemFailure.Refinement::class.java, f.state.drainFailures().single())

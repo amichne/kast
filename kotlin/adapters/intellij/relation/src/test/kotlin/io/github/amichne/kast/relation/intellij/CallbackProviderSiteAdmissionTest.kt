@@ -42,11 +42,12 @@ class CallbackProviderSiteAdmissionTest {
         val cancelled = ProcessCanceledException()
         val thrown =
             assertThrows(ProcessCanceledException::class.java) {
-                admitCallbackProviderSite(
-                    { throw cancelled },
-                    { error("Native cancellation must precede expiry observation") },
-                    { error("Native cancellation must precede site observation") },
-                )
+                val _ =
+                    admitCallbackProviderSite(
+                        { throw cancelled },
+                        { error("Native cancellation must precede expiry observation") },
+                        { error("Native cancellation must precede site observation") },
+                    )
             }
         assertSame(cancelled, thrown)
     }

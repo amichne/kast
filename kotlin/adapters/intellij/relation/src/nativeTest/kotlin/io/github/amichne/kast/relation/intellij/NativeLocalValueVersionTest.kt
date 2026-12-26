@@ -141,7 +141,7 @@ class NativeLocalValueVersionTest : NativeLocalValueVersionFixtureTest() {
         val reads = step(fixture, binding)
         assertNoArrival(reads, fixture.markedExpression(owner, "after"))
         assertNoArrival(reads, fixture.markedExpression(owner, "replacement-binding"))
-        assertReads(reads, listOf(fixture.markedExpression(owner, "before")))
+        val _ = assertReads(reads, listOf(fixture.markedExpression(owner, "before")))
     }
 
     fun testReplacementProducerReachesOnlyTheReadAfterReassignment() {
@@ -152,7 +152,7 @@ class NativeLocalValueVersionTest : NativeLocalValueVersionFixtureTest() {
         val reads = step(fixture, binding)
         assertNoArrival(reads, fixture.markedExpression(owner, "before"))
         assertNoArrival(reads, initialBinding(fixture, owner))
-        assertReads(reads, listOf(fixture.markedExpression(owner, "after")))
+        val _ = assertReads(reads, listOf(fixture.markedExpression(owner, "after")))
     }
 
     fun testSelfAssignmentReadsTheOldVersionAndCreatesANewVersionForLaterUse() {
@@ -176,7 +176,7 @@ class NativeLocalValueVersionTest : NativeLocalValueVersionFixtureTest() {
         assertNoArrival(newReads, before)
         assertNoArrival(newReads, rhs)
         assertNoArrival(newReads, write)
-        assertReads(newReads, listOf(after))
+        val _ = assertReads(newReads, listOf(after))
     }
 
     fun testConditionalMutationDoesNotInventAnUnqualifiedPostBranchRead() {

@@ -204,7 +204,7 @@ class NativeFlowClosureTest : NativeFlowClosureFixture() {
     }
 
     fun testHeaderSelectedLibraryOverloads() {
-        fixture()
+        val _ = fixture()
         ReadAction.run<RuntimeException> {
             val virtual = checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath(NATIVE_PATH))
             val file = PsiManager.getInstance(project).findFile(virtual) as KtFile

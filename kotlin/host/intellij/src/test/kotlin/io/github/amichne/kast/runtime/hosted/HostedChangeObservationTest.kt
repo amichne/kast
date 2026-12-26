@@ -63,7 +63,13 @@ class HostedChangeObservationTest {
                 }
             }
             if (failure == null) assertEquals(42, action())
-            else assertSame(failure, assertThrows<RuntimeException> { action() })
+            else
+                assertSame(
+                    failure,
+                    assertThrows<RuntimeException> {
+                        val _ = action()
+                    },
+                )
             assertEquals(
                 listOf(
                     HostedChangePhaseOutcome.STARTED,

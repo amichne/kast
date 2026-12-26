@@ -90,7 +90,7 @@ class DiagnosticPublicationFailureTest {
                     completed()
                 }
             try {
-                protocol.execute(request, owner.authority, budget)
+                val _ = protocol.execute(request, owner.authority, budget)
                 org.junit.jupiter.api.Assertions.fail<Unit>("Cancellation must propagate after attempt cleanup")
             } catch (cancelled: CancellationException) {
                 assertEquals("case-owned cancellation", cancelled.message)
@@ -122,14 +122,14 @@ class DiagnosticPublicationFailureTest {
                     Refinement.Rejected(DiagnosticPublicationFailure.CLAIM_UNAVAILABLE),
                     store.commit(firstClaim, semantic),
                 )
-                protocol.execute(request, owner.authority, budget)
+                val _ = protocol.execute(request, owner.authority, budget)
                 val changed = semantic.dropFacts(1)
                 assertEquals(
                     Refinement.Rejected(DiagnosticPublicationFailure.PUBLISHED_PAGE_MISMATCH),
                     store.commit(publication.claim, changed),
                 )
                 store.discard(publication.claim)
-                protocol.execute(request, owner.authority, budget)
+                val _ = protocol.execute(request, owner.authority, budget)
                 store.retire()
                 assertEquals(
                     Refinement.Rejected(DiagnosticPublicationFailure.OWNER_RETIRED),

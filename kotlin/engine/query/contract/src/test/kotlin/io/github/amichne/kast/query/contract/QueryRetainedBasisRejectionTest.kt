@@ -94,7 +94,7 @@ class QueryRetainedBasisRejectionTest {
                 observation,
             )
         )
-        QueryRetainedCapture.Initial.capture(fixture.native.lease, fixture.page(), observation).value()
+        val _ = QueryRetainedCapture.Initial.capture(fixture.native.lease, fixture.page(), observation).value()
 
         assertEquals(2, events.count { it == QueryRetainedBasisEvent.LEDGER_CHECK_STARTED })
         assertEquals(0, events.count { it == QueryRetainedBasisEvent.LEDGER_PROOF_REUSED })

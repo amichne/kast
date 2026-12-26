@@ -51,7 +51,7 @@ class EnumEntryCompilerSignatureWireTest {
                 raw.dropLast(1) + ",\"extra\":true}",
                 raw.replace("\"ENUM_ENTRY\"", "\"enum-constant\""),
             )) assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(CompilerSignatureWireDocument.serializer(), malformed)
+            val _ = wireJson.decodeFromString(CompilerSignatureWireDocument.serializer(), malformed)
         }
     }
 

@@ -96,28 +96,7 @@ private constructor(
                 is Refinement.Rejected -> lowered
                 is Refinement.Refined -> {
                     try {
-                        when (val canonical = lowered.value) {
-                            is PublicToolCanonical.Query ->
-                                PublicToolContract.json.encodeToJsonElement(
-                                    QueryRunRequest.serializer(),
-                                    canonical.request,
-                                )
-                            is PublicToolCanonical.Source ->
-                                PublicToolContract.json.encodeToJsonElement(
-                                    SourceReadRequest.serializer(),
-                                    canonical.request,
-                                )
-                            is PublicToolCanonical.Diagnostics ->
-                                PublicToolContract.json.encodeToJsonElement(
-                                    DiagnosticCheckRequest.serializer(),
-                                    canonical.request,
-                                )
-                            is PublicToolCanonical.Change ->
-                                PublicToolContract.json.encodeToJsonElement(
-                                    ChangeRequest.serializer(),
-                                    canonical.request,
-                                )
-                        }
+                        val _ = encodeCanonicalRequest(lowered.value)
                     } catch (_: SerializationException) {
                         return Refinement.Rejected(PublicToolInputFailure.SyntaxRejected)
                     }
@@ -127,6 +106,18 @@ private constructor(
         }
     }
 }
+
+private fun encodeCanonicalRequest(canonical: PublicToolCanonical): JsonElement =
+    when (canonical) {
+        is PublicToolCanonical.Query ->
+            PublicToolContract.json.encodeToJsonElement(QueryRunRequest.serializer(), canonical.request)
+        is PublicToolCanonical.Source ->
+            PublicToolContract.json.encodeToJsonElement(SourceReadRequest.serializer(), canonical.request)
+        is PublicToolCanonical.Diagnostics ->
+            PublicToolContract.json.encodeToJsonElement(DiagnosticCheckRequest.serializer(), canonical.request)
+        is PublicToolCanonical.Change ->
+            PublicToolContract.json.encodeToJsonElement(ChangeRequest.serializer(), canonical.request)
+    }
 
 private fun PublicToolDocument.admitOutputAllowance(): Refinement<Unit, PublicToolInputFailure> {
     val bytes =

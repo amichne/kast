@@ -2,6 +2,8 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:PipelineTasks.kt:when (this) { is PipelineTask.TraceMembers, is PipelineTask.TraceMember, is PipelineTask.Discover, is PipelineTask.DiscoverText, is PipelineTask.DiscoverLocation, is PipelineTask.Revalidate, is PipelineTask.Related, is PipelineTask.Walk, is PipelineTask.Join -> true is PipelineTask.Binding -> false else -> false }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryPageCompletion.kt:when (this) { is AdmittedQueryPlan.Impact -> true is AdmittedQueryPlan.Retained -> { val retained = source as? QueryRetainedResult.ValuePaths retained != null &amp;&amp; retained.coverage is QueryCoverage.Complete &amp;&amp; retained.rows.accountingStatus == QueryValuePathAccountingStatus.Conserved } else -> false }</ID>
     <ID>LongMethod:QueryReadStages.kt:QueryReadStages$suspend fun discover: DiscoveryExecution</ID>
     <ID>LongParameterList:QueryService.kt:QueryService</ID>
     <ID>LongParameterList:QuerySymbolOutput.kt:internal suspend fun QueryReadStages.emitSymbol: Boolean</ID>

@@ -56,9 +56,9 @@ class WorkspaceSeedModelTest {
         val (store, runtime, gradle) = stores(temporary)
         val donor = sibling(store, runtime, temporary, gradle, "donor")
         replaceExit(donor, exitRecord())
-        projectFixture(donor)
+        val _ = projectFixture(donor)
         // The first recipient's seed captures the stopped donor's index and model into the snapshot.
-        sibling(store, runtime, temporary, gradle, "first")
+        val _ = sibling(store, runtime, temporary, gradle, "first")
         // The donor runs again and its live model is not readable as a seed.
         val launch = SelectedIdeInstallation.resolve(donor.runtime.home) as SelectedIdeLaunch.Resolved
         val plugins = SelectedIdeInstallation.pluginRoot(launch, donor.home) as Refinement.Refined
@@ -84,7 +84,7 @@ class WorkspaceSeedModelTest {
         val (store, runtime, gradle) = stores(temporary)
         val donor = sibling(store, runtime, temporary, gradle, "donor")
         replaceExit(donor, exitRecord())
-        projectFixture(donor)
+        val _ = projectFixture(donor)
         val other = sibling(store, runtime, temporary, gradle, "other", "rootProject.name = \"other\"")
         replaceExit(other, exitRecord())
         // The matching Host has restarted. Only its previously saved snapshot is safe to read.
@@ -102,7 +102,7 @@ class WorkspaceSeedModelTest {
         val donor = sibling(store, runtime, temporary, gradle, "donor")
         replaceExit(donor, exitRecord())
         val model = projectFixture(donor)
-        sibling(store, runtime, temporary, gradle, "first")
+        val _ = sibling(store, runtime, temporary, gradle, "first")
         Files.move(donor.directory, temporary.resolve("retired"))
 
         val recipient = recreate(store, runtime, gradle, donor)
@@ -124,7 +124,7 @@ class WorkspaceSeedModelTest {
         val donor = sibling(store, runtime, temporary, gradle, "donor")
         replaceExit(donor, exitRecord())
         val cache = projectFixture(donor).keys.single { it.endsWith("/cache.data") }.removePrefix("system/")
-        sibling(store, runtime, temporary, gradle, "first")
+        val _ = sibling(store, runtime, temporary, gradle, "first")
         Files.move(donor.directory, temporary.resolve("retired"))
         val failing =
             ContainerStore(
@@ -148,8 +148,8 @@ class WorkspaceSeedModelTest {
         val withoutModel = sibling(store, runtime, temporary, gradle, "incomplete")
         val donor = sibling(store, runtime, temporary, gradle, "donor")
         replaceExit(donor, exitRecord())
-        projectFixture(donor)
-        sibling(store, runtime, temporary, gradle, "first")
+        val _ = projectFixture(donor)
+        val _ = sibling(store, runtime, temporary, gradle, "first")
         Files.delete(HostExitRecord.path(donor.state))
         replaceExit(withoutModel, exitRecord())
 
@@ -175,7 +175,7 @@ class WorkspaceSeedModelTest {
         val (store, runtime, gradle) = stores(temporary)
         val donor = sibling(store, runtime, temporary, gradle, "donor", "rootProject.name = \"other\"")
         replaceExit(donor, exitRecord())
-        projectFixture(donor)
+        val _ = projectFixture(donor)
         assertIndexAlone(sibling(store, runtime, temporary, gradle, "recipient"))
     }
 
@@ -186,7 +186,7 @@ class WorkspaceSeedModelTest {
         replaceExit(original, exitRecord())
         val donor = sibling(store, runtime, temporary, gradle, "donor")
         replaceExit(donor, exitRecord())
-        projectFixture(donor)
+        val _ = projectFixture(donor)
         Files.move(original.directory, temporary.resolve("retired"))
 
         val recipient = recreate(store, runtime, gradle, original)

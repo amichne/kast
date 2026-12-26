@@ -36,6 +36,16 @@ complexity:
 style:
   DataClassContainsFunctions:
     active: false
+  ForbiddenSuppress:
+    active: true
+    rules:
+      - RETURN_VALUE_NOT_USED
+      - UNUSED_VARIABLE
+      - UNCHECKED_CAST
+      - UNREACHABLE_CODE
+      - ElseCaseInsteadOfExhaustiveWhen
+      - UnsafeCallOnNullableType
+      - ForbiddenSuppress
   MultilineLambdaItParameter:
     active: true
   ReturnCount:
@@ -48,6 +58,11 @@ style:
     active: false
 
 potential-bugs:
+  ElseCaseInsteadOfExhaustiveWhen:
+    active: true
+  UnsafeCallOnNullableType:
+    active: true
+    excludes: []
   # Reports reachable code after a `when` whose branch returns. The compiler rejects unreachable code instead:
   # see UNREACHABLE_CODE in kast.kotlin-quality.gradle.kts.
   UnreachableCode:

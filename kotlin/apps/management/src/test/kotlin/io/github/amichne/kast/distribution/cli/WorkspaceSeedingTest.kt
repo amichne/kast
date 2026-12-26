@@ -71,21 +71,22 @@ class WorkspaceSeedingTest {
         val store = ContainerStore(temporary.toRealPath().resolve("store"), platform())
         val runtime = containerRuntimeFixture(store)
         val first = creation(store, temporary, "first", null, WorkspaceDependencySharing.SHARED)
-        (store.create(first, runtime) as Refinement.Refined)
+        val _ = store.create(first, runtime) as Refinement.Refined
         val modules = Files.createDirectories(first.gradleHome.resolve("caches/modules-2"))
         val artifact = Files.createDirectories(modules.resolve("files-2.1/sample")).resolve("library.jar")
         Files.writeString(artifact, "published")
         Files.write(modules.resolve("modules-2.lock"), gradleWriteState(1))
         Files.writeString(modules.resolve("gc.properties"), "")
         val second = creation(store, temporary, "second", null, WorkspaceDependencySharing.SHARED)
-        (store.create(second, runtime) as Refinement.Refined)
+        val _ = store.create(second, runtime) as Refinement.Refined
         val snapshot = first.gradleHome.resolve("kast-read-only/modules-2")
         assertEquals("published", Files.readString(snapshot.resolve("files-2.1/sample/library.jar")))
         assertFalse(Files.exists(snapshot.resolve("modules-2.lock")))
         assertFalse(Files.exists(snapshot.resolve("gc.properties")))
         Files.writeString(artifact, "changed")
-        (store.create(creation(store, temporary, "third", null, WorkspaceDependencySharing.SHARED), runtime)
-            as Refinement.Refined)
+        val _ =
+            store.create(creation(store, temporary, "third", null, WorkspaceDependencySharing.SHARED), runtime)
+                as Refinement.Refined
         assertEquals("published", Files.readString(snapshot.resolve("files-2.1/sample/library.jar")))
     }
 
@@ -229,7 +230,7 @@ class WorkspaceSeedingTest {
                         as Refinement.Refined)
                     .value
             )
-        donor("other-ide", containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64)))
+        val _ = donor("other-ide", containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64)))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seeded("first"))
         val same = donor("same-ide", containerRuntimeFixture(store, "earlier Host"))
         assertEquals(compatibleSeed(same.id.text), seeded("second"))

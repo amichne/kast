@@ -116,7 +116,7 @@ internal class IntellijNativeDiscoveryAdapter(
         read().also { result ->
             if (result is IntellijNativeDiscoveryResult.Discovered) {
                 observation.count(IntellijReadCounter.NATIVE_DISCOVERY_PAGES)
-                observation.discoveryPage(IntellijDiscoveryPageMeasurements.from(result.outcome))
+                val _ = observation.discoveryPage(IntellijDiscoveryPageMeasurements.from(result.outcome))
             }
         }
 }

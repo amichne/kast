@@ -72,18 +72,19 @@ class IntellijSourceEntityReadTest {
         val start = text.indexOf("fun retained")
         collector.projectDeclaration(DeclarationKind.FUNCTION) {
             projected += DeclarationKind.FUNCTION
-            collector.offer(
-                declarationAt(
-                    snapshot,
-                    parent,
-                    start,
-                    "retained",
-                    DeclarationKind.FUNCTION,
-                    DeclarationVisibility.PUBLIC,
-                    1,
-                    range(snapshot, start, text.length - 2),
+            val _ =
+                collector.offer(
+                    declarationAt(
+                        snapshot,
+                        parent,
+                        start,
+                        "retained",
+                        DeclarationKind.FUNCTION,
+                        DeclarationVisibility.PUBLIC,
+                        1,
+                        range(snapshot, start, text.length - 2),
+                    )
                 )
-            )
         }
         val page = collector.finish() as IntellijSourceEntityPage.Complete
         assertEquals(listOf(DeclarationKind.FUNCTION), projected)

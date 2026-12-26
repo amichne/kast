@@ -69,7 +69,7 @@ class CallbackSupplierReadmissionTest {
             )
             val mapped = RelationEndpoint.resolve(current, target.scope, target.evidence, target.constraints).value()
             val proof = CallbackEndpointReadmissions.fromCompiler(current, mapOf(oldTarget to mapped)).value()
-            owner.advance()
+            val _ = owner.advance()
             assertInstanceOf(
                 CallbackSummaryReadmissionFailure.Authority::class.java,
                 (proof.readmit(old) as Refinement.Rejected).failure,

@@ -79,7 +79,8 @@ class ImpactProducerFailureProjectionTest {
         assertEquals("UNSUPPORTED", root.getValue("failure").jsonObject.getValue("type").jsonPrimitive.content)
         assertEquals(reason.cause, Json.decodeFromString<QueryImpactSourceFailureDocument>(encoded))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<QueryImpactSourceFailureDocument>(encoded.replace("NESTED_EXECUTION", "UNKNOWN"))
+            val _ =
+                Json.decodeFromString<QueryImpactSourceFailureDocument>(encoded.replace("NESTED_EXECUTION", "UNKNOWN"))
         }
     }
 }

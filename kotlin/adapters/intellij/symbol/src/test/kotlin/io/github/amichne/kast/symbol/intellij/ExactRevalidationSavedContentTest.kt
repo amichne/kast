@@ -75,7 +75,7 @@ class ExactRevalidationSavedContentTest {
         assertSame(
             cancelled,
             assertThrows(java.util.concurrent.CancellationException::class.java) {
-                readExactSavedBytes(ByteArrayInputStream(raw), raw.size, {}, { throw cancelled })
+                val _ = readExactSavedBytes(ByteArrayInputStream(raw), raw.size, {}, { throw cancelled })
             },
         )
     }

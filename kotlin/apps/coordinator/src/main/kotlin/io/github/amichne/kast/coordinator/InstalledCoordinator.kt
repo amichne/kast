@@ -157,7 +157,7 @@ private constructor(
             activity.completed(stage)
             fun reject(failure: CoordinatorServerFailure): InstalledCoordinatorStart.Rejected {
                 activity.rejected(stage, CoordinatorStartupRejection.Coordinator(failure))
-                readiness?.reject(failure)
+                val _ = readiness?.reject(failure)
                 return InstalledCoordinatorStart.Rejected(failure)
             }
             stage = CoordinatorStartupStage.INSTALLATION_OWNERSHIP
@@ -230,7 +230,7 @@ private constructor(
                     server.semanticPeer(owner.installationId.value)
                         ?: run {
                             server.close()
-                            readiness.reject(CoordinatorServerFailure.READINESS_REJECTED)
+                            val _ = readiness.reject(CoordinatorServerFailure.READINESS_REJECTED)
                             return InstalledCoordinatorStart.Rejected(CoordinatorServerFailure.READINESS_REJECTED)
                         }
                 } else null

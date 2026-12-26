@@ -734,6 +734,9 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
+                "kotlin/adapters/intellij/relation/src/callOracle/java",
+                "kotlin/adapters/intellij/relation/src/callOracle/kotlin",
+                "kotlin/adapters/intellij/relation/src/callOracle/resources",
                 "kotlin/adapters/intellij/relation/src/main/java",
                 "kotlin/adapters/intellij/relation/src/main/kotlin",
                 "kotlin/adapters/intellij/relation/src/main/resources",

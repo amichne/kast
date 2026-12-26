@@ -65,7 +65,7 @@ class IdeLifecycleWaitTest {
                     as Refinement.Refined)
                 .value
         advanceTimeBy(700)
-        operation.enter(IdeLifecycleStage.ADMISSION)
+        val _ = operation.enter(IdeLifecycleStage.ADMISSION)
         val opened =
             IdeLifecycleResult.Opened(
                 io.github.amichne.kast.protocol.contract.IdeProjectTarget("host", "project", "/fixture")
@@ -96,9 +96,9 @@ class IdeLifecycleWaitTest {
                     as Refinement.Refined)
                 .value
         assertTrue(awaitLifecycleCondition(operation.deadline, operation.nanoTime) { currentTime >= 700 })
-        operation.enter(IdeLifecycleStage.IMPORTING)
+        val _ = operation.enter(IdeLifecycleStage.IMPORTING)
         assertFalse(awaitLifecycleCondition(operation.deadline, operation.nanoTime) { currentTime >= 1200 })
-        operation.finish(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED))
+        val _ = operation.finish(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED))
         assertEquals(1000, currentTime)
         val terminal = observations.last()
         assertEquals("request", terminal.requestId)

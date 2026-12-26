@@ -65,7 +65,7 @@ class ImpactPeerShapeTest {
             )
         malformed.forEach { raw ->
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(ImpactPathTerminalDocument.serializer(), raw)
+                val _ = json.decodeFromString(ImpactPathTerminalDocument.serializer(), raw)
             }
         }
     }

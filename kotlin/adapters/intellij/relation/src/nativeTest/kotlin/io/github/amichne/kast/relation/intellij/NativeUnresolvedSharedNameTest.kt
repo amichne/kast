@@ -55,7 +55,9 @@ class NativeUnresolvedSharedNameTest : NativeReferenceFixtureTest() {
         )
         lateinit var scoped: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait { scoped = fixture.targetFileOnly() }
-        for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.References)) scoped.complete(meaning)
+        for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.References)) {
+            val _ = scoped.complete(meaning)
+        }
     }
 
     private fun NativeReferenceFixture.complete(meaning: RelationMeaning): RelationBatch {

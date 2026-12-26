@@ -96,7 +96,7 @@ internal class SqliteMutationRecoveryConnections(private val database: SqliteMut
     }
 
     fun initialize(): InitializedSqliteMutationRecoveryConnections {
-        initializeSchema()
+        val _ = initializeSchema()
         return RetainedInitializedSqliteMutationRecoveryConnections(this)
     }
 

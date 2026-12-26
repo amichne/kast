@@ -150,7 +150,7 @@ class QueryDeferredSupplierExecutionWireTest {
     fun `malformed unknown execution discriminator fails decoding`() {
         val malformed = wireJson.encodeToString(MalformedDeferredExecution.serializer(), MalformedDeferredExecution())
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(QueryDeferredSupplierExecutionWireDocument.serializer(), malformed)
+            val _ = wireJson.decodeFromString(QueryDeferredSupplierExecutionWireDocument.serializer(), malformed)
         }
     }
 
@@ -164,7 +164,7 @@ class QueryDeferredSupplierExecutionWireTest {
         for (unknown in listOf("ZERO", "MORE_THAN_ONCE", "UNSUPPORTED")) {
             val malformed = original.replace("UNKNOWN", unknown)
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(QueryCallbackDependencyInvocationKindDocument.serializer(), malformed)
+                val _ = wireJson.decodeFromString(QueryCallbackDependencyInvocationKindDocument.serializer(), malformed)
             }
         }
     }

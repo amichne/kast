@@ -87,7 +87,7 @@ class NativeJavaStaticValueFlowTest : NativePacketValueFixtureTest() {
     fun testDirectFormalReturn() {
         val fixture = fixture()
         val steps = trace(fixture, "direct")
-        argument(steps, fixture.javaCallable(JAVA, "direct").compilerIdentity, 0)
+        val _ = argument(steps, fixture.javaCallable(JAVA, "direct").compilerIdentity, 0)
         assertConsumer(fixture, "direct", steps)
         assertExhausted(steps)
     }

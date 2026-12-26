@@ -78,7 +78,7 @@ internal class WorkspaceRefreshTaskTrigger(
     }
 
     override fun dispose() {
-        policy.configure(WorkspaceRefreshRule.Off)
+        val _ = policy.configure(WorkspaceRefreshRule.Off)
         synchronized(selected) { selected.clear() }
         ExternalSystemProgressNotificationManager.getInstance().removeNotificationListener(listener)
     }

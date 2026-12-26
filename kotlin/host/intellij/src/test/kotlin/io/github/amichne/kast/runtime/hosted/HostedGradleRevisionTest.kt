@@ -63,7 +63,7 @@ class HostedGradleRevisionTest {
     fun `an input comparison that never matched leaves its changes pending`() {
         val revision = HostedGradleRevision()
         revision.changed()
-        revision.beginInputComparison()
+        val _ = revision.beginInputComparison()
         assertEquals(true, revision.pending())
     }
 

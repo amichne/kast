@@ -31,22 +31,23 @@ internal class IntellijTextDeclarationDiscoveryQuery(
             return collector.finishLimited(allowance, SymbolDiscoveryQualification.WORK_LIMIT_REACHED)
         val projector = IntellijTextDeclarationProjector(request, compiledScope, target.word, collector, observation)
         val timings = TextDiscoveryTimings(clock)
-        collectTextDiscoveryOccurrences(
-            request.budget.resources.workAllowance,
-            observe = {
-                if (allowance.expired()) {
-                    collector.qualify(SymbolDiscoveryQualification.TIME_LIMIT_REACHED)
-                    false
-                } else collector.observe()
-            },
-            qualify = collector::qualify,
-            process = { accept -> timings.native { process(accept) } },
-            project = { element, offset -> timings.projection { projector.project(element, offset) } },
-            limits = limits,
-            admit = projector::admit,
-            observation = observation,
-            consume = allowance::consume,
-        )
+        val _ =
+            collectTextDiscoveryOccurrences(
+                request.budget.resources.workAllowance,
+                observe = {
+                    if (allowance.expired()) {
+                        collector.qualify(SymbolDiscoveryQualification.TIME_LIMIT_REACHED)
+                        false
+                    } else collector.observe()
+                },
+                qualify = collector::qualify,
+                process = { accept -> timings.native { process(accept) } },
+                project = { element, offset -> timings.projection { projector.project(element, offset) } },
+                limits = limits,
+                admit = projector::admit,
+                observation = observation,
+                consume = allowance::consume,
+            )
         collector.recordNativeWork(allowance.consumedWork)
         collector.recordTextTimings(timings.nativeNanos, timings.projectionNanos)
         return collector.finish()

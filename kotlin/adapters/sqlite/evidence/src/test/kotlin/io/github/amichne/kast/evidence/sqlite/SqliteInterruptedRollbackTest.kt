@@ -82,7 +82,7 @@ class SqliteInterruptedRollbackTest {
                 crashing.reserveRollback(attempt.intent),
             )
             Files.write(attempt.source, attempt.preimage)
-            crashing.recordTerminal(attempt.intent, MutationRecoveryRecord.rolledBack(attempt.intent))
+            val _ = crashing.recordTerminal(attempt.intent, MutationRecoveryRecord.rolledBack(attempt.intent))
         }
         return attempt
     }

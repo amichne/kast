@@ -31,7 +31,7 @@ internal class NativeNestedLambdaRowsTest : NativeLambdaCompletenessFixtureTest(
 
     fun testAnOuterLazyValueNamesNoCallee(): Unit = runBlocking {
         val fixture = fixture(LAZY_VALUE)
-        assertCallbackGraphUnproven(fixture, callees("entry"))
+        val _ = assertCallbackGraphUnproven(fixture, callees("entry"))
         val query = callees("entry").copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
         assertEquals(emptySet<Any>(), partialResult(fixture.protocol().run(fixture, query)).rows())
     }
@@ -82,7 +82,7 @@ internal class NativeNestedLambdaRowsTest : NativeLambdaCompletenessFixtureTest(
     fun testOnlyTheOuterProofMissingLeavesBothQueriesUnproven(): Unit = runBlocking {
         val fixture = fixture(OVERRIDABLE_OUTER)
         for ((query, rows) in listOf(request() to emptySet(), callees("entry") to setOf("each" to LEXICAL))) {
-            assertCallbackGraphUnproven(fixture, query)
+            val _ = assertCallbackGraphUnproven(fixture, query)
             val partial = query.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
             assertEquals(rows, partialResult(fixture.protocol().run(fixture, partial)).rows())
         }

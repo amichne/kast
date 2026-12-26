@@ -118,10 +118,11 @@ class DiagnosticNativePhaseTest {
             val actual =
                 assertThrows(RuntimeException::class.java) {
                     runBlocking {
-                        compile(observation) {
-                            assertAnalysisEntry(observation)
-                            throw cancelled
-                        }
+                        val _ =
+                            compile(observation) {
+                                assertAnalysisEntry(observation)
+                                throw cancelled
+                            }
                     }
                 }
             assertSame(cancelled, actual)
@@ -167,10 +168,11 @@ class DiagnosticNativePhaseTest {
             val actual =
                 assertThrows(RuntimeException::class.java) {
                     runBlocking {
-                        enumerate(observation) {
-                            assertEquals(listOf(IntellijReadPhase.DIAGNOSTIC_ENUMERATION), observation.values)
-                            throw cancelled
-                        }
+                        val _ =
+                            enumerate(observation) {
+                                assertEquals(listOf(IntellijReadPhase.DIAGNOSTIC_ENUMERATION), observation.values)
+                                throw cancelled
+                            }
                     }
                 }
             assertSame(cancelled, actual)

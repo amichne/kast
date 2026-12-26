@@ -39,7 +39,8 @@ class QueryRetainedOccurrenceRequestTest {
         )
         assertEquals(traversal, Json.decodeFromString(QueryRunRequest.serializer(), traversalEncoded))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryRunRequest.serializer(), encoded.replace("OCCURRENCES", "unknown_output"))
+            val _ =
+                Json.decodeFromString(QueryRunRequest.serializer(), encoded.replace("OCCURRENCES", "unknown_output"))
         }
     }
 }

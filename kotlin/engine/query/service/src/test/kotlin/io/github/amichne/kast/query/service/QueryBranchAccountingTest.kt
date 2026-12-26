@@ -102,7 +102,12 @@ class QueryBranchAccountingTest {
                 )
             val plan = fixture.exactReferencePlan(listOf(seed), listOf(QueryStepSyntax.Trace()))
             val request = fixture.request(plan, 1024L, resultLimit = 100, returnedBytes = 1_000_000L)
-            val thrown = assertThrows(failure.javaClass) { runTest { service.run(request) } }
+            val thrown =
+                assertThrows(failure.javaClass) {
+                    runTest {
+                        val _ = service.run(request)
+                    }
+                }
             assertSame(failure, thrown)
             val receipt = receipts.single()
             assertEquals(outcome, receipt.outcome)

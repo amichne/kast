@@ -62,8 +62,8 @@ class DiagnosticReadTest {
         val scope = scope("Subject.kt", "Related.kt")
         val collector = IntellijDiagnosticCollector(scope)
 
-        collector.recordAnalyzed(scope.files.first())
-        collector.recordLimitation(scope.files.last(), DiagnosticLimitationReason.INDEXING)
+        val _ = collector.recordAnalyzed(scope.files.first())
+        val _ = collector.recordLimitation(scope.files.last(), DiagnosticLimitationReason.INDEXING)
 
         val qualified = assertInstanceOf(DiagnosticCompilation.Qualified::class.java, collector.finish())
         assertEquals(emptyList<DiagnosticFact>(), qualified.batch.facts)
@@ -96,11 +96,12 @@ class DiagnosticReadTest {
         val scope = scope("Outcome.kt", "Related.kt")
         val collector = IntellijDiagnosticCollector(scope)
 
-        collector.recordAnalyzed(scope.files.last())
-        collector.recordLimitation(
-            scope.files.first(),
-            ModuleJdkFailure.Unregistered(ModuleJdkText.of("corp-jdk-17")).limitationReason(),
-        )
+        val _ = collector.recordAnalyzed(scope.files.last())
+        val _ =
+            collector.recordLimitation(
+                scope.files.first(),
+                ModuleJdkFailure.Unregistered(ModuleJdkText.of("corp-jdk-17")).limitationReason(),
+            )
 
         val qualified = assertInstanceOf(DiagnosticCompilation.Qualified::class.java, collector.finish())
         assertEquals(emptyList<DiagnosticFact>(), qualified.batch.facts)

@@ -72,7 +72,14 @@ dependencies {
 }
 
 // The native call oracle must compile with the repository's compiler before IDE acceptance.
-tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+// Its sources are inputs that the readers must understand, also where they drop a result. So they have their own
+// compilation without the product's compiler rules, and test source keeps those rules.
+val callOracle = sourceSets.create("callOracle")
+
+dependencies { testImplementation(callOracle.output) }
+
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>(callOracle.getCompileTaskName("kotlin")) {
+    compilerOptions.freeCompilerArgs.empty()
     // Compile the independently authored immutable-callback oracle through the production Kotlin compiler.
     source(
         File(

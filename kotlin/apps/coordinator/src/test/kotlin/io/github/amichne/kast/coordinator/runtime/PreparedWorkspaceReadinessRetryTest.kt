@@ -283,7 +283,7 @@ class PreparedWorkspaceReadinessRetryTest {
                 }
             val ready = (demand.prepare(fixture.root) as Refinement.Refined).value
             try {
-                ready.query(fixture.root, fixture.read)
+                val _ = ready.query(fixture.root, fixture.read)
                 error("Expected cancellation")
             } catch (observed: CancellationException) {
                 assertSame(cancelled, observed)

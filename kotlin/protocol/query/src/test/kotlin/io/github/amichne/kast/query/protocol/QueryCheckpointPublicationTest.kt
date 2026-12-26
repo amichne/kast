@@ -157,7 +157,9 @@ class QueryCheckpointPublicationTest {
                 store,
             )
         val resume = QueryRunRequest.Resume(issued.token)
-        val attempt = launch { protocol.executePage(resume, lease, budget) }
+        val attempt = launch {
+            val _ = protocol.executePage(resume, lease, budget)
+        }
         entered.await()
         attempt.cancel()
         attempt.join()
@@ -254,19 +256,20 @@ class QueryCheckpointPublicationTest {
 
     private suspend fun checkpoint(authority: SemanticReadAuthority): QueryCheckpoint {
         lateinit var retained: QueryCheckpoint
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    retained =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    complete()
-                },
-                CanonicalQueryReferences(),
-            )
-            .executePage(request(), authority, budget)
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        retained =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        complete()
+                    },
+                    CanonicalQueryReferences(),
+                )
+                .executePage(request(), authority, budget)
         return retained
     }
 

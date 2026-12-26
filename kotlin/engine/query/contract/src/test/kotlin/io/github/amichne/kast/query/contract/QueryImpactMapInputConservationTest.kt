@@ -76,7 +76,7 @@ class QueryImpactMapInputConservationTest {
     @Test
     fun `selected element keeps exact classification and distinct retained input and output proofs`() {
         val f = InputLedgerFixture(element = true)
-        f.ledger(listOf(f.path), f.observations).inputValue()
+        val _ = f.ledger(listOf(f.path), f.observations).inputValue()
         assertEquals(QueryImpactClassification.Established(QueryImpactRelationship.EXACT), f.path.classification)
         val graph = QueryImpactRetainedGraph()
         assertTrue(f.input.storageBytes(graph) > 8L)

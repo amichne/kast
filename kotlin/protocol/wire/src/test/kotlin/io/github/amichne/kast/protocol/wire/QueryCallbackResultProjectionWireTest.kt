@@ -124,7 +124,7 @@ class QueryCallbackResultProjectionWireTest {
             )
         for (input in malformed) {
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(QueryCallbackObservationWireDocument.serializer(), input)
+                val _ = wireJson.decodeFromString(QueryCallbackObservationWireDocument.serializer(), input)
             }
         }
     }

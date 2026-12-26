@@ -53,7 +53,7 @@ class SqliteMutationStateInspectionTest {
                 )
                 .refined()
         val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
-        stores.attempts.claimApplication(identity)
+        val _ = stores.attempts.claimApplication(identity)
         assertEquals(MutationRecoverySettlement.Unresolved, stores.inspection.settlement())
         val before = Files.readAllBytes(database)
         assertEquals(
@@ -71,7 +71,7 @@ class SqliteMutationStateInspectionTest {
                     checkNotNull(javaClass.getResource("/live-add-declaration-plan-v2.json")).readText()
                 )
                 .refined()
-        stores.plans.issuePlan(plan)
+        val _ = stores.plans.issuePlan(plan)
         assertInstanceOf(SqliteMutationStateInspectionResult.Settled::class.java, inspect(database))
         val otherWorkspace = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/other")).refined()
         val state = KastUserStateRoot.parse(temporary.toRealPath().resolve(".kast").toString()).refined()
@@ -100,7 +100,7 @@ class SqliteMutationStateInspectionTest {
                     )
                     .refined()
             val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
-            stores.attempts.claimApplication(identity)
+            val _ = stores.attempts.claimApplication(identity)
             persistRecoveryStage(stores, plan, stage)
             val before = Files.readAllBytes(database)
             if (stage == MutationRecoveryStage.ROLLED_BACK)
@@ -200,24 +200,31 @@ class SqliteMutationStateInspectionTest {
                 )
                 .refined()
         val prepared = MutationRecoveryRecord.prepare(preparation)
-        stores.journal.prepare(prepared)
+        val _ = stores.journal.prepare(prepared)
         val applied =
             MutationRecoveryRecord.recordApplied(
                     prepared,
                     AppliedRecoveryWriteSet.admit(preparation.plannedWrites, listOf(source)).refined(),
                 )
                 .refined()
-        if (stage != MutationRecoveryStage.PRE_WRITE_DURABLE) stores.journal.recordApplied(prepared, applied)
+        if (stage != MutationRecoveryStage.PRE_WRITE_DURABLE) {
+            val _ = stores.journal.recordApplied(prepared, applied)
+        }
         when (stage) {
             MutationRecoveryStage.PRE_WRITE_DURABLE,
             MutationRecoveryStage.APPLIED_WRITES_DURABLE -> Unit
-            MutationRecoveryStage.ROLLBACK_INTENT_DURABLE ->
-                stores.journal.reserveRollback(MutationRecoveryRecord.reserveRollback(applied))
-            MutationRecoveryStage.ROLLED_BACK -> stores.journal.recordRollback(applied)
-            MutationRecoveryStage.RECOVERY_REQUIRED ->
-                stores.journal.recordRollback(applied) {
-                    MutationRecoveryRecord.recoveryRequired(it, RecoveryRequirement.ROLLBACK_REJECTED)
-                }
+            MutationRecoveryStage.ROLLBACK_INTENT_DURABLE -> {
+                val _ = stores.journal.reserveRollback(MutationRecoveryRecord.reserveRollback(applied))
+            }
+            MutationRecoveryStage.ROLLED_BACK -> {
+                val _ = stores.journal.recordRollback(applied)
+            }
+            MutationRecoveryStage.RECOVERY_REQUIRED -> {
+                val _ =
+                    stores.journal.recordRollback(applied) {
+                        MutationRecoveryRecord.recoveryRequired(it, RecoveryRequirement.ROLLBACK_REJECTED)
+                    }
+            }
         }
     }
 

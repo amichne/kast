@@ -50,7 +50,7 @@ class IdeLifecycleInspectionProjectionTest {
         val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10)
         val request = (WorkspaceRefreshRequestId.parse("lost-callback") as Refinement.Refined).value
         val stamp = (WorkspaceRefreshStamp.parse(3) as Refinement.Refined).value
-        service.submit(request, WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp)
+        val _ = service.submit(request, WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp)
         val original = wire(service).getValue("projects").jsonArray.single().jsonObject
         val attempt =
             original.getValue("refresh").jsonObject.getValue("active").jsonObject.getValue("id").jsonPrimitive.content

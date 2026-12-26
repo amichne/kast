@@ -85,8 +85,8 @@ class RelationReadTest {
         assertEquals(listOf(io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination.COMPLETE), reasons)
         reasons.clear()
         val incomplete = IntellijRelationCollector(request, { 1L }, observation)
-        incomplete.beginProviderItem(providerItem("unsupported"))
-        incomplete.examineIncomplete(RelationLimitation.UNSUPPORTED_ITEM)
+        val _ = incomplete.beginProviderItem(providerItem("unsupported"))
+        val _ = incomplete.examineIncomplete(RelationLimitation.UNSUPPORTED_ITEM)
         assertInstanceOf(
             RelationCompilation.Qualified::class.java,
             incomplete.finish(IntellijRelationTermination.Terminal),
@@ -97,7 +97,9 @@ class RelationReadTest {
         )
         reasons.clear()
         val capped = IntellijRelationCollector(request, { 1L }, observation)
-        repeat(MAX_NATIVE_RELATION_CANDIDATES + 1) { capped.admitProviderCandidate() }
+        repeat(MAX_NATIVE_RELATION_CANDIDATES + 1) {
+            val _ = capped.admitProviderCandidate()
+        }
         assertEquals(
             listOf(io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination.CANDIDATE_CAP),
             reasons,
@@ -214,8 +216,8 @@ class RelationReadTest {
             val fact = fact(request)
             val collector = IntellijRelationCollector(request, clockNanoseconds = { 1L })
 
-            collector.beginProviderItem(providerItem("fact"))
-            collector.accept(fact)
+            val _ = collector.beginProviderItem(providerItem("fact"))
+            val _ = collector.accept(fact)
             val result = collector.finish(IntellijRelationTermination.Terminal)
 
             val complete = assertInstanceOf(RelationCompilation.Complete::class.java, result)
@@ -330,8 +332,8 @@ class RelationReadTest {
     fun `provider exhausted incomplete evidence is terminal and has no continuation`() {
         val request = request(RelationMeaning.References)
         val collector = IntellijRelationCollector(request, clockNanoseconds = { 1L })
-        collector.beginProviderItem(providerItem("unresolved"))
-        collector.examineIncomplete(RelationLimitation.UNRESOLVED_TARGET)
+        val _ = collector.beginProviderItem(providerItem("unresolved"))
+        val _ = collector.examineIncomplete(RelationLimitation.UNRESOLVED_TARGET)
 
         val result =
             collector.finish(
@@ -354,11 +356,11 @@ class RelationReadTest {
         val request = request(RelationMeaning.References)
         val collector = IntellijRelationCollector(request, clockNanoseconds = { 1L })
         val retained = detachedRelationInventory(request, listOf("filtered", "remaining"))
-        collector.retainProviderState(retained, preparedPartition = true)
+        val _ = collector.retainProviderState(retained, preparedPartition = true)
 
-        collector.beginProviderItem(providerItem("filtered"))
-        collector.dismissProviderItem()
-        collector.retainProviderState(retained.consume())
+        val _ = collector.beginProviderItem(providerItem("filtered"))
+        val _ = collector.dismissProviderItem()
+        val _ = collector.retainProviderState(retained.consume())
         val result =
             collector.finish(IntellijRelationTermination.Resumable(setOf(RelationLimitation.PROVIDER_INCOMPLETE)))
 
@@ -411,11 +413,11 @@ class RelationReadTest {
                 listOf("first", "second"),
                 listOf(exactFixtureRange(71, 74), exactFixtureRange(91, 94)),
             )
-        collector.retainProviderState(retained, preparedPartition = true)
+        val _ = collector.retainProviderState(retained, preparedPartition = true)
 
-        collector.beginProviderItem(providerItem("first"))
+        val _ = collector.beginProviderItem(providerItem("first"))
         assertTrue(collector.accept(fact(request)))
-        collector.retainProviderState(retained.consume(collector.providerConsumption))
+        val _ = collector.retainProviderState(retained.consume(collector.providerConsumption))
         assertEquals(IntellijRelationProviderItemAdmission.HALTED, collector.beginProviderItem(providerItem("second")))
         org.junit.jupiter.api.Assertions.assertFalse(collector.accept(fact(request)))
         val qualified =
@@ -455,10 +457,11 @@ class RelationReadTest {
                     },
                 )
         val collector = IntellijRelationCollector(request, clockNanoseconds = { 1L })
-        collector.retainProviderState(
-            retained,
-            preparedPartition = position is io.github.amichne.kast.relation.contract.RelationReadPosition.Start,
-        )
+        val _ =
+            collector.retainProviderState(
+                retained,
+                preparedPartition = position is io.github.amichne.kast.relation.contract.RelationReadPosition.Start,
+            )
         val byDescriptor = items.associateBy { providerItem(it.descriptor) }
         while (retained.hasUnfinishedWork) {
             val locator = retained.prepared.first()
@@ -472,7 +475,7 @@ class RelationReadTest {
                 }
             if (collector.providerItemConsumed) {
                 retained = retained.consume(collector.providerConsumption)
-                collector.retainProviderState(retained)
+                val _ = collector.retainProviderState(retained)
             }
             if (!continued) return collector.finish(IntellijRelationTermination.Resumable(emptySet()))
         }

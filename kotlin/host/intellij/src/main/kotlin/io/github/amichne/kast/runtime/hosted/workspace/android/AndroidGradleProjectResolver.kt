@@ -85,7 +85,7 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
         super.resolveFinished(projectDataNode)
         for (external in resolverCtx.allBuilds.flatMap { it.projects }.mapNotNull(::externalProject)) {
             build.android[external.identity()]?.let { selected ->
-                external.changeSourceSets { imported -> selected.unselectedSourceSets() + imported }
+                changeSourceSets(external) { imported -> selected.unselectedSourceSets() + imported }
             }
         }
     }
@@ -155,9 +155,9 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
                         "kast_android_import project=${external.identityPath} cause=${model.cause} " +
                             "detail=${model.detail}"
                     )
-                is AndroidProjectModel.Rejected -> reject(external, model)
+                is AndroidProjectModel.Rejected -> reject(external, model.error.toString())
                 is AndroidProjectModel.Selected -> {
-                    external.changeSourceSets { it + model.sourceSets(external.identity(), projects) }
+                    changeSourceSets(external) { it + model.sourceSets(external.identity(), projects) }
                     android[external.identity()] = model
                     LOG.info("kast_android_import project=${external.identityPath} variant=${model.variant.value}")
                 }
@@ -170,10 +170,23 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
      * IDEA ends an import with a reported failure as a partial model. Without this report the import would succeed, and
      * nothing would say why the project is absent from it.
      */
-    private fun reject(external: ExternalProject, model: AndroidProjectModel.Rejected) {
-        val failure = GradleIssueFailure.createIssueFailure("Android project ${external.identityPath}: ${model.error}")
+    private fun reject(external: ExternalProject, reason: String) {
+        val failure = GradleIssueFailure.createIssueFailure("Android project ${external.identityPath}: $reason")
         resolverCtx.reporter.failure(failure).report()
     }
+
+    /** Only IDEA's one implementation can change. The import reports any other as a failure. */
+    private fun changeSourceSets(
+        external: ExternalProject,
+        change: (Map<String, DefaultExternalSourceSet>) -> Map<String, DefaultExternalSourceSet>,
+    ) =
+        when (external) {
+            is DefaultExternalProject -> {
+                val imported = external.sourceSetModel
+                imported.sourceSets = change(imported.sourceSets)
+            }
+            else -> reject(external, "IDEA model ${external.javaClass.name} cannot change its source sets")
+        }
 
     private class AndroidBuild(
         val android: Map<GradleIdentityPath, AndroidProjectModel.Selected>,
@@ -182,14 +195,6 @@ internal class AndroidGradleProjectResolver : AbstractProjectResolverExtension()
 
     private companion object {
         val LOG = logger<AndroidGradleProjectResolver>()
-
-        fun ExternalProject.changeSourceSets(
-            change: (Map<String, DefaultExternalSourceSet>) -> Map<String, DefaultExternalSourceSet>
-        ) {
-            // kotlin-syntax-lint: allow unchecked-as -- Only IDEA's one implementation can change.
-            val imported = (this as DefaultExternalProject).sourceSetModel
-            imported.sourceSets = change(imported.sourceSets)
-        }
 
         fun ExternalProject.identity(): GradleIdentityPath = GradleIdentityPath(identityPath)
     }

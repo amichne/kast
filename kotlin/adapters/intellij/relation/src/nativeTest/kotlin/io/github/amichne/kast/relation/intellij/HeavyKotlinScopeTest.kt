@@ -188,15 +188,16 @@ class HeavyKotlinScopeTest : HeavyPlatformTestCase() {
             ProgressManager.getInstance()
                 .runProcess(
                     {
-                        cancellation.forEachReference(
-                            target,
-                            nativeScope(cancellation),
-                            nativeScopeTestAdmission(request, cancellation),
-                        ) {
-                            indicator.cancel()
-                            ProgressManager.checkCanceled()
-                            true
-                        }
+                        val _ =
+                            cancellation.forEachReference(
+                                target,
+                                nativeScope(cancellation),
+                                nativeScopeTestAdmission(request, cancellation),
+                            ) {
+                                indicator.cancel()
+                                ProgressManager.checkCanceled()
+                                true
+                            }
                     },
                     indicator,
                 )

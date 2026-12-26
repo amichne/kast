@@ -93,10 +93,11 @@ class ExecutionReportAdmissionTest {
         assertThrows(
             SerializationException::class.java,
             {
-                json.decodeFromString(
-                    ExecutionLimitDocument.serializer(),
-                    json.encodeToString(MalformedExecutionLimit.serializer(), document),
-                )
+                val _ =
+                    json.decodeFromString(
+                        ExecutionLimitDocument.serializer(),
+                        json.encodeToString(MalformedExecutionLimit.serializer(), document),
+                    )
             },
             document.toString(),
         )

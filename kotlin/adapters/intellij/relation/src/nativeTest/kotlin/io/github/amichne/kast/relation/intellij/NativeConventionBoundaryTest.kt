@@ -51,8 +51,8 @@ class NativeConventionBoundaryTest : NativeConventionFixture() {
             assertEquals(listOf("useLoop"), fixture.complete("Coin.component1", meaning).sources())
             assertEquals(emptyList<String>(), fixture.complete("Coin.plus", meaning).sources())
             // An infix name is an ordinary word search, and the same iterator produces no Money.
-            fixture.complete("Coin.join", meaning)
-            fixture.complete("Money.plus", meaning)
+            val _ = fixture.complete("Coin.join", meaning)
+            val _ = fixture.complete("Money.plus", meaning)
         }
     }
 

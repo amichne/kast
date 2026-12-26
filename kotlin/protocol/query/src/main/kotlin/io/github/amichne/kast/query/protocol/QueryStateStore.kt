@@ -329,6 +329,7 @@ class QueryStateStore(
 
     private fun evictFor(bytes: Long, protected: Set<Key>): Boolean = retention.evictFor(bytes, protected)
 
+    @IgnorableReturnValue
     private fun retainedBytes(): Long {
         val total = retention.retainedBytes()
         highWaterBytes = maxOf(highWaterBytes, total)

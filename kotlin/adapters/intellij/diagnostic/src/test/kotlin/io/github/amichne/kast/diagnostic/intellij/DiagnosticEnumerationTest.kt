@@ -112,7 +112,9 @@ class DiagnosticEnumerationTest {
             )
         val request = DiagnosticEnumerationRequest.Resume(first.cursor)
         val abandoned = collector(request, work = 100, fileLimit = 100)
-        files.take(8).forEach { file -> abandoned.accept { Refinement.Refined(file) } }
+        files.take(8).forEach { file ->
+            val _ = abandoned.accept { Refinement.Refined(file) }
+        }
         // A retry creates a new collector from the original immutable cursor.
         val retry = enumerate(request, files.reversed(), fileLimit = 100)
         assertEquals(files, assertInstanceOf(DiagnosticEnumerationResult.Exhausted::class.java, retry).files)
@@ -130,7 +132,7 @@ class DiagnosticEnumerationTest {
     @Test
     fun `retention capacity rejects before a cursor can be published`() {
         val collector = collector(DiagnosticEnumerationRequest.First(query), maximumBytes = 400)
-        collector.accept { Refinement.Refined(files.first()) }
+        val _ = collector.accept { Refinement.Refined(files.first()) }
         assertEquals(
             DiagnosticEnumerationFailure.RetentionCapacity,
             assertInstanceOf(DiagnosticEnumerationResult.Rejected::class.java, collector.finish()).failure,
@@ -142,7 +144,7 @@ class DiagnosticEnumerationTest {
         val collector = collector(DiagnosticEnumerationRequest.First(query), work = 1)
         var classifications = 0
         files.take(2).forEach { file ->
-            collector.accept {
+            val _ = collector.accept {
                 classifications++
                 Refinement.Refined(file)
             }
@@ -159,7 +161,7 @@ class DiagnosticEnumerationTest {
         val candidates = excluded + files.take(2).map { Path.of(it.value) }
         for (candidate in candidates) {
             if (diagnosticIndexContains(query.path, candidate, admission)) {
-                collector.accept {
+                val _ = collector.accept {
                     Refinement.Refined(
                         DiagnosticScope.fromCanonicalPaths(lease, listOf(candidate)).refined().files.single()
                     )

@@ -24,7 +24,7 @@ class RetiredSemanticStateTest {
                 val lock = Files.writeString(run.resolve("c.sock.lock"), "")
                 Files.writeString(command.log, "coordinator log")
                 Files.writeString(command.lock, "")
-                fenceInstallation(root)
+                val _ = fenceInstallation(root)
                 val foreign = Files.writeString(command.state.resolve("foreign"), "preserve")
                 assertEquals(
                     SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN,
@@ -48,7 +48,7 @@ class RetiredSemanticStateTest {
             runBlocking {
                 val command = semanticLaunchFixture(root)
                 Files.writeString(command.log, "coordinator log")
-                fenceInstallation(root)
+                val _ = fenceInstallation(root)
                 val live = checkNotNull(ServiceProcessIncarnation.capture(ProcessHandle.current()))
                 writeServiceState(command.readiness, starting(root, live))
                 val retained = Files.readAllBytes(command.readiness)
@@ -73,7 +73,7 @@ class RetiredSemanticStateTest {
                 Files.writeString(legacy.log, "coordinator log")
                 Files.writeString(legacy.lock, "")
                 val codexFile = Files.writeString(legacy.state.resolve("launch-environment"), "preserve")
-                fenceInstallation(root)
+                val _ = fenceInstallation(root)
                 writeServiceState(legacy.readiness, starting(root, exitedProcess()))
 
                 assertEquals(SemanticCoordinatorRetirement.EXITED, retireFencedSemanticCoordinator(root, root))

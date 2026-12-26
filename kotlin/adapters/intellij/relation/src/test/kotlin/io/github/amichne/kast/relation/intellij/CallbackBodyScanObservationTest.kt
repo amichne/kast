@@ -45,10 +45,11 @@ class CallbackBodyScanObservationTest {
         val cancellation = ProcessCanceledException()
         val propagated =
             assertThrows(ProcessCanceledException::class.java) {
-                observeCallbackBodyScan(counts) {
-                    assertEquals(listOf(IntellijReadCounter.CALLBACK_BODY_SCANS), counts.values)
-                    throw cancellation
-                }
+                val _ =
+                    observeCallbackBodyScan(counts) {
+                        assertEquals(listOf(IntellijReadCounter.CALLBACK_BODY_SCANS), counts.values)
+                        throw cancellation
+                    }
             }
         assertSame(cancellation, propagated)
         assertIncomplete(counts)
@@ -60,10 +61,11 @@ class CallbackBodyScanObservationTest {
         val failure = IllegalStateException("native traversal failed")
         val propagated =
             assertThrows(IllegalStateException::class.java) {
-                observeCallbackBodyScan(counts) {
-                    assertEquals(listOf(IntellijReadCounter.CALLBACK_BODY_SCANS), counts.values)
-                    throw failure
-                }
+                val _ =
+                    observeCallbackBodyScan(counts) {
+                        assertEquals(listOf(IntellijReadCounter.CALLBACK_BODY_SCANS), counts.values)
+                        throw failure
+                    }
             }
         assertSame(failure, propagated)
         assertIncomplete(counts)
