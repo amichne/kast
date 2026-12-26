@@ -1,8 +1,8 @@
 # Kast changelog
 
-## 1.0.0 (unreleased)
+## [1.0.0](https://github.com/amichne/kast/releases/tag/v1.0.0)
 
-The first stable 1.x release will freeze [public contract 24](docs/public/stability.mdx) and declared effect file format 2. [Migrate from 0.55.2](docs/public/migration.mdx) before switching a script or an agent.
+Kast 1.x freezes [public contract 24](docs/public/stability.mdx) and declared effect file format 2. [Migrate from 0.55.2](docs/public/migration.mdx) before switching a script or an agent.
 
 ### Agent commands
 
