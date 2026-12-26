@@ -508,7 +508,7 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declaration_name": "find orders",
+          "declaration_name": "findOrders(Int, String)",
           "name_match": null,
           "declaration_kinds": null,
           "scope": null
