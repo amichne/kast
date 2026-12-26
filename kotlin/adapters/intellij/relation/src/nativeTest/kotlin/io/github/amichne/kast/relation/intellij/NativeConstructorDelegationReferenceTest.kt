@@ -5,6 +5,11 @@ import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtFile
@@ -120,6 +125,69 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
         )
     }
 
+    /** Native search follows an import alias of a class, but not for the constructor that the alias calls. */
+    fun testReferencesOfAConstructorIncludeItsCallsThroughAnImportAlias() {
+        val source = "package proof\nopen class Box(val n: Int) { constructor(s: String) : this(s.length) }\n"
+        val caller =
+            CallerFile(
+                "Caller.kt",
+                "package consumer\nimport proof.Box as Crate\nclass Sub : Crate(1)\n" +
+                    "fun made() = Crate(2)\nfun text() = Crate(\"3\")\nval made: (Int) -> Any = ::Crate\n",
+            )
+        val imported =
+            listOf("Crate(1)", "Crate(2)").map { "Caller.kt:${caller.source.indexOf(it)}" } +
+                "Caller.kt:${caller.source.indexOf("::Crate") + 2}"
+        assertEquals(
+            imported + target(source.indexOf("this(s.length)")),
+            completeOffsets(source, constructorOf("Box"), caller),
+        )
+    }
+
+    /** A type and a call of another class with the same short name must not use the capacity of the calls. */
+    fun testOnlyConstructionsThroughAnImportAliasBecomeCandidates() {
+        val types = (1..20).joinToString("\n") { "fun keep$it(crate: Crate): Crate = crate" }
+        val others = (1..20).joinToString("\n") { "fun other$it() = Other($it)" }
+        val caller =
+            CallerFile(
+                "Caller.kt",
+                "package consumer\nimport proof.Box as Crate\nimport consumer.Outer.Box as Other\n" +
+                    "class Outer { class Box(val n: Int) }\n$types\n$others\nfun made() = Crate(2)\n",
+            )
+        val candidates = AtomicInteger()
+        val counts =
+            object : IntellijReadObservation {
+                override fun count(counter: IntellijReadCounter, contributor: IntellijReadContributor, amount: Int) {
+                    if (counter == IntellijReadCounter.RELATION_CANDIDATES) candidates.addAndGet(amount)
+                }
+
+                override fun terminated(reason: IntellijReadTermination, contributor: IntellijReadContributor) = Unit
+            }
+        val compilation =
+            read(
+                targetSource = "package proof\nclass Box(val n: Int)\n",
+                select = constructorOf("Box"),
+                caller = caller,
+                meaning = REFERENCES.meaning,
+                observation = counts,
+            )
+        assertTrue("The read must be complete: $compilation", compilation is RelationCompilation.Complete)
+        assertEquals(1, candidates.get())
+    }
+
+    /** The typealias expands to the class through the import alias, so its calls construct the class too. */
+    fun testReferencesOfAConstructorIncludeItsCallsThroughATypealiasOfAnImportAlias() {
+        val source = "package proof\nclass Box(val n: Int)\n"
+        val caller =
+            CallerFile(
+                "Caller.kt",
+                "package consumer\nimport proof.Box as Crate\ntypealias Later = Crate\nfun late() = Later(4)\n",
+            )
+        assertEquals(
+            listOf("Caller.kt:${caller.source.indexOf("Later(4)")}"),
+            completeOffsets(source, constructorOf("Box"), caller),
+        )
+    }
+
     private fun constructorOf(name: String): (KtFile) -> KtNamedDeclaration = { file ->
         file.declarations.filterIsInstance<KtClass>().single { it.name == name }.primaryConstructor
             as KtNamedDeclaration
@@ -132,6 +200,7 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
         select: (KtFile) -> KtNamedDeclaration,
         caller: CallerFile,
         meaning: RelationMeaning,
+        observation: IntellijReadObservation = IntellijReadObservation.None,
     ): RelationCompilation {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
@@ -143,7 +212,7 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
                     selectTarget = select,
                 )
         }
-        return runBlocking { fixture.read(meaning) }
+        return runBlocking { fixture.read(meaning, observation) }
     }
 
     /** The file name and start offset of each occurrence of a complete read, sorted. */
