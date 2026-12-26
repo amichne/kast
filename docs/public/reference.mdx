@@ -30,7 +30,7 @@ Run `kast --help` to list every command, `kast COMMAND --help` for its options, 
 
 For `REF`, use an [exact reference](/find-uses#select-an-overload) from `kast find NAME --fields ref`. For `REVISION`, use a Git revision such as `main` or `HEAD`.
 
-Each command that takes `--ref REF` also takes `--name NAME --file PATH`, with `--line LINE` when the file declares the name more than once, or `--file PATH --offset N`. Each value flag accepts `--flag VALUE` and `--flag=VALUE`. Paths start at the workspace root, whatever the current directory is.
+Quote a Kotlin name that has spaces and leave out its backticks, as in `kast find 'does a thing'`. Each command that takes `--ref REF` also takes `--name NAME --file PATH`, with `--line LINE` when the file declares the name more than once, or `--file PATH --offset N`. Each value flag accepts `--flag VALUE` and `--flag=VALUE`. Paths start at the workspace root, whatever the current directory is.
 
 <div id="queries-stored-results-and-callback-packs" />
 

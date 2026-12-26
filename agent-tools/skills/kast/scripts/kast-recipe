@@ -1622,8 +1622,12 @@ admit_scope_path() {
 find_one() {
     name=$1
     shift
-    # An identifier, so the text search receives a literal word and no pattern syntax.
-    case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID "${name:-''}" ;; esac
+    # A declaration name can hold spaces. Refuse what the rows below cannot carry, a qualified name, and an identifier
+    # directly before a parenthesis, which is a call or a signature. Kast refuses any other text that is no name.
+    case "$name" in
+        ''|[[:space:]]*|*[[:space:]]|*[[:cntrl:]]*|*[.\;:/\<\>\\\`*\"\|]*|*'['*|*']'*) refuse NAME_INVALID "${name:-''}" ;;
+        *'('*) case "${name%%(*}" in *[!A-Za-z0-9_]*) ;; *) refuse NAME_INVALID "$name" ;; esac ;;
+    esac
     preview=$interactive_preview
     declaration_in="" kind="" max=10 text_in="" fields="" max_uses=10 locals=EXCLUDE remaining=$#
     while [ "$remaining" -gt 0 ]; do
@@ -1836,7 +1840,10 @@ find_one() {
                 if (substr(text, position - 1, 1) ~ /[A-Za-z0-9_]/ && position > 1) continue
                 if (substr(text, from, 1) ~ /[A-Za-z0-9_]/) continue
                 words++
-                if (!((place ":" utf16_column(text, position)) in seen)) return 0
+                if ((place ":" utf16_column(text, position)) in seen) continue
+                # Kast places the declaration of a name in backticks at the name, and a use of it at the backtick.
+                if (substr(text, position - 1, 1) != "`" || position == 1) return 0
+                if (!((place ":" utf16_column(text, position - 1)) in seen)) return 0
             }
             return words > 0
         }
@@ -1942,20 +1949,19 @@ rejection_reason() {
 # order given. A refusal for one name prints its own line and leaves the others; the call exits with the first
 # nonzero status.
 cmd_find() {
-    names=""
-    while [ "$#" -gt 0 ]; do
-        case "$1" in -*) break ;; esac
-        names="${names:+$names }$1"
-        shift
+    names=0
+    for argument in "$@"; do
+        case "$argument" in -*) break ;; esac
+        names=$((names + 1))
     done
-    # The usual single lookup needs no ordered spool or extra shell invocation.
     set -f
-    if [ "${names#* }" = "$names" ]; then
+    # The usual single lookup needs no ordered spool or extra shell invocation.
+    if [ "$names" -eq 1 ]; then
         if [ "$form" = json ]; then
-            find_one "$names" "$@"
+            find_one "$@"
         else
             status=0
-            output=$(find_one "$names" "$@") || status=$?
+            output=$(find_one "$@") || status=$?
             if [ -n "$output" ]; then printf '%s\n' "$output" | render_text; fi
             return "$status"
         fi
@@ -1966,9 +1972,9 @@ cmd_find() {
     trap 'wait; rm -rf "$answers"' EXIT
     # Start together, then wait in argument order. Each child owns its search and its exit status.
     count=0 workers=""
-    for name in $names; do
+    while [ "$count" -lt "$names" ]; do
         count=$((count + 1))
-        find_one "$name" "$@" > "$answers/$count" &
+        find_nth "$count" "$names" "$@" > "$answers/$count" &
         workers="$workers $!"
     done
     index=0 first_status=0
@@ -1980,6 +1986,16 @@ cmd_find() {
         if [ "$first_status" -eq 0 ]; then first_status=$status; fi
     done
     return "$first_status"
+}
+
+# Name number $1 of the $2 names that lead the other arguments, with the flags that follow the names.
+find_nth() {
+    skipped=$(($1 - 1)) following=$(($2 - $1))
+    shift 2
+    shift "$skipped"
+    name=$1
+    shift "$((following + 1))"
+    find_one "$name" "$@"
 }
 
 # A value impact investigation from `report impact`, which reads every callers page, selects the Nth row that

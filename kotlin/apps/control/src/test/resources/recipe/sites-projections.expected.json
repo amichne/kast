@@ -871,6 +871,25 @@
     "uses_total": 1,
     "accounted": "b.kt:1:16"
   },
+  "ee97dfe99c77632fa345b1e1": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "a.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "a.kt:2:11"
+  },
   "fa1afda22913507769b0fd74": [
     "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",
     {

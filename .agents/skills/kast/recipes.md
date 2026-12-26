@@ -8,6 +8,7 @@ For `$ref`, `$A` or `$B`, use `kast find NAME --fields ref` and select by file a
 #topic/declarations/find
 
 Use `kast find NAME` for the [default lookup](SKILL.md#find-declarations-and-uses).
+Quote a Kotlin name that has spaces and leave out its backticks: `kast find 'does a thing'`.
 
 An answer is complete only when the declaration search and every use list are complete.
 A name without a declaration is complete and empty only when the declaration search is exhaustive and the word occurs
