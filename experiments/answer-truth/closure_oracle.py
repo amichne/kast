@@ -799,10 +799,10 @@ def enum_entries(text: str) -> frozenset[str]:
 
 def grade_absence(expected: Expected, row: Record) -> Verdict:
     """A complete `find` with no declaration is right when no source declares the name."""
+    if (row["answer"] or {}).get("declarations"):
+        return Verdict(Grade.DECLARED)
     if not is_complete(row):
         return Verdict(Grade.NOT_COMPLETE)
-    if row["answer"].get("declarations"):
-        return Verdict(Grade.DECLARED)
     header = declaration_of(row["id"])
     declared = tuple(sorted(path for path, text in expected.files.items()
                             if header[path.rsplit(".", 1)[1]].search(text) or row["id"] in enum_entries(text)))
