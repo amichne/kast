@@ -1,4 +1,7 @@
-plugins { `kotlin-dsl` }
+plugins {
+    `kotlin-dsl`
+    id("kast.build-logic-rules")
+}
 
 // Settings must not put the project's Kotlin Gradle plugin on its parent classpath.
 gradlePlugin {

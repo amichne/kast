@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>DestructuringDeclarationWithTooManyEntries:ProjectInventory.kt:ProjectInventory.Companion$val (kind, id, directory, capability, roleName) = cells</ID>
+    <ID>MagicNumber:ProjectInventory.kt:ProjectInventory.Companion$5</ID>
+    <ID>MaxLineLength:ProjectInventory.kt:ProjectInventory.Companion$val requiredParents = directories.keys.map { it.substringBeforeLast(':') }.filter { it.isNotEmpty() }.toSet()</ID>
+    <ID>SpreadOperator:KastProjectLayout.kt:KastProjectLayout$(*projects.directories.keys.toTypedArray())</ID>
+  </CurrentIssues>
+</SmellBaseline>

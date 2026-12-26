@@ -15,7 +15,7 @@ class KastProjectLayout : Plugin<Settings> {
         }
         settings.gradle.settingsEvaluated {
             val root = rootDir.canonicalFile
-            val modules = projects.modules.mapTo(mutableSetOf()) { it.id }
+            val modules = projects.modules.mapTo(mutableSetOf()) { module -> module.id }
             val seen = mutableSetOf<String>()
             for (descriptor in rootProject.descendants()) {
                 val id = descriptor.path

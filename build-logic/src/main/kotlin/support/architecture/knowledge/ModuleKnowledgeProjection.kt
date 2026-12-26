@@ -8,6 +8,7 @@ import support.architecture.ProjectDependencyObservation
 import support.architecture.projection.ArchitectureProjection
 import support.architecture.projection.ArchitectureProjectionDocument
 import java.security.MessageDigest
+import java.util.Locale
 
 internal val moduleKnowledgeJson = Json {
     classDiscriminator = "kind"
@@ -308,4 +309,4 @@ private fun <T> List<T>.startsWith(prefix: List<T>): Boolean =
 
 private fun sha256(bytes: ByteArray): String =
     "sha256:" + MessageDigest.getInstance("SHA-256").digest(bytes)
-        .joinToString("") { byte -> "%02x".format(byte) }
+        .joinToString("") { byte -> "%02x".format(Locale.ROOT, byte) }

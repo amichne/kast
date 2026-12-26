@@ -5,6 +5,6 @@ plugins {
 private val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 dependencies {
-    api(catalog.findLibrary("coroutines-core").get())
-    api(catalog.findLibrary("serialization-json").get())
+    configurations.api(catalog.findLibrary("coroutines-core").get())
+    configurations.api(catalog.findLibrary("serialization-json").get())
 }

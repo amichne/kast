@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:KotlinJsonContractScanner.kt:!(trimmed.startsWith('{') &amp;&amp; trimmed.endsWith('}')) &amp;&amp; !(trimmed.startsWith('[') &amp;&amp; trimmed.endsWith(']'))</ID>
+    <ID>LoopWithTooManyJumpStatements:ClosedFlowGuard.kt:ClosedFlowBaseline.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:KotlinJsonContractScanner.kt:ImportedJsonCalls$for</ID>
+    <ID>MagicNumber:ClosedFlowGuard.kt:ClosedFlowBaseline.Companion$3</ID>
+    <ID>MagicNumber:JsonContractBaseline.kt:JsonContractBaseline.Companion$1024</ID>
+    <ID>MagicNumber:JsonContractBaseline.kt:JsonContractBaseline.Companion$4096</ID>
+    <ID>MaxLineLength:BroadSuppression.kt:*</ID>
+    <ID>MaxLineLength:JsonContractsMain.kt:JsonContractsMain$"JSON contract syntax check: ${complete.findings.size} fingerprints, ${complete.violations.size} violations. Report: $output"</ID>
+    <ID>MaxLineLength:OpenFlow.kt:OpenFlow$ASSUMES_TYPE : OpenFlow</ID>
+    <ID>MaxLineLength:OpenFlow.kt:listOf("${found.first().path}: ${found.size} $form, and the baseline permits $allowed. Repair: ${form.repair}.")</ID>
+    <ID>MultilineLambdaItParameter:KotlinJsonContractScanner.kt:{ when (it) { is KtLiteralStringTemplateEntry -&gt; it.text is KtEscapeStringTemplateEntry -&gt; it.unescapedValue else -&gt; "0" } }</ID>
+    <ID>NamedArguments:ClosedFlowGuard.kt:ClosedFlowGuard$Stale(key.path, key.form, limit, count)</ID>
+    <ID>NamedArguments:KotlinJsonContractScanner.kt:KotlinJsonContractScanner$JsonContractFingerprint(source.path, namedScope(expression), kind, fingerprint(expression.text))</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -12,6 +12,7 @@ abstract class JsonContractParserTestArguments : CommandLineArgumentProvider {
 plugins {
     `kotlin-dsl`
     kotlin("plugin.serialization") version embeddedKotlinVersion
+    id("kast.build-logic-rules")
 }
 
 // The root settings explain this order.
@@ -34,7 +35,10 @@ kotlin.sourceSets.named(kotlinSyntax.name) {
     kotlin.include(syntaxPackages)
 }
 
-kotlin.sourceSets.named("main") { kotlin.exclude(syntaxPackages) }
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir("kotlin-rules/src/main/kotlin")
+    kotlin.exclude(syntaxPackages)
+}
 
 sourceSets.main {
     compileClasspath += kotlinSyntax.output
@@ -58,6 +62,15 @@ kotlin.sourceSets.named(kotlinSyntaxTest.name) {
 
 kotlin.sourceSets.named("test") {
     kotlin.exclude(syntaxTests)
+}
+
+// Detekt takes the directories of a source set without the filters above. Give each analysis the files of its own
+// compilation only, because it has the classpath of that compilation only.
+listOf("detekt", "detektBaseline").forEach { analysis ->
+    tasks.named<SourceTask>("${analysis}Main") { exclude(syntaxPackages) }
+    tasks.named<SourceTask>("${analysis}KotlinSyntax") { include(syntaxPackages) }
+    tasks.named<SourceTask>("${analysis}Test") { exclude(syntaxTests) }
+    tasks.named<SourceTask>("${analysis}KotlinSyntaxTest") { include(syntaxTests) }
 }
 
 configurations.named(kotlinSyntaxTest.implementationConfigurationName) {
@@ -91,7 +104,7 @@ dependencies {
         "com.gradleup.shadow:com.gradleup.shadow.gradle.plugin:${catalog.findVersion("shadow").get().requiredVersion}"
     )
     implementation("com.diffplug.spotless:com.diffplug.spotless.gradle.plugin:8.12.0")
-    implementation("dev.detekt:detekt-gradle-plugin:2.0.0-alpha.6")
+    implementation(catalog.findLibrary("detekt-gradle-plugin").get())
     implementation("org.ow2.asm:asm:9.11.1")
     testImplementation(catalog.findLibrary("junit-jupiter").get())
     testImplementation(gradleTestKit())

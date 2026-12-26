@@ -3,6 +3,7 @@ include("idea-libraries", "project-layout")
 
 // The root settings explain this order: the mirror ahead of everything, Maven Central last.
 pluginManagement {
+    includeBuild("kotlin-rules")
     repositories {
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
