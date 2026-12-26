@@ -14,9 +14,9 @@ import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 
 /**
- * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls, typealias
- * constructions, unresolved Java and Kotlin uses and Kast's own convention sites. Only detached locators survive
- * preparation. Each candidate still needs exact compiler confirmation.
+ * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls,
+ * constructions through a typealias or an import alias, unresolved Java and Kotlin uses and Kast's own convention
+ * sites. Only detached locators survive preparation. Each candidate still needs exact compiler confirmation.
  */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
@@ -49,6 +49,7 @@ internal class IntellijReferenceInventory(
         val aliases = AliasedCompanionUses(locators.projection, scope.request.meaning, subject)
         val delegations = ConstructorDelegationCalls(subject, scope.request.meaning)
         val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
+        val importAliases = ImportAliasConstructionUses(subject, scope.request.meaning)
         val javaUses = JavaUnsearchedUses(subject, scope.request.meaning)
         return observation.forEachReference(
             subject = subject,
@@ -62,15 +63,24 @@ internal class IntellijReferenceInventory(
             conventionSites.observe(reference)
             delegations.observe(reference)
             typeAliases.observe(reference)
+            importAliases.observe(reference)
             javaUses.observe(reference)
             append(reference, inventory)
         } &&
             appendPropertyUses(subject, admission, inventory) &&
             aliases.sites().all { append(it, inventory) } &&
+            typeAliases.forEach(observation, scope.nativeScope, admission) { reference ->
+                delegations.observe(reference)
+                importAliases.observe(reference)
+                append(reference, inventory)
+            } &&
+            importAliases.forEach(observation, scope.nativeScope, admission) { reference ->
+                delegations.observe(reference)
+                append(reference, inventory)
+            } &&
             delegations.forEach(observation, scope.nativeScope, admission, collector::blockPartition) {
                 append(it, inventory)
             } &&
-            typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
             javaUses.forEach(
                 observation = observation,
                 scope = scope.nativeScope,
