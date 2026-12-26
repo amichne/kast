@@ -106,18 +106,30 @@ internal fun PublicToolAllDeclarationKinds.lowerDiscoveryKind(): QueryDeclaratio
         PublicToolAllDeclarationKinds.TYPE_ALIAS -> QueryDeclarationKindDocument.TYPE_ALIAS
     }
 
-/** The spelling remains unchanged; no qualification stripping, wildcard expansion or fuzzy retry. */
+/**
+ * A declaration name as the compiler spells it. Source writes a name such as `does a thing` in backticks, and the name
+ * leaves them out. The spelling remains unchanged; no qualification stripping, wildcard expansion or fuzzy retry.
+ */
 @JvmInline
 internal value class DeclarationName private constructor(val text: ProtocolText) {
     companion object {
         /** The longest declaration name a search admits. */
         private const val MAX_NAME_LENGTH = 256
 
+        /**
+         * Each name that Kotlin accepts for the JVM, that starts with a letter, a digit or an underscore, and that has
+         * no `*`, `"` or `|`. Kotlin permits these three with a warning; here a `*` is a pattern.
+         */
+        private val NAME = Regex("""[\p{L}\p{N}_](?:[^\p{Cc}`.;:\[\]/<>\\*"|]*[^\p{Cc}\s`.;:\[\]/<>\\*"|])?""")
+
+        /** A call or a signature, such as `run()` or `run(Int, String)`. */
+        private val SIGNATURE = Regex("""[\p{L}_][\p{L}\p{N}_]*\(.*""")
+
         fun admit(
             text: ProtocolText,
             parameter: PublicToolParameter,
         ): Refinement<DeclarationName, PublicToolInputFailure> =
-            if (text.value.length <= MAX_NAME_LENGTH && Regex("[\\p{L}_][\\p{L}\\p{N}_]*").matches(text.value)) {
+            if (text.value.length <= MAX_NAME_LENGTH && NAME.matches(text.value) && !SIGNATURE.matches(text.value)) {
                 Refinement.Refined(DeclarationName(text))
             } else rejected(parameter, PublicToolRule.SIMPLE_NAME)
     }
