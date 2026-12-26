@@ -241,8 +241,7 @@ class ModuleKnowledgeProjectionTest {
             validated.boundary.allowedScopedEffects,
         ).forEach { boundaryValues ->
             assertThrows<UnsupportedOperationException> {
-                @Suppress("UNCHECKED_CAST")
-                (boundaryValues as MutableSet<Any?>).clear()
+                (boundaryValues as MutableSet<*>).clear()
             }
         }
     }

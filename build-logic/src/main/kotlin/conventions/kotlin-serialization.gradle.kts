@@ -9,5 +9,5 @@ plugins {
 private val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 dependencies {
-    implementation(catalog.findLibrary("serialization.json").get())
+    configurations.implementation(catalog.findLibrary("serialization.json").get())
 }

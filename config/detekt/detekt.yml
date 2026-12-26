@@ -64,6 +64,6 @@ potential-bugs:
     active: true
     excludes: []
   # Reports reachable code after a `when` whose branch returns. The compiler rejects unreachable code instead:
-  # see UNREACHABLE_CODE in kast.kotlin-quality.gradle.kts.
+  # see UNREACHABLE_CODE in build-logic/kotlin-rules.
   UnreachableCode:
     active: false

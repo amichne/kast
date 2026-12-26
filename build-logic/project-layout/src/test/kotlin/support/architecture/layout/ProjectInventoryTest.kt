@@ -42,7 +42,7 @@ class ProjectInventoryTest {
     }
 
     private fun reject(message: String, rows: String) {
-        val failure = assertThrows<IllegalArgumentException> { ProjectInventory.parse(header + rows) }
+        val failure = assertThrows<IllegalArgumentException> { val _ = ProjectInventory.parse(header + rows) }
         assertTrue(failure.message.orEmpty().contains(message), failure.message)
     }
 }

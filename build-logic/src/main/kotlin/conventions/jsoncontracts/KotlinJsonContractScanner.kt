@@ -8,6 +8,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.lexer.KotlinLexer
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -138,7 +139,7 @@ private fun namedScope(expression: PsiElement): String {
                                 normalized(it.typeReference?.text ?: "<inferred>")
                             } +
                             ")" +
-                            (declaration.receiverTypeReference?.text?.let(::normalized) ?: "")
+                            declaration.receiverTypeReference?.text?.let(::normalized).orEmpty()
                     is KtClassOrObject -> "type:$name"
                     is KtProperty -> "val:$name"
                     else -> "declaration:$name"
@@ -205,7 +206,7 @@ private fun isJson(text: String): Boolean {
         when (Json.parseToJsonElement(trimmed)) {
             is JsonObject,
             is JsonArray -> true
-            else -> false
+            is JsonPrimitive -> false
         }
     } catch (_: SerializationException) {
         false

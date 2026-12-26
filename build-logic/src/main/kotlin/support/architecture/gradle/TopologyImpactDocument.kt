@@ -1,6 +1,7 @@
 package support.architecture.gradle
 
 import java.security.MessageDigest
+import java.util.Locale
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -75,7 +76,7 @@ internal fun impactDocument(impact: ModuleImpact): TopologyImpactDocument.Comput
     )
     val encodedGraph = topologyImpactJson.encodeToString(DeclaredProjectGraphDocument.serializer(), graph)
     val digest = MessageDigest.getInstance("SHA-256").digest(encodedGraph.encodeToByteArray())
-        .joinToString("") { "%02x".format(it) }
+        .joinToString("") { "%02x".format(Locale.ROOT, it) }
     return TopologyImpactDocument.Computed(
         graphIdentity = "sha256:$digest",
         graph = graph,

@@ -69,11 +69,11 @@ class CompileDependencyFixtureTest {
         assertTrue(failed.tasks.none { it.path == ":first" || it.path == ":second" })
         val entries = System.getProperty("kast.jsonContractParserClasspath").split(File.pathSeparator).size + 1
         assertTrue(entries > 10) { "the bounded summary needs more than ten compiler entries, found $entries" }
-        val summary = Regex("""compiler classpath has (\d+) entries \[([^\]]*), and (\d+) more]""").find(failed.output)
-        assertEquals(listOf("$entries", "${entries - 10}"), summary?.groupValues?.let { listOf(it[1], it[3]) }) {
+        val summary = Regex("""compiler classpath has (\d+) entries \[([^\]]*), and (\d+) more]""").find(failed.output)?.groupValues
+        assertEquals(listOf("$entries", "${entries - 10}"), summary?.let { listOf(it[1], it[3]) }) {
             failed.output.takeLast(8_192)
         }
-        assertEquals(10, summary!!.groupValues[2].split(", ").size)
+        assertEquals(10, summary?.let { it[2].split(", ").size })
     }
 
     @Test

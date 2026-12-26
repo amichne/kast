@@ -22,6 +22,7 @@ jackson-jq = "1.6.5"
 jackson2 = "2.23.1"
 asm = "9.11.1"
 android-builder-model = "9.3.2"
+detekt = "2.0.0-alpha.6"
 
 [libraries]
 android-builder-model = { module = "com.android.tools.build:builder-model", version.ref = "android-builder-model" }
@@ -43,6 +44,7 @@ jimfs = { module = "com.google.jimfs:jimfs", version.ref = "jimfs" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 kotlin-serialization-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
