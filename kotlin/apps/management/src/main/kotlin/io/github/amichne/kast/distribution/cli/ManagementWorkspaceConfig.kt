@@ -207,7 +207,7 @@ private fun editWorkspaceOverlay(
             is Refinement.Rejected -> throw ManagementRejected("workspace-config", candidate.failure.name)
             is Refinement.Refined -> candidate.value.configurationSources(emptyMap())
         }
-    resolveSources(loaded.sources.copy(savedWorkspace = parsed.savedInstallation))
+    val _ = resolveSources(loaded.sources.copy(savedWorkspace = parsed.savedInstallation))
     if (original != updated) WorkspaceOverlayFile.replace(installation, workspace, updated)
 }
 

@@ -191,7 +191,7 @@ class ControlledEditTest {
             }
 
         assertThrows(CancellationException::class.java) {
-            tool.invoke(admit(TestIntent()))
+            val _ = tool.invoke(admit(TestIntent()))
         }
         assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
     }

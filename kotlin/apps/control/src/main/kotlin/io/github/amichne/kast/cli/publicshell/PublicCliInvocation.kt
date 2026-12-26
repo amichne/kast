@@ -32,7 +32,7 @@ private fun runPublicWorker(
     } catch (_: Exception) {
         owner.publishDefect({ presentPublicOutput(publicFailure(ToolRpcFailure.INVOCATION_FAILED)) }, output)
     } finally {
-        owner.failedIfActive()
+        val _ = owner.failedIfActive()
     }
 }
 

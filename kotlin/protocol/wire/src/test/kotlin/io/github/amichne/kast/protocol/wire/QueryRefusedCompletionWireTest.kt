@@ -67,9 +67,10 @@ class QueryRefusedCompletionWireTest {
         )
         // A refusal names the gap that caused it, so a refusal without one cannot be built.
         assertThrows(IllegalArgumentException::class.java) {
-            QueryCompletionEvidenceDocument.Refused(
-                BoundedProtocolList.create(emptyList<QueryRelationOmissionDocument>()).value()
-            )
+            val _ =
+                QueryCompletionEvidenceDocument.Refused(
+                    BoundedProtocolList.create(emptyList<QueryRelationOmissionDocument>()).value()
+                )
         }
     }
 

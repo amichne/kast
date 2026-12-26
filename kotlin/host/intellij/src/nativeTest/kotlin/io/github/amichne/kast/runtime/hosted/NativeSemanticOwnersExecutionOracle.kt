@@ -74,7 +74,7 @@ internal class NativeSemanticOwnersExecutionOracle(private val root: Path) {
     private fun executionParent(owner: QueryCallbackBodyDocument): NativeSemanticOwnersExecutionParent =
         when (owner) {
             is QueryCallbackBodyDocument.Named -> {
-                normalizeSourceFile(owner.callable.declaration.file.value)
+                val _ = normalizeSourceFile(owner.callable.declaration.file.value)
                 NativeSemanticOwnersExecutionParent.Named(
                     semanticOwnersIdentity(owner.callable.compilerTarget.compilerEvidence.signature),
                     owner.callable.declaration.range.semanticOwnersSpan(),
@@ -128,7 +128,7 @@ internal class NativeSemanticOwnersExecutionOracle(private val root: Path) {
     }
 
     private fun sourceOccurrence(occurrence: RelationOccurrenceDocument): NativeSemanticOwnersRange {
-        normalizeSourceFile(occurrence.file.value)
+        val _ = normalizeSourceFile(occurrence.file.value)
         return occurrence.range.semanticOwnersSpan()
     }
 

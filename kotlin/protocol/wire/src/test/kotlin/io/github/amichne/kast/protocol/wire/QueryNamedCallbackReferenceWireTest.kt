@@ -182,10 +182,11 @@ class QueryNamedCallbackReferenceWireTest {
         assertEquals(JsonPrimitive("UNBOUND"), evidence.getValue("extension_receiver").jsonObject.getValue("type"))
         assertEquals(setOf("type", "binding", "invocations", "forwarding"), evidence.getValue("flow").jsonObject.keys)
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallableObservationWireDocument.serializer(),
-                raw.toString().replace("UNBOUND", "UNKNOWN"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallableObservationWireDocument.serializer(),
+                    raw.toString().replace("UNBOUND", "UNKNOWN"),
+                )
         }
         val named = wire.target as QueryCallableTargetWireDocument.NamedReference
         val outside =

@@ -116,7 +116,7 @@ class HostedApplicationSettlementTest {
         var work: HostNativeSettlement = HostNativeSettlement.Settled
         val owner = HostedApplicationSettlement(admission, identity, { work }, { false })
         val reply = owner.stopIfIdle(seed, { false }, LifecycleReply.Companion::immediate)
-        reply.write {
+        val _ = reply.write {
             work = HostNativeSettlement.UnresolvedMutation
             Refinement.Rejected(HostedEndpointFailure.IO_UNAVAILABLE)
         }
@@ -136,12 +136,12 @@ class HostedApplicationSettlementTest {
         val failed = attempt()
         assertEquals(IdeLifecycleResult.HostStopRequested("host", "seed", identity), failed.result)
         assertTrue(owner.canUnload())
-        failed.write { Refinement.Rejected(HostedEndpointFailure.IO_UNAVAILABLE) }
+        val _ = failed.write { Refinement.Rejected(HostedEndpointFailure.IO_UNAVAILABLE) }
         assertEquals(0, exits)
         assertFalse(owner.canUnload())
         assertTrue(admission.idleFor(0))
 
-        attempt().write { Refinement.Refined(Unit) }
+        val _ = attempt().write { Refinement.Refined(Unit) }
         assertEquals(1, exits)
         assertTrue(owner.canUnload())
     }
@@ -222,7 +222,7 @@ class HostedApplicationSettlementTest {
             owner.settle(IdeLifecycleCommand.SettleHost("foreign", "update")),
         )
         assertFalse(admission.fencedAndIdle())
-        owner.settle(IdeLifecycleCommand.SettleHost("host", "update"))
+        val _ = owner.settle(IdeLifecycleCommand.SettleHost("host", "update"))
         assertEquals(
             IdeLifecycleResult.Blocked(IdeLifecycleFailure.PROJECT_BUSY),
             owner.stop(IdeLifecycleCommand.StopHost("host", "foreign")),

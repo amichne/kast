@@ -53,7 +53,7 @@ class QueryCompletionContractTest {
                 CompletionlessQuestion(request.from, request.steps, request.output),
             )
         assertThrows(MissingFieldException::class.java) {
-            json.decodeFromString(QueryQuestionDocument.serializer(), missing)
+            val _ = json.decodeFromString(QueryQuestionDocument.serializer(), missing)
         }
     }
 
@@ -77,7 +77,7 @@ class QueryCompletionContractTest {
                     json.encodeToString(InvalidProofModel.serializer(), invalid),
                 )) {
                 assertThrows(SerializationException::class.java) {
-                    json.decodeFromString(QueryProofModelDocument.serializer(), raw)
+                    val _ = json.decodeFromString(QueryProofModelDocument.serializer(), raw)
                 }
             }
         }
@@ -108,7 +108,7 @@ class QueryCompletionContractTest {
                     ObsoleteCompletionRun(input.from, input.steps, input.output, input.execution, policy),
                 )
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryRunRequest.Run.serializer(), raw)
+                val _ = json.decodeFromString(QueryRunRequest.Run.serializer(), raw)
             }
         }
     }
@@ -131,7 +131,7 @@ class QueryCompletionContractTest {
             )) {
             val raw = json.encodeToString(ListSerializer(String.serializer()), values)
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryCompletionLimitationsDocument.serializer(), raw)
+                val _ = json.decodeFromString(QueryCompletionLimitationsDocument.serializer(), raw)
             }
         }
     }

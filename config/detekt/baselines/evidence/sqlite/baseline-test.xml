@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>LongMethod:SqliteMutationRecoveryJournalTest.kt:SqliteMutationRecoveryJournalTest$private fun crashAt: CrashObservation</ID>
     <ID>LongParameterList:SqliteInterruptedRollbackTest.kt:SqliteInterruptedRollbackTest.InterruptedRollback</ID>
     <ID>MultilineLambdaItParameter:SqliteRollbackReservationTest.kt:SqliteRollbackReservationTest${ it.setString(1, table) it.executeQuery().use { rows -> rows.next() } }</ID>
     <ID>MultilineLambdaItParameter:SqliteWithheldMutationTest.kt:SqliteWithheldMutationTest${ it.setString(1, "0".repeat(64)) assertEquals(1, it.executeUpdate()) }</ID>

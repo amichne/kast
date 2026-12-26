@@ -61,7 +61,7 @@ class ResolvedCallableObservationTest {
         assertSame(value, value.observedResolutionBy(recording))
         assertSame(value, value.observedResolutionBy(IntellijReadObservation.None))
         assertEquals(listOf(IntellijReadTermination.K2_SOURCELESS_CALLABLE_CONFIRMED), recording.values)
-        IntellijK2ResolvedDeclaration.Unresolved.observedResolutionBy(recording)
+        val _ = IntellijK2ResolvedDeclaration.Unresolved.observedResolutionBy(recording)
         assertEquals(
             listOf(
                 IntellijReadTermination.K2_SOURCELESS_CALLABLE_CONFIRMED,

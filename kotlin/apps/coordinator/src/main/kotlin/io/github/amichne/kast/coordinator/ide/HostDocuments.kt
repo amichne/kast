@@ -81,10 +81,11 @@ object HostDocuments {
             val node = mapper.readTree(raw)
             if (registry.getSchema(schemaText).validate(node).isEmpty()) {
                 if (node.has("execution_budget")) {
-                    Json.decodeFromJsonElement(
-                        io.github.amichne.kast.protocol.contract.ExecutionBudgetReport.serializer(),
-                        Json.parseToJsonElement(node.get("execution_budget").toString()),
-                    )
+                    val _ =
+                        Json.decodeFromJsonElement(
+                            io.github.amichne.kast.protocol.contract.ExecutionBudgetReport.serializer(),
+                            Json.parseToJsonElement(node.get("execution_budget").toString()),
+                        )
                 }
                 Refinement.Refined(node)
             } else Refinement.Rejected(HostFailure.RESPONSE_REJECTED)

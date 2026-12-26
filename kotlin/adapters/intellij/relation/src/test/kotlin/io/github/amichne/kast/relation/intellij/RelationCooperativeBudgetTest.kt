@@ -15,13 +15,13 @@ class RelationCooperativeBudgetTest {
         val request = fixture.request(RelationMeaning.References, workLimit = 1)
         val collector = IntellijRelationCollector(request, clockNanoseconds = { 1L })
         val retained = detachedRelationInventory(request, listOf("first", "second"))
-        collector.retainProviderState(retained, preparedPartition = true)
+        val _ = collector.retainProviderState(retained, preparedPartition = true)
         assertEquals(
             IntellijRelationProviderItemAdmission.READY,
             collector.beginProviderItem(fixture.providerItem("first")),
         )
         assertTrue(collector.examineIncomplete(RelationLimitation.UNRESOLVED_TARGET))
-        collector.retainProviderState(retained.consume())
+        val _ = collector.retainProviderState(retained.consume())
         assertEquals(
             IntellijRelationProviderItemAdmission.HALTED,
             collector.beginProviderItem(fixture.providerItem("second")),

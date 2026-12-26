@@ -300,7 +300,7 @@ private constructor(
         }
 
     override fun close() {
-        release()
+        val _ = release()
     }
 }
 

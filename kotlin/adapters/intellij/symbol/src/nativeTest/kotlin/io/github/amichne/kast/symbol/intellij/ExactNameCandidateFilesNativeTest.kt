@@ -270,8 +270,10 @@ class ExactNameCandidateFilesNativeTest : HeavyPlatformTestCase() {
             val broad = folder(source, "bsc-common")
             val target = file(folder(broad, "path-does-not-name-package"), "Cache.kt", targetSource)
             val noise = folder(broad, "noise")
-            repeat(NOISE_FILES) { index -> file(noise, "Noise$index.kt", noiseSource(index, largeBodies)) }
-            file(folder(source, "excluded"), "Other.kt", "package excluded\nval noise = 0\n")
+            repeat(NOISE_FILES) { index ->
+                val _ = file(noise, "Noise$index.kt", noiseSource(index, largeBodies))
+            }
+            val _ = file(folder(source, "excluded"), "Other.kt", "package excluded\nval noise = 0\n")
             PsiDocumentManager.getInstance(project).commitAllDocuments()
             IndexingTestUtil.waitUntilIndexesAreReady(project)
             val root = CanonicalWorkspaceRoot.fromCanonicalPath(base.toNioPath()).refined()

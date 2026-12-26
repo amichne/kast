@@ -36,7 +36,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
 
     fun testEveryHelperRejectsWithoutPacksAndCompletesWithItsRule(): Unit = runBlocking {
         val fixture = prepare(EffectSetCase.EVERY_LIBRARY, "mocking.json")
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         val complete = complete(fixture)
         // The rule proves the lambda runs before `every` returns, so the lexical owner is the one named caller.
         val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
@@ -109,7 +109,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
             ),
             checkedRules(fixture),
         )
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         val complete = complete(fixture)
         val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
         assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
@@ -136,15 +136,15 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
      */
     fun testANestedLambdaStaysUnprovenWithARuleForTheInnerCallableOnly(): Unit = runBlocking {
         val inner = prepare(EffectSetCase.NESTED, "nested-inner.json")
-        assertCallbackGraphUnproven(inner, request())
+        val _ = assertCallbackGraphUnproven(inner, request())
         val (innerProtocol, innerAdmitted) = admit(inner)
-        assertCallbackGraphUnproven(inner, innerAdmitted, innerProtocol)
+        val _ = assertCallbackGraphUnproven(inner, innerAdmitted, innerProtocol)
     }
 
     /** A rule for the outer callable closes the owner, and the answer names both rules. */
     fun testANestedLambdaCompletesWhenARuleBindsEachOwner(): Unit = runBlocking {
         val fixture = prepare(EffectSetCase.NESTED, "nested.json")
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         val complete = complete(fixture)
         val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
         assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
@@ -166,7 +166,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
     /** Each owner in a deeper chain names its rule, so the outermost rule stays in the basis it closed. */
     fun testAThreeLevelNestingNamesEveryOwnerRule(): Unit = runBlocking {
         val fixture = prepare(EffectSetCase.NESTED_THREE, "nested-three.json")
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         val complete = complete(fixture)
         val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
         assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
@@ -222,7 +222,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
     /** The receiver selects the `String` overload, and its rule closes the call that the body scan cannot. */
     fun testAReceiverSelectsOneOfTwoExtensionOverloads(): Unit = runBlocking {
         val fixture = prepare(EffectSetCase.EVERY_EXTENSIONS, "mocking-string-receiver.json")
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         val result = complete(fixture)
         assertEquals(
             listOf("acme-mocking" to listOf("mocking.every")),

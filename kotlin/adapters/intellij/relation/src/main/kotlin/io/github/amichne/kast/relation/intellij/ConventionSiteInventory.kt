@@ -338,18 +338,19 @@ internal sealed interface ConventionSiteSearch {
             observation: IntellijReadObservation,
         ): List<VirtualFile> {
             val found = mutableListOf<VirtualFile>()
-            observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
-                FileTypeIndex.processFiles(
-                    syntax.fileType,
-                    { file ->
-                        search.callbackEntered()
-                        admission.check()
-                        found += file
-                        true
-                    },
-                    admission.wrap(files),
-                )
-            }
+            val _ =
+                observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
+                    FileTypeIndex.processFiles(
+                        syntax.fileType,
+                        { file ->
+                            search.callbackEntered()
+                            admission.check()
+                            found += file
+                            true
+                        },
+                        admission.wrap(files),
+                    )
+                }
             return found.sortedBy(VirtualFile::getPath)
         }
 

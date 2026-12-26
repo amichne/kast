@@ -225,7 +225,9 @@ internal class AutomaticSymbolQueryRunner(
                 }
 
         private fun observeFactsTransition(stage: QueryInvocationRetentionStage) {
-            if (policy.retentionObservation !== QueryInvocationRetentionObservation.None) retentionAdmission(stage)
+            if (policy.retentionObservation !== QueryInvocationRetentionObservation.None) {
+                val _ = retentionAdmission(stage)
+            }
         }
 
         private fun advance(page: SymbolInvocationPage): QueryInvocationTransition =

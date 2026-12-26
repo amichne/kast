@@ -37,7 +37,7 @@ class ProjectReadEpochDiagnosticsTest {
         platform.psi += 1
         val moved = assertInstanceOf<ProjectReadEpochObservation.Observed>(source.observe()).epoch
         assertEquals(ProjectReadEpochRelation.MOVED, initial.relationTo(moved))
-        source.observe()
+        val _ = source.observe()
 
         assertEquals(2, records.size)
         val baseline = JsonParser.parseString(records[0]).asJsonObject
@@ -70,7 +70,7 @@ class ProjectReadEpochDiagnosticsTest {
                     observation = diagnostics::record,
                 )
                 .source
-        source.observe()
+        val _ = source.observe()
         platform.throwAt = ProjectReadEpochObservationStage.ROOT_MODEL
         repeat(2) {
             assertEquals(
@@ -80,7 +80,7 @@ class ProjectReadEpochDiagnosticsTest {
         }
         platform.throwAt = null
         platform.psi += 1
-        source.observe()
+        val _ = source.observe()
         assertEquals(3, records.size)
         val failure = JsonParser.parseString(records[1]).asJsonObject["outcome"].asJsonObject
         assertEquals("REJECTED", failure["type"].asString)
@@ -111,17 +111,17 @@ class ProjectReadEpochDiagnosticsTest {
                     observation = diagnostics::record,
                 )
                 .source
-        source.observe()
+        val _ = source.observe()
         platform.dumbStates = ArrayDeque(listOf(true))
         assertEquals(
             ProjectReadEpochObservationFailure.DumbMode,
             assertInstanceOf<ProjectReadEpochObservation.Rejected>(source.observe()).failure,
         )
-        source.observe()
+        val _ = source.observe()
         execution.dispatchThread = true
         execution.writeAccess = true
         platform.psi += 1
-        source.observeBeforeWrite()
+        val _ = source.observeBeforeWrite()
         val outcomes = records.map { JsonParser.parseString(it).asJsonObject["outcome"].asJsonObject }
         assertEquals(listOf("BASELINE", "REJECTED", "RECOVERED", "MOVED"), outcomes.map { it["type"].asString })
         assertEquals(setOf("type"), outcomes[2].keySet())

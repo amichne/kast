@@ -128,7 +128,7 @@ private class TextOccurrenceCapture(
     }
 
     fun project(accept: (PendingTextOccurrence) -> Boolean) {
-        pending.all(accept)
+        val _ = pending.all(accept)
     }
 }
 

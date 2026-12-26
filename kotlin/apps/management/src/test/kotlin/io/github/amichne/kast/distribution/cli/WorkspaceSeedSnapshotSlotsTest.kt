@@ -32,7 +32,7 @@ class WorkspaceSeedSnapshotSlotsTest {
                     snapshots.capture(it) { source, target -> copyTree(source, target, WorkspaceSeedScope.INDEX) }
                 assertEquals(WorkspaceSeedSnapshotOutcome.Captured, outcome)
             }
-        captured("first")
+        val _ = captured("first")
         val second = captured("second")
         val base = WorkspaceSeedSnapshots.snapshotKey(second.runtime, second.gradleHome)
         assertEquals(2, WorkspaceSeedSnapshotSlots(root.resolve("store/shared/seeds")).of(base).size)
@@ -63,7 +63,9 @@ class WorkspaceSeedSnapshotSlotsTest {
                 it to snapshots.capture(it, clone)
             }
         val copy = { source: Path, target: Path -> copyTree(source, target, WorkspaceSeedScope.INDEX) }
-        for (repository in listOf("first", "second", "third")) capture(repository, WorkspaceSeedSnapshots(store), copy)
+        for (repository in listOf("first", "second", "third")) {
+            val _ = capture(repository, WorkspaceSeedSnapshots(store), copy)
+        }
         // No clone and no room for a byte copy: the fourth repository's capture publishes nothing.
         val (donor, outcome) =
             capture("fourth", WorkspaceSeedSnapshots(store) { 0L }) { _, _ ->
@@ -127,7 +129,7 @@ class WorkspaceSeedSnapshotSlotsTest {
     @Test
     fun `the slots of a base key are its shared slot and its repository slots`(@TempDir root: Path) {
         val repository = slot(root, repositorySlot("first"), record("a"), used = 0)
-        slot(root, BASE, record("b"), used = 0)
+        val _ = slot(root, BASE, record("b"), used = 0)
         Files.createDirectory(root.resolve(".staging-$BASE-1"))
         Files.createDirectory(root.resolve("${BASE}ment"))
         Files.writeString(root.resolve("$BASE.lock"), "")
@@ -140,8 +142,8 @@ class WorkspaceSeedSnapshotSlotsTest {
         val repository = GitCommonDirectory(root.resolve("first/.git"))
         val sameRepository = slot(root, repositorySlot("first"), record("a", repository = repository), used = 3000)
         val sameBuild = slot(root, repositorySlot("second"), record("b", buildInputs = "digest"), used = 1000)
-        slot(root, repositorySlot("third"), record("c"), used = 4000)
-        slot(root, BASE, record(RECIPIENT), used = 0)
+        val _ = slot(root, repositorySlot("third"), record("c"), used = 4000)
+        val _ = slot(root, BASE, record(RECIPIENT), used = 0)
         val incomplete = slot(root, repositorySlot("fourth"), record("d", repository = repository), used = 5000)
         val slots = WorkspaceSeedSnapshotSlots(root)
 
@@ -164,7 +166,7 @@ class WorkspaceSeedSnapshotSlotsTest {
     @Test
     fun `a new repository slot evicts the least recently used ones beyond the limit`(@TempDir root: Path) {
         val used = (1..5).map { slot(root, repositorySlot("repository-$it"), record("d$it"), used = it * 1000L) }
-        slot(root, BASE, record("shared"), used = 0)
+        val _ = slot(root, BASE, record("shared"), used = 0)
         val slots = WorkspaceSeedSnapshotSlots(root)
 
         assertEquals(used.take(2), slots.evictable(BASE, used[4]))

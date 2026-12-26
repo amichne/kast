@@ -2,6 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ForbiddenSuppress:SymbolSelectorContractTest.kt:SymbolSelectorContractTest$@Suppress("UNCHECKED_CAST")</ID>
     <ID>LargeClass:SymbolSelectorContractTest.kt:SymbolSelectorContractTest</ID>
     <ID>LongMethod:SymbolDiscoveryContractTest.kt:SymbolDiscoveryContractTest$@Test fun `batch construction rejects overflow reordered candidates and false byte evidence`</ID>
     <ID>LongMethod:SymbolDiscoveryContractTest.kt:SymbolDiscoveryContractTest$@Test fun `candidate transition distinguishes workspace files external files and declarations`</ID>

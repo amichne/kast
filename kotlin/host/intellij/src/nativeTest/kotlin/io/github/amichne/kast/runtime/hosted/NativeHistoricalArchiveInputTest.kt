@@ -45,10 +45,10 @@ class NativeHistoricalArchiveInputTest : NativeSmartModeFixtureTest() {
                 assertEquals("version A", handler.contentsToByteArray(ENTRY).decodeToString())
 
                 // Atomic replacement avoids mutation of an open ZIP handle. No VFS refresh or IDE write occurs.
-                replace(changed, CHANGED_TIME)
+                val _ = replace(changed, CHANGED_TIME)
                 assertEquals("version B", handler.contentsToByteArray(ENTRY).decodeToString())
 
-                replace(original, ORIGINAL_TIME)
+                val _ = replace(original, ORIGINAL_TIME)
                 assertEquals("version A", handler.contentsToByteArray(ENTRY).decodeToString())
                 assertArrayEquals(before, digest(path))
                 assertArrayEquals(original, Files.readAllBytes(path))

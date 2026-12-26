@@ -103,7 +103,7 @@ class QuerySessionRejectionDetailTest {
         // Deliberately contradictory external detail proves rejection, not a valid fixture.
         val malformed = Json.encodeToString(ContradictorySessionDetail())
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<QuerySessionRejectionDetail>(malformed)
+            val _ = Json.decodeFromString<QuerySessionRejectionDetail>(malformed)
         }
     }
 

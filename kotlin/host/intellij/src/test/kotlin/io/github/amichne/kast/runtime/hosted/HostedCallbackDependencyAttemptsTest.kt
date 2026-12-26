@@ -123,7 +123,12 @@ internal class HostedCallbackDependencyAttemptsTest : HostedScopedCaptureFixture
     fun `cancellation propagates and restart can attempt capture again`() {
         val attempts = HostedCallbackDependencyAttempts(counts)
         val cancelled = CancellationException("Read preempted")
-        assertSame(cancelled, assertThrows(CancellationException::class.java) { attempts.capture { throw cancelled } })
+        assertSame(
+            cancelled,
+            assertThrows(CancellationException::class.java) {
+                val _ = attempts.capture { throw cancelled }
+            },
+        )
         val captured = Refinement.Refined(snapshot(owner.admit()))
         assertSame(captured, attempts.capture { captured })
         assertEquals(2, counts[IntellijReadCounter.SEMANTIC_FACT_DEPENDENCY_REVALIDATIONS])

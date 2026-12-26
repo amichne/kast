@@ -33,7 +33,7 @@ class ManagedRetirementReportTest {
                 retireCoordinator = { error("a rejected Host must stop retirement before the coordinator") },
             ) { _, diagnostics ->
                 val process = ProcessBuilder(child).redirectErrorStream(true).start()
-                diagnostics.forward(process)
+                val _ = diagnostics.forward(process)
                 assertEquals(64, process.waitFor())
                 Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED)
             }

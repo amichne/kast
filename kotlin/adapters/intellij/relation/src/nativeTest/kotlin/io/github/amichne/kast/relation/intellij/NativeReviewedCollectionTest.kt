@@ -23,7 +23,7 @@ class NativeReviewedCollectionTest : NativeReviewedValueFixture() {
     override val fixtureSdkName = "reviewed-collection-jdk"
 
     fun testLiteralKeyListUsesTheExactCompilerVarargTarget() {
-        collectionFixture()
+        val _ = collectionFixture()
         ReadAction.run<RuntimeException> {
             val virtual =
                 checkNotNull(

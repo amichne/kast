@@ -81,7 +81,9 @@ class WorkspaceEnrollmentTest {
         val child = Files.createDirectory(parent.resolve("child"))
         val alias = Files.createSymbolicLink(root.resolve("alias"), child)
         val store = WorkspaceEnrollmentStore(root.resolve("state/workspaces.json"))
-        for (candidate in listOf(parent, child, alias)) store.enroll(candidate)
+        for (candidate in listOf(parent, child, alias)) {
+            val _ = store.enroll(candidate)
+        }
         val snapshot = (store.snapshot() as WorkspaceRegistryRead.Read).snapshot
         assertEquals(setOf(parent, child), registered(store).toSet())
         assertEquals(2, snapshot.workspaces.size)

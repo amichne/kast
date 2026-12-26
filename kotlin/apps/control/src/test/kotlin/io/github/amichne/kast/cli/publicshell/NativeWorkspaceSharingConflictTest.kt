@@ -19,7 +19,7 @@ class NativeWorkspaceSharingConflictTest {
             val saved = fixture.installation.resolve("config/environment")
             val key = "KAST_WORKSPACE_DEPENDENCY_SHARING"
             Files.writeString(saved, "$key=SHARED\n")
-            NativeManagedWorkspaceFixture(fixture)
+            val _ = NativeManagedWorkspaceFixture(fixture)
             Files.writeString(saved, "$key=PRIVATE\n")
             fixture.startSemanticCoordinator()
             val query = listOf("query", "--workspace", fixture.workspace.toString(), "--name", "OrderService", "--json")

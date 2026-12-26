@@ -44,10 +44,11 @@ class QueryCallbackSupplyClassificationWireTest {
             ),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackFlowWireDocument.serializer(),
-                expected("callback-flow-unproven-direct-activation.json").toString(),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackFlowWireDocument.serializer(),
+                    expected("callback-flow-unproven-direct-activation.json").toString(),
+                )
         }
     }
 

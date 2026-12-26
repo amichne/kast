@@ -4,11 +4,7 @@
   <CurrentIssues>
     <ID>AbstractClassCanBeConcreteClass:HostedScopedCaptureFixture.kt:HostedScopedCaptureFixture$HostedScopedCaptureFixture</ID>
     <ID>AbstractClassCanBeConcreteClass:HostedSemanticFactFixture.kt:HostedSemanticFactFixture$HostedSemanticFactFixture</ID>
-    <ID>IgnoredReturnValue:WorkspaceRefreshDeadlineTest.kt:WorkspaceRefreshDeadlineTest$refreshForRead(allowance, outcomes::add)</ID>
-    <ID>IgnoredReturnValue:WorkspaceRefreshDeadlineTest.kt:WorkspaceRefreshDeadlineTest$refreshForRead(io.github.amichne.kast.kernel.ElapsedTimeAllowance.Unlimited, outcomes::add)</ID>
-    <ID>IgnoredReturnValue:WorkspaceRefreshIncrementalRejoinTest.kt:WorkspaceRefreshIncrementalRejoinTest$refreshForRead {}</ID>
-    <ID>IgnoredReturnValue:WorkspaceRefreshIncrementalRejoinTest.kt:WorkspaceRefreshIncrementalRejoinTest$refreshForRead(next::add)</ID>
-    <ID>IgnoredReturnValue:WorkspaceRefreshModelBoundaryTest.kt:WorkspaceRefreshModelBoundaryTest$refreshForRead(read::add)</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:PrivateGradleJvmPublicFailureTest.kt:PrivateGradleJvmPublicFailureTest$when (failure) { PrivateGradleJvmFailure.DECLARED_HOME_INVALID, PrivateGradleJvmFailure.DECLARED_JAVA_UNSUPPORTED -> declared else -> PrivateGradleJvmDeclaration.Unspecified }</ID>
     <ID>InjectDispatcher:HostedConnectionAdmissionTest.kt:HostedConnectionAdmissionTest$IO</ID>
     <ID>InjectDispatcher:HostedListenerTest.kt:HostedListenerTest$IO</ID>
     <ID>InjectDispatcher:HostedQueuedConnectionCancellationTest.kt:HostedQueuedConnectionCancellationTest$IO</ID>
@@ -131,7 +127,7 @@
     <ID>NamedArguments:HostedPeerSiteAcquisitionTest.kt:HostedPeerSiteAcquisitionTest$acquireHostedPeerSites( listOf(f.selected), budget(f), accounting, read = HostedPeerSiteReadPort { _, grant -> HostedSemanticReadResult.Completed( HostedPeerSiteEvaluation.Selected( f.nativeSelection(grant), f.authority, grant, RelationWorkCount.parse(101).peerValue(), ) ) }, observation = observation, clock = { 0 }, )</ID>
     <ID>NamedArguments:HostedPeerSiteAcquisitionTest.kt:HostedPeerSiteAcquisitionTest$acquireHostedPeerSites( listOf(f.selected), budget(f), accounting, read = HostedPeerSiteReadPort { _, grant -> assertEquals(0, calls++) HostedSemanticReadResult.Completed( HostedPeerSiteEvaluation.Selected( f.nativeSelection(grant), f.authority, grant, RelationWorkCount.parse(5).peerValue(), ) ) }, observation = observation, clock = { times.removeFirst() }, )</ID>
     <ID>NamedArguments:HostedPeerSiteAcquisitionTest.kt:HostedPeerSiteAcquisitionTest$acquireHostedPeerSites( listOf(f.selected), budget(f), accounting, read = HostedPeerSiteReadPort { _, offered -> assertEquals(100, offered.resources.boundedFixture().workUnitLimit.value) val larger = dimension.inflate(offered) HostedSemanticReadResult.Completed( HostedPeerSiteEvaluation.Selected( f.nativeSelection(larger), f.authority, larger, RelationWorkCount.parse(3).peerValue(), ) ) }, observation = observation, clock = { 0 }, )</ID>
-    <ID>NamedArguments:HostedPeerSiteAcquisitionTest.kt:HostedPeerSiteAcquisitionTest$acquireHostedPeerSites( listOf(f.selected), budget(f), accounting, read = HostedPeerSiteReadPort { selection, grant -> assertEquals(0, calls++) assertSame(f.selected.site.enclosing, selection.site.enclosing) f.nativeSelection( grant ) // The callback proof exists, but its owning transaction rejected afterwards. HostedSemanticReadResult.Rejected( HostedQueryFailure.CONTENT_MOVED, HostedQueryStage.CONTENT_REVALIDATION, ) }, observation = observation, clock = { 0 }, )</ID>
+    <ID>NamedArguments:HostedPeerSiteAcquisitionTest.kt:HostedPeerSiteAcquisitionTest$acquireHostedPeerSites( listOf(f.selected), budget(f), accounting, read = HostedPeerSiteReadPort { selection, grant -> assertEquals(0, calls++) assertSame(f.selected.site.enclosing, selection.site.enclosing) val _ = f.nativeSelection( grant ) // The callback proof exists, but its owning transaction rejected afterwards. HostedSemanticReadResult.Rejected( HostedQueryFailure.CONTENT_MOVED, HostedQueryStage.CONTENT_REVALIDATION, ) }, observation = observation, clock = { 0 }, )</ID>
     <ID>NamedArguments:HostedPeerSiteAcquisitionTest.kt:HostedPeerSiteAcquisitionTest$acquireHostedPeerSites( listOf(f.selected), budget, accounting, read = HostedPeerSiteReadPort { _, grant -> calls++ assertEquals(ResourceBudget.RunnerControlled, grant.resources) HostedSemanticReadResult.Completed( HostedPeerSiteEvaluation.Selected( f.nativeSelection(grant), f.authority, grant, RelationWorkCount.parse(1000).peerValue(), ) ) }, clock = { 0L }, )</ID>
     <ID>NamedArguments:HostedPeerSiteFixture.kt:HostedPeerSiteFixture$ImpactBoundaryPositionDocument( ImpactValueSiteReferenceDocument(declaration(selector), range(0, 1), role), ImpactBoundaryKindDocument.SERIALIZATION, ImpactBoundaryContractDocument(id("payload"), version()), id("payload"), )</ID>
     <ID>NamedArguments:HostedPeerSiteFixture.kt:HostedPeerSiteFixture$ImpactDeclarationReferenceDocument( basis, text(selector.file.stableValue), range(selector.range.startInclusive, selector.range.endExclusive), text(selector.compilerIdentity.value), )</ID>
@@ -337,6 +333,22 @@
     <ID>UnnecessaryFilter:WorkspaceRefreshImportCompletionTest.kt:ImportPrefixCase$filter { it != WorkspaceRefreshEffectResult.RETIRED }</ID>
     <ID>UnnecessaryLet:NativeWatchBarrierTest.kt:NativeWatchBarrierTest$let { directory.toRealPath() }</ID>
     <ID>UnnecessaryNotNullOperator:HostedCompletionRejectionPublicationTest.kt:HostedCompletionRejectionPublicationTest$fitted!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedAutomaticQueryPreviewTest.kt:HostedAutomaticQueryPreviewTest$fitted.evidenceWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedAutomaticQueryPreviewTest.kt:HostedAutomaticQueryPreviewTest$fitted.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedAutomaticQueryPreviewTest.kt:HostedAutomaticQueryPreviewTest$fitted.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedAutomaticQueryPreviewTest.kt:HostedAutomaticQueryPreviewTest$fitted.presentationWindow!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedAutomaticQueryPreviewTest.kt:HostedAutomaticQueryPreviewTest$payload.invocation!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedAutomaticQueryPreviewTest.kt:HostedAutomaticQueryPreviewTest$payload.nextCursor!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedCompletionRejectionPublicationTest.kt:HostedCompletionRejectionPublicationTest$fitted!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedOversizedSymbolPreviewTest.kt:HostedOversizedSymbolPreviewTest$(assertInstanceOf(OperationOutcome.Complete::class.java, fitted.semantic).evidence.payload as QueryRunResult) .detail!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedOversizedWitnessTest.kt:HostedOversizedWitnessTest$((page.semantic as OperationOutcome.Qualified).evidence.payload as QueryRunResult).detail!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedQueryEntryDetailTest.kt:HostedQueryEntryDetailTest$((response.semantic as OperationOutcome.Complete).evidence.payload as QueryRunResult).detail!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedQueryGrantAdmissionTest.kt:HostedQueryGrantAdmissionTest$query.executionBudget!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedQueryOccurrenceResponseTest.kt:HostedQueryOccurrenceResponseTest$it.protocolDocument(fixture.references)!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedRetainedEntryDetailTest.kt:HostedRetainedEntryDetailTest$((detail.semantic as OperationOutcome.Complete).evidence.payload as QueryRunResult).detail!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedRetainedEntryDetailTest.kt:HostedRetainedEntryDetailTest.CommittedDetailReads$((response.semantic as OperationOutcome.Complete).evidence.payload as QueryRunResult).detail!!</ID>
+    <ID>UnsafeCallOnNullableType:HostedVfsRefreshTest.kt:HostedVfsRefreshTest$complete!!</ID>
+    <ID>UnsafeCallOnNullableType:QuietWorkspaceImportTest.kt:QuietWorkspaceImportTest$spec.callback!!</ID>
     <ID>UnusedPrivateFunction:HostedConnectionOutcomeTest.kt:HostedConnectionOutcomeTest$private fun &lt;Value> refined: Value</ID>
     <ID>UnusedPrivateProperty:HostedCompletionRejectionCase.kt:HostedCompletionRejectionCase$private val connections: List&lt;io.github.amichne.kast.relation.contract.RelationFact> = emptyList()</ID>
     <ID>UseCheckOrError:WorkspaceRefreshStartBoundaryTest.kt:WorkspaceRefreshStartBoundaryTest.&lt;no name provided>$throw IllegalStateException("Injected document or lookup failure")</ID>

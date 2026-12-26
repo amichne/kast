@@ -180,7 +180,17 @@ internal fun IntellijK2RelationProjection.resolveConvention(
         ConventionCallRole.JAVA_GETTER,
         ConventionCallRole.JAVA_SETTER -> resolveJavaAccessor(reference, role)
         ConventionCallRole.KOTLIN_PROPERTY -> resolvePropertyCall(reference)
-        else -> resolveConventionFunction(reference, role)
+        ConventionCallRole.OPERATOR,
+        ConventionCallRole.COMPONENT,
+        ConventionCallRole.GET,
+        ConventionCallRole.SET,
+        ConventionCallRole.ITERATOR,
+        ConventionCallRole.HAS_NEXT,
+        ConventionCallRole.NEXT,
+        ConventionCallRole.PROVIDE_DELEGATE,
+        ConventionCallRole.GET_VALUE,
+        ConventionCallRole.SET_VALUE,
+        ConventionCallRole.INVOKE -> resolveConventionFunction(reference, role)
     }
 
 private fun IntellijK2RelationProjection.resolveConventionFunction(

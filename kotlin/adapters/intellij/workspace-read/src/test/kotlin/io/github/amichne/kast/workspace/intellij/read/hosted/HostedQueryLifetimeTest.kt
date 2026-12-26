@@ -23,7 +23,7 @@ class HostedQueryLifetimeTest {
         val retired = assertInstanceOf(WorkspaceNativeReadSettlement.Retired::class.java, lifetime.settlement())
         assertEquals(listOf(identity), retired.operations)
         // A foreign completion cannot claim that this invocation settled.
-        lifetime.complete(HostedQueryPermit())
+        val _ = lifetime.complete(HostedQueryPermit())
         assertEquals(listOf(identity), (lifetime.settlement() as WorkspaceNativeReadSettlement.Retired).operations)
         assertEquals(HostedQueryCompletion.Rejected(HostedQueryFailure.RETIRED), lifetime.complete(permit))
         assertTrue((lifetime.settlement() as WorkspaceNativeReadSettlement.Retired).operations.isEmpty())
@@ -61,7 +61,7 @@ class HostedQueryLifetimeTest {
         val lifetime = HostedQueryLifetime()
         val permits = List(capacity) { (lifetime.begin(lifetime.endpoint) as HostedQueryAdmission.Admitted).permit }
         val first = permits.first()
-        lifetime.complete(first)
+        val _ = lifetime.complete(first)
         val replacement = (lifetime.begin(lifetime.endpoint) as HostedQueryAdmission.Admitted).permit
         assertEquals(HostedQueryCompletion.Rejected(HostedQueryFailure.STALE_REQUEST), lifetime.complete(first))
         assertEquals(

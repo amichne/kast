@@ -120,8 +120,8 @@ internal class CounterpartReader(private val observation: IntellijReadObservatio
         val name = subject.name
         val isMember =
             when (subject) {
-                is KtNamedFunction,
-                is KtProperty -> (subject as KtDeclaration).owningClass() != null
+                is KtNamedFunction -> subject.owningClass() != null
+                is KtProperty -> subject.owningClass() != null
                 is PsiMethod -> !subject.isConstructor
                 else -> false
             }

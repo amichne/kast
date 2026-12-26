@@ -23,10 +23,12 @@ private fun uniqueRefreshObject(reader: JsonReader, nestedRuleAllowed: Boolean) 
         val name = reader.nextName()
         require(names.add(name))
         when (reader.peek()) {
-            JsonToken.STRING -> reader.nextString()
+            JsonToken.STRING -> {
+                val _ = reader.nextString()
+            }
             JsonToken.NUMBER -> {
                 require(name == "preparationMillis" && nestedRuleAllowed)
-                reader.nextLong()
+                val _ = reader.nextLong()
             }
             JsonToken.NULL -> {
                 require(name == "preparationMillis" && nestedRuleAllowed)

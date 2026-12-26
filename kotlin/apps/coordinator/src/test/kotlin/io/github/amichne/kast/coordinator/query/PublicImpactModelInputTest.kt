@@ -128,7 +128,7 @@ class PublicImpactModelInputTest {
                 val malformed = raw.replaceFirst(site, malformedSite)
                 assertNotEquals(raw, malformed)
                 assertThrows(SerializationException::class.java) {
-                    json.decodeFromString(PublicToolQuerySymbols.serializer(), malformed)
+                    val _ = json.decodeFromString(PublicToolQuerySymbols.serializer(), malformed)
                 }
                 assertEquals(
                     Refinement.Rejected(PublicToolInputFailure.SchemaRejected),

@@ -15,7 +15,7 @@ class WorkspaceRefreshServiceTest {
             val port = WorkspaceRefreshTestPort().apply { ready = true }
             var now = 0L
             val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10, capacity = capacity)
-            service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+            val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
             val original = assertInstanceOf(WorkspaceRefreshInspection.Running::class.java, service.inspection())
             now = 10
             assertEquals(
@@ -40,11 +40,11 @@ class WorkspaceRefreshServiceTest {
     fun `production submit coalesces reloads only with current equal native epochs`() {
         val port = WorkspaceRefreshTestPort().apply { ready = true }
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
-        service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         assertEquals(1, port.effects.size)
-        port.advanceModel()
-        service.submit(id(3), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = port.advanceModel()
+        val _ = service.submit(id(3), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(2, port.effects.size)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
@@ -55,8 +55,8 @@ class WorkspaceRefreshServiceTest {
     fun `repeated absence of current epoch cannot prove equivalent new demand`() {
         val port = WorkspaceRefreshTestPort()
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
-        service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(2, port.effects.size)
     }
@@ -65,9 +65,9 @@ class WorkspaceRefreshServiceTest {
     fun `explicit new requests conservatively retain unobserved external changes`() {
         val port = WorkspaceRefreshTestPort().apply { ready = true }
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH)
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH)
-        service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH)
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH)
         assertEquals(1, port.effects.size)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(2, port.effects.size)
@@ -100,9 +100,9 @@ class WorkspaceRefreshServiceTest {
     fun `equivalent work coalesces but a newer change waits for its own completed effect`() {
         val port = WorkspaceRefreshTestPort().apply { ready = true }
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
-        service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
-        service.submit(id(3), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(2))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
+        val _ = service.submit(id(3), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(2))
         assertEquals(1, port.effects.size)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(2, port.effects.size)
@@ -123,8 +123,8 @@ class WorkspaceRefreshServiceTest {
             )) {
             val port = WorkspaceRefreshTestPort().apply { ready = true }
             val service = WorkspaceRefreshService(port, { 0L })
-            service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
-            service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(2))
+            val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
+            val _ = service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(2))
             port.finish(result)
             assertEquals(WorkspaceRefreshStatus.Failed(failure), service.status(id(1)))
             port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
@@ -137,7 +137,7 @@ class WorkspaceRefreshServiceTest {
         val port = WorkspaceRefreshTestPort()
         var now = 0L
         val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10, capacity = 1)
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         assertEquals(
             WorkspaceRefreshStatus.Rejected(WorkspaceRefreshRejection.REQUEST_CONFLICT),
             service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1)),
@@ -160,8 +160,8 @@ class WorkspaceRefreshServiceTest {
         val second = WorkspaceRefreshTestPort().apply { ready = true }
         val service = WorkspaceRefreshService(first, { 0L })
         val other = WorkspaceRefreshService(second, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
-        other.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = other.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         service.dispose()
         first.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.DISPOSED), service.status(id(1)))
@@ -177,7 +177,7 @@ class WorkspaceRefreshServiceTest {
     fun `terminal records do not permanently exhaust refresh capacity`() {
         val port = WorkspaceRefreshTestPort().apply { ready = true }
         val service = WorkspaceRefreshService(port, { 0L }, capacity = 1)
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         port.finish(WorkspaceRefreshEffectResult.FAILED)
         assertEquals(
             WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.EFFECT),
@@ -189,7 +189,7 @@ class WorkspaceRefreshServiceTest {
     fun `new demand reobserves pending admission before capacity accounting`() {
         val port = WorkspaceRefreshTestPort()
         val service = WorkspaceRefreshService(port, { 0L }, capacity = 1)
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         port.ready = true
         assertEquals(
@@ -204,7 +204,7 @@ class WorkspaceRefreshServiceTest {
         val rejection = GradleImportRejection(GradleImportFailureCause.BUILD_FAILED, "/state/log/idea.log")
         val port = WorkspaceRefreshTestPort()
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
         port.finish(WorkspaceImportRejected(rejection))
         assertEquals(WorkspaceRefreshStatus.ImportFailed(rejection), service.status(id(1)))
     }
@@ -213,10 +213,10 @@ class WorkspaceRefreshServiceTest {
     fun `late duplicate completion cannot settle retry of identical demand`() {
         val port = WorkspaceRefreshTestPort().apply { ready = true }
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         val stale = port.callbacks.first()
         port.finish(WorkspaceRefreshEffectResult.FAILED)
-        service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         val retry = assertInstanceOf(WorkspaceRefreshInspection.Running::class.java, service.inspection())
         stale(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.EFFECT), service.status(id(2)))
@@ -251,7 +251,7 @@ class WorkspaceRefreshServiceTest {
     fun `cancelled queued read is pruned while active shared native work remains fenced`() {
         val port = WorkspaceRefreshTestPort()
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
         val outcomes = mutableListOf<WorkspaceRefreshStatus>()
         val cancel = service.refreshForRead(outcomes::add)
         cancel()
@@ -265,10 +265,10 @@ class WorkspaceRefreshServiceTest {
         val port = WorkspaceRefreshTestPort()
         var now = 0L
         val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10, capacity = 2)
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         now = 10
         assertEquals(WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.DEADLINE_EXCEEDED), service.status(id(1)))
-        service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         assertEquals(WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.QUEUED), service.status(id(2)))
         assertEquals(true, service.hasWork())
         assertEquals(1, port.effects.size)
@@ -282,10 +282,10 @@ class WorkspaceRefreshServiceTest {
         val port = WorkspaceRefreshTestPort()
         var now = 0L
         val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10, capacity = 1)
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         val before = assertInstanceOf(WorkspaceRefreshInspection.Running::class.java, service.inspection())
         now = 10
-        service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(1))
         val after = assertInstanceOf(WorkspaceRefreshInspection.Running::class.java, service.inspection())
         assertEquals(before.active.id, after.active.id)
         assertEquals(WorkspaceRefreshWaiterIdentity.Request(id(1)), after.active.initiator)
@@ -300,7 +300,7 @@ class WorkspaceRefreshServiceTest {
     fun `retired inspection retains native identity until actual late settlement without revival`() {
         val port = WorkspaceRefreshTestPort()
         val service = WorkspaceRefreshService(port, { 0L })
-        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
         val callback = port.callbacks.first()
         callback(WorkspaceRefreshEffectResult.RETIRED)
         val retired = assertInstanceOf(WorkspaceRefreshInspection.Retired::class.java, service.inspection())

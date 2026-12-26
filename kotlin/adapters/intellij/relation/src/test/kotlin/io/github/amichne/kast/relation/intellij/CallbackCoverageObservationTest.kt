@@ -26,7 +26,7 @@ class CallbackCoverageObservationTest {
     fun `empty incomplete supplier records every returned qualification once`() {
         val observed = CoverageObservation()
         val captured = snapshot(CallbackInvocationScan.INCOMPLETE, CallbackInvocationFlowCause.PARAMETER_ESCAPES)
-        observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(captured) }
+        val _ = observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(captured) }
         val qualified = observeSupplier(observed) { captured }
         assertEquals(
             setOf(CallbackInvocationFlowCause.PARAMETER_ESCAPES, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN),
@@ -64,7 +64,8 @@ class CallbackCoverageObservationTest {
         val read = Refinement.Refined(formal)
         assertSame(read, observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { read })
         val supplied = formal.withSupplier(setOf(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION))
-        observeCallbackCoverage(observed, CallbackCoverageStage.SUPPLIER, { it }) { Refinement.Refined(supplied) }
+        val _ =
+            observeCallbackCoverage(observed, CallbackCoverageStage.SUPPLIER, { it }) { Refinement.Refined(supplied) }
         assertEquals(
             listOf(IntellijReadPhase.CALLBACK_FORMAL_COVERAGE, IntellijReadPhase.CALLBACK_SUPPLIER_COVERAGE),
             observed.phases,
@@ -87,7 +88,7 @@ class CallbackCoverageObservationTest {
     fun `exhaustive formal inventory can still have an incomplete supplier`() {
         val observed = CoverageObservation()
         val formal = snapshot(CallbackInvocationScan.EXHAUSTIVE)
-        observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(formal) }
+        val _ = observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(formal) }
         val supplied =
             observeSupplier(observed) {
                 formal.withSupplier(setOf(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING))
@@ -120,7 +121,8 @@ class CallbackCoverageObservationTest {
     fun `exhaustive evidence records both success stages without establishing graph authority`() {
         val observed = CoverageObservation()
         val exhaustive = snapshot(CallbackInvocationScan.EXHAUSTIVE)
-        observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(exhaustive) }
+        val _ =
+            observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(exhaustive) }
         assertSame(exhaustive, observeSupplier(observed) { exhaustive })
         assertEquals(
             listOf(
@@ -171,9 +173,10 @@ class CallbackCoverageObservationTest {
         assertSame(
             cancellation,
             assertThrows(CancellationException::class.java) {
-                observeSupplier(observed) {
-                    throw cancellation
-                }
+                val _ =
+                    observeSupplier(observed) {
+                        throw cancellation
+                    }
             },
         )
         assertEquals(
@@ -197,7 +200,7 @@ class CallbackCoverageObservationTest {
         assertSame(
             failure,
             assertThrows(IllegalStateException::class.java) {
-                observeSupplier(observed) { throw failure }
+                val _ = observeSupplier(observed) { throw failure }
             },
         )
         assertEquals(listOf(IntellijReadPhase.CALLBACK_SUPPLIER_COVERAGE), observed.phases)

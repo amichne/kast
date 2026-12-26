@@ -74,10 +74,10 @@ class WorkspaceRefreshStartBoundaryTest {
                 }
             }
         val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10)
-        service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH)
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.FILE_REFRESH)
         now = 10
         assertTrue(service.status(id(1)) is WorkspaceRefreshStatus.Failed)
-        service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH)
+        val _ = service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH)
         assertEquals(1, starts)
         assertEquals(1, unsettled)
         assertTrue(service.inspection() is WorkspaceRefreshInspection.Running)

@@ -45,7 +45,7 @@ internal class QueryTextDiscoveryStage(private val discovery: SymbolDiscoveryOpe
                 is SymbolDiscoveryResult.SourceRootsNotImported ->
                     return DiscoveryExecution.Rejected(QueryExecutionResult.SourceRootsNotImported(result.roots))
             }
-        state.observeTime()
+        val _ = state.observeTime()
         val batch = outcome.batch()
         state.consume(batch.examinedWorkUnits.value)
         if (batch.candidates.any { it.textMatch?.word != syntax.word }) {

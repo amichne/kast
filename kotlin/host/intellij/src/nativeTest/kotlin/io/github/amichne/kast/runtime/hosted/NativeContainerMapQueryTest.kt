@@ -22,13 +22,24 @@ class NativeContainerMapQueryTest : NativeContainerQueryFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
     fun testDirectControlCompletesThroughTheProductionQuery() =
-        runBlocking<Unit> { positive("direct", callback = false) }
+        runBlocking<Unit> {
+            val _ = positive("direct", callback = false)
+        }
 
-    fun testConcreteMapCompletesThroughRetainedWireEvidence() = runBlocking<Unit> { positive("concrete") }
+    fun testConcreteMapCompletesThroughRetainedWireEvidence() =
+        runBlocking<Unit> {
+            val _ = positive("concrete")
+        }
 
-    fun testAnonymousCallerCompletesThroughRetainedWireEvidence() = runBlocking<Unit> { positive("anonymous") }
+    fun testAnonymousCallerCompletesThroughRetainedWireEvidence() =
+        runBlocking<Unit> {
+            val _ = positive("anonymous")
+        }
 
-    fun testImplicitParameterCompletesThroughRetainedWireEvidence() = runBlocking<Unit> { positive("implicit") }
+    fun testImplicitParameterCompletesThroughRetainedWireEvidence() =
+        runBlocking<Unit> {
+            val _ = positive("implicit")
+        }
 
     fun testInterfaceMapCompletesWithoutErasingItsImplementationFrame() = runBlocking {
         assertImplementationWitness(positive("interface"), forwarded = false)
@@ -86,7 +97,9 @@ class NativeContainerMapQueryTest : NativeContainerQueryFixtureTest() {
         val route = prefixes.firstOrNull { !callback || it.crossesCallback() }
         assertNotNull("No exact contiguous callback-to-observer witness for $scenario", route)
         val selected = checkNotNull(route)
-        if (callback) callbackWitness(selected)
+        if (callback) {
+            val _ = callbackWitness(selected)
+        }
         assertWireEvidence(routes.flatten())
         return ContainerQueryWitness(source, selected)
     }

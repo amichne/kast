@@ -72,7 +72,7 @@ class QueryPublicationAuthorityTest {
         val token = (store.issueCheckpoint(request(), checkpoint()) as QueryCheckpointIssuance.Issued).token
         val producer = store.acquireCheckpoint(token, lease, 1000) as QueryCheckpointAcquisition.Acquired
         val page = page()
-        store.commitPublication(producer.claim, page)
+        val _ = store.commitPublication(producer.claim, page)
         store.releasePublication(producer.claim)
         val before = store.retentionMeasurements()
         val replay = store.acquireCheckpoint(token, lease, 1000) as QueryCheckpointAcquisition.Published
@@ -96,7 +96,7 @@ class QueryPublicationAuthorityTest {
             val store = QueryStateStore(capacity = 1, maximumBytes = 100_000L)
             val token = (store.issueCheckpoint(request(), checkpoint()) as QueryCheckpointIssuance.Issued).token
             val producer = store.acquireCheckpoint(token, lease, 1000) as QueryCheckpointAcquisition.Acquired
-            store.commitPublication(producer.claim, page())
+            val _ = store.commitPublication(producer.claim, page())
             store.releasePublication(producer.claim)
             val before = store.retentionMeasurements()
             assertEquals(QueryCheckpointAcquisition.CapacityExceeded, store.acquireCheckpoint(token, lease, 1000))
@@ -233,19 +233,20 @@ class QueryPublicationAuthorityTest {
 
     private suspend fun checkpoint(): QueryCheckpoint {
         lateinit var retained: QueryCheckpoint
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    retained =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    complete()
-                },
-                CanonicalQueryReferences(),
-            )
-            .executePage(request(), lease, budget)
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        retained =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        complete()
+                    },
+                    CanonicalQueryReferences(),
+                )
+                .executePage(request(), lease, budget)
         return retained
     }
 

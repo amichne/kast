@@ -40,7 +40,7 @@ class WorkspaceGradleHomeRequestTest {
             assertEquals(conflict, case.existing(environment))
             assertEquals(conflict, case.prepare(environment))
         }
-        case.request(emptyMap())
+        val _ = case.request(emptyMap())
     }
 
     @Test
@@ -52,7 +52,7 @@ class WorkspaceGradleHomeRequestTest {
 
         val rejected = case.conflict(other, ConfigurationSource.SAVED_INSTALLATION, installation.toString())
         assertEquals(rejected, case.existing(emptyMap()))
-        case.request(mapOf(GRADLE_HOME to case.recorded.toString()))
+        val _ = case.request(mapOf(GRADLE_HOME to case.recorded.toString()))
     }
 
     @Test

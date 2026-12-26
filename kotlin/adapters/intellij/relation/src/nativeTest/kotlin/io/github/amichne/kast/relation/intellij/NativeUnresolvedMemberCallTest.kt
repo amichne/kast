@@ -108,7 +108,7 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
             }
             IndexingTestUtil.waitUntilIndexesAreReady(project)
         }
-        fixture.qualified(RelationMeaning.Callers, source.indexOf("isAlive"))
+        val _ = fixture.qualified(RelationMeaning.Callers, source.indexOf("isAlive"))
         fixture.onlyTarget().assertEmptyReads()
     }
 

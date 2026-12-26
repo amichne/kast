@@ -158,19 +158,7 @@ class SqliteMutationRecoveryJournalTest {
                 if (observed == point) throw SimulatedCrash()
             }
         try {
-            when (point) {
-                MutationRecoveryFaultPoint.AFTER_PREPARE_WRITE,
-                MutationRecoveryFaultPoint.AFTER_PREPARE_COMMIT -> crashing.prepare(fixture.prepared)
-                MutationRecoveryFaultPoint.AFTER_APPLIED_WRITE,
-                MutationRecoveryFaultPoint.AFTER_APPLIED_COMMIT ->
-                    crashing.recordApplied(fixture.prepared, fixture.applied)
-                MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_WRITE,
-                MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_COMMIT -> crashing.reserveRollback(fixture.intent)
-                MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE,
-                MutationRecoveryFaultPoint.AFTER_TERMINAL_COMMIT ->
-                    crashing.recordTerminal(fixture.intent, fixture.rolledBack)
-                MutationRecoveryFaultPoint.AFTER_RECOVERY_ROW_READ -> error("A read leaves no durable crash outcome")
-            }
+            writeThrough(point, crashing, fixture)
         } catch (_: SimulatedCrash) {
             // Simulates abrupt process loss at one exact adapter boundary.
         }
@@ -196,6 +184,32 @@ class SqliteMutationRecoveryJournalTest {
                 is MutationRecoveryLoadResult.Rejected -> loaded
             }
         return CrashObservation(loaded, resolved)
+    }
+
+    private fun writeThrough(
+        point: MutationRecoveryFaultPoint,
+        crashing: SqliteMutationRecoveryJournal,
+        fixture: MutationRecoveryEvidenceFixture,
+    ) {
+        when (point) {
+            MutationRecoveryFaultPoint.AFTER_PREPARE_WRITE,
+            MutationRecoveryFaultPoint.AFTER_PREPARE_COMMIT -> {
+                val _ = crashing.prepare(fixture.prepared)
+            }
+            MutationRecoveryFaultPoint.AFTER_APPLIED_WRITE,
+            MutationRecoveryFaultPoint.AFTER_APPLIED_COMMIT -> {
+                val _ = crashing.recordApplied(fixture.prepared, fixture.applied)
+            }
+            MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_WRITE,
+            MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_COMMIT -> {
+                val _ = crashing.reserveRollback(fixture.intent)
+            }
+            MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE,
+            MutationRecoveryFaultPoint.AFTER_TERMINAL_COMMIT -> {
+                val _ = crashing.recordTerminal(fixture.intent, fixture.rolledBack)
+            }
+            MutationRecoveryFaultPoint.AFTER_RECOVERY_ROW_READ -> error("A read leaves no durable crash outcome")
+        }
     }
 
     private fun resolve(

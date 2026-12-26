@@ -53,7 +53,7 @@ class HostedReadIdentityCodecTest {
         assertEquals("read", fields.getValue("readId").jsonPrimitive.content)
         val missingRead = encoded.replace(",\"readId\":\"read\"", "")
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<HostedCorrelatedReadIdentity>(missingRead)
+            val _ = Json.decodeFromString<HostedCorrelatedReadIdentity>(missingRead)
         }
     }
 }

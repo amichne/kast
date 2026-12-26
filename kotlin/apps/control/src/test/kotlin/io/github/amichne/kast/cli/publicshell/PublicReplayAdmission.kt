@@ -112,7 +112,10 @@ internal fun replayAdmission(
 /** Every published reply is one JSON document; a replay that is not one is a fixture failure. */
 private fun presentReplayReceipt(receipt: ReplayAdmissionReceipt): ReplayAdmissionReceipt =
     if (receipt.stdout.isEmpty() || receipt.type == ReplayAdmissionType.METADATA) receipt
-    else receipt.also { Json.parseToJsonElement(it.stdout) }
+    else
+        receipt.also {
+            val _ = Json.parseToJsonElement(it.stdout)
+        }
 
 private fun replayQueryAdmission(
     argv: List<String>,

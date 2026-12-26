@@ -32,7 +32,7 @@ class WorkspaceRefreshPlanCacheTest {
             )) {
             val cache = WorkspaceRefreshPlanCache()
             val planned = Planner()
-            cache.plan(key, planned::plan)
+            val _ = cache.plan(key, planned::plan)
             val next = cache.plan(changed, planned::plan)
             assertEquals(2, planned.calls, "$changed")
             assertEquals(WorkspaceRefreshPlanning.COMPUTED, next.observation.planning)
@@ -44,7 +44,7 @@ class WorkspaceRefreshPlanCacheTest {
         val root = LightVirtualFile("a")
         val cache = WorkspaceRefreshPlanCache()
         val planned = Planner(listOf(RefreshSessionRoots(recursive = true, listOf(root))))
-        cache.plan(key, planned::plan)
+        val _ = cache.plan(key, planned::plan)
         root.isValid = false
         val next = cache.plan(key, planned::plan)
         assertEquals(2, planned.calls)

@@ -55,10 +55,11 @@ class QueryRelationObservationWireTest {
                 "relation-coverage-duplicate-limitations.json",
             )) {
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(
-                    QueryRelationCoverageDocument.serializer(),
-                    checkNotNull(javaClass.getResource("/query/$resource")).readText(),
-                )
+                val _ =
+                    wireJson.decodeFromString(
+                        QueryRelationCoverageDocument.serializer(),
+                        checkNotNull(javaClass.getResource("/query/$resource")).readText(),
+                    )
             }
         }
     }
@@ -70,7 +71,7 @@ class QueryRelationObservationWireTest {
             QueryRelationDomainFingerprint.parse("same display name"),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(QueryRelationDomainFingerprint.serializer(), "\"same display name\"")
+            val _ = wireJson.decodeFromString(QueryRelationDomainFingerprint.serializer(), "\"same display name\"")
         }
     }
 
@@ -121,7 +122,7 @@ class QueryRelationObservationWireTest {
         assertEquals(WireDocumentConversion.Rejected, forgedKind.toContract())
         val unknown = encoded.toString().replace("IMPORTED_MODEL_NATIVE_SCOPE", "UNKNOWN")
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(QueryScopeExclusionWireDocument.serializer(), unknown)
+            val _ = wireJson.decodeFromString(QueryScopeExclusionWireDocument.serializer(), unknown)
         }
     }
 

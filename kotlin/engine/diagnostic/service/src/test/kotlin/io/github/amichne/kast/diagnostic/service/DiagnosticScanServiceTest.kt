@@ -317,7 +317,9 @@ class DiagnosticScanServiceTest {
         val fixture = Fixture()
         fixture.cancelEnumeration = true
         assertThrows(CancellationException::class.java) {
-            runSuspend { fixture.service.scan(DiagnosticScanRequest.First(query), budget) }
+            runSuspend {
+                val _ = fixture.service.scan(DiagnosticScanRequest.First(query), budget)
+            }
         }
         fixture.cancelEnumeration = false
         val retry = runSuspend { fixture.service.scan(DiagnosticScanRequest.First(query), budget) }

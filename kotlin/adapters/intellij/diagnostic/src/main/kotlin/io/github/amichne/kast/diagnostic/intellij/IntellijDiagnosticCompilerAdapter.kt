@@ -82,7 +82,7 @@ internal class IntellijDiagnosticCompilerQuery(
                 diagnosticCompilationAttempt(scope) { collector ->
                     if (DumbService.isDumb(project)) {
                         scope.files.forEach { file ->
-                            collector.recordLimitation(file, DiagnosticLimitationReason.INDEXING)
+                            val _ = collector.recordLimitation(file, DiagnosticLimitationReason.INDEXING)
                         }
                     } else {
                         val jdks = mutableMapOf<IntellijModuleIdentity, ModuleJdkLookup>()
@@ -106,26 +106,26 @@ internal class IntellijDiagnosticCompilerQuery(
         observation.phase(IntellijReadPhase.DIAGNOSTIC_SCOPE)
         val virtualFile = LocalFileSystem.getInstance().findFileByPath(file.value)
         if (virtualFile == null || !virtualFile.isValid || virtualFile.isDirectory) {
-            collector.recordLimitation(file, DiagnosticLimitationReason.FILE_UNAVAILABLE)
+            val _ = collector.recordLimitation(file, DiagnosticLimitationReason.FILE_UNAVAILABLE)
             return
         }
         if (!fileAdmission(Path.of(file.value))) {
-            collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
+            val _ = collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
             return
         }
         val owner =
             when (val classified = IntellijProjectFileIndexClassifier.classify(project, virtualFile, limits)) {
                 is IntellijProjectFileClassification.Source -> classified.module
                 is IntellijProjectFileClassification.NotSource -> {
-                    collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
+                    val _ = collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
                     return
                 }
                 is IntellijProjectFileClassification.Library -> {
-                    collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
+                    val _ = collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
                     return
                 }
                 is IntellijProjectFileClassification.Rejected -> {
-                    collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+                    val _ = collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
                     return
                 }
             }
@@ -134,7 +134,7 @@ internal class IntellijDiagnosticCompilerQuery(
             when (val lookup = jdks.getOrPut(owner) { IntellijModuleJdkBindings.observe(project, owner) }) {
                 is ModuleJdkLookup.Observed -> lookup.binding
                 ModuleJdkLookup.ModuleUnavailable -> {
-                    collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+                    val _ = collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
                     return
                 }
             }
@@ -142,18 +142,18 @@ internal class IntellijDiagnosticCompilerQuery(
             is ModuleJdkBinding.Resolved,
             is ModuleJdkBinding.NotRequired -> Unit
             is ModuleJdkBinding.Unresolved -> {
-                collector.recordLimitation(file, binding.failure.limitationReason())
+                val _ = collector.recordLimitation(file, binding.failure.limitationReason())
                 return
             }
         }
         val psiFile = PsiManager.getInstance(project).findFile(virtualFile)
         if (psiFile == null) {
-            collector.recordLimitation(file, DiagnosticLimitationReason.PSI_UNAVAILABLE)
+            val _ = collector.recordLimitation(file, DiagnosticLimitationReason.PSI_UNAVAILABLE)
             return
         }
         val kotlinFile = psiFile as? KtFile
         if (kotlinFile == null) {
-            collector.recordLimitation(file, DiagnosticLimitationReason.UNSUPPORTED_FILE_KIND)
+            val _ = collector.recordLimitation(file, DiagnosticLimitationReason.UNSUPPORTED_FILE_KIND)
             return
         }
         collectDiagnosticAnalysis(file, collector, observation) {

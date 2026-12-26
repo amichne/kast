@@ -85,7 +85,10 @@ class GoContractEmitterTest {
         rejects(code, GoContract.JvmWrites(descriptor, emptyList()))
 
     private fun rejects(code: String, vararg contracts: GoContract) {
-        val failure = assertThrows<IllegalStateException> { emitGo(VERSION, contracts.toList()) }
+        val failure =
+            assertThrows<IllegalStateException> {
+                val _ = emitGo(VERSION, contracts.toList())
+            }
         assertTrue(failure.message.orEmpty().startsWith(code), failure.message)
     }
 

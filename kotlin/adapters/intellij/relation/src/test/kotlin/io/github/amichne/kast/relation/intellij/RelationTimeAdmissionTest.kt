@@ -23,7 +23,9 @@ class RelationTimeAdmissionTest {
         var compilerCalls = 0
         val collector = IntellijRelationCollector(request, clockNanoseconds = { now })
         var retained = detachedRelationInventory(request, listOf("item-0", "item-1"))
-        if (prefixSize > 0) collector.retainProviderState(retained, preparedPartition = true)
+        if (prefixSize > 0) {
+            val _ = collector.retainProviderState(retained, preparedPartition = true)
+        }
         for (position in 0..1) {
             if (position == prefixSize) now = request.budget.resources.bounded().elapsedTimeLimit.value * 1_000_000L
             when (collector.beginProviderItem(fixture.providerItem("item-$position"))) {
@@ -31,7 +33,7 @@ class RelationTimeAdmissionTest {
                     compilerCalls += 1
                     assertTrue(collector.examineIncomplete(RelationLimitation.UNRESOLVED_TARGET))
                     retained = retained.consume()
-                    collector.retainProviderState(retained)
+                    val _ = collector.retainProviderState(retained)
                 }
                 IntellijRelationProviderItemAdmission.HALTED -> break
                 else -> error("Fresh provider cursor must be admitted or halted")

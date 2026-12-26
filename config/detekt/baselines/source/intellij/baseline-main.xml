@@ -12,6 +12,9 @@
     <ID>CyclomaticComplexMethod:IntellijSourceScopeAdmission.kt:internal fun admitsSourceReadScope: Boolean</ID>
     <ID>CyclomaticComplexMethod:LiveIntellijSourceRead.kt:LiveIntellijSourceRegionAccess$private fun liveDocument: LiveSourceDocumentAdmission</ID>
     <ID>CyclomaticComplexMethod:LiveIntellijSourceRead.kt:NativeSourceEntityEnumerator$private fun visit</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:IntellijLocalCompilerTypeProof.kt:IntellijLocalCompilerTypeProof$when (projection) { is KaStarTypeProjection -> Unit is KaTypeArgumentWithVariance -> projected.add(projection.type) else -> return Refinement.Rejected(LocalCompilerTypeProof.UNSUPPORTED_TYPE) }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:IntellijSourceCompilerProjection.kt:when (this) { is KaTypeAliasSymbol -> { val identity = classId?.asSingleFqName()?.asString() ?: return SourceCompilerProjectionResult.Rejected projected( CompilerSymbolKind.TYPE_ALIAS, identity, CanonicalCompilerSignature.typeAlias(identity), ) } is KaClassLikeSymbol -> { val identity = classId?.asSingleFqName()?.asString() ?: return SourceCompilerProjectionResult.Rejected projected( CompilerSymbolKind.CLASSLIKE, identity, CanonicalCompilerSignature.classLike(identity), ) } else -> SourceCompilerProjectionResult.Rejected }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:SourceLocalOwnerCallableIdentity.kt:when (this@localOwnerCallableIdentity) { is KaNamedFunctionSymbol -> name is KaKotlinPropertySymbol -> name else -> return SourceLocalOwnerCallableIdentity.Unavailable( SourceLocalOwnerCallableIdentityFailure.UNNAMED_MEMBER ) }</ID>
     <ID>LargeClass:LiveIntellijSourceRead.kt:NativeSourceEntityEnumerator</ID>
     <ID>LongMethod:IntellijSourceReadPort.kt:IntellijSourceReadPort$override suspend fun read: SourceReadResult</ID>
     <ID>LongMethod:LiveIntellijSourceRead.kt:LiveIntellijSourceRegionAccess$private fun liveDocument: LiveSourceDocumentAdmission</ID>

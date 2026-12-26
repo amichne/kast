@@ -81,7 +81,7 @@ class SemanticReadAuthorityTest {
                 }
                 .failure(),
         )
-        admit()
+        val _ = admit()
         val foreign = FixtureEpochSource(FixtureEpochState.stable())
         assertEquals(
             LiveSemanticReadFailure.INCOMPARABLE_EPOCH,

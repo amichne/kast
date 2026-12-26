@@ -78,7 +78,7 @@ class LiveVerificationReadContextTest {
         val fixture = MovingLiveReadAuthorityFixture(root, host)
         val admitted = fixture.admit()
         val retained = replay(admitted)
-        fixture.advance()
+        val _ = fixture.advance()
         assertEquals(
             Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE),
             runSuspend { retained.observe(plan, anchor(admitted), introduced(admitted)) },

@@ -269,6 +269,7 @@
     <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, name, gradle, WorkspaceDependencySharing.PRIVATE)</ID>
     <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, name, gradle, WorkspaceDependencySharing.SHARED)</ID>
     <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$prepareSharedDependencyCache(home, staging, donor, progress::add)</ID>
+    <ID>UnsafeCallOnNullableType:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$gitCommonDirectory(donors[0].workspace)!!</ID>
     <ID>UnusedPrivateFunction:NativeLifecycleProcessesTest.kt:NativeLifecycleProcessesTest$private fun qualifyChildJar</ID>
     <ID>UnusedPrivateProperty:ForceDaemonLifecycleTest.kt:ForceDaemonLifecycleTest.Companion$private const val GENERATION = "12345678-1234-1234-1234-123456789abc"</ID>
     <ID>UnusedPrivateProperty:ResetProcessRetirementTest.kt:ResetProcessRetirementTest.Companion$private const val GENERATION = "12345678-1234-1234-1234-123456789abc"</ID>

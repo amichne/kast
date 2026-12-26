@@ -569,8 +569,9 @@ internal class NativeSourceEntityEnumerator(
                 io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SOURCE_STRUCTURAL_TASKS
             )
         when (task) {
-            is io.github.amichne.kast.source.contract.SourceEntityTraversalTask.ProvenEntity ->
-                attempt.offer(task.entity)
+            is io.github.amichne.kast.source.contract.SourceEntityTraversalTask.ProvenEntity -> {
+                val _ = attempt.offer(task.entity)
+            }
             is io.github.amichne.kast.source.contract.SourceEntityTraversalTask.Visit -> consumeVisit(task)
             is io.github.amichne.kast.source.contract.SourceEntityTraversalTask.ValueParameter -> consumeParameter(task)
         }
@@ -940,7 +941,7 @@ internal class NativeSourceEntityEnumerator(
 
     private fun offerProjected(entity: SourceEntity) {
         observation.count(io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SOURCE_ENTITIES_PROJECTED)
-        attempt.offer(entity)
+        val _ = attempt.offer(entity)
     }
 
     private fun examine(): Boolean {

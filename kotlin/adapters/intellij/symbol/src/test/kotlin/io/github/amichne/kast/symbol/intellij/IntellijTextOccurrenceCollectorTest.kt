@@ -45,37 +45,38 @@ class IntellijTextOccurrenceCollectorTest {
         val qualifications = mutableSetOf<SymbolDiscoveryQualification>()
         val active = AtomicInteger()
         var observed = 0
-        collectTextDiscoveryOccurrences(
-            workLimit = io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(250).refined()),
-            observe = {
-                assertEquals(1, active.incrementAndGet(), "Observation state must not overlap")
-                observed += 1
-                active.decrementAndGet()
-                true
-            },
-            qualify = qualifications::add,
-            process = { accept ->
-                val pool = Executors.newFixedThreadPool(8)
-                val start = CountDownLatch(1)
-                try {
-                    val futures =
-                        (0 until 8).map { worker ->
-                            pool.submit<Boolean> {
-                                start.await()
-                                (0 until 100).all { ordinal -> accept(element, worker * 100 + ordinal) }
+        val _ =
+            collectTextDiscoveryOccurrences(
+                workLimit = io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(250).refined()),
+                observe = {
+                    assertEquals(1, active.incrementAndGet(), "Observation state must not overlap")
+                    observed += 1
+                    active.decrementAndGet()
+                    true
+                },
+                qualify = qualifications::add,
+                process = { accept ->
+                    val pool = Executors.newFixedThreadPool(8)
+                    val start = CountDownLatch(1)
+                    try {
+                        val futures =
+                            (0 until 8).map { worker ->
+                                pool.submit<Boolean> {
+                                    start.await()
+                                    (0 until 100).all { ordinal -> accept(element, worker * 100 + ordinal) }
+                                }
                             }
-                        }
-                    start.countDown()
-                    futures.map { it.get(10, TimeUnit.SECONDS) }.all { it }
-                } finally {
-                    pool.shutdownNow()
-                }
-            },
-            project = { _, offset ->
-                assertTrue(projected.add(offset))
-                true
-            },
-        )
+                        start.countDown()
+                        futures.map { it.get(10, TimeUnit.SECONDS) }.all { it }
+                    } finally {
+                        pool.shutdownNow()
+                    }
+                },
+                project = { _, offset ->
+                    assertTrue(projected.add(offset))
+                    true
+                },
+            )
         assertEquals(250, projected.size)
         assertTrue(observed >= 250)
         assertEquals(setOf(SymbolDiscoveryQualification.WORK_LIMIT_REACHED), qualifications)
@@ -130,10 +131,10 @@ class IntellijTextOccurrenceCollectorTest {
             )
             assertEquals(1, observations.size)
             assertThrows(com.intellij.openapi.progress.ProcessCanceledException::class.java) {
-                capture(com.intellij.openapi.progress.ProcessCanceledException())
+                val _ = capture(com.intellij.openapi.progress.ProcessCanceledException())
             }
             assertThrows(java.util.concurrent.CancellationException::class.java) {
-                capture(java.util.concurrent.CancellationException())
+                val _ = capture(java.util.concurrent.CancellationException())
             }
         }
     }

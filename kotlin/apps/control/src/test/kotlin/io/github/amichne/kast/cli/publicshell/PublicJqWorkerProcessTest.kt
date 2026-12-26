@@ -87,7 +87,7 @@ class PublicJqWorkerProcessTest {
         @JvmStatic
         fun main(args: Array<String>) {
             JqFrames.writeReady(java.io.DataOutputStream(System.out))
-            JqFrames.readRequest(java.io.DataInputStream(System.`in`))
+            val _ = JqFrames.readRequest(java.io.DataInputStream(System.`in`))
             System.err.write(ByteArray(PublicJqLimits.STDERR_BYTES + 1))
             System.err.flush()
             System.`in`.read()
@@ -174,7 +174,7 @@ class PublicJqWorkerProcessTest {
             )
         val owner = Thread {
             try {
-                cancelled.execute(request("reduce range(0;1000000000) as \$i (0; . + \$i)"))
+                val _ = cancelled.execute(request("reduce range(0;1000000000) as \$i (0; . + \$i)"))
             } catch (observed: InterruptedException) {
                 failure.set(observed)
             }

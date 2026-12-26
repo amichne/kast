@@ -64,7 +64,10 @@ class QueryCallableReferencesWireTest {
             )) {
             assertThrows(
                 IllegalArgumentException::class.java,
-                { -> wireJson.decodeFromString(QueryCallableReferences.serializer(), fixture("$name.invalid.json")) },
+                { ->
+                    val _ =
+                        wireJson.decodeFromString(QueryCallableReferences.serializer(), fixture("$name.invalid.json"))
+                },
                 name,
             )
         }

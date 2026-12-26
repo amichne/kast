@@ -199,7 +199,7 @@ class IntellijIncrementalDeclarationDiscoveryTest {
         withParser(home) { project ->
             val fixture = fixture(project, home.resolve("cancelled"), mapOf("A.kt" to "class A"))
             assertThrows(ProcessCanceledException::class.java) {
-                fixture.page(1, 100, null, cancellationCheck = { throw ProcessCanceledException() })
+                val _ = fixture.page(1, 100, null, cancellationCheck = { throw ProcessCanceledException() })
             }
             assertEquals(0, fixture.initialInventories)
             assertEquals(0, fixture.inventories)

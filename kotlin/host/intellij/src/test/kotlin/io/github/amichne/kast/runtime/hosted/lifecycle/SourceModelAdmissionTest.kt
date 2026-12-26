@@ -68,7 +68,7 @@ class SourceModelAdmissionTest {
     fun `another failure of the model needs no refresh`() {
         val steps = mutableListOf<String>()
 
-        settled(steps) { Refinement.Rejected(NamedGradleSourceScopeFailure.OWNER_UNAVAILABLE) }
+        val _ = settled(steps) { Refinement.Rejected(NamedGradleSourceScopeFailure.OWNER_UNAVAILABLE) }
 
         assertEquals(listOf("settle", "capture"), steps)
     }

@@ -27,10 +27,11 @@ class RollbackClaimTest {
         val service = AddDeclarationRecoveryService(store)
         val intent = unresolved(inner, service)
 
-        service.recover(intent.binding) {
-            events += "restore"
-            AddDeclarationRollbackResult.RolledBack
-        }
+        val _ =
+            service.recover(intent.binding) {
+                events += "restore"
+                AddDeclarationRollbackResult.RolledBack
+            }
 
         assertEquals(listOf("claim", "restore", "terminal"), events)
         assertEquals(MutationRecoveryRecord.rolledBack(intent).digest, inner.current().digest)

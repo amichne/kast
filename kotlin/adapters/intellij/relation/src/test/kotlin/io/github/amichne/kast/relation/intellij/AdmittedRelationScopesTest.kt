@@ -173,12 +173,13 @@ class AdmittedRelationScopesTest {
         assertSame(
             cancellation,
             assertThrows<CancellationException> {
-                AdmittedRelationScopes.compile<Unit>(
-                    RelationReadTest().request(RelationMeaning.References),
-                    observation,
-                ) { _, _ ->
-                    throw cancellation
-                }
+                val _ =
+                    AdmittedRelationScopes.compile<Unit>(
+                        RelationReadTest().request(RelationMeaning.References),
+                        observation,
+                    ) { _, _ ->
+                        throw cancellation
+                    }
             },
         )
         assertEquals(1, observation.entered)

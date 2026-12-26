@@ -189,12 +189,13 @@ class ExactNameCandidateFilesTest {
                 }
             val query = case.fixture.query(cancellationCheck = { if (cancelled) throw ProcessCanceledException() })
             assertThrows(ProcessCanceledException::class.java) {
-                query.discoverNative(
-                    project = project,
-                    scope = case.scope,
-                    request = case.fixture.request,
-                    indexes = supply,
-                )
+                val _ =
+                    query.discoverNative(
+                        project = project,
+                        scope = case.scope,
+                        request = case.fixture.request,
+                        indexes = supply,
+                    )
             }
             supply.assertConsumed()
         }

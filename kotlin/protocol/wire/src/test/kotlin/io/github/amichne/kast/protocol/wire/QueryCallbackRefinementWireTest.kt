@@ -24,13 +24,13 @@ class QueryCallbackRefinementWireTest {
         val encoded = wireJson.encodeToString(QueryCallbackObservationWireDocument.serializer(), wire)
         val absentScan = withoutRequiredField(encoded, ",\"scan\":\"INCOMPLETE\"")
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(QueryCallbackObservationWireDocument.serializer(), absentScan)
+            val _ = wireJson.decodeFromString(QueryCallbackObservationWireDocument.serializer(), absentScan)
         }
         val invocation = fixture.flow(wire).invocations.single()
         val encodedInvocation = wireJson.encodeToString(QueryCallbackInvocationWireDocument.serializer(), invocation)
         val absentForwardings = withoutRequiredField(encodedInvocation, ",\"forwardings\":[]")
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(QueryCallbackInvocationWireDocument.serializer(), absentForwardings)
+            val _ = wireJson.decodeFromString(QueryCallbackInvocationWireDocument.serializer(), absentForwardings)
         }
     }
 

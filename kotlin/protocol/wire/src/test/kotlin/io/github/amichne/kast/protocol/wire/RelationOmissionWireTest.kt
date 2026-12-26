@@ -140,7 +140,11 @@ class RelationOmissionWireTest {
                 .toContract() is WireDocumentConversion.Rejected
         )
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("TRUNCATED", "unknown"))
+            val _ =
+                Json.decodeFromString(
+                    RelationOmissionWireDocument.serializer(),
+                    encoded.replace("TRUNCATED", "unknown"),
+                )
         }
     }
 
@@ -170,10 +174,11 @@ class RelationOmissionWireTest {
             Json.encodeToString(RelationOmissionCliDocument.serializer(), admitted.value.toCliDocument()),
         )
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString(
-                RelationOmissionWireDocument.serializer(),
-                encoded.replace("COMPILED_DECLARATION", "unknown"),
-            )
+            val _ =
+                Json.decodeFromString(
+                    RelationOmissionWireDocument.serializer(),
+                    encoded.replace("COMPILED_DECLARATION", "unknown"),
+                )
         }
     }
 

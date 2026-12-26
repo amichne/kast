@@ -55,11 +55,11 @@ class QueryValueConditionsStorageTest {
             )
         }
         val siteGraph = QueryImpactRetainedGraph()
-        siteGraph.site(short)
+        val _ = siteGraph.site(short)
         assertEquals(8L, version.storageBytes(siteGraph))
         assertEquals(8L, short.conditions.storageBytes(siteGraph))
         val identityGraph = QueryImpactRetainedGraph()
-        short.identity.storageBytes(identityGraph)
+        val _ = short.identity.storageBytes(identityGraph)
         assertEquals(8L, version.storageBytes(identityGraph))
         assertEquals(8L, short.conditions.storageBytes(identityGraph))
         assertFalse(short.hasForeignBasis(fixture.lease))
@@ -131,7 +131,7 @@ class QueryValueConditionsStorageTest {
                 )
             }
             val graph = QueryImpactRetainedGraph()
-            short.identity.storageBytes(graph)
+            val _ = short.identity.storageBytes(graph)
             assertEquals(8L, short.identity.storageBytes(graph))
             assertTrue(graph.site(short) < QueryImpactRetainedGraph().site(short))
             assertEquals(8L, short.conditions.storageBytes(graph))

@@ -140,9 +140,15 @@ class ValueFlowFailureDistinctionTest {
     @Test
     fun `cancellation and platform cancellation do not become native rejection`() {
         assertThrows(CancellationException::class.java) {
-            runTest { rejected { throw CancellationException("cancel") } }
+            runTest {
+                val _ = rejected { throw CancellationException("cancel") }
+            }
         }
-        assertThrows(ProcessCanceledException::class.java) { runTest { rejected { throw ProcessCanceledException() } } }
+        assertThrows(ProcessCanceledException::class.java) {
+            runTest {
+                val _ = rejected { throw ProcessCanceledException() }
+            }
+        }
     }
 
     private fun project(disposed: () -> Boolean): Project =

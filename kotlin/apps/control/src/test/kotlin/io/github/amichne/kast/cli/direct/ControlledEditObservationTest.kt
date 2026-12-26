@@ -22,7 +22,13 @@ class ControlledEditObservationTest {
                 }
             }
             if (failure == null) assertEquals(42, effect())
-            else assertSame(failure, assertThrows<RuntimeException> { effect() })
+            else
+                assertSame(
+                    failure,
+                    assertThrows<RuntimeException> {
+                        val _ = effect()
+                    },
+                )
             assertEquals(1, calls)
             assertEquals(ControlledEditOutcome.STARTED, events.first().outcome)
             assertEquals(10L, events.last().elapsedNanos)

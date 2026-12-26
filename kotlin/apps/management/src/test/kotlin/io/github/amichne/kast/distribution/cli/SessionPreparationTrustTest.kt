@@ -85,5 +85,5 @@ private fun record(store: ContainerStore, runtime: AdmittedContainerRuntime, nam
                 WorkspaceDependencySharing.SHARED,
             ) as Refinement.Refined)
             .value
-    store.create(creation, runtime) as Refinement.Refined
+    val _ = store.create(creation, runtime) as Refinement.Refined
 }

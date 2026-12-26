@@ -25,16 +25,18 @@ class ReferenceOwnershipWireTest {
             )
         }
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                RelationReferenceOwnershipWireDocument.serializer(),
-                fixture("unknown-context.invalid.json"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    RelationReferenceOwnershipWireDocument.serializer(),
+                    fixture("unknown-context.invalid.json"),
+                )
         }
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                RelationReferenceOwnershipWireDocument.serializer(),
-                fixture("missing-type.invalid.json"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    RelationReferenceOwnershipWireDocument.serializer(),
+                    fixture("missing-type.invalid.json"),
+                )
         }
     }
 
@@ -58,10 +60,11 @@ class ReferenceOwnershipWireTest {
             ),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                RelationReferenceOwnershipWireDocument.serializer(),
-                fixture("local-without-enclosing.invalid.json"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    RelationReferenceOwnershipWireDocument.serializer(),
+                    fixture("local-without-enclosing.invalid.json"),
+                )
         }
     }
 

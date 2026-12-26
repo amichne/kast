@@ -59,7 +59,7 @@ internal class IntellijLocalBindingReads(
                 readReferences(
                     binding = element,
                     enumerate = { visit ->
-                        observation.forEachReference(element, LocalSearchScope(owner), process = visit)
+                        val _ = observation.forEachReference(element, LocalSearchScope(owner), process = visit)
                     },
                     confirm = { confirmLocalBindingReference(it, element, observation) },
                     componentObligations = componentObligations,
@@ -120,7 +120,7 @@ internal class IntellijLocalBindingReads(
                 readReferences(
                     binding = binding,
                     enumerate = { visit ->
-                        observation.forEachReference(binding, LocalSearchScope(owner), process = visit)
+                        val _ = observation.forEachReference(binding, LocalSearchScope(owner), process = visit)
                     },
                     confirm = { confirmLocalBindingReference(it, binding, observation) },
                     componentObligations = components.value,

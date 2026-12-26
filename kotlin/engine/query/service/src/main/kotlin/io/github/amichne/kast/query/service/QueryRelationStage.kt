@@ -143,7 +143,7 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
         val independentOccurrences = emit?.output == QueryOutputSyntax.Occurrences && references.isNotEmpty()
         val symbols =
             if (independentOccurrences) emptyList() else facts.map { it.toQuerySymbol(task.value.connections, state) }
-        state.observeTime()
+        val _ = state.observeTime()
         return QueryRelationStageResult.Read(
             symbols,
             cursor,

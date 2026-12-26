@@ -52,7 +52,7 @@ class ImpactStringContentProjectionTest {
                 derivedPath().impactDocument(QueryImpactPlacements.NONE).contentRefined(),
             )
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"EXACT\""))
+            val _ = Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"EXACT\""))
         }
     }
 
@@ -64,10 +64,15 @@ class ImpactStringContentProjectionTest {
                 derivedPath().impactDocument(QueryImpactPlacements.NONE).contentRefined(),
             )
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"UNKNOWN\""))
+            val _ =
+                Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"UNKNOWN\""))
         }
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(ImpactPathDocument.serializer(), encoded.substringBefore(",\"classification\"") + "}")
+            val _ =
+                Json.decodeFromString(
+                    ImpactPathDocument.serializer(),
+                    encoded.substringBefore(",\"classification\"") + "}",
+                )
         }
     }
 

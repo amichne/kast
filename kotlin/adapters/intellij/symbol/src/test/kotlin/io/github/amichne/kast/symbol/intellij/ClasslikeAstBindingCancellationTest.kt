@@ -32,13 +32,14 @@ class ClasslikeAstBindingCancellationTest {
                             onCounter(IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES) { stopped = true }
                         val caught =
                             assertThrows(ProcessCanceledException::class.java) {
-                                owner.acquire(
-                                    {
-                                        if (stopped) throw cancellation
-                                        true
-                                    },
-                                    observation,
-                                )
+                                val _ =
+                                    owner.acquire(
+                                        {
+                                            if (stopped) throw cancellation
+                                            true
+                                        },
+                                        observation,
+                                    )
                             }
                         assertSame(cancellation, caught)
                         assertFreshRetryAndMemo(owner, variant)

@@ -110,7 +110,9 @@ class HostedEndpointTest {
 
             observations.clear()
             val admitted =
-                ByteArrayOutputStream().also { HostedFrames.write(it, """{"type":"DESCRIBE","root":"/workspace"}""") }
+                ByteArrayOutputStream().also {
+                    val _ = HostedFrames.write(it, """{"type":"DESCRIBE","root":"/workspace"}""")
+                }
             var dispatched = 0
             serveHostedConnection(ByteArrayInputStream(admitted.toByteArray()), ByteArrayOutputStream(), observer) {
                 assertTrue(it is HostedRequest.Describe)

@@ -3,6 +3,11 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>AbstractClassCanBeConcreteClass:QueryCliEnumSerializer.kt:QueryCliEnumSerializer$QueryCliEnumSerializer</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:CanonicalHostedContract.kt:when (kind) { kotlinx.serialization.descriptors.StructureKind.LIST, kotlinx.serialization.descriptors.StructureKind.MAP -> serialName + (0 until elementsCount).joinToString(prefix = "&lt;", postfix = ">") { getElementDescriptor(it).declaredIdentity() } else -> serialName }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryCallbackNavigationWireDocuments.kt:when (it) { is QueryCallbackBindingDocument.Bound -> WireDocumentConversion.Converted(it) else -> WireDocumentConversion.Rejected }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryCallbackNavigationWireDocuments.kt:when (it) { is QueryCallbackBindingDocument.Direct -> WireDocumentConversion.Converted(QueryCallbackNavigationEvidenceDocument.DirectInvoke(it)) else -> WireDocumentConversion.Rejected }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryEntryDetailSerialization.kt:QueryEntryDetailSerialization$when (value) { is QueryResultItemDocument.ExactSymbol -> value.kind.name + " " + (value.name?.value?.detailLabel() ?: "") is QueryResultItemDocument.ImpactWitness -> value.item.detailMeaning() is QueryResultItemDocument.DeferredDetail -> value.detail.meaning.value else -> value.detailKind().name }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QuerySemanticHeaderProjection.kt:when (this) { is JsonPrimitive -> contentOrNull is JsonObject -> stringAt("type") else -> null }</ID>
     <ID>ImplicitDefaultLocale:CanonicalHostedContract.kt:CanonicalHostedContract$"%02x".format(it)</ID>
     <ID>InvalidPackageDeclaration:CanonicalChangeDocuments.kt:package io.github.amichne.kast.protocol.wire</ID>
     <ID>InvalidPackageDeclaration:CanonicalChangeMappings.kt:package io.github.amichne.kast.protocol.wire</ID>

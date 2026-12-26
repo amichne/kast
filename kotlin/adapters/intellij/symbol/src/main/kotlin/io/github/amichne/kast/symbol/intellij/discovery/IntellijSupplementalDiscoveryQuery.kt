@@ -70,23 +70,24 @@ internal class IntellijSupplementalDiscoveryQuery(
             is SymbolDiscoveryTarget.TextDeclarations ->
                 return discoverTextDeclarations(compiledScope, request, allowance, target)
             is SymbolDiscoveryTarget.Text -> {
-                collectTextDiscoveryOccurrences(
-                    workLimit = request.budget.resources.workAllowance,
-                    limits = limits,
-                    observe = collector::observe,
-                    qualify = collector::qualify,
-                    process = { accept ->
-                        PsiSearchHelper.getInstance(project)
-                            .processElementsWithWord(
-                                { element, offset -> accept(element, offset) },
-                                compiledScope.nativeScope,
-                                target.pattern.value,
-                                UsageSearchContext.ANY,
-                                true,
-                            )
-                    },
-                    project = { element, offset -> collector.acceptText(element, offset, target.pattern.value) },
-                )
+                val _ =
+                    collectTextDiscoveryOccurrences(
+                        workLimit = request.budget.resources.workAllowance,
+                        limits = limits,
+                        observe = collector::observe,
+                        qualify = collector::qualify,
+                        process = { accept ->
+                            PsiSearchHelper.getInstance(project)
+                                .processElementsWithWord(
+                                    { element, offset -> accept(element, offset) },
+                                    compiledScope.nativeScope,
+                                    target.pattern.value,
+                                    UsageSearchContext.ANY,
+                                    true,
+                                )
+                        },
+                        project = { element, offset -> collector.acceptText(element, offset, target.pattern.value) },
+                    )
             }
         }
         return collector.finish()
@@ -107,15 +108,16 @@ internal class IntellijSupplementalDiscoveryQuery(
                     val kind =
                         if (location.kind == CompilerSymbolKind.CLASSLIKE) SymbolDiscoveryKind.CLASS
                         else SymbolDiscoveryKind.SYMBOL
-                    collector.accept(location.declaration.candidate(request, kind))
+                    val _ = collector.accept(location.declaration.candidate(request, kind))
                 }
                 IntellijJavaLocation.OutsideDeclaration -> Unit
                 IntellijJavaLocation.Unsupported -> collector.qualify(SymbolDiscoveryQualification.UNSUPPORTED_ITEM)
             }
         } else {
-            file.declarationAt(offset)?.let { declaration ->
-                collector.accept(declaration.candidate(request, declaration.discoveryKind()))
-            }
+            val _ =
+                file.declarationAt(offset)?.let { declaration ->
+                    collector.accept(declaration.candidate(request, declaration.discoveryKind()))
+                }
         }
     }
 

@@ -97,7 +97,7 @@ internal class NativeLambdaArgumentCalleesTest : NativeLambdaCompletenessFixture
     /** The receiving function keeps the lambda and runs it only when another declaration reads the lazy value. */
     fun testAReceiverThatDefersTheLambdaLeavesTheCalleesQueryUnproven(): Unit = runBlocking {
         val fixture = fixture(DEFERRING_RECEIVER)
-        assertCallbackGraphUnproven(fixture, callees("entry"))
+        val _ = assertCallbackGraphUnproven(fixture, callees("entry"))
         val query = callees("entry").copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
         val result = partialResult(fixture.protocol().run(fixture, query))
         assertEquals(setOf("later" to LEXICAL), result.rows())
@@ -111,7 +111,7 @@ internal class NativeLambdaArgumentCalleesTest : NativeLambdaCompletenessFixture
                 "open class Base { open fun each(block: () -> Int): Int = block() }\n" +
                     "fun entry(base: Base): Int = base.each { proof.target() }\n"
             )
-        assertCallbackGraphUnproven(fixture, callees("entry"))
+        val _ = assertCallbackGraphUnproven(fixture, callees("entry"))
         val query = callees("entry").copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
         assertEquals(setOf("each" to LEXICAL), partialResult(fixture.protocol().run(fixture, query)).rows())
     }

@@ -32,7 +32,7 @@ class NativeCapturedMutationTest : NativeImpactTransferFixture() {
     fun testSubsequentOverwrite() {
         val fixture = fixture(MUTATION)
         val owner = mutation("overwritten")
-        arrivals(fixture, owner, "original")
+        val _ = arrivals(fixture, owner, "original")
         val first = arrivals(fixture, owner, "replacement", "A")
         val next = arrivals(fixture, owner, "subsequent", "B")
         assertEquals(next.range, (first.localVersion as ValueLocalVersion.Defined).end.range)
@@ -41,15 +41,15 @@ class NativeCapturedMutationTest : NativeImpactTransferFixture() {
     fun testIndependentBindings() {
         val fixture = fixture(MUTATION)
         val owner = mutation("independent")
-        arrivals(fixture, owner, "original")
-        arrivals(fixture, owner, "replacement", "A")
-        arrivals(fixture, owner, "subsequent", "B")
+        val _ = arrivals(fixture, owner, "original")
+        val _ = arrivals(fixture, owner, "replacement", "A")
+        val _ = arrivals(fixture, owner, "subsequent", "B")
     }
 
     fun testIndependentInvocations() {
         val fixture = fixture(MUTATION)
         val owner = mutation("sequential")
-        arrivals(fixture, owner, "original")
+        val _ = arrivals(fixture, owner, "original")
         val first = arrivals(fixture, owner, "replacement", "A")
         val second = arrivals(fixture, owner, "subsequent", "B")
         assertFalse(first.identity == second.identity)
@@ -77,8 +77,8 @@ class NativeCapturedMutationTest : NativeImpactTransferFixture() {
     private fun scope(name: String) {
         val fixture = fixture(MUTATION)
         val owner = mutation(name)
-        arrivals(fixture, owner, "replacement", "A")
-        arrivals(fixture, owner, "original")
+        val _ = arrivals(fixture, owner, "replacement", "A")
+        val _ = arrivals(fixture, owner, "original")
     }
 
     private fun arrivals(
@@ -179,7 +179,7 @@ class NativeCapturedMutationTest : NativeImpactTransferFixture() {
     fun testShadowed() {
         val fixture = fixture(MUTATION)
         val owner = mutation("shadowed")
-        arrivals(fixture, owner, "original", "B")
+        val _ = arrivals(fixture, owner, "original", "B")
         blocked(fixture, owner, "replacement")
     }
 

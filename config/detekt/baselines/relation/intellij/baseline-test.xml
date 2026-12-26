@@ -3,10 +3,18 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>AbstractClassCanBeConcreteClass:SemanticReadInputFixture.kt:SemanticReadInputFixture$SemanticReadInputFixture</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:EffectRuleApplicationTest.kt:EffectRuleApplicationTest$when (cause) { in closable -> EffectRuleApplication.Closable in refuting -> EffectRuleApplication.Contradicted(setOf(cause)) else -> EffectRuleApplication.StillFailing }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:EffectRuleApplicationTest.kt:EffectRuleApplicationTest$when (cause) { in escaping -> EffectRuleApplication.Closable CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED -> EffectRuleApplication.Contradicted(setOf(cause)) else -> EffectRuleApplication.StillFailing }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:ReferenceInventoryWorkTest.kt:ReferenceInventoryWorkTest$when (RelationProviderKind.forMeaning(request.meaning)) { RelationProviderKind.INTELLIJ_REFERENCES_V2 -> RelationProviderState.references( (300 until 312).map { offset -> RelationProviderLocator.Reference( request.subject.file, ExactDeclarationTextRange.parse(offset, offset + 1).refined(), RelationProviderItemDescriptor.parse("reference:$offset").refined(), ) } ) RelationProviderKind.INTELLIJ_DEFINITIONS_V2 -> RelationProviderState.definitions(emptyList()) else -> error("Unsupported scripted provider") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:RelationInventoryPreparationTest.kt:RelationInventoryPreparationTest.Observation$when (counter) { IntellijReadCounter.RELATION_CANDIDATES -> candidates += amount IntellijReadCounter.RELATION_PARTITIONS_PREPARED -> prepared += amount IntellijReadCounter.RELATION_INVENTORY_UNAVAILABLE -> unavailable += amount else -> Unit }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:RelationInventoryPreparationTest.kt:RelationInventoryPreparationTest.Observation$when (gauge) { IntellijReadGauge.RELATION_INVENTORY_RETAINED_BYTES -> retentionEstimates += value.value IntellijReadGauge.RELATION_PREPARATION_NANOS -> preparationNanos += value.value IntellijReadGauge.RELATION_CONFIRMATION_NANOS -> confirmationNanos += value.value IntellijReadGauge.RELATION_ELAPSED_LIMIT_MILLIS, IntellijReadGauge.RELATION_ELAPSED_BEFORE_PREPARATION_NANOS -> admissionGauges[gauge.name] = value.value else -> error("Unexpected inventory gauge $gauge") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:RelationTimeAdmissionTest.kt:RelationTimeAdmissionTest$when (collector.beginProviderItem(fixture.providerItem("item-$position"))) { IntellijRelationProviderItemAdmission.READY -> { compilerCalls += 1 assertTrue(collector.examineIncomplete(RelationLimitation.UNRESOLVED_TARGET)) retained = retained.consume() val _ = collector.retainProviderState(retained) } IntellijRelationProviderItemAdmission.HALTED -> break else -> error("Fresh provider cursor must be admitted or halted") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:SemanticInputWorkAccountingTest.kt:SemanticInputWorkAccountingTest.Observation$when (counter) { IntellijReadCounter.DEPENDENCY_HASH_BYTES_READ -> bytes += amount IntellijReadCounter.DEPENDENCY_HASHES_COMPLETED -> completed += amount else -> error("Unexpected production counter: $counter") }</ID>
+    <ID>ForbiddenSuppress:RelationScopeSdkFixture.kt:RelationScopeSdkFixture$@Suppress("UNCHECKED_CAST")</ID>
     <ID>LargeClass:RelationReadTest.kt:RelationReadTest</ID>
     <ID>LongParameterList:RelationModuleSearchScopeTest.kt:RelationModuleSearchScopeTest$private fun boundary</ID>
     <ID>MultilineLambdaItParameter:CallbackBodyScanObservationTest.kt:CallbackBodyScanObservationTest${ entered += it false }</ID>
-    <ID>MultilineLambdaItParameter:ContractClassDigestContentsTest.kt:ContractClassDigestContentsTest${ contractClassDigestContents(it, ResourceBudget.RunnerControlled) { cancellationPoints++ if (cancellationPoints == 3) throw CancellationException("The caller stops the digest") } }</ID>
+    <ID>MultilineLambdaItParameter:ContractClassDigestContentsTest.kt:ContractClassDigestContentsTest${ val _ = contractClassDigestContents(it, ResourceBudget.RunnerControlled) { cancellationPoints++ if (cancellationPoints == 3) throw CancellationException("The caller stops the digest") } }</ID>
     <ID>MultilineLambdaItParameter:KotlinCallbackSupplyTest.kt:KotlinCallbackSupplyTest${ it is org.jetbrains.kotlin.psi.KtFunctionLiteral || it is org.jetbrains.kotlin.psi.KtNamedFunction &amp;&amp; it.name == null }</ID>
     <ID>MultilineLambdaItParameter:NativeRelationSearchScopeTest.kt:NativeRelationSearchScopeTest${ delegateCalls++ it === a }</ID>
     <ID>MultilineLambdaItParameter:ReferenceProgressTest.kt:ReferenceProgressTest${ RelationProviderLocator.Reference( request.subject.file, ExactDeclarationTextRange.parse(it * 2, it * 2 + 1).value(), RelationProviderItemDescriptor.parse("reference:$it").value(), ) }</ID>
@@ -183,6 +191,27 @@
     <ID>NamedArguments:ValueFlowAuthorityBoundaryTest.kt:ValueFlowAuthorityBoundaryTest$revalidateSite(project, current, source, rejectedModel)</ID>
     <ID>NamedArguments:ValueFlowAuthorityBoundaryTest.kt:ValueFlowAuthorityBoundaryTest$seed(project, current, source, rejectedModel)</ID>
     <ID>NamedArguments:ValueFlowObservationTest.kt:ValueFlowObservationTest$admit(step.source, step.domain.boundary, emptySet(), emptySet())</ID>
+    <ID>UnsafeCallOnNullableType:EnumeratedRelationScopeTest.kt:EnumeratedRelationScopeTest$VirtualFileEnumeration.extract(narrowed)!!</ID>
+    <ID>UnsafeCallOnNullableType:EnumeratedRelationScopeTest.kt:EnumeratedRelationScopeTest$VirtualFileEnumeration.extract(refined.nativeScope)!!</ID>
+    <ID>UnsafeCallOnNullableType:EnumeratedRelationScopeTest.kt:EnumeratedRelationScopeTest$enumeration.filesIfCollection!!</ID>
+    <ID>UnsafeCallOnNullableType:ImmutableCallbackTryResultTest.kt:ImmutableCallbackTryResultTest$PsiTreeUtil.findChildOfType(function, KtTryExpression::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:ImmutableCallbackTryResultTest.kt:ImmutableCallbackTryResultTest$it.returnedExpression!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$(file.fileAnnotationList!!.annotationEntries.single().typeReference!!.typeElement as org.jetbrains.kotlin.psi.KtUserType) .referenceExpression!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$PsiTreeUtil.findChildOfType(callback, KtCallExpression::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$PsiTreeUtil.findChildOfType(outer, KtCallExpression::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$PsiTreeUtil.findChildOfType(owner, KtCallExpression::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$call.valueArguments[1].getArgumentExpression()!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$file.fileAnnotationList!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$file.fileAnnotationList!!.annotationEntries.single().typeReference!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallOwnershipTest.kt:KotlinCallOwnershipTest$it.importedReference!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallbackSupplyTest.kt:KotlinCallbackSupplyTest$PsiTreeUtil.findChildOfType(file, KtLambdaExpression::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallbackSupplyTest.kt:KotlinCallbackSupplyTest$supply.call.valueArguments.single().getArgumentExpression()!!</ID>
+    <ID>UnsafeCallOnNullableType:KotlinCallbackSupplyTest.kt:KotlinCallbackSupplyTest$supplyingCallbackCall(supply.argument)!!</ID>
+    <ID>UnsafeCallOnNullableType:TryBranchResultPositionTest.kt:TryBranchResultPositionTest$PsiTreeUtil.findChildOfType(owner, KtTryExpression::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:TryBranchResultPositionTest.kt:TryBranchResultPositionTest$it.returnedExpression!!</ID>
+    <ID>UnsafeCallOnNullableType:ValueSiteRestorationTest.kt:ValueSiteRestorationTest$PsiTreeUtil.findChildOfType(owner, KtCallExpression::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:ValueSiteRestorationTest.kt:ValueSiteRestorationTest$PsiTreeUtil.findChildOfType(owner, KtProperty::class.java)!!</ID>
+    <ID>UnsafeCallOnNullableType:ValueSiteRestorationTest.kt:ValueSiteRestorationTest$call.valueArguments[1].getArgumentExpression()!!</ID>
     <ID>UnusedPrivateFunction:RelationReadTest.kt:RelationReadTest$private fun emptyBatch: io.github.amichne.kast.relation.contract.RelationBatch</ID>
     <ID>UnusedPrivateProperty:RelationScopeSdkFixture.kt:RelationScopeSdkFixture$private val sourceContains: (VirtualFile) -> Boolean = { error("Unexpected source membership") }</ID>
   </CurrentIssues>

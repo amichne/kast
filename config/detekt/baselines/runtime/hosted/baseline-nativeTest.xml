@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:NativeContainerQueryFixtureTest.kt:ContainerQueryDiagnostics$when (terminal) { is ImpactPathTerminalDocument.SupportedDomainEnd -> null is ImpactPathTerminalDocument.UnresolvedFlow -> "UNRESOLVED_FLOW/${terminal.cause} ${site(terminal.site)} evidence=${terminal.evidence.javaClass.simpleName}" is ImpactPathTerminalDocument.UnresolvedRead -> rejected(terminal.rejection) else -> terminal.javaClass.simpleName }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:NativeJavaConstructionUsesTest.kt:when (row) { is QueryResultItemDocument.ReferenceOccurrence -> row.occurrence.occurrence is QueryResultItemDocument.Occurrence -> row.relation.occurrence else -> error("Expected an occurrence, got $row") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:NativeJavaLocationQueryTest.kt:when (row) { is QueryResultItemDocument.ReferenceOccurrence -> row.occurrence.occurrence is QueryResultItemDocument.Occurrence -> row.relation.occurrence else -> error("Expected occurrence for $kind, got $row") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:NativePacketQueryOracle.kt:NativePacketQueryOracle$when (operation) { is ImpactSourceOperationDocument.Return -> operation.frame is ImpactSourceOperationDocument.SeedReturn -> operation.frame else -> return false }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:NativePrimitiveValueQueryTest.kt:when (this) { is ImpactPathTerminalDocument.UnresolvedFlow -> cause.name else -> javaClass.simpleName }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:NativeSemanticOwnersCases.kt:NativeSemanticOwnersCase$when (executionKind) { NativeSemanticOwnersExecutionKind.GETTER -> "kotlin/Any" NativeSemanticOwnersExecutionKind.SETTER -> "kotlin/Int" else -> when (targetShape) { NativeSemanticOwnersTargetShape.FUNCTION -> "kotlin/Lazy&lt;kotlin/Unit>" NativeSemanticOwnersTargetShape.CONSTRUCTOR -> "kotlin/Lazy&lt;semanticowners/Target>" } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:NativeSemanticOwnersPublicOracle.kt:NativeSemanticOwnersPublicOracle$when (signature) { is CompilerSignatureDocument.Function -> NativeSemanticOwnersTargetShape.FUNCTION is CompilerSignatureDocument.ClassLike -> NativeSemanticOwnersTargetShape.CONSTRUCTOR else -> error("Unexpected target shape in an owner fixture") }</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -75,13 +75,14 @@ class QueryCallbackDefaultSupplierWireTest {
         )
         val failure =
             assertThrows(MissingFieldException::class.java) {
-                wireJson.decodeFromString(
-                    QueryCallbackSupplierSelectionWireDocument.serializer(),
-                    wireJson.encodeToString(
-                        DefaultWithoutEnclosing.serializer(),
-                        DefaultWithoutEnclosing("DEFAULT", selection.declaration),
-                    ),
-                )
+                val _ =
+                    wireJson.decodeFromString(
+                        QueryCallbackSupplierSelectionWireDocument.serializer(),
+                        wireJson.encodeToString(
+                            DefaultWithoutEnclosing.serializer(),
+                            DefaultWithoutEnclosing("DEFAULT", selection.declaration),
+                        ),
+                    )
             }
         assertEquals(listOf("invocation_enclosing"), failure.missingFields)
     }

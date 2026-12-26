@@ -325,7 +325,9 @@ internal class ManagedCoordinatorOperations(
                 }
             preparations.cancel()
             runBlocking(NonCancellable) {
-                roots.forEach { drain(it) }
+                roots.forEach {
+                    val _ = drain(it)
+                }
                 preparations.join()
                 hostCleanup.complete()
                 hostCleanup.join()

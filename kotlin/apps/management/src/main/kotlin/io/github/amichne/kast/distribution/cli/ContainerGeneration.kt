@@ -24,7 +24,9 @@ internal fun prepareContainerGeneration(
             is Refinement.Rejected -> current
             is Refinement.Refined ->
                 if (current.value.runtime.archiveSha256 == runtime.archiveSha256)
-                    current.also { store.captureStoppedHostSnapshot(current.value) }
+                    current.also {
+                        val _ = store.captureStoppedHostSnapshot(current.value)
+                    }
                 else store.rebuildRetiredGeneration(current.value, runtime)
         }
     }

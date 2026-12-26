@@ -185,7 +185,7 @@ class NativeReviewedScopeTest : NativeReviewedValueFixture() {
     }
 
     fun testTupleLibraryTargetsComeFromTheSelectedCompilerSymbols() {
-        fixture(paths = listOf(CONTROLS, PIPELINE_VARIANTS))
+        val _ = fixture(paths = listOf(CONTROLS, PIPELINE_VARIANTS))
         com.intellij.openapi.application.ReadAction.run<RuntimeException> {
             val virtual =
                 checkNotNull(

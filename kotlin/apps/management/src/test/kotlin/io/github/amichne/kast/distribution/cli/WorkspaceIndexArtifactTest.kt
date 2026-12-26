@@ -52,7 +52,7 @@ class WorkspaceIndexPreparedTest {
         val runtime = containerRuntimeFixture(store)
         val donor = create(store, temporary, "donor", runtime)
         recordExit(donor)
-        projectFixture(donor)
+        val _ = projectFixture(donor)
         val caches = donor.state.resolve("system/caches")
         for (name in listOf("content.dat", "content.dat.hashToId")) Files.writeString(caches.resolve(name), "secret")
         val output = temporary.resolve("index.zip")
@@ -95,10 +95,7 @@ class WorkspaceIndexPreparedTest {
         recordExit(donor)
         val project = projectFixture(donor)
         val artifact = temporary.resolve("prepared.zip")
-        val exported =
-            exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) {
-                Refinement.Refined(Unit)
-            }
+        val exported = exportWorkspace(store, donor, artifact)
         assertTrue(exported is WorkspaceIndexExport.Exported, exported.toString())
         ZipFile(artifact.toFile()).use { zip ->
             assertEquals(
@@ -147,11 +144,7 @@ class WorkspaceIndexPreparedTest {
         val libraries = donor.state.resolve(files.keys.single { it.endsWith("/libraries.xml") })
         val output = temporary.resolve("index.zip")
         fun export() {
-            val exported =
-                exportWorkspaceIndex(store, donor.owned, output, WorkspaceSeedScope.WORKSPACE) {
-                    Refinement.Refined(Unit)
-                }
-                    as WorkspaceIndexExport.Exported
+            val exported = exportWorkspace(store, donor, output) as WorkspaceIndexExport.Exported
             assertEquals(1, exported.manifest.schemaVersion)
             ZipFile(output.toFile()).use { zip ->
                 assertEquals(
@@ -179,11 +172,7 @@ class WorkspaceIndexPreparedTest {
         recordExit(donor)
         val files = projectFixture(donor)
         val artifact = temporary.resolve("prepared.zip")
-        val exported =
-            exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) {
-                Refinement.Refined(Unit)
-            }
-                as WorkspaceIndexExport.Exported
+        val exported = exportWorkspace(store, donor, artifact) as WorkspaceIndexExport.Exported
         assertEquals(2, exported.manifest.schemaVersion)
         assertEquals(donor.workspace.toString(), exported.manifest.project?.root)
         deleteTree(store.containers)
@@ -228,11 +217,7 @@ class WorkspaceIndexPreparedTest {
         recordExit(donor)
         val module = projectFixture(donor).keys.single { it.endsWith("/demo.xml") }
         val artifact = temporary.resolve("prepared.zip")
-        val exported =
-            exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) {
-                Refinement.Refined(Unit)
-            }
-                as WorkspaceIndexExport.Exported
+        val exported = exportWorkspace(store, donor, artifact) as WorkspaceIndexExport.Exported
         val invalid = temporary.resolve("invalid.zip")
         fun install(file: Path) = importWorkspaceIndex(store, runtime, store.sharedGradleHome, file)
         for (name in
@@ -273,7 +258,7 @@ class WorkspaceIndexPreparedTest {
         val files = projectFixture(donor)
         Files.writeString(donor.state.resolve("system/index/library-index"), "index")
         val artifact = temporary.resolve("prepared.zip")
-        exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }
+        val _ = exportWorkspace(store, donor, artifact)
         deleteTree(store.containers)
         val consumer =
             ContainerStore(
@@ -598,3 +583,12 @@ private fun markRunning(container: AdmittedContainer) {
     val plugins = SelectedIdeInstallation.pluginRoot(launch, container.home) as Refinement.Refined
     Files.writeString(plugins.value.value.parent.resolve(".lock"), "running")
 }
+
+private fun exportWorkspace(store: ContainerStore, donor: AdmittedContainer, artifact: Path): WorkspaceIndexExport =
+    exportWorkspaceIndex(
+        store = store,
+        owned = donor.owned,
+        output = artifact,
+        scope = WorkspaceSeedScope.WORKSPACE,
+        retire = { Refinement.Refined(Unit) },
+    )

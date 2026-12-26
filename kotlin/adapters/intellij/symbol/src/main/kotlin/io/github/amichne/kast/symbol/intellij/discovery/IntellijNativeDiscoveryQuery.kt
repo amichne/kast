@@ -234,7 +234,7 @@ internal class IntellijNativeDiscoveryQuery(
             val admission = IntellijIndexedDiscoveryAdmission(collector, request, limits, observation)
             if (admission.collect(process) && continuation != null) {
                 collector.contributor = IntellijReadContributor.SCOPED_DECLARATIONS
-                admission.collect(continuation)
+                val _ = admission.collect(continuation)
             }
         } catch (cancelled: ProcessCanceledException) {
             throw cancelled
@@ -282,7 +282,7 @@ internal class IntellijNativeDiscoveryQuery(
         collector.contributor = IntellijReadContributor.SCOPED_DECLARATIONS
         val admission = IntellijIndexedDiscoveryAdmission(collector, request, limits, observation)
         try {
-            admission.collect { observe, qualify, accept ->
+            val _ = admission.collect { observe, qualify, accept ->
                 supply(
                     ScopedDeclarationCallbacks(
                         observe,

@@ -142,7 +142,7 @@ internal class HostedReadCallbackPartitionsTest : HostedScopedCaptureFixture() {
                 )
             )
         val selected = partitions(capture = script::capture)
-        selected.forward(endpoint)
+        val _ = selected.forward(endpoint)
         parent = Refinement.Refined(budget(12, 7))
         assertEquals(modules, available(selected.whole()).inventory.closure.modules)
         assertEquals(budget(32, 98), allowance.remaining(budget()).value())
@@ -205,9 +205,9 @@ internal class HostedReadCallbackPartitionsTest : HostedScopedCaptureFixture() {
     fun `a fresh native attempt recaptures even with unchanged authority and request attempts`() {
         val script = Script(List(2) { Step(setOf(main), budget(), Refinement.Refined(captured(setOf(main)))) })
         val first = partitions(capture = script::capture)
-        available(first.forward(endpoint))
+        val _ = available(first.forward(endpoint))
         first.finishNativeRead()
-        available(partitions(capture = script::capture).forward(endpoint))
+        val _ = available(partitions(capture = script::capture).forward(endpoint))
         script.exhausted()
         assertEquals(2, script.calls)
     }
@@ -216,7 +216,7 @@ internal class HostedReadCallbackPartitionsTest : HostedScopedCaptureFixture() {
     fun `closed native lifetime rejects every provider before parent or capture effects`() {
         val script = Script(listOf(Step(modules, budget(), Refinement.Refined(captured(modules)))))
         val selected = partitions(capture = script::capture)
-        selected.whole()
+        val _ = selected.whole()
         selected.finishNativeRead()
         selected.finishNativeRead()
         val calls = parentCalls
@@ -234,7 +234,7 @@ internal class HostedReadCallbackPartitionsTest : HostedScopedCaptureFixture() {
     fun `current parent rejection precedes even an already captured positive`() {
         val script = Script(listOf(Step(setOf(main), budget(), Refinement.Refined(captured(setOf(main))))))
         val selected = partitions(capture = script::capture)
-        selected.forward(endpoint)
+        val _ = selected.forward(endpoint)
         parent = Refinement.Rejected(PositiveLimitFailure.NOT_POSITIVE)
         assertEquals(
             HostedCallbackPartition.Rejected(
@@ -303,7 +303,7 @@ internal class HostedReadCallbackPartitionsTest : HostedScopedCaptureFixture() {
         val script =
             Script(listOf(Step(setOf(main), budget(), Refinement.Refined(captured(setOf(main), completeGraph)))))
         val selected = partitions(capture = script::capture)
-        selected.forward(endpoint)
+        val _ = selected.forward(endpoint)
         assertEquals(modules, available(selected.whole()).inventory.closure.roots)
         script.exhausted()
     }
@@ -315,7 +315,12 @@ internal class HostedReadCallbackPartitionsTest : HostedScopedCaptureFixture() {
             allowance.record(SemanticDependencyCaptureCost.fromBoundary(7, 1).value())
             throw cancelled
         }
-        assertSame(cancelled, assertThrows(CancellationException::class.java) { selected.whole() })
+        assertSame(
+            cancelled,
+            assertThrows(CancellationException::class.java) {
+                val _ = selected.whole()
+            },
+        )
         assertEquals(budget(33, 99), allowance.remaining(budget()).value())
     }
 

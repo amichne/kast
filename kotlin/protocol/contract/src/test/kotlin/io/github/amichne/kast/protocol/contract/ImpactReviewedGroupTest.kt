@@ -65,10 +65,11 @@ class ImpactReviewedGroupTest {
             bucket.getValue("callbacks").jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(
-                ImpactReviewedValueTransferDocument.serializer(),
-                encoded.replace("\"actual_execution\":\"NOT_ESTABLISHED\"", "\"actual_execution\":\"EXECUTED\""),
-            )
+            val _ =
+                Json.decodeFromString(
+                    ImpactReviewedValueTransferDocument.serializer(),
+                    encoded.replace("\"actual_execution\":\"NOT_ESTABLISHED\"", "\"actual_execution\":\"EXECUTED\""),
+                )
         }
     }
 

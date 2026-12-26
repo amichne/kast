@@ -306,6 +306,7 @@ class SqliteLiveChangePlanStoreTest {
             )
             .refined()
 
+    @IgnorableReturnValue
     private fun <T> database(location: MutationDatabaseLocation, action: (Connection) -> T): T =
         DriverManager.getConnection("jdbc:sqlite:${location.valueAtSqliteBoundary()}").use(action)
 

@@ -25,7 +25,11 @@ class QueryEvidenceWindowDocumentTest {
             Json.parseToJsonElement(encoded).jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertThrows(SerializationException::class.java) {
-            json.decodeFromString(QueryEvidenceWindowDocument.serializer(), encoded.replace("DEFERRED_DETAIL", "FINAL"))
+            val _ =
+                json.decodeFromString(
+                    QueryEvidenceWindowDocument.serializer(),
+                    encoded.replace("DEFERRED_DETAIL", "FINAL"),
+                )
         }
     }
 
@@ -67,7 +71,7 @@ class QueryEvidenceWindowDocumentTest {
                 valid.replace("\"total\":3", "\"total\":3,\"unknown\":true"),
             )) {
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryEvidenceWindowDocument.serializer(), malformed)
+                val _ = json.decodeFromString(QueryEvidenceWindowDocument.serializer(), malformed)
             }
         }
         assertEquals(Refinement.Rejected(QueryEvidenceCursorFailure.OUT_OF_RANGE), QueryEvidenceCursor.parse(1_000_001))

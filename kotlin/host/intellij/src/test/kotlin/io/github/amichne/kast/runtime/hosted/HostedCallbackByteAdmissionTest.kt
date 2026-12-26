@@ -134,18 +134,12 @@ class HostedCallbackByteAdmissionTest {
         val fixture = CallbackByteFixture()
         val result =
             fixture.protocol(null).executeQueryPage(fixture.request(), fixture.symbols.authority, fixture.budget)
-        val qualified =
-            assertInstanceOf(OperationOutcome.Qualified::class.java, result)
-                as
-                OperationOutcome.Qualified<
-                    io.github.amichne.kast.protocol.contract.QueryRunResult,
-                    io.github.amichne.kast.protocol.contract.QueryRunQualification,
-                >
-        assertTrue(qualified.evidence.payload.relationObservations.values.isEmpty())
+        check(result is OperationOutcome.Qualified) { "Expected a qualified result, but found $result" }
+        assertTrue(result.evidence.payload.relationObservations.values.isEmpty())
         val terminal =
             assertInstanceOf(
                 QueryQualifiedProgressDocument.TerminalIncomplete::class.java,
-                qualified.qualification.progress,
+                result.qualification.progress,
             )
         assertEquals(QueryTerminalReasonDocument.OUTPUT_ITEM_TOO_LARGE, terminal.reason)
         assertEquals(1, fixture.relationCalls)

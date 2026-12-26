@@ -128,7 +128,7 @@ class ClasslikeAstFiniteOutcomeTest {
                 )
             val caught =
                 assertThrows(ProcessCanceledException::class.java) {
-                    discover(project, source, "Target", controls)
+                    val _ = discover(project, source, "Target", controls)
                 }
             assertSame(cancellation, caught)
             val documents = PsiDocumentManager.getInstance(project)

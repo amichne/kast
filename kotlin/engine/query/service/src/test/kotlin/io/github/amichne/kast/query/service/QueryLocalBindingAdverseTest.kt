@@ -192,7 +192,7 @@ class QueryLocalBindingAdverseTest {
         s.canceled = true
         var canceled = false
         try {
-            s.service.run(s.f.request(checkpoint = checkpoint))
+            val _ = s.service.run(s.f.request(checkpoint = checkpoint))
         } catch (_: CancellationException) {
             canceled = true
         }

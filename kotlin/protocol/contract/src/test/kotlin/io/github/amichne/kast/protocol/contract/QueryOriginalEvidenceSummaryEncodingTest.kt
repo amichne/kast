@@ -82,10 +82,11 @@ class QueryOriginalEvidenceSummaryEncodingTest {
         assertEquals("UNRESOLVED_TARGET", listed.first().getValue("reason").jsonPrimitive.content)
         assertEquals(summary, json.decodeFromString(QueryOriginalEvidenceSummaryDocument.serializer(), encoded))
         assertThrows(IllegalArgumentException::class.java) {
-            json.decodeFromString(
-                QueryOriginalEvidenceSummaryDocument.serializer(),
-                encoded.replace("\"limit\":5", "\"limit\":6"),
-            )
+            val _ =
+                json.decodeFromString(
+                    QueryOriginalEvidenceSummaryDocument.serializer(),
+                    encoded.replace("\"limit\":5", "\"limit\":6"),
+                )
         }
     }
 
@@ -109,7 +110,7 @@ class QueryOriginalEvidenceSummaryEncodingTest {
         for (document in missingCounts) {
             assertNotEquals(encoded, document)
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryOriginalEvidenceSummaryDocument.serializer(), document)
+                val _ = json.decodeFromString(QueryOriginalEvidenceSummaryDocument.serializer(), document)
             }
         }
     }
@@ -132,7 +133,7 @@ class QueryOriginalEvidenceSummaryEncodingTest {
         for (document in invalidReasons) {
             assertNotEquals(encoded, document)
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryOriginalEvidenceSummaryDocument.serializer(), document)
+                val _ = json.decodeFromString(QueryOriginalEvidenceSummaryDocument.serializer(), document)
             }
         }
     }

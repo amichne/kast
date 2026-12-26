@@ -59,7 +59,7 @@ class QueryRowWindowDocumentTest {
                 valid.replace("\"total\":3", "\"total\":3,\"unknown\":true"),
             )) {
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString(QueryRowWindowDocument.serializer(), malformed)
+                val _ = Json.decodeFromString(QueryRowWindowDocument.serializer(), malformed)
             }
         }
     }

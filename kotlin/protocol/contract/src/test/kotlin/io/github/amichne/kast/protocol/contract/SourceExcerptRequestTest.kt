@@ -27,7 +27,7 @@ class SourceExcerptRequestTest {
     @Test
     fun `zero lines cannot serialize as a canonical excerpt`() {
         assertThrows(SerializationException::class.java) {
-            Json.encodeToJsonElement(SourceReadRequest.serializer(), request(0))
+            val _ = Json.encodeToJsonElement(SourceReadRequest.serializer(), request(0))
         }
     }
 

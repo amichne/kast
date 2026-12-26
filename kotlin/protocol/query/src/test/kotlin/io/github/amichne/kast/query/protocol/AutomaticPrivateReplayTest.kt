@@ -119,7 +119,7 @@ internal class AutomaticPrivateReplayTest : AutomaticSymbolQueryCase() {
         }
         val protocol = CanonicalQueryProtocol(operations, fixture.references, store)
         try {
-            protocol.execute(request, fixture.authority, budget, policy())
+            val _ = protocol.execute(request, fixture.authority, budget, policy())
             error("Expected hard cancellation")
         } catch (_: CancellationException) {
             assertEquals(2, attempts)
@@ -138,8 +138,9 @@ internal class AutomaticPrivateReplayTest : AutomaticSymbolQueryCase() {
             plan = execution.plan
             seed.operations.run(execution)
         }
-        CanonicalQueryProtocol(capturing, fixture.references, store)
-            .execute(request, fixture.authority, budget, policy())
+        val _ =
+            CanonicalQueryProtocol(capturing, fixture.references, store)
+                .execute(request, fixture.authority, budget, policy())
         seed.assertDrained()
         val unrelated =
             (100 until 120).map { page ->

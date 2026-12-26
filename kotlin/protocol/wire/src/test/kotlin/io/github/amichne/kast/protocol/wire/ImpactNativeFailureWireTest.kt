@@ -35,7 +35,7 @@ class ImpactNativeFailureWireTest {
                 .jsonArray
         for (input in malformed) {
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(ImpactNativeReadRejectionDocument.serializer(), input.toString())
+                val _ = wireJson.decodeFromString(ImpactNativeReadRejectionDocument.serializer(), input.toString())
             }
         }
     }

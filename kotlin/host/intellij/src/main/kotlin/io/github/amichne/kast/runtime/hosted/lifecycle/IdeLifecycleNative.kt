@@ -295,8 +295,10 @@ internal class IdeLifecycleNative(
                                 WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
                                 UUID.randomUUID().toString(),
                             )
-                            .also {
-                                if (it is IdeLifecycleResult.Synced) refreshManagedGradleLibraries(project, root)
+                            .also { result ->
+                                if (result is IdeLifecycleResult.Synced) {
+                                    val _ = refreshManagedGradleLibraries(project, root)
+                                }
                             }
                 },
                 operation = operation,
@@ -314,7 +316,7 @@ internal class IdeLifecycleNative(
     ): IdeLifecycleResult {
         if (!TrustedProjects.isProjectTrusted(project)) return blocked(IdeLifecycleFailure.TRUST_REQUIRED)
         val requestId = refreshRequestId
-        operation.enter(IdeLifecycleStage.IMPORTING)
+        val _ = operation.enter(IdeLifecycleStage.IMPORTING)
         val endpoint = project.getService(HostedEndpointService::class.java)
         return awaitRefresh(
             endpoint,

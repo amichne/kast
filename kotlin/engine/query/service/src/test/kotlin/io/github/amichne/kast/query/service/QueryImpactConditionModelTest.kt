@@ -67,10 +67,10 @@ class QueryImpactConditionModelTest {
                 (next.representation as QueryImpactRepresentation.Present).evidence.site.conditions,
             )
             val graph = QueryImpactRetainedGraph()
-            graph.site(route.site)
+            val _ = graph.site(route.site)
             val reserve = graph.site(call.resultSite()) + graph.conditions(conditions) + graph.conditions(conditions)
             val actualGraph = QueryImpactRetainedGraph()
-            actualGraph.site(route.site)
+            val _ = actualGraph.site(route.site)
             assertTrue(reserve >= actualGraph.site(next.site))
         }
     }

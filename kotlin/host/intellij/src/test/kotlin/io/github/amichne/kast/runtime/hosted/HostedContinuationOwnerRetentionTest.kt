@@ -115,7 +115,7 @@ class HostedContinuationOwnerRetentionTest {
                 RelationPagingFixture.live().authority.workspaceRoot
             )
         val owner = HostedQueryContinuations()
-        owner.forEpoch(epochs.admit(), ReadLimits.Default).value()
+        val _ = owner.forEpoch(epochs.admit(), ReadLimits.Default).value()
         owner.dispose()
         assertEquals(
             Refinement.Rejected(io.github.amichne.kast.workspace.contract.LiveSemanticReadFailure.RETIRED),
@@ -153,26 +153,27 @@ class HostedContinuationOwnerRetentionTest {
     private suspend fun checkpoint(fixture: RelationPagingFixture): QueryCheckpoint {
         val queryRequest = queryRequest(fixture)
         lateinit var checkpoint: QueryCheckpoint
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    checkpoint =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    QueryExecutionResult.Complete.create(
-                        QueryResult(QueryRows.Symbols.of(emptyList()), emptyList()),
-                        QueryCoverage.Complete(QueryCount.parse(0).value()),
-                    )
-                },
-                CanonicalQueryReferences(),
-            )
-            .executeQueryPage(
-                queryRequest,
-                fixture.authority,
-                QueryBudget(fixture.budget.resources.boundedFixture(), QueryByteLimit.parse(100_000).value()),
-            )
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        checkpoint =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        QueryExecutionResult.Complete.create(
+                            QueryResult(QueryRows.Symbols.of(emptyList()), emptyList()),
+                            QueryCoverage.Complete(QueryCount.parse(0).value()),
+                        )
+                    },
+                    CanonicalQueryReferences(),
+                )
+                .executeQueryPage(
+                    queryRequest,
+                    fixture.authority,
+                    QueryBudget(fixture.budget.resources.boundedFixture(), QueryByteLimit.parse(100_000).value()),
+                )
         return checkpoint
     }
 }

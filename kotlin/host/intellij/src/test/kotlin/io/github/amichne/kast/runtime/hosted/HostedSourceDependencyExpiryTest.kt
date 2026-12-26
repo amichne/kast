@@ -31,8 +31,7 @@ class HostedSourceDependencyExpiryTest {
         now = 500_000L
         val second = store.acquire(fixture.request, fixture.owner.authority, null, 65_536).sourceFixtureValue()
         assertEquals(native.value, second.issue(proof).sourceFixtureValue().value)
-        val semantic =
-            (sourceCursorFitted(fixture, native) as HostedResponse.Canonical<*, *, *>).semantic as HostedSourceOutcome
+        val semantic = sourceCursorSemantic(fixture, native)
         val response =
             encodeHostedSourceResponse(
                 semantic,

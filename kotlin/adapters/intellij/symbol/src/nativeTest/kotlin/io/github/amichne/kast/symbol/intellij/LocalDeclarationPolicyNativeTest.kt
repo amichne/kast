@@ -56,7 +56,7 @@ class LocalDeclarationPolicyNativeTest : HeavyPlatformTestCase() {
     override fun runInDispatchThread() = false
 
     fun testExcludedLocalsAnswerFromTheIndexesWithoutReadingSource() {
-        prepareSource("Shapes.kt", SHAPES)
+        val _ = prepareSource("Shapes.kt", SHAPES)
         val result = discover("target", SymbolLocalDeclarationPolicy.EXCLUDE, FUNCTIONS_AND_PROPERTIES)
         assertEquals(IntellijDirectoryDiscoveryRoute.Existing, result.route)
         assertEquals(
@@ -75,7 +75,7 @@ class LocalDeclarationPolicyNativeTest : HeavyPlatformTestCase() {
     }
 
     fun testIncludedLocalsAlsoReadSource() {
-        prepareSource("Shapes.kt", SHAPES)
+        val _ = prepareSource("Shapes.kt", SHAPES)
         val result = discover("target", SymbolLocalDeclarationPolicy.INCLUDE, FUNCTIONS_AND_PROPERTIES)
         val offsets = complete(result.outcome)
         val localFunction = SHAPES.indexOf("fun target() = Unit", SHAPES.indexOf("fun target(): Int"))
@@ -96,7 +96,7 @@ class LocalDeclarationPolicyNativeTest : HeavyPlatformTestCase() {
 
     fun testAnImplicitCompanionIsFoundWithoutLocals() {
         val source = "package demo\n\nclass Holder {\n    companion object\n}\n"
-        prepareSource("Holder.kt", source)
+        val _ = prepareSource("Holder.kt", source)
         val result = discover("Companion", SymbolLocalDeclarationPolicy.EXCLUDE, setOf(CompilerSymbolKind.CLASSLIKE))
         assertEquals(setOf(source.indexOf("companion object")), complete(result.outcome))
     }

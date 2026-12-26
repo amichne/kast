@@ -30,7 +30,7 @@ internal class IntellijCalleeInventory(
 ) {
     fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
         if (subject !is KtNamedDeclaration) {
-            collector.blockPartition(RelationLimitation.UNSUPPORTED_ITEM)
+            val _ = collector.blockPartition(RelationLimitation.UNSUPPORTED_ITEM)
             return RelationInventoryPreparation.Unavailable
         }
         observation.phase(IntellijReadPhase.CALLEE_INVENTORY)
@@ -112,7 +112,7 @@ internal class IntellijCalleeInventory(
     }
 
     private fun unresolvedSite(): Boolean {
-        collector.blockPartition(RelationLimitation.UNRESOLVED_TARGET)
+        val _ = collector.blockPartition(RelationLimitation.UNRESOLVED_TARGET)
         return false
     }
 

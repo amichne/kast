@@ -231,7 +231,7 @@ internal object RecipePageFixtures {
     }
 
     private fun envelope(page: QueryRunResult): EvidenceEnvelope<QueryRunResult> {
-        page.admittedPresentationWindow().fixtureValue()
+        val _ = page.admittedPresentationWindow().fixtureValue()
         return EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, AgentInterfaceDiscoveryFixture.basis(), page)
     }
 

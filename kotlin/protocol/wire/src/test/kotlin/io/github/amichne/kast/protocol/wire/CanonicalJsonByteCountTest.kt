@@ -76,8 +76,8 @@ class CanonicalJsonByteCountTest {
         val field = "x".repeat(8_192)
         // Initialize serializers and their reusable buffers outside the measured interval.
         repeat(3) {
-            CanonicalJsonDocument.encodedBytes(serializer, listOf(field, field))
-            factory.create(listOf(field, field)).value.toByteArray(Charsets.UTF_8)
+            val _ = CanonicalJsonDocument.encodedBytes(serializer, listOf(field, field))
+            val _ = factory.create(listOf(field, field)).value.toByteArray(Charsets.UTF_8)
         }
         for (count in listOf(128, 256, 512)) {
             val values = List(count) { field }
