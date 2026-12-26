@@ -272,18 +272,11 @@ class KastCleanSlatePolicyTest {
         val traversal = definition.modules.single { it.id == ModuleId.TRAVERSAL_SERVICE }
         val cli = definition.modules.single { it.id == ModuleId.CLI }
         val injected = definition.copy(
-            modules = definition.modules.map { module ->
-                when (module.id) {
-                    ModuleId.TRAVERSAL_SERVICE -> module.copy(
-                        allowedProjectDependencies = module.allowedProjectDependencies +
-                                                     ModuleId.DIAGNOSTIC_INTELLIJ,
-                    )
-                    ModuleId.CLI -> module.copy(
-                        allowedEffects = cli.allowedEffects + ForbiddenEffect.JDBC,
-                    )
-                    else -> module
-                }
-            },
+            modules = definition.modules - traversal - cli +
+                traversal.copy(
+                    allowedProjectDependencies = traversal.allowedProjectDependencies + ModuleId.DIAGNOSTIC_INTELLIJ,
+                ) +
+                cli.copy(allowedEffects = cli.allowedEffects + ForbiddenEffect.JDBC),
         )
 
         val invalid = assertInstanceOf<ArchitecturePolicyValidation.Invalid>(

@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:IdeaLibraryTransform.kt:ExtractIdeaLibrariesTransform$@DisableCachingByDefault(because = "Build cache unpacking loses JAR timestamps. Gradle reuses the local transform outputs.")</ID>
+    <ID>MaxLineLength:IdeaLibraryTransform.kt:IdeaLibraryFamily$*</ID>
+  </CurrentIssues>
+</SmellBaseline>

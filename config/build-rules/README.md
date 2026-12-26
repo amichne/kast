@@ -25,12 +25,14 @@ When a review or a defect shows a mistake that no check caught, add a program fo
 ## Limits
 
 - One module stands for all others. `same_build` names them, because each module gets its settings from
-  `kast.kotlin-quality`. A module that changes those settings itself is not detected.
+  `kast.kotlin-quality`, and each `build-logic` project from `kast.build-logic-rules`. A module that changes those settings itself is not detected.
 - The `build-logic` gate uses test source. A program in `build-logic/src/main` becomes part of the plugin that runs the
   check, so its result depends on what Gradle compiled before. The gate does not detect a change that affects only
   `build-logic/src/main`.
-- `build-logic` has no `Detekt` and accepts compiler warnings. `NEVER` in `gates.json` names the mistakes that
-  this leaves open.
+- `Detekt` does not load the compiler plugin that gives a Gradle action its receiver. In a lambda such as
+  `tasks.register { }` it cannot resolve a member of that receiver, so it accepts a catch-all branch, `!!` or positional
+  arguments on that member. The compiler rules still apply there. No program records this gap, because the programs
+  also run in modules without the Gradle API.
 - `unread` lists the Kotlin files that no gate reads. The list can only become shorter.
 - Compiler and `Detekt` settings, `verifyClosedFlow` and its scanners are covered. Spotless, file length, JSON
   contracts and the architecture check have no program yet.

@@ -1,6 +1,5 @@
 # path	form	count
 build-logic/src/main/kotlin/conventions/jsoncontracts/KotlinJsonContractScanner.kt	DISCARDS_REASON	1
-build-logic/src/main/kotlin/kast.kotlin-quality.gradle.kts	ASSUMES_TYPE	1
 build-logic/src/main/kotlin/support/ControlLibraries.kt	ASSUMES_TYPE	1
 build-logic/src/main/kotlin/support/architecture/EvidenceDeclarations.kt	DISCARDS_REASON	2
 build-logic/src/main/kotlin/support/architecture/EvidenceDeclarations.kt	ASSUMES_TYPE	6

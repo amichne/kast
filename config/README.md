@@ -13,6 +13,10 @@ It also plants each form that the compiler must reject: unreachable code, an ign
 unchecked cast. The compiler has no baseline, so no module contains one of these forms.
 Formatting has no baseline.
 
+`enforceKotlinRules` in `build-logic/kotlin-rules` declares the compiler and `Detekt` rules once. The modules get them
+from `kast.kotlin-quality`, and the projects of `build-logic` from `kast.build-logic-rules`. There, each compiler
+warning is also an error. `build-logic` has no Spotless and no file-length check.
+
 `detekt/baselines/<module>/baseline-<compilation>.xml` records finding identities. New finding identities fail the
 gate. `Detekt` does not measure growth inside an already recorded finding, and it does not reject an entry that no
 finding matches.

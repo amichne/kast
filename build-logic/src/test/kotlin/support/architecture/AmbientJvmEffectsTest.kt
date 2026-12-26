@@ -1,5 +1,6 @@
 package support.architecture
 
+import java.nio.file.FileSystem
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
@@ -103,14 +104,14 @@ class AmbientJvmEffectsTest {
 private class AmbientReads {
     fun monotonic() = System.nanoTime()
     fun wall() = System.currentTimeMillis()
-    fun unbound() = Instant.now()
-    fun supplied(clock: Clock) = Instant.now(clock)
+    fun unbound(): Instant = Instant.now()
+    fun supplied(clock: Clock): Instant = Instant.now(clock)
     fun elapsed(started: Long, now: Long) = now - started
-    fun environment(name: String) = System.getenv(name)
-    fun property(name: String) = System.getProperty(name)
-    fun tick() = Clock.tickMillis(java.time.ZoneOffset.UTC)
-    fun provider() = FileSystems.getDefault()
-    fun factory(path: String) = Path.of(path)
-    fun oldFactory(path: String) = Paths.get(path)
-    fun typed(path: Path) = path.normalize()
+    fun environment(name: String): String? = System.getenv(name)
+    fun property(name: String): String? = System.getProperty(name)
+    fun tick(): Clock = Clock.tickMillis(java.time.ZoneOffset.UTC)
+    fun provider(): FileSystem = FileSystems.getDefault()
+    fun factory(path: String): Path = Path.of(path)
+    fun oldFactory(path: String): Path = Paths.get(path)
+    fun typed(path: Path): Path = path.normalize()
 }

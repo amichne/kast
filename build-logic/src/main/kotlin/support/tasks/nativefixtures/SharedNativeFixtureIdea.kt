@@ -40,7 +40,7 @@ class NativeFixtureIdea internal constructor(
     fun jars(includes: List<String>, excludes: List<String> = emptyList()): FileCollection {
         val listing =
             providers.of(SortedJars::class.java) {
-                parameters.home.set(home.map { it.asFile.absolutePath })
+                parameters.home.set(home.map { directory -> directory.asFile.absolutePath })
                 parameters.includes.set(includes)
                 parameters.excludes.set(excludes)
             }
@@ -98,7 +98,7 @@ object SharedNativeFixtureIdea {
             // Isolated projects forbid cross-project registration, so each consumer admits the override itself.
             val admission = tasks.register(ADMISSION_TASK, AdmitNativeFixtureIdea::class.java) {
                 suppliedValue.set(suppliedHome)
-                resolvedHome.set(home.map { it.asFile.absolutePath })
+                resolvedHome.set(home.map { directory -> directory.asFile.absolutePath })
                 this.pinnedBuild.set(pinnedBuild)
             }
             contents.builtBy(admission)

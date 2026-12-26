@@ -95,10 +95,10 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    testImplementation(catalog.findLibrary("junit-jupiter-api").get())
-    testImplementation(
+    configurations.testImplementation(catalog.findLibrary("junit-jupiter-api").get())
+    configurations.testImplementation(
         unitTestCoroutinesVersion.map { version -> "org.jetbrains.kotlinx:kotlinx-coroutines-test:$version" }
     )
-    testRuntimeOnly(catalog.findLibrary("junit-jupiter-engine").get())
-    testRuntimeOnly(catalog.findLibrary("junit-platform-launcher").get())
+    configurations.testRuntimeOnly(catalog.findLibrary("junit-jupiter-engine").get())
+    configurations.testRuntimeOnly(catalog.findLibrary("junit-platform-launcher").get())
 }

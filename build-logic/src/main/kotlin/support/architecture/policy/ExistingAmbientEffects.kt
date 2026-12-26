@@ -37,7 +37,34 @@ internal object ExistingAmbientEffects {
 
     private fun ForbiddenEffect.ambient(): Boolean = when (this) {
         ForbiddenEffect.SYSTEM_CLOCK, ForbiddenEffect.PROCESS_ENVIRONMENT, ForbiddenEffect.DEFAULT_FILESYSTEM -> true
-        else -> false
+        ForbiddenEffect.INTELLIJ_PLATFORM,
+        ForbiddenEffect.NATIVE_RELATION_SEARCH,
+        ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
+        ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY,
+        ForbiddenEffect.UDS_BIND,
+        ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE,
+        ForbiddenEffect.PROJECT_OPEN,
+        ForbiddenEffect.INTELLIJ_WRITE,
+        ForbiddenEffect.FILESYSTEM_WRITE,
+        ForbiddenEffect.SOURCE_FILESYSTEM_WRITE,
+        ForbiddenEffect.JDBC,
+        ForbiddenEffect.GRADLE_PLATFORM,
+        ForbiddenEffect.GRADLE_IMPORT,
+        ForbiddenEffect.RECURSIVE_VFS_REFRESH,
+        ForbiddenEffect.INDEXING_CYCLE,
+        ForbiddenEffect.REPOSITORY_TRAVERSAL,
+        ForbiddenEffect.PHYSICAL_SOURCE_READ,
+        ForbiddenEffect.SOURCE_CONTENT_HASH,
+        ForbiddenEffect.NETWORK_ACCESS,
+        ForbiddenEffect.BLOCKING_WAIT,
+        ForbiddenEffect.WORKSPACE_TRANSITION,
+        ForbiddenEffect.GRAPH_BUILD,
+        ForbiddenEffect.PROCESS_CONTROL,
+        ForbiddenEffect.ANALYSIS_BACKEND,
+        ForbiddenEffect.MUTATION_AUTHORITY,
+        ForbiddenEffect.ISOLATED_RUNTIME,
+        ForbiddenEffect.INSTALLATION_PATH_DERIVATION,
+        ForbiddenEffect.INSTALLATION_PARENT_DERIVATION -> false
     }
 
     private fun identity(observation: EffectObservation): String = with(observation) {

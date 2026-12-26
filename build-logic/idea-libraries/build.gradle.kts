@@ -1,4 +1,7 @@
-plugins { `kotlin-dsl` }
+plugins {
+    `kotlin-dsl`
+    id("kast.build-logic-rules")
+}
 
 group = "kast.build"
 
