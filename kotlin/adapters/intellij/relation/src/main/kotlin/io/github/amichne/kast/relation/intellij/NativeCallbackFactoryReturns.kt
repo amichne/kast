@@ -40,6 +40,10 @@ internal fun callbackFactoryReturns(
     else Refinement.Refined(results)
 }
 
+/** The named function that [element] returns from, if the compiler resolves it. */
+internal fun IntellijCallbackFlowContext.returnTarget(element: KtReturnExpression): KtNamedFunction? =
+    observation.observedAnalyze(element) { element.resolveSymbol()?.psi } as? KtNamedFunction
+
 private fun collectReturn(
     element: KtReturnExpression,
     function: KtNamedFunction,
