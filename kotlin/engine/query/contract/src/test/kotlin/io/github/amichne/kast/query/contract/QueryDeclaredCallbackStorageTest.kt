@@ -43,7 +43,7 @@ class QueryDeclaredCallbackStorageTest {
                 compact.target.identity.storageBytes(QueryImpactRetainedGraph()) + 2000
         )
         val graph = QueryImpactRetainedGraph()
-        compact.target.identity.storageBytes(graph)
+        val _ = compact.target.identity.storageBytes(graph)
         assertEquals(8L, compact.target.conditions.storageBytes(graph))
         assertEquals(8L, compact.target.identity.storageBytes(graph))
         val operation = (compact.evidence as ValueSourceTransfer).operation

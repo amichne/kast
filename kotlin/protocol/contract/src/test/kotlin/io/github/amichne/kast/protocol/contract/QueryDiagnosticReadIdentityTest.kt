@@ -29,7 +29,7 @@ class QueryDiagnosticReadIdentityTest {
                 QueryDiagnosticReadIdentity.parse(raw),
             )
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString<QueryDiagnosticReadIdentity>(Json.encodeToString(raw))
+                val _ = Json.decodeFromString<QueryDiagnosticReadIdentity>(Json.encodeToString(raw))
             }
         }
     }

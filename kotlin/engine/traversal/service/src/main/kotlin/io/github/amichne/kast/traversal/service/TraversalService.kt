@@ -56,7 +56,7 @@ class TraversalService internal constructor(private val reader: OneHopRelationRe
                 when (val admission = admitTraversalRead(plan, work.entry, accounting)) {
                     is TraversalReadAdmission.Admitted -> admission.budget
                     TraversalReadAdmission.RequestedBoundaryReached -> {
-                        state.begin(work)
+                        val _ = state.begin(work)
                         state.pending = TraversalPendingState.None
                         continue
                     }

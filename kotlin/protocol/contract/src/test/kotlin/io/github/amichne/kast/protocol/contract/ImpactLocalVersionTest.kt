@@ -42,7 +42,7 @@ class ImpactLocalVersionTest {
             encoded["local_version"],
         )
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<ImpactLocalVersionDocument>(Json.encodeToString(UnknownVersion("UNKNOWN")))
+            val _ = Json.decodeFromString<ImpactLocalVersionDocument>(Json.encodeToString(UnknownVersion("UNKNOWN")))
         }
     }
 

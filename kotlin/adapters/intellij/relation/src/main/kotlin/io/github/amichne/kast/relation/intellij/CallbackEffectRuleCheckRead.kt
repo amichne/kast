@@ -117,7 +117,7 @@ private fun CallbackEffectRuleCheckRead.javaRuleCheck(
                     ?: return@observedAnalyze null
             val parameter =
                 symbol.valueParameters.getOrNull(bound.declared.position.value) ?: return@observedAnalyze null
-            supplyTarget(target, symbol, method) ?: return@observedAnalyze null
+            if (supplyTarget(target, symbol, method) == null) return@observedAnalyze null
             takesLambda(parameter)
         } ?: return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     if (!takesLambda) return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.NOT_A_FUNCTION_PARAMETER)
@@ -229,7 +229,7 @@ private fun KaSession.formal(
     bound: CallbackEffectRuleBinding.Bound,
 ): RuleFormal? {
     val parameter = symbol.valueParameters.getOrNull(bound.declared.position.value) ?: return null
-    supplyTarget(target, symbol, function) ?: return null
+    if (supplyTarget(target, symbol, function) == null) return null
     if (!takesLambda(parameter))
         return RuleFormal.Decided(unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.NOT_A_FUNCTION_PARAMETER))
     if (inlinesCallback(symbol, parameter))

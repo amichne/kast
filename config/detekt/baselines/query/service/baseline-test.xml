@@ -2,6 +2,13 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryBranchAccountingTest.kt:QueryBranchAccountingTest$when (meaning) { RelationMeaning.References -> 11_000_000L RelationMeaning.Callers -> 3_000_000L RelationMeaning.Overrides -> 5_000_000L else -> error("Unexpected branch") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryImpactPlacementTest.kt:QueryImpactPlacementTest$when (result) { is QueryExecutionResult.Complete -> result.result.rows as QueryRows.ValuePaths is QueryExecutionResult.Qualified -> result.result.rows as QueryRows.ValuePaths else -> error("Expected value paths: $result") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryLocalBindingResumeTest.kt:QueryLocalBindingResumeTest$when (read) { is ValueFlowRead.Observed -> return pages + read.step is ValueFlowRead.Suspended -> { assertTrue(read.remainder.consumed.size > (remainder?.consumed?.size ?: 0)) assertTrue(read.step.retainedBytes + read.remainder.retainedBytes &lt;= grant.returnedBytes.value) remainder = read.remainder pages += read.step } else -> error("Unexpected rejection under viable grant $grant: $read") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryLocalBindingResumeTest.kt:QueryLocalBindingResumeTest.Scenario$when (it) { is ValueFlowRead.Observed -> it.step is ValueFlowRead.Suspended -> it.step else -> error("Rejected viable grant") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryLocalBindingResumeTest.kt:QueryLocalBindingResumeTest.Scenario$when (result) { is QueryExecutionResult.Complete -> result.result is QueryExecutionResult.Qualified -> result.result else -> error("Unexpected query rejection: $result") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryTraceWorkTest.kt:QueryTraceWorkTest$when (page) { is QueryExecutionResult.Complete -> page.result is QueryExecutionResult.Qualified -> page.result else -> error("Unexpected workload rejection: $page") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryTraceWorkTest.kt:QueryTraceWorkTest$when (path) { WorkPath.TRACE -> 4 WorkPath.REFERENCES -> starts.size else -> 1 }</ID>
     <ID>ImplicitDefaultLocale:QueryTraceWorkTest.kt:QueryTraceWorkTest$"%02x".format(it)</ID>
     <ID>LargeClass:QueryServiceTest.kt:QueryServiceTest</ID>
     <ID>LongMethod:QueryServiceTest.kt:QueryServiceTest$internal fun selfRead: SourceReadResult.Complete</ID>
@@ -301,6 +308,12 @@
     <ID>NestedScopeFunctions:QueryDeadlineAdmissionTest.kt:QueryDeadlineAdmissionTest$also { now = elapsed }</ID>
     <ID>NoNameShadowing:QueryIncrementalDiscoveryTest.kt:QueryIncrementalDiscoveryTest${ it.description.name.value }</ID>
     <ID>RedundantHigherOrderMapUsage:PipelineCheckpointHashWorkTest.kt:PipelineCheckpointHashWorkTest$map</ID>
+    <ID>UnsafeCallOnNullableType:QueryDenseReferenceRetentionTest.kt:QueryDenseReferenceRetentionTest$related.cursor!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryDiscoveryPlanningTest.kt:QueryDiscoveryPlanningTest$requests.single().constraints.declarationKinds!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$(checkpoint as PipelineCheckpoint).impact!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$checkpoint.impact!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$ledger!!</ID>
+    <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$predecessor.impact!!</ID>
     <ID>UnusedPrivateFunction:QueryJoinCompositionTest.kt:private fun anotherDeclaration: SymbolSelector</ID>
     <ID>UnusedPrivateProperty:PipelineCheckpointHashWorkTest.kt:PipelineCheckpointHashWorkTest.CountedMap$private val visit: () -> Unit</ID>
     <ID>UnusedPrivateProperty:QueryImpactFinalizedSnapshotTest.kt:QueryImpactFinalizedSnapshotTest.CountedMap$private val original: Map&lt;Key, Value></ID>

@@ -55,10 +55,11 @@ class CanonicalRequestDtoSerializationTest {
         assertEquals("RESUME", resumeShape.getValue("action").jsonPrimitive.content)
         assertEquals(token.value, resumeShape.getValue("continuation").jsonPrimitive.content)
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(QueryRunRequest.serializer(), resume.replace("\"RESUME\"", "\"OBSOLETE\""))
+            val _ =
+                strictJson.decodeFromString(QueryRunRequest.serializer(), resume.replace("\"RESUME\"", "\"OBSOLETE\""))
         }
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(QueryRunRequest.serializer(), resume.dropLast(1) + ",\"from\":{}}")
+            val _ = strictJson.decodeFromString(QueryRunRequest.serializer(), resume.dropLast(1) + ",\"from\":{}}")
         }
 
         val result =
@@ -81,13 +82,15 @@ class CanonicalRequestDtoSerializationTest {
         assertEquals("SYMBOLS", readShape.getValue("output").jsonObject.getValue("type").jsonPrimitive.content)
         assertTrue(readShape.getValue("output").jsonObject.getValue("fields").jsonArray.isEmpty())
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(QueryRunRequest.serializer(), read.replace("\"cursor\":0", "\"cursor\":-1"))
+            val _ =
+                strictJson.decodeFromString(QueryRunRequest.serializer(), read.replace("\"cursor\":0", "\"cursor\":-1"))
         }
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(
-                QueryRunRequest.serializer(),
-                read.replace("\"type\":\"SYMBOLS\"", "\"type\":\"unknown\""),
-            )
+            val _ =
+                strictJson.decodeFromString(
+                    QueryRunRequest.serializer(),
+                    read.replace("\"type\":\"SYMBOLS\"", "\"type\":\"unknown\""),
+                )
         }
     }
 
@@ -151,10 +154,11 @@ class CanonicalRequestDtoSerializationTest {
         assertEquals(row.value, selectedInput.getValue("row_ids").jsonArray.single().jsonPrimitive.content)
         assertEquals(request, strictJson.decodeFromString(QueryRunRequest.serializer(), encoded))
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(
-                QueryRunRequest.serializer(),
-                encoded.replaceFirst("\"type\":\"CONCAT\"", "\"type\":\"append-references\""),
-            )
+            val _ =
+                strictJson.decodeFromString(
+                    QueryRunRequest.serializer(),
+                    encoded.replaceFirst("\"type\":\"CONCAT\"", "\"type\":\"append-references\""),
+                )
         }
     }
 
@@ -187,7 +191,7 @@ class CanonicalRequestDtoSerializationTest {
                 encoded.replace("\"maximum_depth\":3", "\"maximum_depth\":3,\"maximum_results\":25"),
             )) {
             assertThrows(SerializationException::class.java) {
-                strictJson.decodeFromString(QueryRunRequest.serializer(), obsolete)
+                val _ = strictJson.decodeFromString(QueryRunRequest.serializer(), obsolete)
             }
         }
     }
@@ -209,25 +213,28 @@ class CanonicalRequestDtoSerializationTest {
     @Test
     fun `request deserialization rejects constrained primitives at parse time`() {
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(
-                DiagnosticCheckRequest.serializer(),
-                """{"path":"   ","limit":1}""",
-            )
+            val _ =
+                strictJson.decodeFromString(
+                    DiagnosticCheckRequest.serializer(),
+                    """{"path":"   ","limit":1}""",
+                )
         }
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(
-                DiagnosticCheckRequest.serializer(),
-                """{"path":"src/main","limit":1001}""",
-            )
+            val _ =
+                strictJson.decodeFromString(
+                    DiagnosticCheckRequest.serializer(),
+                    """{"path":"src/main","limit":1001}""",
+                )
         }
     }
 
     @Test
     fun `request deserialization rejects non-canonical aggregate syntax at parse time`() {
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(
-                SourceReadRequest.serializer(),
-                """
+            val _ =
+                strictJson.decodeFromString(
+                    SourceReadRequest.serializer(),
+                    """
                     {
                       "anchor":{"type":"CANDIDATE","selector":"${selector("CANDIDATE")}"},
                       "region":{"type":"ANCHOR"},
@@ -238,16 +245,17 @@ class CanonicalRequestDtoSerializationTest {
                       "page":{"type":"FIRST"}
                     }
                 """
-                    .trimIndent(),
-            )
+                        .trimIndent(),
+                )
         }
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(
-                QueryRunRequest.serializer(),
-                strictJson
-                    .encodeToString(QueryRunRequest.serializer(), canonicalQueryRequest())
-                    .replace("\"source_sets\":[\"main\"]", "\"source_sets\":[\"main\",\"main\"]"),
-            )
+            val _ =
+                strictJson.decodeFromString(
+                    QueryRunRequest.serializer(),
+                    strictJson
+                        .encodeToString(QueryRunRequest.serializer(), canonicalQueryRequest())
+                        .replace("\"source_sets\":[\"main\"]", "\"source_sets\":[\"main\",\"main\"]"),
+                )
         }
     }
 

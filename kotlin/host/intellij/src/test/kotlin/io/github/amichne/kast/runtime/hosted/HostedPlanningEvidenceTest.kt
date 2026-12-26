@@ -73,7 +73,7 @@ class HostedPlanningEvidenceTest {
                     .planningEvidence()
                     .failure()
             assertEquals(HostedPlanningEvidenceFailure.DiagnosticIncomplete(setOf(reason)), failure)
-            assertSchema(failure)
+            val _ = assertSchema(failure)
         }
     }
 

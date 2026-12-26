@@ -22,23 +22,23 @@ internal fun collectDiagnosticAnalysis(
             when (projection) {
                 is IntellijDiagnosticProjection.Projected -> detached += projection.facts
                 IntellijDiagnosticProjection.Rejected -> {
-                    collector.recordLimitation(file, DiagnosticLimitationReason.UNSUPPORTED_DIAGNOSTIC)
+                    val _ = collector.recordLimitation(file, DiagnosticLimitationReason.UNSUPPORTED_DIAGNOSTIC)
                     return
                 }
             }
         }
         if (detached.any { fact -> collector.accept(fact) == IntellijDiagnosticCollectionAdmission.REJECTED }) {
-            collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+            val _ = collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
             return
         }
-        collector.recordAnalyzed(file)
+        val _ = collector.recordAnalyzed(file)
     } catch (cancelled: ProcessCanceledException) {
         throw cancelled
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: RuntimeException) {
-        collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+        val _ = collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
     } catch (_: LinkageError) {
-        collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+        val _ = collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
     }
 }

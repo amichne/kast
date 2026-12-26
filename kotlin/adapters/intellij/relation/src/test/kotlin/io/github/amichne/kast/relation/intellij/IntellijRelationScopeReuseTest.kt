@@ -64,8 +64,8 @@ class IntellijRelationScopeReuseTest {
             val observation = Counted()
             val reuse = IntellijRelationScopeReuse.Retained(observation, Scope::boundTo)
             val compiler = Compiler()
-            reuse.compiled(first, first.searchScope, first.searchConstraints) { compiler.compile(first) }
-            reuse.compiled(request, selected, request.searchConstraints) { compiler.compile(request) }
+            val _ = reuse.compiled(first, first.searchScope, first.searchConstraints) { compiler.compile(first) }
+            val _ = reuse.compiled(request, selected, request.searchConstraints) { compiler.compile(request) }
             assertEquals(2, compiler.calls, "$selected")
             assertEquals(0, observation.reused)
         }

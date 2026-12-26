@@ -19,12 +19,12 @@ class DiagnosticCompilationEvidenceTest {
     fun `complete success and complete compiler errors are distinct bounded evidence`() {
         val scope = scope()
         val collector = IntellijDiagnosticCollector(scope)
-        collector.recordAnalyzed(scope.files.single())
+        val _ = collector.recordAnalyzed(scope.files.single())
         val success = collector.finish().observation() as IntellijDiagnosticCompilationEvidence.Complete
         assertEquals(0, success.errors.errorCount.value)
         val erroneous = IntellijDiagnosticCollector(scope)
-        erroneous.accept(fact(scope, "UNRESOLVED_REFERENCE"))
-        erroneous.recordAnalyzed(scope.files.single())
+        val _ = erroneous.accept(fact(scope, "UNRESOLVED_REFERENCE"))
+        val _ = erroneous.recordAnalyzed(scope.files.single())
         val failure = erroneous.finish().observation() as IntellijDiagnosticCompilationEvidence.Complete
         assertEquals(1, failure.errors.errorCount.value)
         assertEquals(listOf("UNRESOLVED_REFERENCE"), failure.errors.factories.map { it.value })
@@ -38,7 +38,7 @@ class DiagnosticCompilationEvidenceTest {
     fun `qualified rejected and cancelled remain explicit terminal observations`() {
         val scope = scope()
         val collector = IntellijDiagnosticCollector(scope)
-        collector.recordLimitation(scope.files.single(), DiagnosticLimitationReason.INDEXING)
+        val _ = collector.recordLimitation(scope.files.single(), DiagnosticLimitationReason.INDEXING)
         val qualified = collector.finish().observation() as IntellijDiagnosticCompilationEvidence.Qualified
         assertEquals(setOf(DiagnosticLimitationReason.INDEXING), qualified.limitations)
         for (reason in DiagnosticCompilerRejection.entries) {

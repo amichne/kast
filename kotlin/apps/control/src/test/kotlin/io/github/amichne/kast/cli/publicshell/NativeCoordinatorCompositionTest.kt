@@ -55,7 +55,7 @@ class NativeCoordinatorCompositionTest {
     @Test
     fun `public workspace wait reports startup detail without changing its reply`(@TempDir evidence: Path) {
         NativePublicFixture(evidence).use { fixture ->
-            unadmittedReadiness(fixture)
+            val _ = unadmittedReadiness(fixture)
             val arguments = listOf("workspace", "wait", "--workspace", fixture.workspace.toString(), "--wait", "1000")
             fixture.assertExit(fixture.start("wait", arguments), 4, "wait")
             val reply = Json.parseToJsonElement(Files.readString(evidence.resolve("wait.stdout"))).jsonObject

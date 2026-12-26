@@ -31,7 +31,9 @@ class ImpactModelIngressTest {
                 encoded.replaceFirst("\"generation\":7", "\"generation\":\"7\""),
             )
         for (raw in cases) {
-            assertThrows<SerializationException> { Json.decodeFromString(ImpactModelDocument.serializer(), raw) }
+            assertThrows<SerializationException> {
+                val _ = Json.decodeFromString(ImpactModelDocument.serializer(), raw)
+            }
         }
     }
 

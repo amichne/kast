@@ -77,7 +77,7 @@ class QueryExpansionScopeAdmissionTest {
                 encoded.replace("\"source_sets\"", "\"package_name\""),
             )) {
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString(QueryExpansionScopeDocument.serializer(), invalid)
+                val _ = Json.decodeFromString(QueryExpansionScopeDocument.serializer(), invalid)
             }
         }
     }

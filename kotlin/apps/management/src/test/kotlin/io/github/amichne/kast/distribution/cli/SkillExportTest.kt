@@ -118,7 +118,7 @@ class SkillExportTest {
         )
         assertFalse(Files.exists(parent.resolve("kast")))
         assertThrows(InterruptedException::class.java) {
-            exportCliSkill(root, parent) { _, _ -> throw InterruptedException("fixture interrupt") }
+            val _ = exportCliSkill(root, parent) { _, _ -> throw InterruptedException("fixture interrupt") }
         }
         assertTrue(Files.list(parent).use { it.findAny().isEmpty })
     }

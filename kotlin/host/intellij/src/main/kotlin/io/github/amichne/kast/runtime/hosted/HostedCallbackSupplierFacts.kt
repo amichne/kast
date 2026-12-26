@@ -80,7 +80,7 @@ internal class HostedCallbackSupplierFacts(
             }
         observation.count(IntellijReadCounter.SEMANTIC_FACT_PARTITIONS_EXTRACTED)
         observation.count(IntellijReadCounter.SEMANTIC_FACT_SUPPLIER_INVENTORIES_EXTRACTED)
-        publish(current, inventory)
+        val _ = publish(current, inventory)
     }
 
     override fun admitted(inventory: CompleteCallbackSupplierInventory) {

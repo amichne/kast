@@ -162,7 +162,7 @@ class QueryStateLifetimeTest : QueryStateLifetimeCase() {
         now = 5_000_000L
         val token = (store.issueCheckpoint(request(), checkpoint()) as QueryCheckpointIssuance.Issued).token
         val producer = store.acquireCheckpoint(token, lease, 1000) as QueryCheckpointAcquisition.Acquired
-        store.commitPublication(producer.claim, page)
+        val _ = store.commitPublication(producer.claim, page)
         store.releasePublication(producer.claim)
         val replay = store.acquireCheckpoint(token, lease, 1000) as QueryCheckpointAcquisition.Published
 

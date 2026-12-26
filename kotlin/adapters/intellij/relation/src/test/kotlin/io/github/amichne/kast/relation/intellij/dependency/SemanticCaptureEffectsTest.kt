@@ -79,7 +79,7 @@ internal class SemanticCaptureEffectsTest : SemanticReadInputFixture() {
             assertSame(
                 cancelled,
                 assertThrows(cancelled.javaClass) {
-                    observeSemanticInputCapture<Nothing>(ReadLimits.Default, counts) { throw cancelled }
+                    val _ = observeSemanticInputCapture<Nothing>(ReadLimits.Default, counts) { throw cancelled }
                 },
             )
         }
@@ -87,7 +87,7 @@ internal class SemanticCaptureEffectsTest : SemanticReadInputFixture() {
         assertSame(
             failedFixture,
             assertThrows(AssertionError::class.java) {
-                observeSemanticInputCapture<Nothing>(ReadLimits.Default, counts) { throw failedFixture }
+                val _ = observeSemanticInputCapture<Nothing>(ReadLimits.Default, counts) { throw failedFixture }
             },
         )
     }

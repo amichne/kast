@@ -12,7 +12,7 @@ class ChangedObservationGateTest {
     @Test
     fun `repeats are withheld and the next change carries their count`() {
         val gate = ChangedObservationGate<String>()
-        gate.admit("PENDING")
+        val _ = gate.admit("PENDING")
 
         val repeats = (1..9).map { gate.admit("PENDING") }
 
@@ -23,8 +23,8 @@ class ChangedObservationGateTest {
     @Test
     fun `a return to an earlier state is a new transition`() {
         val gate = ChangedObservationGate<String>()
-        gate.admit("PENDING")
-        gate.admit("COMPLETE")
+        val _ = gate.admit("PENDING")
+        val _ = gate.admit("COMPLETE")
 
         assertEquals(0L, gate.admit("PENDING"))
     }

@@ -2,6 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:LiveAddDeclarationVerificationProof.kt:when (this) { AddDeclarationProofFailure.DIAGNOSTIC_EVIDENCE_REQUIRED, AddDeclarationProofFailure.DIAGNOSTIC_EVIDENCE_INCOMPLETE, AddDeclarationProofFailure.DIAGNOSTIC_LEASE_MISMATCH, AddDeclarationProofFailure.DIAGNOSTIC_SCOPE_MISMATCH, AddDeclarationProofFailure.COMPILER_DIAGNOSTICS_REJECTED -> LiveVerificationFailure.DIAGNOSTIC_EVIDENCE_REJECTED else -> LiveVerificationFailure.RELATION_EVIDENCE_REJECTED }</ID>
     <ID>NamedArguments:PreservedBindings.kt:PreservedBindings.Companion$compare(plan.target.file, plan.expectedSemanticDelta, introduced, reads)</ID>
     <ID>NamedArguments:PreservedBindings.kt:PreservedBindings.Companion$usesInside(scope, added, introduced.added, read)</ID>
   </CurrentIssues>

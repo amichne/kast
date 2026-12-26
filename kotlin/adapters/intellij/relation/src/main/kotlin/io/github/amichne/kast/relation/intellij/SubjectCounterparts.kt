@@ -113,26 +113,9 @@ internal sealed interface SubjectCounterparts {
         ): SubjectCounterparts {
             val reader = CounterpartReader(observation)
             val found =
-                when ((subject as? KtNamedDeclaration)?.platformRole() ?: PlatformRole.COMMON) {
-                    PlatformRole.COMMON ->
-                        reader.expected(
-                            subject,
-                            reader.expectsThroughAliases(subject, throughClass) +
-                                reader.expectsThroughSubclasses(subject),
-                        )
-                    PlatformRole.EXPECT -> {
-                        val actuals = reader.actuals(subject as KtNamedDeclaration)
-                        Actuals(
-                            declarations = actuals,
-                            classes = if (throughClass) reader.aliasedClasses(actuals) else emptyList(),
-                            inheriting = reader.inheriting(subject),
-                        )
-                    }
-                    PlatformRole.ACTUAL ->
-                        reader.expected(
-                            subject,
-                            reader.expects(subject as KtNamedDeclaration) + reader.expectsThroughSubclasses(subject),
-                        )
+                when (subject) {
+                    is KtNamedDeclaration -> ofRole(subject, reader, throughClass)
+                    else -> ofCommon(subject, reader, throughClass)
                 }
             return when (found) {
                 None -> None
@@ -141,6 +124,38 @@ internal sealed interface SubjectCounterparts {
                 is Accessor -> found
             }
         }
+
+        private fun ofCommon(
+            subject: PsiNamedElement,
+            reader: CounterpartReader,
+            throughClass: Boolean,
+        ): SubjectCounterparts =
+            reader.expected(
+                subject,
+                reader.expectsThroughAliases(subject, throughClass) + reader.expectsThroughSubclasses(subject),
+            )
+
+        private fun ofRole(
+            subject: KtNamedDeclaration,
+            reader: CounterpartReader,
+            throughClass: Boolean,
+        ): SubjectCounterparts =
+            when (subject.platformRole()) {
+                PlatformRole.COMMON -> ofCommon(subject, reader, throughClass)
+                PlatformRole.EXPECT -> {
+                    val actuals = reader.actuals(subject)
+                    Actuals(
+                        declarations = actuals,
+                        classes = if (throughClass) reader.aliasedClasses(actuals) else emptyList(),
+                        inheriting = reader.inheriting(subject),
+                    )
+                }
+                PlatformRole.ACTUAL ->
+                    reader.expected(
+                        subject,
+                        reader.expects(subject) + reader.expectsThroughSubclasses(subject),
+                    )
+            }
     }
 }
 

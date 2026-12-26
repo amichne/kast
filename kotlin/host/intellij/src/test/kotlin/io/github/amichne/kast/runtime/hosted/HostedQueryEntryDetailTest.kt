@@ -138,7 +138,7 @@ class HostedQueryEntryDetailTest {
     @Test
     fun `wrong kind foreign result and changed digest reject without a detail fragment`() {
         val case = independentChunkCase("row0")
-        fragment(case, case.selector)
+        val _ = fragment(case, case.selector)
         val invalid =
             listOf(
                 case.selector.copy(kind = QueryEntryDetailKind.VALUE_PATH),

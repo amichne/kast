@@ -29,16 +29,18 @@ class QueryCallbackObservationWireTest {
             wireJson.encodeToJsonElement(QueryCallbackNamedPolicyWireDocument.serializer(), policy),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackNamedPolicyWireDocument.serializer(),
-                expected("callback-policy-unknown.json").toString(),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackNamedPolicyWireDocument.serializer(),
+                    expected("callback-policy-unknown.json").toString(),
+                )
         }
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackNamedPolicyWireDocument.serializer(),
-                expected("callback-policy-extra-field.json").toString(),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackNamedPolicyWireDocument.serializer(),
+                    expected("callback-policy-extra-field.json").toString(),
+                )
         }
     }
 
@@ -59,16 +61,18 @@ class QueryCallbackObservationWireTest {
             ),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackFlowWireDocument.serializer(),
-                expected("callback-flow-null-body.json").toString(),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackFlowWireDocument.serializer(),
+                    expected("callback-flow-null-body.json").toString(),
+                )
         }
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackFlowWireDocument.serializer(),
-                expected("callback-flow-unknown-cause.json").toString(),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackFlowWireDocument.serializer(),
+                    expected("callback-flow-unknown-cause.json").toString(),
+                )
         }
     }
 

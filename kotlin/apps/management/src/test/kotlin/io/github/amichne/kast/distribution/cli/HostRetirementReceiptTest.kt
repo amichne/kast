@@ -39,7 +39,7 @@ internal class HostRetirementReceiptTest : RetiredProfileLockFixture() {
 
     @Test
     fun `the strict version one reader can reopen a stopped workspace but a byte identical rewrite loses proof`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val primary = host.directory.resolve("generation-retirement.json")
         val stale = hostProofPath()
         val original = Files.readAllBytes(stale)
@@ -70,7 +70,7 @@ internal class HostRetirementReceiptTest : RetiredProfileLockFixture() {
 
     @Test
     fun `a touched generation receipt cannot reuse an optional Host proof`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val primary = host.directory.resolve("generation-retirement.json")
         val stamp = Files.getLastModifiedTime(primary)
         Files.setLastModifiedTime(primary, FileTime.fromMillis(stamp.toMillis() + 10_000))
@@ -79,7 +79,7 @@ internal class HostRetirementReceiptTest : RetiredProfileLockFixture() {
 
     @Test
     fun `an invalid Host lifetime rejects recovery without throwing or blocking ordinary admission`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val receipt = recordedHost()
         val path = hostProofPath()
         Files.delete(path)
@@ -95,7 +95,7 @@ internal class HostRetirementReceiptTest : RetiredProfileLockFixture() {
 
     @Test
     fun `a redirected side record grants no authority and never changes the target`() {
-        restoreRetiredMarker()
+        val _ = restoreRetiredMarker()
         val path = hostProofPath()
         val evidence = Files.move(path, temporary.resolve("preserved"))
         val original = Files.readString(evidence)
@@ -208,7 +208,7 @@ internal class HostRetirementReceiptTest : RetiredProfileLockFixture() {
 
     @Test
     fun `a generation change consumes matching evidence before replacing the generation`() {
-        cleanStop()
+        val _ = cleanStop()
         val proof = hostProofPath()
         val runtime = containerRuntimeFixture(store, "new Host")
         val current = store.rebuildRetiredGeneration(host, runtime) as Refinement.Refined

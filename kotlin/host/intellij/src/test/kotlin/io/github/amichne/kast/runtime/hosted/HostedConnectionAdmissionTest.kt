@@ -66,11 +66,12 @@ class HostedConnectionAdmissionTest {
                             observed,
                             ReadLimits.Default,
                         ) { request, trace ->
-                            waitForHostedSmartMode(
-                                state = { HostedIndexingState.SMART },
-                                observe = trace::smartModeWait,
-                                clock = { 0L },
-                            )
+                            val _ =
+                                waitForHostedSmartMode(
+                                    state = { HostedIndexingState.SMART },
+                                    observe = trace::smartModeWait,
+                                    clock = { 0L },
+                                )
                             if (request.root.value == "/workspace/first") {
                                 entered.complete(Unit)
                                 release.await()

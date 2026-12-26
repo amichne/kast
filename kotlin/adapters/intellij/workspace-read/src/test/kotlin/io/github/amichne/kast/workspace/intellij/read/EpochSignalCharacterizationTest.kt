@@ -202,12 +202,13 @@ class IdeProjectReadEpochTest {
                 .failure,
         )
         assertThrows(ProcessCanceledException::class.java) {
-            liveObservation(
-                platform =
-                    RecordingProjectReadEpochPlatform().apply {
-                        cancellation = ProcessCanceledException()
-                    }
-            )
+            val _ =
+                liveObservation(
+                    platform =
+                        RecordingProjectReadEpochPlatform().apply {
+                            cancellation = ProcessCanceledException()
+                        }
+                )
         }
     }
 

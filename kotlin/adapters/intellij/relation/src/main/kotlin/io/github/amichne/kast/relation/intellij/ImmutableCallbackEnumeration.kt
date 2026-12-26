@@ -125,8 +125,10 @@ internal class ImmutableCallbackEnumeration(
 
     /**
      * A use that this read cannot follow. The scan stays incomplete for every cause. A proof of the enclosing body
-     * discharges [CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION], but it says nothing about this use.
+     * discharges [CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION], but it says nothing about this use. The
+     * result is always the same, so a caller that does not return it can ignore it.
      */
+    @IgnorableReturnValue
     fun obligation(cause: CallbackInvocationFlowCause): Refinement<Unit, CallbackInvocationFlowFailure> {
         obligations += cause
         scan = CallbackInvocationScan.INCOMPLETE

@@ -53,7 +53,7 @@ class HostedReadPublicationEffectTest {
         try {
             val request = async {
                 executor.execute(executor.endpoint) { progress ->
-                    progress.publicationEffects.prepare(RecordingPublication(events))
+                    val _ = progress.publicationEffects.prepare(RecordingPublication(events))
                     entered.complete(Unit)
                     try {
                         awaitCancellation()
@@ -90,10 +90,11 @@ class HostedReadPublicationEffectTest {
             val events = mutableListOf<String>()
             val executor = HostedQueryExecutor(backgroundScope)
             try {
-                executor.execute(executor.endpoint, outcome = { classification }) { progress ->
-                    progress.publicationEffects.prepare(RecordingPublication(events))
-                    7
-                }
+                val _ =
+                    executor.execute(executor.endpoint, outcome = { classification }) { progress ->
+                        val _ = progress.publicationEffects.prepare(RecordingPublication(events))
+                        7
+                    }
                 assertEquals(listOf("discard"), events)
             } finally {
                 executor.retire()
@@ -109,7 +110,7 @@ class HostedReadPublicationEffectTest {
         try {
             val result =
                 executor.execute(executor.endpoint) { progress ->
-                    progress.publicationEffects.prepare(RecordingPublication(events))
+                    val _ = progress.publicationEffects.prepare(RecordingPublication(events))
                     executor.retire()
                     7
                 }
@@ -125,7 +126,7 @@ class HostedReadPublicationEffectTest {
     fun `moved attempt discards old state before permitting a new publication`() {
         val events = mutableListOf<String>()
         val owner = HostedReadPublicationOwner()
-        owner.prepare(RecordingPublication(events))
+        val _ = owner.prepare(RecordingPublication(events))
         owner.restart()
         assertEquals(listOf("discard"), events)
         assertEquals(Refinement.Refined(Unit), owner.prepare(RecordingPublication(events)))
@@ -142,12 +143,13 @@ class HostedReadPublicationEffectTest {
         try {
             val result =
                 executor.execute(executor.endpoint) { progress ->
-                    progress.publicationEffects.prepare(
-                        RecordingPublication(
-                            events,
-                            Refinement.Rejected(HostedQueryFailure.STALE_REQUEST),
+                    val _ =
+                        progress.publicationEffects.prepare(
+                            RecordingPublication(
+                                events,
+                                Refinement.Rejected(HostedQueryFailure.STALE_REQUEST),
+                            )
                         )
-                    )
                     7
                 }
             assertEquals(HostedExecution.Rejected(HostedQueryFailure.STALE_REQUEST), result)

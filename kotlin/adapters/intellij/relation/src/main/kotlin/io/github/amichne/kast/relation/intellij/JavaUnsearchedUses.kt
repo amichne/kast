@@ -27,7 +27,12 @@ internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning:
         when (meaning) {
             // A type use names a class, and a class name resolves without a receiver.
             RelationMeaning.TypeUses -> emptyList()
-            else -> subject.javaMembers()
+            RelationMeaning.References,
+            is RelationMeaning.CallEdge,
+            RelationMeaning.Implementations,
+            RelationMeaning.Inheritors,
+            RelationMeaning.Overrides,
+            RelationMeaning.Supers -> subject.javaMembers()
         }
     private val known = hashSetOf<PsiElement>()
 

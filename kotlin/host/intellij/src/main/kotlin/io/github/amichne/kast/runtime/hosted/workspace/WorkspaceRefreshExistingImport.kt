@@ -32,7 +32,7 @@ internal fun observeExistingWorkspaceImport(
             ) ?: return false
     if (task.id.findProject() !== project) return false
     nativeObserved()
-    ExistingWorkspaceImportObservation(project, root, task.id, { task.state.isStopped }, complete)
+    val _ = ExistingWorkspaceImportObservation(project, root, task.id, { task.state.isStopped }, complete)
     return true
 }
 

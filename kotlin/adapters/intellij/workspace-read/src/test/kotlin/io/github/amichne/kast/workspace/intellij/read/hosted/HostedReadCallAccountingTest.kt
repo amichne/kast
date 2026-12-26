@@ -65,7 +65,7 @@ class HostedReadCallAccountingTest {
         assertThrows<CancellationException> {
             observation.call(IntellijReadCall.FILE_STREAM_READ) { throw CancellationException() }
         }
-        observation.call(IntellijReadCall.FILE_STREAM_READ) { 0 }
+        val _ = observation.call(IntellijReadCall.FILE_STREAM_READ) { 0 }
         val pending = observation.enterCall(IntellijReadCall.REFERENCE_SEARCH)
         observation.finish(HostedDiagnosticOutcome.Rejected(HostedQueryFailure.CANCELLED))
         pending.finish(IntellijReadCallOutcome.CANCELLED)
@@ -84,7 +84,7 @@ class HostedReadCallAccountingTest {
     fun `call receipt encoding preserves discriminators counts and qualification`() {
         val receipts = mutableListOf<HostedReadDiagnosticReceipt>()
         val observation = HostedReadDiagnostics({ 0L }, publish = receipts::add)
-        observation.call(IntellijReadCall.FILE_STREAM_READ) { 0 }
+        val _ = observation.call(IntellijReadCall.FILE_STREAM_READ) { 0 }
         observation.finish(HostedDiagnosticOutcome.Completed)
         val receipt = receipts.single()
         val encoded = Json.parseToJsonElement(receipt.encode()).jsonObject
@@ -119,11 +119,12 @@ class HostedReadCallAccountingTest {
     fun `scope API encoding retains actual native search and live source parentage`() {
         val receipts = mutableListOf<HostedReadDiagnosticReceipt>()
         val observation = HostedReadDiagnostics({ 0L }, publish = receipts::add)
-        observation.call(IntellijReadCall.REFERENCE_SEARCH) {
-            observation.call(IntellijReadCall.RELATION_SCOPE_FILE_MEMBERSHIP) {
-                observation.call(IntellijReadCall.RELATION_SCOPE_SOURCE_MEMBERSHIP) { false }
+        val _ =
+            observation.call(IntellijReadCall.REFERENCE_SEARCH) {
+                observation.call(IntellijReadCall.RELATION_SCOPE_FILE_MEMBERSHIP) {
+                    observation.call(IntellijReadCall.RELATION_SCOPE_SOURCE_MEMBERSHIP) { false }
+                }
             }
-        }
         observation.finish(HostedDiagnosticOutcome.Completed)
         val encoded = Json.parseToJsonElement(receipts.single().encode()).jsonObject
         val rows = encoded.getValue("nativeCalls").jsonArray.map { it.jsonObject }

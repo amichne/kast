@@ -41,7 +41,7 @@ internal class AdmittedCliSkill private constructor(private val files: List<Skil
     companion object {
         fun admit(root: Path): SkillAdmission {
             return try {
-                requireOwnedExecutable(root)
+                val _ = requireOwnedExecutable(root)
                 val installation = selectedInstallation(root).version.path
                 val manifest =
                     when (val read = readBundledManifest(installation)) {

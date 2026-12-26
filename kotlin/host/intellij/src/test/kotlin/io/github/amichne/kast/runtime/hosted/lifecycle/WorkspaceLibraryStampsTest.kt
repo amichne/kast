@@ -27,7 +27,7 @@ class WorkspaceLibraryStampsTest {
         val fixture = Fixture(directory.toRealPath())
         val current = fixture.file("caches/modules-2/lib.jar", "abc", STAMP)
         val stale = fixture.file("caches/transforms/stale.jar", "abc", STAMP)
-        fixture.file("caches/modules-2/lib.pom", "abc", STAMP)
+        val _ = fixture.file("caches/modules-2/lib.pom", "abc", STAMP)
         val outside = fixture.file("../elsewhere/other.jar", "abc", STAMP)
         val ids = fixture.records(listOf(current, stale, outside, fixture.home.resolve("caches/modules-2/lib.pom")))
         Files.setLastModifiedTime(stale, FileTime.fromMillis(STAMP + 60_000))
@@ -97,7 +97,9 @@ class WorkspaceLibraryStampsTest {
             json.encodeToString(GradleLibraryStamps(listOf(GradleLibraryFile("../escape.jar", 3, ABC_SHA256)))),
         )
 
-        assertThrows(IllegalArgumentException::class.java) { run("restore", copy, fixture.home) }
+        assertThrows(IllegalArgumentException::class.java) {
+            val _ = run("restore", copy, fixture.home)
+        }
         assertEquals(STAMP, fixture.timestamp(copy, ids.getValue(outside)))
     }
 

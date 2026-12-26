@@ -86,7 +86,7 @@ internal suspend fun openedAfterImport(
                 if (imported.reason == IdeLifecycleFailure.MODEL_RELOAD_REQUIRED) true else return imported
             else -> return imported
         }
-    refreshLibraries()
+    val _ = refreshLibraries()
     return awaitReady(reloadAllowed)
 }
 

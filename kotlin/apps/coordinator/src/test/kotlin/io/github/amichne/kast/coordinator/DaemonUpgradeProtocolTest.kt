@@ -109,9 +109,9 @@ class DaemonUpgradeProtocolTest {
         val gate = DaemonUpgradeGate { events += it }
         val admitted = (UpgradeCandidate.admit(candidate) as Refinement.Refined).value
         val pending = (gate.prepare(admitted) { setOf(UpgradeBlocker.ACTIVE_TURN) } as Refinement.Refined).value
-        gate.commit(pending.request.id)
-        gate.prepare(admitted) { emptySet() }
-        gate.commit(pending.request.id)
+        val _ = gate.commit(pending.request.id)
+        val _ = gate.prepare(admitted) { emptySet() }
+        val _ = gate.commit(pending.request.id)
         assertEquals(
             listOf(
                 DaemonUpgradeOutcome.Pending(listOf(UpgradeBlocker.ACTIVE_TURN)),

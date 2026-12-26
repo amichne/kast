@@ -65,7 +65,7 @@ internal class SemanticNativeSdkPlanObservationTest : SemanticReadInputFixture()
         assertSame(
             cancelled,
             assertThrows(CancellationException::class.java) {
-                capture(2, observation).sdkRoots(listOf(SdkPlanTestFile("/sdk/empty")), SemanticInputDigest())
+                val _ = capture(2, observation).sdkRoots(listOf(SdkPlanTestFile("/sdk/empty")), SemanticInputDigest())
             },
         )
         assertEquals(listOf(IntellijReadCallOutcome.CANCELLED), observation.plans())

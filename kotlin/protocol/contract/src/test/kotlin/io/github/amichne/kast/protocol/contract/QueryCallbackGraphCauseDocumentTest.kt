@@ -66,7 +66,7 @@ class QueryCallbackGraphCauseDocumentTest {
             )) {
             val encoded = Json.encodeToString(ListSerializer(String.serializer()), values)
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString(QueryCallbackGraphObligationsDocument.serializer(), encoded)
+                val _ = Json.decodeFromString(QueryCallbackGraphObligationsDocument.serializer(), encoded)
             }
         }
     }
@@ -82,7 +82,7 @@ class QueryCallbackGraphCauseDocumentTest {
             )) {
             val encoded = Json.encodeToJsonElement(InvalidGraphCause.serializer(), invalid)
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromJsonElement(QueryCallbackGraphCauseDocument.serializer(), encoded)
+                val _ = Json.decodeFromJsonElement(QueryCallbackGraphCauseDocument.serializer(), encoded)
             }
         }
     }
@@ -107,7 +107,7 @@ class QueryCallbackGraphCauseDocumentTest {
         val invalid =
             Json.encodeToJsonElement(InvalidGraphBoundary.serializer(), InvalidGraphBoundary(file, end, start))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromJsonElement(QueryCallbackGraphBoundaryDocument.serializer(), invalid)
+            val _ = Json.decodeFromJsonElement(QueryCallbackGraphBoundaryDocument.serializer(), invalid)
         }
     }
 }

@@ -94,5 +94,7 @@
     <ID>NamedArguments:SourceTraversalProgressTest.kt:SourceTraversalProgressTest$drain(file, snapshot, matching, 1, observation)</ID>
     <ID>NamedArguments:SourceTraversalProgressTest.kt:SourceTraversalProgressTest.PhysicalProjection$collect( IntellijSourceExecution(request.resources, { 0L }), selected, cursor, request.entityLimit, ) { attempt -> NativeSourceEntityEnumerator( LiveSourceDocument(snapshot, file.text, LiveSourceFile.Kotlin(file)), NativeSourceRegion(file.textRange, SourceRegionKind.FILE, file), region, includeDeclarations = true, includeParameters = EntityFilter.Parameters in selected.filters, includeCalls = false, includeReferences = false, containment = selected.containment, attempt = attempt, visibility = visibility, target = { error("No target resolution is permitted") }, observation = observation, ) .enumerate() }</ID>
     <ID>NamedArguments:SourceTraversalProgressTest.kt:SourceTraversalProgressTest.PhysicalProjection$create( snapshot, region, region, file.text, projection.page, )</ID>
+    <ID>UnsafeCallOnNullableType:DirectInterfaceMemberSourcePsiTest.kt:DirectInterfaceMemberSourcePsiTest$candidate.constraints.declarationKinds!!</ID>
+    <ID>UnsafeCallOnNullableType:DirectInterfaceMemberSourcePsiTest.kt:DirectInterfaceMemberSourcePsiTest$rootScope.constraints.declarationKinds!!</ID>
   </CurrentIssues>
 </SmellBaseline>

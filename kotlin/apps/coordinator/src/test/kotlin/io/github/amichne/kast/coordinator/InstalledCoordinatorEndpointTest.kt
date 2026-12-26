@@ -224,7 +224,10 @@ class InstalledCoordinatorEndpointTest {
             )
                 as CoordinatorUpstreamConnectionAdmission.Connected
         return try {
-            connected.connection.send(Json.encodeToString(CoordinatorControlRequest(CoordinatorControlAction.STATUS)))
+            val _ =
+                connected.connection.send(
+                    Json.encodeToString(CoordinatorControlRequest(CoordinatorControlAction.STATUS))
+                )
             val frame = withTimeout(5_000) { connected.connection.receive() } as CoordinatorUpstreamFrame.Text
             val snapshot = (CoordinatorStatusSnapshot.decode(frame.message) as Refinement.Refined).value
             DaemonManagementTarget.from(snapshot)

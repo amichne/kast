@@ -527,7 +527,7 @@ internal class AutomaticImpactQueryTest : AutomaticSymbolQueryCase() {
                     fixture.authority,
                     allowance,
                 )
-            val otherPage = assertInstanceOf(OperationOutcome.Complete::class.java, other)
+            assertInstanceOf(OperationOutcome.Complete::class.java, other)
             assertInstanceOf(
                 ProjectedOperationOutcome.Complete::class.java,
                 CanonicalQueryCliDocuments.project(other),

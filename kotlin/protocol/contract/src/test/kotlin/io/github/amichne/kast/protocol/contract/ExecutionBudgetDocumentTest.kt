@@ -41,12 +41,12 @@ class ExecutionBudgetDocumentTest {
                     InvalidExecutionBudget(bytes = scalar),
                 )) {
                 assertThrows(SerializationException::class.java) {
-                    Json.decodeFromString<ExecutionBudgetDocument>(Json.encodeToString(document))
+                    val _ = Json.decodeFromString<ExecutionBudgetDocument>(Json.encodeToString(document))
                 }
             }
         }
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<ExecutionBudgetDocument>(Json.encodeToString(UnknownExecutionBudget(1)))
+            val _ = Json.decodeFromString<ExecutionBudgetDocument>(Json.encodeToString(UnknownExecutionBudget(1)))
         }
     }
 

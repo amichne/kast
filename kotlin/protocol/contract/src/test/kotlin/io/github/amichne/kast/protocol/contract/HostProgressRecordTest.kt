@@ -32,18 +32,19 @@ class HostProgressRecordTest {
     @Test
     fun `a record without a schema version is rejected`() {
         assertThrows<SerializationException> {
-            Json.decodeFromString(
-                HostProgressRecord.serializer(),
-                """{"hostLifetime":"host","hostPid":42,"preparation":{"type":"ready"},"model":"IDLE",""" +
-                    """"index":{"type":"smart"},"changedAtEpochMillis":7,"phase":"READY"}""",
-            )
+            val _ =
+                Json.decodeFromString(
+                    HostProgressRecord.serializer(),
+                    """{"hostLifetime":"host","hostPid":42,"preparation":{"type":"ready"},"model":"IDLE",""" +
+                        """"index":{"type":"smart"},"changedAtEpochMillis":7,"phase":"READY"}""",
+                )
         }
     }
 
     @Test
     fun `a phase that contradicts its facts is rejected`() {
         assertThrows<IllegalArgumentException> {
-            record(HostPreparationProgress.Ready).copy(phase = HostPhase.INDEXING)
+            val _ = record(HostPreparationProgress.Ready).copy(phase = HostPhase.INDEXING)
         }
     }
 

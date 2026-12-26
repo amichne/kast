@@ -62,7 +62,7 @@ class WorkspaceReadinessRecoverySequenceTest {
         val port = Port()
         val service = WorkspaceRefreshService(port)
         port.modelChanged()
-        service.submit(id(), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
+        val _ = service.submit(id(), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
         port.completeEffect(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.ADMISSION), service.status(id()))
         port.ready = true
@@ -100,7 +100,7 @@ class WorkspaceReadinessRecoverySequenceTest {
 
         fun modelChanged() {
             ready = false
-            facts.advance()
+            val _ = facts.advance()
         }
 
         fun importAppliedAndSettled() {

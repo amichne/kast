@@ -74,7 +74,9 @@ internal class IntellijRetainedRelationRead(
                                 collector = collector,
                                 process = process,
                             )
-                    else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+                    is RelationProviderLocator.Definition,
+                    is RelationProviderLocator.Callee ->
+                        collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                 }
             },
             cancellationCheck = cancellationCheck,
@@ -108,7 +110,9 @@ internal class IntellijRetainedRelationRead(
                             collector = collector,
                             process = process,
                         )
-                    else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+                    is RelationProviderLocator.Reference,
+                    is RelationProviderLocator.Callee ->
+                        collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                 }
             },
             cancellationCheck = cancellationCheck,
@@ -122,22 +126,31 @@ internal class IntellijRetainedRelationRead(
         process: (IntellijRestoredDefinition) -> Boolean,
     ): ProviderTermination =
         readRelationInventory(
-            request,
-            collector,
-            {
+            request = request,
+            collector = collector,
+            prepare = {
                 IntellijSupersInventory(scope, locators, collector, cancellationCheck, limits, observation)
                     .prepare(subject)
             },
-            { state, locator ->
+            confirm = { state, locator ->
                 observation.phase(IntellijReadPhase.DEFINITION_CONFIRMATION)
                 when (locator) {
                     is RelationProviderLocator.Definition ->
-                        confirm(request, state, locators.restoreDefinition(locator), locator, collector, process)
-                    else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+                        confirm(
+                            request = request,
+                            state = state,
+                            restored = locators.restoreDefinition(locator),
+                            locator = locator,
+                            collector = collector,
+                            process = process,
+                        )
+                    is RelationProviderLocator.Reference,
+                    is RelationProviderLocator.Callee ->
+                        collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                 }
             },
-            cancellationCheck,
-            observation,
+            cancellationCheck = cancellationCheck,
+            observation = observation,
         )
 
     fun callees(
@@ -147,29 +160,31 @@ internal class IntellijRetainedRelationRead(
         process: (CalleeProviderItem) -> Boolean,
     ): ProviderTermination =
         readRelationInventory(
-            request,
-            collector,
-            {
+            request = request,
+            collector = collector,
+            prepare = {
                 IntellijCalleeInventory(locators, projection, collector, cancellationCheck, limits, observation)
                     .prepare(subject.declaration)
             },
-            { state, locator ->
+            confirm = { state, locator ->
                 observation.phase(IntellijReadPhase.CALLEE_CONFIRMATION)
                 when (locator) {
                     is RelationProviderLocator.Callee ->
                         confirm(
-                            request,
-                            state,
-                            locators.restoreCallee(locator, subject),
-                            locator,
-                            collector,
-                            process,
+                            request = request,
+                            state = state,
+                            restored = locators.restoreCallee(locator, subject),
+                            locator = locator,
+                            collector = collector,
+                            process = process,
                         )
-                    else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+                    is RelationProviderLocator.Reference,
+                    is RelationProviderLocator.Definition ->
+                        collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                 }
             },
-            cancellationCheck,
-            observation,
+            cancellationCheck = cancellationCheck,
+            observation = observation,
         )
 
     private fun <Value> confirm(
@@ -367,26 +382,4 @@ private fun observeRelationElapsed(
         is Refinement.Refined -> observation.measure(gauge, elapsed.value)
         is Refinement.Rejected -> error("Monotone elapsed measurement cannot be negative")
     }
-}
-
-private sealed interface RelationLocatorConsumption {
-    data class Continue(val state: RelationProviderState) : RelationLocatorConsumption
-
-    data object Halted : RelationLocatorConsumption
-}
-
-private fun consumeRelationLocator(
-    retained: RelationProviderState,
-    locator: RelationProviderLocator,
-    collector: IntellijRelationCollector,
-    confirm: (RelationProviderState, RelationProviderLocator) -> Boolean,
-): RelationLocatorConsumption {
-    val continued = confirm(retained, locator)
-    val next =
-        if (collector.providerItemConsumed) {
-            val consumed = retained.consume(collector.providerConsumption)
-            if (!collector.retainProviderState(consumed)) return RelationLocatorConsumption.Halted
-            consumed
-        } else retained
-    return if (continued) RelationLocatorConsumption.Continue(next) else RelationLocatorConsumption.Halted
 }

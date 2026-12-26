@@ -26,15 +26,21 @@ class ValueFlowProofSharing(previous: Collection<ValueFlowStep> = emptyList()) {
         val operation = invocation.operation
     }
 
+    /** Remembers the first proof. A caller that only remembers it does not need the result. */
+    @IgnorableReturnValue
     internal fun callable(invocation: ValueInvocation): CallableProof =
         when (val endpoint = invocation.callable) {
             is RelationEndpoint.Resolved -> callables.getOrPut(endpoint) { CallableProof(invocation) }
             is RelationEndpoint.Subject -> CallableProof(invocation)
         }
 
+    /** Remembers the first proof. A caller that only remembers it does not need the result. */
+    @IgnorableReturnValue
     internal fun builtinCallable(callable: SourceLessCallable): SourceLessCallable =
         builtins.getOrPut(callable) { callable }
 
+    /** Remembers the first proof. A caller that only remembers it does not need the result. */
+    @IgnorableReturnValue
     internal fun executionOwner(owner: ValueExecutionOwner): ValueExecutionOwner =
         executionOwners.getOrPut(owner.enclosing to owner.identity) { owner }
 

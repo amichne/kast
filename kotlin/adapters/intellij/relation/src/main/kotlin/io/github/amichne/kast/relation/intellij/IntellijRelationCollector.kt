@@ -89,7 +89,7 @@ internal class IntellijRelationCollector(
             IntellijRelationEnumerationGrant.READY -> IntellijRelationProviderEnumerationAdmission.READY
             IntellijRelationEnumerationGrant.UNAVAILABLE -> IntellijRelationProviderEnumerationAdmission.HALTED
             IntellijRelationEnumerationGrant.TIME_LIMIT_REACHED -> {
-                halt(RelationLimitation.TIME_LIMIT_REACHED)
+                val _ = halt(RelationLimitation.TIME_LIMIT_REACHED)
                 IntellijRelationProviderEnumerationAdmission.HALTED
             }
         }
@@ -132,7 +132,7 @@ internal class IntellijRelationCollector(
             return IntellijRelationProviderItemAdmission.HALTED
         }
         if (elapsedLimitReached()) {
-            halt(RelationLimitation.TIME_LIMIT_REACHED)
+            val _ = halt(RelationLimitation.TIME_LIMIT_REACHED)
             return IntellijRelationProviderItemAdmission.HALTED
         }
         return admitSemanticItem(item)
@@ -153,7 +153,7 @@ internal class IntellijRelationCollector(
         }
 
     private fun haltAdmission(limitation: RelationLimitation): IntellijRelationProviderItemAdmission {
-        halt(limitation)
+        val _ = halt(limitation)
         return IntellijRelationProviderItemAdmission.HALTED
     }
 

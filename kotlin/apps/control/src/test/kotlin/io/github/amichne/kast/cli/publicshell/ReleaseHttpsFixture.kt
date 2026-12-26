@@ -61,7 +61,7 @@ internal class ReleaseHttpsFixture(
 
     private fun prepareTlsProperties(): List<String> {
         if (tunnelStatus != 200) return emptyList()
-        context // Provision the server certificate before starting the native client.
+        val _ = context // Provision the server certificate before starting the native client.
         val trustStore = if (trusted) certificate else unrelatedTrustStore()
         return listOf(
             "-Djavax.net.ssl.trustStore=$trustStore",

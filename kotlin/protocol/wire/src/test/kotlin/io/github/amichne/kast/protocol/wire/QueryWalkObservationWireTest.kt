@@ -50,10 +50,11 @@ class QueryWalkObservationWireTest {
             )
         }
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryWalkCoverageWireDocument.serializer(),
-                checkNotNull(javaClass.getResource("/query/walk-coverage-unknown.json")).readText(),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryWalkCoverageWireDocument.serializer(),
+                    checkNotNull(javaClass.getResource("/query/walk-coverage-unknown.json")).readText(),
+                )
         }
     }
 
@@ -80,7 +81,7 @@ class QueryWalkObservationWireTest {
 
             val unknown = encoded.toString().replace(remainder.name, "UNKNOWN")
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(QueryWalkObservationWireDocument.serializer(), unknown)
+                val _ = wireJson.decodeFromString(QueryWalkObservationWireDocument.serializer(), unknown)
             }
         }
     }
@@ -110,7 +111,7 @@ class QueryWalkObservationWireTest {
         for (field in listOf("requested_domain", "effective_domain", "domain_fingerprint")) {
             val missing = checkNotNull(javaClass.getResource("/query/walk-empty-missing-$field.json")).readText()
             assertThrows(SerializationException::class.java) {
-                wireJson.decodeFromString(QueryWalkObservationWireDocument.serializer(), missing)
+                val _ = wireJson.decodeFromString(QueryWalkObservationWireDocument.serializer(), missing)
             }
         }
         assertEquals(WireDocumentConversion.Converted(observation), observation.toWireDocument().toContract())

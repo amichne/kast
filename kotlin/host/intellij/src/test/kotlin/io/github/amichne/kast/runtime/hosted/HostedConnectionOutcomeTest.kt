@@ -15,10 +15,11 @@ class HostedConnectionOutcomeTest {
     @Test
     fun `a dispatched rejection never reports request completion`() = runBlocking {
         val input = ByteArrayOutputStream()
-        HostedFrames.write(
-            input,
-            Json.encodeToString(DescribeRequest("DESCRIBE", Path.of(".").toRealPath().toString())),
-        )
+        val _ =
+            HostedFrames.write(
+                input,
+                Json.encodeToString(DescribeRequest("DESCRIBE", Path.of(".").toRealPath().toString())),
+            )
         val observed = mutableListOf<Pair<HostedEndpointStage, HostedEndpointOutcome>>()
         var dispatched = 0
         serveHostedConnection(

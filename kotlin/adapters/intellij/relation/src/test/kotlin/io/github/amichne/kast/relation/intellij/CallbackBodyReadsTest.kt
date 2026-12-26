@@ -49,7 +49,7 @@ class CallbackBodyReadsTest {
         val reads = CallbackBodyReads(request.budget.resources)
         val body = body(0)
         assertThrows(IllegalStateException::class.java) {
-            reads.read(body, binding, basis) { error("Native read failed") }
+            val _ = reads.read(body, binding, basis) { error("Native read failed") }
         }
         assertEquals(result, reads.read(body, binding, basis) { result })
     }

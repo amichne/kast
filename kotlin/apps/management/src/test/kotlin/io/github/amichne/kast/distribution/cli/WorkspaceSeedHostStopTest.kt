@@ -56,9 +56,9 @@ class WorkspaceSeedHostStopTest {
     @Test
     fun `another build or an unrelated repository cannot interrupt a Host`(@TempDir root: Path) {
         val fixture = RunningWorkspace(root)
-        fixture.create("changed", settings = "rootProject.name = \"other\"")
+        val _ = fixture.create("changed", settings = "rootProject.name = \"other\"")
         Files.createDirectory(fixture.donor.workspace.resolve(".git"))
-        fixture.create("unrelated")
+        val _ = fixture.create("unrelated")
         assertEquals(0, fixture.attempts)
     }
 
@@ -68,7 +68,7 @@ class WorkspaceSeedHostStopTest {
         Files.writeString(fixture.donor.workspace.resolve(".git"), "gitdir: absent")
         Files.delete(root.resolve(".git"))
         Files.writeString(root.resolve(".git"), "gitdir: unknown")
-        fixture.create("unrelated")
+        val _ = fixture.create("unrelated")
         assertEquals(0, fixture.attempts)
         assertFalse(ideStopped(fixture.donor))
     }
@@ -90,11 +90,11 @@ class WorkspaceSeedHostStopTest {
     fun `preparation or indexing progress rules out an idle stop`(@TempDir root: Path) {
         val fixture = RunningWorkspace(root)
         fixture.progress(index = HostIndexProgress.Indexing(17))
-        fixture.create("indexing")
+        val _ = fixture.create("indexing")
         fixture.progress(model = HostModelActivity.RESOLVING)
-        fixture.create("resolving")
+        val _ = fixture.create("resolving")
         fixture.progress(preparation = HostPreparationProgress.None)
-        fixture.create("unprepared")
+        val _ = fixture.create("unprepared")
         assertEquals(0, fixture.attempts)
     }
 
@@ -167,7 +167,7 @@ class WorkspaceSeedHostStopTest {
             Files.createDirectories(donor.state.resolve("system/index"))
             Files.createDirectories(donor.state.resolve("system/caches"))
             Files.writeString(donor.state.resolve("system/index/saved"), "live")
-            projectFixture(donor)
+            val _ = projectFixture(donor)
             restart()
             progress()
         }

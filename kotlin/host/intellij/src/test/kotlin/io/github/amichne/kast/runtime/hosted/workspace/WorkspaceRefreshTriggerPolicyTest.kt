@@ -20,7 +20,7 @@ class WorkspaceRefreshTriggerPolicyTest {
         assertNull(policy.select(listOf("compileKotlin")))
         assertNull(policy.select(listOf(":test", ":compileKotlin")))
         assertNull(policy.select(listOf(":other:compileKotlin")))
-        policy.configure(WorkspaceRefreshRule.Off)
+        val _ = policy.configure(WorkspaceRefreshRule.Off)
         assertNull(policy.success(rule))
     }
 
@@ -28,13 +28,13 @@ class WorkspaceRefreshTriggerPolicyTest {
     fun `invalid rule does not replace admitted rule and old events cannot use a new rule`() {
         val policy = WorkspaceRefreshTriggerPolicy()
         val original = WorkspaceRefreshRule.TaskSuccess(":build", WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD)
-        policy.configure(original)
+        val _ = policy.configure(original)
         assertTrue(
             policy.configure(WorkspaceRefreshRule.TaskSuccess("*", WorkspaceRefreshEffect.FILE_REFRESH))
                 is WorkspaceRefreshResult.Rejected
         )
         assertEquals(original, policy.select(listOf(":build")))
-        policy.configure(original.copy())
+        val _ = policy.configure(original.copy())
         assertNull(policy.success(original))
     }
 }

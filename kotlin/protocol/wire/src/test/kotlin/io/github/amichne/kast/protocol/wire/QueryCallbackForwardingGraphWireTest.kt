@@ -152,7 +152,7 @@ class QueryCallbackForwardingGraphWireTest {
         for (raw in QueryCallbackWireFixture().malformedForwardingEvidenceExamples()) assertThrows(
             SerializationException::class.java
         ) {
-            wireJson.decodeFromString(QueryCallbackForwardingEvidenceWireDocument.serializer(), raw)
+            val _ = wireJson.decodeFromString(QueryCallbackForwardingEvidenceWireDocument.serializer(), raw)
         }
     }
 }

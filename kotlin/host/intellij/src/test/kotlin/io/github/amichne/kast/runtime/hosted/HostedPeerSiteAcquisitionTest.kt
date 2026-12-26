@@ -82,9 +82,10 @@ class HostedPeerSiteAcquisitionTest {
                     HostedPeerSiteReadPort { selection, grant ->
                         assertEquals(0, calls++)
                         assertSame(f.selected.site.enclosing, selection.site.enclosing)
-                        f.nativeSelection(
-                            grant
-                        ) // The callback proof exists, but its owning transaction rejected afterwards.
+                        val _ =
+                            f.nativeSelection(
+                                grant
+                            ) // The callback proof exists, but its owning transaction rejected afterwards.
                         HostedSemanticReadResult.Rejected(
                             HostedQueryFailure.CONTENT_MOVED,
                             HostedQueryStage.CONTENT_REVALIDATION,

@@ -165,7 +165,7 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
     }
 
     private suspend fun assertLibraryRuleCloses(fixture: NativeScopedTraceFixture) {
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         assertLibraryBinding(fixture)
         val result = complete(fixture)
         assertEquals(

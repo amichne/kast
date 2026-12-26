@@ -38,7 +38,7 @@ class QuerySourceInterpretationContractTest {
                 }
         for (input in invalid) {
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString(QueryResultInterpretationDocument.serializer(), input)
+                val _ = Json.decodeFromString(QueryResultInterpretationDocument.serializer(), input)
             }
         }
     }

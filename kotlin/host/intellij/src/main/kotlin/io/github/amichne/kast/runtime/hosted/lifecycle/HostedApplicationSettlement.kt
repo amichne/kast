@@ -135,7 +135,7 @@ internal class HostedApplicationSettlement(
     private fun releaseIdleStop(transaction: String) {
         if (!admission.settledFor(transaction)) return
         acknowledgment.set(Acknowledgment.Absent)
-        resumeIdleFence(IdeLifecycleCommand.ResumeHost(identity.hostLifetime, transaction))
+        val _ = resumeIdleFence(IdeLifecycleCommand.ResumeHost(identity.hostLifetime, transaction))
     }
 
     /** The synchronous unload veto does no SQLite or filesystem work on the EDT. */

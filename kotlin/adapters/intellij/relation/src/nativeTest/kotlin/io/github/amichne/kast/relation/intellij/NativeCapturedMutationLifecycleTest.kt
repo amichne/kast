@@ -68,8 +68,8 @@ class NativeCapturedMutationLifecycleTest : NativeLocalValueVersionFixtureTest()
         val after = capturedBinding(fixture, enclosing = enclosing)
         val receiver = fixture.markedExpression(enclosing, "receiver")
         assertTrue(after.range.endExclusive < receiver.anchor.startInclusive)
-        assertReads(step(fixture, before), listOf(receiver))
-        assertReads(step(fixture, after), listOf(fixture.markedExpression(enclosing, "after")))
+        val _ = assertReads(step(fixture, before), listOf(receiver))
+        val _ = assertReads(step(fixture, after), listOf(fixture.markedExpression(enclosing, "after")))
         assertEquals(before.range, (after.localVersion as ValueLocalVersion.Defined).declaration)
     }
 
@@ -99,7 +99,7 @@ class NativeCapturedMutationLifecycleTest : NativeLocalValueVersionFixtureTest()
             val write = step(fixture, seed.seed.site)
             assertEquals(ValueFlowTerminal.SupportedDomainExhausted, write.terminal)
             val binding = write.transfers.single().target
-            assertReads(step(fixture, binding), listOf(fixture.markedExpression(owner, use)))
+            val _ = assertReads(step(fixture, binding), listOf(fixture.markedExpression(owner, use)))
             binding.localVersion
         }
         assertFalse(versions.first() == versions.last())
@@ -110,7 +110,7 @@ class NativeCapturedMutationLifecycleTest : NativeLocalValueVersionFixtureTest()
         val binding = capturedBinding(fixture)
         val reads = step(fixture, binding)
         val expected = listOf("A", "B").map { fixture.markedExpression(pagedOwner(), it) }
-        assertReads(reads, expected)
+        val _ = assertReads(reads, expected)
         val restored = restore(fixture, "write", ValueSiteRoleClaim.LocalBinding)
         assertEquals(binding.identity, restored.identity)
         assertEquals(reads.transfers, step(fixture, restored).transfers)

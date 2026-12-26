@@ -105,7 +105,7 @@ internal constructor(
                         deployment,
                         ::requiredHostedCompatibilityPolicy,
                     )
-                client.query(admitted.value, HostOperation.Status)
+                val _ = client.query(admitted.value, HostOperation.Status)
                 client.latestObservation(admitted.value)
             }
         }
@@ -297,7 +297,7 @@ internal constructor(
                 } catch (_: java.io.IOException) {
                     HostExchange.Rejected(HostFailure.TRANSPORT_REJECTED)
                 } finally {
-                    deadline.finish()
+                    val _ = deadline.finish()
                 }
             return if (deadline.finish() == WireRequestOutcome.TIMED_OUT) {
                 HostExchange.Rejected(HostFailure.DEADLINE_EXCEEDED)

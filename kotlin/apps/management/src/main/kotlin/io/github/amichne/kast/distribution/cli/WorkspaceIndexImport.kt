@@ -84,7 +84,7 @@ private fun installIndex(
                 when (val extracted = extractIndexStorage(zip, system, manifest)) {
                     is Refinement.Rejected -> extracted
                     is Refinement.Refined -> {
-                        restoreLibraryStamps(runtime, system, gradleHome, extracted.value)
+                        val _ = restoreLibraryStamps(runtime, system, gradleHome, extracted.value)
                         Refinement.Refined(Unit)
                     }
                 }

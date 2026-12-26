@@ -87,15 +87,16 @@ class IntellijExactSelectorTest {
             IntellijSymbolSelectorRejection.DUMB_MODE.toCompilerRejection(),
         )
         org.junit.jupiter.api.assertThrows<com.intellij.openapi.progress.ProcessCanceledException> {
-            IntellijSymbolSelectorQuery(
-                    lookup =
-                        IntellijCompilerSymbolLookup { _, _ ->
-                            throw com.intellij.openapi.progress.ProcessCanceledException()
-                        },
-                    environmentState = { IntellijDiscoveryEnvironmentState.READY },
-                    cancellationCheck = {},
-                )
-                .resolve(compiled(selected.lease, selected.scope), selected)
+            val _ =
+                IntellijSymbolSelectorQuery(
+                        lookup =
+                            IntellijCompilerSymbolLookup { _, _ ->
+                                throw com.intellij.openapi.progress.ProcessCanceledException()
+                            },
+                        environmentState = { IntellijDiscoveryEnvironmentState.READY },
+                        cancellationCheck = {},
+                    )
+                    .resolve(compiled(selected.lease, selected.scope), selected)
         }
     }
 

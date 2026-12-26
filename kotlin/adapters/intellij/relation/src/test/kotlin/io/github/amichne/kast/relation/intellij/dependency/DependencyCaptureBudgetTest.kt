@@ -46,7 +46,7 @@ class DependencyCaptureBudgetTest {
         val observed =
             assertThrows<IllegalStateException> {
                 observeDependencyCaptureCost(budget, { costs += it.workUnits }) {
-                    budget.step()
+                    val _ = budget.step()
                     throw failure
                 }
             }
@@ -60,8 +60,8 @@ class DependencyCaptureBudgetTest {
         val costs = mutableListOf<Long>()
         val result =
             observeDependencyCaptureCost(budget, { costs += it.workUnits }) {
-                budget.step()
-                budget.step()
+                val _ = budget.step()
+                val _ = budget.step()
                 "completed"
             }
         assertEquals("completed", result)

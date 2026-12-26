@@ -22,20 +22,22 @@ class HostExitRecordTest {
     @Test
     fun `an unknown reason is rejected`() {
         assertThrows<SerializationException> {
-            Json.decodeFromString(
-                HostExitRecord.serializer(),
-                """{"schemaVersion":1,"reason":"CRASHED","index":"SMART","hostLifetime":"host"}""",
-            )
+            val _ =
+                Json.decodeFromString(
+                    HostExitRecord.serializer(),
+                    """{"schemaVersion":1,"reason":"CRASHED","index":"SMART","hostLifetime":"host"}""",
+                )
         }
     }
 
     @Test
     fun `a record without a schema version is rejected`() {
         assertThrows<SerializationException> {
-            Json.decodeFromString(
-                HostExitRecord.serializer(),
-                """{"reason":"IDLE","index":"SMART","hostLifetime":"host"}""",
-            )
+            val _ =
+                Json.decodeFromString(
+                    HostExitRecord.serializer(),
+                    """{"reason":"IDLE","index":"SMART","hostLifetime":"host"}""",
+                )
         }
     }
 

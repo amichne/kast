@@ -46,7 +46,7 @@ internal class AutomaticSymbolQueryReplayTest : AutomaticSymbolQueryCase() {
             io.github.amichne.kast.query.contract.QueryContinuationState.Terminal::class.java,
             qualified.continuation,
         )
-        pages.executePage(QueryRunRequest.Resume(successor!!), fixture.authority, budget)
+        val _ = pages.executePage(QueryRunRequest.Resume(successor!!), fixture.authority, budget)
         script.assertDrained()
     }
 

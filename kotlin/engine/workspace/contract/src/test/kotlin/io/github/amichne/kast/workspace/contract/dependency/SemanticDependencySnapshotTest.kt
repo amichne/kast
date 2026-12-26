@@ -107,7 +107,7 @@ class SemanticDependencySnapshotTest {
     fun `proof admission rejects retirement or intervening epoch movement`() {
         val prior = snapshot(owner.admit(), inventory, inputs).value()
         val current = snapshot(owner.advance(), inventory, inputs).value()
-        owner.advance()
+        val _ = owner.advance()
         assertInstanceOf(Refinement.Rejected::class.java, current.reuseFrom(prior))
         owner.retire()
         assertInstanceOf(

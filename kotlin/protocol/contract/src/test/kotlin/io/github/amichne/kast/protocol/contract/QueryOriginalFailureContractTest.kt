@@ -53,7 +53,7 @@ class QueryOriginalFailureContractTest {
             encoded.jsonObject.getValue("failure").jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertThrows(SerializationException::class.java) {
-            json.decodeFromJsonElement(QueryInvocationOutcome.serializer(), encoded)
+            val _ = json.decodeFromJsonElement(QueryInvocationOutcome.serializer(), encoded)
         }
     }
 
@@ -62,7 +62,7 @@ class QueryOriginalFailureContractTest {
         for (type in listOf("COMPLETION_UNSUPPORTED", "COMPLETION_UNPROVEN", "UNKNOWN")) {
             val invalid = json.encodeToString(InvalidOriginalFailure.serializer(), InvalidOriginalFailure(type))
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(QueryOriginalFailureDocument.serializer(), invalid)
+                val _ = json.decodeFromString(QueryOriginalFailureDocument.serializer(), invalid)
             }
         }
     }

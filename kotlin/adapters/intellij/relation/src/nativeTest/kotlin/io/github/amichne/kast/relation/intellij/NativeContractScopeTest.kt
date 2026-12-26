@@ -56,7 +56,7 @@ class NativeContractScopeTest : NativePacketValueFixtureTest() {
     override val fixtureSdkName = "contract-scope-jdk"
 
     fun testHoldsInRefinesOnlyTheSelectedCallback() {
-        packetFixture(listOf(CONTROLS))
+        val _ = packetFixture(listOf(CONTROLS))
         ReadAction.run<RuntimeException> {
             val virtual = checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath(COPIED_CONTROLS))
             val file = PsiManager.getInstance(project).findFile(virtual) as KtFile
@@ -88,7 +88,7 @@ class NativeContractScopeTest : NativePacketValueFixtureTest() {
     }
 
     fun testReturnsResultOfBindsTheSelectedFormalAndActualCallback() {
-        returnsFixture()
+        val _ = returnsFixture()
         inspectReturnsFixture { functions ->
             val expected =
                 listOf(
@@ -122,7 +122,7 @@ class NativeContractScopeTest : NativePacketValueFixtureTest() {
     }
 
     fun testZeroAndRepeatedBodiesKeepTheirDeclaredInvocationKinds() {
-        returnsFixture()
+        val _ = returnsFixture()
         inspectReturnsFixture { functions ->
             val expected =
                 listOf(
@@ -226,7 +226,7 @@ class NativeContractScopeTest : NativePacketValueFixtureTest() {
 
     private fun assertRejectedSetting(mode: ContractResultMode) {
         // First prove valid source and library admission; only then make the named configuration transition.
-        returnsFixture()
+        val _ = returnsFixture()
         ApplicationManager.getApplication().invokeAndWait {
             WriteCommandAction.runWriteCommandAction(project) {
                 module.configureReturnsFacet(mode)

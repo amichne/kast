@@ -58,10 +58,11 @@ class QueryCallbackSupplierInventoryWireTest {
             wire.copy(partitions = wire.partitions + wire.partitions).toContract(),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackSupplierInventoryWireDocument.serializer(),
-                encoded.toString().replace("EXHAUSTIVE", "UNKNOWN"),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackSupplierInventoryWireDocument.serializer(),
+                    encoded.toString().replace("EXHAUSTIVE", "UNKNOWN"),
+                )
         }
     }
 
