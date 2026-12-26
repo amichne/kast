@@ -1,0 +1,33 @@
+# Answer-truth tasks for .github/workflows/answer-truth.yml. The contract is in config/ci/tasks/ci.toml.
+# config/answer-truth/answer-truth describes each command and its settings, and
+# experiments/answer-truth/README.md#checks-in-ci describes the two checks.
+
+["answer-truth:select"]
+extends = "fixed"
+description = "[github] Name the preview build to test and the commit whose cases test it; on GitHub Actions, write them as step outputs"
+run = "config/answer-truth/answer-truth select"
+
+["answer-truth:install"]
+extends = "fixed"
+description = "[network] Replace this machine's Kast with the preview build ANSWER_TRUTH_BUILD; outside GitHub Actions only with ANSWER_TRUTH_REPLACE_INSTALLATION=1"
+run = "config/answer-truth/answer-truth install"
+
+["answer-truth:closure"]
+extends = "fixed"
+description = "[network] Ask the installed Kast each closure case; needs ANDROID_HOME; fails on each answer that is wrong or absent"
+run = "config/answer-truth/answer-truth closure"
+
+["answer-truth:http4k-open"]
+extends = "fixed"
+description = "[container] [network] Restore the prepared http4k checkout and index, or prepare them when no image holds them"
+run = "config/answer-truth/answer-truth http4k-open"
+
+["answer-truth:http4k-push"]
+extends = "fixed"
+description = "[container] [github] Publish the http4k checkout and index that http4k-open prepared; does nothing when an image holds them"
+run = "config/answer-truth/answer-truth http4k-push"
+
+["answer-truth:http4k-ask"]
+extends = "fixed"
+description = "[network] Grade the uses of each frozen http4k declaration by the Kotlin compiler; fails on each answer that is wrong or absent"
+run = "config/answer-truth/answer-truth http4k-ask"
