@@ -35,14 +35,10 @@
   },
   "hexagon-map-get": {
    "READINESS": {
-    "details": [
-     "NAMED_SOURCE_SCOPE_REJECTED cause=OWNER_UNAVAILABLE module=hexagon.buildSrc reason=CACHED_PROJECT_UNAVAILABLE"
-    ],
-    "issues": [
-     "#1894"
-    ],
-    "kast": "0.0.5869",
-    "state": "REJECTED"
+    "details": [],
+    "issues": [],
+    "kast": "0.0.6003",
+    "state": "ANSWERED"
    }
   },
   "integration-api-risk": {
