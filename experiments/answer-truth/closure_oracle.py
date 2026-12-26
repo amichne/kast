@@ -798,8 +798,12 @@ def enum_entries(text: str) -> frozenset[str]:
 
 
 def grade_absence(expected: Expected, row: Record) -> Verdict:
-    """A complete `find` with no declaration is right when no source declares the name."""
-    if (row["answer"] or {}).get("declarations"):
+    """A complete `find` with no declaration is right when no source declares the name.
+
+    An answer that names declarations makes no claim of absence. `TOO_MANY_DECLARATIONS` names them as `candidates`.
+    """
+    answer = row["answer"] or {}
+    if answer.get("declarations") or answer.get("candidates"):
         return Verdict(Grade.DECLARED)
     if not is_complete(row):
         return Verdict(Grade.NOT_COMPLETE)

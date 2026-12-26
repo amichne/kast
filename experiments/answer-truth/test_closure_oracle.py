@@ -188,6 +188,11 @@ class AbsenceTest(unittest.TestCase):
                    "answer": {"completeness": {"state": state}, "declarations": [{"declaration": "p.gone"}]}}
             self.assertIs(co.grade_absence(expected(), row).grade, co.Grade.DECLARED)
 
+    def test_too_many_declarations_to_list_make_no_claim_of_absence(self) -> None:
+        row = {"relation": "absence", "id": "gone", "status": 64, "seconds": 1,
+               "answer": {"failure": "TOO_MANY_DECLARATIONS", "candidates": {"A.kt": ["1: p.gone"]}}}
+        self.assertIs(co.grade_absence(expected(), row).grade, co.Grade.DECLARED)
+
     def test_text_and_uses_are_not_declarations(self) -> None:
         for path, text in (("A.kt", "// gone\nval a = gone()"), ("J.java", "class J { int a() { return gone(); } }"),
                            ("J.java", "class J { Object a = new gone(); }"), ("J.java", "class J { /* gone */ }"),
