@@ -76,6 +76,11 @@ It also rejects an explicit discard, a cast that can fail, and a suppression tha
 `closed-flow/baseline.tsv` permits the exact count of each form in each file, so a count can only fall.
 See the [closed-flow policy](closed-flow/README.md).
 
+## Build rules
+
+`mise run ci:gate-ratchet` proves that no change makes a check weaker. See the [build rules](build-rules/README.md).
+A finding baseline cannot prove this: when a check stops, its count falls, and the baseline passes.
+
 ## Source reads
 
 `verifyKastArchitecture` reads `kotlin/source-reads.tsv`. The file lists each operation of each interface in a read
