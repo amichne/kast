@@ -111,10 +111,10 @@ class VerifyControlDistributionTaskTest {
         val task = guidanceFixture(directory)
         val root = task.controlDirectory.get().asFile.toPath()
         for (name in listOf("container", "task-vm", "knowledge")) {
-            val directory = Files.createDirectory(root.resolve("share/kast/$name"))
+            val payload = Files.createDirectory(root.resolve("share/kast/$name"))
             assertEquals("control product contains a retired payload",
                 assertThrows(IllegalStateException::class.java, task::verify).message)
-            Files.delete(directory)
+            Files.delete(payload)
         }
         // The component installer's bootstrap copy has no product reader.
         Files.write(root.resolve("share/kast/install.sh"), byteArrayOf())

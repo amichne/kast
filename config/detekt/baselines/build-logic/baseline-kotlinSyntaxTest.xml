@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:ClosedFlowGuardTest.kt:ClosedFlowGuardTest.Companion$@JvmStatic fun forms: List&lt;Arguments&gt;</ID>
+    <ID>MaxLineLength:ClosedFlowGuardTest.kt:ClosedFlowGuardTest$listOf("a/src/test/kotlin/F.kt", "a/src/testFixtures/kotlin/F.kt", "a/src/nativeTest/kotlin/F.kt", "fixtures/F.kt")</ID>
+    <ID>MaxLineLength:ClosedFlowGuardTest.kt:ClosedFlowGuardTest.Companion$"fun f(a: List&lt;Int&gt;): R { a.map { return@map when { it &gt; 1 -&gt; return Absent; else -&gt; it } }; return Absent }"</ID>
+    <ID>NamedArguments:ClosedFlowGuardTest.kt:ClosedFlowGuardTest$Stale(PATH, DISCARDS_REASON, 1, 0)</ID>
+    <ID>NamedArguments:ClosedFlowGuardTest.kt:ClosedFlowGuardTest$Stale(PATH, DISCARDS_REASON, 2, 1)</ID>
+  </CurrentIssues>
+</SmellBaseline>

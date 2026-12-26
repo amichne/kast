@@ -1,0 +1,311 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbstractClassCanBeConcreteClass:GeneratedSourceRoots.kt:GeneratedSourceRoots$GeneratedSourceRoots</ID>
+    <ID>CognitiveComplexMethod:AmbientJvmEffects.kt:AmbientJvmEffects$fun classify: ForbiddenEffect?</ID>
+    <ID>CognitiveComplexMethod:ArchitectureAdmission.kt:ArchitectureAdmission.Companion$fun evaluate: ArchitectureAdmission</ID>
+    <ID>CognitiveComplexMethod:ArchitectureAdmission.kt:ArchitectureObservationParser$fun parse: ArchitectureObservationValidation</ID>
+    <ID>CognitiveComplexMethod:ArchitecturePolicyValidator.kt:ArchitecturePolicyValidator$fun validate: ArchitecturePolicyValidation</ID>
+    <ID>CognitiveComplexMethod:EvidenceDeclarations.kt:EvidenceDeclarations$fun inspect: EvidenceInspection</ID>
+    <ID>CognitiveComplexMethod:EvidenceDeclarations.kt:EvidenceTypes$fun issues: List&lt;String&gt;</ID>
+    <ID>CognitiveComplexMethod:EvidenceDeclarations.kt:EvidenceTypes$private fun MutableList&lt;String&gt;.checkMembers</ID>
+    <ID>CognitiveComplexMethod:ExistingAmbientEffects.kt:ExistingAmbientEffects$fun reconcile: Review</ID>
+    <ID>CognitiveComplexMethod:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$fun retainsBoundary: Boolean</ID>
+    <ID>CognitiveComplexMethod:JvmEffectRules.kt:EffectRules$fun classify: Set&lt;ForbiddenEffect&gt;</ID>
+    <ID>CognitiveComplexMethod:KotlinFileLengthBaseline.kt:KotlinFileLengthBaseline.Companion$fun parse: Admission</ID>
+    <ID>CognitiveComplexMethod:ModulePolicyValidator.kt:ModulePolicyValidator$fun validate: ModulePolicyValidation</ID>
+    <ID>CognitiveComplexMethod:SourceReadProofs.kt:SourceReadProofs$fun issues: List&lt;String&gt;</ID>
+    <ID>CognitiveComplexMethod:SourceReadProofs.kt:SourceReadProofs$private fun Row.issues: List&lt;String&gt;</ID>
+    <ID>CognitiveComplexMethod:VerifyDistributionTasks.kt:VerifyControlDistributionTask$@TaskAction fun verify</ID>
+    <ID>ComplexCondition:ArchitectureTasks.kt:GenerateKastModuleKnowledgeTask$!path.startsWith(root) || Files.isSymbolicLink(path) || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || path.toRealPath() != path</ID>
+    <ID>ComplexCondition:JvmEffectRules.kt:EffectRules$(owner == "java/nio/file/Files" &amp;&amp; name in filesystemMutators) || (owner.startsWith("kotlin/io/path/") &amp;&amp; filesystemMutators.any(name::startsWith))</ID>
+    <ID>ComplexCondition:JvmEffectRules.kt:EffectRules$moduleRole in setOf(ModuleRole.IDE_READ_ONLY, ModuleRole.IDE_HOST) &amp;&amp; (isProjectOpenAuthority(owner, name) || moduleRole == ModuleRole.IDE_HOST &amp;&amp; isAmbientProjectDiscovery(owner, name))</ID>
+    <ID>ComplexCondition:JvmEffectRules.kt:EffectRules$owner == "com/intellij/openapi/command/WriteCommandAction" || (owner.startsWith("com/intellij/openapi/application/") &amp;&amp; name.contains("writeAction", true)) || (owner.startsWith("com/intellij/psi/") &amp;&amp; name in psiMutators)</ID>
+    <ID>ComplexCondition:JvmSourceAttribution.kt:JvmClassEnclosureVisitor$name == owner &amp;&amp; outerName != null &amp;&amp; (syntheticClass || access and Opcodes.ACC_SYNTHETIC != 0)</ID>
+    <ID>ComplexCondition:KotlinFileLengthBaseline.kt:KotlinFileLengthBaseline.Companion$!path.endsWith(".kt") || path.any { it.isISOControl() || it == '\\' || it == ':' } || path.split('/').any { it.isEmpty() || it == "." || it == ".." }</ID>
+    <ID>ComplexCondition:SemanticDeclarations.kt:DeclarationVisitor$instance &amp;&amp; name.startsWith("test") &amp;&amp; descriptor == "()V" &amp;&amp; filters.any { it.method.isEmpty() || it.method == name }</ID>
+    <ID>CyclomaticComplexMethod:AmbientJvmEffects.kt:AmbientJvmEffects$fun classify: ForbiddenEffect?</ID>
+    <ID>CyclomaticComplexMethod:ArchitectureAdmission.kt:ArchitectureObservationParser$fun parse: ArchitectureObservationValidation</ID>
+    <ID>CyclomaticComplexMethod:ArchitecturePolicyValidator.kt:ArchitecturePolicyValidator$fun validate: ArchitecturePolicyValidation</ID>
+    <ID>CyclomaticComplexMethod:EvidenceDeclarations.kt:EvidenceTypes$fun issues: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:EvidenceDeclarations.kt:EvidenceTypes$private fun MutableList&lt;String&gt;.checkMembers</ID>
+    <ID>CyclomaticComplexMethod:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$@TaskAction fun generate</ID>
+    <ID>CyclomaticComplexMethod:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$fun retainsBoundary: Boolean</ID>
+    <ID>CyclomaticComplexMethod:JvmEffectRules.kt:EffectRules$fun classify: Set&lt;ForbiddenEffect&gt;</ID>
+    <ID>CyclomaticComplexMethod:KotlinFileLengthBaseline.kt:KotlinFileLengthBaseline.Companion$fun parse: Admission</ID>
+    <ID>CyclomaticComplexMethod:ModulePolicyValidator.kt:ModulePolicyValidator$fun validate: ModulePolicyValidation</ID>
+    <ID>CyclomaticComplexMethod:SourceReadProofs.kt:SourceReadProofs$private fun Row.issues: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:VerifyDistributionTasks.kt:VerifyControlDistributionTask$@TaskAction fun verify</ID>
+    <ID>InvalidPackageDeclaration:AmbientJvmEffects.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:ArchitecturePolicyFailure.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:ArchitecturePolicyValidator.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:DistributionArtifactPaths.kt:package support.tasks</ID>
+    <ID>InvalidPackageDeclaration:ExistingAmbientEffects.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:GenerateAgentToolsTask.kt:package support.tasks</ID>
+    <ID>InvalidPackageDeclaration:GenerateComponentReleaseTask.kt:package support.tasks</ID>
+    <ID>InvalidPackageDeclaration:GenerateControlMetadataTask.kt:package support.tasks</ID>
+    <ID>InvalidPackageDeclaration:HostedReadForbiddenAuthority.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:HostedWorkspaceRefreshAuthority.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:InstallationPathDerivationRule.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:JvmEffectRules.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:KastCleanSlateModules.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:KastQueryModules.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:ModulePolicyValidator.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:UnreadSourceFilesAuthority.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:VerifyDistributionTasks.kt:package support.tasks</ID>
+    <ID>InvalidPackageDeclaration:WriteJavaProcessOutputTask.kt:package support.tasks</ID>
+    <ID>InvalidPackageDeclaration:WriteProcessOutputTask.kt:package support.tasks</ID>
+    <ID>InvalidPackageDeclaration:cli.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:composition.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:contract.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:coordinator.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:filesystem-write.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:gradle-model.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:headless-launch.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:indexer-host.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:intellij-read.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:intellij-write.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:kernel.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:kotlin-serialization.gradle.kts:package kast</ID>
+    <ID>InvalidPackageDeclaration:process.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:service.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:sockets.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:spi.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:sqlite.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:transport.gradle.kts:package kast.role</ID>
+    <ID>InvalidPackageDeclaration:workspace.gradle.kts:package kast.role</ID>
+    <ID>LargeClass:KastCleanSlateModules.kt:KastCleanSlateModules</ID>
+    <ID>LongMethod:ArchitectureAdmission.kt:ArchitectureAdmission.Companion$fun evaluate: ArchitectureAdmission</ID>
+    <ID>LongMethod:ArchitecturePolicyValidator.kt:ArchitecturePolicyValidator$fun validate: ArchitecturePolicyValidation</ID>
+    <ID>LongMethod:ArchitectureTasks.kt:GenerateKastModuleKnowledgeTask$@TaskAction fun generate</ID>
+    <ID>LongMethod:ArchitectureTasks.kt:VerifyKastArchitectureTask$@TaskAction fun verify</ID>
+    <ID>LongMethod:ArchitectureTasks.kt:private fun renderViolation: ArchitectureReportFinding</ID>
+    <ID>LongMethod:ArchitectureTasks.kt:private fun scanArchitectureEffects: ArchitectureEffectScan</ID>
+    <ID>LongMethod:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$@TaskAction fun generate</ID>
+    <ID>LongMethod:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$fun retainsBoundary: Boolean</ID>
+    <ID>LongMethod:JvmEffectRules.kt:EffectRules$fun classify: Set&lt;ForbiddenEffect&gt;</ID>
+    <ID>LongMethod:ModuleKnowledgeProjection.kt:ModuleKnowledgeProjection$fun render: ModuleKnowledgeProjectionResult</ID>
+    <ID>LongMethod:ModulePolicyValidator.kt:ModulePolicyValidator$fun validate: ModulePolicyValidation</ID>
+    <ID>LongMethod:ModulePolicyValidator.kt:ModuleRoleBoundaries$fun forRole: ModuleRoleBoundary</ID>
+    <ID>LongMethod:VerifyDistributionTasks.kt:VerifyControlDistributionTask$@TaskAction fun verify</ID>
+    <ID>LongParameterList:ArchitectureTasks.kt:private fun scanArchitectureEffects: ArchitectureEffectScan</ID>
+    <ID>LongParameterList:ModulePolicyValidator.kt:ModuleRoleBoundaries$private fun boundary: ModuleRoleBoundary</ID>
+    <ID>LoopWithTooManyJumpStatements:EvidenceDeclarations.kt:EvidenceTypes$for</ID>
+    <ID>MagicNumber:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$128</ID>
+    <ID>MagicNumber:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$1_048_576</ID>
+    <ID>MagicNumber:GenerateComponentReleaseTask.kt:ControlVersion.Companion$64</ID>
+    <ID>MagicNumber:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$1_073_741_824L</ID>
+    <ID>MagicNumber:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$255</ID>
+    <ID>MagicNumber:GenerateComponentReleaseTask.kt:HostedPluginVersion.Companion$64</ID>
+    <ID>MagicNumber:SourceReadProofs.kt:SourceReadProofs.RowSyntax.Companion$5</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:12</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:127</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:18</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:183</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:19</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:20</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:207</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:237</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:250</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:254</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:255</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:6</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:62</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:69</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:7</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:70</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:76</ID>
+    <ID>MagicNumber:VerifyDistributionTasks.kt:8</ID>
+    <ID>MatchingDeclarationName:ControlLibraries.kt:ControlLibraryLayout</ID>
+    <ID>MatchingDeclarationName:JvmEffectRules.kt:EffectRules</ID>
+    <ID>MaxLineLength:AmbientJvmEffects.kt:AmbientJvmEffects$(name == "createTempFile" || name == "createTempDirectory") &amp;&amp; descriptor.startsWith("(Ljava/lang/String;")</ID>
+    <ID>MaxLineLength:ArchitecturePolicyValidator.kt:ArchitecturePolicyValidator$(it.role == ModuleRole.COMPOSITION || (it.role == ModuleRole.IDE_HOST &amp;&amp; it.id != ModuleId.RUNTIME_HOSTED))</ID>
+    <ID>MaxLineLength:ArchitecturePolicyValidator.kt:ArchitecturePolicyValidator$ModuleId.PLATFORM_FILESYSTEM</ID>
+    <ID>MaxLineLength:ArchitectureTasks.kt:is BytecodeScanFailure.CyclicSourceAttribution</ID>
+    <ID>MaxLineLength:CompileDependencyFixture.kt:CompileDependencyFixture$@get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val equivalentSources: ConfigurableFileCollection</ID>
+    <ID>MaxLineLength:EvidenceDeclarations.kt:EvidenceTypes$if (!constrained &amp;&amp; !property.receiverParameterType.mentions(values) &amp;&amp; !property.returnType.mentions(values)) continue</ID>
+    <ID>MaxLineLength:EvidenceDeclarations.kt:EvidenceTypes$val optional = slot.removePrefix(product) in optionalGeneration &amp;&amp; name == "${product}evidence/read/GenerationField"</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:AgentPluginPolicy$internal</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$.</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$agentToolsJson.encodeToString(AgentPluginManifest.serializer(), manifest.copy(version = version)) + "\n"</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$check</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$check(entry.policy.installation == AgentInstallationPolicy.AVAILABLE) { "the current Kast plugin must be installable" }</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$check(paths.filter(Files::isRegularFile).sumOf(Files::size) &lt;= 1_048_576) { "agent plugin source exceeds one MiB" }</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$check(required.all { source.resolve(it).isFile }) { "the skill, the hooks, and the generated references are required" }</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$destination.writeText(agentToolsJson.encodeToString(AgentMarketplace.serializer(), copy(plugins = listOf(entry))) + "\n")</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$val retired = current.copy(policy = current.policy.copy(installation = AgentInstallationPolicy.NOT_AVAILABLE))</ID>
+    <ID>MaxLineLength:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$HostedPluginVersion.parse(releaseVersion.get())</ID>
+    <ID>MaxLineLength:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$output.resolve("${asset.name}.sha256").writeText("${checksum(asset).removePrefix("sha256:")} ${asset.name}\n")</ID>
+    <ID>MaxLineLength:GenerateControlMetadataTask.kt:ControlBuildIdentityDocument$internal</ID>
+    <ID>MaxLineLength:GenerateControlMetadataTask.kt:GenerateControlMetadataTask$ControlBuildIdentityDocument.serializer()</ID>
+    <ID>MaxLineLength:GenerateVerificationGraphTask.kt:GenerateVerificationGraphTask$(listOf(owner.projectPath) + admitted.impact.dependencyPaths().map { it.first().projectPath }).sorted()</ID>
+    <ID>MaxLineLength:GenerateVerificationGraphTask.kt:GenerateVerificationGraphTask$Files.writeString(destination, json.encodeToString(VerificationGraphDocument.serializer(), VerificationGraphDocument(consumers)) + "\n")</ID>
+    <ID>MaxLineLength:GenerateVerificationGraphTask.kt:GenerateVerificationGraphTask$is ArchitectureObservationValidation.Invalid -&gt; throw GradleException("Verification graph input: ${result.failures}")</ID>
+    <ID>MaxLineLength:GenerateVerificationGraphTask.kt:GenerateVerificationGraphTask$is ArchitecturePolicyValidation.Invalid -&gt; throw GradleException("Verification graph policy: ${result.failures}")</ID>
+    <ID>MaxLineLength:GenerateVerificationGraphTask.kt:GenerateVerificationGraphTask$is ModuleImpactAdmission.Rejected -&gt; throw GradleException("Verification graph closure: ${admitted.failure}")</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$CONDITION_AWAIT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$DIGEST_INPUT_STREAM_INIT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$EXTERNAL_SYSTEM_IMPORTING : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_LINK_PROJECT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_PROJECT_OPEN : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_PROJECT_SETTINGS_INIT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_PROJECT_SETTINGS_SET : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_REFRESH_ALL : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_REFRESH_NEW_PROJECT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_REFRESH_PROJECT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_SETTINGS_SET : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GRADLE_SYSTEM_SETTINGS_SET : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GUAVA_HASHER : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GUAVA_HASHING : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$GUAVA_HASH_FUNCTION : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$INTELLIJ_HTTP : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_FILE_INPUT_STREAM : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_FILE_READ_BYTES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_FILE_READ_LINES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_FILE_READ_TEXT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_FILE_TREE_WALK : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_FILE_WALK_BOTTOM_UP : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_FILE_WALK_TOP_DOWN : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_PATH_INPUT_STREAM : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_PATH_LIST_ENTRIES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_PATH_READ_BYTES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_PATH_READ_LINES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_PATH_READ_TEXT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_PATH_VISIT_TREE : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$KOTLIN_PATH_WALK : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$LOCAL_FILE_SYSTEM_REFRESH : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$LOCAL_FILE_SYSTEM_REFRESH_FILES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$LOCAL_FILE_SYSTEM_REFRESH_FIND : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$LOCK_SUPPORT_PARK : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$MESSAGE_DIGEST_UPDATE : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$REFRESH_QUEUE : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$REFRESH_SESSION_LAUNCH : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$RUN_BLOCKING : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$SEMAPHORE_ACQUIRE : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$SYNCHRONOUS_NONBLOCKING_READ : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VFS_CORE_ITERATE_CHILDREN : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VFS_CORE_PROCESS_FILES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VFS_CORE_VISIT_CHILDREN : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VFS_UTIL_ITERATE_CHILDREN : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VFS_UTIL_MARK_DIRTY : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VFS_UTIL_PROCESS_FILES : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VFS_UTIL_VISIT_CHILDREN : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VIRTUAL_FILE_CONTENT : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VIRTUAL_FILE_INPUT_STREAM : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VIRTUAL_FILE_MANAGER_ASYNC_REFRESH : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VIRTUAL_FILE_MANAGER_SYNC_REFRESH : HostedReadForbiddenAuthority</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;ZLio/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStore;)L$BUILDER;"</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;"</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lio/github/amichne/kast/protocol/contract/DeclaredEffectSetGlob;)Lio/github/amichne/kast/protocol/contract/CallbackEffectGlobExpansion;"</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lio/github/amichne/kast/runtime/hosted/lifecycle/ManagedHeadlessHost;Ljava/nio/file/Path;)Lio/github/amichne/kast/kernel/Refinement;"</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)Lio/github/amichne/kast/runtime/hosted/workspace/CoveredChildrenLoad;"</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of("com/intellij/openapi/externalSystem/util/ExternalSystemUtil", "linkExternalProject", "(Lcom/intellij/openapi/externalSystem/settings/ExternalProjectSettings;L$BUILDER;)V")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of("com/intellij/openapi/externalSystem/util/ExternalSystemUtil", "refreshProject", "(Ljava/lang/String;L$BUILDER;)V")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of("com/intellij/openapi/vfs/VirtualFile", "getChildren", "()[Lcom/intellij/openapi/vfs/VirtualFile;")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of("org/jetbrains/plugins/gradle/service/project/open/GradleProjectImportUtil", "createLinkSettings", "(Ljava/nio/file/Path;Lcom/intellij/openapi/project/Project;)Lorg/jetbrains/plugins/gradle/settings/GradleProjectSettings;")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of("org/jetbrains/plugins/gradle/service/project/open/GradleProjectImportUtil", "setupGradleSettings", "(Lorg/jetbrains/plugins/gradle/settings/GradleSettings;)V")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of("org/jetbrains/plugins/gradle/settings/GradleProjectSettings", "setGradleJvm", "(Ljava/lang/String;)V")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of(BUILDER, "&lt;init&gt;", "(Lcom/intellij/openapi/project/Project;Lcom/intellij/openapi/externalSystem/model/ProjectSystemId;)V")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$JvmMember.of(BUILDER, "use", "(Lcom/intellij/openapi/externalSystem/service/execution/ProgressExecutionMode;)L$BUILDER;")</ID>
+    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$val childrenOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/WorkspaceRefreshCoveredChildrenKt")</ID>
+    <ID>MaxLineLength:JvmEffectRules.kt:EffectRules$if</ID>
+    <ID>MaxLineLength:JvmEffectRules.kt:EffectRules$owner == "com/intellij/openapi/project/ex/ProjectManagerEx" &amp;&amp; name in setOf("openProject", "openProjectAsync")</ID>
+    <ID>MaxLineLength:JvmSourceAttribution.kt:JvmSourceAttribution.Companion$val cyclic = starts.filterNot(attribution::terminates).mapTo(sortedSetOf(compareBy(JvmClassName::internalName))) { it.owner }</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$// A stopped sibling's selected model files, written only into an unpublished recipient's system staging.</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$// The managed Host's exit evidence and progress, written only into its admitted private state directory.</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$ForbiddenEffect.GRADLE_IMPORT to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.specOwner)</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.bundleOwner)</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/android/AndroidGradleProjectResolver")</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_COMPOSITION, ModuleLifecycle.RETIRED, ModuleRole.COMPOSITION, emptySet(), emptySet())</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_TELEMETRY, ModuleLifecycle.RETIRED, ModuleRole.FILESYSTEM_WRITE_ADAPTER, emptySet(), emptySet())</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.WORKSPACE_INTELLIJ, ModuleLifecycle.RETIRED, ModuleRole.WORKSPACE_ADAPTER, emptySet(), emptySet())</ID>
+    <ID>MaxLineLength:KastCleanSlateModules.kt:KastCleanSlateModules$effects = setOf(ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.UDS_BIND, ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE)</ID>
+    <ID>MaxLineLength:KotlinScanVerification.kt:private val GRADLE_PROJECT_MARKERS = listOf("build.gradle.kts", "settings.gradle.kts", "build.gradle", "settings.gradle")</ID>
+    <ID>MaxLineLength:ModulePolicyValidator.kt:ModuleRoleBoundaries$ForbiddenEffect.GRADLE_IMPORT</ID>
+    <ID>MaxLineLength:ModulePolicyValidator.kt:ModuleRoleBoundaries$ForbiddenEffect.PROJECT_OPEN</ID>
+    <ID>MaxLineLength:ModulePolicyValidator.kt:ModuleRoleBoundaries$allowedScopedEffects</ID>
+    <ID>MaxLineLength:ModulePolicyValidator.kt:ModuleRoleBoundaries$setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER, ModuleRole.HEADLESS_LAUNCH)</ID>
+    <ID>MaxLineLength:ModulePolicyValidator.kt:ModuleRoleBoundaries$setOf(ModuleRole.PROCESS_ADAPTER, ModuleRole.COORDINATOR, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER)</ID>
+    <ID>MaxLineLength:ModulePolicyValidator.kt:ModuleRoleBoundaries$setOf(ModuleRole.SOCKET_ADAPTER, ModuleRole.PROCESS_ADAPTER, ModuleRole.HEADLESS_LAUNCH, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER)</ID>
+    <ID>MaxLineLength:ProjectOutput.kt:dependencies.add(this@consumeProjectOutput.dependencies.project(mapOf("path" to producer, "configuration" to variant)))</ID>
+    <ID>MaxLineLength:SemanticDeclarations.kt:DeclarationVisitor$if</ID>
+    <ID>MaxLineLength:SemanticDeclarations.kt:DeclarationVisitor$val instance = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_SYNTHETIC) == Opcodes.ACC_PUBLIC</ID>
+    <ID>MaxLineLength:SemanticDeclarations.kt:VerifySemanticDeclarations$"Review semantic case identities and their oracles in ${cases.get().asFile.name}:\n" + issues.joinToString("\n")</ID>
+    <ID>MaxLineLength:SharedNativeFixtureIdea.kt:NativeFixtureIdea$*</ID>
+    <ID>MaxLineLength:SharedNativeFixtureIdea.kt:SharedNativeFixtureIdea$val defaultHome = isolated.rootProject.projectDirectory.dir("kotlin/adapters/intellij/relation/build/native-test/idea")</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$"cffaedfe"</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$"installed control product is $installedBytes bytes. It must be less than ${maximumInstalledBytes.get()} bytes."</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$(entry.startsWith("share/kast/agent-tools/compositions/") &amp;&amp; !upgrade.startsWith(root.resolve(entry)))</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$DigestInputStream(Files.newInputStream(path), digest).use { it.transferTo(java.io.OutputStream.nullOutputStream()) }</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$check</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$if (nativeExecutables == listOf(executable)) NativeInventoryOutcome.ACCEPTED else NativeInventoryOutcome.REJECTED</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$logger.lifecycle("Control inventory: entries={}, remaining={}", payloadEntries.size, maximumEntries.get() - payloadEntries.size)</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$nativeInventoryReport.convention(project.layout.buildDirectory.file("reports/distribution/control-native-inventory.json"))</ID>
+    <ID>MaxLineLength:VerifyDistributionTasks.kt:VerifyControlDistributionTask$val</ID>
+    <ID>MaxLineLength:kast.architecture.gradle.kts:productVersion.set(providers.gradleProperty("controlVersion").orElse(providers.provider { project.version.toString() }))</ID>
+    <ID>MaxLineLength:kast.public-query-contract.gradle.kts:inputs.file(layout.projectDirectory.file("src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json"))</ID>
+    <ID>MaxLineLength:kast.public-query-contract.gradle.kts:inputs.file(repositoryRoot.file("kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"))</ID>
+    <ID>MaxLineLength:kast.public-query-contract.gradle.kts:layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryDocuments.kt")</ID>
+    <ID>MaxLineLength:kast.public-query-contract.gradle.kts:layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSourceDocuments.kt")</ID>
+    <ID>MultilineLambdaItParameter:ArchitecturePolicyValidator.kt:ArchitecturePolicyValidator${ it.lifecycle == ModuleLifecycle.ACTIVE &amp;&amp; (it.role == ModuleRole.COMPOSITION || (it.role == ModuleRole.IDE_HOST &amp;&amp; it.id != ModuleId.RUNTIME_HOSTED)) }</ID>
+    <ID>MultilineLambdaItParameter:CompileDependencyFixture.kt:CompileDependencyFixture${ if (!bytes.contentEquals(it.readBytes())) { throw GradleException("Dependency fixture sources differ: ${source.name} and $it") } }</ID>
+    <ID>MultilineLambdaItParameter:SharedNativeFixtureIdea.kt:{ when (it.value) { "**/" -&gt; "(?:.*/)?" "**" -&gt; ".*" "*" -&gt; "[^/]*" else -&gt; Regex.escape(it.value) } }</ID>
+    <ID>NamedArguments:ArchitectureAdmission.kt:ArchitectureObservationParser$ObservedProjectGraph( modules, dependencies, exportedDependencies, ModuleRoleConventionObservation.Collected(conventions), )</ID>
+    <ID>NamedArguments:ArchitectureTasks.kt:GenerateKastModuleKnowledgeTask$parse( architecture, facts.map { it.projectPath }, facts.flatMap { it.productionDependencies }, facts.flatMap { it.exportedDependencies }, facts.flatMap { it.roleConventions }, )</ID>
+    <ID>NamedArguments:ArchitectureTasks.kt:GenerateKastModuleKnowledgeTask$scanArchitectureEffects( architecture, ambientEffectsFile.get().asFile.readLines(), evidenceCodecsFile.get().asFile.readLines(), sourceReadsFile.get().asFile.readLines(), facts.flatMap { it.classDirectoryOwners }, root, )</ID>
+    <ID>NamedArguments:ArchitectureTasks.kt:VerifyKastArchitectureTask$parse( policy, facts.map { it.projectPath }, facts.flatMap { it.productionDependencies }, facts.flatMap { it.exportedDependencies }, facts.flatMap { it.roleConventions }, )</ID>
+    <ID>NamedArguments:ArchitectureTasks.kt:VerifyKastArchitectureTask$scanArchitectureEffects( policy, ambientEffectsFile.get().asFile.readLines(), evidenceCodecsFile.get().asFile.readLines(), sourceReadsFile.get().asFile.readLines(), facts.flatMap { it.classDirectoryOwners }, rootDirectory.get().asFile.toPath(), )</ID>
+    <ID>NamedArguments:ArchitectureTasks.kt:scan(module, classFiles, bindings, reads.proofs)</ID>
+    <ID>NamedArguments:ArchitectureVerification.kt:AcceptedArchitectureVerification.Companion$ObservedArchitecture( graph.modules, graph.projectDependencies, effects, graph.exportedProjectDependencies, graph.moduleRoleConventions, )</ID>
+    <ID>NamedArguments:EvidenceDeclarations.kt:EvidenceTypes$checkMembers(name, declaration, constrained, values.keys)</ID>
+    <ID>NamedArguments:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$ClaudeMarketplace( manifest.name, manifest.description, manifest.author, listOf(ClaudeMarketplaceEntry(manifest.name, "./plugins/kast", manifest.description)), )</ID>
+    <ID>NamedArguments:GenerateAgentToolsTask.kt:GenerateAgentToolsTask$ClaudePluginManifest( manifest.name, manifest.version, manifest.description, manifest.author, manifest.homepage, manifest.repository, manifest.license, )</ID>
+    <ID>NamedArguments:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$ControlRelease( ControlVersion.parse(releaseVersion.get()), artifact, contract, sourceRevision.get(), )</ID>
+    <ID>NamedArguments:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$HostRelease( HostedPluginVersion.parse(releaseVersion.get()), artifact, contract, ideaReleaseLine.get(), sourceRevision.get(), )</ID>
+    <ID>NamedArguments:JvmEffectScanner.kt:EffectClassVisitor$EffectObservation( module.id, effect, attribution.declaringMember(compiledCaller), target, compiledCaller, )</ID>
+    <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.INDEXER, ModuleLifecycle.RETIRED, ModuleRole.INDEXER_HOST, emptySet(), emptySet())</ID>
+    <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_COMPOSITION, ModuleLifecycle.RETIRED, ModuleRole.COMPOSITION, emptySet(), emptySet())</ID>
+    <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_SERVER, ModuleLifecycle.RETIRED, ModuleRole.TRANSPORT, emptySet(), emptySet())</ID>
+    <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_TELEMETRY, ModuleLifecycle.RETIRED, ModuleRole.FILESYSTEM_WRITE_ADAPTER, emptySet(), emptySet())</ID>
+    <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.WORKSPACE_INTELLIJ, ModuleLifecycle.RETIRED, ModuleRole.WORKSPACE_ADAPTER, emptySet(), emptySet())</ID>
+    <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.WORKSPACE_SERVICE, ModuleLifecycle.RETIRED, ModuleRole.SERVICE, emptySet(), emptySet())</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$ModuleRoleBoundary( role, cost, convention, allowedDependencyRoles, allowedDependencyCosts, allowedExportedDependencyRoles, allowedEffects, allowedScopedEffects, )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.BOUNDED_READ, ModuleRoleConvention.GRADLE_MODEL, emptySet(), emptySet(), allowedEffects = setOf(ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.GRADLE_PLATFORM), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.BOUNDED_READ, ModuleRoleConvention.IDE_READ_ONLY, inwardRoles + ModuleRole.IDE_READ_ONLY + ModuleRole.INTELLIJ_READ_ADAPTER, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY, ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY, ), allowedScopedEffects = setOf(ForbiddenEffect.PHYSICAL_SOURCE_READ, ForbiddenEffect.REPOSITORY_TRAVERSAL), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.BOUNDED_READ, ModuleRoleConvention.INTELLIJ_READ, inwardRoles, safeReadCosts, allowedScopedEffects = setOf(ForbiddenEffect.NATIVE_RELATION_SEARCH), allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.CONTRACT, setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT), safeReadCosts, setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT), allowedScopedEffects = setOf( ForbiddenEffect.INSTALLATION_PATH_DERIVATION, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, ), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.KERNEL, emptySet(), emptySet(), emptySet(), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.SERVICE, inwardRoles, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.WORKSPACE_TRANSITION, ), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.SPI, inwardRoles, safeReadCosts, inwardRoles, )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.FILESYSTEM_WRITE, inwardRoles, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.SOURCE_FILESYSTEM_WRITE, ), allowedScopedEffects = setOf(ForbiddenEffect.INSTALLATION_PARENT_DERIVATION), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.HEADLESS_LAUNCH, setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.INTELLIJ_WRITE, inwardRoles, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.INTELLIJ_WRITE, ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.SOURCE_FILESYSTEM_WRITE, ), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.PROCESS_ADAPTER, setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER, ModuleRole.HEADLESS_LAUNCH), setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.SOCKET_ADAPTER, setOf(ModuleRole.KERNEL), setOf(ModuleCost.HOST_NEUTRAL), allowedScopedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL, ForbiddenEffect.FILESYSTEM_WRITE), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.SQLITE, inwardRoles, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.JDBC, ForbiddenEffect.FILESYSTEM_WRITE, ), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.WORKSPACE, inwardRoles + ModuleRole.FILESYSTEM_WRITE_ADAPTER, safeReadCosts + ModuleCost.PHYSICAL_EFFECT, allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.GRADLE_PLATFORM, ForbiddenEffect.GRADLE_IMPORT, ForbiddenEffect.GRAPH_BUILD, ), allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.CLI, setOf(ModuleRole.PROCESS_ADAPTER, ModuleRole.COORDINATOR, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.RUNTIME_ORCHESTRATION, ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL), allowedScopedEffects = setOf( ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.INSTALLATION_PATH_DERIVATION, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, ), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.COORDINATOR, setOf(ModuleRole.SOCKET_ADAPTER, ModuleRole.PROCESS_ADAPTER, ModuleRole.HEADLESS_LAUNCH, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL), allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.IDE_HOST, setOf( ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SERVICE, ModuleRole.IDE_READ_ONLY, ModuleRole.GRADLE_MODEL_ADAPTER, ModuleRole.INTELLIJ_READ_ADAPTER, ModuleRole.INTELLIJ_WRITE_ADAPTER, ModuleRole.COMPOSITION, ), setOf( ModuleCost.HOST_NEUTRAL, ModuleCost.BOUNDED_READ, ModuleCost.PHYSICAL_EFFECT, ModuleCost.RUNTIME_ORCHESTRATION, ), allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY, ForbiddenEffect.UDS_BIND, ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE, ), allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.PHYSICAL_SOURCE_READ, ForbiddenEffect.SOURCE_CONTENT_HASH, ForbiddenEffect.GRADLE_IMPORT, ForbiddenEffect.RECURSIVE_VFS_REFRESH, ForbiddenEffect.REPOSITORY_TRAVERSAL, ForbiddenEffect.PROJECT_OPEN, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, ForbiddenEffect.GRADLE_PLATFORM), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.INDEXER_HOST, setOf(ModuleRole.COMPOSITION, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.RUNTIME_ORCHESTRATION, ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.UDS_BIND, ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE, ), )</ID>
+    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.TRANSPORT, inwardRoles, safeReadCosts, allowedExportedDependencyRoles = inwardRoles, allowedEffects = emptySet(), )</ID>
+    <ID>NamedArguments:SealedVerificationTask.kt:SealedCommandPolicy$VerificationCommand( request.executable, request.arguments, root.toFile(), request.environment + searchPaths + ceiling, )</ID>
+    <ID>NamedArguments:SealedVerificationTask.kt:SealedVerificationTask$SealedCommandRequest( executableFile.get().asFile, arguments.get(), environmentVariables.get(), rootPathEnvironment.get(), )</ID>
+    <ID>NamedArguments:SealedVerificationTask.kt:SealedVerificationTask$examine(admission.command, reportFile.get().asFile, path, logger)</ID>
+    <ID>NamedArguments:SemanticDeclarations.kt:VerifySemanticDeclarations$declarationIssues( module.get(), patterns.get(), cases.get().asFile.readLines(), classFiles.asSequence().map { it.readBytes() }, )</ID>
+    <ID>NamedArguments:SharedNativeFixtureIdea.kt:AdmitNativeFixtureIdea$message( SharedNativeFixtureIdea.PROPERTY, suppliedValue.get(), home, pinned, decision.rejection, )</ID>
+    <ID>NamedArguments:SourceReadProofs.kt:SourceReadProofs.RowSyntax.Companion$Row(fields[0], fields[1], fields[2], evidence.single(), holders)</ID>
+    <ID>NamedArguments:VerificationReportTask.kt:VerificationReportTask$VerificationCommand( executableFile.get().asFile, arguments.get(), repositoryDirectory.get().asFile, environmentVariables.get(), )</ID>
+    <ID>NamedArguments:VerificationReportTask.kt:VerificationReportTask$examine(command, reportFile.get().asFile, path, logger)</ID>
+    <ID>NamedArguments:VerifyDistributionTasks.kt:VerifyControlDistributionTask$NativeCandidate( root.relativize(path).toString(), Files.size(path), java.util.HexFormat.of().formatHex(digest.digest()), java.util.HexFormat.of().formatHex(header), classification, )</ID>
+    <ID>NamedArguments:VerifyDistributionTasks.kt:VerifyControlDistributionTask$NativeInventoryReport( targetPlatform.get(), if (nativeExecutables == listOf(executable)) NativeInventoryOutcome.ACCEPTED else NativeInventoryOutcome.REJECTED, nativeCandidates.size, nativeExecutables.size, nativeCandidates.size - recorded.size, recorded, )</ID>
+    <ID>NestedBlockDepth:VerifyRuntimeLibraries.kt:VerifyRuntimeLibraries$@TaskAction fun verify</ID>
+    <ID>SpreadOperator:kast.kotlin-library.gradle.kts:(*tagSelection.excluded.toTypedArray())</ID>
+    <ID>SpreadOperator:kast.kotlin-library.gradle.kts:(*tagSelection.included.toTypedArray())</ID>
+    <ID>ThrowsCount:ArchitectureTasks.kt:GenerateKastModuleKnowledgeTask$@TaskAction fun generate</ID>
+    <ID>ThrowsCount:CompileDependencyFixture.kt:CompileDependencyFixture$@TaskAction fun compile</ID>
+    <ID>ThrowsCount:GenerateVerificationGraphTask.kt:GenerateVerificationGraphTask$@TaskAction fun generate</ID>
+    <ID>ThrowsCount:VerifyRuntimeLibraries.kt:VerifyRuntimeLibraries$@TaskAction fun verify</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -34,9 +34,9 @@ class SemanticDeclarationsTest {
 
     @Test
     fun `the gate rejects an empty owner a repeated identity and an ambiguous filter`() {
-        assertThrows(IllegalArgumentException::class.java) { declarationIssues(":other", selected, rows, fixtures()) }
-        assertThrows(IllegalArgumentException::class.java) { declarationIssues(":one", selected, rows + rows.last(), fixtures()) }
-        assertThrows(IllegalArgumentException::class.java) { declarationIssues(":one", listOf("*Test.*"), rows, fixtures()) }
+        assertThrows(IllegalArgumentException::class.java) { val _ = declarationIssues(":other", selected, rows, fixtures()) }
+        assertThrows(IllegalArgumentException::class.java) { val _ = declarationIssues(":one", selected, rows + rows.last(), fixtures()) }
+        assertThrows(IllegalArgumentException::class.java) { val _ = declarationIssues(":one", listOf("*Test.*"), rows, fixtures()) }
     }
 
     @Test

@@ -44,7 +44,7 @@ class VerificationReportTaskTest {
     @Test
     fun `failed commands keep diagnostics and cannot reuse a previous success`() {
         fixture()
-        run()
+        val _ = run()
         root.resolve("input.txt").writeText("reject")
         val failure = runner().buildAndFail()
         assertEquals(TaskOutcome.FAILED, failure.task(":examine")?.outcome)

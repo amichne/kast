@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:ProjectInventoryTest.kt:ProjectInventoryTest$reject("Expected one boundary", parent + owner + member.replace("member", "boundary").replace("SERVICE", "CONTRACT"))</ID>
+    <ID>MaxLineLength:ProjectLocationTest.kt:ProjectLocationTest$assertTrue(result.output.contains("Reserved output directory in :engine:feature at other/build/source"), result.output)</ID>
+  </CurrentIssues>
+</SmellBaseline>

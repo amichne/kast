@@ -61,7 +61,7 @@ class ArchitectureProjectionTest {
     @Test
     fun `retired unmarked convention cannot decode`() {
         assertThrows<SerializationException> {
-            architectureProjectionJson.decodeFromString(
+            val _ = architectureProjectionJson.decodeFromString(
                 ModuleRoleConventionDocument.serializer(),
                 architectureProjectionJson.encodeToString(
                     RetiredConventionFixture.serializer(),

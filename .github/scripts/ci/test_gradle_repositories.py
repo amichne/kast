@@ -18,6 +18,7 @@ OWNERS = {
     "settings.gradle.kts": ([MARKERS, MIRROR, PORTAL], [MIRROR]),
     "build-logic/settings.gradle.kts": ([MIRROR, PORTAL], [MIRROR, PORTAL]),
     "build-logic/build.gradle.kts": ([MARKERS, MIRROR, PORTAL],),
+    "build-logic/kotlin-rules/settings.gradle.kts": ([MIRROR, PORTAL], [MIRROR, PORTAL]),
     "buildSrc/build.gradle.kts": ([MIRROR],),
 }
 

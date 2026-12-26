@@ -1,0 +1,210 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InvalidPackageDeclaration:ChangeProtocolBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:DiagnosticModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:IntellijApplyModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:KastCleanSlatePolicyTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:LiveReadModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:MutationTargetModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:NativeFixtureLaunchPolicyTest.kt:package support.tasks.nativefixtures</ID>
+    <ID>InvalidPackageDeclaration:RecoveryModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:RelationModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:TraversalModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>InvalidPackageDeclaration:VerifiedMutationModuleBoundaryTest.kt:package support.architecture</ID>
+    <ID>LargeClass:ModuleRoleBoundaryTest.kt:ModuleRoleBoundaryTest</ID>
+    <ID>LongMethod:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$@Test fun `terminal policy assigns every privileged effect to its sole owner`</ID>
+    <ID>LongMethod:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$@Test fun `terminal policy contains exactly the clean slate project surface`</ID>
+    <ID>LongMethod:ModuleKnowledgeProjectionTest.kt:ModuleKnowledgeProjectionTest$@Test fun `accepted architecture evidence snapshots mutable graph collections`</ID>
+    <ID>LongMethod:ModuleKnowledgeProjectionTest.kt:ModuleKnowledgeProjectionTest$@Test fun `projection binds validated architecture to scoped agent guides deterministically`</ID>
+    <ID>LongMethod:ModuleRoleBoundaryTest.kt:ModuleRoleBoundaryTest$@Test fun `exported implementation and missing or mismatched role conventions fail admission`</ID>
+    <ID>LongMethod:ModuleRoleBoundaryTest.kt:ModuleRoleBoundaryTest$private fun forbiddenAuthorityFixture: Path</ID>
+    <ID>LongMethod:ProjectFileIndexAuthorityBoundaryTest.kt:ProjectFileIndexAuthorityBoundaryTest$@Test fun `ProjectFileIndex authority is detected and confined to its workspace adapter`</ID>
+    <ID>LongMethod:ProjectReadEpochAuthorityBoundaryTest.kt:ProjectReadEpochAuthorityBoundaryTest$@Test fun `project read epoch authority is detected and confined to the endpoint host`</ID>
+    <ID>LongMethod:SemanticReportsTest.kt:SemanticReportsTest$@Test fun `the selected fixture owns its report path and is the only producer`</ID>
+    <ID>LongMethod:SharedNativeFixtureIdeaTest.kt:SharedNativeFixtureIdeaTest$private fun fixture</ID>
+    <ID>LongParameterList:GenerateComponentReleaseTaskTest.kt:GenerateComponentReleaseTaskTest$private fun assertRecord</ID>
+    <ID>MaxLineLength:AmbientJvmEffectsTest.kt:AmbientJvmEffectsTest$ExistingAmbientEffects.reconcile(listOf(header, row.replace("SYSTEM_CLOCK", "FILESYSTEM_WRITE")), neighbors)</ID>
+    <ID>MaxLineLength:AmbientJvmEffectsTest.kt:AmbientJvmEffectsTest$assertTrue(findings.all { it.module == ModuleId.KERNEL &amp;&amp; it.caller.owner.internalName == type.name.replace('.', '/') })</ID>
+    <ID>MaxLineLength:AmbientJvmEffectsTest.kt:AmbientJvmEffectsTest$entry.caller.name.value to "${entry.effect}:${entry.target.owner.internalName}.${entry.target.name.value}"</ID>
+    <ID>MaxLineLength:AmbientJvmEffectsTest.kt:AmbientJvmEffectsTest$val findings = rejection.violations.map { assertInstanceOf&lt;ArchitectureViolation.ForbiddenEffectUse&gt;(it).observation }</ID>
+    <ID>MaxLineLength:AmbientJvmEffectsTest.kt:AmbientJvmEffectsTest$val policy = assertInstanceOf&lt;ArchitecturePolicyValidation.Valid&gt;(KastArchitecturePolicy.validate()).architecture</ID>
+    <ID>MaxLineLength:ChangeProtocolBoundaryTest.kt:ChangeProtocolBoundaryTest$val architecture = assertInstanceOf&lt;ArchitecturePolicyValidation.Valid&gt;(KastArchitecturePolicy.validate()).architecture</ID>
+    <ID>MaxLineLength:CompileDependencyFixtureTest.kt:CompileDependencyFixtureTest$.</ID>
+    <ID>MaxLineLength:CompileDependencyFixtureTest.kt:CompileDependencyFixtureTest$assertTrue(failed.output.contains("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")) { failed.output.takeLast(8_192) }</ID>
+    <ID>MaxLineLength:CompileDependencyFixtureTest.kt:CompileDependencyFixtureTest$val summary = Regex("""compiler classpath has (\d+) entries \[([^\]]*), and (\d+) more]""").find(failed.output)?.groupValues</ID>
+    <ID>MaxLineLength:CoordinatorBoundaryTest.kt:CoordinatorBoundaryTest$assertTrue(ModuleId.COORDINATOR !in architecture.modules.getValue(ModuleId.RUNTIME_COMPOSITION).allowedProjectDependencies)</ID>
+    <ID>MaxLineLength:CoordinatorBoundaryTest.kt:CoordinatorBoundaryTest$assertTrue(serverCallers.none { it in cli.allowedScopedEffectCallers.getValue(ForbiddenEffect.FILESYSTEM_WRITE) })</ID>
+    <ID>MaxLineLength:CoordinatorBoundaryTest.kt:CoordinatorBoundaryTest$val architecture = assertInstanceOf&lt;ArchitecturePolicyValidation.Valid&gt;(KastArchitecturePolicy.validate()).architecture</ID>
+    <ID>MaxLineLength:DistributionStateInspectionBoundaryTest.kt:DistributionStateInspectionBoundaryTest$module.copy(allowedProjectDependencies = module.allowedProjectDependencies + ModuleId.EVIDENCE_SQLITE)</ID>
+    <ID>MaxLineLength:EvidenceBoundaryTest.kt:EvidenceBoundaryTest$for</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTaskTest.kt:GenerateAgentToolsTaskTest$file.writeText(agentToolsJson.encodeToString(AgentMarketplace.serializer(), source.copy(plugins = listOf(disabled))))</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTaskTest.kt:GenerateAgentToolsTaskTest$for</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTaskTest.kt:GenerateAgentToolsTaskTest$val active = agentToolsJson.decodeFromString&lt;AgentMarketplace&gt;(output.resolve(".agents/plugins/marketplace.json").readText())</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTaskTest.kt:GenerateAgentToolsTaskTest$val codex = Json.parseToJsonElement(Files.readString(plugin.resolve(".codex-plugin/plugin.json"))).jsonObject</ID>
+    <ID>MaxLineLength:GenerateAgentToolsTaskTest.kt:GenerateAgentToolsTaskTest$val marketplace = Json.parseToJsonElement(Files.readString(output.resolve(".agents/plugins/marketplace.json"))).jsonObject</ID>
+    <ID>MaxLineLength:GenerateComponentReleaseTaskTest.kt:GenerateComponentReleaseTaskTest$assertEquals</ID>
+    <ID>MaxLineLength:GenerateControlMetadataTaskTest.kt:GenerateControlMetadataTaskTest$HostedContractFixture</ID>
+    <ID>MaxLineLength:GenerateControlMetadataTaskTest.kt:GenerateControlMetadataTaskTest$assertArrayEquals(Files.readAllBytes(catalogue), Files.readAllBytes(output.resolve("configuration-schema.json")))</ID>
+    <ID>MaxLineLength:GenerateControlMetadataTaskTest.kt:GenerateControlMetadataTaskTest$assertEquals(setOf("schemaVersion", "productVersion", "execution", "ideaBuild", "kotlinPluginBuild", "requiredHostedContract"), manifest.keys)</ID>
+    <ID>MaxLineLength:GenerateControlMetadataTaskTest.kt:GenerateControlMetadataTaskTest$private fun write: Path</ID>
+    <ID>MaxLineLength:GenerateControlMetadataTaskTest.kt:GenerateControlMetadataTaskTest$val hostedContract = HostedContractFixture("HOSTED_CONTRACT", "kast.ide-hosted.runtime.v2", "sha256:" + "a".repeat(64), "sha256:" + "b".repeat(64), listOf("query.run"))</ID>
+    <ID>MaxLineLength:InstallationParentDerivationBoundaryTest.kt:InstallationParentDerivationBoundaryTest$.</ID>
+    <ID>MaxLineLength:IntellijApplyModuleBoundaryTest.kt:IntellijApplyModuleBoundaryTest$setOf(ModuleId.CHANGE_CONTRACT, ModuleId.CHANGE_MUTATION, ModuleId.CHANGE_RECOVERY, ModuleId.EVIDENCE_CONTRACT)</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$"Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)"</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$(ForbiddenEffect.FILESYSTEM_WRITE to module.allowedScopedEffectCallers.getValue(ForbiddenEffect.FILESYSTEM_WRITE) + synthesized)</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$assertEquals(JvmMember.of("$SKILL_EXPORT\$discardSkillStage\$1\$1", "invoke", PATH_TO_UNIT), effect.compiledCaller)</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$assertInstanceOf&lt;ArchitecturePolicyValidation.Valid&gt;(KastArchitecturePolicy.validate()).architecture.modules.getValue(id)</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$assertInstanceOf&lt;BytecodeScanOutcome.Scanned&gt;(JvmEffectScanner.scanBytes(module(module), classes.asList())).effects()</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$assertTrue(effect.compiledCaller != effect.caller, "expected a compiler-synthesized body: ${effect.compiledCaller}")</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$lambdaClass("$SKILL_EXPORT\$discardSkillStage\$1", JvmMember.of(SKILL_EXPORT, "discardSkillStage", PATH_TO_UNIT))</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$lambdaClass("$SKILL_EXPORT\$discardSkillStage\$1", JvmMember.of(SKILL_EXPORT, "discardSkillStage", PATH_TO_UNIT), deletes = true)</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$synthesized.map { ArchitecturePolicyFailure.CompilerSynthesizedScopedEffectCaller(ModuleId.DISTRIBUTION_CLI, ForbiddenEffect.FILESYSTEM_WRITE, it) }</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$val architecture = assertInstanceOf&lt;ArchitecturePolicyValidation.Valid&gt;(KastArchitecturePolicy.validate()).architecture</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$val classes = listOfNotNull(SamLambdaFixture::class.java, lambda.takeUnless(Class&lt;*&gt;::isHidden)).map(::classBytes)</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$val effect = singleWrite(scan(ModuleId.INDEXER, classBytes(AnonymousObjectFixture::class.java), classBytes(anonymous)))</ID>
+    <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$val invalid = assertInstanceOf&lt;ArchitecturePolicyValidation.Invalid&gt;(ArchitecturePolicyValidator.validate(injected))</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(ModuleId.WORKSPACE_INTELLIJ_READ, ModuleId.RUNTIME_HOSTED)</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$ForbiddenEffect.PROCESS_CONTROL to setOf(ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_PROCESS, ModuleId.DISTRIBUTION_CLI, ModuleId.COORDINATOR, ModuleId.CLI)</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(ModuleId.WORKSPACE_INTELLIJ_READ, ModuleId.RUNTIME_HOSTED)</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$assertTrue(ArchitecturePolicyFailure.InvalidHostedRuntimeDependencies(emptySet(), forbidden) in invalid.failures)</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$assertTrue(architecture.modules.values.none { it.lifecycle == ModuleLifecycle.ACTIVE &amp;&amp; it.role == ModuleRole.COMPOSITION })</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$val forbidden = setOf(ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_PROCESS, ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_FILESYSTEM)</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$val invalid = assertInstanceOf&lt;ArchitecturePolicyValidation.Invalid&gt;(ArchitecturePolicyValidator.validate(injected))</ID>
+    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$val rejected = assertInstanceOf&lt;ArchitecturePolicyValidation.Invalid&gt;(ArchitecturePolicyValidator.validate(injected))</ID>
+    <ID>MaxLineLength:KotlinScanTaskTest.kt:KotlinScanTaskTest$"import kotlinx.serialization.json.buildJsonObject\nfun encode() = buildJsonObject { put(\"status\", \"ready\") }"</ID>
+    <ID>MaxLineLength:ModuleKnowledgeProjectionTest.kt:ModuleKnowledgeProjectionTest$assertEquals(activeProjectPaths(architecture).toSet(), document.moduleGuideBindings.map { it.projectPath }.toSet())</ID>
+    <ID>MaxLineLength:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$assertEquals(NativeFixtureLaunchDecision.Rejected(failure), NativeFixtureLaunchPolicy.select(encoded, build, os))</ID>
+    <ID>MaxLineLength:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$assertRejected(valid().replace("Linux", "FreeBSD"), "263.8311.190", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)</ID>
+    <ID>MaxLineLength:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$val result = NativeFixtureLaunchPolicy.select(encoded, "263.8311.190", "Mac OS X") as NativeFixtureLaunchDecision.Ready</ID>
+    <ID>MaxLineLength:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Accepted&gt;(admit(architecture, ModuleId.RELATION_INTELLIJ, boundary, target))</ID>
+    <ID>MaxLineLength:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admit(architecture, ModuleId.SYMBOL_INTELLIJ, boundary, target))</ID>
+    <ID>MaxLineLength:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$modules = architecture.modules.values.filter { it.lifecycle == ModuleLifecycle.ACTIVE }.mapTo(linkedSetOf(), ValidatedModulePolicy::id)</ID>
+    <ID>MaxLineLength:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$private</ID>
+    <ID>MaxLineLength:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$val architecture = assertInstanceOf&lt;ArchitecturePolicyValidation.Valid&gt;(KastArchitecturePolicy.validate()).architecture</ID>
+    <ID>MaxLineLength:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$visitMethodInsn(Opcodes.INVOKESTATIC, "com/intellij/psi/search/searches/$target", "search", "()V", false)</ID>
+    <ID>MaxLineLength:RuntimeLibrariesTest.kt:RuntimeLibrariesTest$.</ID>
+    <ID>MaxLineLength:SealedCommandPolicyTest.kt:SealedCommandPolicyTest$"PYTHONPATH" to "${sealed.resolve("packaging")}${File.pathSeparator}${sealed.resolve("packaging/tests")}"</ID>
+    <ID>MaxLineLength:SealedCommandPolicyTest.kt:SealedCommandPolicyTest$private fun rejected</ID>
+    <ID>MaxLineLength:SealedCommandPolicyTest.kt:SealedCommandPolicyTest$repository</ID>
+    <ID>MaxLineLength:SealedVerificationTaskTest.kt:SealedVerificationTaskTest$.</ID>
+    <ID>MaxLineLength:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$assertEquals(listOf("Unlisted declaration one.ExampleTest#testAdded"), declarationIssues(":one", selected, rows, classes))</ID>
+    <ID>MaxLineLength:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$assertThrows(IllegalArgumentException::class.java) { val _ = declarationIssues(":one", listOf("*Test.*"), rows, fixtures()) }</ID>
+    <ID>MaxLineLength:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$assertThrows(IllegalArgumentException::class.java) { val _ = declarationIssues(":one", selected, rows + rows.last(), fixtures()) }</ID>
+    <ID>MaxLineLength:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$assertThrows(IllegalArgumentException::class.java) { val _ = declarationIssues(":other", selected, rows, fixtures()) }</ID>
+    <ID>MaxLineLength:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$private fun fixtures</ID>
+    <ID>MaxLineLength:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$val classes = sequenceOf(fixture("one/ExampleTest", "testNew", "testAdded"), fixture("one/PartialTest", "testIncluded"))</ID>
+    <ID>MaxLineLength:SemanticReportsTest.kt:SemanticReportsTest$listOf("argument=--junit", "argument=" + root.resolve("nested/one/custom results").toFile().canonicalPath)</ID>
+    <ID>MaxLineLength:SharedNativeFixtureIdeaTest.kt:SharedNativeFixtureIdeaTest$":relation:intellij:clean"</ID>
+    <ID>MaxLineLength:SharedNativeFixtureIdeaTest.kt:SharedNativeFixtureIdeaTest$listOf</ID>
+    <ID>MaxLineLength:SharedNativeFixtureIdeaTest.kt:SharedNativeFixtureIdeaTest$val</ID>
+    <ID>MaxLineLength:SharedNativeFixtureIdeaTest.kt:SharedNativeFixtureIdeaTest$val other = mapOf("lib/notes.txt" to "text", "plugins/Kotlin/lib/jps/skipped.jar" to "jps", "bin/tool.jar" to "bin")</ID>
+    <ID>MaxLineLength:SourceReadProofsTest.kt:SourceReadProofsTest$assertEquals(listOf("No coverage check creates the proof"), proofs.issues(listOf(SourceReadProofs.HEADER) + rows))</ID>
+    <ID>MaxLineLength:SourceReadProofsTest.kt:SourceReadProofsTest$private</ID>
+    <ID>MaxLineLength:SourceReadProofsTest.kt:SourceReadProofsTest$val claimed = rows.map { if (it.startsWith("sample/ExactPort")) row(exact, SourceReadEvidence.PROOF_PARAMETER) else it }</ID>
+    <ID>MaxLineLength:SourceReadProofsTest.kt:SourceReadProofsTest$val hidden = rows.map { if (it.startsWith("sample/CompilerPort")) row(compiler, SourceReadEvidence.NO_SOURCE) else it }</ID>
+    <ID>MaxLineLength:SourceReadProofsTest.kt:SourceReadProofsTest$val inspection = SourceReadProofs.inspect(Files.walk(root).use { paths -&gt; paths.filter(Files::isRegularFile).toList() })</ID>
+    <ID>MaxLineLength:SourceReadProofsTest.kt:SourceReadProofsTest$visitMethod(Opcodes.ACC_PRIVATE, "&lt;init&gt;", "(Ljava/util/List;)V", "(Ljava/util/List&lt;$proof&gt;;)V", null).visitEnd()</ID>
+    <ID>MaxLineLength:SourceReadProofsTest.kt:SourceReadProofsTest$visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC, "&lt;init&gt;", "(Ljava/util/List;Lsample/Marker;)V", null, null)</ID>
+    <ID>MaxLineLength:TopologyImpactTaskTest.kt:TopologyImpactTaskTest$.</ID>
+    <ID>MaxLineLength:VerificationGraphTaskTest.kt:VerificationGraphTaskTest$.</ID>
+    <ID>MaxLineLength:VerificationGraphTaskTest.kt:VerificationGraphTaskTest$assertTrue(java.nio.file.Files.isRegularFile(directory.resolve("kernel/build/classes/java/main/Generated.class")))</ID>
+    <ID>MaxLineLength:VerificationGraphTaskTest.kt:VerificationGraphTaskTest$assertTrue(result.output.contains("Authored source kernel/build/shared overlaps output kernel/build"), result.output)</ID>
+    <ID>MaxLineLength:VerificationGraphTaskTest.kt:VerificationGraphTaskTest$assertTrue(result.output.contains("Authored source kernel/work/handwritten overlaps output kernel/work"), result.output)</ID>
+    <ID>MaxLineLength:VerificationGraphTaskTest.kt:VerificationGraphTaskTest$fun</ID>
+    <ID>MaxLineLength:VerificationGraphTaskTest.kt:VerificationGraphTaskTest$module.writeText(module.readText() + "\ntasks.register('unrelated') { throw new GradleException('eager task') }\n")</ID>
+    <ID>MaxLineLength:VerificationReportTaskTest.kt:VerificationReportTaskTest$.</ID>
+    <ID>MaxLineLength:VerifyControlDistributionTaskTest.kt:VerifyControlDistributionTaskTest$for (target in headers.keys) assertEquals(platform == target, nativeQueryHeaderMatches(header, target), "$platform -&gt; $target")</ID>
+    <ID>MaxLineLength:VerifyControlDistributionTaskTest.kt:VerifyControlDistributionTaskTest$fun</ID>
+    <ID>MaxLineLength:VerifyControlDistributionTaskTest.kt:VerifyControlDistributionTaskTest$repeat(65) { index -&gt; Files.copy(task.qualifiedControlExecutable.get().asFile.toPath(), root.resolve("extra-$index")) }</ID>
+    <ID>MaxLineLength:VerifyControlDistributionTaskTest.kt:VerifyControlDistributionTaskTest$val expectedDigest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes))</ID>
+    <ID>MaxLineLength:VerifyControlDistributionTaskTest.kt:VerifyControlDistributionTaskTest$val report = Json.parseToJsonElement(Files.readString(task.nativeInventoryReport.get().asFile.toPath())).jsonObject</ID>
+    <ID>MaxLineLength:WorkspaceRefreshAuthorityDependencyTest.kt:WorkspaceRefreshAuthorityDependencyTest$else</ID>
+    <ID>MaxLineLength:WorkspaceRefreshAuthorityDependencyTest.kt:WorkspaceRefreshAuthorityDependencyTest$for</ID>
+    <ID>MaxLineLength:WorkspaceRefreshAuthorityDependencyTest.kt:WorkspaceRefreshAuthorityDependencyTest$if</ID>
+    <ID>MaxLineLength:WorkspaceRefreshAuthorityDependencyTest.kt:WorkspaceRefreshAuthorityDependencyTest$violation.observation.effect in setOf(ForbiddenEffect.GRADLE_IMPORT, ForbiddenEffect.RECURSIVE_VFS_REFRESH)</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$"(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;ZLio/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStore;)L$builder;"</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$"(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileFilter;Lcom/intellij/openapi/roots/ContentIterator;)Z"</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$"(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;"</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$"(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)Lio/github/amichne/kast/runtime/hosted/workspace/CoveredChildrenLoad;"</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$)</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$JvmMember.of("com/intellij/openapi/vfs/VirtualFile", "refresh", "(ZZ)V") to ForbiddenEffect.RECURSIVE_VFS_REFRESH</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$JvmMember.of("io/github/amichne/kast/runtime/hosted/HostedSemanticServices", "loadCoveredChildren", loadChildren.descriptor.value)</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$JvmMember.of("java/nio/file/Files", "walk", "(Ljava/nio/file/Path;[Ljava/nio/file/FileVisitOption;)Ljava/util/stream/Stream;")</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Accepted&gt;(admit(ModuleId.WORKSPACE_INTELLIJ_READ, below, text, setOf(ForbiddenEffect.PHYSICAL_SOURCE_READ)))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Accepted&gt;(admitRefresh(ModuleId.RUNTIME_HOSTED, bundleSubmit, target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Accepted&gt;(admitTraversal(ModuleId.RUNTIME_HOSTED, loadChildren, target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admit(ModuleId.RUNTIME_HOSTED, "io/github/amichne/kast/runtime/hosted/HostedSemanticServices", link))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admit(ModuleId.WORKSPACE_INTELLIJ_READ, "io/github/amichne/kast/workspace/intellij/read/PassiveRead", link))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitRefresh(ModuleId.RUNTIME_HOSTED, JvmMember.of("io/github/amichne/kast/runtime/hosted/HostedSemanticServices", "effect", "()V"), target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitRefresh(ModuleId.RUNTIME_HOSTED, JvmMember.of(refreshOwner, "effect", "()V"), bundleFiles))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitRefresh(ModuleId.RUNTIME_HOSTED, bundleSubmit, target.copy(descriptor = JvmDescriptor("()V"))))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitRefresh(ModuleId.RUNTIME_HOSTED, bundleSubmit.copy(descriptor = JvmDescriptor("()V")), target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitRefresh(ModuleId.RUNTIME_HOSTED, bundleSubmit.copy(name = JvmMemberName("other")), target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitRefresh(ModuleId.WORKSPACE_INTELLIJ_READ, bundleSubmit, target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitTraversal(ModuleId.RUNTIME_HOSTED, loadChildren.copy(descriptor = JvmDescriptor("()V")), target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitTraversal(ModuleId.RUNTIME_HOSTED, loadChildren.copy(name = JvmMemberName("other")), target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitTraversal(ModuleId.WORKSPACE_INTELLIJ_READ, loadChildren, target))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$assertInstanceOf&lt;ArchitectureAdmission.Rejected&gt;(admitTraversal(ModuleId.WORKSPACE_INTELLIJ_READ, passive, walk))</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$bundleFiles.copy(descriptor = JvmDescriptor("(Ljava/lang/Iterable;)V")) to ForbiddenEffect.RECURSIVE_VFS_REFRESH</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$for</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$modules = architecture.modules.values.filter { it.lifecycle == ModuleLifecycle.ACTIVE }.mapTo(linkedSetOf(), ValidatedModulePolicy::id)</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$private</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$private val children = JvmMember.of("com/intellij/openapi/vfs/VirtualFile", "getChildren", "()[Lcom/intellij/openapi/vfs/VirtualFile;")</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$val architecture = assertInstanceOf&lt;ArchitecturePolicyValidation.Valid&gt;(KastArchitecturePolicy.validate()).architecture</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$val legacy = JvmMember.of(builder, "withCallback", "(Lcom/intellij/openapi/externalSystem/service/project/ExternalProjectRefreshCallback;)L$builder;")</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$val link = JvmMember.of("com/intellij/openapi/externalSystem/util/ExternalSystemUtil", "linkExternalProject", "(Lcom/intellij/openapi/externalSystem/settings/ExternalProjectSettings;Lcom/intellij/openapi/externalSystem/importing/ImportSpecBuilder;)V")</ID>
+    <ID>MaxLineLength:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$val walk = JvmMember.of(files, "walkFileTree", "(Ljava/nio/file/Path;Ljava/util/Set;ILjava/nio/file/FileVisitor;)Ljava/nio/file/Path;")</ID>
+    <ID>MultilineLambdaItParameter:CompileDependencyFixtureTest.kt:CompileDependencyFixtureTest${ it.putNextEntry(ZipEntry("identity.txt")) it.write(contents.toByteArray()) it.closeEntry() }</ID>
+    <ID>NamedArguments:AmbientJvmEffectsTest.kt:AmbientJvmEffectsTest$EffectObservation(ModuleId.CLI, ForbiddenEffect.SYSTEM_CLOCK, caller, target, caller)</ID>
+    <ID>NamedArguments:AmbientJvmEffectsTest.kt:AmbientJvmEffectsTest$EffectObservation(owner, ForbiddenEffect.SYSTEM_CLOCK, caller, target, caller)</ID>
+    <ID>NamedArguments:GenerateAgentToolsTaskTest.kt:GenerateAgentToolsTaskTest$ExpectedClaudeMarketplace( "kast", description, ExpectedOwner("Amichne"), listOf(ExpectedClaudeEntry("kast", "./plugins/kast", description)), )</ID>
+    <ID>NamedArguments:GenerateAgentToolsTaskTest.kt:GenerateAgentToolsTaskTest$ExpectedClaudePlugin( "kast", "1.2.3", description, ExpectedOwner("Amichne"), "https://kast.michne.com/", "https://github.com/amichne/kast", "GPL-3.0-only", )</ID>
+    <ID>NamedArguments:GenerateComponentReleaseTaskTest.kt:GenerateComponentReleaseTaskTest$ContractFixture( "HOSTED_CONTRACT", "kast.ide-hosted.runtime.v2", "sha256:" + "a".repeat(64), "sha256:" + "b".repeat(64), listOf("query.run"), )</ID>
+    <ID>NamedArguments:GenerateComponentReleaseTaskTest.kt:GenerateComponentReleaseTaskTest$assertRecord(ReleaseComponent.CONTROL, "CONTROL_RELEASE", "controlVersion", "requiredHostedContract")</ID>
+    <ID>NamedArguments:GenerateComponentReleaseTaskTest.kt:GenerateComponentReleaseTaskTest$assertRecord(ReleaseComponent.HOST, "HOST_RELEASE", "hostedPluginVersion", "providedHostedContract")</ID>
+    <ID>NamedArguments:GenerateControlMetadataTaskTest.kt:GenerateControlMetadataTaskTest$HostedContractFixture("HOSTED_CONTRACT", "kast.ide-hosted.runtime.v2", "sha256:" + "a".repeat(64), "sha256:" + "b".repeat(64), listOf("query.run"))</ID>
+    <ID>NamedArguments:ModuleImpactTest.kt:ModuleImpactTest$ObservedProjectGraph( modules, dependencies, emptySet(), ModuleRoleConventionObservation.Collected(emptyMap()), )</ID>
+    <ID>NamedArguments:ModuleKnowledgeProjectionTest.kt:ModuleKnowledgeProjectionTest$ObservedProjectGraph( modules, dependencies, exportedDependencies, ModuleRoleConventionObservation.Collected(conventions), )</ID>
+    <ID>NamedArguments:ModuleKnowledgeProjectionTest.kt:ModuleKnowledgeProjectionTest$parse( architecture, activeProjectPaths(architecture), dependencies, emptyList(), roleConventions(architecture), )</ID>
+    <ID>NamedArguments:ModuleKnowledgeProjectionTest.kt:ModuleKnowledgeProjectionTest$parse( architecture, activeProjectPaths(architecture), listOf("malformed", ":kernel -&gt; :unknown"), listOf(":symbol:intellij -&gt; :symbol:contract"), roleConventions(architecture), )</ID>
+    <ID>NamedArguments:ModuleRoleBoundaryTest.kt:ModuleRoleBoundaryTest$parse( architecture, rawProjectPaths = emptyList(), rawProjectDependencies = emptyList(), rawModuleRoleConventions = listOf( ":symbol:intellij" + ArchitectureObservationParser.ROLE_SEPARATOR + "kast.role.unknown", ), )</ID>
+    <ID>NamedArguments:ModuleRoleBoundaryTest.kt:ModuleRoleBoundaryTest$parse( architecture, rawProjectPaths = listOf(ModuleId.SYMBOL_INTELLIJ.projectPath), rawProjectDependencies = listOf( ":symbol:intellij" + ArchitectureObservationParser.EDGE_SEPARATOR + ":symbol:contract", ), rawExportedProjectDependencies = listOf( ":symbol:intellij" + ArchitectureObservationParser.EDGE_SEPARATOR + ":symbol:contract", ), rawModuleRoleConventions = listOf( ":symbol:intellij" + ArchitectureObservationParser.ROLE_SEPARATOR + "kast.role.intellij-read", ), )</ID>
+    <ID>NamedArguments:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$assertRejected(encoded, "263.8311.190", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)</ID>
+    <ID>NamedArguments:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$assertRejected(valid(), "262.1", "Linux", NativeFixtureLaunchFailure.BUILD_MISMATCH)</ID>
+    <ID>NamedArguments:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$assertRejected(valid(), "263.8311.190", "FreeBSD", NativeFixtureLaunchFailure.UNSUPPORTED_HOST_OS)</ID>
+    <ID>NamedArguments:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$assertRejected(valid(), "263.8311.190", "Windows 11", NativeFixtureLaunchFailure.HOST_LAUNCH_UNAVAILABLE)</ID>
+    <ID>NamedArguments:NativeFixtureLaunchPolicyTest.kt:NativeFixtureLaunchPolicyTest$assertRejected(valid().replace("Linux", "FreeBSD"), "263.8311.190", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)</ID>
+    <ID>NamedArguments:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$admit(architecture, ModuleId.RELATION_INTELLIJ, "io/github/amichne/kast/relation/intellij/Bypass", target)</ID>
+    <ID>NamedArguments:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$admit(architecture, ModuleId.RELATION_INTELLIJ, boundary, target)</ID>
+    <ID>NamedArguments:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$admit(architecture, ModuleId.SYMBOL_INTELLIJ, boundary, target)</ID>
+    <ID>NamedArguments:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$declarationIssues(":one", listOf("*Test.*"), rows, fixtures())</ID>
+    <ID>NamedArguments:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$declarationIssues(":one", selected, retired, fixtures())</ID>
+    <ID>NamedArguments:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$declarationIssues(":one", selected, rows + rows.last(), fixtures())</ID>
+    <ID>NamedArguments:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$declarationIssues(":one", selected, rows, classes)</ID>
+    <ID>NamedArguments:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$declarationIssues(":one", selected, rows, fixtures())</ID>
+    <ID>NamedArguments:SemanticDeclarationsTest.kt:SemanticDeclarationsTest$declarationIssues(":other", selected, rows, fixtures())</ID>
+    <ID>NamedArguments:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$EffectObservation(module, it, caller, target, caller)</ID>
+    <ID>NamedArguments:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$admit(ModuleId.RUNTIME_HOSTED, bundleSubmit, target, setOf(effect))</ID>
+    <ID>NamedArguments:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$admit(ModuleId.WORKSPACE_INTELLIJ_READ, below, text, setOf(ForbiddenEffect.PHYSICAL_SOURCE_READ))</ID>
+    <ID>NamedArguments:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$admit(module, caller, target, setOf(ForbiddenEffect.RECURSIVE_VFS_REFRESH))</ID>
+    <ID>NamedArguments:WorkspaceRefreshEffectBoundaryTest.kt:WorkspaceRefreshEffectBoundaryTest$admit(module, caller, target, setOf(ForbiddenEffect.REPOSITORY_TRAVERSAL))</ID>
+    <ID>NestedScopeFunctions:EvidenceBoundaryTest.kt:EvidenceBoundaryTest$apply { visitAnnotation("Lio/github/amichne/kast/change/verify/$annotation;", false).visitEnd() visitCode() visitInsn(Opcodes.RETURN) visitMaxs(0, 0) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:EvidenceBoundaryTest.kt:EvidenceBoundaryTest$apply { visitAnnotation("Lio/github/amichne/kast/evidence/read/EvidenceCodec;", false).visitEnd() visitCode() visitInsn(Opcodes.RETURN) visitMaxs(0, 2) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:EvidenceBoundaryTest.kt:EvidenceBoundaryTest$apply { visitCode() visitInsn(Opcodes.LCONST_0) visitMethodInsn(Opcodes.INVOKESTATIC, "sample/Codec", "decode", "(J)V", false) visitInsn(Opcodes.RETURN) visitMaxs(2, 0) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:EvidenceBoundaryTest.kt:EvidenceBoundaryTest$apply { visitCode() visitLdcInsn(Handle(Opcodes.H_INVOKESTATIC, "sample/Codec", "decode", "(J)V", false)) visitInsn(Opcodes.POP) visitInsn(Opcodes.RETURN) visitMaxs(1, 0) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:InstallationParentDerivationBoundaryTest.kt:InstallationParentDerivationBoundaryTest$apply { visitCode() visitVarInsn(Opcodes.ALOAD, 0) repeat(2) { visitMethodInsn( Opcodes.INVOKEINTERFACE, "java/nio/file/Path", "getParent", "()Ljava/nio/file/Path;", true, ) } visitInsn(Opcodes.ARETURN) visitMaxs(1, 1) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:InstallationPathDerivationBoundaryTest.kt:InstallationPathDerivationBoundaryTest$apply { visitCode() visitVarInsn(Opcodes.ALOAD, 0) visitLdcInsn("config") visitMethodInsn( Opcodes.INVOKEINTERFACE, "java/nio/file/Path", "resolve", "(Ljava/lang/String;)Ljava/nio/file/Path;", true, ) visitInsn(Opcodes.ARETURN) visitMaxs(2, 1) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:JvmEffectScannerTest.kt:JvmEffectScannerTest$apply { visitCode() visitVarInsn(Opcodes.ALOAD, 0) visitMethodInsn( Opcodes.INVOKESTATIC, "java/nio/file/Files", "deleteIfExists", "(Ljava/nio/file/Path;)Z", false, ) visitInsn(Opcodes.IRETURN) visitMaxs(1, 1) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$apply { visitCode() if (deletes) { visitVarInsn(Opcodes.ALOAD, 1) visitMethodInsn(Opcodes.INVOKESTATIC, "java/nio/file/Files", "delete", PATH_TO_UNIT, false) } visitInsn(Opcodes.RETURN) visitMaxs(1, 2) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$apply { visitCode() visitInsn(Opcodes.ACONST_NULL) visitMethodInsn(Opcodes.INVOKESTATIC, "java/nio/file/Files", "delete", PATH_TO_UNIT, false) visitInsn(Opcodes.RETURN) visitMaxs(1, 0) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$apply { visitCode() visitInvokeDynamicInsn( "run", "()Ljava/lang/Runnable;", Handle( Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;" + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)" + "Ljava/lang/invoke/CallSite;", false, ), Type.getType("()V"), Handle(Opcodes.H_INVOKESTATIC, owner, "work\$lambda\$0", "()V", false), Type.getType("()V"), ) visitInsn(Opcodes.POP) visitInsn(Opcodes.RETURN) visitMaxs(1, 0) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:ModuleRoleBoundaryTest.kt:ModuleRoleBoundaryTest$apply { visitCode() visitMethodInsn( Opcodes.INVOKESTATIC, target.owner.internalName, target.name.value, target.descriptor.value, false, ) visitInsn(Opcodes.RETURN) visitMaxs(0, 0) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:ObservedRelationSearchBoundaryTest.kt:ObservedRelationSearchBoundaryTest$apply { visitCode() visitMethodInsn(Opcodes.INVOKESTATIC, "com/intellij/psi/search/searches/$target", "search", "()V", false) visitInsn(Opcodes.RETURN) visitMaxs(0, 0) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:ProjectFileIndexAuthorityBoundaryTest.kt:ProjectFileIndexAuthorityBoundaryTest$apply { visitCode() visitVarInsn(Opcodes.ALOAD, 0) visitMethodInsn( Opcodes.INVOKESTATIC, "com/intellij/openapi/roots/ProjectFileIndex", "getInstance", "(Lcom/intellij/openapi/project/Project;)" + "Lcom/intellij/openapi/roots/ProjectFileIndex;", false, ) visitInsn(Opcodes.ARETURN) visitMaxs(1, 1) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:ProjectReadEpochAuthorityBoundaryTest.kt:ProjectReadEpochAuthorityBoundaryTest$apply { visitCode() repeat(5) { index -&gt; visitVarInsn(Opcodes.ALOAD, index) } visitMethodInsn( Opcodes.INVOKEVIRTUAL, PROJECT_ADMISSION_SESSION_OWNER, PROJECT_ADMISSION_JVM_NAME, ADMISSION_TARGET_DESCRIPTOR, false, ) visitInsn(Opcodes.ARETURN) visitMaxs(5, 5) visitEnd() }</ID>
+    <ID>NestedScopeFunctions:WorkspaceRefreshAuthorityDependencyTest.kt:WorkspaceRefreshAuthorityDependencyTest$apply { visitCode() targets.forEach { target -&gt; visitMethodInsn(Opcodes.INVOKESTATIC, target.owner.internalName, target.name.value, target.descriptor.value, false) } visitInsn(Opcodes.RETURN) visitMaxs(0, 0) visitEnd() }</ID>
+    <ID>ObjectLiteralToLambda:JvmSourceAttributionTest.kt:JvmSourceAttributionTest.AnonymousObjectFixture$object : Runnable { override fun run() { Files.deleteIfExists(path) } }</ID>
+  </CurrentIssues>
+</SmellBaseline>

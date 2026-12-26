@@ -8,6 +8,7 @@ timestamp: "2026-12-12T10:59:03Z"
 source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: build-logic/build.gradle.kts
+  - path: build-logic/kotlin-rules/src/main/kotlin/conventions/KotlinRules.kt
   - path: build-logic/src/main/kotlin/conventions/KotlinScanTask.kt
   - path: build-logic/src/main/kotlin/kast.architecture.gradle.kts
   - path: build-logic/src/main/kotlin/kast.kotlin-quality.gradle.kts
@@ -59,6 +60,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - [KastCleanSlateModules.kt](src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt) - the admitted module topology.
 - [SourceReadProofs.kt](src/main/kotlin/support/architecture/SourceReadProofs.kt) - the closed list of read operations and the one creator of the imported-source proof.
 - [Kotlin quality convention](src/main/kotlin/kast.kotlin-quality.gradle.kts) - format, `Detekt`, and file-length gates.
+- [KotlinRules.kt](kotlin-rules/src/main/kotlin/conventions/KotlinRules.kt) - the compiler and `Detekt` rules of every Kotlin module and of `build-logic` itself.
 - [CompileDependencyFixture.kt](src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt) - declared compiler inputs and atomic dependency archives for native fixtures.
 - [VerificationReportTask.kt](src/main/kotlin/support/tasks/VerificationReportTask.kt) - explicit process inputs, local task history, and diagnostic reports.
 - [SealedVerificationTask.kt](src/main/kotlin/support/tasks/SealedVerificationTask.kt) - cacheable script suites run in a sealed copy of their declared repository inputs.
@@ -67,6 +69,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 
 ## Subdirectories
 
+- [kotlin-rules/](kotlin-rules/) is a separate build, because a build cannot apply a plugin that it compiles. The main source set of `build-logic` compiles and checks the same files. Apply `kast.build-logic-rules` in each new `build-logic` project.
 - [project-layout/](project-layout/) checks Gradle project names and locations before project configuration. Keep settings independent of the product’s Kotlin plugin.
 - [src/main/kotlin/conventions/](src/main/kotlin/conventions/) - shared JVM conventions and verification tasks.
 - [src/main/kotlin/conventions/syntax/](src/main/kotlin/conventions/syntax/) - the isolated Kotlin syntax parser.
