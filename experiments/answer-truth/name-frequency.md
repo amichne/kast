@@ -57,7 +57,8 @@ difference in confidence, and not that the arms are equal.
 
 ## Results
 
-The run on the 1.0.0 candidate, Kast 0.0.5933, ended on 25 December 2026 UTC. It uses the registered cases, prompt, models and
+The run on Kast 0.0.5933 ended on 25 December 2026 UTC. The 1.0.0 candidate, Kast 0.0.5999, gives the same uses in `core/core` for
+each function of these cases. The run uses the registered cases, prompt, models and
 effort. Each session had its own temporary directory. All 192 sessions gave a result. [`name-frequency.tsv`](name-frequency.tsv)
 records each session. One Sonnet source session (`wide-lensSpec`) ran again, because its commands contained the word `kast`.
 

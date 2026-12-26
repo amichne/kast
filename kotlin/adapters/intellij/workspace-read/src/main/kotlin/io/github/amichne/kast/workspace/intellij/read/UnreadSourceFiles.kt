@@ -25,10 +25,17 @@ import java.util.EnumSet
 internal object UnreadSourceFiles {
     fun directory(root: ModelOwnedSourceRoot): Path = Path.of(root.sourceRoot.value)
 
+    fun projectDirectory(project: CachedGradleProject): Path = project.project.projectDir.toPath()
+
+    fun buildDirectory(project: CachedGradleProject): Path = project.project.buildDir.toPath()
+
     /** The directories `src/SOURCE_SET` of one Gradle project, in name order. */
-    fun sourceSetDirectories(project: CachedGradleProject): List<Path> {
-        val parent = project.project.projectDir.toPath().resolve("src")
-        return try {
+    fun sourceSetDirectories(project: CachedGradleProject): List<Path> =
+        childDirectories(projectDirectory(project).resolve("src"))
+
+    /** The directories in [parent], in name order. */
+    fun childDirectories(parent: Path): List<Path> =
+        try {
             if (!Files.isDirectory(parent)) emptyList()
             else
                 Files.newDirectoryStream(parent, DirectoryStream.Filter(Files::isDirectory)).use { children ->
@@ -37,7 +44,11 @@ internal object UnreadSourceFiles {
         } catch (_: IOException) {
             emptyList()
         }
-    }
+
+    /** Whether [directory] is a Gradle project of its own, also when the selected build does not include it. */
+    fun isBuild(directory: Path): Boolean = GRADLE_SCRIPTS.any { Files.exists(directory.resolve(it)) }
+
+    private val GRADLE_SCRIPTS = listOf("build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle")
 
     /**
      * The [declared] directories of [project] that exist. A build declares many source directories that no project has.

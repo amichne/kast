@@ -1,24 +1,28 @@
 # Kast changelog
 
-## 1.0.0 (unreleased)
+## [1.0.0](https://github.com/amichne/kast/releases/tag/v1.0.0)
 
-The first stable 1.x release will freeze [public contract 24](docs/public/stability.mdx) and declared effect file format 2. [Migrate from 0.55.2](docs/public/migration.mdx) before switching a script or an agent.
+Kast 1.x freezes [public contract 24](docs/public/stability.mdx) and declared effect file format 2. [Migrate from 0.55.2](docs/public/migration.mdx) before switching a script or an agent.
 
 ### Agent commands
 
 - Run `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check` directly. Each answer reports `completeness.state` and `completeness.gaps`. A partial answer exits `10`. An exhaustive search can establish that a name is absent.
 - Kast reads Android applications and libraries, and the Android source sets of Kotlin Multiplatform modules. It imports [one build variant](docs/public/workspace-settings.mdx#android-projects) of each module, with its unit tests and device tests. Earlier versions left these modules out and still said that an answer was complete.
 - An answer no longer looks complete when a source directory in its scope was created after the workspace import. The query is rejected with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED`, the directories and a recovery command. A relation, such as `kast uses`, `callers`, `callees`, `implementations` or `walk`, checks every source directory of the workspace, also with `--relation-in`. `kast check` reports a partial answer.
-- `kast callers`, `kast callees` and `kast walk` over either relation no longer report a complete answer when a lambda makes the call and no row names it: a default value used by an omitted argument, a lambda that a factory returns, a `lazy` value outside a property delegate, or, for callees, a lambda passed to a function that Kast cannot prove runs it in place. The answer is partial with `CALLBACK_GRAPH_UNPROVEN` and exits `10`.
+- `kast callers`, `kast callees` and `kast walk` over either relation no longer report a complete answer when a lambda makes the call and no row names it: a default value used by an omitted argument, a lambda that a factory returns, a lambda inside a lambda that a function or an object method returns or keeps, a `lazy` value outside a property delegate, or, for callees, a lambda passed to a function that Kast cannot prove runs it in place. The answer is partial with `CALLBACK_GRAPH_UNPROVEN` and exits `10`.
 - `kast callees` lists a call in a lambda, with the attribution `CALLBACK_IN_PLACE`, when the receiving function runs the lambda before it returns. `kast callers` and `kast callees` now read who runs each outer lambda before they name a call in a nested lambda. With `--relation-in`, `kast callers` is partial when unknown code can run a lambda that a function outside the directory supplies.
 - A read or write of a Kotlin property that can run code, such as a getter body, a delegate or an override, is a call. `kast callers`, `kast callees` and `kast walk` include it.
 - `kast callers` names no caller for a call in a Java lambda, a Java anonymous class or a Java method reference. The answer is partial and lists the site. A receiver label such as `this@name(...)` is not a call of `name`.
-- `kast callers` and `kast uses` include calls that the source does not name: a Java `for` loop calls `iterator`, a Java `try` with resources calls `close`, and a `when` comparison calls `equals`. `kast callers` for a class includes `super()`, `this()`, the `super()` that the compiler adds, and Java anonymous subclasses. It does not include Java code that only names the class, as in `Name.method()` or `new Box<Name>()`.
+- `kast callers` and `kast uses` include calls that the source does not name: a Java `for` loop calls `iterator`, a Java `try` with resources calls `close`, and a `when` comparison calls `equals`. `kast callers` and `kast uses` for a class include `super()`, `this()`, the `super()` that the compiler adds, Java anonymous subclasses, and constructor calls through a typealias. `kast callers` does not include Java code that only names the class, as in `Name.method()` or `new Box<Name>()`.
 - The caller of a call in a property initializer of a class is the class, as for an `init` block. `kast walk` therefore continues to the code that constructs the class.
 - `kast implementations` includes abstract classes, sub-interfaces and abstract members at each level.
+- Kast answers for Java enums and records, and for their constants, components and members. Earlier versions refused each of them. A Java annotation type is still refused.
+- `kast uses` and `callers` for a package-private Java declaration include Kotlin files that declare its package in another directory. Earlier versions left them out and said that the answer was complete.
+- `kast uses` and `callers` for a constructor include Kotlin calls through an import alias, and for a Java constructor with parameters the superclass call of a Kotlin class, as in `class Sub : Base(1)`. Earlier versions left these out and said that the answer was complete.
 - In a Kotlin Multiplatform project, a call in common code to an `expect` declaration is a use of each `actual` declaration, also through an `actual typealias`. `kast implementations` for an `expect` declaration lists each `actual` one.
 - `kast uses`, `callers` and `implementations` connect Java and Kotlin code through a getter that Lombok generates.
-- An answer is not complete when a file that Kast has no compiler facts for, such as Groovy or Scala source, contains the name of the declaration. The answer names the file in `not_imported`. `--accepted-completeness=partial` gives the proven rows, also for `kast implementations`. `kast find` counts the text matches in these files and in `buildSrc`.
+- `kast find NAME` and `--name NAME` accept a Kotlin name that source writes in backticks, such as `kast find 'does a thing'`. Earlier versions refused it, and `kast find` read each word as one name.
+- An answer is not complete when a file that Kast has no compiler facts for, such as Groovy or Scala source or the source of a Multiplatform target that the build leaves out, contains the name of the declaration. The answer names the file in `not_imported`. `--accepted-completeness=partial` gives the proven rows, also for `kast implementations`. `kast find` counts the text matches in these files and in `buildSrc`.
 - `kast uses` and `callers` for an operator, such as `plus` or `get`, check only the calls that the types allow.
 - A list of supers or callees names the library declarations that it leaves out.
 - A workspace is ready only when Kast can match each module with its Gradle project. If not, the preparation fails with `SOURCE_MODEL_REJECTED` and names the module. Kast reads a project with `buildSrc` on Gradle 7.
@@ -26,7 +30,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - `kast edit add-declaration` rejects a declaration that existing code would call in place of its earlier target, and restores the file. A verified receipt names the compared scope in `application.binding_comparison`.
 - Kast rejects an edit, and `kast check` is partial, while a source directory of the workspace is not imported.
 - Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`. A rule that Kast does not need is `ALREADY_ANSWERED`, and `proof` names the evidence.
-- A workspace starts after its Host was killed, also when another process now has the process number of that Host.
+- A workspace starts after its Host was killed, also during the first run there and when another process now has the process number of that Host.
 
 ### Changes for scripts
 

@@ -8,6 +8,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -18,6 +19,8 @@ internal fun callbackFactoryCalls(
     context: IntellijCallbackFlowContext,
     summaries: CallbackParameterSummaries,
 ): Refinement<List<KtCallExpression>, CallbackInvocationFlowCause> {
+    if (function.hasCallsOfAnotherDeclaration())
+        return Refinement.Rejected(CallbackInvocationFlowCause.OVERRIDABLE_CALLEE)
     val references =
         when (val collected = CallbackFactoryReferenceCollector(context, summaries).collect(function)) {
             is Refinement.Refined -> collected.value
@@ -45,6 +48,12 @@ internal fun callbackFactoryCalls(
     }
     return Refinement.Refined(calls.toList())
 }
+
+/** A call of the overridden or expected declaration, or an operator, can call the function without its reference. */
+private fun KtNamedFunction.hasCallsOfAnotherDeclaration(): Boolean =
+    hasModifier(KtTokens.OVERRIDE_KEYWORD) ||
+        hasModifier(KtTokens.ACTUAL_KEYWORD) ||
+        hasModifier(KtTokens.OPERATOR_KEYWORD)
 
 /** Native processor booleans terminate enumeration; the closed rejection is retained separately. */
 private class CallbackFactoryReferenceCollector(

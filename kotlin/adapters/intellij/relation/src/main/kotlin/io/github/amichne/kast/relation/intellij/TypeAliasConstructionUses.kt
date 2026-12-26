@@ -15,19 +15,19 @@ import org.jetbrains.kotlin.psi.KtTypeAlias
 
 /**
  * A typealias constructs the class it expands to: `Alias(1)` and `::Alias` call a constructor of that class. Native
- * reference search for the class or its constructor never lists a name spelled as the alias, so a callers read of a
- * class and each read of a constructor also search each typealias that can expand to the class. The expansion index
- * lists every typealias whose expansion names the class, and an alias of such an alias, by short name; a typealias that
- * native search shows naming the class enters too. Each use of an alias enters the inventory, and confirmation still
- * proves the compiler's resolved constructor, so a typealias of another class with the same short name contributes
- * nothing.
+ * reference search for the class or its constructor never lists a name spelled as the alias, so a read of a class or of
+ * a constructor also searches each typealias that can expand to the class. The name of an alias in a type is a use of
+ * the alias alone; a construction is a use of the class too, because it breaks with the constructor. The expansion
+ * index lists every typealias whose expansion names the class, and an alias of such an alias, by short name; a
+ * typealias that native search shows naming the class enters too. Each use of an alias enters the inventory, and
+ * confirmation still proves the compiler's resolved constructor, so a typealias of another class with the same short
+ * name contributes nothing.
  */
 internal class TypeAliasConstructionUses(subject: PsiNamedElement, meaning: RelationMeaning) {
     private val constructed =
         when (meaning) {
-            RelationMeaning.Callers -> ConstructedClass.of(subject)
-            // A name of a typealias is not a name of its class, but it names the constructor that it calls.
-            RelationMeaning.References -> ConstructedClass.ofConstructor(subject)
+            RelationMeaning.Callers,
+            RelationMeaning.References -> ConstructedClass.of(subject)
             RelationMeaning.TypeUses,
             RelationMeaning.Callees,
             RelationMeaning.Implementations,
@@ -92,7 +92,7 @@ internal class TypeAliasConstructionUses(subject: PsiNamedElement, meaning: Rela
             .sortedWith(compareBy({ it.containingFile.virtualFile?.path.orEmpty() }, { it.textOffset }))
 }
 
-/** The class whose constructors a callers read of a subject reads. */
+/** The class whose constructors a read of a subject reads. */
 private sealed interface ConstructedClass {
     data object None : ConstructedClass
 
@@ -104,11 +104,6 @@ private sealed interface ConstructedClass {
             when (subject) {
                 is KtClassOrObject -> Found(subject)
                 is PsiClass -> Found(subject)
-                else -> ofConstructor(subject)
-            }
-
-        fun ofConstructor(subject: PsiNamedElement): ConstructedClass =
-            when (subject) {
                 is KtConstructor<*> -> Found(subject.getContainingClassOrObject())
                 is PsiMethod -> subject.containingClass?.takeIf { subject.isConstructor }?.let(::Found) ?: None
                 else -> None

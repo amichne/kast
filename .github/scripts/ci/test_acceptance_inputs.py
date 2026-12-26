@@ -13,6 +13,7 @@ import acceptance_inputs as inputs
 
 VALID = {
     "schemaVersion": 1,
+    "releaseTag": "v1.2.3",
     "runId": 43372523369,
     "runAttempt": 1,
     "revision": "f" * 40,
@@ -34,27 +35,19 @@ class AcceptanceInputsTest(unittest.TestCase):
         self.assertGreater(pin.run_id, 0)
         self.assertEqual(40, len(pin.revision))
 
-    def test_valid_pin_projects_exact_outputs(self) -> None:
-        pin = inputs.decode(json.dumps(VALID))
+    def test_valid_pin_decodes_every_field(self) -> None:
         self.assertEqual(
-            {"run_id": "43372523369", "run_attempt": "1", "revision": "f" * 40, "record_sha256": "a" * 64},
-            pin.outputs(),
+            inputs.BaselinePin("v1.2.3", 43372523369, 1, "f" * 40, "a" * 64, "262.10315.125"),
+            inputs.decode(json.dumps(VALID)),
         )
-
-    def test_github_output_receives_one_line_per_field(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            destination = Path(temporary) / "output"
-            inputs.write_outputs(inputs.decode(json.dumps(VALID)), destination)
-            self.assertEqual(
-                ["run_id=43372523369", "run_attempt=1", f"revision={'f' * 40}", f"record_sha256={'a' * 64}"],
-                destination.read_text().splitlines(),
-            )
 
     def test_malformed_pins_reject_with_pin_invalid(self) -> None:
         cases = {
             "missing field": {key: value for key, value in VALID.items() if key != "recordSha256"},
             "extra field": VALID | {"note": "x"},
             "schema version": VALID | {"schemaVersion": 2},
+            "missing release": {key: value for key, value in VALID.items() if key != "releaseTag"},
+            "developer release": VALID | {"releaseTag": "developer-v0.0.1"},
             "zero run": VALID | {"runId": 0},
             "boolean attempt": VALID | {"runAttempt": True},
             "short revision": VALID | {"revision": "abc"},

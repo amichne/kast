@@ -19,9 +19,11 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.declarationLeafAt
+import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
@@ -140,13 +142,19 @@ internal class IntellijK2RelationProjection(
             when (
                 val result =
                     observation.observedAnalyze(declaration.kaModule(null)) {
-                        nativeSymbol(declaration)
-                            ?.compilerProjection(
-                                this,
-                                detached,
-                                observation = observation,
-                                workAllowance = workAllowance,
-                            ) ?: IntellijCompilerProjectionResult.Unsupported
+                        when (val member = javaMemberIdentity(declaration)) {
+                            is JavaMemberIdentity.Proven ->
+                                projected(member.kind, member.qualifiedIdentity, Refinement.Refined(member.signature))
+                            JavaMemberIdentity.Unavailable -> IntellijCompilerProjectionResult.Unsupported
+                            JavaMemberIdentity.OfSymbol ->
+                                nativeSymbol(declaration)
+                                    ?.compilerProjection(
+                                        this,
+                                        detached,
+                                        observation = observation,
+                                        workAllowance = workAllowance,
+                                    ) ?: IntellijCompilerProjectionResult.Unsupported
+                        }
                     }
             ) {
                 is IntellijCompilerProjectionResult.Projected -> result.projection
@@ -229,9 +237,13 @@ internal class IntellijK2RelationProjection(
         val named = confirmConstructingAlias(reference, subject)
         if (named is IntellijReferenceTargetResult.Confirmed) return named
         val resolved = resolve(reference)
-        return if (resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke(observation))
-            IntellijReferenceTargetResult.Different
-        else confirmResolvedTarget(reference, resolved, subject)
+        return when {
+            resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke(observation) ->
+                IntellijReferenceTargetResult.Different
+            resolved is IntellijK2ResolvedDeclaration.Unsupported && reference.callsFunctionTypeInvoke(observation) ->
+                IntellijReferenceTargetResult.Different
+            else -> confirmResolvedTarget(reference, resolved, subject)
+        }
     }
 
     private fun confirmConventionTarget(

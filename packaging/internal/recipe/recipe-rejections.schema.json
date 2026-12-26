@@ -1014,7 +1014,7 @@
       }
     },
     "NAME_INVALID": {
-      "description": "The name is not a Kotlin or Java identifier.",
+      "description": "The name is not a declaration name: it is qualified, a signature, a pattern or in backticks.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
@@ -1036,7 +1036,7 @@
           "minLength": 1
         },
         "recovery": {
-          "const": "Pass each NAME as one simple identifier: letters, digits and underscores, without a package or an owner."
+          "const": "Pass each NAME as one declaration name, without a package, an owner, parameters or backticks. Quote a name that has spaces."
         }
       }
     },

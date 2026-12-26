@@ -803,17 +803,22 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertIn("run: mise run ci:acceptance ", installed)
         self.assertIn('--part "$PART" ', installed)
         self.assertIn("product_lifecycle_probe.py", task_run("ci:acceptance"))
-        # The baseline is a checked-in pin, read into step outputs before any download.
-        self.assertIn("run: mise run ci:acceptance-baseline", installed)
+        # The baseline is a checked-in pin of a public release, whose assets do not expire.
+        self.assertIn("acceptance_inputs.py fetch", task_run("ci:acceptance-baseline"))
         self.assertNotIn("KAST_ACCEPTANCE_BASELINE", installed)
-        # One explicit accepted artifact: no fallback may choose another one.
-        baseline = installed.index(
-            "name: ci-product-candidate-${{ steps.baseline.outputs.revision }}"
-        )
-        self.assertEqual(1, installed.count("run-id: ${{ steps.baseline.outputs.run_id }}"))
+        # One explicit accepted release: no artifact of another run and no fallback may replace it.
+        self.assertNotIn("run-id: ", installed)
         self.assertNotIn("continue-on-error", installed)
-        self.assertLess(installed.index("run: mise run ci:acceptance-baseline"), baseline)
-        self.assertLess(baseline, installed.index("run: mise run ci:acceptance-inputs"))
+        self.assertEqual(
+            1,
+            installed.count(
+                "        timeout-minutes: 15\n        run: mise run ci:acceptance-baseline\n"
+            ),
+        )
+        self.assertLess(
+            installed.index("run: mise run ci:acceptance-baseline"),
+            installed.index("run: mise run ci:acceptance-inputs"),
+        )
         self.assertIn("acceptance_inputs.py admit", task_run("ci:acceptance-inputs"))
         # The candidate carries its sealed record's attempt, so admission derives its name.
         self.assertIn(

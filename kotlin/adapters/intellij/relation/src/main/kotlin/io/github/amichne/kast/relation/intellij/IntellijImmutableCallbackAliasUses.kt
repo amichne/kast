@@ -66,7 +66,7 @@ internal fun ImmutableCallbackEnumeration.admitLocalReference(): Refinement<Unit
     when (val permitted = context.permit()) {
         is Refinement.Refined -> permitted
         is Refinement.Rejected -> {
-            obligations += permitted.failure
+            obligation(permitted.failure)
             stopped = true
             permitted
         }
@@ -97,7 +97,7 @@ internal fun ImmutableCallbackEnumeration.localReference(
     when (val owner = context.owner(read)) {
         is RelationCallableBody.Named ->
             if (owner.compilerIdentity != endpoint.compilerIdentity) {
-                val _ = obligation(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION)
+                obligation(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION)
                 return LocalBindingReferenceConfirmation.EXACT_BINDING
             }
         is RelationCallableBody.Anonymous -> obligations += CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION

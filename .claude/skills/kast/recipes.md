@@ -8,6 +8,7 @@ For `$ref`, `$A` or `$B`, use `kast find NAME --fields ref` and select by file a
 #topic/declarations/find
 
 Use `kast find NAME` for the [default lookup](SKILL.md#find-declarations-and-uses).
+Quote a Kotlin name that has spaces and leave out its backticks: `kast find 'does a thing'`.
 
 An answer is complete only when the declaration search and every use list are complete.
 A name without a declaration is complete and empty only when the declaration search is exhaustive and the word occurs
@@ -372,7 +373,7 @@ Read occurrences, not symbols. A symbol row needs a declaration owner, so an imp
 Each row names the `legacy/` target, the `app/` file, and the context: `CODE`, `TYPE`, or `IMPORT`.
 A complete, empty result proves that no `main` code in `app/` references a declaration from `legacy/`.
 That claim covers calls, constructions, imports, property reads, and type uses.
-`--all` includes Java classes, methods, and fields. A Java enum, record, or annotation type in `legacy/` leaves its kinds unproven.
+`--all` includes Java classes, enums, records, methods, and fields. A Java annotation type or anonymous class in `legacy/` leaves its kinds unproven.
 Keep `--all`: a fuzzy name selects Kotlin declarations only, so Java source in `legacy/` leaves that seed unproven.
 For calls and constructions only, use `--relation callers`. Its symbol rows name the calling declarations.
 The seed covers classes, enum entries, functions, properties, and type aliases. Constructors count through their class.
@@ -815,7 +816,8 @@ Check the imported scope, declaration kind and relation before inferring absence
 ### Details — Identify compiler generated members
 
 - A member the compiler generates has no source declaration: `componentN`, `copy`, `equals`, `hashCode` and
-  `toString` of a data class, and `values`, `valueOf` and `entries` of an enum class. An exact name with `--in FILE`
+  `toString` of a data class, and `values`, `valueOf` and `entries` of an enum class. A Java enum has the same three, and
+  a Java record has `equals`, `hashCode` and `toString`. An exact name with `--in FILE`
   that selects only such a member of a class declared in that file is rejected with
   `DISCOVERY_NAME_COMPILER_GENERATED` and `next_action` `CORRECT_REQUEST`; the recipe reports `COMPILER_GENERATED`.
   The member exists. Select the owning class with `--kind class`, or, for `componentN`, the constructor property it
@@ -846,6 +848,12 @@ Check the imported scope, declaration kind and relation before inferring absence
   property is a use, not a call: select `uses`.
 - `callers` of a class lists each construction: `new`, a supertype call, `super()` and `this()`, also one that the
   compiler adds. The caller is the subclass or its constructor.
+- A constant of an enum, such as `RED(1)`, is a use and a caller of the enum constructor that it calls. The rows of the
+  enum class leave its constants out.
+- A component of a Java record is one property. Its rows include calls of its accessor, reads of its field, Kotlin
+  property reads and record patterns. An accessor that the record writes is also a function with its own rows.
+- `RED.hold()` in Java is a call of `hold` in the enum, also when the body of `RED` overrides it. `implementations`
+  lists the override in the body.
 - A call in the initializer of a class property has the class as its caller, as a call in `init` does. `walk` goes on to
   the constructions of the class. For a top-level property or a property of a named object, the property is the caller.
 - A Java lambda, anonymous class or method reference runs its code later, and Kast names no caller for it.
@@ -855,7 +863,7 @@ Check the imported scope, declaration kind and relation before inferring absence
 
 - `--kind property` selects a Java field, as Kotlin reads it.
   `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
-  `--all` includes Java classes, methods, and fields.
+  `--all` includes Java classes, enums, records, methods, and fields. A record component is a property.
 - `--kind constructor` lists Kotlin and Java constructors, with `--all` only. `--all` without `--kind` leaves them out.
   A fuzzy name selects Kotlin declarations only. When its scope holds Java source, the result is partial with the
   discovery stop `JAVA_DECLARATIONS_UNREAD` and proves no absence. Java source outside the scope does not make it partial.

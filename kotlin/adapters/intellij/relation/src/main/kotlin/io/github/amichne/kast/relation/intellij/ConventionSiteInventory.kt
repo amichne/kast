@@ -9,8 +9,8 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiForeachStatement
 import com.intellij.psi.PsiManager
-import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiResourceListElement
 import com.intellij.psi.search.FileTypeIndex
@@ -151,8 +151,14 @@ internal sealed interface ConventionSiteSyntax {
     companion object {
         /** Syntax that calls [subject] and that native search never reports, whatever its receiver. */
         fun unreported(subject: PsiNamedElement): List<ConventionSiteSyntax> =
+            calls(subject) + listOfNotNull(subject.accessedComponent()?.let(::recordPattern))
+
+        private fun recordPattern(component: PsiRecordComponent): ConventionSiteSyntax? =
+            component.containingClass?.name?.let { RecordPattern(it, component.position()) }
+
+        private fun calls(subject: PsiNamedElement): List<ConventionSiteSyntax> =
             when {
-                subject !is KtNamedFunction && subject !is PsiMethod -> emptyList()
+                subject !is KtNamedFunction && subject.calledJavaMethod() == null -> emptyList()
                 subject.name == "equals" -> listOf(WhenEquality)
                 subject.name == "iterator" -> listOf(JavaStatement("for", PsiForeachStatement::class.java))
                 subject.name == "close" -> listOf(JavaStatement("try", PsiResourceListElement::class.java))
@@ -310,13 +316,22 @@ internal sealed interface ConventionSiteSearch {
                     when {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                         !spells(psi.viewProvider.contents) -> true
-                        else ->
-                            sites(psi, admission).filter(admits).all { site -> references(site, collector, process) }
+                        else -> sites(psi, admission).filter(admits).all { references(it, collector, process) }
                     }
                 }
             } catch (_: NativeRelationScopeStopped) {
                 false
             }
+
+        /** Reads [sites] in place of every file. */
+        fun offer(
+            sites: List<PsiElement>,
+            collector: IntellijRelationCollector,
+            process: (PsiReference) -> Boolean,
+        ): Boolean =
+            sites
+                .filter { site -> site.containingFile.virtualFile?.let(files::contains) == true && admits(site) }
+                .all { references(it, collector, process) }
 
         private fun files(
             admission: NativeRelationScopeAdmission,

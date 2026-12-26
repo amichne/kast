@@ -5,7 +5,7 @@ Contributor-only. Build the candidate with `mise run local-product build --outpu
     mise run local-acceptance --part fresh|upgrade --candidate DIR
 
 The baseline is the one `config/ci/acceptance-baseline.json` pins. It is downloaded once from its
-producing run into `build/local-acceptance/baseline/`, or read from a retained copy given with
+public release into `build/local-acceptance/baseline/`, or read from a retained copy given with
 `--baseline`. Either way, its CI provenance and its recorded platform build are admitted exactly as
 CI admits them. The part then runs the same cases as CI in a disposable HOME. The Host reuses the
 caller's Gradle user home, because a fresh one lacks the wrapper distribution.
@@ -83,33 +83,7 @@ def gradle_user_home(selected: Path | None, environment: Mapping[str, str], home
     return path.resolve()
 
 
-def artifact_name(pin: inputs.BaselinePin) -> str:
-    """The sealed product artifact that the pinned run's attempt uploaded, as CI names it."""
-    return f"ci-product-candidate-{pin.revision}-{pin.run_attempt}"
-
-
-type Download = Callable[[int, str, Path], None]
-
-
-def gh_download(run_id: int, name: str, destination: Path) -> None:
-    result = subprocess.run(
-        [
-            "gh",
-            "run",
-            "download",
-            str(run_id),
-            "--repo",
-            probe.product.REPOSITORY,
-            "--name",
-            name,
-            "--dir",
-            str(destination),
-        ],
-        check=False,
-        stdout=sys.stderr,
-    )
-    if result.returncode:
-        raise Rejected(Failure.BASELINE_UNAVAILABLE, f"gh run download {run_id} --name {name}")
+type Download = Callable[[inputs.BaselinePin, Path], None]
 
 
 def obtain_baseline(
@@ -129,8 +103,8 @@ def obtain_baseline(
     cache.mkdir(parents=True, exist_ok=True)
     partial = Path(tempfile.mkdtemp(prefix=f".{pin.record_sha256}.", dir=cache))
     try:
-        download(pin.run_id, artifact_name(pin), partial)
-        _ = partial.rename(retained)
+        download(pin, partial / "product")
+        _ = (partial / "product").rename(retained)
     finally:
         if partial.exists():
             shutil.rmtree(partial)
@@ -203,7 +177,7 @@ def main(arguments: list[str] | None = None) -> int:
             native_target(platform.system(), platform.machine()),
         )
         pin = inputs.read_pin()
-        baseline = obtain_baseline(pin, parsed.baseline, WORK / "baseline", gh_download)
+        baseline = obtain_baseline(pin, parsed.baseline, WORK / "baseline", inputs.fetch)
         encoded = run(request, pin, baseline, inputs.admit, probe.execute_local)
     except inputs.Rejected as rejection:
         print(f"local acceptance rejected: {Failure.INPUTS_REJECTED}: {rejection}", file=sys.stderr)

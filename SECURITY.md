@@ -10,8 +10,8 @@ architecture, IDEA and JBR versions, affected boundary, a minimal reproduction,
 and the expected versus observed behavior. Remove credentials and proprietary
 source from attachments.
 
-Security fixes target the latest supported release. Before 1.0, older 0.x
-versions may require an upgrade. The 1.x contract covers macOS on Apple silicon
+Security fixes target the latest supported release. An older version may require an
+upgrade. The 1.x contract covers macOS on Apple silicon
 and Linux x86-64, the platforms that Kast is published for. It also covers
 Gradle repositories with Kotlin or Java sources, within the Java limits that
 the public documentation states, and the documented IntelliJ platform line.

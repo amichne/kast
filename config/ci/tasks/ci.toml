@@ -84,8 +84,8 @@ run = [
 ]
 
 ["ci:acceptance-baseline"]
-description = "Read the checked-in acceptance baseline pin; --github-output exposes it to later steps"
-run = "python3 .github/scripts/ci/acceptance_inputs.py baseline"
+description = "[network] Download the pinned acceptance baseline from its public release"
+run = "python3 .github/scripts/ci/acceptance_inputs.py fetch"
 
 ["ci:acceptance-inputs"]
 description = "[network] [github] [artifacts] Admit the pinned baseline's provenance and recorded platform build"

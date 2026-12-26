@@ -231,6 +231,7 @@ private fun lexicalDeclarationSite(element: PsiElement): ContainingDeclaration? 
         // Named members are found first and retain their own lexical ownership.
         is KtObjectDeclaration -> if (!element.isObjectLiteral()) ContainingDeclaration.Found(element) else null
         is KtNamedDeclaration -> ContainingDeclaration.Found(element)
+        is com.intellij.psi.PsiEnumConstantInitializer -> ContainingDeclaration.Found(element.enumConstant)
         is com.intellij.psi.PsiMember -> if (element is PsiNamedElement) ContainingDeclaration.Found(element) else null
         else -> null
     }
