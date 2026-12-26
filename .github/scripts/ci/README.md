@@ -104,7 +104,8 @@ A shallow clone fetches each commit at depth 1. If the fetch fails, the task sto
 It checks task references in workflows, hooks, and guides. GitHub Actions owns job selection, artifact transfer, and result reporting.
 
 The installed acceptance baseline is the checked-in pin `config/ci/acceptance-baseline.json`.
-`acceptance_inputs.py` decodes it, so changing the baseline is a reviewed one-file change.
+It names a public release, because a release keeps its assets and a workflow artifact expires.
+`acceptance_inputs.py` decodes it, downloads that release's sealed product and admits it, so changing the baseline is a reviewed one-file change.
 The pin also names the platform build that the baseline's runtimes record.
 Admission rejects a baseline whose runtimes record any other build.
 Source tests require every recorded-line reader to admit that build.

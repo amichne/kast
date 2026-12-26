@@ -2,6 +2,7 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiReference
 import org.jetbrains.kotlin.psi.KtConstructorDelegationReferenceExpression
 import org.jetbrains.kotlin.psi.KtEnumEntrySuperclassReferenceExpression
@@ -27,7 +28,8 @@ internal class IntellijReferenceAnchor(val element: PsiElement, val range: TextR
  * text, so that reference occupies the entry's argument list. The search gives a wrapper of that reference, and the
  * element holds a reference of another class, so the anchor names both with one kind. An entry without an argument list
  * keeps the empty range, which no site admits. The `super()` that Kotlin adds to a secondary constructor has no text
- * either, so it occupies the `constructor` keyword.
+ * either, so it occupies the `constructor` keyword. A Java enum constant such as `LIGHT(1)` also calls its constructor
+ * through a reference with no text, and that reference occupies the name of the constant.
  */
 internal fun PsiReference.anchor(): IntellijReferenceAnchor {
     val element = element
@@ -38,6 +40,7 @@ internal fun PsiReference.anchor(): IntellijReferenceAnchor {
             element.getStrictParentOfType<KtSuperTypeCallEntry>()?.valueArgumentList?.anchor(ENUM_ENTRY_CONSTRUCTOR)
         is KtConstructorDelegationReferenceExpression ->
             element.getStrictParentOfType<KtSecondaryConstructor>()?.getConstructorKeyword()?.anchor(ADDED_DELEGATION)
+        is PsiEnumConstant -> element.nameIdentifier.anchor(ENUM_CONSTANT_CONSTRUCTOR)
         else -> null
     } ?: own
 }
@@ -45,6 +48,8 @@ internal fun PsiReference.anchor(): IntellijReferenceAnchor {
 private fun PsiElement.anchor(kind: String) = IntellijReferenceAnchor(this, TextRange(0, textLength), kind)
 
 private const val ENUM_ENTRY_CONSTRUCTOR = "enum-entry-constructor"
+
+private const val ENUM_CONSTANT_CONSTRUCTOR = "enum-constant-constructor"
 
 private const val ADDED_DELEGATION = "added-delegation"
 

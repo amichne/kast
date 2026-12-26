@@ -31,6 +31,7 @@ internal fun PsiNamedElement.conventionSyntax(): ConventionSiteSyntax? =
     when (this) {
         is KtNamedFunction -> name?.let(ConventionSiteSyntax::forFunction)
         is com.intellij.psi.PsiMethod -> ConventionSiteSyntax.forFunction(name)
+        is com.intellij.psi.PsiRecordComponent -> calledJavaMethod()?.conventionSyntax()
         is KtParameter -> takeIf { it.isDataComponent() }?.componentPosition()?.let(ConventionSiteSyntax::Destructuring)
         else -> null
     }

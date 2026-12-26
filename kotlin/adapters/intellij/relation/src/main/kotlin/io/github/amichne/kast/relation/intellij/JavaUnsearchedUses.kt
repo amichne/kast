@@ -18,10 +18,11 @@ import io.github.amichne.kast.workspace.intellij.read.search
 
 /**
  * Native reference search drops a Java name that does not resolve, such as `describe` in `holder.getLeaf().describe()`
- * when an annotation processor generates `getLeaf`. This search visits each Java occurrence of the subject's names and
- * admits those that [leavesOpen] reports. Confirmation then names the site as unresolved, never as a use.
+ * when an annotation processor generates `getLeaf`. It also gives `Level.MID.weight()` to the body of `MID`, not to
+ * `Level`. This search visits each Java occurrence of the subject's names. It admits those that [leavesOpen] reports,
+ * which confirmation names as unresolved and never as a use, and those that name the subject through a constant.
  */
-internal class JavaUnresolvedUses(private val subject: PsiNamedElement, meaning: RelationMeaning) {
+internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning: RelationMeaning) {
     private val members: List<PsiMember> =
         when (meaning) {
             // A type use names a class, and a class name resolves without a receiver.
@@ -57,7 +58,7 @@ internal class JavaUnresolvedUses(private val subject: PsiNamedElement, meaning:
                         sites.found.sortedWith(SITE_ORDER).all { site ->
                             ProgressManager.checkCanceled()
                             admission.check()
-                            !named.leavesOpen(site) || process(site)
+                            !(named.leavesOpen(site) || named.holdsMethodThroughConstant(site)) || process(site)
                         }
                 }
         } catch (_: NativeRelationScopeStopped) {
@@ -96,6 +97,11 @@ internal class JavaUnresolvedUses(private val subject: PsiNamedElement, meaning:
             }
         return JavaNameSites(found, exhausted)
     }
+}
+
+private fun List<PsiMember>.holdsMethodThroughConstant(site: PsiReference): Boolean {
+    val method = site.methodThroughConstant()
+    return method != null && method in this
 }
 
 private class JavaNameSites(val found: Set<PsiJavaCodeReferenceElement>, val exhausted: Boolean) {

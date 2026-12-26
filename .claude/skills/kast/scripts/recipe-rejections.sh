@@ -229,7 +229,7 @@ refuse() {
         NAME_INVALID)
             [ "$#" -eq 2 ] || rejection_misuse
             [ -n "$2" ] || rejection_misuse
-            printf '%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"NAME_INVALID","name":' "$(rejection_text "$2")" ',"recovery":"Pass each NAME as one simple identifier: letters, digits and underscores, without a package or an owner."}'
+            printf '%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"NAME_INVALID","name":' "$(rejection_text "$2")" ',"recovery":"Pass each NAME as one declaration name, without a package, an owner, parameters or backticks. Quote a name that has spaces."}'
             exit 2 ;;
         NAME_NOT_REPRESENTABLE)
             [ "$#" -eq 1 ] || rejection_misuse

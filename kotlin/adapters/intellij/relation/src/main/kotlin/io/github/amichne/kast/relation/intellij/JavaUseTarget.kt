@@ -17,10 +17,12 @@ import com.intellij.psi.PsiMethodReferenceExpression
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiPackage
+import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiSwitchBlock
 import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.util.InheritanceUtil
+import com.intellij.psi.util.JavaPsiRecordUtil
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.PsiTypesUtil
 import com.intellij.psi.util.PsiUtil
@@ -40,6 +42,7 @@ internal fun PsiNamedElement.javaMembers(): List<PsiMember> =
     when (this) {
         is PsiMethod -> listOf(this)
         is PsiField -> listOf(this)
+        is PsiRecordComponent -> listOfNotNull(calledJavaMethod(), JavaPsiRecordUtil.getFieldForComponent(this))
         // Java cannot name the private field that holds a Kotlin property.
         is KtDeclaration ->
             (toLightElements() + exposedFields()).filterIsInstance<PsiMember>().distinct().filter { member ->
@@ -74,9 +77,14 @@ internal fun List<PsiMember>.leavesOpen(site: PsiElement): Boolean {
 private fun PsiMember.leavesOpen(site: PsiJavaCodeReferenceElement): Boolean =
     when (this) {
         is PsiMethod -> if (isConstructor) leavesConstructionOpen(site) else leavesCallOpen(site)
-        is PsiField -> site.names(this) && !site.isCallee() && site.resolve() == null && site.canReach(this)
+        is PsiField ->
+            site.names(this) && !site.isCallee() && canBeSeenFrom(site) && site.resolve() == null && site.canReach(this)
         else -> false
     }
+
+/** Only the file of a private field can hold the top-level class that sees it. */
+private fun PsiField.canBeSeenFrom(site: PsiElement): Boolean =
+    !hasModifierProperty(PsiModifier.PRIVATE) || containingFile == site.containingFile
 
 private fun PsiMethod.leavesConstructionOpen(site: PsiJavaCodeReferenceElement): Boolean =
     when (site) {

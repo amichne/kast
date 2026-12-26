@@ -62,9 +62,8 @@ kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relatio
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijDeferredSupplierExecution.kt	ASSUMES_TYPE	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijFactoryCaptureValues.kt	ASSUMES_TYPE	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijFactoryCapturedInvocations.kt	ASSUMES_TYPE	1
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijImmutableCallbackAliasUses.kt	DROPS_OUTCOME	2
+kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijImmutableCallbackAliasUses.kt	DROPS_OUTCOME	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijImmutableCallbackSupplyUses.kt	ASSUMES_TYPE	2
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijImmutableCallbackSupplyUses.kt	DROPS_OUTCOME	2
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijImmutableCallbackValueResolver.kt	ESCAPES_CLOSURE	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijInlinedCallableReference.kt	DISCARDS_REASON	6
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijInlinedCallableReference.kt	ASSUMES_TYPE	1

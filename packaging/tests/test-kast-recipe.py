@@ -1668,6 +1668,35 @@ class FindTest(KastRecipeCase):
         self.assertEqual("NAME_INVALID", lines[1]["failure"])
         self.assertEqual(({"state": "COMPLETE", "gaps": []}, []), (lines[2]["completeness"], lines[2]["declarations"]))
 
+    def test_a_name_with_spaces_is_one_name(self) -> None:
+        # Kotlin writes such a name in backticks. Kast places the declaration at the name and a use at the backtick.
+        # Both have an owner, so only the comment stays a text match.
+        (self.directory / "a.kt").write_text(
+            "fun `does a thing`() = 1\nval used = `does a thing`()\n// does a thing twice\n"
+        )
+        row = "exact:v5:A|demo.does a thing|a.kt|0|24|5|FUNCTION"
+        found = {"prefix": ["query", "--name", "does a thing", *FIND_FIELDS],
+                 "stdout": f'["null {RESULT}",{COMPLETENESS},["{row}"]]'}
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text",
+                           sites=[site("a.kt", 2, "val used = `does a thing`()", 11)],
+                           accounted=[at("a.kt", 2, 11)])
+        result, _ = self.run_recipe([found, uses], "find", "does a thing")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        answer = json.loads(result.stdout)
+        self.assertEqual("does a thing", answer["name"])
+        self.assertEqual(["demo.does a thing"], [listed["declaration"] for listed in answer["declarations"]])
+        self.assertEqual({"a.kt": 1}, answer["text_only"])
+
+    def test_names_with_spaces_stay_apart_from_the_other_names(self) -> None:
+        # The names run concurrently; each one reaches Kast whole and the answers keep the order given.
+        (self.directory / "b.kt").write_text("// other\n")
+        plan = [{"prefix": ["query", "--name", name, *FIND_FIELDS], "unordered": True,
+                 "stdout": f'["null {RESULT}",{COMPLETENESS},[]]'} for name in ("does a thing", "value", "été")]
+        result, _ = self.run_recipe(plan, "find", "does a thing", "value", "été", "--max-uses", "3")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertEqual(["does a thing", "value", "été"],
+                         [json.loads(line)["name"] for line in result.stdout.splitlines()])
+
     def test_a_non_ascii_declaration_counts_utf16_units_to_its_last_line(self) -> None:
         # "é" is two UTF-8 bytes and one UTF-16 unit, so byte arithmetic would misplace the end.
         (self.directory / "a.kt").write_text('fun value() =\n    "é"\n')
@@ -1943,6 +1972,13 @@ class FindTest(KastRecipeCase):
 
     def test_invalid_input_is_refused(self) -> None:
         for arguments, reason in ((("a.b",), "NAME_INVALID"),
+                                  (("a.does a thing",), "NAME_INVALID"),
+                                  (("run(Int, String)",), "NAME_INVALID"),
+                                  (("value*",), "NAME_INVALID"),
+                                  (("`does a thing`",), "NAME_INVALID"),
+                                  ((" does a thing",), "NAME_INVALID"),
+                                  (("does a\tthing",), "NAME_INVALID"),
+                                  (("",), "NAME_INVALID"),
                                   (("value", "--max-declarations", "0"), "MAX_DECLARATIONS_INVALID"),
                                   (("value", "--max-uses", "none"), "MAX_USES_INVALID"),
                                   (("value", "--kind", "interface"), "KIND_INVALID"),
@@ -2329,7 +2365,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(2, result.returncode, result.stderr)
         self.assertEqual(
             "Refused a.b: NAME_INVALID.\n"
-            "Pass each NAME as one simple identifier: letters, digits and underscores, without a package or an owner.\n"
+            "Pass each NAME as one declaration name, without a package, an owner, parameters or backticks. Quote a name that has spaces.\n"
             "other: not complete: not exhaustive. No declaration has this name. Locals not searched.\n"
             "Text matches, 1:\n"
             "  - b.kt:\n"

@@ -37,7 +37,7 @@ internal fun PsiElement.referenceContext(): RelationReferenceContext {
  * The callable name of `::f`, `receiver::f`, or Java `Receiver::f` names the callable as a value; it does not invoke
  * it. The receiver of such a reference and an enclosing call keep their own context.
  */
-private fun PsiElement.isCallableReferenceName(): Boolean =
+internal fun PsiElement.isCallableReferenceName(): Boolean =
     this is PsiMethodReferenceExpression || (parent as? KtCallableReferenceExpression)?.callableReference === this
 
 internal fun RelationReferenceContext.isFileScoped(): Boolean =

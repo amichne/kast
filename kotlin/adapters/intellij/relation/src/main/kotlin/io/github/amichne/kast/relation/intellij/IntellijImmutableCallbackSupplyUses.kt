@@ -22,7 +22,7 @@ internal fun ImmutableCallbackEnumeration.binding(
 ): Refinement<Unit, CallbackInvocationFlowFailure> {
     when (val binding = IntellijCallbackBindingReader(context, endpoint.evidence).prepareExpression(value)) {
         is CallbackBindingPreparation.Unavailable -> {
-            val _ = obligation(binding.cause)
+            obligation(binding.cause)
         }
         is CallbackBindingPreparation.ContractRejected -> return Refinement.Rejected(binding.cause)
         is CallbackBindingPreparation.DeferredDependency,
@@ -64,10 +64,7 @@ internal fun ImmutableCallbackEnumeration.prepared(
     val transported =
         when (val result = transport(item.value, site, ValueTransferKind.ARGUMENT)) {
             is Refinement.Refined -> result.value
-            is Refinement.Rejected -> {
-                obligations += result.failure
-                return Refinement.Refined(Unit)
-            }
+            is Refinement.Rejected -> return obligation(result.failure)
         }
     val supplier =
         when (
@@ -87,7 +84,7 @@ internal fun ImmutableCallbackEnumeration.prepared(
             retain(ImmutableCallbackInvocationUse.Supplied(supplier, summary.summary))
         }
         is CallbackParameterSummaryRead.Unavailable -> {
-            val _ = obligation(summary.cause)
+            obligation(summary.cause)
             obligations += summary.additional
         }
         is CallbackParameterSummaryRead.ContractRejected -> return Refinement.Rejected(summary.cause)
@@ -106,7 +103,7 @@ internal fun ImmutableCallbackEnumeration.factoryArgument(
         return Refinement.Refined(Unit)
     }
     when (val returned = IntellijCallbackFactoryReturn(context, summaries).read(call, endpoint.evidence, emptySet())) {
-        is Refinement.Rejected -> obligations += returned.failure
+        is Refinement.Rejected -> return obligation(returned.failure)
         is Refinement.Refined -> {
             val matching = returned.value.filter { it.tracesSource(origin, source) }
             if (matching.isEmpty()) retain(ImmutableCallbackInvocationUse.Unused(item.value))
@@ -122,53 +119,48 @@ internal fun ImmutableCallbackEnumeration.factoryArgument(
     return Refinement.Refined(Unit)
 }
 
+/** The function that gives the value to its callers. Each result of each call must lead back to the value. */
 internal fun ImmutableCallbackEnumeration.returned(
     item: ImmutableCallbackPending,
-    owner: ContainingDeclaration.Found,
+    function: KtNamedFunction?,
 ): Refinement<Unit, CallbackInvocationFlowFailure> {
-    val factory = owner.declaration as? KtNamedFunction
-    if (factory == null || !returnsCallable(factory, context.observation)) {
-        obligations += CallbackInvocationFlowCause.RETURNED_CALLBACK
-        return Refinement.Refined(Unit)
-    }
+    if (function?.name == null || !returnsCallable(function, context.observation))
+        return obligation(CallbackInvocationFlowCause.RETURNED_CALLBACK)
     val calls =
-        when (val found = callbackFactoryCalls(factory, context, summaries)) {
+        when (val found = callbackFactoryCalls(function, context, summaries)) {
             is Refinement.Refined -> found.value
-            is Refinement.Rejected -> {
-                obligations += found.failure
-                return Refinement.Refined(Unit)
-            }
+            is Refinement.Rejected -> return obligation(found.failure)
         }
     if (calls.isEmpty()) retain(ImmutableCallbackInvocationUse.Unused(item.value))
-    for (call in calls) {
-        val declaration =
-            when (val found = call.nearestDeclaration()) {
-                is ContainingDeclaration.Deferred -> found.enclosingDeclaration()
-                is ContainingDeclaration.Found,
-                ContainingDeclaration.Unsupported -> found
-            }
-                as? ContainingDeclaration.Found
-        val caller = declaration?.let { context.receiverDeclaration(it.declaration) }
-        if (caller == null) {
-            obligations += CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE
-            continue
+    for (call in calls) returnedTo(item, call)
+    return Refinement.Refined(Unit)
+}
+
+private fun ImmutableCallbackEnumeration.returnedTo(item: ImmutableCallbackPending, call: KtCallExpression) {
+    val declaration =
+        when (val found = call.nearestDeclaration()) {
+            is ContainingDeclaration.Deferred -> found.enclosingDeclaration()
+            is ContainingDeclaration.Found,
+            ContainingDeclaration.Unsupported -> found
         }
-        when (val returned = IntellijCallbackFactoryReturn(context, summaries).read(call, caller, emptySet())) {
-            is Refinement.Rejected -> obligations += returned.failure
-            is Refinement.Refined ->
-                returned.value
-                    .filter { it.tracesSource(origin, source) }
-                    .forEach { result ->
-                        pending.add(
-                            ImmutableCallbackPending(
-                                call.valueInvocationExpression() as KtExpression,
-                                result,
-                                item.visited + item.expression,
-                            )
-                        )
-                    }
+            as? ContainingDeclaration.Found
+    val caller = declaration?.let { context.receiverDeclaration(it.declaration) }
+    if (caller == null) {
+        obligation(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
+        return
+    }
+    when (val returned = IntellijCallbackFactoryReturn(context, summaries).read(call, caller, emptySet())) {
+        is Refinement.Rejected -> obligation(returned.failure)
+        is Refinement.Refined -> {
+            val matching = returned.value.filter { it.tracesSource(origin, source) }
+            if (matching.isEmpty()) obligation(CallbackInvocationFlowCause.RETURNED_CALLBACK)
+            for (result in matching) pending.add(
+                ImmutableCallbackPending(
+                    call.valueInvocationExpression() as KtExpression,
+                    result,
+                    item.visited + item.expression,
+                )
+            )
         }
     }
-
-    return Refinement.Refined(Unit)
 }

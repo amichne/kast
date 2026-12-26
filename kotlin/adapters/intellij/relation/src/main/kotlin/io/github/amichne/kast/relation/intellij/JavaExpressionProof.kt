@@ -15,6 +15,7 @@ import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.PsiMethodReferenceExpression
 import com.intellij.psi.PsiNewExpression
+import com.intellij.psi.PsiPackage
 import com.intellij.psi.PsiParameter
 import com.intellij.psi.PsiParenthesizedExpression
 import com.intellij.psi.PsiPolyadicExpression
@@ -37,7 +38,7 @@ internal class JavaExpressionProof {
     private val visited = hashSetOf<PsiExpression>()
 
     fun isUnproven(expression: PsiExpression): Boolean {
-        if (!visited.add(expression)) return false
+        if (!visited.add(expression) || expression.namesNoValue()) return false
         if (expression !is PsiLambdaExpression && expression !is PsiMethodReferenceExpression) {
             if (expression.type.isUnresolved()) return true
         }
@@ -84,6 +85,14 @@ internal class JavaExpressionProof {
                 }
         }
 }
+
+/** The `Arrays` of `Arrays.stream(items)` names a class or a package, so it has no type to prove. */
+private fun PsiExpression.namesNoValue(): Boolean =
+    when ((this as? PsiReferenceExpression)?.resolve()) {
+        is PsiClass,
+        is PsiPackage -> true
+        else -> false
+    }
 
 /** `new Box<>(value)` takes its type arguments from its own arguments. */
 private fun PsiNewExpression.infersTypeArguments(): Boolean =

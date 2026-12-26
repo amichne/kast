@@ -288,7 +288,7 @@ private fun PsiElement.isJumpLabel(): Boolean {
  * The name that a call selects. A callee can hold other names, such as the label in `this@name(argument)` or the type
  * argument in `Base<Argument>()`. The call does not select those.
  */
-private fun PsiElement.isCallCallee(): Boolean {
+internal fun PsiElement.isCallCallee(): Boolean {
     val call = PsiTreeUtil.getParentOfType(this, KtCallElement::class.java, false) ?: return false
     return call.calleeExpression?.selectedName() === this
 }
@@ -338,7 +338,7 @@ internal fun IntellijRelationPlan.References.admitsJava(reference: com.intellij.
     }
 
 private fun com.intellij.psi.PsiReference.isJavaCall(): Boolean =
-    this is JavaImplicitCallReference || element.isJavaCallCallee()
+    this is JavaImplicitCallReference || element is com.intellij.psi.PsiEnumConstant || element.isJavaCallCallee()
 
 /** The name that a Java call selects. Its qualifier and its type arguments are other names, which it does not call. */
 private fun PsiElement.isJavaCallCallee(): Boolean {

@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
@@ -26,16 +27,21 @@ import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIn
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
+import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
 import org.jetbrains.kotlin.psi.KtConstructorDelegationCall
 import org.jetbrains.kotlin.psi.KtConstructorDelegationReferenceExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry
 import org.jetbrains.kotlin.psi.KtUserType
+import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
 /**
  * A delegation call `this(...)` or `super(...)` has keyword text, and a compiler adds a missing `super()`, so the
  * class-name search of native reference search visits neither. The `this` calls of a class are in the class; the
- * `super` calls are in its direct subclasses. Each call enters the inventory through its own reference, and
- * confirmation still proves its exact target. A constructor read admits the calls of that constructor, and a callers
- * read of a class admits the calls of each of its constructors.
+ * `super` calls are in its direct subclasses. There, `class Sub : Base(1)` calls the constructor by the class name, and
+ * native search for a Java constructor with parameters leaves that call out too. Each call enters the inventory through
+ * its own reference, and confirmation still proves its exact target. A constructor read admits the calls of that
+ * constructor, and a read of a class admits the calls of each of its constructors.
  */
 internal class ConstructorDelegationCalls(subject: PsiNamedElement, meaning: RelationMeaning) {
     private val target = DelegationTarget.of(subject, meaning)
@@ -43,11 +49,16 @@ internal class ConstructorDelegationCalls(subject: PsiNamedElement, meaning: Rel
 
     /** Native search may already give a delegation call; such a call does not enter the inventory again. */
     fun observe(reference: PsiReference) {
-        if (
-            reference.element is KtConstructorDelegationReferenceExpression ||
-                reference.element is PsiReferenceExpression
-        )
-            observed += reference.element
+        val element = reference.element
+        val delegates =
+            when (element) {
+                is KtConstructorDelegationReferenceExpression,
+                is PsiReferenceExpression,
+                is PsiEnumConstant -> true
+                is KtNameReferenceExpression -> element.namesConstructedType()
+                else -> false
+            }
+        if (delegates) observed += element
     }
 
     /** Native search names an added Java `super()` by a synthetic reference that no element holds. */
@@ -100,7 +111,7 @@ private sealed interface DelegationTarget {
     companion object {
         fun of(subject: PsiNamedElement, meaning: RelationMeaning): DelegationTarget =
             when (meaning) {
-                RelationMeaning.References -> constructor(subject)
+                RelationMeaning.References,
                 RelationMeaning.Callers -> constructor(subject).orElse { constructedClass(subject) }
                 // A type use names a class, and the other meanings never enter reference inventory.
                 RelationMeaning.TypeUses,
@@ -117,7 +128,7 @@ private sealed interface DelegationTarget {
                 is PsiMethod ->
                     subject.containingClass
                         ?.takeIf { subject.isConstructor }
-                        ?.let { Constructed(DelegatingClass.Java(it)) } ?: None
+                        ?.let { Constructed(DelegatingClass.Java(it, readsConstants = true)) } ?: None
                 else -> None
             }
 
@@ -152,8 +163,20 @@ private sealed interface DelegatingClass {
         admission: NativeRelationScopeAdmission,
     ): DirectSubclasses
 
-    class Java(private val declaration: PsiClass) : DelegatingClass {
+    /** With [readsConstants], each constant of an enum is a call of the class's own constructor. */
+    class Java(private val declaration: PsiClass, private val readsConstants: Boolean = false) : DelegatingClass {
         override fun delegations(kind: DelegationKind): Sequence<DelegationSite> =
+            written(kind) + if (kind == DelegationKind.THIS && readsConstants) constants() else emptySequence()
+
+        private fun constants(): Sequence<DelegationSite> =
+            declaration.fields.asSequence().filterIsInstance<PsiEnumConstant>().map { constant ->
+                when (val reference = constant.reference) {
+                    null -> DelegationSite.Unanchored
+                    else -> DelegationSite.Anchored(listOf(reference))
+                }
+            }
+
+        private fun written(kind: DelegationKind): Sequence<DelegationSite> =
             declaration
                 .javaDelegations()
                 .asSequence()
@@ -173,6 +196,14 @@ private sealed interface DelegatingClass {
                 .asSequence()
                 .mapNotNull { it.getDelegationCallOrNull() }
                 .filter { it.isCallToThis == (kind == DelegationKind.THIS) }
+                .map { it.anchoredSite() } + if (kind == DelegationKind.SUPER) superclassCalls() else emptySequence()
+
+        /** An enum entry calls its enum's constructor without the name, and it is no subclass of the enum. */
+        private fun superclassCalls(): Sequence<DelegationSite> =
+            declaration.superTypeListEntries
+                .asSequence()
+                .filterIsInstance<KtSuperTypeCallEntry>()
+                .mapNotNull { it.calleeExpression.constructorReferenceExpression as? KtNameReferenceExpression }
                 .map { it.anchoredSite() }
 
         /**
@@ -284,8 +315,14 @@ private sealed interface DelegationSite {
     data object Unanchored : DelegationSite
 }
 
-private fun KtConstructorDelegationCall.anchoredSite(): DelegationSite =
-    when (val references = calleeExpression?.references?.toList().orEmpty()) {
+private fun KtConstructorDelegationCall.anchoredSite(): DelegationSite = calleeExpression.anchoredSite()
+
+/** The name in `: Base(1)`, or in an annotation. Its type reference is the callee of the call. */
+private fun KtNameReferenceExpression.namesConstructedType(): Boolean =
+    getStrictParentOfType<KtConstructorCalleeExpression>() != null
+
+private fun PsiElement?.anchoredSite(): DelegationSite =
+    when (val references = this?.references?.toList().orEmpty()) {
         emptyList<PsiReference>() -> DelegationSite.Unanchored
         else -> DelegationSite.Anchored(references)
     }

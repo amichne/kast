@@ -21,6 +21,8 @@ import io.github.amichne.kast.symbol.contract.LocalPropertyMutability
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
+import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -108,25 +110,22 @@ private fun PsiNamedElement.sourceCompilerProjection(
             }
         is PsiMember ->
             analyze(kaModule(null)) {
-                callableSymbol?.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
-                    ?: SourceCompilerProjectionResult.Rejected
+                when (val member = javaMemberIdentity(this@sourceCompilerProjection)) {
+                    is JavaMemberIdentity.Proven ->
+                        SourceCompilerProjectionResult.Projected(
+                            SourceCompilerProjection(member.kind, member.qualifiedIdentity, member.signature)
+                        )
+                    JavaMemberIdentity.Unavailable -> SourceCompilerProjectionResult.Rejected
+                    JavaMemberIdentity.OfSymbol ->
+                        callableSymbol?.sourceProjection(
+                            session = this,
+                            file = file,
+                            observation = observation,
+                            workAllowance = workAllowance,
+                        ) ?: SourceCompilerProjectionResult.Rejected
+                }
             }
         else -> SourceCompilerProjectionResult.Rejected
-    }
-
-private fun LocalDeclarationProjectionFailure.sourceEvidenceFailure(): SourceCompilerEvidenceFailure =
-    when (this) {
-        LocalDeclarationProjectionFailure.WorkLimitReached,
-        LocalDeclarationProjectionFailure.OwnerDepthExceeded -> SourceCompilerEvidenceFailure.WORK_LIMIT_REACHED
-        LocalDeclarationProjectionFailure.CompilerTypeError,
-        LocalDeclarationProjectionFailure.CompilerTypeUnsupported,
-        LocalDeclarationProjectionFailure.UnsupportedDeclaration,
-        LocalDeclarationProjectionFailure.SignatureUnavailable,
-        LocalDeclarationProjectionFailure.SourceUnavailable,
-        LocalDeclarationProjectionFailure.OwnerUnavailable,
-        LocalDeclarationProjectionFailure.CompilerOwnerUnavailable,
-        LocalDeclarationProjectionFailure.LexicalAncestryUnavailable,
-        is LocalDeclarationProjectionFailure.InvalidAddress -> SourceCompilerEvidenceFailure.UNAVAILABLE
     }
 
 private data class SourceCompilerProjection(

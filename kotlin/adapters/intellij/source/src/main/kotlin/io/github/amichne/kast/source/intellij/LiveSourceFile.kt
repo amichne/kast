@@ -9,6 +9,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
 import io.github.amichne.kast.source.contract.RegionSelection
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
@@ -62,6 +63,7 @@ internal fun PsiElement.javaDeclarationFamily(): CompilerSymbolKind? =
         is PsiClass -> if (name != null) CompilerSymbolKind.CLASSLIKE else null
         is PsiMethod -> if (isConstructor) CompilerSymbolKind.CONSTRUCTOR else CompilerSymbolKind.FUNCTION
         is PsiEnumConstant -> CompilerSymbolKind.ENUM_ENTRY
+        is PsiRecordComponent,
         is PsiField -> CompilerSymbolKind.PROPERTY
         else -> null
     }
