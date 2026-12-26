@@ -84,8 +84,17 @@ class GradeTest(unittest.TestCase):
         self.assertEqual(co.Grade.WRONG_COMPLETE, co.grade(answer(True, frozenset()), expected, self.inside))
         self.assertEqual(co.Grade.NOT_COMPLETE, co.grade(
             answer(False, frozenset({"core/core/src/main/kotlin/A.kt:3"})), expected, self.inside))
-        self.assertEqual(co.Grade.NOT_COMPLETE, co.grade(answer(False, None, "COMPLETION_UNPROVEN"), expected,
-                                                         self.inside))
+        self.assertEqual(co.Grade.NOT_COMPLETE, co.grade(answer(False, None, "kast:COMPLETION_UNPROVEN"),
+                                                         expected, self.inside))
+
+    def test_an_answer_that_never_came_is_not_a_decline(self) -> None:
+        for rejection in ("harness:TIMEOUT", "unparseable:exit-1", "unrecognized:None", "kast:IMPORT_FAILED"):
+            with self.subTest(rejection=rejection):
+                self.assertEqual(co.Grade.NO_ANSWER,
+                                 co.grade(co.KastAnswer(False, None, rejection, 1.0), frozenset(), self.inside))
+
+    def test_only_a_wrong_or_an_absent_answer_fails(self) -> None:
+        self.assertEqual({co.Grade.WRONG_COMPLETE, co.Grade.NO_ANSWER}, {one for one in co.Grade if co.fails(one)})
 
     def test_a_kast_site_outside_the_workspace_shape_is_malformed(self) -> None:
         completeness = {"state": "COMPLETE", "failures": 0, "omissions": 0, "total": 1, "excluded_callback_calls": 0, "gaps": []}
@@ -335,6 +344,59 @@ class FreezeTest(unittest.TestCase):
                 path.write_text(json.dumps(edited), encoding="utf-8")
                 with self.subTest(keys=sorted(edited)), self.assertRaises(SystemExit):
                     co.load_frozen(path)
+
+
+class ReportTest(unittest.TestCase):
+    """The rows of `report`, the failures that they give and the change against the known incomplete answers."""
+
+    module = "core/core"
+    declared = "core/core/src/main/kotlin/A.kt"
+    outside = "core/other/src/main/kotlin/B.kt"
+
+    def rows(self, module: co.KastAnswer, workspace: co.KastAnswer) -> list[dict[str, object]]:
+        case = {"id": "greet-id", "name": "greet", "file": self.declared, "line": 1, "stratum": "few", "sites": []}
+        uses = frozenset({co.Use(self.declared, 3, 9, co.UseKind.USE), co.Use(self.outside, 6, 2, co.UseKind.USE)})
+        files = {self.declared: ["fun greet() = 1", "", "val a = greet()"], self.outside: [""] * 6}
+        return co.report([case], {"greet-id": co.Compiled("greet-id", uses)},
+                         {"greet-id": co.KastRow("greet-id", module, workspace)}, files, self.module)
+
+    def test_a_wrong_complete_answer_names_the_declaration_the_scope_and_the_lines(self) -> None:
+        complete = lambda *sites: co.KastAnswer(True, frozenset(sites), None, 1.0)  # noqa: E731
+        right = complete(f"{self.declared}:3")
+        self.assertEqual(
+            [f"WRONG_COMPLETE greet-id (kast_workspace): missing ['{self.outside}:6'], extra []"],
+            co.failures(self.rows(right, right)),
+        )
+        self.assertEqual([], co.failures(self.rows(right, complete(f"{self.declared}:3", f"{self.outside}:6"))))
+
+    def test_an_absent_answer_fails_and_a_declined_one_does_not(self) -> None:
+        declined = co.KastAnswer(False, None, "kast:COMPLETION_UNPROVEN", 1.0)
+        timeout = co.KastAnswer(False, None, "harness:TIMEOUT", 600.0)
+        self.assertEqual(["NO_ANSWER greet-id (kast_module): harness:TIMEOUT"],
+                         co.failures(self.rows(timeout, declined)))
+
+    def test_the_known_incomplete_answers_show_each_change(self) -> None:
+        declined = co.KastAnswer(False, None, "kast:COMPLETION_UNPROVEN", 1.0)
+        right = co.KastAnswer(True, frozenset({f"{self.declared}:3"}), None, 1.0)
+        known = co.KnownIncomplete.decode({"schema": "kast.answer-truth.not-complete.v1", "kast_module": ["greet-id"],
+                                           "kast_workspace": []})
+        self.assertEqual(
+            {"kast_module": {"before": 1, "now": 0, "no_longer_complete": [], "now_complete": ["greet-id"]},
+             "kast_workspace": {"before": 0, "now": 1, "no_longer_complete": ["greet-id"], "now_complete": []}},
+            known.changes(self.rows(right, declined)),
+        )
+
+    def test_a_list_of_incomplete_answers_in_another_shape_is_refused(self) -> None:
+        good = {"schema": "kast.answer-truth.not-complete.v1", "kast_module": [], "kast_workspace": []}
+        for edited in (good | {"schema": "v0"}, good | {"extra": []}, good | {"kast_module": [1]}):
+            with self.subTest(edited=edited), self.assertRaises(ValueError):
+                co.KnownIncomplete.decode(edited)
+
+    def test_the_known_incomplete_answers_of_http4k_name_frozen_cases(self) -> None:
+        cases = Path(co.__file__).parent / "cases"
+        known = co.KnownIncomplete.decode(json.loads((cases / "compiler-http4k-core-not-complete.json").read_text()))
+        frozen = {probe.id for probe in co.load_frozen(cases / "compiler-http4k-core.json").probes}
+        self.assertEqual(set(), frozenset().union(*known.ids.values()) - frozen)
 
 
 class RevisionTest(unittest.TestCase):
