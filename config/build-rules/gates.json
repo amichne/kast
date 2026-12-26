@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "gates": {
+    "production": {
+      "language": "kotlin",
+      "source_root": "kotlin/platform/filesystem/syntax/src/main/kotlin",
+      "same_build": [
+        "kotlin/**/src/main/**",
+        "kotlin/**/src/testFixtures/**"
+      ],
+      "stages": [
+        {
+          "stage": "TYPES",
+          "command": [
+            "./gradlew",
+            "--console=plain",
+            ":platform:root-syntax:compileKotlin"
+          ]
+        },
+        {
+          "stage": "STATIC",
+          "command": [
+            "./gradlew",
+            "--console=plain",
+            "--continue",
+            ":platform:root-syntax:detekt",
+            "verifyClosedFlow"
+          ]
+        }
+      ],
+      "caught": {
+        "OneWayIn.kt": "TYPES",
+        "DistinctMeanings.kt": "TYPES",
+        "FailureInType.kt": "TYPES",
+        "MissingCase.kt": "TYPES",
+        "CatchAll.kt": "STATIC",
+        "DroppedOutcome.kt": "TYPES",
+        "DroppedOutcomeVariable.kt": "TYPES",
+        "EscapeCast.kt": "STATIC",
+        "EscapeNotNull.kt": "STATIC",
+        "EscapeSuppression.kt": "STATIC",
+        "EscapeSuppressionGroup.kt": "STATIC",
+        "EscapeUncheckedCast.kt": "TYPES",
+        "PositionalArguments.kt": "STATIC",
+        "UnreachableCode.kt": "TYPES",
+        "EscapesClosure.kt": "STATIC",
+        "NestedInExpression.kt": "STATIC",
+        "DiscardsReason.kt": "STATIC",
+        "ErasesOutcome.kt": "STATIC",
+        "ExplicitDiscard.kt": "STATIC",
+        "EscapeSuppressionCase.kt": "STATIC"
+      }
+    },
+    "test": {
+      "language": "kotlin",
+      "source_root": "kotlin/platform/filesystem/syntax/src/test/kotlin",
+      "same_build": [
+        "kotlin/**/src/test/**",
+        "kotlin/**/src/nativeTest/**"
+      ],
+      "stages": [
+        {
+          "stage": "TYPES",
+          "command": [
+            "./gradlew",
+            "--console=plain",
+            ":platform:root-syntax:compileTestKotlin"
+          ]
+        },
+        {
+          "stage": "STATIC",
+          "command": [
+            "./gradlew",
+            "--console=plain",
+            "--continue",
+            ":platform:root-syntax:detekt",
+            "verifyClosedFlow"
+          ]
+        }
+      ],
+      "caught": {
+        "OneWayIn.kt": "TYPES",
+        "DistinctMeanings.kt": "TYPES",
+        "FailureInType.kt": "TYPES",
+        "MissingCase.kt": "TYPES",
+        "CatchAll.kt": "STATIC",
+        "DroppedOutcome.kt": "TYPES",
+        "DroppedOutcomeVariable.kt": "TYPES",
+        "EscapeCast.kt": "NEVER",
+        "EscapeNotNull.kt": "STATIC",
+        "EscapeSuppression.kt": "STATIC",
+        "EscapeSuppressionGroup.kt": "STATIC",
+        "EscapeUncheckedCast.kt": "TYPES",
+        "PositionalArguments.kt": "STATIC",
+        "UnreachableCode.kt": "TYPES",
+        "EscapesClosure.kt": "STATIC",
+        "NestedInExpression.kt": "STATIC",
+        "DiscardsReason.kt": "STATIC",
+        "ErasesOutcome.kt": "STATIC",
+        "ExplicitDiscard.kt": "NEVER",
+        "EscapeSuppressionCase.kt": "STATIC"
+      }
+    },
+    "build-logic": {
+      "language": "kotlin",
+      "source_root": "build-logic/src/test/kotlin",
+      "same_build": [
+        "build-logic/**"
+      ],
+      "stages": [
+        {
+          "stage": "TYPES",
+          "command": [
+            "./gradlew",
+            "--console=plain",
+            "-p",
+            "build-logic",
+            "compileTestKotlin"
+          ]
+        },
+        {
+          "stage": "STATIC",
+          "command": [
+            "./gradlew",
+            "--console=plain",
+            "verifyClosedFlow"
+          ]
+        }
+      ],
+      "caught": {
+        "OneWayIn.kt": "TYPES",
+        "DistinctMeanings.kt": "TYPES",
+        "FailureInType.kt": "TYPES",
+        "MissingCase.kt": "TYPES",
+        "CatchAll.kt": "NEVER",
+        "DroppedOutcome.kt": "NEVER",
+        "DroppedOutcomeVariable.kt": "NEVER",
+        "EscapeCast.kt": "NEVER",
+        "EscapeNotNull.kt": "NEVER",
+        "EscapeSuppression.kt": "NEVER",
+        "EscapeSuppressionGroup.kt": "STATIC",
+        "EscapeSuppressionCase.kt": "STATIC",
+        "EscapeUncheckedCast.kt": "NEVER",
+        "PositionalArguments.kt": "NEVER",
+        "UnreachableCode.kt": "NEVER",
+        "EscapesClosure.kt": "STATIC",
+        "NestedInExpression.kt": "STATIC",
+        "DiscardsReason.kt": "STATIC",
+        "ErasesOutcome.kt": "STATIC",
+        "ExplicitDiscard.kt": "NEVER"
+      }
+    }
+  },
+  "not_source": [
+    "fixtures/**",
+    "kotlin/**/testData/**"
+  ],
+  "unread": [
+    "config/kotlin-semantic-coverage/upstream/FirTree.kt",
+    "config/kotlin-semantic-coverage/upstream/FirVisitor.kt",
+    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/callableReference.kt",
+    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/constructors.kt",
+    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/callArgumentPosition/anonymousFun.kt",
+    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/callArgumentPosition/defaultArg.kt",
+    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/contracts.kt",
+    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/lambdaParameters.kt",
+    "experiments/natural-tasks/oracle-sample/src/sample/Formatter.kt",
+    "experiments/natural-tasks/oracle-sample/src/sample/Main.kt",
+    "experiments/natural-tasks/oracle-sample/src/sample/Shapes.kt",
+    "experiments/natural-tasks/oracle-sample/src/sample/Util.kt"
+  ]
+}
