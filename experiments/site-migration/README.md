@@ -117,10 +117,8 @@ Neither side lists imports. Kast counts documentation links and does not list th
 [`kast-check-expectations.json`](kast-check-expectations.json) records the known result of each task and check. A worse result, or a new fact in the same result, fails the run.
 A known problem stays in the table with its reason. A task without a record must give the best result.
 
-**Known problem.** `hexagon-map-get` is `REJECTED` with Kast 0.0.5869 and with 0.0.5852, the build of the screen ([issue 1894](https://github.com/amichne/kast/issues/1894)).
-Its workspace becomes ready, and Kast then rejects the query, because it finds no imported project for the module `hexagon.buildSrc`.
-The screen measured only that the workspace became ready, so it did not show this.
-The owner keeps the task in the pilot. Until the correction, arm `kast` gets no site list from Kast on this task.
+**Changed after the freeze.** The screen used Kast 0.0.5852, which rejected each query in the workspace of `hexagon-map-get` ([issue 1894](https://github.com/amichne/kast/issues/1894)).
+Kast 0.0.6003 answers there, so arm `kast` gets a site list on this task. The results page must state this.
 
 ```
 python3 kast_check.py run --out RESULTS.json          # each task; add --task ID for one

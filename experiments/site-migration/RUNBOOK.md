@@ -54,7 +54,7 @@ This checks that your installed Kast becomes ready and answers on each repositor
 It asks nothing about the migrated declaration of a pilot task ([rule](README.md#keep-the-study-current-with-kast)). It uses the bases of step 1.
 When the command stops with `WORSE_THAN_EXPECTED`, start no episode. The table gives the reason for each task that it names.
 Report it to the owner of the study, who decides on it. Do not change a frozen file for it.
-A known problem does not stop you. The table shows it with its issue: `hexagon-map-get` is `REJECTED` ([issue 1894](https://github.com/amichne/kast/issues/1894)).
+A known problem does not stop you. The table shows it with its issue.
 Keep this Kast version until the last episode. `RUN_CHANGED` stops a set that continues with another version.
 
 ## 3. Harness check: 2 episodes
