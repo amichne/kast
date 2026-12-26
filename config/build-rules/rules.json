@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "rules": {
+    "one-way-in": "Only its parser creates a checked value.",
+    "distinct-meanings": "Different meanings have different types.",
+    "failure-in-type": "A failure is part of the return type.",
+    "every-case": "Code names every case of a closed type.",
+    "no-catch-all": "No branch hides a case that somebody adds later.",
+    "no-dropped-outcome": "Code uses every outcome.",
+    "no-type-escape": "Source cannot cast around a type or silence a check.",
+    "named-arguments": "A call with more than three arguments names each one, so that a swap is visible.",
+    "reachable-code": "Source has no code that cannot run.",
+    "closed-flow": "A function, a lambda and an expression are each one closed value."
+  },
+  "languages": {
+    "kotlin": [
+      {
+        "file": "OneWayIn.kt",
+        "rule": "one-way-in",
+        "reason": "(?i)cannot access '.*' ?: it is private|INVISIBLE_"
+      },
+      {
+        "file": "DistinctMeanings.kt",
+        "rule": "distinct-meanings",
+        "reason": "(?i)argument type mismatch"
+      },
+      {
+        "file": "FailureInType.kt",
+        "rule": "failure-in-type",
+        "reason": "(?i)unresolved reference"
+      },
+      {
+        "file": "MissingCase.kt",
+        "rule": "every-case",
+        "reason": "must be exhaustive"
+      },
+      {
+        "file": "CatchAll.kt",
+        "rule": "no-catch-all",
+        "reason": "ElseCaseInsteadOfExhaustiveWhen"
+      },
+      {
+        "file": "DroppedOutcome.kt",
+        "rule": "no-dropped-outcome",
+        "reason": "(?i)unused return value"
+      },
+      {
+        "file": "DroppedOutcomeVariable.kt",
+        "rule": "no-dropped-outcome",
+        "reason": "(?i)variable is unused|variable '.*' is never used|UnusedVariable"
+      },
+      {
+        "file": "EscapeCast.kt",
+        "rule": "no-type-escape",
+        "reason": "ASSUMES_TYPE"
+      },
+      {
+        "file": "EscapeNotNull.kt",
+        "rule": "no-type-escape",
+        "reason": "UnsafeCallOnNullableType|not-null-assert"
+      },
+      {
+        "file": "EscapeSuppression.kt",
+        "rule": "no-type-escape",
+        "reason": "ForbiddenSuppress"
+      },
+      {
+        "file": "EscapeSuppressionGroup.kt",
+        "rule": "no-type-escape",
+        "reason": "HIDES_RULES"
+      },
+      {
+        "file": "EscapeSuppressionCase.kt",
+        "rule": "no-type-escape",
+        "reason": "HIDES_RULES"
+      },
+      {
+        "file": "EscapeUncheckedCast.kt",
+        "rule": "no-type-escape",
+        "reason": "(?i)unchecked cast"
+      },
+      {
+        "file": "PositionalArguments.kt",
+        "rule": "named-arguments",
+        "reason": "NamedArguments"
+      },
+      {
+        "file": "UnreachableCode.kt",
+        "rule": "reachable-code",
+        "reason": "(?i)unreachable code"
+      },
+      {
+        "file": "EscapesClosure.kt",
+        "rule": "closed-flow",
+        "reason": "ESCAPES_CLOSURE"
+      },
+      {
+        "file": "NestedInExpression.kt",
+        "rule": "closed-flow",
+        "reason": "NESTED_IN_EXPRESSION"
+      },
+      {
+        "file": "DiscardsReason.kt",
+        "rule": "closed-flow",
+        "reason": "DISCARDS_REASON"
+      },
+      {
+        "file": "ErasesOutcome.kt",
+        "rule": "closed-flow",
+        "reason": "ERASES_OUTCOME"
+      },
+      {
+        "file": "ExplicitDiscard.kt",
+        "rule": "no-dropped-outcome",
+        "reason": "DROPS_OUTCOME"
+      }
+    ]
+  }
+}
