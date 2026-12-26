@@ -77,10 +77,10 @@ It cannot select a Java annotation type, it does not list the calls inside a Jav
 
 We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references.
 
-- Kast returned the exact set of call sites for 671 declarations. It reported the other two answers as incomplete.
+- Kast returned the exact set of call sites for 672 declarations. It gave no complete answer for the other one, a function in a local class.
 - Whole-word search returned the exact set for 234 declarations.
 
-We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called 2,105 of those lists complete. **All 2,105 matched the compiled code or the source text.**
+We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called 2,078 of those lists complete. **All 2,078 matched the compiled code or the source text.**
 
 The experiments record the scope, method and results for [uses](experiments/answer-truth/compiler-oracle.md) and [the other lists](experiments/answer-truth/closure-oracle.md). A separate experiment covers [what an agent catches in review](experiments/answer-truth/README.md).
 

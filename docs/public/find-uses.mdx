@@ -114,14 +114,14 @@ We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/
 | Method | Exact sets of call sites | Other results |
 | --- | ---: | --- |
 | Whole-word search | 234 | 439 sets differed from the compiler’s. |
-| Kast | **671** | Kast reported 2 answers as incomplete. |
+| Kast | **672** | Kast gave no complete answer for 1 declaration. |
 
 Whole-word search missed 46 call sites and returned 24,456 unrelated lines. **Every complete Kast answer matched the compiler.**
 
 <Accordion title="How we checked the answers">
-  The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings. The two cases Kast could not answer completely were a companion object’s `invoke` and a function in a local class.
+  The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings. The case Kast could not answer completely was a function in a local class.
 
-  We then repeated the search without a scope and compared all 14 compiled modules. Kast returned the exact set for 659 declarations and reported 14 as incomplete. Whole-word search returned the exact set for 227.
+  We then repeated the search without a scope and compared all 14 compiled modules. Kast returned the exact set for 651 declarations and reported 22 as incomplete. Whole-word search returned the exact set for 227.
 
   If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
 </Accordion>
