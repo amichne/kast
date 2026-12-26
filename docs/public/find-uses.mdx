@@ -121,7 +121,9 @@ Whole-word search missed 46 call sites and returned 24,456 unrelated lines. **Ev
 <Accordion title="How we checked the answers">
   The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings. The case Kast could not answer completely was a function in a local class.
 
-  We then repeated the search without a scope and compared all 14 compiled modules. Kast returned the exact set for 651 declarations and reported 22 as incomplete. Whole-word search returned the exact set for 227.
+  We then repeated the search without a scope and compared all 14 compiled modules. Kast returned the exact set for the same 672 declarations. Whole-word search returned the exact set for 227.
+
+  Generate your project’s source, for example with KSP, before you ask about the whole build. Without http4k’s generated source, some calls in other modules do not resolve. Kast then reported 21 more declarations as incomplete and named the lines.
 
   If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
 </Accordion>

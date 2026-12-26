@@ -80,7 +80,7 @@ We compared the call sites found by Kast and whole-word search with those the Ko
 - Kast returned the exact set of call sites for 672 declarations. It gave no complete answer for the other one, a function in a local class.
 - Whole-word search returned the exact set for 234 declarations.
 
-We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called 2,078 of those lists complete. **All 2,078 matched the compiled code or the source text.**
+We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called 2,089 of those lists complete. **All 2,089 matched the compiled code or the source text.**
 
 The experiments record the scope, method and results for [uses](experiments/answer-truth/compiler-oracle.md) and [the other lists](experiments/answer-truth/closure-oracle.md). A separate experiment covers [what an agent catches in review](experiments/answer-truth/README.md).
 
