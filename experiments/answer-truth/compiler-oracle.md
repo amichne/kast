@@ -62,58 +62,55 @@ counts. No case is removed.
 - The compiler sees only the compiled scope. A use in another module of the workspace is not graded here.
 - A COMPILE_FAILED or NOT_ANNOTATABLE probe has no expected set. It is reported, not graded.
 
-## Results on the 1.0.0 candidate, 25 December 2026
+## Results on the 1.0.0 candidate, 26 December 2026
 
 This run grades the 1.0.0 candidate against [the frozen probes](#the-frozen-probes-14-december-2026).
 [Closure oracle](closure-oracle.md) grades the other lists of the same build.
 
-- Build: Kast 0.0.5933, pre-release `developer-v0.0.5933`, from main commit
-  `7a3548a2ace6aaaebdc6838328416dd41b219612`, public contract 24. Installed with `bash install.sh --commit` in an
+- Build: Kast 0.0.5999, pre-release `developer-v0.0.5999`, from main commit
+  `c939fd01b466ec56b8270b27616f7245efcaf605`, public contract 24. Installed with `bash install.sh --commit` in an
   isolated home on Linux x86-64.
-- Digests (SHA-256): build record `1c151829…`, bundle `ae399338…`, runtime `05d35312…`, qualification `40dd7a6b…`.
+- Digests (SHA-256): build record `20d2b0a0…`, bundle `142da832…`, runtime `515b7115…`, qualification `27e92fbb…`.
   The recipe is the `kast-recipe` of the installed bundle.
 - Cases: [`cases/compiler-http4k-core.json`](cases/compiler-http4k-core.json), digest `8aefa1c1…`. `report`
   accepted the checkout: the same revision, no tracked change, and 355 scope files with contents `710909b8…`.
-- The Kast ledger has SHA-256 `7987f3e2…`.
+- The Kast ledger has SHA-256 `4bd71933…`.
 
 ### Both primary bars pass
 
 | Measure | Graded cases | Exact complete | Wrong complete | Not complete | 95% upper bound on wrong |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1. Kast scoped to `core/core` | 673 | 671 | **0** | 2 | 0.445% |
-| 2. Kast unscoped, inside the compiled scope | 673 | 659 | **0** | 14 | 0.454% |
+| 1. Kast scoped to `core/core` | 673 | 672 | **0** | 1 | 0.445% |
+| 2. Kast unscoped, inside the compiled scope | 673 | 651 | **0** | 22 | 0.459% |
 
-- 468 of the 671 exact answers have at least one use. They hold 2,718 uses in `core/core`.
-- The 659 exact unscoped answers hold 2,782 uses inside the compiled scope. 139 of these, in 50
+- 469 of the 672 exact answers have at least one use. They hold 2,726 uses in `core/core`.
+- The 651 exact unscoped answers hold 2,612 uses inside the compiled scope. 139 of these, in 50
   declarations, are in the other 13 modules of the compiled scope.
 - The 3 probes that did not compile (`HmacSha256`) are not graded. For all three, Kast gives a complete answer
   with no use.
 
 ### Where Kast declines
 
-Scoped to `core/core`, Kast declined 2 cases: the companion `invoke` of `ZipkinTraces` (COMPLETION_UNPROVEN)
-and `remove` in a local class of `RequestContextsTest` (NO_DECLARATION).
+Scoped to `core/core`, Kast declined 1 case: `remove` in a local class of `RequestContextsTest` (NO_DECLARATION).
 
-Unscoped, Kast declined 14 cases: 10 COMPLETION_UNPROVEN, 3 timeouts at 600 s and 1 NO_DECLARATION.
+Unscoped, Kast declined 22 cases: 21 COMPLETION_UNPROVEN and 1 NO_DECLARATION. No query reached the timeout of 600 s.
 
-- COMPLETION_UNPROVEN: `RequestContext.get`, the companion `invoke` of `ZipkinTraces`, three `toString`
-  overrides (`Status`, `Cookie`, `lensFailure`) and five shared-name `map` functions (`body.kt`, `lensSpec.kt`
-  three times, `path.kt`).
-- Timeouts: `Uri.compareTo`, `extractInject.get` and the `iterator` of `lens.kt`.
+- COMPLETION_UNPROVEN: eight `map` functions (`body.kt`, `lensSpec.kt`, `path.kt`), three `toString` overrides (`Status`,
+  `Cookie`, `lensFailure`), two each of `get`, `plus` and `compareTo`, and `to`, `equals`, `equalTo` and `asHttp4k`.
 - NO_DECLARATION: the same `remove`.
 
 Text search [misses uses in 11 cases](#text-search-finds-a-different-set-on-two-cases-of-three). Kast scoped to
-`core/core` is exact and complete on 10 of them, and unscoped on 8.
+`core/core` is exact and complete on all 11, and unscoped on 7.
 
 ### Cost of each answer
 
 | Source | Median | 95th percentile | Slowest |
 | --- | ---: | ---: | ---: |
-| Kast scoped to `core/core` | 0.32 s | 0.75 s | 22 s |
-| Kast unscoped | 0.33 s | 3.60 s | 600 s, the timeout (3 cases) |
+| Kast scoped to `core/core` | 0.36 s | 0.70 s | 3.2 s |
+| Kast unscoped | 0.39 s | 5.32 s | 44 s |
 
 The times are from a cloud container with 4 processors and 16 GB of memory, with 2 queries at a time and a
-running Host. The first query, which imports and indexes the workspace, took 3 minutes 35 seconds with a warm Gradle
+running Host. The first query, which imports and indexes the workspace, took 4 minutes 10 seconds with a warm Gradle
 cache. It is not in the ledger.
 
 ### Deviations from the plan
@@ -126,8 +123,8 @@ cache. It is not in the ledger.
 
 ### What this shows
 
-On http4k `core/core` at `3200e873`, each complete answer of Kast 0.0.5933 was the compiler's own set of resolved
-uses, inside the scope that the compiler saw: 671 scoped and 659 unscoped. Kast and kotlinc share the K2 frontend. The
+On http4k `core/core` at `3200e873`, each complete answer of Kast 0.0.5999 was the compiler's own set of resolved
+uses, inside the scope that the compiler saw: 672 scoped and 651 unscoped. Kast and kotlinc share the K2 frontend. The
 bytecode oracle does not, and it gives the same sets.
 
 ## The frozen probes, 14 December 2026
