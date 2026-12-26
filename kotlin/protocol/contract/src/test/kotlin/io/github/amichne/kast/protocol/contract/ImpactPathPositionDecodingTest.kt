@@ -17,12 +17,16 @@ class ImpactPathPositionDecodingTest {
 
     @Test
     fun `a path without the producer position is rejected`() {
-        assertThrows<SerializationException> { roundTrip(withPositions(positions.drop(1))) }
+        assertThrows<SerializationException> {
+            val _ = roundTrip(withPositions(positions.drop(1)))
+        }
     }
 
     @Test
     fun `a path that positions one site twice is rejected`() {
-        assertThrows<SerializationException> { roundTrip(withPositions(positions + positions.first())) }
+        assertThrows<SerializationException> {
+            val _ = roundTrip(withPositions(positions + positions.first()))
+        }
     }
 
     /** The constructor admits any positions, so the decoder is the boundary under test. */

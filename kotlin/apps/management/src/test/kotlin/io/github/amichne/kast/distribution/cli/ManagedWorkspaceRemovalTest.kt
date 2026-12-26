@@ -42,7 +42,9 @@ class ManagedWorkspaceRemovalTest {
     @Test
     fun `removal requires retirement and preserves repository and external Gradle home`(@TempDir temporary: Path) {
         val (store, container) = removalWorkspace(temporary)
-        assertThrows(ManagementRejected::class.java) { captureRemoval(store, container) }
+        assertThrows(ManagementRejected::class.java) {
+            val _ = captureRemoval(store, container)
+        }
         assertTrue(Files.exists(container.directory))
         assertEquals(Refinement.Refined(Unit), store.recordRetirement(container))
         val proof = captureRemoval(store, container)
@@ -64,7 +66,9 @@ class ManagedWorkspaceRemovalTest {
         assertEquals(Refinement.Refined(Unit), store.recordRetirement(container))
         val evidence = Files.createDirectories(container.home.resolve(".kast/unknown")).resolve("recovery")
         Files.writeString(evidence, "unresolved")
-        assertThrows(ManagementRejected::class.java) { captureRemoval(store, container) }
+        assertThrows(ManagementRejected::class.java) {
+            val _ = captureRemoval(store, container)
+        }
         assertEquals("unresolved", Files.readString(evidence))
         Files.delete(evidence)
         Files.delete(evidence.parent)

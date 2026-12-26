@@ -66,7 +66,7 @@ class ExistingProjectAdmissionNegativeTest {
 
             val propagated =
                 assertThrows(ProcessCanceledException::class.java) {
-                    admit(observation)
+                    val _ = admit(observation)
                 }
 
             assertSame(cancellation, propagated, stage.name)

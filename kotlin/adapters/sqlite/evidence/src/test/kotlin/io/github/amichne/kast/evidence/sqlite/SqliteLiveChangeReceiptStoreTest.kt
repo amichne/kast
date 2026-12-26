@@ -321,7 +321,7 @@ class SqliteLiveChangeReceiptStoreTest {
         ReplaceReceiptFixture(SqliteHostedChangeStores.open(location).refined()).verified()
 
     private fun seed(location: MutationDatabaseLocation, receipt: HistoricalLiveAddDeclarationReceipt) {
-        open(location)
+        val _ = open(location)
         seedLegacyReceipt(Path.of(location.valueAtSqliteBoundary()), receipt)
     }
 
@@ -343,7 +343,8 @@ class SqliteLiveChangeReceiptStoreTest {
 
     private fun rejected(result: LiveChangeReceiptLookup) =
         assertInstanceOf<LiveChangeReceiptLookup.Rejected>(result).failure
-
-    private fun <T> database(location: MutationDatabaseLocation, action: (Connection) -> T): T =
-        DriverManager.getConnection("jdbc:sqlite:${location.valueAtSqliteBoundary()}").use(action)
 }
+
+@IgnorableReturnValue
+private fun <T> database(location: MutationDatabaseLocation, action: (Connection) -> T): T =
+    DriverManager.getConnection("jdbc:sqlite:${location.valueAtSqliteBoundary()}").use(action)

@@ -53,10 +53,11 @@ class ImpactReviewedFilterTest {
             },
         )
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(
-                ImpactReviewedValueTransferDocument.serializer(),
-                encoded.replace("\"actual_execution\":\"NOT_ESTABLISHED\"", "\"actual_execution\":\"EXECUTED\""),
-            )
+            val _ =
+                Json.decodeFromString(
+                    ImpactReviewedValueTransferDocument.serializer(),
+                    encoded.replace("\"actual_execution\":\"NOT_ESTABLISHED\"", "\"actual_execution\":\"EXECUTED\""),
+                )
         }
     }
 

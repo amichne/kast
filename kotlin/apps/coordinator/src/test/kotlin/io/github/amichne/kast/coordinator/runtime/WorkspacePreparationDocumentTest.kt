@@ -165,7 +165,7 @@ class WorkspacePreparationDocumentTest {
                 .encodeToString(WorkspacePreparationActivity.serializer(), activity)
                 .replace("TRUST_REQUIRED", "UNKNOWN")
         assertThrows(SerializationException::class.java) {
-            json.decodeFromString<WorkspacePreparationActivity>(incompatible)
+            val _ = json.decodeFromString<WorkspacePreparationActivity>(incompatible)
         }
     }
 

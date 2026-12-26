@@ -3,6 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CognitiveComplexMethod:ReadLimits.kt:ReadLimits.Companion$fun resolve: Refinement&lt;ReadLimits, ReadLimitFailure></ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:ReadLimits.kt:ReadLimits.Companion$when (inner) { ReadLimitParameter.HOST_CONNECTION_MILLIS, ReadLimitParameter.CLIENT_EXCHANGE_MILLIS -> 1L else -> 0L }</ID>
     <ID>LongParameterList:ExecutionBudget.kt:AdmittedExecutionBudget.Companion$fun admit: AdmittedExecutionBudget</ID>
     <ID>LongParameterList:ExecutionBudget.kt:AdmittedExecutionBudget.Companion$fun admit: Bounded</ID>
     <ID>LongParameterList:ExecutionBudget.kt:AdmittedExecutionBudget.Companion$fun admit: RunnerControlled</ID>

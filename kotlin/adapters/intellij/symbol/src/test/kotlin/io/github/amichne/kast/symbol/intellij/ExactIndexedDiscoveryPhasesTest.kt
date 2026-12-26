@@ -81,9 +81,12 @@ class ExactIndexedDiscoveryPhasesTest {
                         request,
                         IntellijReadContributor.EXACT_INDEX,
                         process = { _, _, accept ->
-                            accept(
-                                IntellijDiscoveryDeclarationInput.Indexed(fixture.files.single().declarations.single())
-                            )
+                            val _ =
+                                accept(
+                                    IntellijDiscoveryDeclarationInput.Indexed(
+                                        fixture.files.single().declarations.single()
+                                    )
+                                )
                             false
                         },
                         continuation = { _, _, _ ->

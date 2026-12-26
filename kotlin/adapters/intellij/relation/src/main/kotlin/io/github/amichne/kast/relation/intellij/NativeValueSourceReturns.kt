@@ -149,7 +149,7 @@ internal class NativeValueSourceReturns(
             is NativeValueOverrideInventory.Complete -> true
             is NativeValueOverrideInventory.Partial -> false
             is NativeValueOverrideInventory.Unsupported -> {
-                consume(unsupported(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE))
+                val _ = consume(unsupported(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE))
                 false
             }
         }

@@ -187,14 +187,15 @@ class HostedReadDiagnosticsTest {
             HostedQueryExecutor(backgroundScope) {
                 HostedReadDiagnostics({ testScheduler.currentTime * 1_000_000 }, publish = receipts::add)
             }
-        executor.execute(executor.endpoint) { progress ->
-            progress.advance(HostedQueryStage.MODEL_CAPTURE)
-            progress.observation.count(IntellijReadCounter.IDEA_MODULES, amount = 259)
-            progress.observation.terminated(IntellijReadTermination.SOURCE_ROOT_ADMISSION_LIMIT)
-            HostedSemanticRead.Rejected(
-                HostedQueryFailure.NamedSourceScope(NamedGradleSourceScopeFailure.CAPTURE_LIMIT)
-            )
-        }
+        val _ =
+            executor.execute(executor.endpoint) { progress ->
+                progress.advance(HostedQueryStage.MODEL_CAPTURE)
+                progress.observation.count(IntellijReadCounter.IDEA_MODULES, amount = 259)
+                progress.observation.terminated(IntellijReadTermination.SOURCE_ROOT_ADMISSION_LIMIT)
+                HostedSemanticRead.Rejected(
+                    HostedQueryFailure.NamedSourceScope(NamedGradleSourceScopeFailure.CAPTURE_LIMIT)
+                )
+            }
         assertEquals(HostedSemanticEntry.NotEntered, receipts.single().semanticEntry)
         assertEquals(
             HostedDiagnosticOutcome.Rejected(

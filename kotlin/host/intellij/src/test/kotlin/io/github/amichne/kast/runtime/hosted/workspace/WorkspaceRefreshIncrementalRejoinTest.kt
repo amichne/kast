@@ -26,7 +26,7 @@ class WorkspaceRefreshIncrementalRejoinTest {
         val originalCallback = port.callbacks.first()
         val original = service.inspection() as WorkspaceRefreshInspection.Running
         if (expired) now = 10 else cancel()
-        service.refreshForRead(next::add)
+        val _ = service.refreshForRead(next::add)
         val joined = service.inspection() as WorkspaceRefreshInspection.Running
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         originalCallback(WorkspaceRefreshEffectResult.SUCCEEDED)
@@ -47,11 +47,11 @@ class WorkspaceRefreshIncrementalRejoinTest {
         for (result in listOf(WorkspaceRefreshEffectResult.SUCCEEDED, WorkspaceRefreshEffectResult.FAILED)) {
             val port = WorkspaceRefreshTestPort()
             val service = WorkspaceRefreshService(port, { 0L })
-            service.refreshForRead {}
+            val _ = service.refreshForRead {}
             val originalCallback = port.callbacks.first()
             port.finish(result)
             val next = mutableListOf<WorkspaceRefreshStatus>()
-            service.refreshForRead(next::add)
+            val _ = service.refreshForRead(next::add)
             assertEquals(2, port.incrementalEffects)
             originalCallback(WorkspaceRefreshEffectResult.SUCCEEDED)
             assertEquals(emptyList<WorkspaceRefreshStatus>(), next)
@@ -101,7 +101,7 @@ private class IncrementalPrefixCase {
             "settle" -> settle()
             "stale" -> settledCallbacks.lastOrNull()?.invoke(WorkspaceRefreshEffectResult.SUCCEEDED)
         }
-        service.inspection()
+        val _ = service.inspection()
     }
 
     private fun read() {

@@ -195,7 +195,7 @@ class IntellijDiscoveryPageObservationTest {
         assertEquals(1, records.size)
         val cancelled = com.intellij.openapi.progress.ProcessCanceledException()
         try {
-            adapter.observePage { throw cancelled }
+            val _ = adapter.observePage { throw cancelled }
             fail<Unit>("Cancellation must propagate")
         } catch (actual: com.intellij.openapi.progress.ProcessCanceledException) {
             assertSame(cancelled, actual)

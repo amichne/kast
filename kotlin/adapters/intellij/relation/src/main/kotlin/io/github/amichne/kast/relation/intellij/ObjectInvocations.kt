@@ -264,11 +264,11 @@ private fun KtNameReferenceExpression.hasReceiver(): Boolean {
 }
 
 /** `a.b.Name` for `Name`. */
-private fun KtExpression.qualified(): KtExpression {
-    var value = this
-    while ((value.parent as? KtQualifiedExpression)?.selectorExpression === value) value = value.parent as KtExpression
-    return value
-}
+private fun KtExpression.qualified(): KtExpression =
+    generateSequence<KtExpression>(this) { value ->
+            (value.parent as? KtQualifiedExpression)?.takeIf { it.selectorExpression === value }
+        }
+        .last()
 
 /** The search for the calls of an object's `invoke`. It reads [everywhere] when another value can be the object. */
 internal class ObjectInvocationSearch(

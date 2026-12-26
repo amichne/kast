@@ -39,7 +39,7 @@ class ReferenceAuthorityMismatchTest {
         for ((before, after) in listOf(3L to 3L, 0L to 4L, 3L to -1L)) {
             val input = Json.encodeToString(RawEpochMismatch(before, after))
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString<ReferenceAuthorityMismatch>(input)
+                val _ = Json.decodeFromString<ReferenceAuthorityMismatch>(input)
             }
         }
     }
@@ -53,17 +53,17 @@ class ReferenceAuthorityMismatchTest {
         val input =
             Json.encodeToString(RawReferenceFailure(position, QueryReferenceRejectionReason.MALFORMED, mismatch))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryRunRejection.ReferenceRejected.serializer(), input)
+            val _ = Json.decodeFromString(QueryRunRejection.ReferenceRejected.serializer(), input)
         }
         val step =
             Json.encodeToString(RawStepFailure(position, position, QueryReferenceRejectionReason.MALFORMED, mismatch))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryRunRejection.StepReferenceRejected.serializer(), step)
+            val _ = Json.decodeFromString(QueryRunRejection.StepReferenceRejected.serializer(), step)
         }
         val impact =
             Json.encodeToString(RawReferenceFailure(position, QueryReferenceRejectionReason.MALFORMED, mismatch))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryImpactSourceFailureDocument.Reference.serializer(), impact)
+            val _ = Json.decodeFromString(QueryImpactSourceFailureDocument.Reference.serializer(), impact)
         }
     }
 
@@ -78,7 +78,9 @@ class ReferenceAuthorityMismatchTest {
                     mismatch,
                 )
             )
-        assertThrows(SerializationException::class.java) { Json.decodeFromString<SourceReadCause>(input) }
+        assertThrows(SerializationException::class.java) {
+            val _ = Json.decodeFromString<SourceReadCause>(input)
+        }
     }
 
     @Test

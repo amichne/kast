@@ -56,7 +56,7 @@ class RunnerControlledBudgetReportTest {
                 json.encodeToString(IncompatibleRunnerReport.serializer(), IncompatibleRunnerReport()),
                 json.encodeToString(ExpectedRunnerReport.serializer(), ExpectedRunnerReport(mode = "UNLIMITED")),
             )) assertThrows(SerializationException::class.java) {
-            json.decodeFromString(ExecutionBudgetReport.serializer(), input)
+            val _ = json.decodeFromString(ExecutionBudgetReport.serializer(), input)
         }
     }
 }

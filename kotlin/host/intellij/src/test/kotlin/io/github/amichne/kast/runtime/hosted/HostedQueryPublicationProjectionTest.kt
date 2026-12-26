@@ -96,20 +96,21 @@ class HostedQueryPublicationProjectionTest {
     ): QueryCheckpoint {
         lateinit var checkpoint: QueryCheckpoint
         var captures = 0
-        CanonicalQueryProtocol(
-                QueryOperations { admitted ->
-                    captures++
-                    checkpoint =
-                        object : QueryCheckpoint {
-                            override val plan = admitted.plan
-                            override val lease = admitted.lease
-                            override val retainedBytes = 1024L
-                        }
-                    complete(owner)
-                },
-                owner.references,
-            )
-            .executeQueryPage(request, owner.authority, budget)
+        val _ =
+            CanonicalQueryProtocol(
+                    QueryOperations { admitted ->
+                        captures++
+                        checkpoint =
+                            object : QueryCheckpoint {
+                                override val plan = admitted.plan
+                                override val lease = admitted.lease
+                                override val retainedBytes = 1024L
+                            }
+                        complete(owner)
+                    },
+                    owner.references,
+                )
+                .executeQueryPage(request, owner.authority, budget)
         assertEquals(1, captures)
         return checkpoint
     }

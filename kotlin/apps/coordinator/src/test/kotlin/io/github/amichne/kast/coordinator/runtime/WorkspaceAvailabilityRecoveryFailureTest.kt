@@ -136,7 +136,7 @@ internal class WorkspaceAvailabilityRecoveryFailureTest {
                 )
             val ids = ArrayDeque(listOf(firstId, retryId))
             val preparations = WorkspacePreparations(this, script::exchange, newId = { ids.removeFirst() })
-            preparations.prepare(root)
+            val _ = preparations.prepare(root)
             runCurrent()
             val result = async { rejectedDemand(preparations).query(root, HostOperation.Status) }
             runCurrent()
@@ -169,7 +169,7 @@ internal class WorkspaceAvailabilityRecoveryFailureTest {
                 )
             val ids = ArrayDeque(listOf(firstId, retryId))
             val preparations = WorkspacePreparations(this, script::exchange, newId = { ids.removeFirst() })
-            preparations.prepare(root)
+            val _ = preparations.prepare(root)
             runCurrent()
             val result = async { rejectedDemand(preparations).query(root, HostOperation.Status) }
             runCurrent()

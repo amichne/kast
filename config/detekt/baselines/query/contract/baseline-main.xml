@@ -2,6 +2,8 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryRowAdmission.kt:when (step) { is QueryStepSyntax.Difference -> QueryCompleteMembership.from(step.right) is Refinement.Rejected is QueryStepSyntax.Join -> step.mode is QueryJoinMode.Anti &amp;&amp; QueryCompleteMembership.from(step.right) is Refinement.Rejected else -> false }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:QueryRowAdmission.kt:when (step) { is QueryStepSyntax.ProjectBinding -> Refinement.Rejected(QueryPlanAdmissionFailure.OutputTypeMismatch) is QueryStepSyntax.Join -> Refinement.Refined( (step.mode as? QueryJoinMode.Inner)?.let(AdmittedRowKind::Binding) ?: AdmittedRowKind.Symbol ) else -> Refinement.Refined(AdmittedRowKind.Symbol) }</ID>
     <ID>HasPlatformType:QueryRetainedResult.kt:QueryRetainedResult$val discoveryObservations = Collections.unmodifiableList(discoveryObservations.toList())</ID>
     <ID>HasPlatformType:QueryRetainedResult.kt:QueryRetainedResult$val referenceObservations = Collections.unmodifiableList(referenceObservations.toList())</ID>
     <ID>HasPlatformType:QueryRetainedResult.kt:QueryRetainedResult$val relationObservations = Collections.unmodifiableList(relationObservations.toList())</ID>

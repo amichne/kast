@@ -80,7 +80,7 @@ sealed interface SourceReadAnchorDocument {
                 return Refinement.Rejected(SourceReadAnchorDocumentFailure.INVALID_PAYLOAD_ENCODING)
             }
             try {
-                payload.decodeToString(throwOnInvalidSequence = true)
+                val _ = payload.decodeToString(throwOnInvalidSequence = true)
             } catch (_: CharacterCodingException) {
                 return Refinement.Rejected(SourceReadAnchorDocumentFailure.INVALID_PAYLOAD_ENCODING)
             }

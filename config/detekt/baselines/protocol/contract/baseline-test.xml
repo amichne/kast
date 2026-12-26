@@ -2,11 +2,16 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:ImpactCallbackObservationIdentityTest.kt:ImpactCallbackObservationIdentityTest$when (operation) { is ImpactSourceOperationDocument.CallbackArgumentEntry -> operation.invocation is ImpactSourceOperationDocument.CallbackReturn -> operation.invocation else -> error("Expected callback operation") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:ImpactPeerNativeWitnessValidationTest.kt:ImpactPeerNativeWitnessValidationTest$when (witness) { is ImpactWitnessDocument.Producer, is ImpactWitnessDocument.ProducerSiteOnly -> ImpactWitnessSectionDocument.PRODUCERS is ImpactWitnessDocument.ReadRejection -> ImpactWitnessSectionDocument.READ_REJECTIONS is ImpactWitnessDocument.Finding -> ImpactWitnessSectionDocument.FINDINGS else -> ImpactWitnessSectionDocument.NATIVE_READS }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:LocalCompilerSignatureDocumentTest.kt:LocalCompilerSignatureDocumentTest$when (signature) { is CompilerSignatureDocument.LocalFunction -> SymbolKindDocument.FUNCTION is CompilerSignatureDocument.LocalProperty -> SymbolKindDocument.PROPERTY else -> error("Unexpected fixture signature") }</ID>
+    <ID>ForbiddenSuppress:CompilerEvidenceAdmissionTest.kt:CompilerEvidenceAdmissionTest$@Suppress("UNCHECKED_CAST")</ID>
+    <ID>ForbiddenSuppress:QualificationProofContractTest.kt:QualificationProofContractTest$@Suppress("UNCHECKED_CAST")</ID>
     <ID>HasPlatformType:DeclaredEffectSetFixtures.kt:DeclaredEffectSetFixtures$fun sha256</ID>
     <ID>MultilineLambdaItParameter:DeclaredEffectSetIngressTest.kt:DeclaredEffectSetIngressTest${ it.copy( callable = it.callable.copy( receiver = refined(CallbackEffectQualifiedNameDocument.parse("kotlin.collections.Iterable")) ) ) }</ID>
     <ID>MultilineLambdaItParameter:ImpactFindingFixture.kt:ImpactFindingFixture${ ImpactSitePositionDocument( it.enclosing.file, it.range, ImpactSitePlacementDocument.Unplaced(ImpactSitePlacementFailureDocument.NOT_PLACED), ) }</ID>
     <ID>MultilineLambdaItParameter:ImpactReviewedMappedNegativeTest.kt:ImpactReviewedMappedNegativeTest${ it.copy( selected = it.selected.copy(receiver = ImpactDeclaredCallbackReceiverDocument.Present(base.text("T"))) ) }</ID>
-    <ID>MultilineLambdaItParameter:QueryInvocationDocumentTest.kt:QueryInvocationDocumentTest${ assertThrows(SerializationException::class.java) { json.decodeFromString(QueryInvocationDocument.serializer(), it) } }</ID>
+    <ID>MultilineLambdaItParameter:QueryInvocationDocumentTest.kt:QueryInvocationDocumentTest${ assertThrows(SerializationException::class.java) { val _ = json.decodeFromString(QueryInvocationDocument.serializer(), it) } }</ID>
     <ID>NamedArguments:ChangeRunExplanationTest.kt:ChangeRunExplanationTest$ChangeCompilerError( ChangePreviewPath.parse("src/Greeter.kt").refined(), SourceLineNumberDocument.parse(4).refined(), SourceColumnNumberDocument.parse(12).refined(), ProtocolText.parse("UNRESOLVED_REFERENCE").refined(), ProtocolText.parse("Unresolved reference 'missing'.").refined(), )</ID>
     <ID>NamedArguments:ChangeRunExplanationTest.kt:ChangeRunExplanationTest$ChangeCompilerErrorDocument( "src/Greeter.kt", 4, 12, "UNRESOLVED_REFERENCE", "Unresolved reference 'missing'.", )</ID>
     <ID>NamedArguments:ExecutionBudgetDocumentTest.kt:ExecutionBudgetDocumentTest$ExecutionBudgetDocument( ElapsedTimeLimitMillis.parse(200).proven(), WorkUnitLimit.parse(50).proven(), ResultLimit.parse(2).proven(), ReturnedByteLimit.parse(1_000).proven(), )</ID>

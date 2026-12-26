@@ -9,6 +9,8 @@ checks. The `detekt` task reads no source. It requires `detektMain`, `detektTest
 compilation, because `Detekt` resolves types only there. Without types it skips each type-aware rule and still passes,
 so do not replace these tasks with one aggregate analysis.
 `DetektBaselineTest` plants a violation of a type-aware rule and requires `detekt`, which `check` runs, to fail.
+It also plants each form that the compiler must reject: unreachable code, an ignored result, an unused variable and an
+unchecked cast. The compiler has no baseline, so no module contains one of these forms.
 Formatting has no baseline.
 
 `detekt/baselines/<module>/baseline-<compilation>.xml` records finding identities. New finding identities fail the
@@ -70,6 +72,7 @@ rewrites `config/json-contracts/baseline.json`.
 
 Root `check` and `productBuildGate` run the single `verifyClosedFlow` task.
 It rejects a jump out of a lambda or an expression, and a fallback that loses its reason.
+It also rejects an explicit discard, a cast that can fail, and a suppression that hides more than one named rule.
 `closed-flow/baseline.tsv` permits the exact count of each form in each file, so a count can only fall.
 See the [closed-flow policy](closed-flow/README.md).
 

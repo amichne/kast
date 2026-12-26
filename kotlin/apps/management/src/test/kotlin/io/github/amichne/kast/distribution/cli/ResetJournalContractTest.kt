@@ -61,7 +61,7 @@ class ResetJournalContractTest {
     fun `typed journal decoding rejects foreign root fields`() {
         val document = resourceArray("reset-journal-invalid-shapes.json")[4].toString()
         assertThrows(SerializationException::class.java) {
-            managementJson.decodeFromString<InstallationResetRequest>(document)
+            val _ = managementJson.decodeFromString<InstallationResetRequest>(document)
         }
     }
 

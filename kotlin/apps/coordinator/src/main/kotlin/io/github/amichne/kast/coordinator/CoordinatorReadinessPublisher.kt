@@ -20,7 +20,7 @@ internal object CoordinatorReadinessPublisher {
             return CoordinatorReadinessPublication.Ready
         }
         activity.rejected(stage, CoordinatorStartupRejection.Coordinator(CoordinatorServerFailure.READINESS_REJECTED))
-        readiness.reject(CoordinatorServerFailure.READINESS_REJECTED)
+        val _ = readiness.reject(CoordinatorServerFailure.READINESS_REJECTED)
         return CoordinatorReadinessPublication.Rejected(CoordinatorServerFailure.READINESS_REJECTED)
     }
 }

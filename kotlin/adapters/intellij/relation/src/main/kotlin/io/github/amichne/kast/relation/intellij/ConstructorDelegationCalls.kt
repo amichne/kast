@@ -271,18 +271,19 @@ private fun IntellijReadObservation.indexedSubclasses(
 ): DirectSubclasses {
     val classes = mutableListOf<PsiNamedElement>()
     // A direct inheritor query reads the same class index as a definitions search.
-    search(IntellijReadSearch.DEFINITIONS) { search ->
-        ProgressManager.checkCanceled()
-        DirectClassInheritorsSearch.search(owner, admission.wrap(scope), false)
-            .forEach(
-                Processor { inheritor ->
-                    search.callbackEntered()
-                    admission.check()
-                    classes += (inheritor as? KtLightClass)?.kotlinOrigin ?: inheritor
-                    true
-                }
-            )
-    }
+    val _ =
+        search(IntellijReadSearch.DEFINITIONS) { search ->
+            ProgressManager.checkCanceled()
+            DirectClassInheritorsSearch.search(owner, admission.wrap(scope), false)
+                .forEach(
+                    Processor { inheritor ->
+                        search.callbackEntered()
+                        admission.check()
+                        classes += (inheritor as? KtLightClass)?.kotlinOrigin ?: inheritor
+                        true
+                    }
+                )
+        }
     return DirectSubclasses.Found(
         classes
             .sortedWith(compareBy({ it.containingFile?.virtualFile?.path.orEmpty() }, { it.textOffset }))

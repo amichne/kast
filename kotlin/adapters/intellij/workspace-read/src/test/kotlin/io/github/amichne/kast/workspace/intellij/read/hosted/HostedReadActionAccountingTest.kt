@@ -146,7 +146,9 @@ class HostedReadActionAccountingTest {
         val accounting = HostedReadActionAccounting({ 0L }, 100)
         val scope = accounting.submit(IntellijReadActionKind.RELATION, IntellijReadActionMode.READ)
         val attempt = scope.enterAttempt()
-        assertThrows<IllegalStateException> { scope.enterAttempt() }
+        assertThrows<IllegalStateException> {
+            val _ = scope.enterAttempt()
+        }
         attempt.finish(IntellijReadCallOutcome.RETURNED)
         assertThrows<IllegalStateException> { attempt.finish(IntellijReadCallOutcome.RETURNED) }
         scope.finish(IntellijReadCallOutcome.RETURNED)

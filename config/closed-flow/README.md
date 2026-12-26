@@ -13,9 +13,21 @@ A reader can then move or extract it without a change of control flow, and a fai
 | `NESTED_IN_EXPRESSION` | `Ok(parse(raw ?: return Absent))` | Bind the value first, or combine the outcomes. |
 | `DISCARDS_REASON` | `val x = find(name) ?: return null` | Return an outcome that names why the value is absent. |
 | `ERASES_OUTCOME` | `fun <T> Refinement<T, *>.valueOrNull(): T?` | Keep the outcome. |
+| `DROPS_OUTCOME` | `val _ = store.publish(plan)` | Handle each case of the result. |
+| `ASSUMES_TYPE` | `val service = lookup(key) as Service` | Carry the type, or test it with `is` or `as?`. |
+| `HIDES_RULES` | `@Suppress("all")` | Name each rule in a plain literal. |
 
 `DISCARDS_REASON` applies to a binding or an assignment.
 A constant, `Unit`, an empty string, an empty collection, and no value all count as no reason.
+
+`DROPS_OUTCOME` completes a compiler rule. The compiler rejects a call that ignores its result, and accepts `val _ =`.
+When no caller needs the result, as for a fluent `append`, mark the function with `@IgnorableReturnValue` instead.
+
+`HIDES_RULES` completes the `Detekt` rule `ForbiddenSuppress`, which compares exact names. It counts a rule group, a
+qualified rule name, a constant, a named argument and an alias of `Suppress`.
+
+`DROPS_OUTCOME` and `ASSUMES_TYPE` apply to product source only. In test source, a wrong cast or a dropped result fails
+in the build. The other forms apply to all source.
 
 ## Permitted forms
 
@@ -40,4 +52,5 @@ A change that repairs one occurrence and adds another keeps the count, and passe
 
 The task reads Kotlin syntax. It resolves no types.
 `ERASES_OUTCOME` recognizes the type names `Refinement` and `Validation` only.
+`ASSUMES_TYPE` also counts a cast that the compiler could prove safe.
 The task cannot see a reason that is lost by other means, such as a `Boolean` result or a statement that returns `null`.

@@ -39,7 +39,7 @@ internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFix
 
     fun testAStoringDslRejectsWithoutPacksAndNamesItsInvokerWithThem(): Unit = runBlocking {
         val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         // The installed guide selects just acme-steps for callers of target inside step { target() }.
         assertInvokerCloses(complete(fixture, sets = NativeDeclaredEffectQuery.named("acme-steps")), StepsNames.MEMBER)
         assertInvokerCloses(complete(fixture), StepsNames.MEMBER)
@@ -102,7 +102,7 @@ internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFix
     /** A package owner rules a top-level `step`; the read finds its top-level `run` by the rule's member name. */
     fun testATopLevelStoringDslNamesItsTopLevelInvoker(): Unit = runBlocking {
         val fixture = prepare(topLevelFiles(), "steps-top-level.json")
-        assertCallbackGraphUnproven(fixture, request())
+        val _ = assertCallbackGraphUnproven(fixture, request())
         assertInvokerCloses(complete(fixture), StepsNames.TOP_LEVEL)
         assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
     }

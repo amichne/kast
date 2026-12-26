@@ -40,14 +40,16 @@ object SourceRequestIngress {
             validateSourceLimits(root)
             if ("page" in root) validateSourcePage(root)
             validateSourceExecutionBudget(root)
-            if ("format" in root)
-                sourceChoice(
-                    root,
-                    "format",
-                    SourceRequestPath.FORMAT,
-                    SourceRequestRule.FORMAT,
-                    listOf("COMPACT", "EXPANDED"),
-                )
+            if ("format" in root) {
+                val _ =
+                    sourceChoice(
+                        root,
+                        "format",
+                        SourceRequestPath.FORMAT,
+                        SourceRequestRule.FORMAT,
+                        listOf("COMPACT", "EXPANDED"),
+                    )
+            }
             val result =
                 try {
                     json.decodeFromJsonElement(SourceReadRequest.generatedSerializer(), element)
@@ -161,23 +163,25 @@ private fun validateSourceRegion(root: JsonObject) {
     ) {
         "BODY" -> {
             sourceFields(region, SourceRequestPath.REGION, setOf("type", "kind"))
-            sourceChoice(
-                region,
-                "kind",
-                SourceRequestPath.REGION_KIND,
-                SourceRequestRule.BODY_KIND,
-                listOf("CALLABLE", "CLASS"),
-            )
+            val _ =
+                sourceChoice(
+                    region,
+                    "kind",
+                    SourceRequestPath.REGION_KIND,
+                    SourceRequestRule.BODY_KIND,
+                    listOf("CALLABLE", "CLASS"),
+                )
         }
         "ENCLOSING" -> {
             sourceFields(region, SourceRequestPath.REGION, setOf("type", "kind"))
-            sourceChoice(
-                region,
-                "kind",
-                SourceRequestPath.REGION_KIND,
-                SourceRequestRule.ENCLOSING_KIND,
-                listOf("DECLARATION", "CALLABLE_BODY", "CLASS_BODY"),
-            )
+            val _ =
+                sourceChoice(
+                    region,
+                    "kind",
+                    SourceRequestPath.REGION_KIND,
+                    SourceRequestRule.ENCLOSING_KIND,
+                    listOf("DECLARATION", "CALLABLE_BODY", "CLASS_BODY"),
+                )
         }
         else -> sourceFields(region, SourceRequestPath.REGION, setOf("type"))
     }
@@ -198,13 +202,14 @@ private fun validateSourceEntities(root: JsonObject) {
         "NONE" -> sourceFields(entities, SourceRequestPath.ENTITIES, setOf("type"))
         else -> {
             sourceFields(entities, SourceRequestPath.ENTITIES, setOf("type", "containment", "filters"))
-            sourceChoice(
-                entities,
-                "containment",
-                SourceRequestPath.CONTAINMENT,
-                SourceRequestRule.CONTAINMENT,
-                listOf("DIRECT", "DESCENDANTS"),
-            )
+            val _ =
+                sourceChoice(
+                    entities,
+                    "containment",
+                    SourceRequestPath.CONTAINMENT,
+                    SourceRequestRule.CONTAINMENT,
+                    listOf("DIRECT", "DESCENDANTS"),
+                )
             validateSourceFilters(entities)
         }
     }

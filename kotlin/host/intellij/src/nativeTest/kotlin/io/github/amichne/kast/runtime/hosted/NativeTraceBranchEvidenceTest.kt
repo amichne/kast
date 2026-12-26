@@ -74,11 +74,11 @@ class NativeTraceBranchEvidenceTest : NativeSmartModeFixtureTest() {
     }
 
     fun testThreeModuleFreshFixtureAAndTwoWarmRepeats() {
-        assertMultiModule("multi-A")
+        val _ = assertMultiModule("multi-A")
     }
 
     fun testThreeModuleFreshFixtureBAndTwoWarmRepeats() {
-        assertMultiModule("multi-B")
+        val _ = assertMultiModule("multi-B")
     }
 
     private fun assertMultiModule(label: String) = runBlocking {

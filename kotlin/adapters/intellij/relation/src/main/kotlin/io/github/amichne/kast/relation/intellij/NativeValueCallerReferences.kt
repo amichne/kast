@@ -63,7 +63,7 @@ internal class NativeValueCallerReferences(
         return when (val compiled = collector.finish(termination)) {
             is RelationCompilation.Complete -> true
             is RelationCompilation.Qualified -> {
-                consume(NativeValueReturnEffect.InventoryIncomplete(compiled.coverage.limitations))
+                val _ = consume(NativeValueReturnEffect.InventoryIncomplete(compiled.coverage.limitations))
                 false
             }
             is RelationCompilation.Rejected ->

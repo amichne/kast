@@ -31,7 +31,7 @@ class SemanticCallbackFactStoreTest : SemanticCallbackStoreFixture() {
     @Test
     fun `changed dependency invalidates entry and never yields old fact`() {
         val prior = snapshot(owner.admit())
-        store.publish(prior, summary(prior.authority))
+        val _ = store.publish(prior, summary(prior.authority))
         val next = snapshot(owner.advance(), 'b')
         assertInstanceOf(
             SemanticCallbackLookup.Invalidated::class.java,

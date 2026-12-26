@@ -98,7 +98,7 @@ class RollbackReservationTest {
                 }
             val service = AddDeclarationRecoveryService(store)
             val applied = service.recordApplied(service.prepare(request()).prepared()).recorded()
-            service.recover(applied.record.binding) { AddDeclarationRollbackResult.RolledBack }
+            val _ = service.recover(applied.record.binding) { AddDeclarationRollbackResult.RolledBack }
             val intent = assertInstanceOf(MutationRecoveryRecord.RollbackIntentDurable::class.java, inner.current())
             lose = false
             val outcome =

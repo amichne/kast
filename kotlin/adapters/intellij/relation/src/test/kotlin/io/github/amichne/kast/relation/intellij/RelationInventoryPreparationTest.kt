@@ -186,7 +186,7 @@ class RelationInventoryPreparationTest {
         val collector = IntellijRelationCollector(request, { 0L }, observation)
         val inventory =
             IntellijRelationInventory<RelationProviderLocator.Reference>(collector, ReadLimits.Default, observation)
-        collector.blockPartition(RelationLimitation.PROVIDER_FAILURE)
+        val _ = collector.blockPartition(RelationLimitation.PROVIDER_FAILURE)
         assertEquals(
             RelationInventoryPreparation.Unavailable,
             inventory.finish(false) { error("A failed provider cannot publish an inventory") },

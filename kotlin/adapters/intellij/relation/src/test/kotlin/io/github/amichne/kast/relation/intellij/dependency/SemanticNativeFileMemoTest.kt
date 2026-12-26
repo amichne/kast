@@ -55,10 +55,10 @@ internal class SemanticNativeFileMemoTest : SemanticReadInputFixture() {
                 )
                 .value()
         val memo = SemanticNativeFileMemo(limits)
-        memo.hash(identity, budget()) { Refinement.Refined(hash) }.value()
-        memo.tree(identity, budget()) { Refinement.Refined(hash) }.value()
-        memo.hash(identity, budget()) { unexpected() }.value()
-        memo.tree(identity, budget()) { unexpected() }.value()
+        val _ = memo.hash(identity, budget()) { Refinement.Refined(hash) }.value()
+        val _ = memo.tree(identity, budget()) { Refinement.Refined(hash) }.value()
+        val _ = memo.hash(identity, budget()) { unexpected() }.value()
+        val _ = memo.tree(identity, budget()) { unexpected() }.value()
         val different = SemanticNativeFileIdentity("file:///owned/other")
         val rejected = Refinement.Rejected(SemanticDependencyCaptureFailure.CAPACITY_EXCEEDED)
         assertEquals(rejected, memo.hash(different, budget()) { unexpected() })
@@ -92,7 +92,7 @@ internal class SemanticNativeFileMemoTest : SemanticReadInputFixture() {
             Refinement.Rejected(SemanticDependencyCaptureFailure.READ_CAPTURE_ENDED),
             memo.hash(identity, budget()) { unexpected() },
         )
-        SemanticNativeFileMemo().hash(identity, budget(), ::capture).value()
+        val _ = SemanticNativeFileMemo().hash(identity, budget(), ::capture).value()
         assertEquals(2, opens)
         assertEquals(4, reads)
     }
@@ -121,15 +121,20 @@ internal class SemanticNativeFileMemoTest : SemanticReadInputFixture() {
             )
         }
         val failure = IOException("Owned stream failure")
-        assertSame(failure, assertThrows(IOException::class.java) { memo.hash(identity, budget()) { throw failure } })
+        assertSame(
+            failure,
+            assertThrows(IOException::class.java) {
+                val _ = memo.hash(identity, budget()) { throw failure }
+            },
+        )
         assertEquals(0, counts[IntellijReadCounter.DEPENDENCY_HASH_MEMO_HITS])
-        memo.hash(identity, budget()) { Refinement.Refined(hash) }.value()
+        val _ = memo.hash(identity, budget()) { Refinement.Refined(hash) }.value()
     }
 
     @Test
     fun `current expiry and cancellation precede a memo hit`() {
         val memo = SemanticNativeFileMemo()
-        memo.hash(identity, budget()) { Refinement.Refined(hash) }.value()
+        val _ = memo.hash(identity, budget()) { Refinement.Refined(hash) }.value()
         val expired = budget()
         now = 100_000_000
         assertEquals(
@@ -140,7 +145,9 @@ internal class SemanticNativeFileMemoTest : SemanticReadInputFixture() {
         checkCanceled = { throw cancelled }
         assertSame(
             cancelled,
-            assertThrows(CancellationException::class.java) { memo.hash(identity, budget()) { unexpected() } },
+            assertThrows(CancellationException::class.java) {
+                val _ = memo.hash(identity, budget()) { unexpected() }
+            },
         )
         assertEquals(0, counts[IntellijReadCounter.DEPENDENCY_HASH_MEMO_HITS])
     }

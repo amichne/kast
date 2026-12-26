@@ -26,7 +26,7 @@ internal fun selectDetachedSourceFixture(
         val entity = (pending.removeFirst() as SourceEntityTraversalTask.ProvenEntity).entity
         revision += 1
         parent = parent ?: entity.parentSelector
-        collector.offer(entity)
+        val _ = collector.offer(entity)
     }
     collector.lookahead?.let { pending.addFirst(SourceEntityTraversalTask.ProvenEntity(it)) }
     if (pending.isEmpty()) return collector.finish()

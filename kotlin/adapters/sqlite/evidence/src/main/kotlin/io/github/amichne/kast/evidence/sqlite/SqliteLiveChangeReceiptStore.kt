@@ -134,7 +134,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
             connections: InitializedSqliteMutationRecoveryConnections
         ): SqliteLiveChangeReceiptStoreOpenResult =
             try {
-                connections.use { connection ->
+                val _ = connections.use { connection ->
                     connection.createStatement().use { statement ->
                         statement.execute(LIVE_CHANGE_RECEIPT_SCHEMA)
                     }

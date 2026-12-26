@@ -149,7 +149,7 @@ class QueryImpactBoundsTest {
         val seed = PipelineSeed.Accounted.create(plan)
         val fresh = QueryImpactRetainedGraph()
         val precharged = QueryImpactRetainedGraph()
-        precharged.path(path)
+        val _ = precharged.path(path)
         val freshBytes = seed.retainedRootBytes(fresh)
         val sharedBytes = seed.retainedRootBytes(precharged)
         assertTrue(freshBytes > sharedBytes, "Shared path proof must remain graph-aware")

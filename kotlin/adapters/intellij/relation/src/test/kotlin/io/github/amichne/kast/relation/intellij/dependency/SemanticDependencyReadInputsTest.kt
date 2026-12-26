@@ -18,22 +18,24 @@ internal class SemanticDependencyReadInputsTest : SemanticReadInputFixture() {
         assertEquals(rejected, read.snapshot(modules, budget(), { unexpected() }) { _, _, _ -> unexpected() })
         assertEquals(1, counts[IntellijReadCounter.DEPENDENCY_GRAPH_UNAVAILABLE_MEMO_HITS])
         read.finishNativeRead()
-        read()
-            .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
-                Refinement.Refined(module(graph, identity))
-            }
-            .value()
+        val _ =
+            read()
+                .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
+                    Refinement.Refined(module(graph, identity))
+                }
+                .value()
     }
 
     @Test
     fun `authority movement precedes any new graph or input observation`() {
         val read = read()
-        read
-            .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
-                Refinement.Refined(module(graph, identity))
-            }
-            .value()
-        owner.advance()
+        val _ =
+            read
+                .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
+                    Refinement.Refined(module(graph, identity))
+                }
+                .value()
+        val _ = owner.advance()
         assertEquals(
             Refinement.Rejected(SemanticDependencyCaptureFailure.AUTHORITY_MOVED),
             read.snapshot(modules, budget(), { unexpected() }) { _, _, _ -> unexpected() },
@@ -98,11 +100,12 @@ internal class SemanticDependencyReadInputsTest : SemanticReadInputFixture() {
     @Test
     fun `close removes all observations and a fresh scope needs fresh graph and inputs`() {
         val read = read()
-        read
-            .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
-                Refinement.Refined(module(graph, identity))
-            }
-            .value()
+        val _ =
+            read
+                .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
+                    Refinement.Refined(module(graph, identity))
+                }
+                .value()
         read.finishNativeRead()
         read.finishNativeRead()
         assertEquals(
@@ -111,19 +114,20 @@ internal class SemanticDependencyReadInputsTest : SemanticReadInputFixture() {
         )
         var graphs = 0
         var inputs = 0
-        read()
-            .snapshot(
-                setOf(main),
-                budget(),
-                {
-                    graphs++
-                    Refinement.Refined(graph)
-                },
-            ) { _, _, identity ->
-                inputs++
-                Refinement.Refined(module(graph, identity))
-            }
-            .value()
+        val _ =
+            read()
+                .snapshot(
+                    setOf(main),
+                    budget(),
+                    {
+                        graphs++
+                        Refinement.Refined(graph)
+                    },
+                ) { _, _, identity ->
+                    inputs++
+                    Refinement.Refined(module(graph, identity))
+                }
+                .value()
         assertEquals(1, graphs)
         assertEquals(2, inputs)
     }
@@ -158,11 +162,12 @@ internal class SemanticDependencyReadInputsTest : SemanticReadInputFixture() {
     @Test
     fun `cached paths still admit current time work and cancellation before reuse`() {
         val read = read()
-        read
-            .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
-                Refinement.Refined(module(graph, identity))
-            }
-            .value()
+        val _ =
+            read
+                .snapshot(setOf(main), budget(), { Refinement.Refined(graph) }) { _, _, identity ->
+                    Refinement.Refined(module(graph, identity))
+                }
+                .value()
         val expired = budget()
         now = 100_000_000
         assertEquals(
@@ -180,7 +185,7 @@ internal class SemanticDependencyReadInputsTest : SemanticReadInputFixture() {
         assertSame(
             cancelled,
             assertThrows(CancellationException::class.java) {
-                read.snapshot(setOf(main), budget(), { unexpected() }) { _, _, _ -> unexpected() }
+                val _ = read.snapshot(setOf(main), budget(), { unexpected() }) { _, _, _ -> unexpected() }
             },
         )
     }

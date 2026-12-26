@@ -290,12 +290,16 @@ private fun MutableList<KtSimpleNameExpression>.offerName(
     return synchronized(this) { reserve() && add(site) }
 }
 
-/** Each subtype at any depth. The name search of unread source needs them all, so it has no candidate limit. */
+/**
+ * Each subtype at any depth. The name search of unread source needs them all, so it has no candidate limit. The result
+ * is optional, because [process] cannot stop the search.
+ */
+@IgnorableReturnValue
 internal fun IntellijReadObservation.forEachSubtype(
     subject: PsiElement,
     scope: GlobalSearchScope,
     process: (PsiElement) -> Unit,
-) {
+): Boolean =
     search(IntellijReadSearch.DEFINITIONS) { search ->
         DefinitionsScopedSearch.search(subject, scope, true)
             .forEach(
@@ -307,7 +311,6 @@ internal fun IntellijReadObservation.forEachSubtype(
                 }
             )
     }
-}
 
 internal fun IntellijReadObservation.forEachDefinition(
     subject: PsiElement,

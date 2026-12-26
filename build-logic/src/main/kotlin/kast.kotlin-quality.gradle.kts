@@ -58,13 +58,20 @@ tasks.named<Detekt>("detekt") {
     dependsOn(typedDetekt)
 }
 
-// The compiler decides reachability. Detekt's own rule reports reachable code, so it stays off.
-// Kotlin reports UNREACHABLE_CODE only with extra warnings. Without them, the error level has no effect.
+// The compiler decides reachability, unused outcomes and unchecked casts. Detekt's own reachability rule reports
+// reachable code, so it stays off. Kotlin reports UNREACHABLE_CODE and UNUSED_VARIABLE only with extra warnings.
+// Without them, the error level has no effect. A call can drop its result only through `val _ =`, which
+// verifyClosedFlow counts in product source.
 plugins.withId("org.jetbrains.kotlin.jvm") {
     extensions.configure<KotlinJvmProjectExtension> {
         compilerOptions {
             extraWarnings.set(true)
-            freeCompilerArgs.add("-Xwarning-level=UNREACHABLE_CODE:error")
+            freeCompilerArgs.add("-Xreturn-value-checker=full")
+            freeCompilerArgs.addAll(
+                listOf("UNREACHABLE_CODE", "RETURN_VALUE_NOT_USED", "UNUSED_VARIABLE", "UNCHECKED_CAST").map {
+                    "-Xwarning-level=$it:error"
+                }
+            )
         }
     }
 }

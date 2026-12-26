@@ -151,9 +151,10 @@ class ImpactReviewedReceiverTest {
         )
         assertEquals(transfer, Json.decodeFromString<ImpactReviewedValueTransferDocument>(encoded))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString<ImpactReviewedValueTransferDocument>(
-                encoded.replace("REVIEWED_CALLBACK_NORMAL_RETURN", "CALLBACK_EXECUTED")
-            )
+            val _ =
+                Json.decodeFromString<ImpactReviewedValueTransferDocument>(
+                    encoded.replace("REVIEWED_CALLBACK_NORMAL_RETURN", "CALLBACK_EXECUTED")
+                )
         }
     }
 

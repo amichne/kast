@@ -131,9 +131,9 @@ class InstalledSemanticStartupTest {
         withFenceableCoordinatorPayload { root, _ ->
             runBlocking {
                 val command = semanticLaunchFixture(root)
-                writeReady(root, exitedPeer(command.executable))
+                val _ = writeReady(root, exitedPeer(command.executable))
                 val retained = Files.readAllBytes(command.readiness)
-                fenceInstallation(root)
+                val _ = fenceInstallation(root)
                 assertEquals(
                     Refinement.Rejected(SemanticCoordinatorStartupFailure.InstallationFenced),
                     connectWithoutSubmission(root, command),
@@ -164,7 +164,7 @@ class InstalledSemanticStartupTest {
                         "sha256:" + "1".repeat(64),
                     )
                 for (document in listOf(live to identity(root), exitedPeer(command.executable) to FOREIGN_IDENTITY)) {
-                    writeReady(root, document.first, document.second)
+                    val _ = writeReady(root, document.first, document.second)
                     val retained = Files.readAllBytes(command.readiness)
                     assertEquals(
                         Refinement.Rejected(SemanticCoordinatorStartupFailure.OwnershipRejected),
@@ -246,7 +246,7 @@ class StaleCoordinatorSocketTest {
         withCoordinatorPayload { root, _ ->
             val command = semanticLaunchFixture(root)
             val socket = bind(root).use { socketPath(root) }
-            writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
+            val _ = writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
             var submissions = 0
             val result =
                 CoordinatorServiceStartLock.submitSemantic(command) {
@@ -270,12 +270,13 @@ class StaleCoordinatorSocketTest {
                     val command = semanticLaunchFixture(root, readiness)
                     Files.writeString(command.log, "coordinator log")
                     val socket = bind(root).use { socketPath(root) }
-                    writeReady(
-                        root,
-                        exitedPeer(command.executable).copy(socketKey = key(socket)),
-                        readiness = readiness,
-                    )
-                    fenceInstallation(root)
+                    val _ =
+                        writeReady(
+                            root,
+                            exitedPeer(command.executable).copy(socketKey = key(socket)),
+                            readiness = readiness,
+                        )
+                    val _ = fenceInstallation(root)
                     assertEquals(SemanticCoordinatorRetirement.EXITED, retireFencedSemanticCoordinator(root, root))
                     assertTrue(Files.notExists(socket, NOFOLLOW_LINKS))
                     assertTrue(Files.notExists(readiness, NOFOLLOW_LINKS))
@@ -288,7 +289,7 @@ class StaleCoordinatorSocketTest {
     fun `replacement socket survives alongside the exited owner's publication`() = withCoordinatorPayload { root, _ ->
         val command = semanticLaunchFixture(root)
         val socket = bind(root).use { socketPath(root) }
-        writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
+        val _ = writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
         // Keep the original inode allocated so a new socket cannot reuse its number.
         Files.move(socket, socket.resolveSibling("previous.sock"))
         bind(root).close()
@@ -301,7 +302,7 @@ class StaleCoordinatorSocketTest {
             val command = semanticLaunchFixture(root)
             bind(root).use {
                 val socket = socketPath(root)
-                writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
+                val _ = writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
                 assertRetained(command, socket, PersistentCoordinatorServiceFailure.STALE_SOCKET_BUSY)
             }
         }
@@ -311,7 +312,7 @@ class StaleCoordinatorSocketTest {
         withCoordinatorPayload { root, _ ->
             val command = semanticLaunchFixture(root)
             val socket = bind(root).use { socketPath(root) }
-            writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
+            val _ = writeReady(root, exitedPeer(command.executable).copy(socketKey = key(socket)))
             val acquired = UnixSocketPathOwnership.acquireLease(socket) as UnixSocketOwnershipLeaseAcquisition.Acquired
             acquired.lease.use {
                 assertRetained(command, socket, PersistentCoordinatorServiceFailure.STALE_SOCKET_BUSY)

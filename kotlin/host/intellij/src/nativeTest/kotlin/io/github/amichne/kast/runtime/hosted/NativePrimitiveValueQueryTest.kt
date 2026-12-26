@@ -169,7 +169,8 @@ class NativePrimitiveValueQueryTest : NativeContainerQueryFixtureTest() {
             val encoded = Json.encodeToString(ImpactPathDocument.serializer(), path)
             assertEquals(path, Json.decodeFromString(ImpactPathDocument.serializer(), encoded))
             org.junit.Assert.assertThrows(SerializationException::class.java) {
-                Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"EXACT\""))
+                val _ =
+                    Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"EXACT\""))
             }
         }
 

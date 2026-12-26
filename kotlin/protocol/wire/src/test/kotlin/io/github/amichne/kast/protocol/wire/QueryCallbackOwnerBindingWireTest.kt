@@ -32,10 +32,11 @@ class QueryCallbackOwnerBindingWireTest {
             ),
         )
         assertThrows(SerializationException::class.java) {
-            wireJson.decodeFromString(
-                QueryCallbackBodySupplyWireDocument.serializer(),
-                expected("callback-body-supply-unknown.json").toString(),
-            )
+            val _ =
+                wireJson.decodeFromString(
+                    QueryCallbackBodySupplyWireDocument.serializer(),
+                    expected("callback-body-supply-unknown.json").toString(),
+                )
         }
     }
 

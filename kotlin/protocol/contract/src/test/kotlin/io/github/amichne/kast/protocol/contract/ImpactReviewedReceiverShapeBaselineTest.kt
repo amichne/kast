@@ -37,13 +37,14 @@ class ImpactReviewedReceiverShapeBaselineTest {
         val encoded = Json.encodeToString(ImpactReviewedFunctionDocument.serializer(), function)
         for (replacement in listOf("\"T\"", "null")) {
             assertThrows(SerializationException::class.java) {
-                Json.decodeFromString(
-                    ImpactReviewedFunctionDocument.serializer(),
-                    encoded.replace(
-                        "\"receiver\":{\"type\":\"PRESENT\",\"compiler_type\":\"T\"}",
-                        "\"receiver\":$replacement",
-                    ),
-                )
+                val _ =
+                    Json.decodeFromString(
+                        ImpactReviewedFunctionDocument.serializer(),
+                        encoded.replace(
+                            "\"receiver\":{\"type\":\"PRESENT\",\"compiler_type\":\"T\"}",
+                            "\"receiver\":$replacement",
+                        ),
+                    )
             }
         }
     }

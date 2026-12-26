@@ -132,7 +132,7 @@ class RelationScopeExclusionTest {
             )
         val exclusion = exclusion(expanded)
         val collector = IntellijRelationCollector(retained, { 0L })
-        collector.beginProviderItem(fixture.providerItem("foreign"))
+        val _ = collector.beginProviderItem(fixture.providerItem("foreign"))
         assertFalse(collector.acceptScopeExclusion(exclusion))
         assertInstanceOf(
             RelationCompilation.Rejected::class.java,

@@ -66,7 +66,7 @@ class ImpactFindingShapeTest {
                 encoded.replace("\"MUTABLE_CONTROL_FLOW\"", "\"UNCLASSIFIED\""),
             )
         for (raw in cases) assertThrows(SerializationException::class.java) {
-            json.decodeFromString(ImpactWitnessItemDocument.serializer(), raw)
+            val _ = json.decodeFromString(ImpactWitnessItemDocument.serializer(), raw)
         }
     }
 

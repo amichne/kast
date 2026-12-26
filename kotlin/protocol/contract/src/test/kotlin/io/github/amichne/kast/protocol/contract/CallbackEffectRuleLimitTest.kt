@@ -107,7 +107,9 @@ class CallbackEffectRuleLimitTest {
                 valid.replace("1000", "1001"),
                 valid.replace("Split", "Drop"),
             )) {
-            assertThrows<IllegalArgumentException> { Json.decodeFromString(serializer, invalid) }
+            assertThrows<IllegalArgumentException> {
+                val _ = Json.decodeFromString(serializer, invalid)
+            }
         }
     }
 

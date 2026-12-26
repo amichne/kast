@@ -88,7 +88,7 @@ internal class HostedNamedRelationFacts(
             }
         observation.count(IntellijReadCounter.SEMANTIC_FACT_PARTITIONS_EXTRACTED)
         observation.count(IntellijReadCounter.SEMANTIC_FACT_NAMED_PARTITIONS_EXTRACTED)
-        publish(current, partition)
+        val _ = publish(current, partition)
     }
 
     override fun admitted(complete: RelationCompilation.Complete) {

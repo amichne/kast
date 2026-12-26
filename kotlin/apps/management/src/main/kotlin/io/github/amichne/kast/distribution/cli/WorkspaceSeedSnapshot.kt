@@ -147,7 +147,7 @@ internal class WorkspaceSeedSnapshots(
      */
     private fun retireSuperseded(base: String, kept: String, source: SnapshotDonor) {
         for (slot in slots.evictable(base, kept) + base) {
-            containerFiles {
+            val _ = containerFiles {
                 withSnapshotLock(slot) {
                     // An import can replace the shared model at any time, so only its record under the lock decides.
                     if (slot == base && !modelSuperseded(readSnapshot(root.resolve(base)), source))

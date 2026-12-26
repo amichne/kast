@@ -15,4 +15,7 @@ internal fun decodeSourceRequest(raw: String): SourceReadRequest =
     sourceRequestJson.decodeFromString(SourceReadRequest.serializer(), raw)
 
 internal fun sourceRequestFailure(raw: String): SourceReadCause =
-    assertThrows(SourceRequestSerializationException::class.java) { decodeSourceRequest(raw) }.failure
+    assertThrows(SourceRequestSerializationException::class.java) {
+            val _ = decodeSourceRequest(raw)
+        }
+        .failure

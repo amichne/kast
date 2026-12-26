@@ -68,7 +68,7 @@ class ImpactSiteAccountingShapeTest {
                 raw.replace("\"path_row_id\"", "\"notAnIdentity\""),
             )) {
             assertThrows(SerializationException::class.java) {
-                json.decodeFromString(ImpactSiteAccountingDocument.serializer(), malformed)
+                val _ = json.decodeFromString(ImpactSiteAccountingDocument.serializer(), malformed)
             }
         }
     }

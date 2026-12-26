@@ -47,7 +47,7 @@ internal class NativeScopedLambdaRowsTest : NativeLambdaCompletenessFixtureTest(
         )
 
     private fun assertScopedUnproven(inside: String, outside: String): Unit = runBlocking {
-        assertCallbackGraphUnproven(scoped(inside, outside), callersInside())
+        val _ = assertCallbackGraphUnproven(scoped(inside, outside), callersInside())
     }
 
     private fun assertScopedComplete(inside: String, outside: String): Unit = runBlocking {

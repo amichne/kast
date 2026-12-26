@@ -136,31 +136,32 @@ class SymbolDiscoveryTest {
             val projected = mutableListOf<Int>()
             val qualifications = mutableSetOf<SymbolDiscoveryQualification>()
             val acceptedCount = minOf(workLimit, MAX_NATIVE_DISCOVERY_CANDIDATES.toLong()).toInt()
-            collectTextDiscoveryOccurrences(
-                workLimit =
-                    io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(workLimit).refined()),
-                observe = { true },
-                qualify = qualifications::add,
-                process = { accept ->
-                    processing = true
-                    var exhausted = true
-                    for (offset in 0..acceptedCount) {
-                        observed += 1
-                        if (!accept(element, offset)) {
-                            exhausted = false
-                            break
+            val _ =
+                collectTextDiscoveryOccurrences(
+                    workLimit =
+                        io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(workLimit).refined()),
+                    observe = { true },
+                    qualify = qualifications::add,
+                    process = { accept ->
+                        processing = true
+                        var exhausted = true
+                        for (offset in 0..acceptedCount) {
+                            observed += 1
+                            if (!accept(element, offset)) {
+                                exhausted = false
+                                break
+                            }
                         }
-                    }
-                    processing = false
-                    exhausted
-                },
-                project = { candidate, offset ->
-                    assertEquals(false, processing)
-                    assertSame(element, candidate)
-                    projected += offset
-                    true
-                },
-            )
+                        processing = false
+                        exhausted
+                    },
+                    project = { candidate, offset ->
+                        assertEquals(false, processing)
+                        assertSame(element, candidate)
+                        projected += offset
+                        true
+                    },
+                )
             assertEquals((0 until acceptedCount).toList(), projected)
             assertEquals(acceptedCount + 1, observed)
             assertEquals(setOf(SymbolDiscoveryQualification.WORK_LIMIT_REACHED), qualifications)
@@ -170,13 +171,14 @@ class SymbolDiscoveryTest {
     @Test
     fun `text provider failure qualifies returned candidates and halted observation prevents projection`() {
         val qualifications = mutableSetOf<SymbolDiscoveryQualification>()
-        collectTextDiscoveryOccurrences(
-            io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(1).refined()),
-            { true },
-            qualifications::add,
-            process = { false },
-            project = { _, _ -> error("No native candidate was collected") },
-        )
+        val _ =
+            collectTextDiscoveryOccurrences(
+                io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(1).refined()),
+                { true },
+                qualifications::add,
+                process = { false },
+                project = { _, _ -> error("No native candidate was collected") },
+            )
         assertEquals(setOf(SymbolDiscoveryQualification.PROVIDER_FAILURE), qualifications)
         val element =
             Proxy.newProxyInstance(
@@ -186,16 +188,17 @@ class SymbolDiscoveryTest {
                 error("Stopped collection must not inspect PSI")
             } as PsiElement
         var checks = 0
-        collectTextDiscoveryOccurrences(
-            io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(1).refined()),
-            observe = {
-                checks += 1
-                false
-            },
-            qualify = { error("Observation owner supplies its qualification") },
-            process = { accept -> accept(element, 0) },
-            project = { _, _ -> error("Stopped observation must not project") },
-        )
+        val _ =
+            collectTextDiscoveryOccurrences(
+                io.github.amichne.kast.kernel.WorkAllowance.Bounded(WorkUnitLimit.parse(1).refined()),
+                observe = {
+                    checks += 1
+                    false
+                },
+                qualify = { error("Observation owner supplies its qualification") },
+                process = { accept -> accept(element, 0) },
+                project = { _, _ -> error("Stopped observation must not project") },
+            )
         assertEquals(1, checks)
     }
 
@@ -579,7 +582,7 @@ class SymbolDiscoveryTest {
         val fixture = fixture(cancellationCheck = { throw ProcessCanceledException() })
 
         assertThrows<ProcessCanceledException> {
-            fixture.execute()
+            val _ = fixture.execute()
         }
     }
 

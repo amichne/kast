@@ -93,16 +93,7 @@ class HostedNamedGradleSourceScopeTest {
         val rejection =
             Refinement.Rejected(HostedQueryFailure.NamedSourceScope(NamedGradleSourceScopeFailure.CAPTURE_LIMIT))
         var captures = 0
-        retained.capture(
-            epoch(source),
-            ReadLimits.Default,
-            IntellijReadObservation.None,
-            { Refinement.Refined(Unit) },
-            {
-                captures++
-                Refinement.Refined(emptyScope())
-            },
-        )
+        captureEmptyScope(retained, source) { captures++ }
         val result =
             retained.capture(
                 epoch(source),
@@ -172,16 +163,7 @@ class HostedNamedGradleSourceScopeTest {
                 },
             )
         assertEquals(rejection, failed)
-        retained.capture(
-            epoch(source),
-            ReadLimits.Default,
-            IntellijReadObservation.None,
-            { Refinement.Refined(Unit) },
-            {
-                captures++
-                Refinement.Refined(emptyScope())
-            },
-        )
+        captureEmptyScope(retained, source) { captures++ }
         val unavailable =
             retained.capture(
                 epoch(source),
@@ -191,16 +173,7 @@ class HostedNamedGradleSourceScopeTest {
                 { error("rejected read must not capture") },
             )
         assertEquals(rejection, unavailable)
-        retained.capture(
-            epoch(source),
-            ReadLimits.Default,
-            IntellijReadObservation.None,
-            { Refinement.Refined(Unit) },
-            {
-                captures++
-                Refinement.Refined(emptyScope())
-            },
-        )
+        captureEmptyScope(retained, source) { captures++ }
         assertEquals(3, captures)
     }
 
@@ -217,20 +190,15 @@ class HostedNamedGradleSourceScopeTest {
                     counts[counter] = amount
                 }
             }
-        retained.capture(
-            epoch(source),
-            ReadLimits.Default,
-            IntellijReadObservation.None,
-            { Refinement.Refined(Unit) },
-            { Refinement.Refined(emptyScope()) },
-        )
-        retained.capture(
-            epoch(source),
-            ReadLimits.Default,
-            observation,
-            { Refinement.Refined(Unit) },
-            { error("retained read must not enumerate") },
-        )
+        captureEmptyScope(retained, source) {}
+        val _ =
+            retained.capture(
+                epoch(source),
+                ReadLimits.Default,
+                observation,
+                { Refinement.Refined(Unit) },
+                { error("retained read must not enumerate") },
+            )
         assertEquals(
             mapOf(
                 IntellijReadCounter.IMPORTED_PROJECTS to 0,
@@ -318,6 +286,24 @@ class HostedNamedGradleSourceScopeTest {
             )
         assertSame(scope, assertInstanceOf<Refinement.Refined<NamedGradleSourceScope>>(recovered).value)
         assertEquals(2, captures)
+    }
+
+    private suspend fun captureEmptyScope(
+        retained: HostedNamedGradleSourceScope,
+        source: ProjectReadEpoch.Source<Int>,
+        onCapture: () -> Unit,
+    ) {
+        val _ =
+            retained.capture(
+                epoch(source),
+                ReadLimits.Default,
+                IntellijReadObservation.None,
+                { Refinement.Refined(Unit) },
+                {
+                    onCapture()
+                    Refinement.Refined(emptyScope())
+                },
+            )
     }
 
     private fun epoch(source: ProjectReadEpoch.Source<Int>): ProjectReadEpoch<*> =

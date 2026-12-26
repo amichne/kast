@@ -63,23 +63,24 @@ internal fun restoreLibraryStamps(
         }
     if (!Files.isDirectory(gradleHome, NOFOLLOW_LINKS)) return LibraryStampRestore.GradleHomeAbsent
     var restored: LibraryStampRestore = LibraryStampRestore.Unavailable
-    withRecordsCopy(runtime, system) { copy ->
-        val file = copy.resolve(GradleLibraryStamps.ENTRY)
-        Files.write(file, containerJson.encodeToString(table).toByteArray(), StandardOpenOption.CREATE_NEW)
-        val restoration =
-            decodeToolReport<GradleLibraryStampRestoration>(
-                runRecordsTool(
-                    runtime,
-                    copy,
-                    STAMP_TOOL,
-                    listOf("restore", copy.toString(), gradleHome.toString()),
-                    STAMP_SECONDS,
-                )
-            ) ?: return@withRecordsCopy false
-        Files.move(copy.resolve(RECORDS_FILE), system.resolve(VFS_RECORDS), StandardCopyOption.REPLACE_EXISTING)
-        restored = LibraryStampRestore.Restored(restoration)
-        true
-    }
+    val _ =
+        withRecordsCopy(runtime, system) { copy ->
+            val file = copy.resolve(GradleLibraryStamps.ENTRY)
+            Files.write(file, containerJson.encodeToString(table).toByteArray(), StandardOpenOption.CREATE_NEW)
+            val restoration =
+                decodeToolReport<GradleLibraryStampRestoration>(
+                    runRecordsTool(
+                        runtime,
+                        copy,
+                        STAMP_TOOL,
+                        listOf("restore", copy.toString(), gradleHome.toString()),
+                        STAMP_SECONDS,
+                    )
+                ) ?: return@withRecordsCopy false
+            Files.move(copy.resolve(RECORDS_FILE), system.resolve(VFS_RECORDS), StandardCopyOption.REPLACE_EXISTING)
+            restored = LibraryStampRestore.Restored(restoration)
+            true
+        }
     System.err.println(containerJson.encodeToString(LibraryStampRestoreProgress(restored)))
     return restored
 }

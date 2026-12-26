@@ -63,7 +63,7 @@ class NativeDestructuringFlowTest : NativeDestructuringFixtureTest() {
             )
         val selected = next(fixture, first, ValueTransferKind.FIELD_READ)
         assertTrue(selected.valuePath.segments.isEmpty())
-        next(fixture, selected, ValueTransferKind.LOCAL_BINDING)
+        val _ = next(fixture, selected, ValueTransferKind.LOCAL_BINDING)
         assertExhausted(step(fixture, second))
     }
 
@@ -94,7 +94,7 @@ class NativeDestructuringFlowTest : NativeDestructuringFixtureTest() {
         assertExhausted(step(fixture, ignoredFormal))
         val returned = authoredReturn(fixture, second)
         assertEquals(marked(fixture, "oneAuthoredComponent", "binding").anchor, returned.range)
-        next(fixture, returned, ValueTransferKind.LOCAL_BINDING)
+        val _ = next(fixture, returned, ValueTransferKind.LOCAL_BINDING)
     }
 
     fun testConstantAuthoredComponentDoesNotPreserveEitherPayload() {
@@ -122,7 +122,7 @@ class NativeDestructuringFlowTest : NativeDestructuringFixtureTest() {
                 constructor = "AuthoredComponents",
                 literal = "second-value",
             )
-        next(fixture, authoredReturn(fixture, stored), ValueTransferKind.LOCAL_BINDING)
+        val _ = next(fixture, authoredReturn(fixture, stored), ValueTransferKind.LOCAL_BINDING)
     }
 
     fun testTwoImplicitCallsReturnOnlyToTheirOwnEntries() {

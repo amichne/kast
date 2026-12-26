@@ -41,7 +41,7 @@ class ManagedGradleLibraryReuseTest {
         FileSystems.newFileSystem(directory.resolve("files.zip"), mapOf("create" to "true")).use { fileSystem ->
             val cacheRoot = Files.createDirectory(fileSystem.getPath("/caches"))
             val jar = cacheRoot.resolve("lib.jar")
-            dependency(jar)
+            val _ = dependency(jar)
 
             assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, cachedGradleLibraryReuse(project, cacheRoot))
             Files.createFile(jar)
@@ -56,7 +56,7 @@ class ManagedGradleLibraryReuseTest {
         Files.createDirectories(first.parent)
         Files.createDirectories(second.parent)
         Files.createFile(first)
-        dependency(first)
+        val _ = dependency(first)
         assertEquals(ManagedImportReuse.CURRENT, cachedGradleLibraryReuse(project, cache))
 
         Files.move(first, second)
@@ -81,8 +81,8 @@ class ManagedGradleLibraryReuseTest {
             addPath(LibraryPathType.SOURCE, jar.resolveSibling("lib-sources.jar").toString())
             addPath(LibraryPathType.DOC, jar.resolveSibling("lib-javadoc.jar").toString())
         }
-        dependency(directory.resolve("build/libs/output.jar"))
-        dependency(directory.resolve("caches-other/output.jar"))
+        val _ = dependency(directory.resolve("build/libs/output.jar"))
+        val _ = dependency(directory.resolve("caches-other/output.jar"))
 
         assertEquals(ManagedImportReuse.CURRENT, cachedGradleLibraryReuse(project, cache))
     }

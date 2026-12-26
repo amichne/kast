@@ -101,10 +101,11 @@ class RelationCallerAttributionWireTest {
             assertThrows(
                 SerializationException::class.java,
                 { ->
-                    wireJson.decodeFromString(
-                        RelationCallerAttributionWireDocument.serializer(),
-                        fixture("$name.invalid.json"),
-                    )
+                    val _ =
+                        wireJson.decodeFromString(
+                            RelationCallerAttributionWireDocument.serializer(),
+                            fixture("$name.invalid.json"),
+                        )
                 },
                 name,
             )

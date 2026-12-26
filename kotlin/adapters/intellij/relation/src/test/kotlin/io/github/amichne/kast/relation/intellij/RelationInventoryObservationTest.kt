@@ -75,15 +75,16 @@ class RelationInventoryObservationTest {
         val request = RelationReadTest().request(RelationMeaning.Callers)
         val collector = IntellijRelationCollector(request, { 0L }, observation)
         assertThrows(CancellationException::class.java) {
-            readRelationInventory(
-                request,
-                collector,
-                { throw CancellationException("scripted native cancellation") },
-                { _, _ -> error("Cancelled inventory cannot confirm") },
-                {},
-                observation,
-                { 0L },
-            )
+            val _ =
+                readRelationInventory(
+                    request,
+                    collector,
+                    { throw CancellationException("scripted native cancellation") },
+                    { _, _ -> error("Cancelled inventory cannot confirm") },
+                    {},
+                    observation,
+                    { 0L },
+                )
         }
         assertEquals(
             1,
@@ -107,15 +108,16 @@ class RelationInventoryObservationTest {
         val failure = IllegalStateException("Provider failed while preparing its inventory")
         val thrown =
             assertThrows(IllegalStateException::class.java) {
-                readRelationInventory(
-                    request,
-                    collector,
-                    { throw failure },
-                    { _, _ -> error("A failed provider cannot confirm a locator") },
-                    {},
-                    observation,
-                    { 0L },
-                )
+                val _ =
+                    readRelationInventory(
+                        request,
+                        collector,
+                        { throw failure },
+                        { _, _ -> error("A failed provider cannot confirm a locator") },
+                        {},
+                        observation,
+                        { 0L },
+                    )
             }
         assertSame(failure, thrown)
         assertEquals(

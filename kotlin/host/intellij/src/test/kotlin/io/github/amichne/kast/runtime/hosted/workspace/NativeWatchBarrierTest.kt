@@ -52,7 +52,7 @@ class NativeWatchBarrierTest {
 
     @Test
     fun `the first sync only adds the cookie directory to the watch roots`() {
-        watched()
+        val _ = watched()
         assertEquals(listOf(directory.toRealPath().toString()), platform.watched)
         assertEquals(emptyList<Path>(), directory.listDirectoryEntries())
     }

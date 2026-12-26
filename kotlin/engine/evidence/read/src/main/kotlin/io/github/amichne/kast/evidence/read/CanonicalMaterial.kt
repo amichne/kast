@@ -49,17 +49,19 @@ value class CanonicalMaterial private constructor(private val content: String) :
 class CanonicalWriter internal constructor() {
     private val content = StringBuilder()
 
-    fun append(value: String): CanonicalWriter = apply { content.append(value) }
+    @IgnorableReturnValue fun append(value: String): CanonicalWriter = apply { content.append(value) }
 
-    fun append(value: Char): CanonicalWriter = apply { content.append(value) }
+    @IgnorableReturnValue fun append(value: Char): CanonicalWriter = apply { content.append(value) }
 
-    fun append(value: Int): CanonicalWriter = apply { content.append(value) }
+    @IgnorableReturnValue fun append(value: Int): CanonicalWriter = apply { content.append(value) }
 
-    fun append(value: Long): CanonicalWriter = apply { content.append(value) }
+    @IgnorableReturnValue fun append(value: Long): CanonicalWriter = apply { content.append(value) }
 
-    @EvidenceCodec fun append(value: SemanticReadRevisionKey): CanonicalWriter = append(value.text())
+    @EvidenceCodec
+    @IgnorableReturnValue
+    fun append(value: SemanticReadRevisionKey): CanonicalWriter = append(value.text())
 
-    fun append(value: CanonicalMaterial): CanonicalWriter = append(value.text())
+    @IgnorableReturnValue fun append(value: CanonicalMaterial): CanonicalWriter = append(value.text())
 
     fun utf8Field(value: String) {
         append(value.toByteArray(Charsets.UTF_8).size).append(':').append(value)

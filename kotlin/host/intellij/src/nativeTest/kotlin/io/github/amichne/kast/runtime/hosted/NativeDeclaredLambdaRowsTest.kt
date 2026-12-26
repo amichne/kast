@@ -21,7 +21,7 @@ internal class NativeDeclaredLambdaRowsTest : NativeLambdaCompletenessFixtureTes
     fun testAnInPlaceRuleNamesTheCallAsACallee(): Unit = runBlocking {
         val fixture = prepare(LIBRARY_RECEIVER, "mocking.json")
         val (query, protocol) = declared(fixture, callees("stubTarget"))
-        assertCallbackGraphUnproven(fixture, query, protocol)
+        val _ = assertCallbackGraphUnproven(fixture, query, protocol)
         val attribution = partialRows(fixture, query, protocol).single { (name) -> name == "target" }.second
         val proof = (attribution as RelationCallerAttributionDocument.CallbackInPlace).proof
         assertEquals("mocking.every", (proof as CallbackInPlaceProofDocument.DeclaredEffect).rule.rule.value)
@@ -41,7 +41,7 @@ internal class NativeDeclaredLambdaRowsTest : NativeLambdaCompletenessFixtureTes
     fun testAnInvokerRuleOfAnOuterLambdaNamesNoCallee(): Unit = runBlocking {
         val fixture = prepare(NESTED_IN_A_STORED_LAMBDA, "steps-nested.json")
         val (query, protocol) = declared(fixture, callees("build"))
-        assertCallbackGraphUnproven(fixture, query, protocol)
+        val _ = assertCallbackGraphUnproven(fixture, query, protocol)
         assertEquals(setOf("step" to LEXICAL), partialRows(fixture, query, protocol))
     }
 

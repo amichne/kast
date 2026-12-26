@@ -257,7 +257,7 @@ class QueryServiceTest {
                     )
                 )
             assertTrue(plan is QueryPlanAdmission.Admitted)
-            service.run(request((plan as QueryPlanAdmission.Admitted).plan, workLimit = 8L))
+            val _ = service.run(request((plan as QueryPlanAdmission.Admitted).plan, workLimit = 8L))
             assertTrue(observed)
         }
     }
