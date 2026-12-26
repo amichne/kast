@@ -59,6 +59,7 @@ Stable 0.55.2 shipped `scripts/kast-recipe` with the skill. Later previews added
 | `kast impact --flow KOTLIN_FORWARD_V1` or `KOTLIN_JAVA_FORWARD_V2` | `--flow kotlin-forward-v1` or `kotlin-java-forward-v2`, as `kast query` spells them |
 | `--terminal trace` | `--then=trace` |
 | `--terminal emit` | Omit the flag to emit rows. |
+| `--catalog complete` or `--catalog common` | Remove the option. Every command accepts the complete query grammar. |
 
 The following options select where a relationship can lead. Keep `--in` and `--source-set` for the starting declarations.
 
@@ -141,6 +142,7 @@ Management, installation and lifecycle records keep their own schemas. For examp
 | `FLAG_NOT_A_RELATION_SCOPE` | `FLAG_UNKNOWN`, with the `command`, the `flag` and the `accepted` flags. |
 | Gaps of a partial `kast query` page, such as `STATIC_MODEL_UNPROVEN` | The [five gaps](/answers#read-completeness-in-json) of every answer. Read the exact limits from `qualification.limitations`. |
 | `flags`, `projection` and schema names in `kast describe` without a command | `kast describe COMMAND`. Each entry gives that command in `details`. |
+| `catalog` in `kast describe` and `catalog_restriction` in each command entry | Removed. |
 | `main` in `kast versions --json` | Removed. It was always empty. Read `preview`. |
 | Refusal `reason` | Read `type` and `failure`. In a `REJECTED_DOCUMENT`, read `document.failure` for a boundary failure. A semantic rejection can still explain its subtype in `document.rejection.reason`. |
 
