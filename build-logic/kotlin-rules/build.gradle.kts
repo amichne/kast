@@ -11,6 +11,9 @@ gradlePlugin {
 
 dependencies {
     implementation(libs.detekt.gradle.plugin)
+    // Gradle runs the rules with its own Kotlin library. Without this line, an IDE import resolves the older one that
+    // Detekt names. No build task needs that one, so the development image does not hold it and indexes it again.
+    implementation(embeddedKotlin("stdlib"))
     // The build that applies the rules supplies its own Kotlin plugin.
     compileOnly(embeddedKotlin("gradle-plugin"))
 }
