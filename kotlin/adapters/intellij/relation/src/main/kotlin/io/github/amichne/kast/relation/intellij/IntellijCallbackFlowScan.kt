@@ -46,7 +46,7 @@ internal class IntellijCallbackFlowScan(
     // A formal scan can reach a shared summary, so its owner reads apply no set rule.
     private val owners = IntellijCallbackOwnerBindingReader(context, summaries, DeclaredCallbackEffects.None)
     private val invocations = mutableListOf<CallbackParameterInvocation>()
-    private val obligations = linkedSetOf<CallbackInvocationFlowCause>()
+    private val obligations = CallbackScanObligations()
     private val ownerBindings = linkedMapOf<RelationCallableBody.Anonymous, CallbackBodyBinding>()
     private val retention = summaries.retention
     private val forwardings = linkedSetOf<CallbackParameterForwarding>()
@@ -61,11 +61,11 @@ internal class IntellijCallbackFlowScan(
             is Refinement.Refined ->
                 Refinement.Refined(
                     CallbackFormalScanSnapshot(
-                        invocations.toList(),
-                        obligations.toSet(),
-                        ownerBindings.values.toList(),
-                        scanProof(),
-                        proof.value,
+                        invocations = invocations.toList(),
+                        obligations = obligations.causes,
+                        owners = ownerBindings.values.toList(),
+                        scan = scanProof(),
+                        forwarding = proof.value,
                     )
                 )
         }
@@ -95,11 +95,11 @@ internal class IntellijCallbackFlowScan(
         return when (
             val graph =
                 CompleteCallbackForwardingGraph.fromCompiler(
-                    formal,
-                    worklist.formals,
-                    forwardings.toList(),
-                    scanProof(),
-                    obligations,
+                    root = formal,
+                    formals = worklist.formals,
+                    forwardings = forwardings.toList(),
+                    scan = scanProof(),
+                    obligations = obligations.causes,
                 )
         ) {
             is Refinement.Refined -> {
@@ -114,12 +114,7 @@ internal class IntellijCallbackFlowScan(
     }
 
     private fun scanProof(): CallbackInvocationScan =
-        if (
-            scanExhausted &&
-                !capacityExhausted &&
-                obligations.all { it == CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION }
-        )
-            CallbackInvocationScan.EXHAUSTIVE
+        if (scanExhausted && !capacityExhausted && obligations.followsEachRoute()) CallbackInvocationScan.EXHAUSTIVE
         else CallbackInvocationScan.INCOMPLETE
 
     private fun scan(frame: CallbackScanFrame, worklist: CallbackFormalWorklist<CallbackScanFrame>) {
@@ -197,7 +192,7 @@ internal class IntellijCallbackFlowScan(
                 else -> return
             }
         when (route) {
-            is Refinement.Rejected -> obligations += route.failure
+            is Refinement.Rejected -> obligations.unread(route.failure)
             is Refinement.Refined -> {
                 val call = context.parameterInvocation(expression)
                 if (call == null) recordSupply(expression, route.value, frame, worklist)
@@ -223,7 +218,7 @@ internal class IntellijCallbackFlowScan(
                 IntellijCallbackForwardingReader(context, selectedFrames)
                     .read(frame.prepared, expression, value.parent as KtValueArgument, route.transfers)
         ) {
-            is CallbackForwardingRead.Unavailable -> obligations += forwarded.cause
+            is CallbackForwardingRead.Unavailable -> obligations.unread(forwarded.cause)
             is CallbackForwardingRead.Observed -> recordForwarding(expression, frame, forwarded, worklist)
         }
     }
@@ -240,7 +235,7 @@ internal class IntellijCallbackFlowScan(
             when (val admitted = destination.formal()) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> {
-                    obligations += admitted.failure
+                    obligations.unread(admitted.failure)
                     return
                 }
             }

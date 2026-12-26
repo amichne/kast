@@ -37,7 +37,7 @@ internal fun ImmutableCallbackEnumeration.readOwner(
     when (val retained = summaries.retention.admitOwner(binding)) {
         is Refinement.Refined -> owners += binding
         is Refinement.Rejected -> {
-            obligations += retained.failure
+            obligation(retained.failure)
             stopped = true
         }
     }

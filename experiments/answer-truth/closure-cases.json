@@ -347,6 +347,24 @@
     {"id": "record-convention-uses", "claim": "Java records", "kind": "positive", "project": "jvm", "command": ["uses", "iterator@rounds"], "rows": ["rounds-loop", "rounds-loop-kotlin"]},
     {"id": "record-convention-callers", "claim": "Java records", "kind": "positive", "project": "jvm", "command": ["callers", "iterator@rounds"], "rows": ["app.Rounds.counted@rounds-loop", "app.roundsCounted@rounds-loop-kotlin"]},
     {"id": "record-method-uses", "claim": "Java records", "kind": "empty", "project": "jvm", "command": ["uses", "width@interval-width"], "rows": []},
-    {"id": "record-kotlin-callees", "claim": "Java records", "kind": "positive", "project": "jvm", "command": ["callees", "intervalWidth@interval-width-kotlin"], "rows": ["interval", "interval-upper"]}
+    {"id": "record-kotlin-callees", "claim": "Java records", "kind": "positive", "project": "jvm", "command": ["callees", "intervalWidth@interval-width-kotlin"], "rows": ["interval", "interval-upper"]},
+    {"id": "callers-nested-returned-step", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "nestedReturnedStep@nested-returned-step"], "rows": []},
+    {"id": "callers-nested-inner-step", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "nestedInnerStep@nested-inner-step"], "rows": []},
+    {"id": "callers-nested-labeled-step", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "nestedLabeledStep@nested-labeled-step"], "rows": []},
+    {"id": "callers-nested-member-step", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "nestedMemberStep@nested-member-step"], "rows": []},
+    {"id": "callers-nested-operator-step", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "nestedOperatorStep@nested-operator-step"], "rows": []},
+    {"id": "callers-later-step", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "laterStep@later-step"], "rows": []},
+    {"id": "callers-parcel-text", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "invoke@parcel-text"], "rows": []},
+    {"id": "callers-parcel-pair", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callers", "invoke@parcel-pair"], "rows": []},
+    {"id": "callees-one-relayed", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callees", "oneRelayed@one-relayed"], "rows": []},
+    {"id": "callees-nested-returned", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callees", "nestedReturned@nested-returned"], "rows": []},
+    {"id": "callees-nested-inner", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callees", "nestedInner@nested-inner"], "rows": []},
+    {"id": "callees-nested-labeled", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callees", "nestedLabeled@nested-labeled"], "rows": []},
+    {"id": "callees-adds-later", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["callees", "addsLater@adds-later"], "rows": []},
+    {"id": "callers-unreturned-step", "claim": "nested lambdas", "kind": "empty", "project": "jvm", "command": ["callers", "unreturnedStep@unreturned-step"], "rows": []},
+    {"id": "callers-nested-direct", "claim": "nested lambdas", "kind": "positive", "project": "jvm", "command": ["callers", "nestedDirectStep@nested-direct-step"], "rows": ["app.nestedDirect@nested-direct"]},
+    {"id": "walk-nested-returned", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["walk", "nestedReturnedStep@nested-returned-step", "--relation", "callers", "--depth", "3"], "rows": []},
+    {"id": "walk-nested-member", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["walk", "nestedMemberStep@nested-member-step", "--relation", "callers", "--depth", "3"], "rows": []},
+    {"id": "sets-minus-nested", "claim": "nested lambdas", "kind": "refusal", "project": "jvm", "command": ["recipe", "collect", "nestedDirectStep@nested-direct-step", "--relation", "callers", "--minus", "{nested}"], "rows": [], "sets": {"nested": ["recipe", "collect", "nestedReturnedStep@nested-returned-step", "--relation", "callers", "--accepted-completeness=partial"]}}
   ]
 }
