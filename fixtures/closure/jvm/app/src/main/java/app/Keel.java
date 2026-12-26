@@ -7,7 +7,7 @@ public class Keel {
     protected Keel(String depth) { //#keel-text
     }
 
-    static class Fin {
+    public static class Fin {
         protected Fin(int span) { //#keel-fin
         }
     }

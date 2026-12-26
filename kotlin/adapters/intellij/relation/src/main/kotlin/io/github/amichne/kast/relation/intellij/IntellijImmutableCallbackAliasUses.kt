@@ -65,7 +65,7 @@ internal fun ImmutableCallbackEnumeration.admitLocalReference(): Refinement<Unit
     when (val permitted = context.permit()) {
         is Refinement.Refined -> permitted
         is Refinement.Rejected -> {
-            obligations += permitted.failure
+            obligation(permitted.failure)
             stopped = true
             permitted
         }
