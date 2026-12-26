@@ -70,8 +70,8 @@ Queries use the installed runtime without contacting release servers. Your Gradl
 Kast analyzes code without running it. Calls that only exist at run time, such as those made through reflection or dependency injection, are outside every answer.
 It reads Gradle projects, not Maven projects.
 
-Java support is narrower than Kotlin support. Kast finds uses of Java declarations, including Kotlin property reads of Java getters.
-It cannot select a Java field yet, it does not list the calls inside a Java method, and it checks diagnostics and makes edits in Kotlin files only.
+Java support is narrower than Kotlin support. Kast finds uses of Java declarations, including enums, records, fields, and Kotlin property reads of Java getters.
+It cannot select a Java annotation type, it does not list the calls inside a Java method, and it checks diagnostics and makes edits in Kotlin files only.
 
 ## How accurate is it?
 
