@@ -587,9 +587,14 @@ Change these declarations in one commit:
 
 - `gradle/libs.versions.toml`: `idea-platform-build` and `idea-kotlin-compiler`.
 - `packaging/internal/composition/composition_recipe.py`: `BUILD`.
-- `packaging/internal/composition/composition_platform.py`: the donor `archive_sha256` of each `HostPlatform` layout, and the platform lines.
+- `packaging/internal/composition/composition_platform.py`: `DONOR_ORIGIN`, the donor `archive_sha256` of each `HostPlatform` layout, and the platform lines.
 - `packaging/cloud/pins.json`: the `idea` entry.
 - The donor file names: `DONOR` in `packaging/internal/product/local_product_install.py` and the `donor` values in `.github/workflows/composed-linux.yml`.
+
+Take every donor archive from the `idea/<version>` release of [`JetBrains/intellij-community`](https://github.com/JetBrains/intellij-community/releases).
+That build is under the Apache License 2.0, so Kast may distribute parts of it.
+The unified IntelliJ IDEA download has the same archive names and build number, but the [JetBrains user agreement](https://www.jetbrains.com/legal/docs/toolbox/user/) forbids redistribution.
+Composition rejects any donor whose product code is not `IC` with `PROPRIETARY_DONOR`.
 
 `composition_platform.py` declares two kinds of platform line.
 `LAUNCH_PLATFORM_LINE` is the line that new products are composed and launched on.

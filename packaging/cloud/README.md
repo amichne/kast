@@ -158,9 +158,9 @@ A successful graphical startup alone does not prove import or Kast readiness.
 Use the bounded vendor launcher probe in an owned directory outside the checkout:
 
 ```sh
-python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-2026.3.1" \
+python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-oss" \
   --root /workspace/evidence/idea-headless --mode headless
-python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-2026.3.1" \
+python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-oss" \
   --root /workspace/evidence/idea-graphical --mode virtual-display
 ```
 
@@ -172,9 +172,11 @@ Record bootstrap CPU, peak RAM, disk, and import cost separately from native que
 work and provider latency. Compare correctness and work counts across machines;
 raw elapsed times do not establish a cause for Mac-versus-cloud differences.
 
-IntelliJ IDEA has a unified distribution since 2025.3; core Java and Kotlin
-functionality remains free. The old Community Edition name is still present in
-Kast's Maven SDK coordinates. Distribution identity, Kotlin plugin identity, and
+The pinned IDE is the JetBrains open-source build, product code `IC`, from the
+`idea/<version>` releases of `JetBrains/intellij-community`. The unified IntelliJ IDEA
+download has the same archive names and build number, but its user agreement forbids
+redistribution. Kast's Maven SDK coordinates name the same open-source product.
+Distribution identity, Kotlin plugin identity, and
 bundled JBR must be checked against the current project contracts independently.
 Do not replace JBR or rewrite distribution metadata to pass admission.
 

@@ -11,7 +11,7 @@ import java.util.jar.Manifest
 import java.util.zip.ZipFile
 
 /**
- * IDEA IU-263.8311.190 Kotlin 2.5.0-ij263-59 KtCompilerPluginsCache.computeExtensionStorage loads registrars and
+ * IDEA IC-263.8311.190 Kotlin 2.5.0-ij263-59 KtCompilerPluginsCache.computeExtensionStorage loads registrars and
  * processors via ServiceLoaderLite from substituted module plugin paths. Its main bundled provider substitutes
  * registrar metadata; the fallback substitutes unreadable dist paths. The caller checks that exact provider set and
  * unchanged readable paths. These archive checks therefore establish no native plugin registration; filenames never
