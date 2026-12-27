@@ -29,7 +29,13 @@ from composition_descriptors import DescriptorRejected, DescriptorSelection, par
 from composition_graph import GraphRejected, ModuleId
 from composition_index import IndexRejected, PluginIndex, encode_plugin_index
 from composition_native import NativeLookupScan, ScanRejected, scan
-from composition_platform import HostPlatform, UnsupportedHost, host_platform
+from composition_platform import (
+    DONOR_PLATFORM_PREFIX,
+    DONOR_PRODUCT_CODE,
+    HostPlatform,
+    UnsupportedHost,
+    host_platform,
+)
 from composition_recipe import BUILD, ROOTS, plan, support_resources
 from generate_bootstrap import source_file
 from managed_headless import (
@@ -54,6 +60,7 @@ class CompositionFailure(StrEnum):
     UNSAFE_SOURCE = "UNSAFE_SOURCE"
     MISSING_RESOURCE = "MISSING_RESOURCE"
     INVALID_PRODUCT = "INVALID_PRODUCT"
+    PROPRIETARY_DONOR = "PROPRIETARY_DONOR"
     NATIVE_SCAN_FAILED = "NATIVE_SCAN_FAILED"
     UNREVIEWED_NATIVE_LOOKUP = "UNREVIEWED_NATIVE_LOOKUP"
     EFFECT_FAILED = "EFFECT_FAILED"
@@ -249,6 +256,8 @@ def product(
     values = tuple(raw.get(key) for key in keys)
     if not all(isinstance(value, str) for value in values) or raw.get("buildNumber") != BUILD:
         return CompositionRejected(CompositionFailure.INVALID_PRODUCT, "product fields")
+    if raw.get("productCode") != DONOR_PRODUCT_CODE:
+        return CompositionRejected(CompositionFailure.PROPRIETARY_DONOR, "productCode")
     launches = raw.get("launch")
     if not object_items(launches) or len(launches) != 1 or not object_fields(launches[0]):
         return CompositionRejected(CompositionFailure.INVALID_PRODUCT, "launch")
@@ -273,17 +282,13 @@ def product(
         or fields[:2]
         not in {(target.layout.launch_os, target.layout.launch_arch) for target in HostPlatform}
         or any(not _safe_path(name) for name in names)
+        # The loader names the core descriptor and the application info after this prefix.
+        or f"-Didea.platform.prefix={DONOR_PLATFORM_PREFIX}" not in arguments
     ):
         return CompositionRejected(CompositionFailure.INVALID_PRODUCT, "launch fields")
     # Preserve the vendor launch order only for archives selected by the source graphs.
-    boot = tuple(name for name in names if "lib/" + name in files)
-    boot += tuple(
-        name for name in ("ext/platform-main.jar", "kast-product.jar") if name not in boot
-    )
-    args = arguments + (
-        "-Dintellij.platform.load.app.info.from.resources=true",
-        "-Didea.platform.prefix=idea",
-    )
+    boot = (*(name for name in names if "lib/" + name in files), "kast-product.jar")
+    args = (*arguments, "-Dintellij.platform.load.app.info.from.resources=true")
     # The checked fields keep their concrete string type through serialization.
     strings = tuple(value for value in values if isinstance(value, str))
     entry = tuple(value for value in fields if isinstance(value, str))
@@ -326,7 +331,7 @@ def compose(
         "modules/module-descriptors.jar",
         "plugins/plugin-classpath.txt",
         "lib/intellij.platform.ide.impl.jar",
-        "lib/intellij.idea.ultimate.customization.jar",
+        "lib/intellij.idea.community.customization.jar",
         layout.product,
     )
     for name in shaping:
@@ -346,7 +351,6 @@ def compose(
     paths.update(
         {
             *layout.support,
-            "lib/ext/platform-main.jar",
             "plugins/java/lib/resources/jdkAnnotations.jar",
         }
     )
@@ -398,8 +402,9 @@ def compose(
             for plugin in selection.descriptors
         ),
     )
-    with zipfile.ZipFile(source / "lib/intellij.idea.ultimate.customization.jar") as archive:
-        app = parse_xml(archive.read("idea/ApplicationInfo.xml"), "ApplicationInfo")
+    application_info = f"idea/{DONOR_PLATFORM_PREFIX}ApplicationInfo.xml"
+    with zipfile.ZipFile(source / "lib/intellij.idea.community.customization.jar") as archive:
+        app = parse_xml(archive.read(application_info), "ApplicationInfo")
     if isinstance(app, DescriptorRejected):
         return app
     for node in list(app):
@@ -427,8 +432,8 @@ def compose(
         home / "lib/kast-product.jar", "w", compression=zipfile.ZIP_DEFLATED
     ) as archive:
         for name, data in (
-            ("META-INF/plugin.xml", selection.core),
-            ("idea/ApplicationInfo.xml", tostring(app, encoding="utf-8")),
+            (f"META-INF/{DONOR_PLATFORM_PREFIX}Plugin.xml", selection.core),
+            (application_info, tostring(app, encoding="utf-8")),
         ):
             entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             entry.compress_type = zipfile.ZIP_DEFLATED

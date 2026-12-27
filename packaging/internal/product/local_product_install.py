@@ -322,13 +322,13 @@ def build_product(arguments: argparse.Namespace) -> BuiltProduct:
         str(checkout / "packaging"),
         str(checkout / ".github/scripts/release"),
     ]
-    from composition_platform import LAUNCH_PLATFORM_LINE, HostPlatform
+    from composition_platform import DONOR_ORIGIN, LAUNCH_PLATFORM_LINE, HostPlatform
 
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "kast-local-product"
     donor = fetch(
         cache,
         DONOR,
-        f"https://download.jetbrains.com/idea/{DONOR}",
+        DONOR_ORIGIN + DONOR,
         HostPlatform.MACOS_ARM64.layout.archive_sha256,
     )
     event(Stage.INPUTS, "COMPLETED")
