@@ -132,6 +132,7 @@ class PublicationConcurrencyTest(unittest.TestCase):
                     catalog.publish(
                         entry(3),
                         lambda snapshot=snapshot: snapshot,
+                        lambda listed: listed,
                         lambda revisions: revisions,
                         commit,
                     ),
@@ -163,7 +164,7 @@ class PublicationConcurrencyTest(unittest.TestCase):
                 else catalog.CommitResult.COMMITTED
             )
 
-        result = catalog.publish(entry(4), read, history, commit)
+        result = catalog.publish(entry(4), read, lambda listed: listed, history, commit)
         self.assertEqual(catalog.CommitResult.COMMITTED, result)
         self.assertEqual((entry(5), entry(4), entry(3)), writes[1][1].builds)
         self.assertEqual(f"developer-v0.0.5 0.0.5 {5:040x}\n", writes[1][2])
@@ -182,7 +183,9 @@ class PublicationConcurrencyTest(unittest.TestCase):
         ) -> catalog.CommitResult:
             return catalog.CommitResult.CONTENDED
 
-        result = catalog.publish(entry(1), read, lambda revisions: revisions, contend)
+        result = catalog.publish(
+            entry(1), read, lambda listed: listed, lambda revisions: revisions, contend
+        )
         self.assertEqual(catalog.Failure.CONCURRENT_CHANGE, result)
         self.assertEqual(catalog.MAXIMUM_PUBLICATION_TRIES, reads)
 

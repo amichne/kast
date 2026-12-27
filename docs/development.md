@@ -639,6 +639,24 @@ An existing release must retain the same source and exact file digests.
 A failed producer or expired artifact cannot authorize publication.
 Older candidates without the identity record require a fresh main build.
 
+The publisher first proves that the catalog admits the build, and only then uploads the release.
+Each listed build must name a commit that is on `main`.
+A rewrite of `main` gives its commits new hashes, so each later publication stops with `MAIN_HISTORY_UNPROVEN`.
+To repair the catalog, publish the newest successful product run of `main` with the same command and one more input:
+
+```shell
+gh workflow run developer-release.yml --ref main \
+  -f run_id=<successful-main-CI-run-ID> \
+  -f run_attempt=<successful-attempt> \
+  -f source_revision=<commit-of-that-run> \
+  -f reset_catalog=true
+```
+
+The publisher drops the listed builds whose commits are not on `main`, keeps the others, and adds the new build in the same commit.
+It drops a build only when GitHub answers that `main` does not contain the commit; a failed request stops the publication.
+The releases of the dropped builds stay published.
+An automatic publication never drops a build.
+
 A stable release gives a public semantic version to one published preview.
 The **Release** workflow admits that preview by its tag and record digest, then publishes the same archives.
 It runs no build. Promotion never renames or edits a tested payload.

@@ -19,6 +19,10 @@ on:
         description: Exact source revision of the retained CI attempt (may lag main)
         required: true
         type: string
+      reset_catalog:
+        description: After a rewrite of main, drop the listed builds whose commits are not on main
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -75,8 +79,13 @@ jobs:
         run: mise run release:candidate
 
       - name: Publish retained complete product and existing catalog
-        if: steps.candidate.outputs.publication == 'PUBLISH'
+        if: steps.candidate.outputs.publication == 'PUBLISH' && !inputs.reset_catalog
         run: mise run release:preview
+
+      # Only a dispatch has inputs, so no automatic publication removes a listed build.
+      - name: Publish retained complete product and drop builds that are not on main
+        if: steps.candidate.outputs.publication == 'PUBLISH' && inputs.reset_catalog
+        run: mise run release:preview-reset
 
       - name: Record documentation validation without publication
         if: steps.candidate.outputs.publication == 'DOCS_VALIDATED'

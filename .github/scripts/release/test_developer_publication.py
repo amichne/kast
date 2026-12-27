@@ -231,6 +231,49 @@ def asset_listing(*assets: RemoteAsset) -> tuple[Step, ...]:
     )
 
 
+def catalog_reads(document: catalog.Catalog, pointer: str) -> tuple[Step, ...]:
+    head = "c" * 40
+    return (
+        Step("GET", "git/ref/heads/developer-latest", response(Ref(Sha(head)))),
+        Step("GET", f"git/commits/{head}", response(Commit(head, Sha("d" * 40)))),
+        Step(
+            "GET",
+            f"contents/builds.json?ref={head}",
+            response(Contents(base64.b64encode(catalog.encode(document).encode()).decode())),
+        ),
+        Step(
+            "GET",
+            f"contents/latest.txt?ref={head}",
+            response(Contents(base64.b64encode(pointer.encode()).decode())),
+        ),
+    )
+
+
+def main_at(head: str) -> Step:
+    return Step("GET", "git/ref/heads/main", response(Ref(Sha(head))))
+
+
+def compared(base: str, head: str, status: str) -> Step:
+    return Step("GET", f"compare/{base}...{head}?per_page=1&page=2", response(Comparison(status)))
+
+
+def unrelated(base: str, head: str, status: int) -> Step:
+    return Step(
+        "GET",
+        f"compare/{base}...{head}?per_page=1&page=2",
+        publisher.ProcessResult(1, f"HTTP/2.0 {status}\n\n{{}}".encode()),
+    )
+
+
+def admission() -> tuple[Step, ...]:
+    """The reads that prove, before any release effect, that the catalog admits the build."""
+    return (
+        *catalog_reads(catalog.Catalog(2, ()), ""),
+        main_at(BUILD),
+        compared(BUILD, BUILD, "identical"),
+    )
+
+
 class CandidateFixture(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
@@ -409,7 +452,7 @@ class CandidateFixture(unittest.TestCase):
             replace(valid, target_commitish=MAIN),
         ):
             with self.subTest(document=document):
-                script = Script(*discovery(document), *inspection(document))
+                script = Script(*admission(), *discovery(document), *inspection(document))
                 remote = publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
                 self.assertEqual(
                     publisher.Rejected(
@@ -638,6 +681,7 @@ class CandidateFixture(unittest.TestCase):
         prepared = self.prepare()
         release = Release(prepared.build.releaseTag, BUILD, ())
         script = Script(
+            *admission(),
             Step("GET", "", response(RepositoryAccess(permissions=Permissions(False)))),
             Step("GET", "releases?per_page=100&page=1", discovery_page(release)),
             Step("GET", "releases?per_page=100&page=2", response(())),
@@ -735,7 +779,7 @@ class CandidateFixture(unittest.TestCase):
         )
         for steps, failure, evidence in cases:
             with self.subTest(failure=failure, steps=steps):
-                script = Script(*steps)
+                script = Script(*admission(), *steps)
                 self.assertEqual(
                     publisher.Rejected(publisher.Stage.IMMUTABLE_RELEASE, failure, evidence),
                     publisher.publish(
@@ -811,7 +855,11 @@ class CandidateFixture(unittest.TestCase):
             ),
         ):
             with self.subTest(document=document):
-                script = Script(*discovery(draft), Step("GET", "releases/731", response(document)))
+                script = Script(
+                    *admission(),
+                    *discovery(draft),
+                    Step("GET", "releases/731", response(document)),
+                )
                 self.assertEqual(
                     publisher.Rejected(publisher.Stage.IMMUTABLE_RELEASE, failure),
                     publisher.publish(
@@ -823,6 +871,7 @@ class CandidateFixture(unittest.TestCase):
     def test_lost_creation_response_with_proven_absence_does_not_retry_creation(self) -> None:
         prepared = self.prepare()
         script = Script(
+            *admission(),
             *discovery(),
             tag_target(prepared.build.releaseTag),
             Step(
@@ -870,6 +919,7 @@ class CandidateFixture(unittest.TestCase):
                     else inspection(final)
                 )
                 script = Script(
+                    *admission(),
                     *discovery(complete),
                     *inspection(complete),
                     tag_target(complete.tag_name),
@@ -911,6 +961,7 @@ class CandidateFixture(unittest.TestCase):
         complete = Release(prepared.build.releaseTag, BUILD, assets, draft=True)
         unavailable = publisher.ProcessResult(1, b"HTTP/2.0 503\n\n{}")
         script = Script(
+            *admission(),
             *discovery(complete),
             *inspection(complete),
             tag_target(complete.tag_name),
@@ -965,7 +1016,13 @@ class CandidateFixture(unittest.TestCase):
         published = Release(prepared.build.releaseTag, BUILD, assets)
         document = catalog.Catalog(2, (prepared.build,))
         pointer = catalog.latest_pointer(document)
+        admitted = (
+            *catalog_reads(document, pointer),
+            main_at(BUILD),
+            compared(BUILD, BUILD, "identical"),
+        )
         script = Script(
+            *admitted,
             *discovery(published),
             *inspection(published),
             Step(
@@ -976,32 +1033,7 @@ class CandidateFixture(unittest.TestCase):
                 ),
             ),
             Step("GET", f"git/tags/{TREE}", response(AnnotatedTag(TREE, TagTarget(BUILD)))),
-            Step("GET", "git/ref/heads/developer-latest", response(Ref(Sha("c" * 40)))),
-            Step("GET", "git/commits/" + "c" * 40, response(Commit("c" * 40, Sha("d" * 40)))),
-            Step(
-                "GET",
-                "contents/builds.json?ref=" + "c" * 40,
-                response(
-                    Contents(
-                        base64.b64encode(catalog.encode(document).encode()).decode(),
-                    )
-                ),
-            ),
-            Step(
-                "GET",
-                "contents/latest.txt?ref=" + "c" * 40,
-                response(
-                    Contents(
-                        base64.b64encode(pointer.encode()).decode(),
-                    )
-                ),
-            ),
-            Step("GET", "git/ref/heads/main", response(Ref(Sha(BUILD)))),
-            Step(
-                "GET",
-                f"compare/{BUILD}...{BUILD}?per_page=1&page=2",
-                response(Comparison("identical")),
-            ),
+            *admitted,
         )
         self.assertEqual(
             catalog.CommitResult.UNCHANGED,
@@ -1010,6 +1042,103 @@ class CandidateFixture(unittest.TestCase):
             ),
         )
         self.assertTrue(all(args[4] == "GET" for args, _ in script.requests))
+        script.consumed()
+
+    def test_builds_that_left_main_reject_the_publication_before_any_release_effect(self) -> None:
+        prepared = self.prepare()
+        listed = catalog.Catalog(2, (entry(5),))
+        script = Script(
+            *catalog_reads(listed, catalog.latest_pointer(listed)),
+            main_at(BUILD),
+            compared(entry(5).mainRevision, BUILD, "diverged"),
+        )
+        self.assertEqual(
+            publisher.Rejected(publisher.Stage.CATALOG, catalog.Failure.MAIN_HISTORY_UNPROVEN),
+            publisher.publish(
+                prepared, publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
+            ),
+        )
+        script.consumed()
+
+    def test_a_reset_drops_only_the_builds_that_left_main_and_lists_the_new_one(self) -> None:
+        prepared = self.prepare()
+        kept, rewritten, unknown = entry(4), entry(5), entry(6)
+        listed = catalog.Catalog(2, (unknown, rewritten, kept))
+        published = Release(
+            prepared.build.releaseTag,
+            BUILD,
+            tuple(
+                RemoteAsset(asset.source.name, f"sha256:{asset.sha256}", asset.bytes)
+                for asset in prepared.assets
+            ),
+        )
+        admitted = (
+            *catalog_reads(listed, catalog.latest_pointer(listed)),
+            main_at(BUILD),
+            unrelated(unknown.mainRevision, BUILD, 404),
+            compared(rewritten.mainRevision, BUILD, "diverged"),
+            compared(kept.mainRevision, BUILD, "ahead"),
+            main_at(BUILD),
+            compared(kept.mainRevision, BUILD, "ahead"),
+            compared(BUILD, BUILD, "identical"),
+            compared(kept.mainRevision, BUILD, "ahead"),
+        )
+        script = Script(
+            *admitted,
+            *discovery(published),
+            *inspection(published),
+            tag_target(published.tag_name, published=True),
+            *admitted,
+            Step("POST", "git/trees", response(Sha("e" * 40), 201)),
+            Step("POST", "git/commits", response(Sha("f" * 40), 201)),
+            Step("PATCH", "git/refs/heads/developer-latest", response(Ref(Sha("f" * 40)))),
+        )
+        remote = publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
+        self.assertEqual(
+            catalog.CommitResult.COMMITTED,
+            publisher.publish(prepared, remote, publisher.ListedBuilds.DROP_IF_NOT_ON_MAIN),
+        )
+        script.consumed()
+        tree = publisher.GitTreeRequest(
+            "d" * 40,
+            (
+                publisher.GitTreeFile(
+                    "builds.json", catalog.encode(catalog.Catalog(2, (prepared.build, kept)))
+                ),
+                publisher.GitTreeFile(
+                    "latest.txt",
+                    catalog.latest_pointer(catalog.Catalog(2, (prepared.build, kept))),
+                ),
+            ),
+        )
+        self.assertEqual(json.loads(json.dumps(asdict(tree))), script.requests[-3][1])
+        self.assertEqual({"sha": "f" * 40, "force": False}, script.requests[-1][1])
+        self.assertEqual(
+            [
+                publisher.DroppedBuild(unknown.releaseTag, unknown.mainRevision),
+                publisher.DroppedBuild(rewritten.releaseTag, rewritten.mainRevision),
+            ],
+            [item for item in remote.evidence if isinstance(item, publisher.DroppedBuild)],
+        )
+
+    def test_a_reset_never_drops_a_build_when_github_cannot_answer(self) -> None:
+        prepared = self.prepare()
+        listed = catalog.Catalog(2, (entry(5),))
+        script = Script(
+            *catalog_reads(listed, catalog.latest_pointer(listed)),
+            main_at(BUILD),
+            unrelated(entry(5).mainRevision, BUILD, 503),
+        )
+        result = publisher.publish(
+            prepared,
+            publisher.RemotePublisher(REPOSITORY, prepared.build, script.run),
+            publisher.ListedBuilds.DROP_IF_NOT_ON_MAIN,
+        )
+        assert isinstance(result, publisher.Rejected)
+        self.assertEqual(
+            (publisher.Stage.CATALOG, catalog.Failure.MAIN_HISTORY_UNPROVEN),
+            (result.stage, result.reason),
+        )
         script.consumed()
 
 
