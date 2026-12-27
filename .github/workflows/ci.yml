@@ -33,8 +33,10 @@ env:
   S3_BUILD_CACHE_ACCESS_KEY_ID: ${{ secrets.GRADLE_CACHE_ACCESS_KEY_ID }}
   S3_BUILD_CACHE_SECRET_KEY: ${{ secrets.GRADLE_CACHE_SECRET_ACCESS_KEY }}
 
+# Each push to main has its own group, so a merge neither waits for the build before it nor cancels
+# one that waits. The preview catalog orders builds by main history, not by the time they finish.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}${{ inputs.rollout_case && inputs.rollout_case != 'all' && format('-{0}', inputs.rollout_case) || '' }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.event_name == 'push' && github.sha || github.ref }}${{ inputs.rollout_case && inputs.rollout_case != 'all' && format('-{0}', inputs.rollout_case) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:

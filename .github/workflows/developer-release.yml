@@ -27,8 +27,10 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# Builds publish side by side: each has its own release, and the catalog update starts again when
+# another build changed the catalog first. Only two publications of the same CI run wait for each other.
 concurrency:
-  group: developer-release
+  group: developer-release-${{ github.event.workflow_run.id || inputs.run_id }}
   cancel-in-progress: false
 
 jobs:

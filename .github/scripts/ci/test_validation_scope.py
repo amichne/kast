@@ -611,11 +611,33 @@ class SourceInventoryTest(unittest.TestCase):
             self.assertNotIn("github.event_name != 'pull_request'", body)
             self.assertNotIn("github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&\n", body)
 
-    def test_ci_preserves_running_main_runs_and_cancels_superseded_pr_runs(self):
+    def test_a_push_to_main_keeps_its_own_run_and_a_pr_update_cancels_the_last_one(self):
         workflow = (Path(__file__).resolve().parents[2] / "workflows/ci.yml").read_text()
         concurrency = workflow.split("\nconcurrency:\n", 1)[1].split("\njobs:\n", 1)[0]
         self.assertIn("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}", concurrency)
-        self.assertIn("github.event.pull_request.number || github.ref", concurrency)
+        # GitHub cancels a run that waits in a group when a newer run joins the group.
+        self.assertIn(
+            "github.event.pull_request.number || github.event_name == 'push' && github.sha || github.ref",
+            concurrency,
+        )
+
+    def test_a_workflow_that_ci_calls_never_cancels_another_push_to_main(self):
+        workflows = Path(__file__).resolve().parents[2] / "workflows"
+        called = set(re.findall(r"uses: \./\.github/workflows/([\w-]+\.yml)", (workflows / "ci.yml").read_text()))
+        self.assertIn("docs.yml", called)
+        for name in called:
+            head = (workflows / name).read_text().split("\njobs:\n", 1)[0]
+            for group in re.findall(r"(?m)^  group: (.+)$", head):
+                with self.subTest(workflow=name):
+                    self.assertIn("github.event_name == 'push' && github.sha", group)
+
+    def test_only_publications_of_the_same_ci_run_wait_for_each_other(self):
+        workflow = (Path(__file__).resolve().parents[2] / "workflows/developer-release.yml").read_text()
+        concurrency = workflow.split("\nconcurrency:\n", 1)[1].split("\njobs:\n", 1)[0]
+        self.assertIn(
+            "group: developer-release-${{ github.event.workflow_run.id || inputs.run_id }}\n", concurrency
+        )
+        self.assertIn("cancel-in-progress: false", concurrency)
 
     def test_every_mac_runner_requires_explicit_platform_opt_in(self):
         workflows = Path(__file__).resolve().parents[2] / "workflows"
