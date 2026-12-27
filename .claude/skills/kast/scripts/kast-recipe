@@ -680,15 +680,37 @@ select_declaration() {
         esac
         if [ -n "$selector_offset" ]; then selector_name="" selector_line=""; fi
     fi
+    case "$selector_line" in 0*|*[!0-9]*) refuse POSITION_INVALID --line "$selector_line" ;; esac
+    case "$selector_offset" in *[!0-9]*) refuse POSITION_INVALID --offset "$selector_offset" ;; esac
     if [ -n "$selector_name" ] && [ -z "$selector_offset" ]; then
-        set -- --name "$selector_name" --in "$selector_file"
+        match_declarations --name "$selector_name" --in "$selector_file"
+        # A name search leaves out local declarations. Search them only when no other declaration matches, so that a
+        # local declaration never makes the selection of another one ambiguous.
+        if [ "$matches" -eq 0 ]; then match_declarations --name "$selector_name" --in "$selector_file" --locals; fi
     elif [ -n "$selector_offset" ] && [ -z "$selector_name$selector_line" ]; then
-        set -- --file "$selector_file" --offset "$selector_offset"
+        match_declarations --file "$selector_file" --offset "$selector_offset"
     else
         refuse SELECTOR_INVALID "$flag_command"
     fi
-    case "$selector_line" in 0*|*[!0-9]*) refuse POSITION_INVALID --line "$selector_line" ;; esac
-    case "$selector_offset" in *[!0-9]*) refuse POSITION_INVALID --offset "$selector_offset" ;; esac
+    if [ "$matches" -eq 1 ]; then printf '%s' "$selected"; return; fi
+    if [ -z "$choices" ]; then refuse NO_DECLARATION; fi
+    if [ "$matches" -gt 0 ]; then choices=$matched_choices; fi
+    rows=""
+    for choice in $choices; do
+        ref=${choice%@*} line=${choice##*@}
+        projection=".document.items[0] | {location: (.location.file + \":$line\"), signature, ref}"
+        row=$(kast_json query --ref "$ref" --fields name,signature,location --jq "$projection") ||
+            pass_through "$row" $?
+        rows=${rows:+$rows,}$row
+    done
+    if [ "$matches" -eq 0 ]; then refuse NO_DECLARATION_AT_LINE "[$rows]"; fi
+    refuse AMBIGUOUS_DECLARATION "[$rows]"
+}
+
+# Search with the `collect` arguments "$@" and count in $matches the declarations that cover $selector_line, or every
+# one without a line. $selected is the last match. $choices and $matched_choices list each declaration found and each
+# match as "REF@LINE". An incomplete search refuses, because a declaration that it left out could match too.
+match_declarations() {
     discovery=$(SYMBOL=$PLACED_REF cmd_collect "$@" --fields name,signature,location) || {
         status=$?
         case "$discovery" in
@@ -701,9 +723,6 @@ select_declaration() {
         *) refuse SELECTION_INCOMPLETE ;;
     esac
     refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
-    if [ -z "$refs" ]; then
-        refuse NO_DECLARATION
-    fi
     matches=0 selected="" choices="" matched_choices=""
     while [ -n "$refs" ]; do
         entry=${refs%%,*}
@@ -713,7 +732,7 @@ select_declaration() {
             sed -n 's/^"\(exact:v[0-9][0-9]*:[A-Za-z0-9_-][A-Za-z0-9_:-]*@[0-9]*@[0-9]*\)"$/\1/p')
         [ -n "$placed" ] || refuse EXACT_REF_UNAVAILABLE
         ref=${placed%%@*} range=${placed#*@}
-        if [ -z "$selector_line$choices$refs" ]; then printf '%s' "$ref"; return; fi
+        if [ -z "$selector_line$choices$refs" ]; then selected=$ref matches=1; return; fi
         span=$(declaration_span "$selector_file" "${range%@*}" "${range#*@}" "$ref") || pass_through "$span" $?
         line=${span%-*} last=${span#*-}
         choices="${choices:+$choices }$ref@$line"
@@ -722,18 +741,6 @@ select_declaration() {
             matched_choices="${matched_choices:+$matched_choices }$ref@$line"
         fi
     done
-    if [ "$matches" -eq 1 ]; then printf '%s' "$selected"; return; fi
-    if [ "$matches" -gt 0 ]; then choices=$matched_choices; fi
-    rows=""
-    for choice in $choices; do
-        ref=${choice%@*} line=${choice##*@}
-        projection=".document.items[0] | {location: (.location.file + \":$line\"), signature, ref}"
-        row=$(kast_json query --ref "$ref" --fields name,signature,location --jq "$projection") ||
-            pass_through "$row" $?
-        rows=${rows:+$rows,}$row
-    done
-    if [ "$matches" -eq 0 ]; then refuse NO_DECLARATION_AT_LINE "[$rows]"; fi
-    refuse AMBIGUOUS_DECLARATION "[$rows]"
 }
 
 # Take the selection out of the arguments, resolve it to one ref, and run the command with that ref first. The other

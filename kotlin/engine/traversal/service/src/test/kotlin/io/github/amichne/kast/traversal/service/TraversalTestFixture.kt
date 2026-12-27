@@ -403,6 +403,7 @@ private fun CanonicalCompilerSignature.qualifiedIdentity(): String? =
         is CanonicalCompilerSignature.TypeAlias -> qualifiedIdentity.value
         is CanonicalCompilerSignature.ClassLike -> qualifiedIdentity.value
         is CanonicalCompilerSignature.EnumEntry -> qualifiedIdentity.value
+        is CanonicalCompilerSignature.LocalClass,
         is CanonicalCompilerSignature.AnonymousObject,
         is CanonicalCompilerSignature.LocalFunction,
         is CanonicalCompilerSignature.LocalProperty -> null

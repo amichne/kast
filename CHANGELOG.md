@@ -1,5 +1,12 @@
 # Kast changelog
 
+## Unreleased
+
+- Kast answers for a class that a function declares, its constructors and its members. `kast uses`, `callers`, `callees`, `implementations` and `walk` refused each of them before. A relation that reaches such a declaration now names it, so an answer that was partial for that reason only is now complete.
+- `kast uses` and `callers` for a member of a class or an anonymous object in a function include uses in the rest of the file, where a private function returns the class.
+- `--name NAME --file PATH` also selects a declaration inside a function. Kast searches these declarations only when no other declaration matches the name and the line, so a selection that worked before does not change.
+- The signature of a class inside a function has the new type `LOCAL_CLASS`, and its `address` has the kind `CLASS`. The address of its constructor has the kind `CONSTRUCTOR`. A script that reads `signature` must accept these values, which appear only for declarations that Kast refused before.
+
 ## [1.0.0](https://github.com/amichne/kast/releases/tag/v1.0.0)
 
 Kast 1.x freezes [public contract 24](docs/public/stability.mdx) and declared effect file format 2. [Migrate from 0.55.2](docs/public/migration.mdx) before switching a script or an agent.

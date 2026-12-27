@@ -91,6 +91,14 @@ sealed interface CompilerSignatureCliDocument {
     ) : CompilerSignatureCliDocument
 
     @Serializable
+    @SerialName("LOCAL_CLASS")
+    data class LocalClass(
+        val address: LocalDeclarationAddressCliDocument,
+        @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
+        val supertypes: List<String>,
+    ) : CompilerSignatureCliDocument
+
+    @Serializable
     @SerialName("TYPE_ALIAS")
     data class TypeAlias(@SerialName("qualified_identity") val qualifiedIdentity: String) : CompilerSignatureCliDocument
 
@@ -139,6 +147,8 @@ enum class LocalDeclarationKindCliDocument {
     FUNCTION,
     PROPERTY,
     ANONYMOUS_OBJECT,
+    CLASS,
+    CONSTRUCTOR,
 }
 
 @Serializable
@@ -215,6 +225,8 @@ fun CompilerSignatureDocument.toCliDocument(): CompilerSignatureCliDocument =
                     LocalPropertyMutabilityDocument.VAR -> LocalPropertyMutabilityCliDocument.VAR
                 },
             )
+        is CompilerSignatureDocument.LocalClass ->
+            CompilerSignatureCliDocument.LocalClass(address.toCliDocument(), supertypes.values.map { it.value })
         is CompilerSignatureDocument.AnonymousObject ->
             CompilerSignatureCliDocument.AnonymousObject(address.toCliDocument(), supertypes.values.map { it.value })
         is CompilerSignatureDocument.TypeAlias -> CompilerSignatureCliDocument.TypeAlias(qualifiedIdentity.value)
@@ -224,19 +236,25 @@ fun CompilerSignatureDocument.toCliDocument(): CompilerSignatureCliDocument =
 
 fun LocalDeclarationAddressDocument.toCliDocument(): LocalDeclarationAddressCliDocument =
     LocalDeclarationAddressCliDocument(
-        when (val location = file) {
-            is LocalDeclarationFileDocument.Workspace -> LocalDeclarationFileCliDocument.Workspace(location.value.value)
-            is LocalDeclarationFileDocument.External -> LocalDeclarationFileCliDocument.External(location.value.value)
-        },
-        when (kind) {
-            LocalDeclarationKindDocument.FUNCTION -> LocalDeclarationKindCliDocument.FUNCTION
-            LocalDeclarationKindDocument.PROPERTY -> LocalDeclarationKindCliDocument.PROPERTY
-            LocalDeclarationKindDocument.ANONYMOUS_OBJECT -> LocalDeclarationKindCliDocument.ANONYMOUS_OBJECT
-        },
-        range.toCliDocument(),
-        ownerIdentity.value,
-        ownerRange.toCliDocument(),
-        lexicalOwners.values.map { it.toCliDocument() },
+        file =
+            when (val location = file) {
+                is LocalDeclarationFileDocument.Workspace ->
+                    LocalDeclarationFileCliDocument.Workspace(location.value.value)
+                is LocalDeclarationFileDocument.External ->
+                    LocalDeclarationFileCliDocument.External(location.value.value)
+            },
+        kind =
+            when (kind) {
+                LocalDeclarationKindDocument.FUNCTION -> LocalDeclarationKindCliDocument.FUNCTION
+                LocalDeclarationKindDocument.PROPERTY -> LocalDeclarationKindCliDocument.PROPERTY
+                LocalDeclarationKindDocument.ANONYMOUS_OBJECT -> LocalDeclarationKindCliDocument.ANONYMOUS_OBJECT
+                LocalDeclarationKindDocument.CLASS -> LocalDeclarationKindCliDocument.CLASS
+                LocalDeclarationKindDocument.CONSTRUCTOR -> LocalDeclarationKindCliDocument.CONSTRUCTOR
+            },
+        range = range.toCliDocument(),
+        ownerIdentity = ownerIdentity.value,
+        ownerRange = ownerRange.toCliDocument(),
+        lexicalOwners = lexicalOwners.values.map { it.toCliDocument() },
     )
 
 private fun CompilerReceiverDocument.toCliDocument(): CompilerReceiverCliDocument =

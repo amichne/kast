@@ -102,6 +102,7 @@ sealed interface CanonicalCompilerSignature {
             get() = CompilerDeclarationAddress.Qualified(qualifiedIdentity)
     }
 
+    /** A function or a constructor that has no qualified name; [LocalDeclarationAddress.kind] tells them apart. */
     @ConsistentCopyVisibility
     data class LocalFunction
     internal constructor(
@@ -137,6 +138,17 @@ sealed interface CanonicalCompilerSignature {
             get() = CompilerDeclarationAddress.Local(address)
     }
 
+    /** A named class in a function, or a class in one. Its name is not unique, so the address identifies it. */
+    @ConsistentCopyVisibility
+    data class LocalClass
+    internal constructor(
+        val address: LocalDeclarationAddress,
+        val supertypes: List<CanonicalCompilerType>,
+    ) : CanonicalCompilerSignature {
+        override val declarationAddress: CompilerDeclarationAddress
+            get() = CompilerDeclarationAddress.Local(address)
+    }
+
     /** Explicit projection for a persistence or transport boundary. */
     fun canonicalEncoding(): CanonicalCompilerSignatureEncoding =
         CanonicalCompilerSignatureEncoding(encodeCanonicalSignature())
@@ -153,6 +165,19 @@ sealed interface CanonicalCompilerSignature {
                     ?: return Refinement.Rejected(CanonicalCompilerSignatureFailure.INVALID_SUPERTYPE)
             if (types.isEmpty()) return Refinement.Rejected(CanonicalCompilerSignatureFailure.INVALID_SUPERTYPE)
             return Refinement.Refined(AnonymousObject(address, types))
+        }
+
+        fun localClass(
+            address: LocalDeclarationAddress,
+            rawSupertypes: List<String>,
+        ): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
+            if (address.kind != LocalDeclarationKind.CLASS)
+                return Refinement.Rejected(CanonicalCompilerSignatureFailure.LOCAL_ADDRESS_KIND_MISMATCH)
+            val types =
+                rawSupertypes.canonicalTypes()
+                    ?: return Refinement.Rejected(CanonicalCompilerSignatureFailure.INVALID_SUPERTYPE)
+            if (types.isEmpty()) return Refinement.Rejected(CanonicalCompilerSignatureFailure.INVALID_SUPERTYPE)
+            return Refinement.Refined(LocalClass(address, types))
         }
 
         /**
@@ -264,8 +289,14 @@ sealed interface CanonicalCompilerSignature {
             rawTypeParameterCount: Int,
             rawReturnType: String,
         ): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
-            if (address.kind != LocalDeclarationKind.FUNCTION)
-                return Refinement.Rejected(CanonicalCompilerSignatureFailure.LOCAL_ADDRESS_KIND_MISMATCH)
+            when (address.kind) {
+                LocalDeclarationKind.FUNCTION,
+                LocalDeclarationKind.CONSTRUCTOR -> Unit
+                LocalDeclarationKind.PROPERTY,
+                LocalDeclarationKind.ANONYMOUS_OBJECT,
+                LocalDeclarationKind.CLASS ->
+                    return Refinement.Rejected(CanonicalCompilerSignatureFailure.LOCAL_ADDRESS_KIND_MISMATCH)
+            }
             val receiver =
                 when (rawReceiverType) {
                     null -> CanonicalCompilerReceiver.Absent
@@ -335,6 +366,7 @@ sealed interface CanonicalCompilerSignature {
                     "local-function-v1" -> restoreLocalFunction(cursor)
                     "local-property-v1" -> restoreLocalProperty(cursor)
                     "anonymous-object-v1" -> restoreAnonymousObject(cursor)
+                    "local-class-v1" -> restoreLocalClass(cursor)
                     else -> Refinement.Rejected(CanonicalCompilerSignatureFailure.UNSUPPORTED_SIGNATURE_KIND)
                 }
             return restored.requireExactEncoding(raw, cursor)

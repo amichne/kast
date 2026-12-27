@@ -479,6 +479,7 @@ private fun identity(signature: CompilerSignatureDocument): String =
         is CompilerSignatureDocument.EnumEntry -> signature.qualifiedIdentity.value
         is CompilerSignatureDocument.LocalFunction,
         is CompilerSignatureDocument.LocalProperty,
+        is CompilerSignatureDocument.LocalClass,
         is CompilerSignatureDocument.AnonymousObject -> error("Oracle excludes local declarations")
     }
 
