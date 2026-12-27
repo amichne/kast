@@ -27,9 +27,11 @@ const (
 	maximumOverlay        = 64 << 10
 	maximumCatalog        = 4 << 20
 	archiveTimeout        = 2 * time.Minute
-	managementPath        = "share/kast/libexec/kast-management"
-	catalogPath           = "share/kast/frontend.json"
-	defaultEnvironment    = "# Kast runtime configuration. Values are literal; shell syntax is not evaluated.\n"
+	// javaTimeout covers a macOS warning that waits for a person.
+	javaTimeout        = 2 * time.Minute
+	managementPath     = "share/kast/libexec/kast-management"
+	catalogPath        = "share/kast/frontend.json"
+	defaultEnvironment = "# Kast runtime configuration. Values are literal; shell syntax is not evaluated.\n"
 )
 
 var (
@@ -273,50 +275,82 @@ func entryNames(directory string) ([]string, error) {
 	return names, err
 }
 
-// trainArchive creates the JVM entry's class-data archive with the installed runtime. The archive only shortens
-// startup, so a failed training leaves no archive and the upgrade continues; it reports whether one was created.
-func trainArchive(ctx context.Context, run runner, stage, runtime, target, temporary string) (bool, error) {
+// jvmEntry is the admitted JVM entry of a staged Control payload.
+type jvmEntry struct {
+	java, archive, mainClass string
+	classPath, training      []string
+}
+
+// readJVMEntry admits the JVM entry that the staged catalog declares for the target. A payload without a catalog
+// declares none.
+func readJVMEntry(stage, runtime, target string) (entry jvmEntry, declared bool, err error) {
 	raw, err := readRegular(filepath.Join(stage, catalogPath), maximumCatalog)
 	if errors.Is(err, os.ErrNotExist) {
-		return false, nil
+		return jvmEntry{}, false, nil
 	}
 	var catalog wire.PublicFrontendCatalogDocumentEntry
 	if err != nil || json.Unmarshal(raw, &catalog) != nil {
-		return false, invalidControl("the Control catalog is unreadable")
+		return jvmEntry{}, false, invalidControl("the Control catalog is unreadable")
 	}
-	entry := catalog.Control
-	home := entry.JavaHomes[target]
-	paths := append([]string{entry.SharedArchive, home}, entry.ClassPath...)
-	if entry.MainClass == "" || home == "" || !strings.HasSuffix(entry.SharedArchive, ".jsa") || len(entry.ClassPath) == 0 ||
+	control := catalog.Control
+	home := control.JavaHomes[target]
+	paths := append([]string{control.SharedArchive, home}, control.ClassPath...)
+	if control.MainClass == "" || home == "" || !strings.HasSuffix(control.SharedArchive, ".jsa") || len(control.ClassPath) == 0 ||
 		slices.ContainsFunc(paths, func(path string) bool { return !safePath(path) }) {
-		return false, invalidControl("the Control catalog names an invalid JVM entry")
+		return jvmEntry{}, false, invalidControl("the Control catalog names an invalid JVM entry")
 	}
-	archive := filepath.Join(stage, filepath.FromSlash(entry.SharedArchive))
+	archive := filepath.Join(stage, filepath.FromSlash(control.SharedArchive))
 	if present(archive) {
-		return false, invalidControl("the Control payload already holds %s", entry.SharedArchive)
+		return jvmEntry{}, false, invalidControl("the Control payload already holds %s", control.SharedArchive)
 	}
 	var classPath []string
-	for _, path := range entry.ClassPath {
+	for _, path := range control.ClassPath {
 		classPath = append(classPath, filepath.Join(stage, filepath.FromSlash(path)))
 	}
+	return jvmEntry{java: filepath.Join(runtime, filepath.FromSlash(home), "bin", "java"), archive: archive,
+		mainClass: control.MainClass, classPath: classPath, training: control.ArchiveTraining}, true, nil
+}
+
+// proveJava starts the new runtime's Java once. An operating system can refuse a program whose bytes are correct, and
+// then no Kast command of the new build works. It runs before the installed build stops, so a refusal keeps that build.
+func (e jvmEntry) proveJava(ctx context.Context, run runner) error {
+	end, err := run(ctx, []string{e.java, "-version"}, jvmEnvironment("/"), javaTimeout)
+	switch {
+	case err != nil:
+		return reject(JavaRejected, "%s cannot start: %v", e.java, err)
+	case end.expired:
+		return reject(JavaRejected, "%s did not start within %v", e.java, javaTimeout)
+	case end.status < 0:
+		return reject(JavaRejected, "the operating system ended %s", e.java)
+	case end.status != 0:
+		return reject(JavaRejected, "%s ended with status %d", e.java, end.status)
+	}
+	return nil
+}
+
+// train creates the JVM entry's class-data archive with the installed runtime. The archive only shortens startup, so a
+// failed training leaves no archive and the upgrade continues; it reports whether one was created.
+func (e jvmEntry) train(ctx context.Context, run runner, temporary string) (bool, error) {
 	// Only this short training JVM skips higher compilation tiers. Normal commands use the runtime defaults.
-	command := append([]string{filepath.Join(runtime, filepath.FromSlash(home), "bin", "java"),
-		"-XX:ArchiveClassesAtExit=" + archive, "-XX:TieredStopAtLevel=1",
-		"-cp", strings.Join(classPath, ":"), entry.MainClass},
-		entry.ArchiveTraining...)
+	command := append([]string{e.java, "-XX:ArchiveClassesAtExit=" + e.archive, "-XX:TieredStopAtLevel=1",
+		"-cp", strings.Join(e.classPath, ":"), e.mainClass}, e.training...)
 	// Training reads no installation state; an empty HOME keeps it from reaching any.
 	empty, err := os.MkdirTemp(temporary, "kast-control-archive-")
 	if err != nil {
 		return false, storageFailure(err)
 	}
 	defer os.RemoveAll(empty)
-	end, err := run(ctx, command, []string{"HOME=" + empty, "PATH=/usr/bin:/bin", "LC_ALL=C"}, archiveTimeout)
-	info, failure := os.Lstat(archive)
+	end, err := run(ctx, command, jvmEnvironment(empty), archiveTimeout)
+	info, failure := os.Lstat(e.archive)
 	if err != nil || end.status != 0 || failure != nil || !info.Mode().IsRegular() {
-		os.Remove(archive)
+		os.Remove(e.archive)
 		return false, nil
 	}
-	return true, storageFailure(os.Chmod(archive, 0o644))
+	return true, storageFailure(os.Chmod(e.archive, 0o644))
+}
+
+func jvmEnvironment(home string) []string {
+	return []string{"HOME=" + home, "PATH=/usr/bin:/bin", "LC_ALL=C"}
 }
 
 // sealManifest records every payload file beneath bin, lib and share, in the order Python sorts its paths: part by

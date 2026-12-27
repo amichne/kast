@@ -29,6 +29,7 @@ const (
 	ActivationRejected    Failure = "ACTIVATION_REJECTED"
 	ActivationBusy        Failure = "ACTIVATION_BUSY"
 	CommandForeign        Failure = "COMMAND_FOREIGN"
+	JavaRejected          Failure = "JAVA_REJECTED"
 	StopRejected          Failure = "STOP_REJECTED"
 	StopExpired           Failure = "STOP_EXPIRED"
 	RecoveryRequired      Failure = "RECOVERY_REQUIRED"
@@ -55,6 +56,8 @@ var next = map[Failure]string{
 	ActivationRejected:    "Run the same command again. If it repeats, run `kast reset` to see what it would remove.",
 	ActivationBusy:        "Wait for the other Kast command to end, then run the same command again.",
 	CommandForeign:        "Move that file away, or run `kast reset` to see what it would remove, then install again.",
+	JavaRejected: "Kast did not switch to the new build. Select another build with `kast upgrade --version X.Y.Z`, and report " +
+		"this failure at https://github.com/amichne/kast/issues.",
 	StopRejected: "Wait for running Kast requests to end, then run the same command again. `kast reset` ends them " +
 		"without waiting.",
 	StopExpired: "Run `kast stop --all`, then run the same command again. If it repeats, run `kast reset` to see what it " +
