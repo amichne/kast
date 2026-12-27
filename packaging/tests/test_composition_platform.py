@@ -69,6 +69,13 @@ def test_every_layout_keeps_the_license_and_notice_of_its_donor() -> None:
         assert {"LICENSE.txt", "NOTICE.txt"} <= names
 
 
+def test_no_macos_runtime_is_an_application_bundle() -> None:
+    # With Info.plist, macOS judges Kast.app as one application and rejects the vendor's incomplete seal.
+    for target in (HostPlatform.MACOS_ARM64, HostPlatform.MACOS_X86_64):
+        assert "Info.plist" not in target.layout.support
+        assert target.layout.signed_programs == ("MacOS/idea",)
+
+
 def test_the_cloud_profile_pins_the_linux_donor() -> None:
     pin = json.loads((REPOSITORY / "packaging/cloud/pins.json").read_text())["artifacts"]["idea"]
     assert pin["url"].startswith(DONOR_ORIGIN)

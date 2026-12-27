@@ -9,7 +9,9 @@ import os
 import platform
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import zipfile
 from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
@@ -60,6 +62,9 @@ from managed_headless import (
 )
 
 
+SIGNED_AS = "io.github.amichne.kast.analysis-host"
+
+
 class CompositionFailure(StrEnum):
     UNSUPPORTED_PLATFORM = "UNSUPPORTED_PLATFORM"
     WRONG_PIN = "WRONG_PIN"
@@ -73,6 +78,7 @@ class CompositionFailure(StrEnum):
     NATIVE_SCAN_FAILED = "NATIVE_SCAN_FAILED"
     UNREVIEWED_NATIVE_LOOKUP = "UNREVIEWED_NATIVE_LOOKUP"
     EFFECT_FAILED = "EFFECT_FAILED"
+    SIGNATURE_REJECTED = "SIGNATURE_REJECTED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,6 +320,44 @@ def product(
     )
 
 
+def codesign(*arguments: str) -> str | None:
+    """Run Apple's signing tool; the result is its complaint, or None when it accepts."""
+    ended = subprocess.run(
+        ("/usr/bin/codesign", *arguments), capture_output=True, text=True, check=False
+    )
+    return None if ended.returncode == 0 else ended.stderr.strip()
+
+
+def sign_program(program: Path) -> CompositionRejected | None:
+    """Give a vendor program an ad hoc signature, which needs no certificate.
+
+    The vendor signature binds the vendor's `Info.plist`. The runtime must not hold that file: with it, macOS judges
+    `Kast.app` as one application, and the vendor's seal does not match the selected files. Without it, macOS ends the
+    program, because its signature no longer verifies. The tool signs a copy outside `Contents`, so it cannot take the
+    runtime for an application.
+    """
+    with tempfile.TemporaryDirectory() as directory:
+        copy = Path(directory) / program.name
+        _ = shutil.copy2(program, copy)
+        copy.chmod(0o755)
+        complaint = codesign("--force", "--sign", "-", "--identifier", SIGNED_AS, str(copy))
+        if complaint is not None:
+            return CompositionRejected(CompositionFailure.SIGNATURE_REJECTED, complaint)
+        mode = program.stat().st_mode & 0o777
+        program.unlink()
+        _ = shutil.copyfile(copy, program)
+        program.chmod(mode)
+    return verify_program(program)
+
+
+def verify_program(program: Path) -> CompositionRejected | None:
+    """Require what macOS requires before it starts the program."""
+    complaint = codesign("--verify", "--strict", str(program))
+    if complaint is None:
+        return None
+    return CompositionRejected(CompositionFailure.SIGNATURE_REJECTED, complaint)
+
+
 def compose(
     inputs: Input, source: Path, manifest: Path, manifest_sha256: str
 ) -> (
@@ -414,7 +458,12 @@ def compose(
         ),
     )
     notice_path = str(PurePosixPath(layout.product).with_name(NOTICE_NAME))
-    written = (layout.product, "plugins/plugin-classpath.txt", "lib/kast-product.jar")
+    written = (
+        layout.product,
+        "plugins/plugin-classpath.txt",
+        "lib/kast-product.jar",
+        *layout.signed_programs,
+    )
     notice = runtime_notice(
         DonorNotice(BUILD, layout.archive_sha256, DONOR_ORIGIN, written),
         (source / LIBRARIES).read_bytes(),
@@ -444,6 +493,14 @@ def compose(
             _ = shutil.copy2(original, target)
         if file_record(target, home) != item.record:
             return CompositionRejected(CompositionFailure.SOURCE_DIGEST_MISMATCH, item.record.path)
+    for name in layout.signed_programs:
+        unsigned = sign_program(home / name)
+        if unsigned is not None:
+            return unsigned
+    if layout.signed_programs:
+        unverified = verify_program((home / layout.java_release).parent / "bin/java")
+        if unverified is not None:
+            return unverified
     (home / layout.product).parent.mkdir(exist_ok=True, parents=True)
     _ = (home / layout.product).write_text(json.dumps(asdict(metadata), indent=2) + "\n")
     (home / "plugins").mkdir(exist_ok=True)
@@ -492,7 +549,7 @@ def compose(
         selection.omitted,
         ("ultimate-plugin.k2.xml", "command-completion-k2.xml"),
         tuple(by_path[name].record for name in shaping),
-        tuple(item.record for item in chosen),
+        tuple(item.record for item in chosen if item.record.path not in layout.signed_programs),
         generated,
         tuple(sorted(lookups.names)),
         lookups.computed,

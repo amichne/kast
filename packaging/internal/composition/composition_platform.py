@@ -62,6 +62,8 @@ class PlatformLayout:
     launch_os: str
     launch_arch: str
     support: tuple[str, ...]
+    # Vendor programs whose signature binds a file that the runtime does not hold.
+    signed_programs: tuple[str, ...]
 
 
 class HostPlatform(StrEnum):
@@ -88,11 +90,11 @@ class HostPlatform(StrEnum):
                     "macOS",
                     "aarch64" if self == HostPlatform.MACOS_ARM64 else "amd64",
                     (
-                        "Info.plist",
                         "Resources/build.txt",
                         "Resources/LICENSE.txt",
                         "Resources/NOTICE.txt",
                     ),
+                    ("MacOS/idea",),
                 )
             case HostPlatform.LINUX_ARM64 | HostPlatform.LINUX_X86_64:
                 return PlatformLayout(
@@ -105,6 +107,7 @@ class HostPlatform(StrEnum):
                     "Linux",
                     "amd64" if self == HostPlatform.LINUX_X86_64 else "aarch64",
                     ("build.txt", "LICENSE.txt", "NOTICE.txt"),
+                    (),
                 )
             case _:
                 assert_never(self)
