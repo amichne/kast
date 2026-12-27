@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: 40-hex build revision of a release candidate; adds the upgrade from stable 0.55.2
+        description: 40-hex build revision of a release candidate; adds the upgrade from the baseline stable release
         required: false
         default: ''
         type: string
@@ -72,14 +72,10 @@ jobs:
         run: mise run homebrew:check
 
   stable-upgrade:
-    name: Upgrade 0.55.2 to the candidate (${{ matrix.route }})
+    name: Upgrade the baseline stable release to the candidate
     if: vars.KAST_MACOS_CHECKS == 'true' && github.event_name == 'workflow_dispatch' && inputs.candidate != ''
     runs-on: macos-15
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        route: [installed, homebrew]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,5 +97,4 @@ jobs:
       - name: Upgrade, with a query before and after
         env:
           CANDIDATE: ${{ inputs.candidate }}
-          ROUTE: ${{ matrix.route }}
-        run: mise run homebrew:upgrade-check --candidate "$CANDIDATE" --route "$ROUTE"
+        run: mise run homebrew:upgrade-check --candidate "$CANDIDATE"

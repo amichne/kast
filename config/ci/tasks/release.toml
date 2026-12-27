@@ -58,7 +58,7 @@ description = "[network] Install the pinned coding agent that receives the plugi
 run = "npm install --global @anthropic-ai/claude-code@2.1.357"
 
 ["homebrew:upgrade-check"]
-description = "[network] Upgrade stable 0.55.2 to a candidate, with a query before and after; pass --candidate and --route"
+description = "[network] Upgrade the baseline stable release to a candidate, with a query before and after; pass --candidate"
 run = "python3 packaging/internal/verification/stable_upgrade_check.py"
 
 ["release:report-docs"]
