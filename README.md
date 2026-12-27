@@ -2,7 +2,7 @@
 
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-2454C6)](https://deepwiki.com/amichne/kast)
 
-**Let your coding agent ask IntelliJ IDEA.**
+**Let your coding agent look up code the way you do.**
 
 Kast is a command-line tool that gives coding agents IntelliJ IDEA’s analysis of your Kotlin and Java code. Your agent runs it like a search. It gets back what you’d expect from an IDE: the callers, implementations and uses of the code you mean, by file and line.
 
@@ -94,6 +94,7 @@ To test Kast on your own code, [plant a change and ask your agent to find it](ht
 - [Contribute to Kast](docs/development.md)
 
 Kast uses the [GNU General Public License v3.0 only](LICENSE).
+IntelliJ IDEA and JetBrains are trademarks of [JetBrains s.r.o.](https://www.jetbrains.com) Kast is not affiliated with JetBrains, and JetBrains does not endorse it.
 Report security issues through [private vulnerability reporting](https://github.com/amichne/kast/security/advisories/new).
 
 ## Repository entrypoints
