@@ -41,7 +41,13 @@ class PublicAffectedSupersTest {
         val save =
             AffectedReplyFixtures.declaration("exact:v5:A", SymbolKindDocument.FUNCTION, "save", file, start, end)
         val git = git(diff)
-        val tool = ScriptedSites(listingAction(file) to AffectedReplyFixtures.listed(file, save), *calls)
+        val tool =
+            ScriptedSites(
+                listingAction(file) to AffectedReplyFixtures.listed(file, save),
+                *calls,
+                // The diff does not change an overridden member, so the set holds the changed declaration alone.
+                changedSetAction(listOf("exact:v5:A")) to AffectedReplyFixtures.changedSet(save),
+            )
         val sources = mapOf(file to text, "src/main/Use.kt" to "use()\n")
         val collected =
             AffectedCollector(git, tool, files(sources), ScriptedDiagnostics(), AffectedReaders.ONE)

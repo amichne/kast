@@ -44,6 +44,28 @@ Kast maps each changed line to the smallest enclosing declaration and each enclo
   Before committing, run `kast affected --base HEAD`. Find the unchanged call in the report, then undo your experiment.
 </Accordion>
 
+## Which changed functions have no direct test call?
+
+The report ends with a `Result:` reference for the declarations your diff changes. Save it as `changed`. Collect the functions that your tests call and save that reference as `tested`:
+
+```shell
+kast recipe collect --all --kind function --in orders \
+  --source-set test --relation callees
+```
+
+Then select the production functions that are in `changed` and not in `tested`:
+
+```shell
+kast recipe collect --all --kind function --in orders \
+  --source-set main --intersect "$changed" --without "$tested"
+```
+
+A new test in the same diff counts, because Kast reads your working tree. The report also shows it, as in `used 1 time inside the diff (0 production, 1 test)`.
+
+The reference leaves out declarations your diff removes and members that a changed override overrides. If a changed file could hold a declaration that Kast didn’t list, or a source file is untracked, the report prints the cause in place of the reference. Run `git add` on new files and try again. An edit also ends the reference, so run the report again after each fix.
+
+This question covers direct calls only. Read [what the list leaves open](/test-calls#what-the-list-leaves-open).
+
 ## Look ahead before editing
 
 [Select the exact declaration](/find-uses#select-an-overload) and save its reference as `ref`. Keep the list of affected files before you edit the source.

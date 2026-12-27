@@ -68,6 +68,13 @@ def test_every_layout_keeps_the_license_and_notice_of_its_donor() -> None:
         assert {"LICENSE.txt", "NOTICE.txt"} <= names
 
 
+def test_no_macos_runtime_is_an_application_bundle() -> None:
+    # With Info.plist, macOS judges Kast.app as one application and rejects the vendor's incomplete seal.
+    for target in (HostPlatform.MACOS_ARM64, HostPlatform.MACOS_X86_64):
+        assert "Info.plist" not in target.layout.support
+        assert target.layout.signed_programs == ("MacOS/idea",)
+
+
 def test_the_pinned_baseline_records_a_recorded_line() -> None:
     # Upgrade acceptance installs this baseline first; dropping its line breaks every upgrade.
     assert recorded_platform_line(pinned_baseline_platform_build()) is not None

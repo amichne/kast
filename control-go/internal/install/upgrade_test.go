@@ -30,8 +30,10 @@ type activation struct {
 	products                           map[string]*testBuild
 	builds                             []map[string]any
 	// retire and train replace the outgoing build's retirement and the class-data training.
-	retire      func(command, environment []string) (childEnd, error)
-	train       func(archive string) (int, error)
+	retire func(command, environment []string) (childEnd, error)
+	train  func(archive string) (int, error)
+	// java replaces the start of the new runtime's Java.
+	java        func() (childEnd, error)
 	children    []string
 	engine      func(command []string, out io.Writer) (int, error)
 	refreshes   []string
@@ -64,6 +66,7 @@ func newActivation(t *testing.T) *activation {
 		a.write(archive, "archive", 0o600)
 		return 0, nil
 	}
+	a.java = func() (childEnd, error) { return childEnd{}, nil }
 	a.engine = func([]string, io.Writer) (int, error) {
 		t.Error("unexpected engine run")
 		return 1, nil
@@ -131,6 +134,9 @@ func (a *activation) upgrader() *Upgrade {
 					}
 				}
 				return a.retire(command, environment)
+			case len(command) == 2 && command[1] == "-version":
+				a.children = append(a.children, "java "+command[0])
+				return a.java()
 			case len(command) > 1 && strings.HasPrefix(command[1], "-XX:ArchiveClassesAtExit="):
 				if len(command) < 4 || command[2] != "-XX:TieredStopAtLevel=1" || command[3] != "-cp" {
 					a.t.Errorf("unexpected archive training options %v", command)
@@ -278,7 +284,8 @@ func TestAFirstInstallationWritesTheLayoutTheJvmAdmits(t *testing.T) {
 		a.read(filepath.Join(a.installation, "config/environment")) != defaultEnvironment {
 		t.Error("the command or the configuration differs")
 	}
-	if !slices.Equal(a.children, []string{"train " + filepath.Join(runtime, prefix, "jbr/Contents/Home/bin/java")}) ||
+	java := filepath.Join(runtime, prefix, "jbr/Contents/Home/bin/java")
+	if !slices.Equal(a.children, []string{"java " + java, "train " + java}) ||
 		!slices.Equal(a.refreshes, []string{a.command}) || len(a.leftovers()) != 0 || present(filepath.Join(a.root, fenceName)) {
 		t.Errorf("children %v, refreshes %v, leftovers %v", a.children, a.refreshes, a.leftovers())
 	}
@@ -345,7 +352,7 @@ func TestAnUpgradeRetiresTheInstalledBuildBeforeItSwitches(t *testing.T) {
 	if err := a.upgrade("--channel", "preview"); err != nil {
 		t.Fatal(err)
 	}
-	if want := "retire " + filepath.Join(a.installation, managementPath); len(a.children) != 2 || a.children[1] != want {
+	if want := "retire " + filepath.Join(a.installation, managementPath); len(a.children) != 3 || a.children[2] != want {
 		t.Errorf("children %v", a.children)
 	}
 	if a.read(filepath.Join(a.installation, managementPath)) != "management next" || a.read(a.command) != "management next" ||
@@ -672,6 +679,28 @@ func TestAFailedTrainingLeavesNoArchiveAndInstalls(t *testing.T) {
 	}
 }
 
+func TestAJavaThatCannotStartKeepsTheInstalledBuild(t *testing.T) {
+	for name, java := range map[string]func() (childEnd, error){
+		"killed":  func() (childEnd, error) { return childEnd{status: -1}, nil },
+		"failed":  func() (childEnd, error) { return childEnd{status: 1}, nil },
+		"expired": func() (childEnd, error) { return childEnd{status: -1, expired: true}, nil },
+		"absent":  func() (childEnd, error) { return childEnd{}, os.ErrNotExist },
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newActivation(t)
+			a.installed()
+			a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "second"))
+			receipt := a.read(filepath.Join(a.root, "management.json"))
+			a.children, a.java = nil, java
+			a.requireFailure(JavaRejected, a.upgrade())
+			if len(a.children) != 1 || !strings.HasPrefix(a.children[0], "java ") || len(a.leftovers()) != 0 ||
+				a.read(filepath.Join(a.root, "management.json")) != receipt || a.read(a.command) != "management first" {
+				t.Errorf("children %v, leftovers %v", a.children, a.leftovers())
+			}
+		})
+	}
+}
+
 func TestAFirstInstallationRefusesWhatItWouldReplace(t *testing.T) {
 	for name, prepare := range map[string]func(*activation){
 		"command":   func(a *activation) { a.write(a.command, "someone else's", 0o755) },
@@ -728,7 +757,7 @@ func TestARepairInstallsTheExactInstalledBuildAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	if a.read(filepath.Join(a.installation, managementPath)) != "management first" ||
-		slices.Contains(a.calls, filepath.Base(catalogURL)) || len(a.children) != 2 ||
+		slices.Contains(a.calls, filepath.Base(catalogURL)) || len(a.children) != 3 ||
 		a.read(filepath.Join(a.installation, "config/environment")) != "KEPT=1\n" {
 		t.Errorf("calls %v, children %v", a.calls, a.children)
 	}

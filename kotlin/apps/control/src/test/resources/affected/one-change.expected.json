@@ -1,7 +1,8 @@
 {
   "completeness": {"state": "COMPLETE", "gaps": []},
   "base": "main",
-  "changed": [{"name": "a", "kind": "FUNCTION", "file": "src/main/a.kt", "first": 1, "last": 3, "completeness": {"state": "COMPLETE", "gaps": []}, "production": ["src/main/Use.kt:1"], "tests": ["src/test/UseTest.kt:2"], "uses_in_diff": 0, "summary": {"failures": 0, "omissions": 0, "total": 2, "excluded_callback_calls": 0, "proof_model": {"id": "COMPILER_RESOLVED_STATIC_V1"}}, "rejection": null}],
+  "changed": [{"name": "a", "ref": "exact:v5:A", "kind": "FUNCTION", "file": "src/main/a.kt", "first": 1, "last": 3, "completeness": {"state": "COMPLETE", "gaps": []}, "production": ["src/main/Use.kt:1"], "tests": ["src/test/UseTest.kt:2"], "uses_in_diff": 0, "production_in_diff": 0, "tests_in_diff": 0, "summary": {"failures": 0, "omissions": 0, "total": 2, "excluded_callback_calls": 0, "proof_model": {"id": "COMPILER_RESOLVED_STATIC_V1"}}, "rejection": null}],
+  "changed_set": {"type": "RETAINED", "result": "RESULT"},
   "removed": [],
   "unmapped_lines": 0,
   "unmapped_ranges": [],

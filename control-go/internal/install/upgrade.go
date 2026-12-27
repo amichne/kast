@@ -633,9 +633,19 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 			return reference, "", "", storageFailure(err)
 		}
 	}
-	enter("Preparing a faster start")
-	if _, err := trainArchive(ctx, u.Child, staged, root, found.target, u.Temporary); err != nil {
+	entry, declared, err := readJVMEntry(staged, root, found.target)
+	if err != nil {
 		return reference, "", "", err
+	}
+	if declared {
+		enter("Starting the new Java")
+		if err := entry.proveJava(ctx, u.Child); err != nil {
+			return reference, "", "", err
+		}
+		enter("Preparing a faster start")
+		if _, err := entry.train(ctx, u.Child, u.Temporary); err != nil {
+			return reference, "", "", err
+		}
 	}
 	if err := sealManifest(control, staged, p.installation, controlSHA); err != nil {
 		return reference, "", "", err
