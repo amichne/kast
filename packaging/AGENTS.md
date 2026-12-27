@@ -53,6 +53,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - [composed_host.py](internal/composition/composed_host.py) - module-based assembly from a pinned donor inventory.
 - [composed_bundle.py](composed_bundle.py) - authenticated product input archives.
 - [composition_platform.py](internal/composition/composition_platform.py) - pinned macOS ARM64 and Linux x86-64 donors.
+- [composition_notice.py](internal/composition/composition_notice.py) - the runtime's `KAST-NOTICE.txt`, from the donor's own library list and Java release file.
 - [composition_recipe.py](internal/composition/composition_recipe.py) - pinned roots and plugin provider candidates.
 - [composed_host_probe.py](internal/verification/composed_host_probe.py) - native callers, Java references, and result rejection.
 - [managed_release.py](internal/installation/managed_release.py) - build record and asset admission for assembly, qualification and publication.

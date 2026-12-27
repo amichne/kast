@@ -639,8 +639,27 @@ def prepare_linux_support(output: Path) -> LinuxSupportPrepared | ReleaseRejecte
         _ = (files / "licenses/packages.json").write_text(
             json.dumps(asdict(LinuxSupportManifest(result.sourceSuite, packages)), indent=2) + "\n"
         )
+        _ = (files / "licenses/SOURCES.txt").write_text(linux_sources(packages))
         _ = files.rename(output)
     return result
+
+
+def linux_sources(packages: tuple[LinuxPackage, ...]) -> str:
+    """Name the Launchpad page that keeps the source of each package version."""
+    entries: list[str] = []
+    for item in packages:
+        # Debian adds the source version only when it differs from the package version.
+        named = re.fullmatch(r"(\S+) \((\S+)\)", item.source)
+        source, version = named.groups() if named else (item.source, item.version)
+        entries.append(
+            f"{item.package} {item.version}\n"
+            f"  https://launchpad.net/ubuntu/+source/{source}/{version}\n"
+        )
+    return (
+        "Kast took the files in lib and fonts, unmodified, from these Ubuntu 22.04 packages.\n"
+        "Each page has the source code of its package. PACKAGE.copyright has the license terms.\n\n"
+        + "".join(entries)
+    )
 
 
 @dataclass(frozen=True, slots=True)

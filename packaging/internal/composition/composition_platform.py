@@ -57,6 +57,7 @@ def recorded_platform_line(build: str) -> PlatformLine | None:
 class PlatformLayout:
     archive_sha256: str
     product: str
+    java_release: str
     home: str
     launch_os: str
     launch_arch: str
@@ -82,6 +83,7 @@ class HostPlatform(StrEnum):
                     if self == HostPlatform.MACOS_ARM64
                     else "1b58480781f4ad6b44c9e45659c820cf121d0ee7ecd87603df4463bdc6163f11",
                     "Resources/product-info.json",
+                    "jbr/Contents/Home/release",
                     "runtime/Kast Analysis Host.app/Contents",
                     "macOS",
                     "aarch64" if self == HostPlatform.MACOS_ARM64 else "amd64",
@@ -98,6 +100,7 @@ class HostPlatform(StrEnum):
                     if self == HostPlatform.LINUX_X86_64
                     else "1b72934cb289ffe2b711cc3c19d41c85831c93e24128f4b309a3094a752622e5",
                     "product-info.json",
+                    "jbr/release",
                     "runtime/kast-analysis-host",
                     "Linux",
                     "amd64" if self == HostPlatform.LINUX_X86_64 else "aarch64",
