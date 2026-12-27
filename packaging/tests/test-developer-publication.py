@@ -352,7 +352,7 @@ class DeveloperPublicationTest(unittest.TestCase):
             ),
         ]
 
-    def pointer_calls(self, delayed=False) -> list[GhCall]:
+    def pointer_calls(self, delayed=False, commits=True) -> list[GhCall]:
         incoming = catalog.ProductBuild(MERGED, TAG, self.record, checksum(self.identity))
         newer_record = replace(
             self.record,
@@ -427,6 +427,8 @@ class DeveloperPublicationTest(unittest.TestCase):
                     Comparison("identical"),
                 )
             )
+        if not commits:
+            return calls
         calls.extend(
             (
                 GhCall.api(
@@ -521,6 +523,7 @@ class DeveloperPublicationTest(unittest.TestCase):
         ]
         calls = [
             *self.admission_calls(),
+            *self.pointer_calls(commits=False),
             *self.discovery_calls(()),
             GhCall.api("GET", f"git/ref/tags/{TAG}", ApiError(), status=404),
             creation,
@@ -560,6 +563,7 @@ class DeveloperPublicationTest(unittest.TestCase):
     def test_existing_complete_release_is_admitted_before_pointer_update(self):
         calls = [
             *self.admission_calls(),
+            *self.pointer_calls(commits=False),
             *self.published_calls(),
             *self.pointer_calls(),
         ]
@@ -611,6 +615,7 @@ class DeveloperPublicationTest(unittest.TestCase):
     def test_delayed_publication_preserves_latest(self):
         calls = [
             *self.admission_calls(),
+            *self.pointer_calls(delayed=True, commits=False),
             *self.published_calls(),
             *self.pointer_calls(delayed=True),
         ]
@@ -619,8 +624,12 @@ class DeveloperPublicationTest(unittest.TestCase):
         self.assertIn("builds.json", result.stdout)
         self.assert_consumed(len(calls))
 
-    def test_remote_digest_mismatch_rejects_before_pointer_observation(self):
-        calls = [*self.admission_calls(), *self.published_calls(damaged=True)]
+    def test_remote_digest_mismatch_rejects_before_pointer_update(self):
+        calls = [
+            *self.admission_calls(),
+            *self.pointer_calls(commits=False),
+            *self.published_calls(damaged=True),
+        ]
         result = self.run_publisher(calls)
         self.assertNotEqual(0, result.returncode)
         self.assertIn('"reason": "ASSET_MISMATCH"', result.stderr)

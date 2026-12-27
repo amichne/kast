@@ -193,26 +193,48 @@ def latest_pointer(catalog: Catalog) -> str:
     return f"{newest.releaseTag} {newest.version} {newest.buildRevision}\n"
 
 
+type Read = Callable[[], Snapshot | Failure]
+type History = Callable[[tuple[str, ...]], tuple[str, ...] | Failure]
+type Retain = Callable[[Catalog], Catalog | Failure]
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """The catalog that one publication writes over the snapshot that it read."""
+
+    snapshot: Snapshot
+    merged: Catalog
+
+
+def plan(incoming: ProductBuild, read: Read, retain: Retain, history: History) -> Plan | Failure:
+    """Read-only, so a publication can prove that the catalog admits its build before any upload."""
+    snapshot = read()
+    if isinstance(snapshot, Failure):
+        return snapshot
+    retained = retain(snapshot.catalog)
+    if isinstance(retained, Failure):
+        return retained
+    revisions = tuple(dict.fromkeys(item.mainRevision for item in (*retained.builds, incoming)))
+    ordered = history(revisions)
+    if isinstance(ordered, Failure):
+        return ordered
+    merged = merge(retained, incoming, ordered)
+    return merged if isinstance(merged, Failure) else Plan(snapshot, merged)
+
+
 def publish(
     incoming: ProductBuild,
-    read: Callable[[], Snapshot | Failure],
-    history: Callable[[tuple[str, ...]], tuple[str, ...] | Failure],
+    read: Read,
+    retain: Retain,
+    history: History,
     commit: Callable[[Snapshot, Catalog, str], CommitResult | Failure],
 ) -> CommitResult | Failure:
     """A contended fast-forward guard always restarts from the newest admitted snapshot."""
     for _ in range(MAXIMUM_PUBLICATION_TRIES):
-        snapshot = read()
-        if isinstance(snapshot, Failure):
-            return snapshot
-        revisions = tuple(
-            dict.fromkeys(item.mainRevision for item in (*snapshot.catalog.builds, incoming))
-        )
-        ordered = history(revisions)
-        if isinstance(ordered, Failure):
-            return ordered
-        merged = merge(snapshot.catalog, incoming, ordered)
-        if isinstance(merged, Failure):
-            return merged
+        planned = plan(incoming, read, retain, history)
+        if isinstance(planned, Failure):
+            return planned
+        snapshot, merged = planned.snapshot, planned.merged
         if (
             not snapshot.absent
             and merged == snapshot.catalog

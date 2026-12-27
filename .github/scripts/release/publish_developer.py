@@ -234,12 +234,33 @@ class ApiRefusal:
     message: str
 
 
-type ReleaseEvidence = ReleaseEvent | ApiRefusal
+@dataclass(frozen=True, slots=True)
+class DroppedBuild:
+    """A listed build that a reset removed, because main no longer contains its commit."""
+
+    droppedTag: str
+    revision: str
+
+
+type ReleaseEvidence = ReleaseEvent | ApiRefusal | DroppedBuild
 
 
 @dataclass(frozen=True, slots=True)
 class PublicationEvidence:
     events: tuple[ReleaseEvidence, ...]
+
+
+class ListedBuilds(StrEnum):
+    """What a publication does with a listed build whose commit is not on main."""
+
+    REQUIRE_ON_MAIN = "REQUIRE_ON_MAIN"
+    # Only a person selects this, after a rewrite of main gave its commits new hashes.
+    DROP_IF_NOT_ON_MAIN = "DROP_IF_NOT_ON_MAIN"
+
+
+class MainMembership(StrEnum):
+    ON_MAIN = "ON_MAIN"
+    NOT_ON_MAIN = "NOT_ON_MAIN"
 
 
 class LatestPolicy(StrEnum):
@@ -806,7 +827,7 @@ class RemotePublisher:
         assert isinstance(status, str)
         return status
 
-    def history(self, revisions: tuple[str, ...]) -> tuple[str, ...] | catalog.Failure:
+    def main_head(self) -> str | catalog.Failure:
         main = self.api("GET", "git/ref/heads/main")
         if not isinstance(main, ApiDocument) or not catalog.mapping(main.value):
             return catalog.Failure.MAIN_HISTORY_UNPROVEN
@@ -814,6 +835,51 @@ class RemotePublisher:
         head = target.get("sha") if catalog.mapping(target) else None
         if not isinstance(head, str) or not catalog.SHA.fullmatch(head):
             return catalog.Failure.MAIN_HISTORY_UNPROVEN
+        return head
+
+    def membership(self, revision: str, head: str) -> MainMembership | catalog.Failure:
+        """Only GitHub's own answer proves absence. A failed request proves nothing."""
+        result = self.api("GET", f"compare/{revision}...{head}?per_page=1&page=2")
+        # GitHub has no such commit, or the two histories share no commit.
+        if result is ApiFailure.ABSENT:
+            return MainMembership.NOT_ON_MAIN
+        if not isinstance(result, ApiDocument) or not catalog.mapping(result.value):
+            return catalog.Failure.MAIN_HISTORY_UNPROVEN
+        match result.value.get("status"):
+            case "ahead" | "identical":
+                return MainMembership.ON_MAIN
+            case "behind" | "diverged":
+                return MainMembership.NOT_ON_MAIN
+            case _:
+                return catalog.Failure.MAIN_HISTORY_UNPROVEN
+
+    def builds_on_main(self, listed: catalog.Catalog) -> catalog.Catalog | catalog.Failure:
+        head = self.main_head()
+        if isinstance(head, catalog.Failure):
+            return head
+        kept: list[catalog.ProductBuild] = []
+        for build in listed.builds:
+            membership = self.membership(build.mainRevision, head)
+            match membership:
+                case MainMembership.ON_MAIN:
+                    kept.append(build)
+                case MainMembership.NOT_ON_MAIN:
+                    self.evidence.append(DroppedBuild(build.releaseTag, build.mainRevision))
+                case catalog.Failure():
+                    return membership
+        return catalog.Catalog(listed.schemaVersion, tuple(kept))
+
+    def retain(self, policy: ListedBuilds) -> catalog.Retain:
+        match policy:
+            case ListedBuilds.REQUIRE_ON_MAIN:
+                return lambda listed: listed
+            case ListedBuilds.DROP_IF_NOT_ON_MAIN:
+                return self.builds_on_main
+
+    def history(self, revisions: tuple[str, ...]) -> tuple[str, ...] | catalog.Failure:
+        head = self.main_head()
+        if isinstance(head, catalog.Failure):
+            return head
         for revision in revisions:
             if self.comparison(revision, head) not in ("ahead", "identical"):
                 return catalog.Failure.MAIN_HISTORY_UNPROVEN
@@ -1001,8 +1067,16 @@ def inspect_release(
 
 
 def publish(
-    prepared: PreparedPublication, remote: RemotePublisher
+    prepared: PreparedPublication,
+    remote: RemotePublisher,
+    listed: ListedBuilds = ListedBuilds.REQUIRE_ON_MAIN,
 ) -> catalog.CommitResult | Rejected:
+    retain = remote.retain(listed)
+    if prepared.stable is None:
+        # A published release is immutable, so the catalog must admit the build before the upload.
+        planned = catalog.plan(prepared.build, remote.snapshot, retain, remote.history)
+        if isinstance(planned, catalog.Failure):
+            return Rejected(Stage.CATALOG, planned, tuple(remote.evidence))
     released = remote.release(prepared)
     if isinstance(released, catalog.Failure):
         return Rejected(Stage.IMMUTABLE_RELEASE, released, tuple(remote.evidence))
@@ -1013,7 +1087,7 @@ def publish(
             else catalog.CommitResult.COMMITTED
         )
     result = catalog.publish(
-        released.prepared.build, remote.snapshot, remote.history, remote.commit
+        released.prepared.build, remote.snapshot, retain, remote.history, remote.commit
     )
     if isinstance(result, catalog.Failure):
         return Rejected(Stage.CATALOG, result, tuple(remote.evidence))
@@ -1038,6 +1112,13 @@ def product_main(arguments: list[str]) -> int:
     _ = parser.add_argument("--record-sha256")
     _ = parser.add_argument("--public-version")
     _ = parser.add_argument("--release-notes", type=Path)
+    _ = parser.add_argument(
+        "--listed-builds",
+        type=ListedBuilds,
+        choices=tuple(ListedBuilds),
+        default=ListedBuilds.REQUIRE_ON_MAIN,
+        help="after a rewrite of main, DROP_IF_NOT_ON_MAIN removes the builds of its old commits",
+    )
     args = parser.parse_args(arguments)
     repository = os.environ.get("GITHUB_REPOSITORY", "amichne/kast")
     if repository != catalog.product.REPOSITORY or not os.environ.get("GH_TOKEN"):
@@ -1105,7 +1186,7 @@ def product_main(arguments: list[str]) -> int:
             print(json.dumps(asdict(prepared)), file=sys.stderr)
             return 1
         remote = RemotePublisher(repository, prepared.build)
-        result = publish(prepared, remote)
+        result = publish(prepared, remote, args.listed_builds)
         if remote.evidence:
             print(json.dumps(asdict(PublicationEvidence(tuple(remote.evidence)))), file=sys.stderr)
     if isinstance(result, Rejected):

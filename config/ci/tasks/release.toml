@@ -31,6 +31,11 @@ extends = "fixed"
 description = "Publish the qualified preview product"
 run = "python3 .github/scripts/release/publish_developer.py product --directory build/candidate"
 
+["release:preview-reset"]
+extends = "fixed"
+description = "Publish the qualified preview product, and drop the listed builds whose commits are not on main"
+run = "python3 .github/scripts/release/publish_developer.py product --directory build/candidate --listed-builds DROP_IF_NOT_ON_MAIN"
+
 ["bootstrap:gate"]
 extends = "fixed"
 description = "Verify the Go frontend and its reproducible bootstrap"

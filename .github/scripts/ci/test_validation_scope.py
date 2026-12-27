@@ -968,6 +968,20 @@ class SourceInventoryTest(unittest.TestCase):
         )
         for producer in (mac, joined, candidate, required, preview):
             self.assertNotIn("continue-on-error:", producer)
+        # A listed build leaves the catalog only when a person asks for the reset.
+        self.assertEqual(
+            task_run("release:preview") + " --listed-builds DROP_IF_NOT_ON_MAIN",
+            task_run("release:preview-reset"),
+        )
+        for command, condition in (
+            ("release:preview", "!inputs.reset_catalog"),
+            ("release:preview-reset", "inputs.reset_catalog"),
+        ):
+            self.assertIn(
+                f"        if: steps.candidate.outputs.publication == 'PUBLISH' && {condition}\n"
+                f"        run: mise run {command}\n",
+                preview,
+            )
         for consumer in (joined, preview, candidate_command, task_run("release:preview")):
             for build_command in ("./gradlew", "assembleRelease", "composed_release.py assemble"):
                 self.assertNotIn(build_command, consumer)
