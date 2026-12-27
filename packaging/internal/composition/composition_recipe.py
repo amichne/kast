@@ -58,7 +58,7 @@ ROOTS = tuple(
 
 # These are provider candidates, not unconditional roots. The descriptor closure selects them.
 PROVIDERS = (
-    ("com.intellij", "", "intellij.idea.ultimate.customization"),
+    ("com.intellij", "", "intellij.idea.community.customization"),
     ("com.intellij.gradle", "gradle-plugin", "intellij.gradle.plugin"),
     ("com.intellij.java", "java", "intellij.java.plugin"),
     ("com.intellij.properties", "properties", "intellij.properties"),
