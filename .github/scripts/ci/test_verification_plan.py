@@ -147,7 +147,7 @@ class VerificationPlanTest(unittest.TestCase):
         self.assertIsInstance(plan, selection.Plan)
         self.assertLessEqual(
             {":verifyKastArchitecture", ":verifyJsonContracts", ":verifyConfigurationIngress",
-             ":verifyVerificationGraph"},
+             ":verifyVerificationGraph", ":verifyFileLengthBaseline"},
             set(plan.tasks),
         )
         self.assertTrue(

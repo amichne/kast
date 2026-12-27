@@ -7,6 +7,7 @@ import support.tasks.nativefixtures.SharedNativeFixtureIdea
 import support.tasks.nativefixtures.requireSemanticReports
 import support.tasks.nativefixtures.semanticReportFiles
 import conventions.registerClosedFlowVerification
+import conventions.registerFileLengthBaselineVerification
 import conventions.registerJsonContractVerification
 import conventions.syntax.KotlinScanRequest
 import org.gradle.api.tasks.bundling.Compression
@@ -43,6 +44,7 @@ files(KotlinScanRequest::class.java.protectionDomain.codeSource.location, kotlin
     registerJsonContractVerification(parser)
     registerClosedFlowVerification(parser)
 }
+registerFileLengthBaselineVerification()
 
 // Shared libraries retain the source version: a control rebuild cannot rename host dependencies.
 val controlVersion = providers.gradleProperty("controlVersion").orElse(provider { version.toString() })

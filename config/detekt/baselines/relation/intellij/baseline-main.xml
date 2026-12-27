@@ -114,15 +114,12 @@
     <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$declaredEffect(read, reference, owner, rule.effect)</ID>
     <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$uniqueCallable( read, reference, owner, effect.member.name.value, RuleSignature(effect.member.parameters.values.map { it.value }, receiver = null), )</ID>
     <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$uniqueCallable( read, reference, owner, rule.callable.name.value, RuleSignature(rule.callable.parameters.values.map { it.value }, rule.callable.receiver?.value), )</ID>
-    <ID>NamedArguments:IntellijCallbackFactoryCalls.kt:CallbackFactoryReferenceCollector$forEachReference(function, context.scope.nativeScope, admission, false, ::process)</ID>
     <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn$FactoryInvocation(mapped, invocation, owner, NativeFactoryResolution(lexicalOwner, activeFactories))</ID>
     <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$fromCompiler( ImmutableCallbackValueOrigin.Returned(proof), invocation.resultSite(), invocation.resultSite(), emptyList(), )</ID>
     <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$fromCompiler(invocation, owner, position, parameter)</ID>
     <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$fromCompiler(invocation, value, exactCaptures, bodyCalls)</ID>
     <ID>NamedArguments:IntellijCallbackFlowRead.kt:CallbackFormalScanSnapshot(invocations, obligations, ownerBindings, scan, forwarding)</ID>
     <ID>NamedArguments:IntellijCallbackFlowRead.kt:IntellijCallbackFlowRead$capture( formal, evidence.invocations, evidence.obligations, evidence.owners, evidence.scan, evidence.forwarding, )</ID>
-    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$CallbackFormalScanSnapshot( invocations.toList(), obligations.toSet(), ownerBindings.values.toList(), scanProof(), proof.value, )</ID>
-    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$fromCompiler( formal, worklist.formals, forwardings.toList(), scanProof(), obligations, )</ID>
     <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$fromCompiler(occurrence, owner, route.transfers, frame.forwardings)</ID>
     <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$observeResolved(expression, resolved.declaration, frame, worklist)</ID>
     <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$read(frame.prepared, expression, value.parent as KtValueArgument, route.transfers)</ID>
@@ -143,7 +140,6 @@
     <ID>NamedArguments:IntellijCallbackSummaryReadmission.kt:NativeCallbackEndpointReadmissions$resolve(authority, previous.scope, restored.evidence, previous.constraints)</ID>
     <ID>NamedArguments:IntellijCallbackSummaryReadmission.kt:NativeCallbackEndpointReadmissions$resolve(authority, scope.selectedScope, previous, scope.constraints)</ID>
     <ID>NamedArguments:IntellijCallbackSummaryReadmission.kt:readmitCallbackEndpoints( previous.requiredEndpoints(), request, projection, scope, previous.requiredCompilerDeclarations().toList(), admitWork, )</ID>
-    <ID>NamedArguments:IntellijCallbackSupplierCalls.kt:References$forEachReference(function, context.scope.nativeScope, admission, false, ::visit)</ID>
     <ID>NamedArguments:IntellijCallbackSupplierFormal.kt:IntellijCallbackSupplierFormal$Found(identity, function, parameter, read.value)</ID>
     <ID>NamedArguments:IntellijCallbackSupplierFormal.kt:IntellijCallbackSupplierFormal$formal(step.parameter, step.read, aliases, lexicalOwner)</ID>
     <ID>NamedArguments:IntellijCallbackSupplierInventory.kt:IntellijCallbackSupplierInventory.Scan$fromCompiler( current.formal, suppliers, incoming, CallbackInvocationScan.EXHAUSTIVE, owners, )</ID>
@@ -151,7 +147,6 @@
     <ID>NamedArguments:IntellijCallbackSupplierValues.kt:IntellijCallbackSupplierValues$fromCompiler( origin.origin, origin.source, argument, origin.transfers + transfer, )</ID>
     <ID>NamedArguments:IntellijCalleeInventory.kt:IntellijCalleeInventory$collectReferences( expression, subject, inventory, expression.callableReference.references.filterIsInstance&lt;KtReference>(), )</ID>
     <ID>NamedArguments:IntellijCalleeInventory.kt:IntellijCalleeInventory$collectReferences(operation, subject, inventory, operation.conventionReferences())</ID>
-    <ID>NamedArguments:IntellijCalleeInventory.kt:IntellijCalleeInventory$collectRoles(site.mainReference, projection.javaAccessorRoles(site), owner, inventory)</ID>
     <ID>NamedArguments:IntellijCompanionName.kt:confirmCompanionOwner(reference, companion.owner, companion.name, subject)</ID>
     <ID>NamedArguments:IntellijCompanionName.kt:confirmCompanionOwner(reference, owner, companion.name, subject)</ID>
     <ID>NamedArguments:IntellijConventionCallees.kt:resolve( request.subject.lease, request.subject.scope, projected.evidence, request.subject.constraints, )</ID>
@@ -178,11 +173,6 @@
     <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijCallbackObservationEmitter( request, projection, callbackEvidence.sources, collector, observation, summaries, resultProjection, effects, IntellijCallbackRows(callbackEvidence.sources, projection, factEmitter, ::incompleteItem), ) { limitation, element, range -> incompleteItem(limitation, element, range) }</ID>
     <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijCallbackResultProjection(project, scope, collector, observation)</ID>
     <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijConventionCallees( request, projection, collector, observation, ::incompleteCallee, ::processConventionTarget, )</ID>
-    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$callees(request, subjectSource, collector, ::processCallee, ::termination)</ID>
-    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$definitions( request, subject, collector, { definition -> processDefinition(definition, relation) }, ::termination, )</ID>
-    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$emit(related, reference.element, reference.rangeInElement, callback, producer)</ID>
-    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fromNativeBoundary( request, occurrence, evidence, reason, )</ID>
-    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$supers( request, subject, collector, { definition -> processDefinition(definition, IntellijDefinitionRelation.SUPERS) }, ::termination, )</ID>
     <ID>NamedArguments:IntellijK2SymbolIdentity.kt:IntellijCompilerProjection( kind, qualifiedIdentity, signature.value, CompilerSymbolIdentity.fromCanonicalSignature(signature.value), )</ID>
     <ID>NamedArguments:IntellijK2SymbolIdentity.kt:localRelationProjection(session, file, depth, observation, workAllowance)</ID>
     <ID>NamedArguments:IntellijLocalBindingReads.kt:IntellijLocalBindingReads$LocalBindingReferenceScan&lt;PsiReference>( request, scope.request, enumerate, ::nativeLocalReferenceKey, { reference -> val native = reference as? KtReference if (native == null) LocalReferenceResolution.Unsupported(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE) else { when (confirm(native)) { LocalBindingReferenceConfirmation.UNRESOLVED -> LocalReferenceResolution.Unsupported(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE) LocalBindingReferenceConfirmation.OTHER_BINDING -> LocalReferenceResolution.OtherBinding LocalBindingReferenceConfirmation.EXACT_BINDING -> admittedReadTarget(native.element, binding) } } }, { ProgressManager.checkCanceled() }, { java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) }, { work -> scannedWork = work.value - captureAllowance.examined onWork(work) }, { captureAllowance.examined }, initialObligations = componentObligations, stopAt = { reference, cause -> nativeValueObligation(request.source, cause, reference.element) }, )</ID>
@@ -199,7 +189,6 @@
     <ID>NamedArguments:IntellijNamedCallbackReference.kt:IntellijNamedCallbackReference$unavailableFlow(prepared.cause, expression, lexicalOwner, origin)</ID>
     <ID>NamedArguments:IntellijNamedRelationReadmission.kt:readmitCallbackEndpoints(previous.endpoints, request, projection, scope) { allowance.admitCallbackWork(request.budget.resources) }</ID>
     <ID>NamedArguments:IntellijReferenceInventory.kt:IntellijReferenceInventory$forEach(observation, scope.nativeScope, admission, collector::blockPartition) { append(it, inventory) }</ID>
-    <ID>NamedArguments:IntellijReferenceInventory.kt:IntellijReferenceInventory$forEachReference(subject, scope.nativeScope, admission, false) { reference -> aliases.observe(reference) memberCalls.observe(reference) conventionSites.observe(reference) delegations.observe(reference) typeAliases.observe(reference) append(reference, inventory) }</ID>
     <ID>NamedArguments:IntellijReferenceInventoryReuse.kt:Key.Companion$Key(request.subject.lease, request.subject.fingerprint, request.scopeFingerprint, purpose)</ID>
     <ID>NamedArguments:IntellijReferenceOccurrenceEmitter.kt:IntellijReferenceOccurrenceEmitter$resolve( request.subject.lease, request.searchScope, declaration.evidence, request.searchConstraints, )</ID>
     <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$AdmittedRelationRead( if (request.meaning == io.github.amichne.kast.relation.contract.RelationMeaning.Callees) scope else scope.prepareFileEnumeration(allowance, limits), projection, subject, callbacks, )</ID>
@@ -238,7 +227,6 @@
     <ID>NamedArguments:IntellijSemanticDependencyCapture.kt:IntellijSemanticDependencyCapture.Read$captureRead(this, roots, budget, onCost)</ID>
     <ID>NamedArguments:IntellijSourceValueProjection.kt:sourceFieldTarget(source, expression, field, conditions.value)</ID>
     <ID>NamedArguments:IntellijValueArgumentProjection.kt:resolve( enclosing.lease, scope.request.searchScope, evidence, scope.request.searchConstraints, )</ID>
-    <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$IntellijK2RelationProjection( project, request.subject.lease.workspaceRoot, limits, observation, request.budget.resources.workAllowance, )</ID>
     <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$compile( project, request, model, request.subject.scope, request.subject.constraints, observation, )</ID>
     <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$compile(project, request, model, observation = observation)</ID>
     <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$nativeBoundary( project, current, enclosing.lease, { ValueSiteResolution.Rejected(it) }, ValueNativeOperation.SITE_RESOLUTION, ) { if (domain.subject.lease != current || !domain.subject.matchesDeclaration(enclosing)) return@nativeBoundary ValueSiteResolution.Rejected(ValueFlowRejection.STALE_SITE) when (val prepared = prepare(project, domain, model)) { is Prepared.Rejected -> ValueSiteResolution.Rejected(prepared.cause) is Prepared.Ready -> resolvePrepared(prepared, enclosing, anchor) } }</ID>
@@ -343,9 +331,6 @@
     <ID>NamedArguments:NativeValueSourceReceiver.kt:loopReceiverPosition(range, syntax, resolved.extensionReceiver, resolved.dispatchReceiver)</ID>
     <ID>NamedArguments:NativeValueSourceReceiver.kt:nativeLoopInvocationResult(syntax.loop, role.call, scope, projection) { permitDestructuring(scope) }</ID>
     <ID>NamedArguments:ObservedRelationSearch.kt:KotlinNameIndex(project, query, admission, this, process)</ID>
-    <ID>NamedArguments:ObservedRelationSearch.kt:referenceSearch(subject, { admission.wrap(partition) }, ignoreAccessScope, process)</ID>
-    <ID>NamedArguments:ObservedRelationSearch.kt:referenceSearch(subject, { scope }, ignoreAccessScope, process)</ID>
-    <ID>NamedArguments:ProjectBoundIntellijRelationPort.kt:ProjectBoundIntellijRelationPort$IntellijRelationCompilerQuery( IntellijRelationScopeCompiler(fileAdmission = fileAdmission::admits), observation, limits, summaries, inventories, scopes, effects, )</ID>
     <ID>NamedArguments:ProjectBoundIntellijRelationPort.kt:ProjectBoundIntellijRelationPort$read(project, authority, request, compiledModel)</ID>
     <ID>NamedArguments:SemanticDependencyReadInputs.kt:SemanticDependencyReadInputs$module(active, closure, identity, budget, captureModule)</ID>
     <ID>NamedArguments:SemanticNativeFileMemo.kt:SemanticNativeFileMemo$admit(this, identity, budget, plannedRoots)</ID>

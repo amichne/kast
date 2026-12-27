@@ -54,11 +54,12 @@ class RequiredChecksTest(unittest.TestCase):
             )
             needs["source-work"] = {"result": "success"}
             needs["native-fixtures"] = {"result": "success"}
+            needs["rule-evals"] = {"result": "success"}
             # Native work is independent of the source result.
             for native in ("success", "failure", "cancelled", "skipped"):
                 needs["kotlin"] = {"result": native}
                 self.assertEqual(Verdict.COMPLETE, source_proof(needs))
-            for job in ("source-work", "native-fixtures"):
+            for job in ("source-work", "native-fixtures", "rule-evals"):
                 for result in ("failure", "cancelled", "", "skipped"):
                     rejected = deepcopy(needs)
                     rejected[job]["result"] = result
