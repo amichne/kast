@@ -75,7 +75,7 @@ It cannot select a Java annotation type, it does not list the calls inside a Jav
 
 ## How accurate is it?
 
-We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references. The Kast figures are for preview build 0.0.6035.
+We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references. The Kast figures are for Kast 1.0.1.
 
 - Kast returned the exact set of call sites for **all 673 declarations**. Version 1.0.0 gave no complete answer for one of them, a function in a local class.
 - Whole-word search returned the exact set for 234 declarations.
