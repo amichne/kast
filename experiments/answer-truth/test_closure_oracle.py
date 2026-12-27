@@ -92,13 +92,13 @@ class ReadClassTest(unittest.TestCase):
 
 
 class SourceNamesTest(unittest.TestCase):
-    def names(self, owner: str, name: str, jvm_names: dict[str, str] | None = None) -> frozenset[str]:
-        return co.source_names(JvmMethod(MethodId(owner, name, "()V"), FILE, (3,), ()), jvm_names or {})
+    def names(self, owner: str, name: str, jvm_names: dict[str, str] | None = None, local: bool = False) -> frozenset[str]:
+        return co.source_names(JvmMethod(MethodId(owner, name, "()V"), FILE, (3,), ()), jvm_names or {}, local)
 
     def test_a_lambda_and_a_local_object_belong_to_the_function_that_holds_them(self) -> None:
         self.assertIn("p.f", self.names("p/AKt", "f$lambda$0"))
         self.assertIn("p.Box.f", self.names("p/Box$f$1", "invoke"))
-        self.assertIn("invoke", self.names("p/Box$f$1", "invoke"))
+        self.assertIn("invoke", self.names("p/Box$f$1", "invoke", local=True))
         self.assertIn("inner", self.names("p/AKt", "f$inner"))
 
     def test_an_anonymous_object_in_a_companion_belongs_to_the_function_that_constructs_it(self) -> None:
@@ -106,8 +106,13 @@ class SourceNamesTest(unittest.TestCase):
         self.assertIn("p.Box.Companion.f", self.names("p/Box$Companion$f$1", "invoke"))
 
     def test_a_named_member_of_an_anonymous_object_is_not_run_by_the_function_that_constructs_it(self) -> None:
-        self.assertEqual({"load"}, {n for n in self.names("p/Box$Companion$f$1", "load") if "$" not in n and n.count(".") < 2})
+        self.assertEqual({"load"}, {n for n in self.names("p/Box$Companion$f$1", "load", local=True) if "$" not in n and n.count(".") < 2})
         self.assertNotIn("p.Box.Companion.f", self.names("p/Box$Companion$f$1", "load"))
+
+    def test_a_member_of_a_named_local_class_has_its_bare_name_and_a_member_of_a_nested_class_does_not(self) -> None:
+        self.assertIn("header", self.names("p/Box$f$Local", "header", local=True))
+        self.assertTrue(co.names_caller("Local", self.names("p/Box$f$Local", "<init>", local=True)))
+        self.assertNotIn("header", self.names("p/Box$Nested", "header"))
 
     def test_an_accessor_belongs_to_its_property_and_a_renamed_method_to_its_source_name(self) -> None:
         self.assertIn("p.Box.size", self.names("p/Box", "getSize"))
@@ -119,7 +124,7 @@ class SourceNamesTest(unittest.TestCase):
         self.assertTrue(co.names_caller("p.Box.size", names))
         self.assertTrue(co.names_caller("p.Box.Companion.size", names))
         self.assertFalse(co.names_caller("p.Bag.size", names))
-        self.assertTrue(co.names_caller("size", self.names("p/Box$f$1", "<init>")))
+        self.assertTrue(co.names_caller("size", self.names("p/Box$f$1", "<init>", local=True)))
         self.assertFalse(co.names_caller("size", names))
 
 
