@@ -39,7 +39,6 @@
     <ID>NamedArguments:HostProgressRecordsTest.kt:HostProgressRecordsTest$observe(true, false, true, false) { 7 }</ID>
     <ID>NamedArguments:HostProgressRecordsTest.kt:HostProgressRecordsTest$observe(true, true, false, false, ::noQueue)</ID>
     <ID>NamedArguments:HostedApplicationSettlementTest.kt:HostedApplicationSettlementTest$HostedApplicationSettlement( HostedApplicationAdmission(), identity, { HostNativeSettlement.Settled }, { false }, )</ID>
-    <ID>NamedArguments:HostedApplicationSettlementTest.kt:HostedApplicationSettlementTest$HostedApplicationSettlement( admission, identity, { if (admission.fencedAndIdle() &amp;&amp; !recovered) HostNativeSettlement.UnresolvedMutation else HostNativeSettlement.Settled }, { false }, )</ID>
     <ID>NamedArguments:HostedApplicationSettlementTest.kt:HostedApplicationSettlementTest$HostedApplicationSettlement( admission, identity, { if (first) { first = false assertEquals(HostedApplicationAdmission.Settlement.Idle, admission.settle("upgrade")) } HostNativeSettlement.Settled }, { false }, )</ID>
     <ID>NamedArguments:HostedApplicationSettlementTest.kt:HostedApplicationSettlementTest$HostedApplicationSettlement(admission, identity, { HostNativeSettlement.Settled }, { false })</ID>
     <ID>NamedArguments:HostedApplicationSettlementTest.kt:HostedApplicationSettlementTest$HostedApplicationSettlement(admission, identity, { native }, { native == HostNativeSettlement.Busy })</ID>

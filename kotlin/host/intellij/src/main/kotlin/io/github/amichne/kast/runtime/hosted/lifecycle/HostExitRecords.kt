@@ -9,6 +9,8 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -97,8 +99,47 @@ internal class HostExitRecords(
     }
 }
 
-/** Joins both stop paths to the managed Host's exit evidence and, for a finite policy, starts the idle monitor. */
-internal class HostExitControl private constructor(private val evidence: HostExitEvidence, val idle: Job?) {
+@Serializable
+internal enum class IdleStopOutcome {
+    /** The acknowledged exit did not happen in time; admission reopened. */
+    VETOED
+}
+
+@Serializable internal data class IdleStopObservation(val outcome: IdleStopOutcome)
+
+/**
+ * Requests exit for an acknowledged idle stop. Its transaction belongs to one request, so no later exchange can release
+ * the fence. A Host that still runs after [EXIT_LIMIT_MILLIS] therefore opens admission again by itself.
+ */
+internal class IdleStopExit(
+    private val scope: CoroutineScope,
+    private val settlement: HostedApplicationSettlement,
+    private val evidence: HostExitEvidence,
+    private val requestExit: () -> Unit,
+    private val observe: (IdleStopObservation) -> Unit,
+) {
+    fun stopReply(result: IdeLifecycleResult.HostStopRequested): LifecycleReply =
+        LifecycleReply.afterAcknowledgment(result) {
+            evidence.record(HostExitReason.SETTLED)
+            requestExit()
+            scope.launch {
+                delay(EXIT_LIMIT_MILLIS)
+                settlement.releaseIdleStop(result.transaction) {
+                    evidence.retract()
+                    observe(IdleStopObservation(IdleStopOutcome.VETOED))
+                }
+            }
+        }
+
+    companion object {
+        /** Longer than the 60 seconds that Control waits for a seed Host to exit. */
+        const val EXIT_LIMIT_MILLIS = 90_000L
+    }
+}
+
+/** Joins the stop paths to the managed Host's exit evidence and, for a finite policy, starts the idle monitor. */
+internal class HostExitControl
+private constructor(private val evidence: HostExitEvidence, val idleStop: IdleStopExit, val idle: Job?) {
     /** An explicit stop records its exit only after the acknowledgment reaches Control. */
     fun stopReply(result: IdeLifecycleResult.HostStopRequested): LifecycleReply =
         LifecycleReply.afterAcknowledgment(result) {
@@ -131,7 +172,20 @@ internal class HostExitControl private constructor(private val evidence: HostExi
                     evidence,
                     hasActivePreparation,
                 )
-            return HostExitControl(evidence, idle)
+            val logger = Logger.getInstance(IdleStopExit::class.java)
+            val idleStop =
+                IdleStopExit(
+                    scope = scope,
+                    settlement = settlement,
+                    evidence = evidence,
+                    requestExit = ::requestSettledHostExit,
+                    observe = { observation ->
+                        logger.warn(
+                            "kast_idle_stop " + Json.encodeToString(IdleStopObservation.serializer(), observation)
+                        )
+                    },
+                )
+            return HostExitControl(evidence, idleStop, idle)
         }
     }
 }
