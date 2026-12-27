@@ -1136,8 +1136,10 @@ class DeclarationSelectorTest(KastRecipeCase):
             {"location": "A File.kt:42", "signature": {"value_parameters": ["kotlin/Int"]}, "ref": "exact:v5:B"},
         ]
         details = [{"prefix": ["query", "--ref", c["ref"]], "stdout": json.dumps(c)} for c in candidates]
-        for flags, reason in [([], "AMBIGUOUS_DECLARATION"), (["--line", "41"], "NO_DECLARATION_AT_LINE")]:
-            result, _ = self.run_recipe([self.discovery, *details],
+        both = self.locals_discovery("exact:v5:A@45@74", "exact:v5:B@205@249")
+        for flags, reason, searches in [([], "AMBIGUOUS_DECLARATION", [self.discovery]),
+                                        (["--line", "41"], "NO_DECLARATION_AT_LINE", [self.discovery, both])]:
+            result, _ = self.run_recipe([*searches, *details],
                                         "collect", "--name", "submit", "--file", "A File.kt", *flags)
             self.assertEqual(64, result.returncode)
             self.assertEqual({"type": "RECIPE_REJECTED", "failure": reason, "candidates": candidates},
@@ -1177,15 +1179,55 @@ class DeclarationSelectorTest(KastRecipeCase):
         self.assertEqual(64, result.returncode)
         self.assertEqual("NO_DECLARATION", json.loads(result.stdout)["failure"])
 
+    def locals_discovery(self, *placed: str) -> dict:
+        refs = ",".join(f'"{ref}"' for ref in placed)
+        return {"prefix": ["query", "--name", "submit", "--in", "A File.kt", "--locals"],
+                "stdout": f'["null {RESULT}",{COMPLETENESS},[{refs}]]'}
+
+    def test_a_local_declaration_is_searched_only_without_another_match(self) -> None:
+        local = "exact:v5:L@100@130"  # lines 21 to 26
+        sites = sites_reply("exact:v5:L", "--omit-line-text", "--list-callable-references")
+        empty = {**self.discovery, "stdout": f'["null {RESULT}",{COMPLETENESS},[]]'}
+        for first, found, flags in [
+            (empty, [local], []),
+            (empty, [local], ["--line", "22"]),
+            (self.discovery, ["exact:v5:A@45@74", local, "exact:v5:B@205@249"], ["--line", "22"]),
+        ]:
+            with self.subTest(flags=flags):
+                result, calls = self.run_recipe([first, self.locals_discovery(*found), sites],
+                                                "uses", "--name", "submit", "--file", "A File.kt", *flags)
+                self.assertEqual(0, result.returncode, result.stdout)
+                self.assertEqual(3, len(calls))
+        sites = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references")
+        result, calls = self.run_recipe([self.discovery, sites],
+                                        "uses", "--name", "submit", "--file", "A File.kt", "--line", "11")
+        self.assertEqual(0, result.returncode, result.stdout)
+        self.assertFalse(any("--locals" in call["argv"] for call in calls))
+
+    def test_two_local_declarations_are_ambiguous_and_an_incomplete_search_selects_neither(self) -> None:
+        empty = {**self.discovery, "stdout": f'["null {RESULT}",{COMPLETENESS},[]]'}
+        found = self.locals_discovery("exact:v5:A@45@74", "exact:v5:B@205@249")
+        candidates = [{"location": f"A File.kt:{line}", "signature": {}, "ref": f"exact:v5:{ref}"}
+                      for ref, line in [("A", 10), ("B", 42)]]
+        details = [{"prefix": ["query", "--ref", c["ref"]], "stdout": json.dumps(c)} for c in candidates]
+        arguments = ("uses", "--name", "submit", "--file", "A File.kt")
+        result, _ = self.run_recipe([empty, found, *details], *arguments)
+        self.assertEqual((64, {"type": "RECIPE_REJECTED", "failure": "AMBIGUOUS_DECLARATION", "candidates": candidates}),
+                         (result.returncode, json.loads(result.stdout)))
+        partial = {**found, "stdout": with_gaps(found["stdout"], "NOT_EXHAUSTIVE")}
+        result, _ = self.run_recipe([empty, partial], *arguments)
+        self.assertEqual((64, "SELECTION_INCOMPLETE"), (result.returncode, json.loads(result.stdout)["failure"]))
+
     def test_empty_name_selection_stops_with_a_source_set_recovery(self) -> None:
         self.discovery["stdout"] = f'["null {RESULT}",{COMPLETENESS},[]]'
-        result, calls = self.run_recipe([self.discovery], "uses", "--name", "submit", "--file", "A File.kt")
+        result, calls = self.run_recipe([self.discovery, self.locals_discovery()],
+                                        "uses", "--name", "submit", "--file", "A File.kt")
         self.assertEqual(64, result.returncode)
         rejection = json.loads(result.stdout)
         self.assertEqual(("RECIPE_REJECTED", "NO_DECLARATION"), (rejection["type"], rejection["failure"]))
         self.assertIn("--source-set SET", rejection["recovery"])
         self.assertIn("--relation-source-set SET", rejection["recovery"])
-        self.assertEqual(1, len(calls))
+        self.assertEqual([False, True], ["--locals" in call["argv"] for call in calls])
 
     def test_a_compiler_generated_name_stops_with_the_owning_class_recovery(self) -> None:
         self.discovery["stdout"] = ('{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED","rejection":'
