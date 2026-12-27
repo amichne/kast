@@ -6,10 +6,7 @@ internal enum class HostedReadForbiddenAuthority(
     name: String,
     private val ownerMatch: HostedReadMemberMatch = HostedReadMemberMatch.EXACT,
     private val nameMatch: HostedReadMemberMatch = HostedReadMemberMatch.EXACT,
-    private val roles: Set<ModuleRole> = setOf(
-        ModuleRole.IDE_READ_ONLY,
-        ModuleRole.IDE_HOST,
-    ),
+    private val roles: Set<ModuleRole> = rolesWithout(requiredEffect),
 ) {
     FILES_WALK(ForbiddenEffect.REPOSITORY_TRAVERSAL, "java/nio/file/Files", "walk"),
     FILES_WALK_FILE_TREE(ForbiddenEffect.REPOSITORY_TRAVERSAL, "java/nio/file/Files", "walkFileTree"),
@@ -166,6 +163,19 @@ private enum class HostedReadMemberMatch {
         ANY -> true
     }
 }
+
+private val IDE_ROLES = setOf(ModuleRole.IDE_READ_ONLY, ModuleRole.IDE_HOST)
+
+/** These roles hold decisions. An adapter reads a file or the network, and gives them the value. */
+private val CORE_ROLES = setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SPI, ModuleRole.SERVICE)
+private val CORE_FORBIDDEN_EFFECTS = setOf(
+    ForbiddenEffect.REPOSITORY_TRAVERSAL,
+    ForbiddenEffect.PHYSICAL_SOURCE_READ,
+    ForbiddenEffect.NETWORK_ACCESS,
+)
+
+private fun rolesWithout(effect: ForbiddenEffect): Set<ModuleRole> =
+    if (effect in CORE_FORBIDDEN_EFFECTS) IDE_ROLES + CORE_ROLES else IDE_ROLES
 
 private val ALL_ROLES = ModuleRole.entries.toSet()
 private val READ_TRANSITION_ROLES = setOf(

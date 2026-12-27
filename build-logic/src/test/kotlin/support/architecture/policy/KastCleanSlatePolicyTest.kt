@@ -192,6 +192,7 @@ class KastCleanSlatePolicyTest {
                 ForbiddenEffect.SYSTEM_CLOCK to emptySet(),
                 ForbiddenEffect.PROCESS_ENVIRONMENT to emptySet(),
                 ForbiddenEffect.DEFAULT_FILESYSTEM to emptySet(),
+                ForbiddenEffect.RANDOM_SOURCE to emptySet(),
                 ForbiddenEffect.INTELLIJ_PLATFORM to setOf(
                     ModuleId.SYMBOL_INTELLIJ,
                     ModuleId.SOURCE_INTELLIJ,

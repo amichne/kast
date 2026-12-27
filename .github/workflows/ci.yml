@@ -179,6 +179,42 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Each eval builds a disposable copy, so the job competes with the source job for every core.
+  rule-evals:
+    needs: scope
+    if: needs.scope.outputs.source == 'run' && (inputs.rollout == '' || inputs.rollout == 'none')
+    name: Rule evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.scope.outputs.product == 'run' && github.sha || github.event.pull_request.head.sha || github.sha }}
+      - name: Install the task runner
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: uv java
+
+      - uses: ./.github/actions/source-toolchain
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        env:
+          # Restore the source job's main entries; this job never writes the Actions cache.
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: source-work
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE: linux-source
+        with:
+          validate-wrappers: true
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: true
+          gradle-home-cache-includes: |
+            caches
+            notifications
+
+      - name: Require the build to reject each prohibited change
+        run: mise run ci:rule-evals
+
   # The Control executable cross-compiles and its JVM payload is portable, so Linux assembles the macOS release.
   # Each native fixture suite is CPU-bound for minutes. On the source job's 4 vCPUs they only
   # compete, so each one gets its own runner. A suite outside the selected obligations records
@@ -549,7 +585,7 @@ jobs:
 
   source:
     name: Source validation
-    needs: [scope, source-work, native-fixtures]
+    needs: [scope, source-work, native-fixtures, rule-evals]
     if: always() && needs.scope.outputs.source == 'run' && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 5

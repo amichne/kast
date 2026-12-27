@@ -271,7 +271,7 @@ In `:relation:intellij` (3 shards) and `:runtime:hosted` (2 shards), they depend
 The suites are CPU-bound, so in CI each one runs on its own runner in the `Native fixtures` matrix job: `mise run ci:source --native-fixture <task>`.
 The `Source obligations` job passes `--defer-native-fixtures`, which excludes those tasks with `-x` and records them as `deferredTasks` in `source-execution.json`.
 A matrix entry whose suite is outside the selected obligations records `NOT_REQUIRED` and succeeds without Gradle.
-`Source validation` requires both `Source obligations` and every `Native fixtures` entry.
+`Source validation` requires `Source obligations`, `Rule evals` and every `Native fixtures` entry.
 Each suite runs every native test class of its module headless in the pinned IntelliJ Platform.
 Each `Native fixtures` runner provisions its own native IDE home.
 `source_validation.py` lists the six suite tasks in `NATIVE_FIXTURE_TASKS`; the complete source graph requires them when no job defers them.

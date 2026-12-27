@@ -5,8 +5,12 @@ import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.security.SecureRandom
 import java.time.Clock
 import java.time.Instant
+import java.util.Random
+import java.util.UUID
+import java.util.concurrent.ThreadLocalRandom
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -15,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir
 
 class AmbientJvmEffectsTest {
     @Test
-    fun `kernel cannot select process time environment or path syntax`(@TempDir directory: Path) {
+    fun `kernel cannot select process time environment path syntax or random values`(@TempDir directory: Path) {
         val policy = assertInstanceOf<ArchitecturePolicyValidation.Valid>(KastArchitecturePolicy.validate()).architecture
         val type = AmbientReads::class.java
         val bytecode = directory.resolve("AmbientReads.class")
@@ -47,13 +51,43 @@ class AmbientJvmEffectsTest {
             "provider" to "DEFAULT_FILESYSTEM:java/nio/file/FileSystems.getDefault",
             "factory" to "DEFAULT_FILESYSTEM:java/nio/file/Path.of",
             "oldFactory" to "DEFAULT_FILESYSTEM:java/nio/file/Paths.get",
+            "identity" to "RANDOM_SOURCE:java/util/UUID.randomUUID",
+            "fraction" to "RANDOM_SOURCE:java/lang/Math.random",
+            "generator" to "RANDOM_SOURCE:java/util/Random.<init>",
+            "secret" to "RANDOM_SOURCE:java/security/SecureRandom.<init>",
+            "perThread" to "RANDOM_SOURCE:java/util/concurrent/ThreadLocalRandom.current",
+            "number" to "RANDOM_SOURCE:kotlin/random/Random\$Default.nextInt",
+            "choice" to "RANDOM_SOURCE:kotlin/random/Random.Default",
+            "order" to "RANDOM_SOURCE:kotlin/collections/CollectionsKt.shuffled",
         )
         assertEquals(
-            expected.entries.map { it.key to it.value }.toSet(),
+            expected.entries.map { it.key to it.value }.toSet() +
+                ("number" to "RANDOM_SOURCE:kotlin/random/Random.Default"),
             findings.map { entry ->
                 entry.caller.name.value to "${entry.effect}:${entry.target.owner.internalName}.${entry.target.name.value}"
             }.toSet(),
         )
+    }
+
+    @Test
+    fun `a role that holds decisions cannot read a file or the network`() {
+        val caller = JvmMember.of("example/Owner", "decide", "()V")
+        val outsideReads = mapOf(
+            JvmMember.of("java/nio/file/Files", "readString", "(Ljava/nio/file/Path;)Ljava/lang/String;") to
+                ForbiddenEffect.PHYSICAL_SOURCE_READ,
+            JvmMember.of("java/nio/file/Files", "walk", "(Ljava/nio/file/Path;)Ljava/util/stream/Stream;") to
+                ForbiddenEffect.REPOSITORY_TRAVERSAL,
+            JvmMember.of("java/net/URL", "openStream", "()Ljava/io/InputStream;") to ForbiddenEffect.NETWORK_ACCESS,
+        )
+        for (role in listOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SPI, ModuleRole.SERVICE)) {
+            assertEquals(
+                outsideReads.mapValues { setOf(it.value) },
+                outsideReads.mapValues { EffectRules.classify(role, caller, it.key) },
+                role.name,
+            )
+        }
+        // An adapter makes these reads for the core.
+        assertTrue(outsideReads.keys.all { EffectRules.classify(ModuleRole.CLI, caller, it).isEmpty() })
     }
 
     @Test
@@ -113,5 +147,16 @@ private class AmbientReads {
     fun provider(): FileSystem = FileSystems.getDefault()
     fun factory(path: String): Path = Path.of(path)
     fun oldFactory(path: String): Path = Paths.get(path)
+    fun identity(): UUID = UUID.randomUUID()
+    fun fraction(): Double = Math.random()
+    fun generator() = Random()
+    fun seeded(seed: Long) = Random(seed)
+    fun secret() = SecureRandom()
+    fun perThread(): ThreadLocalRandom = ThreadLocalRandom.current()
+    fun number(): Int = kotlin.random.Random.nextInt()
+    fun choice(values: List<Int>): Int = values.random()
+    fun order(values: List<Int>): List<Int> = values.shuffled()
+    fun suppliedOrder(values: List<Int>, random: kotlin.random.Random): List<Int> = values.shuffled(random)
+    fun parsed(text: String): UUID = UUID.fromString(text)
     fun typed(path: Path): Path = path.normalize()
 }

@@ -36,7 +36,8 @@ internal object ExistingAmbientEffects {
     }
 
     private fun ForbiddenEffect.ambient(): Boolean = when (this) {
-        ForbiddenEffect.SYSTEM_CLOCK, ForbiddenEffect.PROCESS_ENVIRONMENT, ForbiddenEffect.DEFAULT_FILESYSTEM -> true
+        ForbiddenEffect.SYSTEM_CLOCK, ForbiddenEffect.PROCESS_ENVIRONMENT, ForbiddenEffect.DEFAULT_FILESYSTEM,
+        ForbiddenEffect.RANDOM_SOURCE -> true
         ForbiddenEffect.INTELLIJ_PLATFORM,
         ForbiddenEffect.NATIVE_RELATION_SEARCH,
         ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
