@@ -436,6 +436,9 @@ Take every donor archive from the `idea/<version>` release of [`JetBrains/intell
 That build is under the Apache License 2.0, so Kast may distribute parts of it.
 The unified IntelliJ IDEA download has the same archive names and build number, but the [JetBrains user agreement](https://www.jetbrains.com/legal/docs/toolbox/user/) forbids redistribution.
 Composition rejects any donor whose product code is not `IC` with `PROPRIETARY_DONOR`.
+JetBrains publishes that build with its Open-Source Build Terms, in the `LICENSE.txt` of the archive.
+Composition rejects a donor with another version of these terms with `UNREVIEWED_BUILD_TERMS`.
+Read the new terms, then change `REVIEWED_BUILD_TERMS` in `composition_notice.py`.
 
 `composition_platform.py` declares two kinds of platform line.
 `LAUNCH_PLATFORM_LINE` is the line that new products are composed and launched on.
@@ -688,7 +691,7 @@ Each JVM library that Kast ships needs declared license terms.
 `renderThirdPartyNotices` writes the notices from the libraries that Gradle resolves for each product.
 It rejects a library without declared terms, terms for a library that Kast does not ship, and a jar that lost its declared license file.
 After you add or upgrade a library, compare its license file with the declaration.
-The composition writes `KAST-NOTICE.txt` into the runtime. That file names the donor build and where the source code of its parts is.
+The composition writes `KAST-NOTICE.txt` into the runtime. That file names the donor build, its terms and where the source code of its parts is.
 
 Publication is a manual dispatch from `main`:
 

@@ -24,7 +24,7 @@ LAUNCH_PLATFORM_LINE: Final = PlatformLine.IDEA_263
 # be upgraded, stopped, retired and uninstalled. The launch line is always one of them.
 RECORDED_PLATFORM_LINES: Final = (PlatformLine.IDEA_262, PlatformLine.IDEA_263)
 
-# JetBrains publishes this build of the open-source repository under the Apache License 2.0. The
+# This build of the open-source repository is software under the Apache License 2.0. The
 # download.jetbrains.com archives have the same names and build number, but their user agreement
 # forbids redistribution, so no Kast product may be composed from them.
 DONOR_ORIGIN: Final = (

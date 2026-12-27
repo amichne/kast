@@ -412,7 +412,8 @@ val managedInstallationTest = tasks.register<SealedVerificationTask>("managedIns
     sealedInputs.include("packaging/tests/*.py", "install.sh")
     // Release and acceptance cases read the producer modules, the pinned acceptance baseline and the build's versions.
     sealedInputs.include(releaseCandidateModules)
-    sealedInputs.include("config/ci/acceptance-baseline.json", "gradle/libs.versions.toml", "build.gradle.kts")
+    sealedInputs.include("config/ci/acceptance-baseline.json", "gradle/libs.versions.toml", "build.gradle.kts",
+        "config/third-party-notices/licenses/Apache-2.0.txt")
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "packaging", "pytest",
         "packaging/tests/test-managed-release.py",
