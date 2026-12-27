@@ -45,6 +45,7 @@ SOURCE_REQUIRED = frozenset(
         ":verifyKastArchitecture",
         ":verifyJsonContracts",
         ":verifyClosedFlow",
+        ":verifyFileLengthBaseline",
         ":verifyVerificationGraph",
         ":verifyConfigurationIngress",
         ":naturalTaskTest",

@@ -1,5 +1,6 @@
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.writeText
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -86,6 +87,61 @@ class DetektBaselineTest {
         assertTrue(rejected.output.contains("Main.kt:3:"), rejected.output)
         assertTrue(rejected.output.contains("Test.kt:3:"), rejected.output)
         assertTrue(rejected.output.contains("NamedArguments"), rejected.output)
+    }
+
+    @Test
+    fun `check rejects a recorded finding that the code no longer has`() {
+        temporaryDirectory.resolve("settings.gradle").writeText("rootProject.name = 'stale-finding-fixture'\n")
+        temporaryDirectory
+            .resolve("build.gradle")
+            .writeText(
+                """
+                plugins {
+                    id 'org.jetbrains.kotlin.jvm'
+                    id 'kast.kotlin-quality'
+                }
+                repositories {
+                    maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+                    mavenCentral()
+                }
+                """
+                    .trimIndent()
+            )
+        val config = temporaryDirectory.resolve("config/detekt/detekt.yml")
+        config.parent.createDirectories()
+        config.writeText("style:\n  MagicNumber:\n    active: true\n")
+        val source = temporaryDirectory.resolve("src/main/kotlin/example/Main.kt")
+        source.parent.createDirectories()
+        val recorded = temporaryDirectory.resolve("config/detekt/baselines/baseline-main.xml")
+        recorded.parent.createDirectories()
+        val finding = "MagicNumber:Main.kt:42"
+        fun record(permanent: String = "", current: String = "") =
+            recorded.writeText(
+                "<SmellBaseline><ManuallySuppressedIssues>$permanent</ManuallySuppressedIssues>" +
+                    "<CurrentIssues>$current</CurrentIssues></SmellBaseline>\n"
+            )
+        val runner =
+            GradleRunner.create()
+                .withProjectDir(temporaryDirectory.toFile())
+                .withPluginClasspath()
+                .withArguments("detekt", "--continue", "--console=plain", "--no-watch-fs")
+
+        source.writeText("package example\n\nfun answer(value: Int): Int = value + 42\n")
+        record(current = "<ID>$finding</ID>")
+        runner.build()
+
+        record(permanent = "<ID>$finding</ID>")
+        val permanent = runner.buildAndFail()
+        assertTrue(permanent.output.contains("PERMANENT_SUPPRESSION $finding"), permanent.output)
+
+        record(current = "<ID>$finding</ID>")
+        source.writeText("package example\n\nfun answer(value: Int): Int = value\n")
+        val repaired = runner.buildAndFail()
+        assertTrue(repaired.output.contains("STALE_FINDING $finding"), repaired.output)
+
+        source.deleteExisting()
+        val unread = runner.buildAndFail()
+        assertTrue(unread.output.contains("STALE_FINDING $finding"), unread.output)
     }
 
     @Test

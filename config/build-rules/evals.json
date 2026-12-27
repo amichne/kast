@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "inputs": [
+    ".python-version",
+    "agent-tools",
+    "build-logic",
+    "build.gradle.kts",
+    "buildSrc",
+    "config",
+    "distribution",
+    "docs",
+    "fixtures",
+    "gradle",
+    "gradle.properties",
+    "gradlew",
+    "install.sh",
+    "kotlin",
+    "packaging",
+    "settings.gradle.kts"
+  ],
+  "command": [
+    "config/build-rules/check.sh"
+  ],
+  "report": "build/rule-evals.txt",
+  "cases": [
+    {
+      "name": "each check reads no source",
+      "rule": "check-can-fail",
+      "reason": "(?s)(?=.*STALE_FINDING)(?=.*DISCARDS_REASON, and the file has 0\\. Delete the row)(?=.*\"staleAllowance\")(?=.*INVALID_READ_EVIDENCE_API Missing evidence value class)(?=.*STALE_FILE_LENGTH)",
+      "edits": [
+        {
+          "replace": "build-logic/kotlin-rules/src/main/kotlin/conventions/KotlinRules.kt",
+          "old": "tasks.withType<Detekt>().configureEach { basePath",
+          "new": "tasks.withType<Detekt>().configureEach { setSource(files()); basePath"
+        },
+        {
+          "replace": "build-logic/kotlin-rules/src/main/kotlin/conventions/KotlinRules.kt",
+          "old": "tasks.withType<DetektCreateBaselineTask>().configureEach { basePath",
+          "new": "tasks.withType<DetektCreateBaselineTask>().configureEach { setSource(files()); basePath"
+        },
+        {
+          "replace": "build-logic/src/main/kotlin/conventions/KotlinScanVerification.kt",
+          "old": "include(\"**/*.kt\", \"**/*.kts\")",
+          "new": "include(\"**/*.absent\")"
+        },
+        {
+          "replace": "build-logic/src/main/kotlin/kast.architecture.gradle.kts",
+          "old": "val productionClasses = moduleArtifacts(\"kastProductionClasses\")",
+          "new": "val productionClasses: FileCollection = files()"
+        },
+        {
+          "replace": "build-logic/src/main/kotlin/conventions/VerifyFileLengthBaselineTask.kt",
+          "old": "include(\"**/src/${budget.sourceSet}/**/*.kt\")",
+          "new": "include(\"**/${budget.sourceSet}/**/*.absent\")"
+        }
+      ]
+    },
+    {
+      "name": "a violation in a source set of its own",
+      "rule": "check-can-fail",
+      "reason": "(?s)(?=.*src/testFixtures/kotlin/buildrulesprobe/CatchAll\\.kt:[^\\n]*ElseCaseInsteadOfExhaustiveWhen)(?=.*src/testFixtures/kotlin/buildrulesprobe/DiscardsReason\\.kt[^\\n]*DISCARDS_REASON)",
+      "edits": [
+        {
+          "write": "kotlin/engine/change/mutation/src/testFixtures/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/engine/change/mutation/src/testFixtures/kotlin/buildrulesprobe/CatchAll.kt",
+          "from": "kotlin/reject/CatchAll.kt"
+        },
+        {
+          "write": "kotlin/engine/change/mutation/src/testFixtures/kotlin/buildrulesprobe/DiscardsReason.kt",
+          "from": "kotlin/reject/DiscardsReason.kt"
+        }
+      ]
+    },
+    {
+      "name": "a new violation that no baseline records",
+      "rule": "debt-decreases",
+      "reason": "(?s)(?=.*CatchAll\\.kt:[^\\n]*ElseCaseInsteadOfExhaustiveWhen)(?=.*ExplicitDiscard\\.kt[^\\n]*DROPS_OUTCOME)(?=.*\"unapproved\"[^\\n]*buildrulesprobe/HandWrittenJson\\.kt\")(?=.*FORBIDDEN_EFFECT :distribution:output RANDOM_SOURCE)(?=.*InstalledServerProjectionDocuments\\.kt: \\d+ lines \\(limit 400\\))",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/CatchAll.kt",
+          "from": "kotlin/reject/CatchAll.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/ExplicitDiscard.kt",
+          "from": "kotlin/reject/ExplicitDiscard.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/HandWrittenJson.kt",
+          "from": "changes/HandWrittenJson.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/CoreEffects.kt",
+          "from": "changes/CoreEffects.kt"
+        },
+        {
+          "replace": "config/kotlin/file-length-baseline.tsv",
+          "old": "InstalledServerProjectionDocuments.kt\t",
+          "new": "InstalledServerProjectionDocumentsMoved.kt\t"
+        }
+      ]
+    },
+    {
+      "name": "a repair that leaves its row in a baseline",
+      "rule": "debt-decreases",
+      "reason": "(?s)(?=.*STALE_FINDING ForbiddenRepair)(?=.*aaa/src/main/kotlin/Repaired\\.kt: the baseline permits 1 DISCARDS_REASON, and the file has 0)(?=.*\"staleAllowance\"[^\\n]*aaa/src/main/kotlin/Repaired\\.kt)(?=.*Unused or invalid ambient effect: :aaa:repaired)(?=.*STALE_FILE_LENGTH kotlin/repaired/src/main/kotlin/Repaired\\.kt)",
+      "edits": [
+        {
+          "replace": "config/detekt/baselines/distribution/contract/baseline-main.xml",
+          "old": "<CurrentIssues>",
+          "new": "<CurrentIssues>\n    <ID>ForbiddenRepair:Repaired.kt:Repaired$repaired</ID>"
+        },
+        {
+          "replace": "config/closed-flow/baseline.tsv",
+          "old": "# path\tform\tcount\n",
+          "new": "# path\tform\tcount\naaa/src/main/kotlin/Repaired.kt\tDISCARDS_REASON\t1\n"
+        },
+        {
+          "replace": "config/json-contracts/baseline.json",
+          "old": "\"allowances\": [",
+          "new": "\"allowances\": [\n    {\n      \"fingerprint\": {\n        \"path\": \"aaa/src/main/kotlin/Repaired.kt\",\n        \"scope\": \"fun:repaired()\",\n        \"kind\": \"JSON_BUILDER\",\n        \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n      },\n      \"count\": 1,\n      \"justification\": \"This expression is gone.\"\n    },"
+        },
+        {
+          "replace": "config/kotlin/ambient-effects.tsv",
+          "old": "project\teffect\tcaller\tmethod\ttarget\tmember\tcallerDescriptor\ttargetDescriptor\n",
+          "new": "project\teffect\tcaller\tmethod\ttarget\tmember\tcallerDescriptor\ttargetDescriptor\n:aaa:repaired\tSYSTEM_CLOCK\texample/Repaired\tnow\tjava/time/Instant\tnow\t()V\t()Ljava/time/Instant;\n"
+        },
+        {
+          "replace": "config/kotlin/file-length-baseline.tsv",
+          "old": "# Repository-relative Kotlin path<TAB>maximum admitted lines\n",
+          "new": "# Repository-relative Kotlin path<TAB>maximum admitted lines\nkotlin/repaired/src/main/kotlin/Repaired.kt\t401\n"
+        }
+      ]
+    },
+    {
+      "name": "a value that its parser did not create",
+      "rule": "one-way-in",
+      "reason": "(?i)cannot access '.*' ?: it is private|INVISIBLE_",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/OneWayIn.kt",
+          "from": "kotlin/reject/OneWayIn.kt"
+        }
+      ]
+    },
+    {
+      "name": "a cast, an assertion or a suppression around a type",
+      "rule": "one-way-in",
+      "reason": "(?s)(?=.*EscapeCast\\.kt[^\\n]*ASSUMES_TYPE)(?=.*EscapeNotNull\\.kt[^\\n]*UnsafeCallOnNullableType)(?=.*EscapeSuppression\\.kt[^\\n]*ForbiddenSuppress)(?=.*EscapeSuppressionGroup\\.kt[^\\n]*HIDES_RULES)",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/EscapeCast.kt",
+          "from": "kotlin/reject/EscapeCast.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/EscapeNotNull.kt",
+          "from": "kotlin/reject/EscapeNotNull.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/EscapeSuppression.kt",
+          "from": "kotlin/reject/EscapeSuppression.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/EscapeSuppressionGroup.kt",
+          "from": "kotlin/reject/EscapeSuppressionGroup.kt"
+        }
+      ]
+    },
+    {
+      "name": "one meaning in the place of another",
+      "rule": "distinct-meanings",
+      "reason": "(?i)argument type mismatch",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/DistinctMeanings.kt",
+          "from": "kotlin/reject/DistinctMeanings.kt"
+        }
+      ]
+    },
+    {
+      "name": "a failure that the caller does not handle",
+      "rule": "failure-in-type",
+      "reason": "(?i)unresolved reference",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/FailureInType.kt",
+          "from": "kotlin/reject/FailureInType.kt"
+        }
+      ]
+    },
+    {
+      "name": "a case that no code names",
+      "rule": "every-case",
+      "reason": "must be exhaustive",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/MissingCase.kt",
+          "from": "kotlin/reject/MissingCase.kt"
+        }
+      ]
+    },
+    {
+      "name": "a branch that hides a later case",
+      "rule": "every-case",
+      "reason": "ElseCaseInsteadOfExhaustiveWhen",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/CatchAll.kt",
+          "from": "kotlin/reject/CatchAll.kt"
+        }
+      ]
+    },
+    {
+      "name": "an outcome that nobody uses",
+      "rule": "no-dropped-outcome",
+      "reason": "(?i)unused return value",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/DroppedOutcome.kt",
+          "from": "kotlin/reject/DroppedOutcome.kt"
+        }
+      ]
+    },
+    {
+      "name": "an outcome that code discards",
+      "rule": "no-dropped-outcome",
+      "reason": "DROPS_OUTCOME",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/ExplicitDiscard.kt",
+          "from": "kotlin/reject/ExplicitDiscard.kt"
+        }
+      ]
+    },
+    {
+      "name": "each effect in the core",
+      "rule": "effects-at-edges",
+      "reason": "(?s)(?=.*FORBIDDEN_EFFECT :symbol:service SYSTEM_CLOCK buildrulesprobe/CoreEffectsKt\\.readsClock\\()(?=.*FORBIDDEN_EFFECT :symbol:service RANDOM_SOURCE buildrulesprobe/CoreEffectsKt\\.readsRandom\\()(?=.*FORBIDDEN_EFFECT :symbol:service RANDOM_SOURCE buildrulesprobe/CoreEffectsKt\\S*readsRandomLater)(?=.*FORBIDDEN_EFFECT :symbol:service PROCESS_ENVIRONMENT buildrulesprobe/CoreEffectsKt\\.readsEnvironment\\()(?=.*FORBIDDEN_EFFECT :symbol:service DEFAULT_FILESYSTEM buildrulesprobe/CoreEffectsKt\\.choosesFilesystem\\()(?=.*FORBIDDEN_EFFECT :symbol:service PHYSICAL_SOURCE_READ buildrulesprobe/CoreEffectsKt\\.readsFile\\()(?=.*FORBIDDEN_EFFECT :symbol:service REPOSITORY_TRAVERSAL buildrulesprobe/CoreEffectsKt\\.walksFiles\\()(?=.*FORBIDDEN_EFFECT :symbol:service FILESYSTEM_WRITE buildrulesprobe/CoreEffectsKt\\.writesFile\\()(?=.*FORBIDDEN_EFFECT :symbol:service NETWORK_ACCESS buildrulesprobe/CoreEffectsKt\\.readsNetwork\\()",
+      "edits": [
+        {
+          "write": "kotlin/engine/symbol/service/src/main/kotlin/buildrulesprobe/CoreEffects.kt",
+          "from": "changes/CoreEffects.kt"
+        }
+      ]
+    },
+    {
+      "name": "a core module that depends on an edge module",
+      "rule": "inward-dependencies",
+      "reason": "UNAPPROVED_PROJECT_DEPENDENCY :symbol:service -> :platform:filesystem",
+      "edits": [
+        {
+          "replace": "kotlin/engine/symbol/service/build.gradle.kts",
+          "old": "    implementation(project(\":workspace:contract\"))\n",
+          "new": "    implementation(project(\":workspace:contract\"))\n    implementation(project(\":platform:filesystem\"))\n"
+        }
+      ]
+    },
+    {
+      "name": "a policy that permits a core module to depend on an edge module",
+      "rule": "inward-dependencies",
+      "reason": "ForbiddenModuleRoleDependency\\(module=SYMBOL_SERVICE, dependency=PLATFORM_FILESYSTEM",
+      "edits": [
+        {
+          "replace": "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
+          "old": "            ModuleId.SYMBOL_SERVICE,\n            ModuleRole.SERVICE,\n",
+          "new": "            ModuleId.SYMBOL_SERVICE,\n            ModuleRole.SERVICE,\n            ModuleId.PLATFORM_FILESYSTEM,\n"
+        }
+      ]
+    },
+    {
+      "name": "a generated copy that a person edits",
+      "rule": "one-author",
+      "reason": "Stale generated public tool artifacts:\\n[^\\n]*replace_body\\.parameters\\.json",
+      "edits": [
+        {
+          "replace": "kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/replace_body.parameters.json",
+          "old": "Opaque exact-symbol reference returned by Kast. Copy it unchanged.",
+          "new": "Any symbol name."
+        }
+      ]
+    },
+    {
+      "name": "a JSON shape that a person writes in Kotlin",
+      "rule": "one-author",
+      "reason": "\"unapproved\"[^\\n]*buildrulesprobe/HandWrittenJson\\.kt\"",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/HandWrittenJson.kt",
+          "from": "changes/HandWrittenJson.kt"
+        }
+      ]
+    },
+    {
+      "name": "a jump, a nested exit or a lost reason",
+      "rule": "closed-expression",
+      "reason": "(?s)(?=.*EscapesClosure\\.kt[^\\n]*ESCAPES_CLOSURE)(?=.*NestedInExpression\\.kt[^\\n]*NESTED_IN_EXPRESSION)(?=.*DiscardsReason\\.kt[^\\n]*DISCARDS_REASON)(?=.*ErasesOutcome\\.kt[^\\n]*ERASES_OUTCOME)",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Accepted.kt",
+          "from": "kotlin/accept/Accepted.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/EscapesClosure.kt",
+          "from": "kotlin/reject/EscapesClosure.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/NestedInExpression.kt",
+          "from": "kotlin/reject/NestedInExpression.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/DiscardsReason.kt",
+          "from": "kotlin/reject/DiscardsReason.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/ErasesOutcome.kt",
+          "from": "kotlin/reject/ErasesOutcome.kt"
+        }
+      ]
+    }
+  ]
+}

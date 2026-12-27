@@ -154,6 +154,7 @@
     }
   },
   "not_source": [
+    "config/build-rules/changes/**",
     "fixtures/**",
     "kotlin/**/testData/**"
   ],

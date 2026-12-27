@@ -43,6 +43,8 @@ object JsonContractsMain {
         val output = Path.of(request.report)
         Files.createDirectories(output.parent)
         Files.writeString(output, REPORT_JSON.encodeToString(complete) + "\n")
+        // CI does not keep the report of every run, so the log names each violation too.
+        complete.violations.forEach { println(Json.encodeToString<JsonContractViolation>(it)) }
         println(
             "JSON contract syntax check: ${complete.findings.size} fingerprints, ${complete.violations.size} violations. Report: $output"
         )

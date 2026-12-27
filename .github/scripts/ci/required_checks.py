@@ -55,7 +55,7 @@ def selected_scope(needs: dict[object, object]) -> Scope | Verdict:
 
 
 def source_proof(needs: object) -> Verdict:
-    """Linux owns source proof, with its native fixture jobs, independently of native candidate completion."""
+    """Linux owns source proof, with its native fixture and rule eval jobs, independently of native candidate completion."""
     if not _mapping(needs):
         return Verdict.INVALID_SELECTION
     scope = selected_scope(needs)
@@ -66,7 +66,7 @@ def source_proof(needs: object) -> Verdict:
         return Verdict.INVALID_SELECTION
     # The native fixture suites run in their own jobs; each one records NOT_REQUIRED and succeeds
     # when the selected obligations do not include it.
-    for job in ("source-work", "native-fixtures"):
+    for job in ("source-work", "native-fixtures", "rule-evals"):
         observed = needs.get(job)
         if not _mapping(observed) or observed.get("result") != "success":
             return Verdict.CHECK_FAILED

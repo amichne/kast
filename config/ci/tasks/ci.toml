@@ -37,17 +37,18 @@ run = "python3 .github/scripts/ci/source_validation.py"
 ["ci:gate-ratchet"]
 extends = "fixed"
 description = "[network] Fail when a check misses a known mistake that the base branch caught, or catches it later; BASE_SHA defaults to origin/main"
+run = 'config/build-rules/run.sh gate_ratchet.py check --directory config/build-rules --since "${BASE_SHA:-origin/main}"'
+
+["ci:rule-evals"]
+extends = "fixed"
+description = "[network] Fail when the build accepts a change that a build-time rule prohibits; reads the staged files"
 run = '''
 set -eu
-# The commit identifies the bytes of the command, so no copy of it is kept here.
-revision=5b5c0accf34a2e13a508a78cfe25691e24875f0c
-source=$(mktemp -d)
-trap 'rm -rf "$source"' EXIT
-git init --quiet "$source"
-git -C "$source" fetch --quiet --depth 1 https://github.com/amichne/slopsentral.git "$revision"
-git -C "$source" checkout --quiet FETCH_HEAD -- source/skills/structural-prevention/scripts
-uv run --locked --script "$source/source/skills/structural-prevention/scripts/gate_ratchet.py" \
-  check --directory config/build-rules --since "${BASE_SHA:-origin/main}"
+# A checkout also has build output and ignored files, which are not inputs of the check.
+tree=$(mktemp -d)
+trap 'rm -rf "$tree"' EXIT
+git checkout-index --all --prefix="$tree/"
+config/build-rules/run.sh rule_evals.py run --root "$tree" --evals "$tree/config/build-rules"
 '''
 
 ["ci:storage"]

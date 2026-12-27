@@ -1,3 +1,4 @@
+import conventions.KotlinFileBudget
 import conventions.KotlinFileLengthTask
 import conventions.enforceKotlinRules
 
@@ -35,7 +36,7 @@ val checkMainKotlinFileLength = tasks.register<KotlinFileLengthTask>("checkMainK
         group = "verification"
         description = "Rejects production Kotlin files larger than the structural reading budget."
         sourceFiles.from(fileTree("src/main") { include("**/*.kt") })
-        maximumLines = 400
+        maximumLines = KotlinFileBudget.PRODUCTION.maximumLines
         baselineFile.set(repositoryRoot.file("config/kotlin/file-length-baseline.tsv"))
     }
 
@@ -43,7 +44,7 @@ val checkTestKotlinFileLength = tasks.register<KotlinFileLengthTask>("checkTestK
         group = "verification"
         description = "Rejects test Kotlin files larger than the test reading budget."
         sourceFiles.from(fileTree("src/test") { include("**/*.kt") })
-        maximumLines = 600
+        maximumLines = KotlinFileBudget.TEST.maximumLines
         baselineFile.set(repositoryRoot.file("config/kotlin/file-length-baseline.tsv"))
     }
 
