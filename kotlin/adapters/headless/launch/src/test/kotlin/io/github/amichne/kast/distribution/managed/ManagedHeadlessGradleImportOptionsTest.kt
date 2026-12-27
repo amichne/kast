@@ -16,7 +16,11 @@ class ManagedHeadlessGradleImportOptionsTest {
         @TempDir directory: Path
     ) {
         assertEquals(
-            listOf("-Dgradle.phased.sync.enabled=false", "-Dgradle.output.sync.progress.events=false"),
+            listOf(
+                "-Dgradle.phased.sync.enabled=false",
+                "-Dgradle.output.sync.progress.events=false",
+                "-Dgradle.compatibility.update.interval=0",
+            ),
             privateLaunchOptions(directory).filter { it.startsWith("-Dgradle.") },
         )
     }
@@ -26,6 +30,17 @@ class ManagedHeadlessGradleImportOptionsTest {
         assertEquals(
             listOf("-Dunknown.sdk.auto=false"),
             privateLaunchOptions(directory).filter { it.startsWith("-Dunknown.sdk") },
+        )
+    }
+
+    @Test
+    fun `private launch downloads neither the Gradle version list nor the Marketplace plugin list`(
+        @TempDir directory: Path
+    ) {
+        val downloads = listOf("-Dgradle.compatibility.", "-Didea.plugins.host=")
+        assertEquals(
+            listOf("-Dgradle.compatibility.update.interval=0", "-Didea.plugins.host=https://plugins.invalid"),
+            privateLaunchOptions(directory).filter { option -> downloads.any(option::startsWith) },
         )
     }
 

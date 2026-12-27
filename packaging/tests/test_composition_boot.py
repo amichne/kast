@@ -255,6 +255,8 @@ def test_launch_input_satisfies_the_private_state_admission() -> None:
         "-Didea.system.path=/work/boot/state/system",
         "-Didea.log.path=/work/boot/state/log",
         "-Didea.plugins.path=/work/boot/state/home/config/plugins",
+        "-Dgradle.compatibility.update.interval=0",
+        "-Didea.plugins.host=https://plugins.invalid",
     ):
         assert expected in options
     assert "-Djbr.dbus.enabled=false" not in options
