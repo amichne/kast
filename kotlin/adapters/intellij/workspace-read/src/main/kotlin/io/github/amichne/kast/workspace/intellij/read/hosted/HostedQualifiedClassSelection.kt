@@ -31,6 +31,7 @@ private constructor(
                         is CanonicalCompilerSignature.ClassLike ->
                             Refinement.Refined(HostedQualifiedClassSelection(root, classLike))
                         is CanonicalCompilerSignature.AnonymousObject,
+                        is CanonicalCompilerSignature.LocalClass,
                         is CanonicalCompilerSignature.LocalFunction,
                         is CanonicalCompilerSignature.LocalProperty,
                         is CanonicalCompilerSignature.Function,

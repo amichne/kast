@@ -23,10 +23,14 @@ import io.github.amichne.kast.symbol.contract.LocalDeclarationKind
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import io.github.amichne.kast.symbol.contract.LocalPropertyMutability
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.LocalCompilerDeclaration
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
 
 class LocalDeclarationOwnerNativeTest : HeavyPlatformTestCase() {
@@ -41,13 +45,14 @@ class LocalDeclarationOwnerNativeTest : HeavyPlatformTestCase() {
             val psi = psiManager.findFile(file) as KtFile
             val local = PsiTreeUtil.findChildrenOfType(psi, KtNamedFunction::class.java).single { it.name == "local" }
             analyze(local) {
+                val declaration = LocalCompilerDeclaration.of(local.symbol).refined()
                 assertEquals(
                     Refinement.Rejected(LocalDeclarationProjectionFailure.WorkLimitReached),
-                    local.symbol.localDeclarationCompilerTypeProof(),
+                    declaration.localDeclarationCompilerTypeProof(),
                 )
                 assertEquals(
                     Refinement.Refined(Unit),
-                    local.symbol.localDeclarationCompilerTypeProof(WorkAllowance.Unlimited),
+                    declaration.localDeclarationCompilerTypeProof(WorkAllowance.Unlimited),
                 )
                 val identity = LocalDeclarationAddress.restoreFile("workspace", file.path).refined()
                 assertTrue(
@@ -143,6 +148,73 @@ class LocalDeclarationOwnerNativeTest : HeavyPlatformTestCase() {
     fun testConstructorDefaultValueLambdaLocalPropertyBelongsToItsConstructor() {
         val owner = "(val block: () -> Unit = { val item = 1; item.hashCode() })"
         assertProperty("class Owner$owner", owner)
+    }
+
+    fun testNamedLocalClassBelongsToItsFunction() {
+        val owner = "fun owner() { class Item(val value: Int) }"
+        val signature = projected<KtClass>(owner, "class Item(val value: Int)")
+        assertTrue(signature is CanonicalCompilerSignature.LocalClass)
+        assertAddress((signature as CanonicalCompilerSignature.LocalClass).address, LocalDeclarationKind.CLASS, owner)
+    }
+
+    fun testMembersOfALocalClassBelongToTheirClass() {
+        val owner = "class Item(val value: Int) { fun read() = value; val copied = value }"
+        val declaration = "fun owner() { $owner }"
+        val function = projected<KtNamedFunction>(declaration, "fun read() = value")
+        assertTrue(function is CanonicalCompilerSignature.LocalFunction)
+        assertAddress(
+            (function as CanonicalCompilerSignature.LocalFunction).address,
+            LocalDeclarationKind.FUNCTION,
+            owner,
+        )
+        val property = projected<KtProperty>(declaration, "val copied = value")
+        assertTrue(property is CanonicalCompilerSignature.LocalProperty)
+        assertAddress(
+            (property as CanonicalCompilerSignature.LocalProperty).address,
+            LocalDeclarationKind.PROPERTY,
+            owner,
+        )
+    }
+
+    fun testConstructorOfALocalClassIsNotAFunction() {
+        val owner = "class Item(val value: Int)"
+        val signature = projected<KtPrimaryConstructor>("fun owner() { $owner }", "(val value: Int)")
+        assertTrue(signature is CanonicalCompilerSignature.LocalFunction)
+        assertAddress(
+            (signature as CanonicalCompilerSignature.LocalFunction).address,
+            LocalDeclarationKind.CONSTRUCTOR,
+            owner,
+        )
+    }
+
+    private fun assertAddress(address: LocalDeclarationAddress, kind: LocalDeclarationKind, owner: String) {
+        assertEquals(kind, address.kind)
+        assertEquals(owner.length, address.ownerRange.endExclusive - address.ownerRange.startInclusive)
+    }
+
+    private inline fun <reified Declaration : KtDeclaration> projected(
+        declaration: String,
+        text: String,
+    ): CanonicalCompilerSignature {
+        val file = source(declaration)
+        return ReadAction.compute<CanonicalCompilerSignature, RuntimeException> {
+            val psi = psiManager.findFile(file) as KtFile
+            val target = PsiTreeUtil.findChildrenOfType(psi, Declaration::class.java).single { it.text == text }
+            val identity = LocalDeclarationAddress.restoreFile("workspace", file.path).refined()
+            val result =
+                analyze(target) { target.symbol.toCompilerProjection(this, IntellijReadObservation.None, identity) }
+            assertTrue(
+                "Expected the exact local declaration, received $result",
+                result is IntellijCompilerSymbolProjectionResult.Projected,
+            )
+            (result as IntellijCompilerSymbolProjectionResult.Projected).projection.signature
+        }
+    }
+
+    private fun source(declaration: String): VirtualFile {
+        // One test reads several declarations of the same source.
+        val existing = getOrCreateProjectBaseDir().findChild("src")?.findChild("Owners.kt")
+        return existing ?: prepare("package proof\n$declaration\n")
     }
 
     private fun assertProperty(declaration: String, owner: String = declaration) =

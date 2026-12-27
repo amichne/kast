@@ -102,6 +102,7 @@ private fun CompilerGroundedSymbolEvidence.declarationText(): String =
         is CanonicalCompilerSignature.EnumEntry,
         is CanonicalCompilerSignature.LocalFunction,
         is CanonicalCompilerSignature.LocalProperty,
+        is CanonicalCompilerSignature.LocalClass,
         is CanonicalCompilerSignature.AnonymousObject -> compilerIdentity.value
     }
 

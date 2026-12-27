@@ -400,13 +400,14 @@ private fun CanonicalCompilerSignature.supports(kind: CompilerSymbolKind): Boole
     when (this) {
         is CanonicalCompilerSignature.Function ->
             kind == CompilerSymbolKind.FUNCTION || kind == CompilerSymbolKind.CONSTRUCTOR
-        is CanonicalCompilerSignature.LocalFunction -> kind == CompilerSymbolKind.FUNCTION
+        is CanonicalCompilerSignature.LocalFunction -> kind == address.kind.compilerKind()
         is CanonicalCompilerSignature.LocalProperty -> kind == CompilerSymbolKind.PROPERTY
         is CanonicalCompilerSignature.Property -> kind == CompilerSymbolKind.PROPERTY
         is CanonicalCompilerSignature.TypeAlias -> kind == CompilerSymbolKind.TYPE_ALIAS
         is CanonicalCompilerSignature.ClassLike -> kind == CompilerSymbolKind.CLASSLIKE
         is CanonicalCompilerSignature.EnumEntry -> kind == CompilerSymbolKind.ENUM_ENTRY
-        is CanonicalCompilerSignature.AnonymousObject -> kind == CompilerSymbolKind.CLASSLIKE
+        is CanonicalCompilerSignature.AnonymousObject,
+        is CanonicalCompilerSignature.LocalClass -> kind == CompilerSymbolKind.CLASSLIKE
     }
 
 private fun CanonicalCompilerSignature.admitDeclarationAddress(

@@ -24,8 +24,6 @@ import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
-import org.jetbrains.kotlin.psi.KtNamedFunction
-import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiUtil
 
 /** Cheap retained constraints choose the index and declaration families before any native work. */
@@ -166,7 +164,7 @@ internal enum class ScopedDeclarationWalk {
     /** Every declaration that is not local, in every scoped file. */
     NON_LOCAL,
 
-    /** Local functions and properties of workspace source files: what the name indexes omit by design. */
+    /** Local declarations and the members of local classes and anonymous objects, in workspace source files. */
     LOCALS,
 
     /** Scoped files too large for the platform to index. It reads none of them, so any one fails the search. */
@@ -339,16 +337,9 @@ internal class ScopedKotlinDeclarationVisitor(
     private fun walkAdmits(declaration: KtNamedDeclaration): Boolean =
         when (walk) {
             ScopedDeclarationWalk.ALL -> true
-            ScopedDeclarationWalk.LOCALS -> declaration.isSupportedLocal()
+            ScopedDeclarationWalk.LOCALS -> KtPsiUtil.isLocal(declaration)
             ScopedDeclarationWalk.NON_LOCAL,
             ScopedDeclarationWalk.UNINDEXED -> !KtPsiUtil.isLocal(declaration)
-        }
-
-    private fun KtNamedDeclaration.isSupportedLocal(): Boolean =
-        when (this) {
-            is KtNamedFunction -> isLocal
-            is KtProperty -> isLocal
-            else -> false
         }
 
     private fun nextSiblingWithin(element: PsiElement, root: KtFile): PsiElement? {

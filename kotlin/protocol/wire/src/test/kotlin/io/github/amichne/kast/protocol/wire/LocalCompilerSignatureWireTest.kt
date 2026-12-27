@@ -73,6 +73,30 @@ class LocalCompilerSignatureWireTest {
     }
 
     @Test
+    fun `local class wire shape is separate from an anonymous object and admits only a class address`() {
+        val signature =
+            CompilerSignatureWireDocument.LocalClass(
+                address(LocalDeclarationKindWireDocument.CLASS),
+                listOf("sample.Collector<kotlin.String>"),
+            )
+        assertEquals(
+            expected("local-class.json"),
+            wireJson.encodeToJsonElement(CompilerSignatureWireDocument.serializer(), signature),
+        )
+        val contract = signature.toContract().converted()
+        assertEquals(
+            expected("local-class.json"),
+            wireJson.encodeToJsonElement(CompilerSignatureCliDocument.serializer(), contract.toCliDocument()),
+        )
+        val evidence = CompilerSymbolEvidenceDocument.fromSignature(contract).refined()
+        assertEquals(WireDocumentConversion.Converted(evidence), evidence.toWireDocument().toContract())
+        assertEquals(
+            WireDocumentConversion.Rejected,
+            signature.copy(address = address(LocalDeclarationKindWireDocument.ANONYMOUS_OBJECT)).toContract(),
+        )
+    }
+
+    @Test
     fun `local wire and CLI signatures preserve full address and independent expected shape`() {
         for ((signature, resource) in
             listOf(function() to "local-function.json", property() to "local-property.json")) {

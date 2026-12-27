@@ -14,30 +14,25 @@ import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.LocalDeclarationAddress
 import io.github.amichne.kast.symbol.contract.LocalDeclarationAddressFailure
-import io.github.amichne.kast.symbol.contract.LocalDeclarationKind
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.fromCanonicalSignature
+import io.github.amichne.kast.workspace.intellij.read.LocalCompilerDeclaration
 import io.github.amichne.kast.workspace.intellij.read.namedLocalCompilerOwner
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolLocation
 
-internal fun KaSymbol.localRelationDeclarationAddress(
+internal fun LocalCompilerDeclaration.localRelationDeclarationAddress(
     session: KaSession,
     file: SymbolDiscoveryFileIdentity,
     depth: Int,
     workAllowance: WorkAllowance,
     projectOwner: (KaSymbol, Int) -> Refinement<CanonicalCompilerSignature, LocalDeclarationProjectionFailure>,
 ): Refinement<LocalDeclarationAddress, LocalDeclarationProjectionFailure> {
-    val declaration = psi ?: return Refinement.Rejected(LocalDeclarationProjectionFailure.SourceUnavailable)
-    val range = declaration.textRange ?: return Refinement.Rejected(LocalDeclarationProjectionFailure.SourceUnavailable)
+    val declaration = symbol.psi ?: return Refinement.Rejected(LocalDeclarationProjectionFailure.SourceUnavailable)
     val owner =
-        when (val admitted = localRelationOwner(session, declaration, workAllowance)) {
+        when (val admitted = symbol.localRelationOwner(session, declaration, workAllowance)) {
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> return admitted
         }
@@ -46,7 +41,13 @@ internal fun KaSymbol.localRelationDeclarationAddress(
             is Refinement.Refined -> projected.value
             is Refinement.Rejected -> return projected
         }
-    return createLocalRelationAddress(file, range, declaration, owner.psi, signature, workAllowance)
+    return createLocalRelationAddress(
+        file = file,
+        declaration = declaration,
+        owner = owner.psi,
+        signature = signature,
+        workAllowance = workAllowance,
+    )
 }
 
 private data class LocalRelationOwner(val symbol: KaSymbol, val psi: PsiElement)
@@ -75,27 +76,19 @@ private fun KaSymbol.localRelationOwner(
     return Refinement.Refined(LocalRelationOwner(owner, ownerPsi))
 }
 
-private fun KaSymbol.createLocalRelationAddress(
+private fun LocalCompilerDeclaration.createLocalRelationAddress(
     file: SymbolDiscoveryFileIdentity,
-    range: TextRange,
     declaration: PsiElement,
     owner: PsiElement,
     signature: CanonicalCompilerSignature,
     workAllowance: WorkAllowance,
 ): Refinement<LocalDeclarationAddress, LocalDeclarationProjectionFailure> {
+    val range = declaration.textRange ?: return Refinement.Rejected(LocalDeclarationProjectionFailure.SourceUnavailable)
     val ownerRange = owner.textRange ?: return Refinement.Rejected(LocalDeclarationProjectionFailure.OwnerUnavailable)
     val lexical =
         when (val admitted = localDeclarationLexicalOwners(declaration, owner, workAllowance)) {
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> return admitted
-        }
-    val kind =
-        when (this) {
-            is KaAnonymousObjectSymbol -> LocalDeclarationKind.ANONYMOUS_OBJECT
-            is KaNamedFunctionSymbol -> LocalDeclarationKind.FUNCTION
-            is KaLocalVariableSymbol,
-            is KaKotlinPropertySymbol -> LocalDeclarationKind.PROPERTY
-            else -> return Refinement.Rejected(LocalDeclarationProjectionFailure.CompilerOwnerUnavailable)
         }
     return LocalDeclarationAddress.create(
             file,

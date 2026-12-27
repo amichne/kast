@@ -59,6 +59,7 @@ private fun QueryCallbackBindingDocument.DeferredDependency.admitDeclaration():
         is CompilerSignatureDocument.EnumEntry,
         is CompilerSignatureDocument.LocalProperty,
         is CompilerSignatureDocument.TypeAlias,
+        is CompilerSignatureDocument.LocalClass,
         is CompilerSignatureDocument.AnonymousObject -> executionRejected()
     }
 

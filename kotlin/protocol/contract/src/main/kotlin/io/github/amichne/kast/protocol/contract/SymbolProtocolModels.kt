@@ -157,6 +157,11 @@ sealed interface CompilerSignatureDocument {
         val supertypes: BoundedProtocolList<ProtocolText>,
     ) : CompilerSignatureDocument
 
+    data class LocalClass(
+        val address: LocalDeclarationAddressDocument,
+        val supertypes: BoundedProtocolList<ProtocolText>,
+    ) : CompilerSignatureDocument
+
     data class TypeAlias(val qualifiedIdentity: ProtocolText) : CompilerSignatureDocument
 
     data class ClassLike(val qualifiedIdentity: ProtocolText) : CompilerSignatureDocument
@@ -302,6 +307,7 @@ private fun CompilerSignatureDocument.canonicalSignature(): CanonicalCompilerSig
                     )
                     .valueOrNull() ?: return null
             is CompilerSignatureDocument.AnonymousObject -> canonicalAnonymousObject() ?: return null
+            is CompilerSignatureDocument.LocalClass -> canonicalLocalClass() ?: return null
             is CompilerSignatureDocument.TypeAlias,
             is CompilerSignatureDocument.ClassLike,
             is CompilerSignatureDocument.EnumEntry -> canonicalQualifiedDeclaration() ?: return null
@@ -319,6 +325,7 @@ private fun CompilerSignatureDocument.canonicalQualifiedDeclaration(): Canonical
         is CompilerSignatureDocument.Property,
         is CompilerSignatureDocument.LocalFunction,
         is CompilerSignatureDocument.LocalProperty,
+        is CompilerSignatureDocument.LocalClass,
         is CompilerSignatureDocument.AnonymousObject -> null
     }?.valueOrNull()
 
@@ -359,6 +366,8 @@ private fun CompilerSignatureDocument.matchesCanonical(canonical: CanonicalCompi
                 mutability.name == canonical.mutability.name
         this is CompilerSignatureDocument.AnonymousObject && canonical is CanonicalCompilerSignature.AnonymousObject ->
             matchesAnonymousObject(canonical)
+        this is CompilerSignatureDocument.LocalClass && canonical is CanonicalCompilerSignature.LocalClass ->
+            matchesLocalClass(canonical)
         else -> matchesQualifiedDeclaration(canonical)
     }
 
@@ -385,13 +394,23 @@ internal fun CompilerSignatureDocument.supports(kind: SymbolKindDocument): Boole
     when (this) {
         is CompilerSignatureDocument.Function ->
             kind == SymbolKindDocument.FUNCTION || kind == SymbolKindDocument.CONSTRUCTOR
-        is CompilerSignatureDocument.LocalFunction -> kind == SymbolKindDocument.FUNCTION
+        is CompilerSignatureDocument.LocalFunction -> kind == address.kind.symbolKind()
         is CompilerSignatureDocument.Property,
         is CompilerSignatureDocument.LocalProperty -> kind == SymbolKindDocument.PROPERTY
         is CompilerSignatureDocument.TypeAlias -> kind == SymbolKindDocument.TYPE_ALIAS
         is CompilerSignatureDocument.ClassLike,
+        is CompilerSignatureDocument.LocalClass,
         is CompilerSignatureDocument.AnonymousObject -> kind == SymbolKindDocument.CLASSLIKE
         is CompilerSignatureDocument.EnumEntry -> kind == SymbolKindDocument.ENUM_ENTRY
+    }
+
+private fun LocalDeclarationKindDocument.symbolKind(): SymbolKindDocument =
+    when (this) {
+        LocalDeclarationKindDocument.FUNCTION -> SymbolKindDocument.FUNCTION
+        LocalDeclarationKindDocument.PROPERTY -> SymbolKindDocument.PROPERTY
+        LocalDeclarationKindDocument.ANONYMOUS_OBJECT,
+        LocalDeclarationKindDocument.CLASS -> SymbolKindDocument.CLASSLIKE
+        LocalDeclarationKindDocument.CONSTRUCTOR -> SymbolKindDocument.CONSTRUCTOR
     }
 
 internal fun CompilerSignatureDocument.qualifiedIdentity(): SymbolQualifiedIdentityDocument =
@@ -403,6 +422,7 @@ internal fun CompilerSignatureDocument.qualifiedIdentity(): SymbolQualifiedIdent
         is CompilerSignatureDocument.EnumEntry -> SymbolQualifiedIdentityDocument.Available(qualifiedIdentity)
         is CompilerSignatureDocument.LocalFunction,
         is CompilerSignatureDocument.LocalProperty,
+        is CompilerSignatureDocument.LocalClass,
         is CompilerSignatureDocument.AnonymousObject -> SymbolQualifiedIdentityDocument.Unavailable
     }
 
@@ -411,6 +431,7 @@ internal fun CompilerSignatureDocument.matchesLocation(file: ProtocolText, range
         is CompilerSignatureDocument.LocalFunction -> address.file.value == file && address.range == range
         is CompilerSignatureDocument.LocalProperty -> address.file.value == file && address.range == range
         is CompilerSignatureDocument.AnonymousObject -> address.file.value == file && address.range == range
+        is CompilerSignatureDocument.LocalClass -> address.file.value == file && address.range == range
         is CompilerSignatureDocument.Function,
         is CompilerSignatureDocument.Property,
         is CompilerSignatureDocument.TypeAlias,
@@ -436,6 +457,16 @@ private fun CompilerSignatureDocument.AnonymousObject.canonicalAnonymousObject()
 
 private fun CompilerSignatureDocument.AnonymousObject.matchesAnonymousObject(
     canonical: CanonicalCompilerSignature.AnonymousObject
+): Boolean =
+    address.canonicalAddress() == canonical.address &&
+        supertypes.values.map(ProtocolText::value) == canonical.supertypes.map { it.value }
+
+private fun CompilerSignatureDocument.LocalClass.canonicalLocalClass(): CanonicalCompilerSignature? =
+    CanonicalCompilerSignature.localClass(address.canonicalAddress(), supertypes.values.map(ProtocolText::value))
+        .valueOrNull()
+
+private fun CompilerSignatureDocument.LocalClass.matchesLocalClass(
+    canonical: CanonicalCompilerSignature.LocalClass
 ): Boolean =
     address.canonicalAddress() == canonical.address &&
         supertypes.values.map(ProtocolText::value) == canonical.supertypes.map { it.value }

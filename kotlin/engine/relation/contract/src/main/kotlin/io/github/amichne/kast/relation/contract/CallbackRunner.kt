@@ -221,6 +221,7 @@ private fun CallbackDeferredSupplier.runner(): CallbackRunner =
                 is CanonicalCompilerSignature.EnumEntry,
                 is CanonicalCompilerSignature.LocalFunction,
                 is CanonicalCompilerSignature.LocalProperty,
+                is CanonicalCompilerSignature.LocalClass,
                 is CanonicalCompilerSignature.AnonymousObject ->
                     CallbackRunner.Unproven(CallbackRowAbsence.DeferredOutsideDelegate)
             }

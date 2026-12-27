@@ -15,32 +15,25 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
-import io.github.amichne.kast.symbol.contract.LocalDeclarationAddress
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
-import io.github.amichne.kast.symbol.contract.LocalPropertyMutability
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
+import io.github.amichne.kast.symbol.contract.compilerKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
+import io.github.amichne.kast.workspace.intellij.read.LocalCompilerDeclaration
+import io.github.amichne.kast.workspace.intellij.read.hasLocalIdentity
 import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.containingSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
-import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolLocation
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
-import org.jetbrains.kotlin.psi.KtNamedFunction
-import org.jetbrains.kotlin.psi.KtProperty
 
 internal sealed interface IntellijCompilerSymbolLookupResult {
     data class Found(
@@ -201,8 +194,7 @@ internal fun KaSymbol.toCompilerProjection(
     val primaryProperty = (this as? KaValueParameterSymbol)?.generatedPrimaryConstructorProperty
     if (primaryProperty != null)
         return primaryProperty.toCompilerProjection(session, observation, file, depth, workAllowance)
-    if (location == KaSymbolLocation.LOCAL || with(session) { containingSymbol is KaAnonymousObjectSymbol })
-        return localCompilerProjection(session, observation, file, depth, workAllowance)
+    if (hasLocalIdentity(session)) return localCompilerProjection(session, observation, file, depth, workAllowance)
     return qualifiedCompilerProjection(session, observation, file, depth, workAllowance)
 }
 
@@ -213,18 +205,30 @@ private fun KaSymbol.localCompilerProjection(
     depth: Int,
     workAllowance: WorkAllowance,
 ): IntellijCompilerSymbolProjectionResult {
-    if (!hasSupportedLocalDeclaration())
-        return localProjectionRejected(LocalDeclarationProjectionFailure.UnsupportedDeclaration, observation)
-    when (val proof = localDeclarationCompilerTypeProof(workAllowance)) {
+    val declaration =
+        when (val supported = LocalCompilerDeclaration.of(this)) {
+            is Refinement.Refined -> supported.value
+            is Refinement.Rejected -> return localProjectionRejected(supported.failure, observation)
+        }
+    when (val proof = declaration.localDeclarationCompilerTypeProof(workAllowance)) {
         is Refinement.Refined -> Unit
         is Refinement.Rejected -> return localProjectionRejected(proof.failure, observation)
     }
     val address =
-        when (val admitted = localAddress(session, observation, file, depth, workAllowance)) {
+        when (
+            val admitted =
+                declaration.localAddress(
+                    session = session,
+                    observation = observation,
+                    file = file,
+                    depth = depth,
+                    workAllowance = workAllowance,
+                )
+        ) {
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> return localProjectionRejected(admitted.failure, observation)
         }
-    val result = localSignatureProjection(address)
+    val result = projected(declaration.kind.compilerKind(), null, declaration.signature(address))
     when (result) {
         is IntellijCompilerSymbolProjectionResult.Projected -> observation.localIdentityAdmitted()
         is IntellijCompilerSymbolProjectionResult.Rejected ->
@@ -232,62 +236,6 @@ private fun KaSymbol.localCompilerProjection(
     }
     return result
 }
-
-private fun KaSymbol.hasSupportedLocalDeclaration(): Boolean {
-    val declaration = psi
-    return (this is KaAnonymousObjectSymbol &&
-        (declaration as? org.jetbrains.kotlin.psi.KtObjectDeclaration)?.isObjectLiteral() == true) ||
-        (this is KaNamedFunctionSymbol && declaration is KtNamedFunction && declaration.name != null) ||
-        (this is KaLocalVariableSymbol && declaration is KtProperty && declaration.isLocal) ||
-        // Only a member of an anonymous object reaches the local projection as a Kotlin property.
-        (this is KaKotlinPropertySymbol && declaration is KtProperty && !declaration.isLocal)
-}
-
-private fun KaSymbol.localSignatureProjection(
-    address: LocalDeclarationAddress
-): IntellijCompilerSymbolProjectionResult =
-    when (this) {
-        is KaAnonymousObjectSymbol ->
-            projected(
-                CompilerSymbolKind.CLASSLIKE,
-                null,
-                CanonicalCompilerSignature.anonymousObject(address, superTypes.map { it.toString() }),
-            )
-        is KaNamedFunctionSymbol ->
-            projected(
-                CompilerSymbolKind.FUNCTION,
-                null,
-                CanonicalCompilerSignature.localFunction(
-                    address,
-                    receiverParameter?.returnType?.toString(),
-                    contextReceivers.map { it.type.toString() },
-                    valueParameters.map { it.returnType.toString() },
-                    typeParameters.size,
-                    returnType.toString(),
-                ),
-            )
-        is KaLocalVariableSymbol ->
-            projected(
-                CompilerSymbolKind.PROPERTY,
-                null,
-                CanonicalCompilerSignature.localProperty(
-                    address,
-                    returnType.toString(),
-                    if (isVal) LocalPropertyMutability.VAL else LocalPropertyMutability.VAR,
-                ),
-            )
-        is KaKotlinPropertySymbol ->
-            projected(
-                CompilerSymbolKind.PROPERTY,
-                null,
-                CanonicalCompilerSignature.localProperty(
-                    address,
-                    returnType.toString(),
-                    if (isVal) LocalPropertyMutability.VAL else LocalPropertyMutability.VAR,
-                ),
-            )
-        else -> compilerProjectionRejected()
-    }
 
 private fun rejected(reason: IntellijSymbolSelectorRejection): IntellijCompilerSymbolLookupResult.Rejected =
     IntellijCompilerSymbolLookupResult.Rejected(reason)
