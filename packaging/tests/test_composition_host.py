@@ -33,10 +33,10 @@ class VendorMetadata:
     name: str = "IntelliJ IDEA"
     version: str = "2026.3.1"
     buildNumber: str = BUILD
-    productCode: str = "IU"
+    productCode: str = "IC"
     productVendor: str = "JetBrains"
     envVarBaseName: str = "IDEA"
-    dataDirectoryName: str = "IntelliJIdea2026.3"
+    dataDirectoryName: str = "IdeaIC2026.3"
     launch: tuple[Launch, ...] = (
         Launch(
             "macOS",
@@ -45,7 +45,7 @@ class VendorMetadata:
             "../jbr/Contents/Home/bin/java",
             "../bin/idea.vmoptions",
             ("core.jar", "unselected.jar"),
-            (),
+            ("-Didea.platform.prefix=Idea",),
             "com.intellij.idea.Main",
         ),
     )
@@ -59,7 +59,6 @@ def test_native_launcher_keeps_required_vendor_field_and_selected_classpath() ->
     assert encoded.get("productVendor") == "JetBrains"
     assert result.launch[0].bootClassPathJarNames == (
         "core.jar",
-        "ext/platform-main.jar",
         "kast-product.jar",
     )
 
@@ -90,7 +89,6 @@ def test_linux_launcher_keeps_native_paths_and_selected_classpath() -> None:
     assert result.launch[0].vmOptionsFilePath == "bin/idea64.vmoptions"
     assert result.launch[0].bootClassPathJarNames == (
         "core.jar",
-        "ext/platform-main.jar",
         "kast-product.jar",
     )
 
@@ -154,6 +152,25 @@ def test_malformed_product_is_a_typed_rejection() -> None:
     assert product(b"{", frozenset(), ()) == CompositionRejected(
         CompositionFailure.INVALID_PRODUCT,
         "product-info",
+    )
+
+
+def test_a_donor_under_the_jetbrains_user_agreement_cannot_be_composed() -> None:
+    # The unified IDEA download has the same build number and archive names as the open-source build.
+    raw = json.dumps(asdict(replace(VendorMetadata(), productCode="IU"))).encode()
+    assert product(raw, frozenset({"lib/core.jar"}), ()) == CompositionRejected(
+        CompositionFailure.PROPRIETARY_DONOR,
+        "productCode",
+    )
+
+
+def test_a_launch_without_the_open_source_prefix_is_rejected() -> None:
+    # The loader reads META-INF/IdeaPlugin.xml and idea/IdeaApplicationInfo.xml under this prefix.
+    launch = replace(VendorMetadata().launch[0], additionalJvmArguments=())
+    raw = json.dumps(asdict(replace(VendorMetadata(), launch=(launch,)))).encode()
+    assert product(raw, frozenset({"lib/core.jar"}), ()) == CompositionRejected(
+        CompositionFailure.INVALID_PRODUCT,
+        "launch fields",
     )
 
 
