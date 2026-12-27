@@ -94,6 +94,31 @@ class LocalDeclarationPolicyNativeTest : HeavyPlatformTestCase() {
         assertTrue((result.observation.counters[IntellijReadCounter.DECLARATION_PSI_NODES_VISITED] ?: 0) > 0)
     }
 
+    fun testIncludedLocalsHoldEachMemberWhenLibrariesAreInScope() {
+        val _ = prepareSource("Shapes.kt", SHAPES)
+        val result =
+            discover(
+                name = "target",
+                locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                kinds = FUNCTIONS_AND_PROPERTIES,
+                libraries = SymbolLibraryPolicy.INCLUDE,
+            )
+        val declarations = Regex("(fun|val) target\\b").findAll(SHAPES).map { it.range.first }.toSet()
+        assertEquals(declarations, complete(result.outcome))
+    }
+
+    fun testIncludedLocalsHoldALocalClassWhenLibrariesAreInScope() {
+        val _ = prepareSource("Shapes.kt", SHAPES)
+        val result =
+            discover(
+                name = "Local",
+                locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                kinds = setOf(CompilerSymbolKind.CLASSLIKE),
+                libraries = SymbolLibraryPolicy.INCLUDE,
+            )
+        assertEquals(setOf(SHAPES.indexOf("class Local")), complete(result.outcome))
+    }
+
     fun testAnImplicitCompanionIsFoundWithoutLocals() {
         val source = "package demo\n\nclass Holder {\n    companion object\n}\n"
         val _ = prepareSource("Holder.kt", source)
@@ -125,8 +150,13 @@ class LocalDeclarationPolicyNativeTest : HeavyPlatformTestCase() {
         val observation: DiscoveryGrantObservation,
     )
 
-    private fun discover(name: String, locals: SymbolLocalDeclarationPolicy, kinds: Set<CompilerSymbolKind>): Result {
-        val request = request(name, locals, kinds)
+    private fun discover(
+        name: String,
+        locals: SymbolLocalDeclarationPolicy,
+        kinds: Set<CompilerSymbolKind>,
+        libraries: SymbolLibraryPolicy = SymbolLibraryPolicy.EXCLUDE,
+    ): Result {
+        val request = request(name, locals, kinds, libraries)
         val observation = DiscoveryGrantObservation()
         return ApplicationManager.getApplication().runReadAction<Result> {
             val compiled =
@@ -181,6 +211,7 @@ class LocalDeclarationPolicyNativeTest : HeavyPlatformTestCase() {
         name: String,
         locals: SymbolLocalDeclarationPolicy,
         kinds: Set<CompilerSymbolKind>,
+        libraries: SymbolLibraryPolicy,
     ): SymbolDiscoveryRequest {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(getOrCreateProjectBaseDir().toNioPath()).refined()
         return SymbolDiscoveryRequest(
@@ -190,7 +221,7 @@ class LocalDeclarationPolicyNativeTest : HeavyPlatformTestCase() {
                     SymbolSearchScope.Workspace(
                         SymbolSourceKindPolicy.PRODUCTION_ONLY,
                         SymbolGeneratedSourcePolicy.EXCLUDE,
-                        SymbolLibraryPolicy.EXCLUDE,
+                        libraries,
                     ),
                 ),
             target =

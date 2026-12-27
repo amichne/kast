@@ -8,8 +8,11 @@ internal fun CanonicalCompilerSignature.encodeCanonicalSignature(): String = bui
     when (val signature = this@encodeCanonicalSignature) {
         is CanonicalCompilerSignature.AnonymousObject -> {
             appendCanonicalField("anonymous-object-v1")
-            appendLocalAddress(signature.address)
-            appendCanonicalFields(signature.supertypes.map(CanonicalCompilerType::value))
+            appendLocalClassFacts(signature.address, signature.supertypes)
+        }
+        is CanonicalCompilerSignature.LocalClass -> {
+            appendCanonicalField("local-class-v1")
+            appendLocalClassFacts(signature.address, signature.supertypes)
         }
         is CanonicalCompilerSignature.LocalFunction -> {
             appendCanonicalField("local-function-v1")
@@ -48,6 +51,14 @@ internal fun CanonicalCompilerSignature.encodeCanonicalSignature(): String = bui
             appendCanonicalField(signature.qualifiedIdentity.value)
         }
     }
+}
+
+private fun StringBuilder.appendLocalClassFacts(
+    address: LocalDeclarationAddress,
+    supertypes: List<CanonicalCompilerType>,
+) {
+    appendLocalAddress(address)
+    appendCanonicalFields(supertypes.map(CanonicalCompilerType::value))
 }
 
 private fun StringBuilder.appendCallableFacts(signature: CanonicalCompilerCallableSignature) {
@@ -266,6 +277,14 @@ internal fun restoreAnonymousObject(
     val supertypes =
         cursor.nextValues() ?: return Refinement.Rejected(CanonicalCompilerSignatureFailure.INVALID_CANONICAL_ENCODING)
     return CanonicalCompilerSignature.anonymousObject(address, supertypes)
+}
+
+internal fun restoreLocalClass(
+    cursor: CanonicalFieldCursor
+): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
+    val address = cursor.nextLocalAddress() ?: return invalidCanonicalEncoding()
+    val supertypes = cursor.nextValues() ?: return invalidCanonicalEncoding()
+    return CanonicalCompilerSignature.localClass(address, supertypes)
 }
 
 internal fun restoreFunction(

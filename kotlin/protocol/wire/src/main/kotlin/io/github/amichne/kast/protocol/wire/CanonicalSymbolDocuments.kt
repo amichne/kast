@@ -113,6 +113,14 @@ internal sealed interface CompilerSignatureWireDocument {
     ) : CompilerSignatureWireDocument
 
     @Serializable
+    @SerialName("LOCAL_CLASS")
+    data class LocalClass(
+        val address: LocalDeclarationAddressWireDocument,
+        @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
+        val supertypes: List<String>,
+    ) : CompilerSignatureWireDocument
+
+    @Serializable
     @SerialName("TYPE_ALIAS")
     data class TypeAlias(@SerialName("qualified_identity") val qualifiedIdentity: String) :
         CompilerSignatureWireDocument
@@ -163,6 +171,8 @@ internal enum class LocalDeclarationKindWireDocument {
     FUNCTION,
     PROPERTY,
     ANONYMOUS_OBJECT,
+    CLASS,
+    CONSTRUCTOR,
 }
 
 @Serializable
@@ -319,6 +329,11 @@ internal fun CompilerSignatureDocument.toWireDocument(): CompilerSignatureWireDo
                     LocalPropertyMutabilityDocument.VAR -> LocalPropertyMutabilityWireDocument.VAR
                 },
             )
+        is CompilerSignatureDocument.LocalClass ->
+            CompilerSignatureWireDocument.LocalClass(
+                address.toWireDocument(),
+                supertypes.values.map(ProtocolText::value),
+            )
         is CompilerSignatureDocument.AnonymousObject ->
             CompilerSignatureWireDocument.AnonymousObject(
                 address.toWireDocument(),
@@ -363,6 +378,7 @@ internal fun CompilerSignatureWireDocument.toContract(): WireDocumentConversion<
             }
         is CompilerSignatureWireDocument.LocalFunction -> localFunctionContract()
         is CompilerSignatureWireDocument.LocalProperty -> localPropertyContract()
+        is CompilerSignatureWireDocument.LocalClass -> localClassContract()
         is CompilerSignatureWireDocument.AnonymousObject ->
             if (address.kind != LocalDeclarationKindWireDocument.ANONYMOUS_OBJECT) WireDocumentConversion.Rejected
             else
@@ -379,7 +395,7 @@ internal fun CompilerSignatureWireDocument.toContract(): WireDocumentConversion<
 
 private fun CompilerSignatureWireDocument.LocalFunction.localFunctionContract():
     WireDocumentConversion<CompilerSignatureDocument> =
-    if (address.kind != LocalDeclarationKindWireDocument.FUNCTION) WireDocumentConversion.Rejected
+    if (!address.kind.isCallable()) WireDocumentConversion.Rejected
     else
         returnType.toProtocolText().flatMapConverted { result ->
             combineConverted(
@@ -392,6 +408,23 @@ private fun CompilerSignatureWireDocument.LocalFunction.localFunctionContract():
                 CompilerSignatureDocument.LocalFunction(address, receiver, contexts, parameters, count, result)
             }
         }
+
+private fun CompilerSignatureWireDocument.LocalClass.localClassContract():
+    WireDocumentConversion<CompilerSignatureDocument> =
+    if (address.kind != LocalDeclarationKindWireDocument.CLASS) WireDocumentConversion.Rejected
+    else
+        combineConverted(address.toContract(), supertypes.toProtocolTextList()) { address, types ->
+            CompilerSignatureDocument.LocalClass(address, types)
+        }
+
+private fun LocalDeclarationKindWireDocument.isCallable(): Boolean =
+    when (this) {
+        LocalDeclarationKindWireDocument.FUNCTION,
+        LocalDeclarationKindWireDocument.CONSTRUCTOR -> true
+        LocalDeclarationKindWireDocument.PROPERTY,
+        LocalDeclarationKindWireDocument.ANONYMOUS_OBJECT,
+        LocalDeclarationKindWireDocument.CLASS -> false
+    }
 
 private fun CompilerSignatureWireDocument.LocalProperty.localPropertyContract():
     WireDocumentConversion<CompilerSignatureDocument> =
@@ -410,42 +443,50 @@ private fun CompilerSignatureWireDocument.LocalProperty.localPropertyContract():
 
 internal fun LocalDeclarationAddressDocument.toWireDocument(): LocalDeclarationAddressWireDocument =
     LocalDeclarationAddressWireDocument(
-        when (val location = file) {
-            is LocalDeclarationFileDocument.Workspace ->
-                LocalDeclarationFileWireDocument.Workspace(location.value.value)
-            is LocalDeclarationFileDocument.External -> LocalDeclarationFileWireDocument.External(location.value.value)
-        },
-        when (kind) {
-            LocalDeclarationKindDocument.FUNCTION -> LocalDeclarationKindWireDocument.FUNCTION
-            LocalDeclarationKindDocument.PROPERTY -> LocalDeclarationKindWireDocument.PROPERTY
-            LocalDeclarationKindDocument.ANONYMOUS_OBJECT -> LocalDeclarationKindWireDocument.ANONYMOUS_OBJECT
-        },
-        range.toWireDocument(),
-        ownerIdentity.value,
-        ownerRange.toWireDocument(),
-        lexicalOwners.values.map { it.toWireDocument() },
+        file =
+            when (val location = file) {
+                is LocalDeclarationFileDocument.Workspace ->
+                    LocalDeclarationFileWireDocument.Workspace(location.value.value)
+                is LocalDeclarationFileDocument.External ->
+                    LocalDeclarationFileWireDocument.External(location.value.value)
+            },
+        kind =
+            when (kind) {
+                LocalDeclarationKindDocument.FUNCTION -> LocalDeclarationKindWireDocument.FUNCTION
+                LocalDeclarationKindDocument.PROPERTY -> LocalDeclarationKindWireDocument.PROPERTY
+                LocalDeclarationKindDocument.ANONYMOUS_OBJECT -> LocalDeclarationKindWireDocument.ANONYMOUS_OBJECT
+                LocalDeclarationKindDocument.CLASS -> LocalDeclarationKindWireDocument.CLASS
+                LocalDeclarationKindDocument.CONSTRUCTOR -> LocalDeclarationKindWireDocument.CONSTRUCTOR
+            },
+        range = range.toWireDocument(),
+        ownerIdentity = ownerIdentity.value,
+        ownerRange = ownerRange.toWireDocument(),
+        lexicalOwners = lexicalOwners.values.map { it.toWireDocument() },
     )
 
 internal fun LocalDeclarationAddressWireDocument.toContract(): WireDocumentConversion<LocalDeclarationAddressDocument> =
     combineConverted(
-            file.toContract(),
-            range.toContract(),
-            ownerIdentity.toProtocolText(),
-            ownerRange.toContract(),
-            lexicalOwners.convertEach { it.toContract() }.flatMapConverted { it.toBoundedList() },
+            first = file.toContract(),
+            second = range.toContract(),
+            third = ownerIdentity.toProtocolText(),
+            fourth = ownerRange.toContract(),
+            fifth = lexicalOwners.convertEach { it.toContract() }.flatMapConverted { it.toBoundedList() },
         ) { file, range, owner, ownerRange, lexical ->
             LocalDeclarationAddressDocument.create(
-                    file,
-                    when (kind) {
-                        LocalDeclarationKindWireDocument.FUNCTION -> LocalDeclarationKindDocument.FUNCTION
-                        LocalDeclarationKindWireDocument.PROPERTY -> LocalDeclarationKindDocument.PROPERTY
-                        LocalDeclarationKindWireDocument.ANONYMOUS_OBJECT ->
-                            LocalDeclarationKindDocument.ANONYMOUS_OBJECT
-                    },
-                    range,
-                    owner,
-                    ownerRange,
-                    lexical,
+                    file = file,
+                    kind =
+                        when (kind) {
+                            LocalDeclarationKindWireDocument.FUNCTION -> LocalDeclarationKindDocument.FUNCTION
+                            LocalDeclarationKindWireDocument.PROPERTY -> LocalDeclarationKindDocument.PROPERTY
+                            LocalDeclarationKindWireDocument.ANONYMOUS_OBJECT ->
+                                LocalDeclarationKindDocument.ANONYMOUS_OBJECT
+                            LocalDeclarationKindWireDocument.CLASS -> LocalDeclarationKindDocument.CLASS
+                            LocalDeclarationKindWireDocument.CONSTRUCTOR -> LocalDeclarationKindDocument.CONSTRUCTOR
+                        },
+                    range = range,
+                    ownerIdentity = owner,
+                    ownerRange = ownerRange,
+                    lexicalOwners = lexical,
                 )
                 .toWireDocumentConversion()
         }

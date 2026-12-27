@@ -388,6 +388,7 @@ internal fun declaredIdentity(signature: CompilerSignatureDocument): String =
         is CompilerSignatureDocument.EnumEntry -> signature.qualifiedIdentity.value
         is CompilerSignatureDocument.LocalFunction,
         is CompilerSignatureDocument.LocalProperty,
+        is CompilerSignatureDocument.LocalClass,
         is CompilerSignatureDocument.AnonymousObject -> error("R1 oracle admits named source declarations")
     }
 

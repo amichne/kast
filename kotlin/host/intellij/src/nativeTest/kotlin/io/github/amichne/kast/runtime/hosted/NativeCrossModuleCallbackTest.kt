@@ -227,6 +227,7 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
             is CompilerSignatureDocument.Property,
             is CompilerSignatureDocument.LocalFunction,
             is CompilerSignatureDocument.LocalProperty,
+            is CompilerSignatureDocument.LocalClass,
             is CompilerSignatureDocument.AnonymousObject,
             is CompilerSignatureDocument.TypeAlias,
             is CompilerSignatureDocument.ClassLike,

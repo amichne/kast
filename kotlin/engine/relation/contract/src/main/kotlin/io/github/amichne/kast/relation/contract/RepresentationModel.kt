@@ -110,6 +110,7 @@ private constructor(
                     is CanonicalCompilerSignature.ClassLike,
                     is CanonicalCompilerSignature.EnumEntry,
                     is CanonicalCompilerSignature.AnonymousObject,
+                    is CanonicalCompilerSignature.LocalClass,
                     is CanonicalCompilerSignature.TypeAlias -> false
                 }
             if (!available) return Refinement.Rejected(ModelBindingFailure.POSITION_UNAVAILABLE)

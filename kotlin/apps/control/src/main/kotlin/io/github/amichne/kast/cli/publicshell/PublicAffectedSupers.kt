@@ -120,6 +120,7 @@ internal class AffectedSupersWalk(
                 is CompilerSignatureCliDocument.LocalFunction -> local("local function", symbol, location)
                 is CompilerSignatureCliDocument.LocalProperty -> local("local property", symbol, location)
                 is CompilerSignatureCliDocument.AnonymousObject -> local("anonymous object", symbol, location)
+                is CompilerSignatureCliDocument.LocalClass -> local("local class", symbol, location)
             }
         return when (label) {
             is Refinement.Rejected -> label

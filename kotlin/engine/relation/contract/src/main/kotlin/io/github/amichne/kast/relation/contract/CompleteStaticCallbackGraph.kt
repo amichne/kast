@@ -163,7 +163,8 @@ private class StaticCallbackGraphAdmission(
                         )
                     is Refinement.Rejected -> Refinement.Rejected(StaticCallbackGraphFailure.NonCallableTarget)
                 }
-            is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.ClassLike ->
+            is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.ClassLike,
+            is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.LocalClass ->
                 when (val admitted = StaticCallbackNode.ClassReference.fromCompiler(observation.target)) {
                     is Refinement.Refined ->
                         Refinement.Refined(

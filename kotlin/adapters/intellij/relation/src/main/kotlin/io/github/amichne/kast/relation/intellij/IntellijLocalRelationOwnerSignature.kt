@@ -9,14 +9,12 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignatureFailure
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.hasLocalIdentity
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.containingSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolLocation
 import org.jetbrains.kotlin.name.FqName
 
 /** The enum fallback affects a local address's containing owner, never global qualified admission. */
@@ -29,7 +27,7 @@ internal fun KaSymbol.localRelationOwnerSignature(
 ): Refinement<CanonicalCompilerSignature, LocalDeclarationProjectionFailure> {
     if (workAllowance is WorkAllowance.Bounded && depth > DEFAULT_LOCAL_RELATION_OWNER_DEPTH)
         return Refinement.Rejected(LocalDeclarationProjectionFailure.OwnerDepthExceeded)
-    if (location == KaSymbolLocation.LOCAL || with(session) { containingSymbol is KaAnonymousObjectSymbol })
+    if (hasLocalIdentity(session))
         return compilerProjection(session, file, depth, observation, workAllowance).ownerSignature()
     return when (this) {
         is KaNamedFunctionSymbol -> localOwnerIdentity(session, observation).mapOwnerSignature { functionSignature(it) }
