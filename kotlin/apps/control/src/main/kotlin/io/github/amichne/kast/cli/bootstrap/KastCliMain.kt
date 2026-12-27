@@ -1,6 +1,6 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.distribution.cli.MANAGEMENT_VERSION
+import io.github.amichne.kast.distribution.version.MANAGEMENT_VERSION
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.KastPluginVersion
 import kotlin.system.exitProcess

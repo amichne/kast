@@ -24,6 +24,7 @@ boundary	:distribution:contract	kotlin/distribution/contract	distribution	CONTRA
 boundary	:distribution:cli	kotlin/apps/management	management	CLI
 member	:distribution:managed	kotlin/distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER
 member	:distribution:output	kotlin/distribution/output	distribution	TRANSPORT
+member	:distribution:version	kotlin/distribution/version	distribution	CONTRACT
 boundary	:protocol:contract	kotlin/protocol/contract	protocol	CONTRACT
 member	:protocol:registry	kotlin/protocol/registry	protocol	CONTRACT
 member	:protocol:wire	kotlin/protocol/wire	protocol	CONTRACT

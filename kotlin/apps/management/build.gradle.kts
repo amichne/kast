@@ -19,6 +19,7 @@ application {
 dependencies {
     implementation(project(":distribution:contract"))
     implementation(project(":distribution:managed"))
+    implementation(project(":distribution:version"))
     implementation(project(":evidence:sqlite"))
     implementation(project(":protocol:registry"))
     implementation(libs.clikt.core)
@@ -37,29 +38,3 @@ tasks.named<Test>("test") {
         .withPropertyName("acceptanceBaseline")
         .withPathSensitivity(PathSensitivity.NONE)
 }
-
-val generateVersion =
-    tasks.register<Copy>("generateManagementVersion") {
-        from("src/main/templates/ManagementVersion.kt.in")
-        into(
-            layout.buildDirectory.dir(
-                "generated/sources/management-version/kotlin/io/github/amichne/kast/distribution/cli"
-            )
-        )
-        val managementVersion = project.version.toString()
-        inputs.property("managementVersion", managementVersion)
-        expand("version" to managementVersion)
-        rename { "ManagementVersion.kt" }
-    }
-
-val versionSources =
-    kastGeneratedSources.from(
-        layout.buildDirectory.dir("generated/sources/management-version/kotlin"),
-        generateVersion,
-    )
-
-kotlin.sourceSets.main {
-    kotlin.srcDir(versionSources)
-}
-
-tasks.named("compileKotlin") { dependsOn(generateVersion) }

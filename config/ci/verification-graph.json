@@ -327,6 +327,22 @@
             ]
         },
         {
+            "owner": ":distribution:version",
+            "affected": [
+                ":cli",
+                ":distribution:cli",
+                ":distribution:version"
+            ],
+            "sourceRoots": [
+                "kotlin/distribution/version/src/main/java",
+                "kotlin/distribution/version/src/main/kotlin",
+                "kotlin/distribution/version/src/main/resources",
+                "kotlin/distribution/version/src/test/java",
+                "kotlin/distribution/version/src/test/kotlin",
+                "kotlin/distribution/version/src/test/resources"
+            ]
+        },
+        {
             "owner": ":evidence:contract",
             "affected": [
                 ":change:apply",

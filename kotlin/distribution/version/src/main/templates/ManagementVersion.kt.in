@@ -1,0 +1,8 @@
+package io.github.amichne.kast.distribution.version
+
+/**
+ * The version of this build. Each CI run has its own, so it lives in a module with no other source.
+ * Keep the getter: the compiler copies a `const` into its callers, and then each version compiles them again.
+ */
+val MANAGEMENT_VERSION: String
+    get() = "${version}"
