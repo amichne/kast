@@ -62,6 +62,23 @@ counts. No case is removed.
 - The compiler sees only the compiled scope. A use in another module of the workspace is not graded here.
 - A COMPILE_FAILED or NOT_ANNOTATABLE probe has no expected set. It is reported, not graded.
 
+## Results on preview build 0.0.6035, 27 December 2026
+
+Kast answers every graded case. This is the first build that has
+[the answer for members of local classes](https://github.com/amichne/kast/pull/1941), from main commit
+`e29d48ca2156c9572ec903cf80ea8fdd27d879ef`. The build record has SHA-256 `3aa8415d…`.
+
+| Measure | Graded cases | Exact complete | Wrong complete | Not complete | 95% upper bound on wrong |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1. Kast scoped to `core/core` | 673 | 673 | **0** | 0 | 0.444% |
+| 2. Kast unscoped, inside the compiled scope | 673 | 673 | **0** | 0 | 0.444% |
+
+- The new exact answer is `remove` in the local class of `RequestContextsTest`: a complete list with no use. The other 672 answers have
+  the same grade as with 1.0.0.
+- The cases are the same: digest `8aefa1c1…`, 355 scope files with contents `710909b8…`, and the generated source is present.
+- GitHub Actions ran [the check](https://github.com/amichne/kast/actions/runs/52064393161) on `ubuntu-24.04`, so the
+  [times of 1.0.0](#cost-of-each-answer) do not apply to it.
+
 ## Results on Kast 1.0.0, 26 December 2026
 
 This run grades Kast 1.0.0 against [the frozen probes](#the-frozen-probes-14-december-2026).
