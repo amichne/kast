@@ -21,15 +21,12 @@
     <ID>LongMethod:LiveIntellijSourceRead.kt:LiveIntellijSourceRegionAccess$private fun selectInReadAction: IntellijSourceRegionAccessResult</ID>
     <ID>LongMethod:LiveIntellijSourceRead.kt:private fun KtNamedDeclaration.candidateSelector: CandidateSelector.Declaration?</ID>
     <ID>LongMethod:LiveIntellijSourceRead.kt:private fun projectEntities: NativeSourceEntityProjection</ID>
-    <ID>LongParameterList:IntellijLocalSourceAddress.kt:private fun KaSymbol.createLocalSourceAddress: Refinement&lt;LocalDeclarationAddress, LocalDeclarationProjectionFailure></ID>
     <ID>LongParameterList:LiveIntellijSourceRead.kt:NativeSourceEntityEnumerator</ID>
     <ID>LongParameterList:LiveIntellijSourceRead.kt:private fun projectEntities: NativeSourceEntityProjection</ID>
     <ID>LongParameterList:ProjectBoundIntellijSourceReadPort.kt:ProjectBoundIntellijSourceReadPort$fun create: SourceReadPort</ID>
     <ID>MultilineLambdaItParameter:IntellijSourceTraversal.kt:IntellijSourceTraversal${ it.textRange.startOffset == range.startInclusive.value &amp;&amp; it.textRange.endOffset == range.endExclusive.value &amp;&amp; it.javaClass.name == locator.descriptor.value }</ID>
     <ID>NamedArguments:IntellijLocalSourceAddress.kt:create( file, kind, when (val parsed = range.localSourceRange(LocalDeclarationProjectionFailure.SourceUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, CompilerSymbolIdentity.fromCanonicalSignature(signature), when (val parsed = ownerRange.localSourceRange(LocalDeclarationProjectionFailure.OwnerUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, lexical, )</ID>
-    <ID>NamedArguments:IntellijLocalSourceAddress.kt:createLocalSourceAddress(file, range, declaration, owner.psi, signature, workAllowance)</ID>
     <ID>NamedArguments:IntellijSourceCompilerProjection.kt:function( identity, receiverParameter?.returnType?.toString(), contextReceivers.map { it.type.toString() }, valueParameters.map { it.returnType.toString() }, (this as? KaNamedFunctionSymbol)?.typeParameters?.size ?: 0, )</ID>
-    <ID>NamedArguments:IntellijSourceCompilerProjection.kt:localFunction( address, receiverParameter?.returnType?.toString(), contextReceivers.map { it.type.toString() }, valueParameters.map { it.returnType.toString() }, typeParameters.size, returnType.toString(), )</ID>
     <ID>NamedArguments:IntellijSourceCompilerProjection.kt:localSourceOwnerSignature(session, file, ownerDepth, observation, workAllowance)</ID>
     <ID>NamedArguments:IntellijSourceCompilerProjection.kt:property( identity, receiverParameter?.returnType?.toString(), contextReceivers.map { it.type.toString() }, returnType.toString(), )</ID>
     <ID>NamedArguments:IntellijSourceCompilerProjection.kt:sourceProjection(this, file, observation = observation, workAllowance = workAllowance)</ID>

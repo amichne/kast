@@ -37,7 +37,6 @@
     <ID>LongParameterList:IntellijExactNameIndexes.kt:internal fun IntellijNativeDiscoveryQuery.discoverNative: IntellijNativeDiscoveryExecution</ID>
     <ID>LongParameterList:IntellijGeneratedMemberSelection.kt:IntellijGeneratedMemberProbe$fun generates: Boolean</ID>
     <ID>LongParameterList:IntellijIncrementalDeclarationDiscovery.kt:IntellijIncrementalDeclarationDiscovery</ID>
-    <ID>LongParameterList:IntellijLocalDeclarationAddressProjection.kt:private fun KaSymbol.createLocalCompilerAddress: Refinement&lt;LocalDeclarationAddress, LocalDeclarationProjectionFailure></ID>
     <ID>LongParameterList:IntellijModelSearchScope.kt:ModelOwnedGlobalSearchScope</ID>
     <ID>LongParameterList:IntellijNamedDeclarationIndexes.kt:internal fun collectIndexedNamedDeclarations: Boolean</ID>
     <ID>LongParameterList:IntellijNamedDeclarationIndexes.kt:private fun collectContributorDeclarations: Boolean</ID>
@@ -91,9 +90,7 @@
     <ID>NamedArguments:IntellijIndexedWordContext.kt:boundedLineContext(document, text, lineIndex, range)</ID>
     <ID>NamedArguments:IntellijKotlinAstSourceBinding.kt:IntellijKotlinAstSourceBinding$inspectBytes(input, witness.sha256, observe, observation)</ID>
     <ID>NamedArguments:IntellijKotlinAstSourceBinding.kt:IntellijKotlinAstSourceBinding$inspectGroup(jar, group.map { it.first }, observe, observation)</ID>
-    <ID>NamedArguments:IntellijKotlinCompilerSymbolLookup.kt:localFunction( address, receiverParameter?.returnType?.toString(), contextReceivers.map { it.type.toString() }, valueParameters.map { it.returnType.toString() }, typeParameters.size, returnType.toString(), )</ID>
     <ID>NamedArguments:IntellijLocalDeclarationAddressProjection.kt:create( file, kind, when (val parsed = range.localCompilerRange(LocalDeclarationProjectionFailure.SourceUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, CompilerSymbolIdentity.fromCanonicalSignature(signature), when (val parsed = ownerRange.localCompilerRange(LocalDeclarationProjectionFailure.OwnerUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, lexical, )</ID>
-    <ID>NamedArguments:IntellijLocalDeclarationAddressProjection.kt:createLocalCompilerAddress(file, range, declaration, owner.psi, signature, workAllowance)</ID>
     <ID>NamedArguments:IntellijLocalDeclarationAddressProjection.kt:localOwnerSignature(session, observation, file, depth + 1, workAllowance)</ID>
     <ID>NamedArguments:IntellijNamedDeclarationIndexes.kt:collectContributorNames( contributor, scope, target, observe, qualify, limits, filter, request.budget.resources, )</ID>
     <ID>NamedArguments:IntellijNamedDeclarationIndexes.kt:collectExactDeclarations(scope, request, target.pattern.value, indexes, observation, accept)</ID>
