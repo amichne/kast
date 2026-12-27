@@ -86,6 +86,7 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 - Build identity, compatibility, and Host lifetime remain separate facts. Replaced plugin files do not change the loaded identity.
 - `SettleHost` fences new semantic calls and preparation requests before it examines native work and durable mutation records.
 - An idle client does not establish completed Host work. Unresolved mutation records keep the Host fenced.
+- An idle stop that does not end the Host opens admission again, also over unresolved mutation records. Change recovery needs open admission.
 - `StopHost` acknowledges a normal IDEA exit request. The installer must separately prove that the exact process incarnation exited.
 - The synchronous unload veto uses admitted settlement evidence and does no SQLite work on the Event Dispatch Thread.
 - The installer needs fresh Host identity after reload. Directory exchange alone does not establish Host activation.

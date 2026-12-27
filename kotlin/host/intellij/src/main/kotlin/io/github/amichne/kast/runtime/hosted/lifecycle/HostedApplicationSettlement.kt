@@ -131,12 +131,20 @@ internal class HostedApplicationSettlement(
         }
     }
 
+    /**
+     * Opens admission again after an idle stop that did not end the Host. Admission was open before that stop, and a
+     * change can be recovered only while it is open, so mutation evidence never keeps this fence. A fence that another
+     * transaction holds stays. [reopened] runs only when this stop still held the fence.
+     */
     @Synchronized
-    private fun releaseIdleStop(transaction: String) {
-        if (!admission.settledFor(transaction)) return
-        acknowledgment.set(Acknowledgment.Absent)
-        val _ = resumeIdleFence(IdeLifecycleCommand.ResumeHost(identity.hostLifetime, transaction))
-    }
+    fun releaseIdleStop(transaction: String, reopened: () -> Unit = {}) =
+        when (admission.resume(transaction)) {
+            HostedApplicationAdmission.Resumption.Resumed -> {
+                acknowledgment.set(Acknowledgment.Absent)
+                reopened()
+            }
+            HostedApplicationAdmission.Resumption.Conflict -> Unit
+        }
 
     /** The synchronous unload veto does no SQLite or filesystem work on the EDT. */
     fun canUnload(): Boolean =
