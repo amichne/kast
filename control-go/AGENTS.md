@@ -152,7 +152,7 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - [upgrade.go](internal/install/upgrade.go) - build choice, the activation's order, and the result.
 - [activate.go](internal/install/activate.go) - locks, leftover recovery, retirement, the switch, and the receipts.
 - [runtime.go](internal/install/runtime.go) - runtime composition from its two archives, and the store's records.
-- [control.go](internal/install/control.go) - the Control payload, kept configuration, class-data training, and the manifest.
+- [control.go](internal/install/control.go) - the Control payload, kept configuration, the new Java's first start, class-data training, and the manifest.
 - [payload.go](internal/install/payload.go) - proof of the installed files.
 - [stages.go](internal/install/stages.go) - stages and results as words.
 - [backup.go](internal/reset/backup.go) - the client configuration and workspace evidence that a reset copies first.
