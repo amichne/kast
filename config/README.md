@@ -18,8 +18,10 @@ from `kast.kotlin-quality`, and the projects of `build-logic` from `kast.build-l
 warning is also an error. `build-logic` has no Spotless and no file-length check.
 
 `detekt/baselines/<module>/baseline-<compilation>.xml` records finding identities. New finding identities fail the
-gate. `Detekt` does not measure growth inside an already recorded finding, and it does not reject an entry that no
-finding matches.
+gate. `Detekt` does not measure growth inside an already recorded finding, and it ignores an entry that no finding
+matches. That entry would let the same violation return, so `verifyDetektBaseline<Compilation>` rejects it. `detekt`
+requires this task for each compilation that has a baseline. The task also rejects a `ManuallySuppressedIssues` entry,
+because `Detekt` never examines that list again.
 
 ### Existing findings never excuse a rule
 
@@ -28,7 +30,8 @@ reason. When you turn a rule on:
 
 1. Repair each finding that has a mechanical repair, if the change stays reviewable.
 2. Record the other findings in the baseline, in the change that turns the rule on. The rule then applies to all new
-   code. This is the only time that a baseline can grow.
+   code. This is the only time that a baseline can grow. `detektBaseline<Compilation>` writes the current findings to
+   `build/detekt-findings/` in the module, and never over the recorded file.
 3. Repair the recorded findings in their own changes, as described below.
 
 A rule that reports correct code is a different case. Correct the rule or its configuration, and state the reason.
@@ -41,9 +44,7 @@ Keep this work apart from feature changes.
    Choose one rule and one module.
 2. Write the repair as a template: the code that it matches, the facts that the compiler must confirm, and the
    replacement. Apply it to each match. Repair a finding by hand only when no template fits.
-3. Run `mise run gradle <module>:detektBaselineMain`, or the task of the other compilation. Its diff must only delete
-   entries.
-4. Run `mise run module <module>`.
+3. Run `mise run module <module>`. It names each entry that you must delete from the baseline.
 
 The recorded findings are accepted debt, not a release blocker.
 

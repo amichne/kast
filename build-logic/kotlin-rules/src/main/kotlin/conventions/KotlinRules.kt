@@ -1,6 +1,7 @@
 package conventions
 
 import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.DetektCreateBaselineTask
 import dev.detekt.gradle.extensions.DetektExtension
 import dev.detekt.gradle.plugin.DetektPlugin
 import org.gradle.api.Project
@@ -22,10 +23,11 @@ internal fun Project.enforceKotlinRules(repositoryRoot: Directory, module: Strin
 }
 
 private fun Project.enforceDetektRules(repositoryRoot: Directory, module: String) {
+    val baselines = repositoryRoot.dir("config/detekt/baselines/$module")
     apply<DetektPlugin>()
     configure<DetektExtension> {
         config.setFrom(repositoryRoot.file("config/detekt/detekt.yml"))
-        baseline.set(repositoryRoot.file("config/detekt/baselines/$module/baseline.xml"))
+        baseline.set(baselines.file("baseline.xml"))
         buildUponDefaultConfig.set(true)
         parallel.set(true)
     }
@@ -34,6 +36,7 @@ private fun Project.enforceDetektRules(repositoryRoot: Directory, module: String
     // computed its own cache key. Clearing the convention drops the input. A passing analysis reports no
     // finding, so its reports name no path.
     tasks.withType<Detekt>().configureEach { basePath.unsetConvention() }
+    tasks.withType<DetektCreateBaselineTask>().configureEach { basePath.unsetConvention() }
 
     // The plugin gives a classpath, and so type resolution, to its one task per compilation only. Without a
     // classpath Detekt skips each type-aware rule and still passes. So `detekt` reads no source itself; it
@@ -44,6 +47,7 @@ private fun Project.enforceDetektRules(repositoryRoot: Directory, module: String
         setSource(files())
         dependsOn(typedDetekt)
     }
+    rejectStaleFindings(baselines)
 }
 
 // The compiler decides reachability, unused outcomes and unchecked casts. Detekt's own reachability rule reports

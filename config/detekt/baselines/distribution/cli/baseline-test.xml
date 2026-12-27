@@ -164,8 +164,6 @@
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "donor", containerRuntimeFixture(store))</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "donor", runtime)</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "other", runtime)</ID>
-    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }</ID>
-    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$exportWorkspaceIndex(store, donor.owned, output, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$exportWorkspaceIndex(store, donor.owned, output, scope) { Refinement.Refined(Unit) }</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(consumer, runtime, store.sharedGradleHome, artifact)</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, artifact)</ID>
