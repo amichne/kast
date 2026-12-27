@@ -8,6 +8,7 @@ Choose the route that matches your change:
 - To find the code behind a behavior, follow the [repository map](repository-map.md).
 - For code, start with [one behavior](#test-one-behavior-at-a-time), then use [the scoped edit loop](#use-the-scoped-edit-loop).
 - For prose, use [the documentation policy](internal/documentation-structure.md) and its separate prose and terminology procedures.
+- For a Claude cloud session, use [the cloud session setup](../config/cloud-session/README.md).
 - For a local product, read [build and installation](#build-and-install-the-checkout) before changes to your existing installation.
 - For a new IntelliJ platform build or bundled Kotlin compiler, follow [the platform upgrade runbook](#upgrade-the-intellij-platform).
 - For release evidence, read [CI candidates and developer publication](#ci-candidates-and-developer-publication).
@@ -64,6 +65,11 @@ Read [AGENTS.md](../AGENTS.md) before making changes.
 
 Use the opt-in [topology impact report](topology-impact.md) to find declared production consumers of changed Kast modules.
 Each consumer includes a shortest dependency path for source review and focused tests.
+
+## Set up a Claude cloud session
+
+The environment's setup script runs one command, `config/cloud-session/setup`. It installs the pinned tools and restores a prepared Gradle home and Kast index.
+Read [Cloud session setup](../config/cloud-session/README.md) to configure the environment and to work in the session.
 
 ## Build offline in the development image
 
@@ -220,14 +226,6 @@ qualifies, it stops with `IMAGE_UNAVAILABLE`. Images of commits before `ae0e5074
 fractional file times, so their Host indexes every file again, and the launcher skips them.
 The [launch workflow](../.github/workflows/dev-image-run.yml) runs the launcher on chosen commits
 on a GitHub Linux runner.
-
-### Start a Claude cloud session from the cloud seed
-
-A Claude cloud session restores the [cloud seed](../config/cloud-seed/README.md) in its setup script.
-The seed supplies a Gradle home and the portable index of a recent `main` commit. Its first query
-can skip the Gradle download and library indexing. A session with a trusted
-[private archive](../config/cloud-seed/README.md#reuse-a-private-gradle-model-at-another-checkout-path)
-can also reuse the Gradle model when its checkout path changes.
 
 ## Test one behavior at a time
 

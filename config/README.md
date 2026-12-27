@@ -119,6 +119,11 @@ The policy lists the exact source files permitted to read raw configuration inpu
 `packaging/internal/configuration/configuration_ingress.py` rejects undeclared reads outside those owners.
 Add an owner only with explicit owner review.
 
+## Cloud session
+
+[`cloud-session/`](cloud-session/README.md) holds the setup command for a Claude cloud session.
+[`cloud-seed/`](cloud-seed/README.md) holds the Gradle home and index that the setup restores.
+
 ## Development image
 
 `dev-image/` holds the Dockerfile, the `kast-dev-*` commands, and the Gradle user properties and
