@@ -151,7 +151,8 @@ An oracle error that Kast happens to share stays invisible to this suite.
 ## Results
 
 Gates A and B, the compiler comparison and the closure comparison ran on 26 December 2026 on Kast 1.0.0 (build 0.0.5999), main
-commit `c939fd01`. An agent run, gate D, names its own build below.
+commit `c939fd01`. An agent run, gate D, names its own build below. The candidate of 1.0.1 (build 0.0.6030, main commit `fa89858d`)
+gave the same results in the compiler comparison, the closure comparison and the closure cases on 27 December 2026.
 
 | Gate | Bar | Result |
 | --- | --- | --- |
