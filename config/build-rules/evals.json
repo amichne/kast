@@ -93,11 +93,11 @@
         },
         {
           "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/HandWrittenJson.kt",
-          "from": "kotlin/reject/author/HandWrittenJson.kt"
+          "from": "changes/HandWrittenJson.kt"
         },
         {
           "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/CoreEffects.kt",
-          "from": "kotlin/reject/core/CoreEffects.kt"
+          "from": "changes/CoreEffects.kt"
         },
         {
           "replace": "config/kotlin/file-length-baseline.tsv",
@@ -309,7 +309,7 @@
       "edits": [
         {
           "write": "kotlin/engine/symbol/service/src/main/kotlin/buildrulesprobe/CoreEffects.kt",
-          "from": "kotlin/reject/core/CoreEffects.kt"
+          "from": "changes/CoreEffects.kt"
         }
       ]
     },
@@ -356,7 +356,7 @@
       "edits": [
         {
           "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/HandWrittenJson.kt",
-          "from": "kotlin/reject/author/HandWrittenJson.kt"
+          "from": "changes/HandWrittenJson.kt"
         }
       ]
     },

@@ -122,16 +122,18 @@ class KotlinScanTaskTest {
     }
 
     @Test
-    fun `only the prohibited programs of the gate ratchet are not scanned`() {
+    fun `only the prohibited programs of the ratchet and the evals are not scanned`() {
         val runner = fixture()
         baseline(emptyList())
         val open = "fun f(a: Int?): Int? { val x = a ?: return null; return x }"
         write("config/build-rules/kotlin/reject/Open.kt", open)
+        write("config/build-rules/changes/Open.kt", open)
         runner.withArguments("check", "--configuration-cache", "--console=plain").build()
         write("config/build-rules/kotlin/accept/Open.kt", open)
         val rejected = runner.withArguments("check", "--configuration-cache", "--console=plain").buildAndFail()
         assertTrue(rejected.output.contains("config/build-rules/kotlin/accept/Open.kt:1"))
         assertFalse(rejected.output.contains("config/build-rules/kotlin/reject/Open.kt"))
+        assertFalse(rejected.output.contains("config/build-rules/changes/Open.kt"))
     }
 
     private fun write(path: String, text: String) {

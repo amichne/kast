@@ -44,13 +44,15 @@ When a review or a defect shows a mistake that no check caught, add a program fo
 - Compiler and `Detekt` settings, `verifyClosedFlow` and its scanners are covered. The rule evals cover file length,
   JSON contracts and the architecture check. Spotless has no program.
 
-`KotlinScanVerification.kt` excludes only `kotlin/reject` from the scans of the whole repository.
+`KotlinScanVerification.kt` excludes only `kotlin/reject` and `changes` from the scans of the whole repository.
 
 ## Rule evals
 
 `evals.json` has one or more prohibited changes for each rule. The task copies the staged files to a new directory for
 each change, makes the change there and runs `check.sh`. The run must fail, and its output must match the `reason`.
 A `reason` with more than one part, `(?=.*first)(?=.*second)`, must find all of them.
+
+A change adds a program from `kotlin/reject`, or a file from `changes` when only an eval can reject it.
 
 The unchanged files must pass first, in two directories and two time zones, with the same report. The copy has only
 the `inputs` of `evals.json`, so a check that reads another file fails.

@@ -39,7 +39,7 @@ private fun <T : KotlinScanTask> Project.registerScan(
                     exclude(GradleBuildOutput())
                     exclude(NestedCheckout(layout.projectDirectory.asFile))
                     // The gate ratchet and the rule evals keep prohibited programs here. No compilation reads them.
-                    exclude("config/build-rules/kotlin/reject/**")
+                    exclude("config/build-rules/kotlin/reject/**", "config/build-rules/changes/**")
                     exclude(
                         "**/.gradle/**",
                         "**/.kotlin/**",
