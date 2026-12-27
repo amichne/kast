@@ -217,7 +217,7 @@ Text only chooses which files to check. Build-generated sources and library decl
 `--relation-generated` need the compiler's model of the workspace, which this check does not have. With one of
 them, each removed declaration gives `REMOVED_DOMAIN_UNAPPLIED:NAME`. Its uses then come from each file in the
 directory.
-The report is `{"completeness":{"state":...,"gaps":[...]},"base":BASE,"changed":[...],"removed":[...], ...}`.
+The report is `{"completeness":{"state":...,"gaps":[...]},"base":BASE,"changed":[...],"changed_set":{...},"removed":[...], ...}`.
 `completeness.state` is `COMPLETE` only when each listing, use list and removal is complete.
 A complete report exits 0. A report that is not complete still lists every use it found, and exits 10.
 `completeness.reasons` names each file listing, supers list, removal or untracked source that keeps the report
@@ -227,6 +227,22 @@ its own `completeness`, whose `reasons` give the same detail. Its `summary` give
 use list.
 A row of a partial file gives `DECLARATIONS_PARTIAL`, which its file's own entry already names.
 `unmapped_ranges` gives at most 64 `FILE:FIRST-LAST` ranges of the lines that `unmapped_lines` counts.
+Each `changed` row gives the exact reference of its declaration in `ref`. A `removed` row has none, because no
+declaration of the working tree is left to select. `uses_in_diff` counts the uses that the diff itself edits.
+`production_in_diff` and `tests_in_diff` give its two parts, so a declaration whose only test use is new in the diff
+does not look untested.
+`changed_set` holds the changed declarations as one [retained result](#reuse-issued-results), without the overridden members
+and the removed declarations. Its `type` is one of these:
+
+- `RETAINED`: `result` is the reference. A later query can take it on the right side of `--minus` or `--without`.
+- `EMPTY`: the diff changes no declaration of the working tree.
+- `UNPROVEN`: a changed declaration can be missing, because a listing of a changed file is not complete or a source
+  file is untracked. A set without it could prove a false absence, so the command retains none.
+- `OVER_LIMIT`: the diff changes more declarations than `limit`, the most references that one query takes.
+- `REJECTED`: Kast did not retain the set. `rejection` is its reply.
+
+`changed_set` does not change `completeness` or the exit status. An incomplete use list does not keep the set from
+being retained, because the set names declarations and no uses.
 The command accepts `--base`, the relation scope flags and `--accepted-completeness`.
 With `--accepted-completeness=partial`, each use list accepts a partial answer and lists its confirmed uses.
 The `completeness` of that list has the state `PARTIAL` and its gaps, and the report exits 10.

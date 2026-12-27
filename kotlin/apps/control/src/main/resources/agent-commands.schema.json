@@ -139,16 +139,49 @@
         {"$ref": "#/$defs/Unread"}
       ]
     },
+    "UsesInDiff": {
+      "description": "The uses that the diff itself edits: uses_in_diff is the sum of the production uses and the test uses.",
+      "type": "object",
+      "required": ["uses_in_diff", "production_in_diff", "tests_in_diff"],
+      "properties": {
+        "uses_in_diff": {"type": "integer", "minimum": 0},
+        "production_in_diff": {"type": "integer", "minimum": 0},
+        "tests_in_diff": {"type": "integer", "minimum": 0}
+      }
+    },
+    "ChangedSet": {
+      "description": "Every changed declaration of the working tree as one retained result, without overridden members and removed declarations, or why there is none. UNPROVEN: a changed declaration can be missing.",
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {"properties": {"type": {"const": "RETAINED"}, "result": {"type": "string"}}, "required": ["result"]},
+        {"properties": {"type": {"const": "EMPTY"}}},
+        {"properties": {"type": {"const": "UNPROVEN"}}},
+        {"properties": {"type": {"const": "OVER_LIMIT"}, "limit": {"type": "integer"}}, "required": ["limit"]},
+        {"properties": {"type": {"const": "REJECTED"}, "rejection": {"type": "object"}}, "required": ["rejection"]}
+      ]
+    },
     "affectedOutput": {
       "description": "kast affected: for each declaration that the diff changes or removes, its uses outside the diff, each list with its own completeness. The reasons of the report's completeness name each part that keeps it partial.",
       "anyOf": [
         {
           "allOf": [{"$ref": "#/$defs/Report"}],
-          "required": ["base", "changed", "removed"],
+          "required": ["base", "changed", "changed_set", "removed"],
           "properties": {
             "base": {"type": "string"},
-            "changed": {"type": "array", "items": {"$ref": "#/$defs/Listed"}},
-            "removed": {"type": "array", "items": {"$ref": "#/$defs/Listed"}}
+            "changed": {
+              "type": "array",
+              "items": {
+                "allOf": [{"$ref": "#/$defs/Listed"}, {"$ref": "#/$defs/UsesInDiff"}],
+                "required": ["ref"],
+                "properties": {"ref": {"type": "string"}}
+              }
+            },
+            "changed_set": {"$ref": "#/$defs/ChangedSet"},
+            "removed": {
+              "type": "array",
+              "items": {"allOf": [{"$ref": "#/$defs/Listed"}, {"$ref": "#/$defs/UsesInDiff"}]}
+            }
           }
         },
         {"$ref": "#/$defs/Unread"}

@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.cli.rpc.AffectedReplyFixtures
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.SymbolKindDocument
@@ -23,6 +24,7 @@ class PublicAffectedRemovedTest {
     private val usesOfNew =
         firstAction(SitesRequest("exact:v5:N", null, SitesCallableReferences.LISTED, SitesAccounting.OMITTED)) to
             SitesReplyFixtures.page()
+    private val setOfNew = listOf(changedSetAction(listOf("exact:v5:N")) to AffectedReplyFixtures.changedSet(rowNew))
     private val noOther = searchAction("old") to AffectedReplyFixtures.listed(file)
     private val spelledInUse = spellingArguments(setOf("old")) to exited("$use\u0000")
     private val brokenUse = use to AffectedDiagnosticRead.Checked(listOf(AffectedError(3, 5), AffectedError(0, 3)))
@@ -35,6 +37,7 @@ class PublicAffectedRemovedTest {
         checks: List<Pair<String, AffectedDiagnosticRead>>,
         texts: Map<String, String> = sources,
         domain: CliSourceDomain? = null,
+        changedSet: List<Pair<CliAction, ToolRpcReply>> = setOfNew,
     ): AffectedReport {
         val git =
             ScriptedGit(
@@ -43,7 +46,7 @@ class PublicAffectedRemovedTest {
                 untrackedArguments to exited(""),
                 *grep.toTypedArray(),
             )
-        val tool = ScriptedSites(*calls.toTypedArray())
+        val tool = ScriptedSites(*calls.toTypedArray(), *changedSet.toTypedArray())
         val diagnostics = ScriptedDiagnostics(*checks.toTypedArray())
         val collected =
             AffectedCollector(git, tool, files(texts), diagnostics, AffectedReaders.ONE)
@@ -59,8 +62,9 @@ class PublicAffectedRemovedTest {
         val report = collect(rename, listOf(listed, usesOfNew, noOther), listOf(spelledInUse), listOf(brokenUse))
 
         // The error at offset 3 spells `()`, not the old name, so it is no use of it.
+        val expected = resource("affected/rename.expected.json").replace("RESULT", recipeResult.value)
         assertEquals(
-            Json.encodeToString(Json.parseToJsonElement(resource("affected/rename.expected.json"))),
+            Json.encodeToString(Json.parseToJsonElement(expected)),
             presentAffected(Refinement.Refined(report)).text,
         )
     }
@@ -86,12 +90,14 @@ class PublicAffectedRemovedTest {
                 "@@ -1,2 +0,0 @@\n-package demo\n-fun gone() = 1\n"
         val report =
             collect(
-                deletion,
-                listOf(searchAction("gone") to AffectedReplyFixtures.listed(gone)),
-                listOf(spellingArguments(setOf("gone")) to AffectedGitRun.Exited(1, ByteArray(0))),
-                emptyList(),
+                diff = deletion,
+                calls = listOf(searchAction("gone") to AffectedReplyFixtures.listed(gone)),
+                grep = listOf(spellingArguments(setOf("gone")) to AffectedGitRun.Exited(1, ByteArray(0))),
+                checks = emptyList(),
+                changedSet = emptyList(),
             )
 
+        assertEquals(AffectedChangedSet.Empty, report.changedSet)
         assertEquals(listOf("REMOVED_CENSUS_UNVERIFIED:$gone"), report.completeness.reasons)
         assertEquals(listOf(gone), report.deletedFiles)
         val removed = report.removed.single()
@@ -291,15 +297,17 @@ class PublicAffectedRemovedTest {
                 SitesReplyFixtures.page()
         val report =
             collect(
-                removal,
-                listOf(
-                    listingAction(file) to AffectedReplyFixtures.listed(file, type, kept),
-                    usesOfType,
-                    searchAction("GONE") to AffectedReplyFixtures.listed(file),
-                ),
-                listOf(spellingArguments(setOf("GONE")) to AffectedGitRun.Exited(1, ByteArray(0))),
-                emptyList(),
+                diff = removal,
+                calls =
+                    listOf(
+                        listingAction(file) to AffectedReplyFixtures.listed(file, type, kept),
+                        usesOfType,
+                        searchAction("GONE") to AffectedReplyFixtures.listed(file),
+                    ),
+                grep = listOf(spellingArguments(setOf("GONE")) to AffectedGitRun.Exited(1, ByteArray(0))),
+                checks = emptyList(),
                 texts = mapOf(file to enumFile),
+                changedSet = listOf(changedSetAction(listOf("exact:v5:E")) to AffectedReplyFixtures.changedSet(type)),
             )
 
         assertEquals(listOf("GONE"), report.removed.map { it.name })

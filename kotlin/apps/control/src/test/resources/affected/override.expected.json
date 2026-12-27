@@ -1,5 +1,6 @@
 {
   "name": "demo.Store.save",
+  "ref": "exact:v5:T",
   "kind": "FUNCTION",
   "file": "src/main/Store.kt",
   "overridden_by": "save",
@@ -11,7 +12,7 @@
     "src/main/Use.kt:1"
   ],
   "tests": [],
-  "uses_in_diff": 0,
+  "uses_in_diff": 0, "production_in_diff": 0, "tests_in_diff": 0,
   "summary": {
     "failures": 0,
     "omissions": 0,

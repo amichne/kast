@@ -2215,6 +2215,35 @@ class AffectedTest(KastRecipeCase):
             result.stdout,
         )
 
+    def test_the_text_reply_counts_the_uses_inside_the_diff_apart_for_production_and_test_files(self) -> None:
+        report = json.loads((AFFECTED / "rename.expected.json").read_text())
+        counts = {"uses_in_diff": 3, "production_in_diff": 1, "tests_in_diff": 2}
+        report = {**report, **{rows: [{**row, **counts} for row in report[rows]] for rows in ("changed", "removed")}}
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(2, result.stdout.count(", used 3 times inside the diff (1 production, 2 test)."), result.stdout)
+
+    def test_the_text_reply_says_why_no_result_holds_the_changed_declarations(self) -> None:
+        rejection = {"type": "RECIPE_REJECTED", "failure": "PAGES_NOT_RETAINED"}
+        kept = "Kast kept no result of the changed declarations: "
+        for changed_set, line in (
+                ({"type": "UNPROVEN"}, kept + "one can be missing.\n"),
+                ({"type": "OVER_LIMIT", "limit": 1000}, kept + "they are more than 1000.\n"),
+                ({"type": "REJECTED", "rejection": rejection}, kept + "PAGES_NOT_RETAINED.\n"),
+                ({"type": "EMPTY"}, None)):
+            with self.subTest(changed_set=changed_set):
+                report = affected_report(changed_set=changed_set)
+                self.assertTrue(agent_output_validator("affected").is_valid(report))
+                plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+                result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertNotIn("Result: ", result.stdout)
+                if line is None:
+                    self.assertNotIn(kept, result.stdout)
+                else:
+                    self.assertIn(line, result.stdout)
+
     def test_the_text_reply_names_why_each_list_is_unproven_and_where_lines_are_unmapped(self) -> None:
         row = {**affected_report()["changed"][0], "completeness": partial("OMISSIONS", reasons=["INCOMPLETE/OMISSIONS"])}
         rejected = {**row, "name": "b", "summary": None,
@@ -2519,6 +2548,9 @@ class TextReplyTest(KastRecipeCase):
             "- `a`, function at src/main/a.kt lines 1-3, used 0 times inside the diff. Uses the diff does not edit:\n"
             "  - src/main/Use.kt:1 (production)\n"
             "  - src/test/UseTest.kt:2 (test)\n"
+            "\n"
+            "The changed declarations as one result, for --from, --intersect, --minus or --without:\n"
+            "Result: RESULT\n"
             "\n"
             "Check every use listed above against the diff. Report each use that the diff breaks as its own finding, "
             "at that use's file and line.\n",

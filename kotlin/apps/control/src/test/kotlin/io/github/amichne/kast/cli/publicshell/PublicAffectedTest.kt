@@ -39,6 +39,8 @@ class PublicAffectedTest {
                 SitesReplyFixtures.reference("src/test/UseTest.kt", 1),
             )
 
+    private val setOfA = changedSetAction(listOf("exact:v5:A")) to AffectedReplyFixtures.changedSet(rowA)
+
     private fun collect(
         diff: String,
         vararg calls: Pair<CliAction, ToolRpcReply>,
@@ -60,11 +62,12 @@ class PublicAffectedTest {
 
     @Test
     fun `a changed line lists the production and test uses of its declaration outside the diff`() {
-        val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB), usesOfA)
+        val listed = listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB)
+        val report = collect(lineTwo, listed, usesOfA, setOfA)
 
         // Exact compact text: the recipe shell's text form reads these fields.
         assertEquals(
-            compact(resource("affected/one-change.expected.json")),
+            compact(resource("affected/one-change.expected.json").replace("RESULT", recipeResult.value)),
             presentAffected(Refinement.Refined(report)).text,
         )
     }
@@ -165,7 +168,7 @@ class PublicAffectedTest {
     @Test
     fun `an incomplete report exits with the semantic status and a complete report exits complete`() {
         val listed = listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB)
-        val complete = collect(lineTwo, listed, usesOfA)
+        val complete = collect(lineTwo, listed, usesOfA, setOfA)
         val incomplete = collect(lineTwo, listed, usesOfA, untracked = "src/main/New.kt\u0000")
 
         // A caller that reads only the status must not take an unproven answer as a complete one.
@@ -193,6 +196,7 @@ class PublicAffectedTest {
                 lineTwo,
                 listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB),
                 partialUses,
+                setOfA,
                 request = accepting,
             )
 
@@ -208,7 +212,8 @@ class PublicAffectedTest {
     fun `a use list that a reply stopped carries that reply and leaves the answer incomplete`() {
         val stopped =
             uses("exact:v5:A") to SitesReplyFixtures.qualified(SitesReplyFixtures.reference("src/main/Use.kt", 0))
-        val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB), stopped)
+        val listed = listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB)
+        val report = collect(lineTwo, listed, stopped, setOfA)
 
         val entry = report.changed.single()
         assertNull(entry.summary)
@@ -226,7 +231,8 @@ class PublicAffectedTest {
     fun `a rejected use list names its rejection, its cause and its omission reasons`() {
         val document = Json.parseToJsonElement(resource("affected/uses-unproven.document.json")).jsonObject
         val rejected = uses("exact:v5:A") to ToolRpcReply.RejectedDocument(document)
-        val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB), rejected)
+        val listed = listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB)
+        val report = collect(lineTwo, listed, rejected, setOfA)
 
         val cause = "COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE"
         assertEquals(cause, report.changed.single().completeness.reasons.single())
@@ -265,6 +271,7 @@ class PublicAffectedTest {
                 lineTwo,
                 listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB),
                 usesInDiff,
+                setOfA,
                 sources = sources,
             )
 

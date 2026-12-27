@@ -1,5 +1,11 @@
 # Kast changelog
 
+## Unreleased
+
+- `kast affected` keeps the declarations that a diff changes as one result and prints its `Result:` reference. A later query can take it, as in `kast recipe collect --all --kind function --source-set main --intersect "$changed" --without "$tested"`, which lists the changed functions that no test calls directly. When a changed declaration can be missing, the report keeps no result and says why. JSON gives it in `changed_set`.
+- Each `changed` entry of `kast affected --json` has the exact reference of its declaration in `ref`.
+- `kast affected` counts the production uses and the test uses inside the diff apart, in `production_in_diff` and `tests_in_diff`. `uses_in_diff` stays their sum.
+
 ## [1.0.1](https://github.com/amichne/kast/releases/tag/v1.0.1)
 
 - Kast answers for a class that a function declares, its constructors and its members. `kast uses`, `callers`, `callees`, `implementations` and `walk` refused each of them before. A relation that reaches such a declaration now names it, so an answer that was partial for that reason only is now complete.

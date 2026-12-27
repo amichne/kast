@@ -3030,10 +3030,10 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
         e = E[changed, i]
         if (present(e, "overridden_by"))
             head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") ", which `" str(e, "overridden_by") \
-                "` overrides: a call bound to it can run the change. Used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+                "` overrides: a call bound to it can run the change. Used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff" affected_in_diff(e) "."
         else
             head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " lines " str(e, "first") "-" str(e, "last") \
-                ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+                ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff" affected_in_diff(e) "."
         rejection = get(e, "rejection")
         if (rejection && T[rejection] != "z") {
             print head " Its uses could not be listed: " (C[get(get(e, "completeness"), "reasons")] ? joined(get(get(e, "completeness"), "reasons")) : reason(rejection)) "."
@@ -3059,7 +3059,33 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     if (C[untracked]) print "Untracked source files, not read: " joined(untracked) "."
     scripts = get(root, "scripts_outside_source_roots")
     if (C[scripts]) print "Kotlin scripts outside every source root, whose declarations no source file can use: " joined(scripts) "."
+    affected_set(root)
     if (present(root, "request")) { print ""; print affected_request }
+}
+
+# How many of the uses that the diff edits are production and test uses, when it edits any.
+function affected_in_diff(e) {
+    if (!present(e, "tests_in_diff") || str(e, "uses_in_diff") == "0") return ""
+    return " (" str(e, "production_in_diff") " production, " str(e, "tests_in_diff") " test)"
+}
+
+# The retained result of the changed declarations, or why the report has none. A report without a changed declaration
+# already says so.
+function affected_set(root,    set, type, why) {
+    if (!present(root, "changed_set")) return
+    set = get(root, "changed_set")
+    type = str(set, "type")
+    if (type == "EMPTY") return
+    print ""
+    if (type == "RETAINED") {
+        print "The changed declarations as one result, for --from, --intersect, --minus or --without:"
+        print "Result: " str(set, "result")
+        return
+    }
+    if (type == "UNPROVEN") why = "one can be missing"
+    else if (type == "OVER_LIMIT") why = "they are more than " str(set, "limit")
+    else why = reason(get(set, "rejection"))
+    print "Kast kept no result of the changed declarations: " why "."
 }
 
 # One line for each kind of reason, in the order the report first names it. The line of a declaration already says why
@@ -3131,7 +3157,7 @@ function affected_summary(changed, removed,    i, used, open, broken, unchecked)
 # One removed declaration: every listed use is broken; unchecked names why more uses can be left.
 function affected_removed(e,    head, tail, unchecked, list, j) {
     head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " base line " str(e, "base_line") \
-        ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+        ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff" affected_in_diff(e) "."
     unchecked = get(get(e, "completeness"), "reasons")
     tail = proven(e) ? "" : " Other uses may be left" (C[unchecked] ? ": " joined(unchecked) : "") "."
     if (C[get(e, "production")] + C[get(e, "tests")] == 0) { print head " No broken use outside the diff was found." tail; return }

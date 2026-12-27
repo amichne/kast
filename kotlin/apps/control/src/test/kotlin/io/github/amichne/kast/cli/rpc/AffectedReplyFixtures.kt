@@ -54,6 +54,13 @@ internal object AffectedReplyFixtures {
             proofModel = QueryProofModelDocument(),
         )
 
+    private val references =
+        RecipeCallers.question.copy(
+            steps = bounded(),
+            output = symbols(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION),
+            proofModel = QueryProofModelDocument(),
+        )
+
     fun declaration(
         ref: String,
         kind: SymbolKindDocument,
@@ -99,6 +106,10 @@ internal object AffectedReplyFixtures {
 
     fun executionRejected(reason: QueryExecutionRejectionDocument): ToolRpcReply =
         RecipePageFixtures.rejected(QueryRunRejection.ExecutionRejected(reason))
+
+    /** `--ref REF... --fields name,location --retain`: the changed declarations, retained as [recipeResult]. */
+    fun changedSet(vararg rows: QueryResultItemDocument): ToolRpcReply =
+        RecipePageFixtures.complete(retained(references, rows.toList()).firstRows(rows.size))
 
     /** Every member the declaration overrides on one complete page. */
     fun overridden(vararg rows: QueryResultItemDocument): ToolRpcReply =
