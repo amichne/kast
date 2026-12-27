@@ -24,6 +24,15 @@ LAUNCH_PLATFORM_LINE: Final = PlatformLine.IDEA_263
 # be upgraded, stopped, retired and uninstalled. The launch line is always one of them.
 RECORDED_PLATFORM_LINES: Final = (PlatformLine.IDEA_262, PlatformLine.IDEA_263)
 
+# JetBrains publishes this build of the open-source repository under the Apache License 2.0. The
+# download.jetbrains.com archives have the same names and build number, but their user agreement
+# forbids redistribution, so no Kast product may be composed from them.
+DONOR_ORIGIN: Final = (
+    "https://github.com/JetBrains/intellij-community/releases/download/idea/2026.3.1/"
+)
+DONOR_PRODUCT_CODE: Final = "IC"
+DONOR_PLATFORM_PREFIX: Final = "Idea"
+
 _PLATFORM_BUILD = re.compile(r"([0-9]+)\.[0-9]+(?:\.[0-9]+)*")
 
 
@@ -69,25 +78,30 @@ class HostPlatform(StrEnum):
         match self:
             case HostPlatform.MACOS_ARM64 | HostPlatform.MACOS_X86_64:
                 return PlatformLayout(
-                    "89d8c21ea4022bb97f491cb8bec23e4df2290bd9cebb41591b2ca6e946f26d30"
+                    "00e2be25fcaa535671a610a2bc28bf10664b5004033c2ff65660a126f4143bc8"
                     if self == HostPlatform.MACOS_ARM64
-                    else "652f448ad40200a44246ddb79f37a659858bb0d5334f161970633e0384748947",
+                    else "1b58480781f4ad6b44c9e45659c820cf121d0ee7ecd87603df4463bdc6163f11",
                     "Resources/product-info.json",
                     "runtime/Kast Analysis Host.app/Contents",
                     "macOS",
                     "aarch64" if self == HostPlatform.MACOS_ARM64 else "amd64",
-                    ("Info.plist", "Resources/build.txt"),
+                    (
+                        "Info.plist",
+                        "Resources/build.txt",
+                        "Resources/LICENSE.txt",
+                        "Resources/NOTICE.txt",
+                    ),
                 )
             case HostPlatform.LINUX_ARM64 | HostPlatform.LINUX_X86_64:
                 return PlatformLayout(
-                    "4c7d26bd9241e188f6a419c22d22ce08510fd0a769489573626987bed15ea4f5"
+                    "30eac75e89954ac893a984cd68160cece40fdab7e591934663e4daa1d51531b9"
                     if self == HostPlatform.LINUX_X86_64
-                    else "bef5dfd232464f0d0a872ce520ec473e8a0b16faa9e6ed231610d73d8f58c538",
+                    else "1b72934cb289ffe2b711cc3c19d41c85831c93e24128f4b309a3094a752622e5",
                     "product-info.json",
                     "runtime/kast-analysis-host",
                     "Linux",
                     "amd64" if self == HostPlatform.LINUX_X86_64 else "aarch64",
-                    ("build.txt",),
+                    ("build.txt", "LICENSE.txt", "NOTICE.txt"),
                 )
             case _:
                 assert_never(self)

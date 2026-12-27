@@ -22,13 +22,12 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from composition_platform import LAUNCH_PLATFORM_LINE
+from composition_platform import DONOR_ORIGIN, LAUNCH_PLATFORM_LINE
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 COMPOSED_RELEASE = "packaging/internal/composition/composed_release.py"
 COORDINATOR_PROBE = "packaging/internal/verification/linux_coordinator_probe.py"
 HOST_BOOT = "packaging/internal/verification/composed_host_boot.py"
-DONOR_ORIGIN = "https://download.jetbrains.com/idea/"
 CONTROL = "/tmp/kc/components/control/share/kast/libexec/kast-management"
 LINUX_PYTHON = "/usr/bin/python3"
 # Gradle 9.8.2's parallel project configuration intermittently starves, and `--no-parallel` does

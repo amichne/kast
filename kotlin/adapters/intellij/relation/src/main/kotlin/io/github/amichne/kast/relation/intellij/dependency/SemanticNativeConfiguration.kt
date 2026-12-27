@@ -174,7 +174,7 @@ private fun configurationUnavailable() =
     captureRejected(SemanticDependencyCaptureFailure.COMPILER_CONFIGURATION_UNAVAILABLE)
 
 private const val QUALIFIED_KOTLIN_COMPILER = "2.5.0-ij263-59"
-private const val QUALIFIED_IDEA_BUILD = "IU-263.8311.190"
+private const val QUALIFIED_IDEA_BUILD = "IC-263.8311.190"
 private val QUALIFIED_PLUGIN_PROVIDERS =
     setOf(
         "org.jetbrains.kotlin.idea.fir.extensions.MainByRegistrarContentBundledFirCompilerPluginProvider",

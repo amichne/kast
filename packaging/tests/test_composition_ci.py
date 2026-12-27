@@ -93,7 +93,8 @@ def test_assembly_downloads_the_donor_and_adds_linux_support_only_on_linux() -> 
         "--location",
         "--retry",
         "3",
-        "https://download.jetbrains.com/idea/idea-2026.3.1.tar.gz",
+        "https://github.com/JetBrains/intellij-community/releases/download/idea/2026.3.1/"
+        "idea-2026.3.1.tar.gz",
         "--output",
         "build/cloud-input/idea-2026.3.1.tar.gz",
     )
