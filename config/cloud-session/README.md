@@ -1,16 +1,56 @@
-# Cloud session tools
+# Cloud session setup
 
-A Claude cloud session runs this repository's mise tasks with the toolchain that `mise.toml` pins. Without this setup, a session has only the image's tools: Java 21, Node 22, and Go 1.24, and no running container runtime. Then Gradle, `mise run prose`, `mise run ci:portable`, and `mise run ship --check-only` cannot run.
+This is the setup for a Claude cloud session that works on Kast. Use one command, `config/cloud-session/setup`.
 
-## Install
+## Configure the environment
 
-The environment's setup script runs this after the cloud seed restore:
+Put this line in the environment's setup script. It starts in the folder that holds the checkouts:
 
 ```bash
-cd /home/user/kast && config/cloud-session/kast-cloud-tools install
+[ ! -d kast ] || (cd kast && config/cloud-session/setup) || echo "Kast setup is incomplete" >&2
 ```
 
-`install` does these things:
+Also set `LC_ALL=C.UTF-8`, because some Gradle tests read non-ASCII sources, and allow the [network hosts](#network). Keep personal steps, such as a commit identity or agent plugins, in the environment's own script.
+
+The script runs when the environment builds a fresh container. The environment then saves the disk, so later sessions start from the result.
+
+Setup took 261 seconds in an empty Kast store on 2026-12-27, most of it the seed download. The first `kast find` then took 21 seconds.
+
+## What setup does
+
+1. **`tools`:** [`kast-cloud-tools install`](#pinned-tools) installs the tools that `mise.toml` pins. It comes first because the Gradle build, which the index needs, stops without uv.
+2. **`restore`:** [the cloud seed](../cloud-seed/README.md) supplies the Kast build, the Gradle home and the library indexes. The steps after it are skipped when it fails.
+3. **`upgrade`:** Kast moves from the seed's build to the newest preview build. The seed can lag behind it.
+4. **`index`:** Kast indexes the files of this checkout, for at most 150 seconds. The first query indexes the rest.
+5. **`stop`:** the Host makes a settled stop, so the session's Host can reuse the index from the saved disk.
+
+The last line gives the state of each step, such as `tools=passed restore=passed upgrade=passed index=passed stop=passed`. The exit status is 1 when a step failed. With the line above, the session still starts.
+
+Run `setup` only in a fresh container. The seed refuses a container that already holds a Kast store, with `SEED_TARGET_EXISTS`.
+
+## Work in the session
+
+| To | Run |
+|---|---|
+| Ask about the code | `kast find NAME`, or another command from the Kast skill. The first query starts the Host. |
+| Check a change | `mise run fast`, then `mise run module :MODULE` |
+| Install the tools again after `mise.toml` changes | `config/cloud-session/kast-cloud-tools install` |
+| Move to a newer Kast build | `kast stop --all`, then `kast upgrade --channel preview` |
+| Land a change | `mise run ship --pull-request` |
+
+If a session starts without Kast or its index, read the setup output for the state of each step.
+
+## Check the setup
+
+`mise run cloud-session:verify` runs `setup` on the committed `HEAD` in a fresh Ubuntu container. It then removes the network, and requires a complete Kast answer and a Gradle configuration with `--offline`. It does not compile, so it does not prove an offline build.
+
+The [Cloud session workflow](../../.github/workflows/cloud-session.yml) runs this task when a branch changes what `setup` reads, and on `main` after each new cloud seed.
+
+## Pinned tools
+
+A Claude cloud session runs this repository's mise tasks with the toolchain that `mise.toml` pins. Without this step, a session has only the image's tools: Java 21, Node 22, and Go 1.24, and no running container runtime. Then Gradle, `mise run prose`, `mise run ci:portable`, and `mise run ship --check-only` cannot run.
+
+`kast-cloud-tools install` does these things:
 
 1. It runs `mise install` for the tools that `mise.toml` pins: the Temurin JDK, Node, Go, uv, and jq.
 2. It links each pinned tool into `~/.local/bin`. The agent's shell in a session is not a login shell, and its shell snapshot sets the environment after any startup file. The snapshot's `PATH` puts `~/.local/bin` before the image's tools (Java 21, Node 22, Go 1.24), so the links win.
@@ -19,9 +59,9 @@ cd /home/user/kast && config/cloud-session/kast-cloud-tools install
 5. It writes `/etc/uv/uv.toml` with `system-certs = true`. Sealed verification runs uv with a scrubbed environment, which lacks the session's CA variables. The system certificate store holds the CA of the session's TLS gateway.
 6. It writes `/etc/profile.d/zz-kast-cloud-tools.sh` for login shells: the tool directories on `PATH`, `JAVA_HOME`, `LC_ALL=C.UTF-8`, and the seed's Gradle home (`config/cloud-seed/README.md`) when `GRADLE_USER_HOME` is not set.
 
-The environment sets `LC_ALL=C.UTF-8`, because some Gradle tests read non-ASCII sources. `mise run` tasks set the pinned tools and `JAVA_HOME` themselves.
+`mise run` tasks set the pinned tools and `JAVA_HOME` themselves.
 
-The cloud environment saves the result after setup, so a later session starts with the tools. Only the Docker daemon starts again in each session.
+The saved disk keeps the tools. Only the Docker daemon starts again in each session.
 
 ## Network
 

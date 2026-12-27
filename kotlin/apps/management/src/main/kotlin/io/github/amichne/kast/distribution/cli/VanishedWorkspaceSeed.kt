@@ -13,7 +13,7 @@ internal enum class VanishedWorkspaceSeed {
 }
 
 /**
- * A copied workspace store (a development image or a CI cache) can hold a settled index whose workspace path does not
+ * A copied workspace store (a container image or a CI cache) can hold a settled index whose workspace path does not
  * exist on this machine, and so does a removed Git worktree. The snapshot is the one store that later workspaces seed
  * from, so a vanished container offers its index to the snapshot once and is then reclaimed. Only a shared container
  * can contribute. A container whose storage does not match [runtime] can seed nothing.

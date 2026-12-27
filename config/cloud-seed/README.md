@@ -82,13 +82,9 @@ Import replaces the snapshot for that IDE distribution and Gradle home, includin
 
 ## Restore in a cloud session
 
-The environment's setup script runs after the repository is cloned:
+[`config/cloud-session/setup`](../cloud-session/README.md) runs `kast-cloud-seed restore`. Do not call `restore` from the environment's setup script yourself.
 
-```bash
-cd /home/user/kast && config/cloud-seed/kast-cloud-seed restore
-```
-
-`restore` reads the image labels, installs the Kast build that made the seed, downloads the layers in parallel while Kast installs, checks each layer digest, unpacks the Gradle home, and imports the index. The cloud environment saves the result after setup, so later sessions start from it.
+`restore` reads the image labels, installs the Kast build that made the seed, downloads the layers in parallel while Kast installs, checks each layer digest, unpacks the Gradle home, and imports the index.
 
 `restore` also writes a trust store to the Gradle home's `gradle.properties`. Kast's Gradle daemon runs on Kast's own runtime, which does not trust the CA of the session's network gateway, so without it Gradle cannot download a dependency that the seed lacks. The trust store comes from `JAVA_TOOL_OPTIONS`. The setup script runs before the session sets that variable, so there `restore` uses `/etc/ssl/certs/java/cacerts`, which already holds the gateway CA. `verify` fails with `TRUST_STORE_MISSING` where that file exists and the Gradle home names no trust store.
 

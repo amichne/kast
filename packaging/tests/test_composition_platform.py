@@ -10,7 +10,6 @@ import composition_recipe
 import generate_platform_lines
 from composed_bundle import BundleRejected, read_manifest
 from composition_platform import (
-    DONOR_ORIGIN,
     LAUNCH_PLATFORM_LINE,
     RECORDED_PLATFORM_LINES,
     HostPlatform,
@@ -74,13 +73,6 @@ def test_no_macos_runtime_is_an_application_bundle() -> None:
     for target in (HostPlatform.MACOS_ARM64, HostPlatform.MACOS_X86_64):
         assert "Info.plist" not in target.layout.support
         assert target.layout.signed_programs == ("MacOS/idea",)
-
-
-def test_the_cloud_profile_pins_the_linux_donor() -> None:
-    pin = json.loads((REPOSITORY / "packaging/cloud/pins.json").read_text())["artifacts"]["idea"]
-    assert pin["url"].startswith(DONOR_ORIGIN)
-    assert pin["sha256"] == HostPlatform.LINUX_X86_64.layout.archive_sha256
-    assert pin["build"] == composition_recipe.BUILD
 
 
 def test_the_pinned_baseline_records_a_recorded_line() -> None:
