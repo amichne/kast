@@ -13,7 +13,7 @@ import sys
 import zipfile
 from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from xml.etree.ElementTree import tostring
 
 sys.path.extend(
@@ -29,7 +29,15 @@ from composition_descriptors import DescriptorRejected, DescriptorSelection, par
 from composition_graph import GraphRejected, ModuleId
 from composition_index import IndexRejected, PluginIndex, encode_plugin_index
 from composition_native import NativeLookupScan, ScanRejected, scan
+from composition_notice import (
+    LIBRARIES,
+    NOTICE_NAME,
+    DonorNotice,
+    NoticeRejected,
+    runtime_notice,
+)
 from composition_platform import (
+    DONOR_ORIGIN,
     DONOR_PLATFORM_PREFIX,
     DONOR_PRODUCT_CODE,
     HostPlatform,
@@ -61,6 +69,7 @@ class CompositionFailure(StrEnum):
     MISSING_RESOURCE = "MISSING_RESOURCE"
     INVALID_PRODUCT = "INVALID_PRODUCT"
     PROPRIETARY_DONOR = "PROPRIETARY_DONOR"
+    INVALID_NOTICE_SOURCE = "INVALID_NOTICE_SOURCE"
     NATIVE_SCAN_FAILED = "NATIVE_SCAN_FAILED"
     UNREVIEWED_NATIVE_LOOKUP = "UNREVIEWED_NATIVE_LOOKUP"
     EFFECT_FAILED = "EFFECT_FAILED"
@@ -332,6 +341,8 @@ def compose(
         "plugins/plugin-classpath.txt",
         "lib/intellij.platform.ide.impl.jar",
         "lib/intellij.idea.community.customization.jar",
+        LIBRARIES,
+        layout.java_release,
         layout.product,
     )
     for name in shaping:
@@ -402,6 +413,15 @@ def compose(
             for plugin in selection.descriptors
         ),
     )
+    notice_path = str(PurePosixPath(layout.product).with_name(NOTICE_NAME))
+    written = (layout.product, "plugins/plugin-classpath.txt", "lib/kast-product.jar")
+    notice = runtime_notice(
+        DonorNotice(BUILD, layout.archive_sha256, DONOR_ORIGIN, written),
+        (source / LIBRARIES).read_bytes(),
+        (source / layout.java_release).read_text(encoding="utf-8"),
+    )
+    if isinstance(notice, NoticeRejected):
+        return CompositionRejected(CompositionFailure.INVALID_NOTICE_SOURCE, notice.reason)
     application_info = f"idea/{DONOR_PLATFORM_PREFIX}ApplicationInfo.xml"
     with zipfile.ZipFile(source / "lib/intellij.idea.community.customization.jar") as archive:
         app = parse_xml(archive.read(application_info), "ApplicationInfo")
@@ -438,14 +458,8 @@ def compose(
             entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, data)
-    generated = tuple(
-        file_record(home / name, home)
-        for name in (
-            layout.product,
-            "plugins/plugin-classpath.txt",
-            "lib/kast-product.jar",
-        )
-    )
+    _ = (home / notice_path).write_text(notice, encoding="utf-8")
+    generated = tuple(file_record(home / name, home) for name in (*written, notice_path))
     receipt = CompositionReceipt(
         1,
         inputs.archive_sha256,
@@ -461,6 +475,7 @@ def compose(
                 "composition_recipe.py",
                 "composition_platform.py",
                 "composition_native.py",
+                "composition_notice.py",
                 "composed_host_probe.py",
                 "managed_headless.py",
             )

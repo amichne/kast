@@ -180,6 +180,20 @@ def test_package_local_payloads_and_shared_notices_keep_their_admitted_supplier(
     ]
 
 
+def test_each_linux_package_names_the_source_of_its_version() -> None:
+    def package(name: str, source: str, version: str) -> composed_release.LinuxPackage:
+        return composed_release.LinuxPackage(name, source, version, "amd64", "0" * 64, ())
+
+    notice = composed_release.linux_sources(
+        (
+            package("libstdc++6", "gcc-12", "12.3.0-1ubuntu1~22.04.5"),
+            package("libuuid1", "util-linux (2.37.2-4ubuntu3)", "2.37.2-4ubuntu3.6"),
+        )
+    )
+    assert "https://launchpad.net/ubuntu/+source/gcc-12/12.3.0-1ubuntu1~22.04.5\n" in notice
+    assert "https://launchpad.net/ubuntu/+source/util-linux/2.37.2-4ubuntu3\n" in notice
+
+
 @pytest.mark.parametrize(
     ("name", "version", "architecture"),
     [

@@ -1,0 +1,301 @@
+{
+  "product": "The Kast control installation",
+  "components": [
+    {
+      "name": "Clikt",
+      "homepage": "https://github.com/ajalt/clikt",
+      "modules": [
+        "com.github.ajalt.clikt:clikt-core-jvm"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "Config",
+      "homepage": "https://github.com/lightbend/config",
+      "modules": [
+        "com.typesafe:config"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "Internet Time Utility",
+      "homepage": "https://github.com/ethlo/itu",
+      "modules": [
+        "com.ethlo.time:itu"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "Jackson",
+      "homepage": "https://github.com/FasterXML/jackson",
+      "modules": [
+        "com.fasterxml.jackson.core:jackson-annotations",
+        "com.fasterxml.jackson.core:jackson-databind",
+        "tools.jackson.core:jackson-databind",
+        "tools.jackson.dataformat:jackson-dataformat-yaml"
+      ],
+      "terms": {
+        "type": "IN_JAR",
+        "license": "Apache-2.0",
+        "entries": [
+          "META-INF/LICENSE",
+          "META-INF/NOTICE"
+        ]
+      }
+    },
+    {
+      "name": "Jackson Core",
+      "homepage": "https://github.com/FasterXML/jackson-core",
+      "modules": [
+        "com.fasterxml.jackson.core:jackson-core",
+        "tools.jackson.core:jackson-core"
+      ],
+      "terms": {
+        "type": "IN_JAR",
+        "license": "Apache-2.0 and MIT",
+        "entries": [
+          "META-INF/LICENSE",
+          "META-INF/NOTICE",
+          "META-INF/FastDoubleParser-LICENSE",
+          "META-INF/FastDoubleParser-ThirdParty-LICENSE",
+          "META-INF/Schubfach-LICENSE"
+        ]
+      }
+    },
+    {
+      "name": "jackson-jq",
+      "homepage": "https://github.com/eiiches/jackson-jq",
+      "modules": [
+        "net.thisptr:jackson-jq"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": [
+          "jackson-jq-COPYING.txt"
+        ]
+      }
+    },
+    {
+      "name": "jcodings",
+      "homepage": "https://github.com/jruby/jcodings",
+      "modules": [
+        "org.jruby.jcodings:jcodings"
+      ],
+      "terms": {
+        "type": "OWN_TEXT",
+        "license": "MIT",
+        "texts": [
+          "jcodings-LICENSE.txt"
+        ]
+      }
+    },
+    {
+      "name": "JetBrains Java Annotations",
+      "homepage": "https://github.com/JetBrains/java-annotations",
+      "modules": [
+        "org.jetbrains:annotations"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [
+          "Copyright 2000-2016 JetBrains s.r.o."
+        ],
+        "texts": []
+      }
+    },
+    {
+      "name": "joni",
+      "homepage": "https://github.com/jruby/joni",
+      "modules": [
+        "org.jruby.joni:joni"
+      ],
+      "terms": {
+        "type": "OWN_TEXT",
+        "license": "MIT",
+        "texts": [
+          "joni-LICENSE.txt"
+        ]
+      }
+    },
+    {
+      "name": "json-schema-validator",
+      "homepage": "https://github.com/networknt/json-schema-validator",
+      "modules": [
+        "com.networknt:json-schema-validator"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "Kotlin",
+      "homepage": "https://github.com/JetBrains/kotlin",
+      "modules": [
+        "org.jetbrains.kotlin:kotlin-reflect",
+        "org.jetbrains.kotlin:kotlin-stdlib"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": [
+          "kotlin-NOTICE.txt"
+        ]
+      }
+    },
+    {
+      "name": "kotlinx.coroutines",
+      "homepage": "https://github.com/Kotlin/kotlinx.coroutines",
+      "modules": [
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [
+          "Copyright 2000-2020 JetBrains s.r.o. and Kotlin Programming Language contributors."
+        ],
+        "texts": []
+      }
+    },
+    {
+      "name": "kotlinx-io",
+      "homepage": "https://github.com/Kotlin/kotlinx-io",
+      "modules": [
+        "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm",
+        "org.jetbrains.kotlinx:kotlinx-io-core-jvm"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "kotlinx.serialization",
+      "homepage": "https://github.com/Kotlin/kotlinx.serialization",
+      "modules": [
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "Ktor",
+      "homepage": "https://github.com/ktorio/ktor",
+      "modules": [
+        "io.ktor:ktor-client-cio-jvm",
+        "io.ktor:ktor-client-core-jvm",
+        "io.ktor:ktor-client-websockets-jvm",
+        "io.ktor:ktor-events-jvm",
+        "io.ktor:ktor-http-cio-jvm",
+        "io.ktor:ktor-http-jvm",
+        "io.ktor:ktor-io-jvm",
+        "io.ktor:ktor-network-tls-jvm",
+        "io.ktor:ktor-network-jvm",
+        "io.ktor:ktor-serialization-jvm",
+        "io.ktor:ktor-server-cio-jvm",
+        "io.ktor:ktor-server-core-jvm",
+        "io.ktor:ktor-server-websockets-jvm",
+        "io.ktor:ktor-sse-jvm",
+        "io.ktor:ktor-utils-jvm",
+        "io.ktor:ktor-websocket-serialization-jvm",
+        "io.ktor:ktor-websockets-jvm"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [
+          "Copyright 2000-2023 JetBrains s.r.o."
+        ],
+        "texts": []
+      }
+    },
+    {
+      "name": "Logback",
+      "homepage": "https://github.com/qos-ch/logback",
+      "modules": [
+        "ch.qos.logback:logback-classic",
+        "ch.qos.logback:logback-core"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "LGPL_2_1",
+        "copyright": [],
+        "texts": [
+          "logback-LICENSE.txt"
+        ]
+      }
+    },
+    {
+      "name": "SLF4J",
+      "homepage": "https://github.com/qos-ch/slf4j",
+      "modules": [
+        "org.slf4j:slf4j-api"
+      ],
+      "terms": {
+        "type": "IN_JAR",
+        "license": "MIT",
+        "entries": [
+          "META-INF/LICENSE.txt"
+        ]
+      }
+    },
+    {
+      "name": "SnakeYAML Engine",
+      "homepage": "https://bitbucket.org/snakeyaml/snakeyaml-engine",
+      "modules": [
+        "org.snakeyaml:snakeyaml-engine"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "SQLite JDBC",
+      "homepage": "https://github.com/xerial/sqlite-jdbc",
+      "modules": [
+        "org.xerial:sqlite-jdbc"
+      ],
+      "terms": {
+        "type": "IN_JAR",
+        "license": "Apache-2.0 and BSD-2-Clause",
+        "entries": [
+          "META-INF/maven/org.xerial/sqlite-jdbc/LICENSE",
+          "META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus"
+        ]
+      }
+    }
+  ]
+}
