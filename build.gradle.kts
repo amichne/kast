@@ -60,6 +60,7 @@ val catalogueFiles = consumeProjectOutput("configurationCatalogueFiles", ":cli",
 val generatedConfigurationCatalogue = layout.file(catalogueFiles.flatMap { it.elements }.map { it.single().asFile })
 val cliInstallation = consumeProjectOutput("cliInstallation", ":cli", "controlLayoutElements")
 val controlLibraryFiles = consumeProjectOutput("controlLibraryFiles", ":cli", "controlLibraryElements")
+val controlLibraryNotices = consumeProjectOutput("controlLibraryNotices", ":cli", "thirdPartyNoticesElements")
 val frontendCatalogFiles = consumeProjectOutput("frontendCatalogFiles", ":cli", "frontendCatalogElements")
 val goContractFiles = consumeProjectOutput("goContractFiles", ":cli", "goContractElements")
 
@@ -192,6 +193,7 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     }
     from(buildControlExecutable) { into("share/kast/libexec") }
     from("control-go/THIRD_PARTY_NOTICES.txt") { into("share/kast/licenses/frontend") }
+    from(controlLibraryNotices) { into("share/kast/licenses/libraries") }
     copyControlLibraries(files(controlLibraryFiles), ControlLibraryLayout.PRODUCT)
     from(frontendCatalogFiles) { into("share/kast") }
     from("kotlin/apps/management/lifecycle-fence-v1") { into("share/kast") }
@@ -420,6 +422,7 @@ val managedInstallationTest = tasks.register<SealedVerificationTask>("managedIns
         "packaging/tests/test_composition_descriptors.py", "packaging/tests/test_composition_host.py",
         "packaging/tests/test_composition_bundle.py", "packaging/tests/test_composition_release.py",
         "packaging/tests/test_runtime_archive.py", "packaging/tests/test_composition_platform.py",
+        "packaging/tests/test_composition_notice.py",
         "packaging/tests/test_local_product_install.py", "packaging/tests/test_harness_launchd.py", "-q"))
 }
 

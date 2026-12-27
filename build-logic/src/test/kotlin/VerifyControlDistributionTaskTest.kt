@@ -146,7 +146,7 @@ class VerifyControlDistributionTaskTest {
     fun `a product needs its own license and the executable's third-party notices`(@TempDir directory: Path) {
         val task = guidanceFixture(directory)
         val licenses = task.controlDirectory.get().asFile.toPath().resolve("share/kast/licenses")
-        for (name in listOf("LICENSE", "frontend/THIRD_PARTY_NOTICES.txt")) {
+        for (name in listOf("LICENSE", "frontend/THIRD_PARTY_NOTICES.txt", "libraries/THIRD_PARTY_NOTICES.txt")) {
             Files.delete(licenses.resolve(name))
             assertEquals("control product is missing required entries",
                 assertThrows(IllegalStateException::class.java, task::verify).message)
@@ -218,6 +218,7 @@ class VerifyControlDistributionTaskTest {
             "share/kast/configuration-schema.json", "share/kast/wire-schema.json", "share/kast/ide-host.json",
             "share/kast/licenses/LICENSE", "share/kast/frontend.json", "lib/kast-cli.jar",
             "share/kast/licenses/frontend/THIRD_PARTY_NOTICES.txt",
+            "share/kast/licenses/libraries/THIRD_PARTY_NOTICES.txt",
         ) + run {
             val prefix = "share/kast/agent-tools/"
             listOf(".agents/plugins/marketplace.json", "plugins/kast/.codex-plugin/plugin.json",

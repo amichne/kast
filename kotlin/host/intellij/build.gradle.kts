@@ -1,5 +1,7 @@
 import java.security.MessageDigest
 import support.consumeProjectOutput
+import support.notices.RenderThirdPartyNoticesTask
+import support.notices.shippedLibraries
 import support.tasks.nativefixtures.DependencyFixtureArguments
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
 import support.tasks.nativefixtures.NativeFixtureShards
@@ -138,6 +140,29 @@ dependencies {
     testImplementation(testFixtures(project(":evidence:read")))
 }
 
+// The Platform supplies each other library of the runtime classpath.
+val hostedLibraries =
+    configurations.runtimeClasspath.get().incoming.artifactView {
+        componentFilter { library ->
+            library is org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+                library.module in
+                    setOf(
+                        "builder-model",
+                        "sqlite-jdbc",
+                        "kotlinx-serialization-core-jvm",
+                        "kotlinx-serialization-json-jvm",
+                    )
+        }
+    }
+val renderThirdPartyNotices =
+    tasks.register<RenderThirdPartyNoticesTask>("renderThirdPartyNotices") {
+        group = "distribution"
+        description = "Writes the license terms of the libraries in the Host plugin."
+        libraries.set(hostedLibraries.artifacts.shippedLibraries())
+        declaration.set(repositoryRoot.file("config/third-party-notices/host.json"))
+        textDirectory.set(repositoryRoot.dir("config/third-party-notices"))
+        outputFile.set(layout.buildDirectory.file("third-party-notices/THIRD_PARTY_NOTICES.txt"))
+    }
 val hostedPlugin =
     tasks.register<Zip>("hostedPlugin") {
         val componentVersionSuffix = "-${project.version}.jar"
@@ -148,6 +173,10 @@ val hostedPlugin =
         destinationDirectory.set(layout.buildDirectory.dir("distributions"))
         isPreserveFileTimestamps = false
         isReproducibleFileOrder = true
+        into("kast-ide-hosted") {
+            from(repositoryRoot.file("LICENSE"))
+            from(renderThirdPartyNotices)
+        }
         into("kast-ide-hosted/lib") {
             from(tasks.jar)
             // The compiler's resolved project closure owns local runtime bytes, not a parallel filename list.
@@ -160,14 +189,7 @@ val hostedPlugin =
                     }
                     .files
             )
-            from(configurations.runtimeClasspath) {
-                include(
-                    "builder-model-*.jar",
-                    "sqlite-jdbc-*.jar",
-                    "kotlinx-serialization-core-jvm-*.jar",
-                    "kotlinx-serialization-json-jvm-*.jar",
-                )
-            }
+            from(hostedLibraries.files)
             eachFile {
                 if (externalJarPrefixes.none(name::startsWith) && name.endsWith(componentVersionSuffix))
                     name = name.removeSuffix(componentVersionSuffix) + ".jar"

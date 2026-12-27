@@ -2,6 +2,8 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
 import support.ControlLibraryLayout
 import support.copyControlLibraries
+import support.notices.RenderThirdPartyNoticesTask
+import support.notices.shippedLibraries
 
 plugins {
     id("kast.runtime-serialization-app")
@@ -245,6 +247,20 @@ val assembleControlLibraries =
 
 configurations.consumable("controlLibraryElements") {
     outgoing.artifact(assembleControlLibraries.map { it.destinationDir })
+}
+
+val renderThirdPartyNotices =
+    tasks.register<RenderThirdPartyNoticesTask>("renderThirdPartyNotices") {
+        group = "distribution"
+        description = "Writes the license terms of the libraries in the Control installation."
+        libraries.set(configurations.runtimeClasspath.get().incoming.artifacts.shippedLibraries())
+        declaration.set(repositoryRoot.file("config/third-party-notices/control.json"))
+        textDirectory.set(repositoryRoot.dir("config/third-party-notices"))
+        outputFile.set(layout.buildDirectory.file("third-party-notices/THIRD_PARTY_NOTICES.txt"))
+    }
+
+configurations.consumable("thirdPartyNoticesElements") {
+    outgoing.artifact(renderThirdPartyNotices.flatMap { it.outputFile })
 }
 
 configurations.consumable("configurationCatalogueElements") {
