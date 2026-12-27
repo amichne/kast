@@ -119,29 +119,21 @@
     <ID>NamedArguments:ManagedWorkspaceAcquisition.kt:InstalledWorkspaceAcquisition$PreparedWorkspaceBinding( workspace.hostIdentity(), selected.value.capabilities.read, authority::confirmReady, authority, selected.value, )</ID>
     <ID>NamedArguments:ManagedWorkspaceAcquisition.kt:InstalledWorkspaceAcquisition$open(admitted.value, root, environment, WorkspaceSeedHost)</ID>
     <ID>NamedArguments:ManagedWorkspaceAcquisition.kt:hostSettingsConflict( HostSettingsComparison.PREPARED, workspace, requested = environment, prepared = expected.environment, homeChanged = home != expected.home, delegatedChanged = delegated != expected.delegated, )</ID>
-    <ID>NamedArguments:PublicAffected.kt:AffectedCollector$AffectedUses(outcome.cause(), emptyList(), emptyList(), 0, null, rejection)</ID>
     <ID>NamedArguments:PublicAffected.kt:AffectedCollector$SitesRequest( target.ref, affected.domain, SitesCallableReferences.LISTED, SitesAccounting.OMITTED, SitesLineText.OMITTED, affected.acceptedCompleteness, )</ID>
     <ID>NamedArguments:PublicAffected.kt:AffectedCollector$affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())</ID>
-    <ID>NamedArguments:PublicAffected.kt:AffectedUses(cause, production, tests, inDiff, completeness, null)</ID>
     <ID>NamedArguments:PublicAffectedCensus.kt:CensusReader$AffectedCensusDeclaration(token.text, kind, token.line, local, traits, owner = owner())</ID>
     <ID>NamedArguments:PublicAffectedCommand.kt:AffectedCollector( git(root), sessionSitesTool(installed), workspaceFiles(root), sessionDiagnostics(installed), AffectedReaders.HOST_CAPACITY, )</ID>
     <ID>NamedArguments:PublicAffectedDiagnostics.kt:CliDiagnosticInput(file, AFFECTED_DIAGNOSTICS.toLong(), null, null, false)</ID>
     <ID>NamedArguments:PublicAffectedDiff.kt:AffectedDiffParser$AffectedEdit(edited, first, removedLines, addedLines)</ID>
     <ID>NamedArguments:PublicAffectedDiff.kt:AffectedDiffParser$AffectedRange(file, first, first + added - 1, hunkOf(removed))</ID>
     <ID>NamedArguments:PublicAffectedDiff.kt:AffectedDiffParser$AffectedRange(file, it, it, hunkOf(removed))</ID>
-    <ID>NamedArguments:PublicAffectedDocuments.kt:AffectedEntry.Companion$AffectedEntry( declaration.name, declaration.kind, declaration.file, first, last, overriddenBy, ReportCompleteness.of( uses.completeness?.gaps.orEmpty() + uses.cause?.gaps().orEmpty(), listOfNotNull(uses.cause?.detail), ), uses.production, uses.tests, uses.inDiff, uses.completeness?.let(AffectedUsesSummary::of), uses.rejection, )</ID>
-    <ID>NamedArguments:PublicAffectedDocuments.kt:AffectedRemovedEntry.Companion$AffectedRemovedEntry( declaration.name, declaration.kind, removal.file, declaration.line, if (proven &amp;&amp; uses.reasons.isEmpty()) ReportCompleteness.COMPLETE else ReportCompleteness.of( listOf(CompletenessGap.NOT_EXHAUSTIVE), uses.reasons.map(AffectedReason::text), ), uses.production, uses.tests, uses.inDiff, )</ID>
     <ID>NamedArguments:PublicAffectedDocuments.kt:AffectedUsesSummary.Companion$AffectedUsesSummary( listed.failures, listed.omissions, listed.total, listed.excludedCallbackCalls, listed.proofModel, )</ID>
     <ID>NamedArguments:PublicAffectedListing.kt:AffectedDeclaration( symbol.ref, symbol.kind, location.range.startInclusive, location.range.endExclusive, symbol.name.orEmpty(), )</ID>
     <ID>NamedArguments:PublicAffectedListing.kt:AffectedListings$read(listingAction(file), listingOutput, rowSerializer, PageAdmission.PARTIAL)</ID>
     <ID>NamedArguments:PublicAffectedListing.kt:AffectedListings$read(retainedAction(result), listingOutput, rowSerializer, PageAdmission.PARTIAL)</ID>
     <ID>NamedArguments:PublicAffectedListing.kt:ReadResult(result, 0, null, listingOutput, sitesBudget)</ID>
-    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + AffectedRemovedReason.CheckLimit(name))</ID>
-    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + listed.failure)</ID>
-    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$AffectedRemovedUses(production, tests, inDiff.size, reasons.distinct())</ID>
     <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$read(searchAction(name), searchOutput, rowSerializer, PageAdmission.PARTIAL)</ID>
     <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$uses(removal, files, evidence, ranges)</ID>
-    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedUses(emptyList(), emptyList(), 0, listOf(reason))</ID>
     <ID>NamedArguments:PublicAffectedRemovedUses.kt:Search(name, CliNameMatch.EXACT, null, null, null)</ID>
     <ID>NamedArguments:PublicAffectedSupers.kt:AffectedSupersWalk$read(supersAction(it.ref), supersOutput, rowSerializer, COMPLETE)</ID>
     <ID>NamedArguments:PublicCallers.kt:ReadResult(result, 0, null, CliOutput.Occurrences, sitesBudget)</ID>

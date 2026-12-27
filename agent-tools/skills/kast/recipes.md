@@ -434,6 +434,24 @@ when Kast gave none. A partial listing keeps its proven declarations. It counts 
 and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
 proven names its cause.
 
+### Example — Find changed functions without a direct test call
+
+```sh
+# Save the Result: reference of the report as changed.
+kast affected --base main
+# Save the Result: reference as tested.
+kast recipe collect --all --kind function --in services/orders --source-set test --relation callees
+kast recipe collect --all --kind function --in services/orders --source-set main \
+  --intersect "$changed" --without "$tested"
+```
+
+### Details — Query the changed declarations as one set
+
+The report keeps the changed declarations as one result and prints its `Result:` reference. With `--json`, each
+changed declaration also has its own `ref`. The result leaves out overridden members, which the diff does not change,
+and removed declarations, which no query can select. When the listing of a changed file is not complete or a source
+file is untracked, the report keeps no result and says why. Commit or `git add` the new files, then run it again.
+
 ### Details — Check removed declarations
 
 A diff that removes or renames a declaration lists it under `Declarations this diff removes`. Each use listed there
@@ -469,7 +487,7 @@ to nothing.
 ### Details — Review unedited references
 
 For each affected declaration, the report lists the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
-edits. A callable reference such as `items.any(helper::isEligible)` is a listed use, because a changed signature
+edits, production and test apart. A callable reference such as `items.any(helper::isEligible)` is a listed use, because a changed signature
 breaks it as it breaks a call. A changed override also lists the uses of each member it overrides, such as calls through
 an interface, because a call bound to that member can run the change. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
 breaks at that use's own file and line. A review that did this found the omitted call in every measured case.

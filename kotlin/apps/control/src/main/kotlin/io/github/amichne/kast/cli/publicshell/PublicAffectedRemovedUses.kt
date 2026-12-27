@@ -60,7 +60,7 @@ internal sealed interface AffectedRemovedReason : AffectedReason {
 internal data class AffectedRemovedUses(
     val production: List<String>,
     val tests: List<String>,
-    val inDiff: Int,
+    val inDiff: AffectedInDiff,
     val reasons: List<AffectedRemovedReason>,
 )
 
@@ -130,12 +130,10 @@ internal class AffectedRemovedCheck(
             reasons += AffectedRemovedReason.DomainUnapplied(name)
         val candidates =
             when (val listed = spelled.files) {
-                is Refinement.Rejected ->
-                    return AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + listed.failure)
+                is Refinement.Rejected -> return unlisted(reasons + listed.failure)
                 is Refinement.Refined -> listed.value
             }
-        if (candidates.size > AFFECTED_REMOVED_FILES)
-            return AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + AffectedRemovedReason.CheckLimit(name))
+        if (candidates.size > AFFECTED_REMOVED_FILES) return unlisted(reasons + AffectedRemovedReason.CheckLimit(name))
         val broken = mutableListOf<Pair<String, Int>>()
         for (file in candidates) {
             when (val check = checkFile(file, evidence.checked[file], spelled.names)) {
@@ -154,7 +152,12 @@ internal class AffectedRemovedCheck(
         // file.
         val (inDiff, outside) = broken.partition { (file, line) -> ranges.any { it.holds(file, line) } }
         val (tests, production) = outside.map { (file, line) -> "$file:$line" }.partition { isTestPath(it) }
-        return AffectedRemovedUses(production, tests, inDiff.size, reasons.distinct())
+        return AffectedRemovedUses(
+            production = production,
+            tests = tests,
+            inDiff = AffectedInDiff.of(inDiff.map { it.first }),
+            reasons = reasons.distinct(),
+        )
     }
 
     /** What the diagnostics of one file that spells the name prove. */
@@ -285,8 +288,16 @@ internal class AffectedRemovedList(val entries: List<AffectedRemovedEntry>, val 
 /** A removal is listed unchecked once the command has checked [AFFECTED_REMOVALS] of them. */
 internal const val AFFECTED_REMOVALS = 64
 
-internal fun unchecked(reason: AffectedRemovedReason): AffectedRemovedUses =
-    AffectedRemovedUses(emptyList(), emptyList(), 0, listOf(reason))
+internal fun unchecked(reason: AffectedRemovedReason): AffectedRemovedUses = unlisted(listOf(reason))
+
+/** No use of the removal is listed, for [reasons]. */
+private fun unlisted(reasons: List<AffectedRemovedReason>): AffectedRemovedUses =
+    AffectedRemovedUses(
+        production = emptyList(),
+        tests = emptyList(),
+        inDiff = AffectedInDiff.NONE,
+        reasons = reasons,
+    )
 
 /** An unnamed companion is listed as Companion; its removed members are removals of their own. */
 internal fun unnamedCompanion(removal: AffectedRemoval): Boolean = removal.declaration.unnamedCompanion

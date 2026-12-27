@@ -71,10 +71,26 @@ internal data class AffectedUses(
     val cause: AffectedUsesCause?,
     val production: List<String>,
     val tests: List<String>,
-    val inDiff: Int,
+    val inDiff: AffectedInDiff,
     val completeness: SitesCompleteness?,
     val rejection: JsonElement?,
 )
+
+/** The uses of one declaration that the diff itself edits, counted by whether their file is in a test source set. */
+internal data class AffectedInDiff(val production: Int, val tests: Int) {
+    val total: Int
+        get() = production + tests
+
+    companion object {
+        val NONE = AffectedInDiff(production = 0, tests = 0)
+
+        /** Counts each use at a file path. */
+        fun of(files: List<String>): AffectedInDiff {
+            val (tests, production) = files.partition(::isTestPath)
+            return AffectedInDiff(production = production.size, tests = tests.size)
+        }
+    }
+}
 
 /** The declarations of every changed file that hold a changed line, before the supers walk. */
 private class AffectedDeclarations {
@@ -87,6 +103,15 @@ private class AffectedDeclarations {
 
     /** Each changed line inside no declaration, with its file, in diff order. */
     val unmapped = mutableListOf<Pair<String, Int>>()
+
+    /**
+     * The changed declarations, proven only while each reason here is absent: a reason names a file whose listing can
+     * lack a changed declaration, and an [untracked] source file declares some that no diff holds.
+     */
+    fun references(untracked: List<String>): AffectedChangedReferences =
+        if (reasons.isEmpty() && untracked.isEmpty())
+            AffectedChangedReferences.Proven(targets.map(AffectedTarget::ref).distinct())
+        else AffectedChangedReferences.Unproven
 }
 
 /**
@@ -110,6 +135,7 @@ internal class AffectedCollector(
                 is Refinement.Refined -> read.value
             }
         val declared = declarations(changes.diff.ranges)
+        val changed = declared.references(changes.untracked)
         val reasons = declared.reasons
         val targets = declared.targets.toMutableList()
         when (val supers = AffectedSupersWalk(pager, files, readers).walk(declared.targets)) {
@@ -136,11 +162,14 @@ internal class AffectedCollector(
         }
         val removed = removed(changes.diff, declared, request.domain)
         reasons += removed.reasons
+        // The last read, so its result expires as late as it can.
+        val changedSet = retainChangedSet(pager, changed)
         return Refinement.Refined(
             AffectedReport(
                 completeness = reportCompleteness(reasons, entries, removed.entries),
                 base = request.base,
                 changed = entries,
+                changedSet = changedSet,
                 removed = removed.entries,
                 unmappedLines = declared.unmapped.size,
                 unmappedRanges = unmappedRanges(declared.unmapped),
@@ -260,11 +289,7 @@ internal class AffectedCollector(
         val rejection =
             when (outcome) {
                 is SitesOutcome.Reported -> return Refinement.Refined(classified(outcome.report, target, ranges))
-                is SitesStop.Refused ->
-                    sitesReportJson.encodeToJsonElement(
-                        SitesRefusal.serializer(),
-                        SitesRefusal(reason = outcome.reason),
-                    )
+                is SitesStop.Refused -> refusalDocument(outcome.reason)
                 is SitesStop.Passed ->
                     try {
                         Json.parseToJsonElement(outcome.output.text)
@@ -272,7 +297,16 @@ internal class AffectedCollector(
                         return Refinement.Rejected(AffectedRefusalReason.USES_UNREADABLE)
                     }
             }
-        return Refinement.Refined(AffectedUses(outcome.cause(), emptyList(), emptyList(), 0, null, rejection))
+        return Refinement.Refined(
+            AffectedUses(
+                cause = outcome.cause(),
+                production = emptyList(),
+                tests = emptyList(),
+                inDiff = AffectedInDiff.NONE,
+                completeness = null,
+                rejection = rejection,
+            )
+        )
     }
 }
 
@@ -280,10 +314,10 @@ internal class AffectedCollector(
 private fun classified(report: SitesReport, target: AffectedTarget, ranges: List<AffectedRange>): AffectedUses {
     val production = mutableListOf<String>()
     val tests = mutableListOf<String>()
-    var inDiff = 0
+    val inDiff = mutableListOf<String>()
     for (site in report.sites) {
         when {
-            ranges.any { it.holds(site.file, site.line) } -> inDiff++
+            ranges.any { it.holds(site.file, site.line) } -> inDiff += site.file
             isTestPath(site.file) -> tests += "${site.file}:${site.line}"
             else -> production += "${site.file}:${site.line}"
         }
@@ -296,7 +330,14 @@ private fun classified(report: SitesReport, target: AffectedTarget, ranges: List
             target.qualified -> AffectedUsesCause.DeclarationsQualified
             else -> null
         }
-    return AffectedUses(cause, production, tests, inDiff, completeness, null)
+    return AffectedUses(
+        cause = cause,
+        production = production,
+        tests = tests,
+        inDiff = AffectedInDiff.of(inDiff),
+        completeness = completeness,
+        rejection = null,
+    )
 }
 
 /**

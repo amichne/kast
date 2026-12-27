@@ -91,6 +91,8 @@ internal data class AffectedReport(
     val completeness: ReportCompleteness,
     val base: String,
     val changed: List<AffectedEntry>,
+    /** The changed declarations as one retained result, or why there is none. */
+    @SerialName("changed_set") val changedSet: AffectedChangedSet,
     val removed: List<AffectedRemovedEntry>,
     @SerialName("unmapped_lines") val unmappedLines: Int,
     @SerialName("unmapped_ranges") val unmappedRanges: List<String>,
@@ -119,6 +121,8 @@ internal const val AFFECTED_REQUEST =
 internal class AffectedEntry
 private constructor(
     val name: String,
+    /** An issued exact reference, copied unchanged; query admission owns its syntax. */
+    val ref: String,
     val kind: AffectedKind,
     val file: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val first: Int? = null,
@@ -131,7 +135,10 @@ private constructor(
     val completeness: ReportCompleteness,
     val production: List<String>,
     val tests: List<String>,
+    /** The sum of [productionInDiff] and [testsInDiff]. */
     @SerialName("uses_in_diff") val usesInDiff: Int,
+    @SerialName("production_in_diff") val productionInDiff: Int,
+    @SerialName("tests_in_diff") val testsInDiff: Int,
     /** The counts and proof model of the use list, absent when a reply stopped the list before its report. */
     val summary: AffectedUsesSummary?,
     val rejection: JsonElement?,
@@ -144,21 +151,25 @@ private constructor(
                     is AffectedChange.Overridden -> Triple(null, null, change.by)
                 }
             return AffectedEntry(
-                declaration.name,
-                declaration.kind,
-                declaration.file,
-                first,
-                last,
-                overriddenBy,
-                ReportCompleteness.of(
-                    uses.completeness?.gaps.orEmpty() + uses.cause?.gaps().orEmpty(),
-                    listOfNotNull(uses.cause?.detail),
-                ),
-                uses.production,
-                uses.tests,
-                uses.inDiff,
-                uses.completeness?.let(AffectedUsesSummary::of),
-                uses.rejection,
+                name = declaration.name,
+                ref = declaration.ref,
+                kind = declaration.kind,
+                file = declaration.file,
+                first = first,
+                last = last,
+                overriddenBy = overriddenBy,
+                completeness =
+                    ReportCompleteness.of(
+                        uses.completeness?.gaps.orEmpty() + uses.cause?.gaps().orEmpty(),
+                        listOfNotNull(uses.cause?.detail),
+                    ),
+                production = uses.production,
+                tests = uses.tests,
+                usesInDiff = uses.inDiff.total,
+                productionInDiff = uses.inDiff.production,
+                testsInDiff = uses.inDiff.tests,
+                summary = uses.completeness?.let(AffectedUsesSummary::of),
+                rejection = uses.rejection,
             )
         }
     }
@@ -200,26 +211,32 @@ private constructor(
     val completeness: ReportCompleteness,
     val production: List<String>,
     val tests: List<String>,
+    /** The sum of [productionInDiff] and [testsInDiff]. */
     @SerialName("uses_in_diff") val usesInDiff: Int,
+    @SerialName("production_in_diff") val productionInDiff: Int,
+    @SerialName("tests_in_diff") val testsInDiff: Int,
 ) {
     companion object {
         /** [proven] is false when the census of the file is not proven, so the removal may name a wrong declaration. */
         fun of(removal: AffectedRemoval, uses: AffectedRemovedUses, proven: Boolean): AffectedRemovedEntry {
             val declaration = removal.declaration
             return AffectedRemovedEntry(
-                declaration.name,
-                declaration.kind,
-                removal.file,
-                declaration.line,
-                if (proven && uses.reasons.isEmpty()) ReportCompleteness.COMPLETE
-                else
-                    ReportCompleteness.of(
-                        listOf(CompletenessGap.NOT_EXHAUSTIVE),
-                        uses.reasons.map(AffectedReason::text),
-                    ),
-                uses.production,
-                uses.tests,
-                uses.inDiff,
+                name = declaration.name,
+                kind = declaration.kind,
+                file = removal.file,
+                baseLine = declaration.line,
+                completeness =
+                    if (proven && uses.reasons.isEmpty()) ReportCompleteness.COMPLETE
+                    else
+                        ReportCompleteness.of(
+                            listOf(CompletenessGap.NOT_EXHAUSTIVE),
+                            uses.reasons.map(AffectedReason::text),
+                        ),
+                production = uses.production,
+                tests = uses.tests,
+                usesInDiff = uses.inDiff.total,
+                productionInDiff = uses.inDiff.production,
+                testsInDiff = uses.inDiff.tests,
             )
         }
     }

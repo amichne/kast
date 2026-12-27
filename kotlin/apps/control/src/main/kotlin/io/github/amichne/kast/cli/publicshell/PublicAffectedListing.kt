@@ -209,7 +209,7 @@ private fun declarations(
 internal val rowSerializer = AffectedRowDocument.serializer()
 
 /** Rows with their names and UTF-16 ranges. */
-private val listingOutput = CliOutput.Symbols(listOf(CliField.NAME, CliField.LOCATION))
+internal val listingOutput = CliOutput.Symbols(listOf(CliField.NAME, CliField.LOCATION))
 
 /** Every kind: a constructor is listed only on request, as it has no name of its own. */
 private val listedKinds =

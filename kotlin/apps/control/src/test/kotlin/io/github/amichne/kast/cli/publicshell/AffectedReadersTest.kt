@@ -98,7 +98,11 @@ class AffectedReadersTest {
             )
         }
         val replies =
-            mapOf(listingAction(file) to AffectedReplyFixtures.listed(file, *rows.toTypedArray())) +
+            mapOf(
+                listingAction(file) to AffectedReplyFixtures.listed(file, *rows.toTypedArray()),
+                changedSetAction(names.map { "exact:v5:$it" }) to
+                    AffectedReplyFixtures.changedSet(*rows.toTypedArray()),
+            ) +
                 names.associate { name ->
                     val request =
                         SitesRequest("exact:v5:$name", null, SitesCallableReferences.LISTED, SitesAccounting.OMITTED)
