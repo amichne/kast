@@ -40,7 +40,7 @@ pointing from generated line 428 to line 341 for the inlined `int` call. The ans
 reference wrong on all four.
 
 Promptfoo 0.127.0 ran both providers serially with caching disabled on Linux x86-64. The table uses
-[Kast 0.0.5412][build] from commit `5bc583a4b`. The first `maxAge` request with a new index and
+Kast 0.0.5412 from commit `5bc583a4b`. The first `maxAge` request with a new index and
 cached Gradle dependencies took 215 seconds. The table shows subsequent warm queries, including
 fallback time. Timings describe one host. The same tasks on 0.0.5410 produced identical lists,
 fallback decisions and scores. Each declaration counts once. The questions, including candidate
@@ -95,7 +95,7 @@ source results. Each window starts with its path and line range. The floor reads
 - **What it leaves out.** A reader must also search for missed calls. That cost is not counted, so the measure
   understates the work for lists that miss calls. Read it with the miss counts in the first table.
 
-These measures used a fresh retrieval run of [Kast 0.0.5410][build-5410] in a 4-core Linux x86-64 container
+These measures used a fresh retrieval run of Kast 0.0.5410 in a 4-core Linux x86-64 container
 with JDK 21 for the build. The run reproduced every exact, raw exact, location, extra and missed count in the
 first table for both inventories. The rebuilt inventory reproduced the frozen cases byte for byte. Warm Kast
 latency was 347 ms median, 806 ms p95 and 29.6 s at most on the original cases, and 316 ms, 735 ms and 22.6 s on
@@ -103,7 +103,7 @@ other names. The first query on a new index exceeded Promptfoo's 300-second work
 
 ## Rerun and agent pilot on 13 December 2026
 
-[Kast 0.0.5419][build-5419] from commit `ed66eda527` reproduced the original 200 retrieval counts and the original
+Kast 0.0.5419 from commit `ed66eda527` reproduced the original 200 retrieval counts and the original
 ceiling and inspection-cost results exactly. On other names, Kast was exact on 463 of 476 lists, up from 453.
 In the 20-pair agent pilot, every arm was exact on all 20 final answers. The pilot cannot separate the arms.
 
@@ -471,8 +471,5 @@ in input tokens. The estimated total time adds recorded retrieval time to the ne
 excludes workspace setup. This measures a supplied list's effect on answers. It cannot measure
 spontaneous tool adoption, repairs or billed cost.
 
-[build]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5412
-[build-5410]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5410
-[build-5419]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5419
 [http4k]: https://github.com/http4k/http4k/tree/3200e87303028fd098792f49eca11711aa678037
 [review]: gate-d-preregistration-d5.md

@@ -292,14 +292,14 @@ class NativeCaseResult:
             raise ValueError(f"native case failed: {case} (exit {self.code})")
         return self.response
 
-    def requests_fresh_read(self, contract: AnswerContract) -> bool:
+    def requests_fresh_read(self) -> bool:
         if self.code != 10:
             return False
         reply = product.document(self.response)
         if not product.mapping(reply) or reply.get("type") != "REJECTED_DOCUMENT":
             return False
         document = reply.get("document")
-        return product.mapping(document) and contract.moved_read(document)
+        return product.mapping(document) and moved_read(document)
 
 
 def require_uses(raw: bytes, expected: frozenset[Path]) -> None:
@@ -364,76 +364,31 @@ class LocalSource(product.ReleaseSource):
         )
 
 
-class AnswerContract(Enum):
-    """The public contract that printed an answer. An answer carries no contract version, so each read names it.
-
-    Public contract 24 spells every enumerated value in SCREAMING_SNAKE. The pinned acceptance
-    baseline (`config/ci/acceptance-baseline.json`) predates it and prints the lowercase values.
-    """
-
-    BEFORE_24 = "before-24"
-    CONTRACT_24 = "24"
-
-    def complete_reply(self) -> str:
-        """The `type` of a complete public reply."""
-        match self:
-            case AnswerContract.BEFORE_24:
-                return "complete"
-            case AnswerContract.CONTRACT_24:
-                return "COMPLETE"
-
-    def complete_status(self) -> str:
-        """The `status` of a complete semantic document."""
-        match self:
-            case AnswerContract.BEFORE_24:
-                return "complete"
-            case AnswerContract.CONTRACT_24:
-                return "COMPLETE"
-
-    def moved_read(self, document: dict[object, object]) -> bool:
-        """Whether a hosted read rejection asks for one fresh read because the source moved.
-
-        Contract 24 Control prints the host rejection in the public spelling. Earlier Controls
-        printed the host transport spelling.
-        """
-        match self:
-            case AnswerContract.BEFORE_24:
-                match document:
-                    case {
-                        "schemaVersion": int() as version,
-                        "outcome": "rejected",
-                        "failure": "FRESHNESS_REJECTED",
-                        "detail": "MOVED",
-                        "stage": "CONTENT_REVALIDATION" | "EPOCH_OBSERVATION" | "MODEL_CAPTURE",
-                        "recovery": {"kind": "restart_read"},
-                    }:
-                        return type(version) is int and version == 1
-                    case _:
-                        return False
-            case AnswerContract.CONTRACT_24:
-                match document:
-                    case {
-                        "schema_version": int() as version,
-                        "outcome": "REJECTED",
-                        "failure": "FRESHNESS_REJECTED",
-                        "detail": "MOVED",
-                        "stage": "CONTENT_REVALIDATION" | "EPOCH_OBSERVATION" | "MODEL_CAPTURE",
-                        "recovery": {"kind": "RESTART_READ"},
-                    }:
-                        return type(version) is int and version == 1
-                    case _:
-                        return False
+def moved_read(document: dict[object, object]) -> bool:
+    """Whether a hosted read rejection asks for one fresh read because the source moved."""
+    match document:
+        case {
+            "schema_version": int() as version,
+            "outcome": "REJECTED",
+            "failure": "FRESHNESS_REJECTED",
+            "detail": "MOVED",
+            "stage": "CONTENT_REVALIDATION" | "EPOCH_OBSERVATION" | "MODEL_CAPTURE",
+            "recovery": {"kind": "RESTART_READ"},
+        }:
+            return type(version) is int and version == 1
+        case _:
+            return False
 
 
-def complete(raw: bytes, name: str, expected_file: Path, contract: AnswerContract) -> str:
+def complete(raw: bytes, name: str, expected_file: Path) -> str:
     value = product.document(raw)
-    if not product.mapping(value) or value.get("type") != contract.complete_reply():
+    if not product.mapping(value) or value.get("type") != "COMPLETE":
         raise ValueError("semantic operation incomplete")
-    return semantic(value.get("document"), name, expected_file, contract)
+    return semantic(value.get("document"), name, expected_file)
 
 
-def semantic(document: object, name: str, expected_file: Path, contract: AnswerContract) -> str:
-    if not product.mapping(document) or document.get("status") != contract.complete_status():
+def semantic(document: object, name: str, expected_file: Path) -> str:
+    if not product.mapping(document) or document.get("status") != "COMPLETE":
         raise ValueError("missing or incomplete semantic document")
     coverage, summary, rows = (
         document.get(key) for key in ("coverage", "original_evidence_summary", "items")
@@ -461,8 +416,9 @@ def semantic(document: object, name: str, expected_file: Path, contract: AnswerC
         or not live["host"]
     ):
         raise ValueError("semantic root or compiler workspace lifetime missing")
-    # A baseline can print an absolute file. An absolute part replaces the root in this join.
-    if Path(str(live["root"])) / str(location["file"]) != expected_file:
+    file = Path(str(location["file"]))
+    # An absolute part replaces the root in a join, so the join alone would accept it.
+    if file.is_absolute() or Path(str(live["root"])) / file != expected_file:
         raise ValueError("semantic file differs from independent expected declaration")
     return str(live["host"])
 
@@ -627,11 +583,9 @@ class Probe:
         )
         return result.expect(case, rejected=rejected)
 
-    def read_after_restart(
-        self, read: RestartRead, workspace: Path, contract: AnswerContract
-    ) -> bytes:
+    def read_after_restart(self, read: RestartRead, workspace: Path) -> bytes:
         result = self._invoke(read.value, workspace, read.arguments)
-        if result.requests_fresh_read(contract):
+        if result.requests_fresh_read():
             return self.run(f"{read.value}-fresh-read", workspace, read.arguments)
         return result.expect(read.value)
 
@@ -656,7 +610,7 @@ class Probe:
         def uses(stage: str, expected: frozenset[Path]) -> None:
             case = f"created-root-{stage}"
             result = self._invoke(case, workspace, USES_QUERY)
-            if result.requests_fresh_read(AnswerContract.CONTRACT_24):
+            if result.requests_fresh_read():
                 result = self._invoke(f"{case}-fresh-read", workspace, USES_QUERY)
             require_uses(result.expect(case), expected)
 
@@ -811,7 +765,7 @@ class Probe:
         document = compiler_complete(product.document(raw))
         live = document.get("live")
         if (
-            document.get("status") != AnswerContract.CONTRACT_24.complete_status()
+            document.get("status") != "COMPLETE"
             or not product.mapping(live)
             or live.get("host") != lifetime
         ):
@@ -905,7 +859,6 @@ class Probe:
         workspace: Path,
         name: str = "invokeCallback",
         *,
-        contract: AnswerContract,
         trace: bool = False,
         disposable_caller: bool = False,
     ) -> str:
@@ -924,7 +877,6 @@ class Probe:
             ),
             name,
             expected_file,
-            contract,
         )
 
     def parallel_first_queries(self, workspace: Path) -> str:
@@ -941,7 +893,6 @@ class Probe:
             return self.query(
                 f"parallel-first-{index}",
                 workspace,
-                contract=AnswerContract.CONTRACT_24,
                 trace=True,
                 disposable_caller=True,
             )
@@ -949,9 +900,7 @@ class Probe:
         with ThreadPoolExecutor(max_workers=3) as executor:
             futures = [executor.submit(cold_query, index) for index in range(3)]
             first_hosts = [future.result() for future in futures]
-        current_host = self.query(
-            "repeated", workspace, contract=AnswerContract.CONTRACT_24, trace=True
-        )
+        current_host = self.query("repeated", workspace, trace=True)
         if any(host != current_host for host in first_hosts):
             raise ValueError("parallel first queries did not share one compiler lifetime")
         retained = warm_coordinator_call((self.evidence / "repeated.stderr").read_bytes())
@@ -969,10 +918,7 @@ class Probe:
     def warm_coordinator_reuse(self, workspace: Path, expected_host: str) -> None:
         cases = ("coordinator-warm-first", "coordinator-warm-second")
         for case in cases:
-            if (
-                self.query(case, workspace, contract=AnswerContract.CONTRACT_24, trace=True)
-                != expected_host
-            ):
+            if self.query(case, workspace, trace=True) != expected_host:
                 raise ValueError("warm coordinator read changed compiler workspace lifetime")
         first, second = ((self.evidence / f"{case}.stderr").read_bytes() for case in cases)
         require_warm_coordinator_reuse(first, second)
@@ -1100,12 +1046,12 @@ def upgrade_part(probe: Probe, subject: Subject) -> None:
     """Upgrade a queried baseline product, then remove it."""
     root, roots = subject.root, subject.roots
     probe.install(subject.baseline_directory, subject.baseline)
-    baseline_host = probe.query("baseline", roots[0], contract=AnswerContract.BEFORE_24)
+    baseline_host = probe.query("baseline", roots[0])
     baseline_identity = probe.observe_host(
         "baseline-host", roots[0], baseline_host, subject.prior.runtime.sha256
     )
     subject.install(probe)
-    upgraded_host = probe.query("upgrade", roots[0], contract=AnswerContract.CONTRACT_24)
+    upgraded_host = probe.query("upgrade", roots[0])
     upgraded_identity = probe.observe_host(
         "upgraded-host", roots[0], upgraded_host, subject.facts.runtime.sha256
     )
@@ -1148,10 +1094,9 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     probe.stopped_endpoints(observed_host)
     probe.completed.add(acceptance.Case.CLEANUP)
     restarted = complete(
-        probe.read_after_restart(RestartRead.DECLARATION, roots[0], AnswerContract.CONTRACT_24),
+        probe.read_after_restart(RestartRead.DECLARATION, roots[0]),
         "invokeCallback",
         roots[0] / INVOCATION_FILE,
-        AnswerContract.CONTRACT_24,
     )
     if restarted == current_host:
         raise ValueError("stop did not replace the compiler workspace lifetime")
@@ -1162,37 +1107,27 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     ):
         raise ValueError("stop did not replace the native Host process incarnation")
     _ = probe.require_callers(
-        probe.read_after_restart(RestartRead.CALLERS, roots[0], AnswerContract.CONTRACT_24),
+        probe.read_after_restart(RestartRead.CALLERS, roots[0]),
         roots[0],
         CALLERS | {"freshExternalCaller"},
         restarted,
     )
     probe.completed.add(acceptance.Case.RESTART)
     with ThreadPoolExecutor(max_workers=2) as executor:
-        second = executor.submit(
-            probe.query, "second-root", roots[1], contract=AnswerContract.CONTRACT_24
-        )
-        first = executor.submit(
-            probe.query, "first-root-again", roots[0], contract=AnswerContract.CONTRACT_24
-        )
+        second = executor.submit(probe.query, "second-root", roots[1])
+        first = executor.submit(probe.query, "first-root-again", roots[0])
         second_host, first_host = second.result(), first.result()
     if first_host == second_host or first_host != restarted:
         raise ValueError("workspace roots did not retain separate compiler lifetimes")
     second_identity = probe.observe_host("second-host", roots[1], second_host, facts.runtime.sha256)
     _ = probe.run("stop-second-root", roots[1], ("stop", "--workspace", str(roots[1]), "--json"))
     probe.stopped_endpoints(second_identity)
-    if (
-        probe.query("first-root-after-scoped-stop", roots[0], contract=AnswerContract.CONTRACT_24)
-        != first_host
-    ):
+    if probe.query("first-root-after-scoped-stop", roots[0]) != first_host:
         raise ValueError("scoped stop changed the other workspace's compiler lifetime")
     probe.completed.add(acceptance.Case.ROOTS)
     source = roots[0] / EDITED_FILE
     _ = source.write_text(f"fun {EDITED_DECLARATION}() = 42\n")
-    if (
-        probe.query("edited", roots[0], EDITED_DECLARATION, contract=AnswerContract.CONTRACT_24)
-        != restarted
-    ):
+    if probe.query("edited", roots[0], EDITED_DECLARATION) != restarted:
         raise ValueError("new-file edit replaced the compiler workspace lifetime")
     probe.created_source_root(roots[0])
     probe.completed.add(acceptance.Case.EDIT)

@@ -10,7 +10,7 @@
 #   answer-truth http4k-ask   Ask Kast for the uses of each frozen declaration and grade each answer.
 #
 # Settings:
-#   ANSWER_TRUTH_BUILD   release tag of the build, such as developer-v0.0.5999.
+#   ANSWER_TRUTH_BUILD   release tag of the build, such as developer-v0.0.6041.
 #   ANSWER_TRUTH_BEFORE  select takes the newest build that was public at this time; unset, the newest one.
 #   ANSWER_TRUTH_WORK    directory for the workspaces and the evidence. A prepared workspace holds its absolute path.
 set -euo pipefail

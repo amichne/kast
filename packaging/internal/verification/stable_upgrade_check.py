@@ -1,8 +1,9 @@
-"""Upgrade stable 0.55.2 to one release candidate, with a Kotlin query before and after.
+"""Upgrade the baseline stable release to one candidate, with a Kotlin query before and after.
 
-Release gate 3 of docs/release-checklist.md. The `installed` route uses the upgrade command of
-0.55.2. The `homebrew` route uses the published formula on an Apple silicon Mac. Each run uses a
-disposable HOME and downloads published builds. It needs one coding agent on PATH.
+Release gate 3 of docs/release-checklist.md. The stable release is the one that
+`config/ci/acceptance-baseline.json` pins. On an Apple silicon Mac, the published Homebrew formula
+installs it. On Linux, the root `install.sh` does. The installed command then upgrades itself. Each
+run uses a disposable HOME and downloads published builds. It needs one coding agent on PATH.
 """
 
 from __future__ import annotations
@@ -10,11 +11,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import re
 import shutil
 import sys
 from collections.abc import Mapping
-from enum import Enum
 from pathlib import Path
 
 if not sys.flags.isolated:
@@ -23,6 +24,7 @@ if not sys.flags.isolated:
 import homebrew_check as check
 
 REPOSITORY = Path(__file__).resolve().parents[3]
+BASELINE = REPOSITORY / "config/ci/acceptance-baseline.json"
 WORKSPACE_SOURCES = ("build.gradle.kts", "settings.gradle.kts", "core", "logging")
 WRAPPER = (
     "gradlew",
@@ -32,14 +34,7 @@ WRAPPER = (
 LOGGER = "logging/src/main/kotlin/repro/logging/FixtureLogger.kt"
 LOGGER_USES = 5
 CONTRACT = 24
-HEAP = "KAST_HOST_MAX_HEAP_MIB=2048"
-# 0.55.2 could save these. 1.0.0 ignores them, and must still start with them.
-SAVED_SETTINGS = f"{HEAP}\nCODEX_HOME=/nonexistent/codex\nKAST_APP_SERVER_PUBLIC_ENDPOINT=unused\n"
-
-
-class Route(Enum):
-    INSTALLED = "installed"
-    HOMEBREW = "homebrew"
+SAVED_SETTINGS = "KAST_HOST_MAX_HEAP_MIB=2048\n"
 
 
 def workspace(root: Path, environment: Mapping[str, str]) -> Path:
@@ -71,56 +66,43 @@ def document(
     return json.loads(lines[0])
 
 
-def upgrade(route: Route, candidate: str, home: Path, homebrew: str | None) -> None:
-    environment = {**os.environ, "HOME": str(home)}
-    script_command = home / ".local/bin/kast"
-    share = home / ".local/share/kast"
-    settings = share / "installation/config/environment"
-    root = workspace(home, environment)
-
-    installer = check.run(
-        ("curl", "--fail", "--silent", "--show-error", check.SCRIPT_INSTALLER), environment
-    )
-    _ = check.run(
-        ("/bin/bash", "-c", installer, "--", "--version", check.SCRIPT_VERSION), environment
-    )
-    saved = settings.read_text() + SAVED_SETTINGS
-    _ = settings.write_text(saved)
-    before = (str(script_command), "query", "--name", "FixtureLogger", "--json")
-    answer = document(before, environment, root)
-    check.require("FixtureLogger" in json.dumps(answer), "0.55.2 answers a query")
-
-    match route:
-        case Route.INSTALLED:
-            kast = str(script_command)
-        case Route.HOMEBREW:
-            if homebrew is None:
-                raise SystemExit("stable-upgrade-check: the homebrew route needs the formula")
-            kast = homebrew
-    _ = check.run((kast, "upgrade", "--commit", candidate), environment)
-    product = json.loads((share / "management.json").read_text())["product"]
-    check.require(product["sourceRevision"] == candidate, "the candidate is installed")
-    check.require(settings.read_text() == saved, "the upgrade keeps the saved settings")
-    check.require(script_command.exists() is (route is Route.INSTALLED), "one kast command stays")
-
+def uses(kast: str, environment: Mapping[str, str], root: Path) -> None:
+    """Require the contract and one complete answer from the installed build."""
     contract = document((kast, "describe", "--json"), environment, root)["public_contract_version"]
-    check.require(contract == CONTRACT, f"the candidate reports contract {CONTRACT}")
-    uses = document(
+    check.require(contract == CONTRACT, f"the build reports contract {CONTRACT}")
+    answer = document(
         (kast, "uses", "--name", "loggerFunction", "--file", LOGGER, "--line", "5", "--json"),
         environment,
         root,
     )
-    summary, found = uses.get("completeness"), uses.get("uses")
+    summary, found = answer.get("completeness"), answer.get("uses")
     check.require(
         isinstance(summary, dict) and summary.get("state") == "COMPLETE", "the answer is complete"
     )
     check.require(
-        isinstance(found, list) and len(found) == LOGGER_USES,
-        f"the candidate finds {LOGGER_USES} uses",
+        isinstance(found, list) and len(found) == LOGGER_USES, f"the build finds {LOGGER_USES} uses"
     )
+
+
+def upgrade(stable: str, candidate: str, home: Path, install: tuple[str, ...], kast: str) -> None:
+    environment = {**os.environ, "HOME": str(home)}
+    share = home / ".local/share/kast"
+    settings = share / "installation/config/environment"
+    root = workspace(home, environment)
+
+    _ = check.run((*install, "--version", stable), environment)
+    saved = settings.read_text() + SAVED_SETTINGS
+    _ = settings.write_text(saved)
+    uses(kast, environment, root)
+
+    _ = check.run((kast, "upgrade", "--commit", candidate), environment)
+    product = json.loads((share / "management.json").read_text())["product"]
+    check.require(product["sourceRevision"] == candidate, "the candidate is installed")
+    check.require(settings.read_text() == saved, "the upgrade keeps the saved settings")
+    uses(kast, environment, root)
     _ = check.run((kast, "agent", "install", "claude"), environment)
     _ = check.run((kast, "uninstall"), environment)
-    print(f"stable-upgrade-check: passed: {route.value} {product['releaseTag']}", flush=True)
+    print(f"stable-upgrade-check: passed: {stable} to {product['releaseTag']}", flush=True)
 
 
 def revision(value: str) -> str:
@@ -132,22 +114,25 @@ def revision(value: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("--candidate", type=revision, required=True)
-    _ = parser.add_argument("--route", type=Route, choices=tuple(Route), required=True)
     args = parser.parse_args()
     if shutil.which("claude") is None:
         raise SystemExit("MISSING_TOOL: claude is not on PATH")
-    match args.route:
-        case Route.INSTALLED:
+    stable = json.loads(BASELINE.read_text())["releaseTag"].removeprefix("v")
+    match platform.system():
+        case "Linux":
             with check.disposable_home() as home:
-                upgrade(args.route, args.candidate, home, None)
-        case Route.HOMEBREW:
+                script = ("/bin/bash", str(REPOSITORY / "install.sh"))
+                upgrade(stable, args.candidate, home, script, str(home / ".local/bin/kast"))
+        case "Darwin":
             brew = shutil.which("brew")
             if brew is None:
                 raise SystemExit("MISSING_TOOL: brew is not on PATH")
             environment = {**os.environ, **check.BREW_ENVIRONMENT}
             with check.installed(brew, environment, check.PUBLISHED_FORMULA) as kast:
                 with check.disposable_home() as home:
-                    upgrade(args.route, args.candidate, home, kast)
+                    upgrade(stable, args.candidate, home, (kast, "install"), kast)
+        case system:
+            raise SystemExit(f"UNSUPPORTED_PLATFORM: {system}")
     return 0
 
 

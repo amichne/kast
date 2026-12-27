@@ -830,7 +830,6 @@ Each JVM library that Kast ships needs declared license terms.
 It rejects a library without declared terms, terms for a library that Kast does not ship, and a jar that lost its declared license file.
 After you add or upgrade a library, compare its license file with the declaration.
 The composition writes `KAST-NOTICE.txt` into the runtime. That file names the donor build and where the source code of its parts is.
-They do not cover the JVM libraries of a product.
 
 Publication is a manual dispatch from `main`:
 

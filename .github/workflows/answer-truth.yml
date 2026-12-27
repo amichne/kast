@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: Release tag of the build to test with the cases of this ref, such as developer-v0.0.5999; empty means the newest preview
+        description: Release tag of the build to test with the cases of this ref, such as developer-v0.0.6041; empty means the newest preview
         required: false
         type: string
         default: ''

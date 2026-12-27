@@ -16,7 +16,7 @@
 - Each download contains the license terms of its bundled libraries, and says where to get the source of the GPL and LGPL parts.
 - After an abandoned idle stop, a Host accepts requests again. In 1.0.0 it could refuse each request until its process ended.
 
-## [1.0.0](https://github.com/amichne/kast/releases/tag/v1.0.0)
+## 1.0.0
 
 Kast 1.x freezes [public contract 24](docs/public/stability.mdx) and declared effect file format 2. [Migrate from 0.55.2](docs/public/migration.mdx) before switching a script or an agent.
 

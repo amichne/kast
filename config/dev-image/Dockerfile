@@ -61,7 +61,7 @@ COPY --chown=kast:kast config/dev-image/gradle.properties /home/kast/.gradle/gra
 
 # The installed Kast changes less often than the source, so its layer comes before the build.
 # Raise DEV_IMAGE_KAST_RELEASE to a newer stable release to update it.
-ARG DEV_IMAGE_KAST_RELEASE=0.55.2
+ARG DEV_IMAGE_KAST_RELEASE=1.0.1
 RUN --mount=type=bind,source=install.sh,target=/tmp/install.sh \
     bash /tmp/install.sh --version "$DEV_IMAGE_KAST_RELEASE" \
     && kast --version \
