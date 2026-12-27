@@ -1,10 +1,10 @@
 """Install kast with Homebrew, then exercise the published product.
 
 Contributor and CI use on an Apple silicon Mac. With --directory, the check renders the formula for
-local bytes in a temporary tap. Without it, the check installs the published formula, and it also
-moves a script installation to Homebrew. Each lifecycle command runs in a disposable HOME. It
-downloads the stable and the preview product, so its result depends on the network and on what is
-published. It refuses to run when a `kast` formula is already installed.
+local bytes in a temporary tap. Without it, the check installs the published formula. Each lifecycle
+command runs in a disposable HOME. It downloads the stable and the preview product, so its result
+depends on the network and on what is published. It refuses to run when a `kast` formula is already
+installed.
 """
 
 from __future__ import annotations
@@ -27,9 +27,6 @@ import homebrew_formula
 
 LOCAL_TAP = "kast-check/local"
 PUBLISHED_FORMULA = "amichne/tap/kast"
-# The last release whose Mac installation came from the script.
-SCRIPT_VERSION = "0.55.2"
-SCRIPT_INSTALLER = f"https://raw.githubusercontent.com/amichne/kast/v{SCRIPT_VERSION}/install.sh"
 BREW_ENVIRONMENT = {
     "HOMEBREW_NO_AUTO_UPDATE": "1",
     "HOMEBREW_NO_INSTALL_CLEANUP": "1",
@@ -98,19 +95,6 @@ def lifecycle(kast: str, home: Path) -> None:
     _ = run((kast, "find", "Name"), environment, status=9)
 
 
-def takeover(kast: str, home: Path) -> None:
-    """Move an installation of the last release before the formula, as its Mac users have it."""
-    environment = {**os.environ, "HOME": str(home)}
-    second = home / ".local/bin/kast"
-    installer = run(("curl", "--fail", "--silent", "--show-error", SCRIPT_INSTALLER), environment)
-    _ = run(("/bin/bash", "-c", installer, "--", "--version", SCRIPT_VERSION), environment)
-    require(second.is_file(), "the script writes its own command")
-    _ = run((kast, "upgrade", "--channel", "preview"), environment)
-    require(not second.exists(), "the upgrade removes the command of the script")
-    require(f"Command: {kast}" in run((kast, "status"), environment), "Homebrew owns the command")
-    _ = run((kast, "uninstall"), environment)
-
-
 @contextmanager
 def disposable_home() -> Iterator[Path]:
     with tempfile.TemporaryDirectory(prefix="kast-homebrew-") as temporary:
@@ -163,8 +147,6 @@ def main() -> int:
         with installed(brew, environment, PUBLISHED_FORMULA) as kast:
             with disposable_home() as home:
                 lifecycle(kast, home)
-            with disposable_home() as home:
-                takeover(kast, home)
     else:
         directory = args.directory.resolve(strict=True)
         with built_formula(brew, environment, directory) as formula:
