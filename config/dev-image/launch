@@ -38,7 +38,7 @@ REPOSITORY = "amichne/kast-dev"
 LIBRARIES = "gradle/libs.versions.toml"
 # Images of earlier commits keep fractional file times, so their Host indexes every file again,
 # and their kast-dev-build has no checkout mode.
-FLOOR = "9a367f91e1f33ea7c29001cb985668e74cccd50d"
+FLOOR = "ae0e5074ed7751e06d83c0b78d01f04eee1c55d6"
 PLATFORM = "linux/amd64"
 SHA = re.compile(r"[0-9a-f]{40}")
 # The launcher's own kast-dev-index supplies the ready mode, which the image's copy and an older

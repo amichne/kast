@@ -216,7 +216,7 @@ On 2026-12-06, Hosts started from the image of `9a367f91e1` on a GitHub Linux ru
 A full index of the checkout took 186 to 212 seconds on the same kind of runner. When the
 libraries differ, the Host indexes them again, so a commit on another IntelliJ platform line
 takes far longer than a full index. The launcher therefore refuses such an image. When no image
-qualifies, it stops with `IMAGE_UNAVAILABLE`. Images of commits before `9a367f91e1` keep
+qualifies, it stops with `IMAGE_UNAVAILABLE`. Images of commits before `ae0e5074ed` keep
 fractional file times, so their Host indexes every file again, and the launcher skips them.
 The [launch workflow](../.github/workflows/dev-image-run.yml) runs the launcher on chosen commits
 on a GitHub Linux runner.
