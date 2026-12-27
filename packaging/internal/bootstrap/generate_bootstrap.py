@@ -28,6 +28,7 @@ SOURCE_PATHS = {
     "composition_index.py": "composition/composition_index.py",
     "composition_platform.py": "composition/composition_platform.py",
     "composition_native.py": "composition/composition_native.py",
+    "composition_notice.py": "composition/composition_notice.py",
     "composition_recipe.py": "composition/composition_recipe.py",
     "composed_host_probe.py": "verification/composed_host_probe.py",
     "runtime_archive.py": "runtime/runtime_archive.py",

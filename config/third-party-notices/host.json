@@ -1,0 +1,47 @@
+{
+  "product": "The Kast Host plugin",
+  "components": [
+    {
+      "name": "Android Gradle plugin builder model",
+      "homepage": "https://android.googlesource.com/platform/tools/base",
+      "modules": [
+        "com.android.tools.build:builder-model"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "kotlinx.serialization",
+      "homepage": "https://github.com/Kotlin/kotlinx.serialization",
+      "modules": [
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm"
+      ],
+      "terms": {
+        "type": "SHARED_LICENSE",
+        "license": "APACHE_2_0",
+        "copyright": [],
+        "texts": []
+      }
+    },
+    {
+      "name": "SQLite JDBC",
+      "homepage": "https://github.com/xerial/sqlite-jdbc",
+      "modules": [
+        "org.xerial:sqlite-jdbc"
+      ],
+      "terms": {
+        "type": "IN_JAR",
+        "license": "Apache-2.0 and BSD-2-Clause",
+        "entries": [
+          "META-INF/maven/org.xerial/sqlite-jdbc/LICENSE",
+          "META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus"
+        ]
+      }
+    }
+  ]
+}
