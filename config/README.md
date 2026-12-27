@@ -59,8 +59,10 @@ positive integers. Invalid entries fail the gate.
 Production files retain a default limit of 400 lines and test files 600 lines.
 Each recorded oversized file has its current size as a fixed ceiling: growth
 fails, and unlisted files receive only the default limit. Lower a recorded
-ceiling when reducing a file; remove its entry once it fits the default. The
-check does not rewrite baselines automatically. Do not regenerate or raise
+ceiling when reducing a file; remove its entry once it fits the default. Root
+`check` and `productBuildGate` run `verifyFileLengthBaseline`, which rejects an
+entry that permits more lines than its file has. No check rewrites the
+baseline. Do not regenerate or raise
 ceilings to accommodate new violations.
 
 ## JSON contracts
