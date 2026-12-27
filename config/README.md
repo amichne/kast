@@ -123,9 +123,3 @@ Add an owner only with explicit owner review.
 
 [`cloud-session/`](cloud-session/README.md) holds the setup command for a Claude cloud session.
 [`cloud-seed/`](cloud-seed/README.md) holds the Gradle home and index that the setup restores.
-
-## Development image
-
-`dev-image/` holds the Dockerfile, the `kast-dev-*` commands, and the Gradle user properties and
-init script of the offline development image. See
-[Build offline in the development image](../docs/development.md#build-offline-in-the-development-image).

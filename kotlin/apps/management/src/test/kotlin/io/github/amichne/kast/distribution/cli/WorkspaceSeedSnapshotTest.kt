@@ -321,7 +321,7 @@ class WorkspaceSeedVanishedTest {
     ) {
         val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
         val runtime = containerRuntimeFixture(store)
-        // A development image or CI cache carries this container to a machine without its workspace path.
+        // A container image or CI cache carries this container to a machine without its workspace path.
         val copied = create(store, temporary, "copied", runtime)
         recordExit(copied, LIFETIME)
         Files.writeString(copied.state.resolve("system/index/library-index"), "copied")
