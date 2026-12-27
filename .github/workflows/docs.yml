@@ -10,8 +10,9 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# CI calls this workflow, and a cancelled call fails its caller. Thus each push to main has its own group here too.
 concurrency:
-  group: documentation-${{ github.ref }}
+  group: documentation-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:

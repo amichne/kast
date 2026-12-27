@@ -241,7 +241,8 @@ These switches control GitHub Actions job selection. They do not disable local G
 
 Mac product checks run on main pushes, GitHub `merge_group` events and manual runs.
 Merge groups use hosted Mac runners.
-A superseded run releases its Mac product jobs.
+Each push to main has its own run, and the runs work side by side. A new merge does not cancel or delay an earlier build.
+GitHub runs at most five Mac jobs of an account at a time, so the Mac jobs of three or more builds can wait for a runner.
 The existing `KAST_NATIVE_COMPILATION` variable remains a second switch.
 Set it to `false` to omit native compilation and its dependent product jobs:
 
