@@ -32,9 +32,11 @@ from composition_graph import GraphRejected, ModuleId
 from composition_index import IndexRejected, PluginIndex, encode_plugin_index
 from composition_native import NativeLookupScan, ScanRejected, scan
 from composition_notice import (
+    APACHE_LICENSE,
     LIBRARIES,
     NOTICE_NAME,
     DonorNotice,
+    DonorTexts,
     NoticeRejected,
     runtime_notice,
 )
@@ -380,11 +382,14 @@ def compose(
     if isinstance(inventory, CompositionRejected):
         return inventory
     by_path = {item.record.path: item for item in inventory}
+    build_terms = str(PurePosixPath(layout.product).with_name("LICENSE.txt"))
     shaping = (
         "modules/module-descriptors.jar",
         "plugins/plugin-classpath.txt",
         "lib/intellij.platform.ide.impl.jar",
         "lib/intellij.idea.community.customization.jar",
+        build_terms,
+        APACHE_LICENSE,
         LIBRARIES,
         layout.java_release,
         layout.product,
@@ -466,8 +471,12 @@ def compose(
     )
     notice = runtime_notice(
         DonorNotice(BUILD, layout.archive_sha256, DONOR_ORIGIN, written),
-        (source / LIBRARIES).read_bytes(),
-        (source / layout.java_release).read_text(encoding="utf-8"),
+        DonorTexts(
+            (source / LIBRARIES).read_bytes(),
+            (source / layout.java_release).read_text(encoding="utf-8"),
+            (source / build_terms).read_text(encoding="utf-8"),
+            (source / APACHE_LICENSE).read_bytes(),
+        ),
     )
     if isinstance(notice, NoticeRejected):
         return CompositionRejected(CompositionFailure.INVALID_NOTICE_SOURCE, notice.reason)
