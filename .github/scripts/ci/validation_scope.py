@@ -83,6 +83,7 @@ NATIVE_INPUT_MODULES = frozenset({
     ":distribution:contract",
     ":distribution:managed",
     ":distribution:output",
+    ":distribution:version",
     ":evidence:contract",
     ":evidence:sqlite",
     ":kernel",

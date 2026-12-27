@@ -54,6 +54,7 @@ dependencies {
     testImplementation(libs.ktor.client.websockets)
     implementation(project(":distribution:cli"))
     implementation(project(":distribution:output"))
+    implementation(project(":distribution:version"))
     testImplementation(testFixtures(project(":coordinator")))
     testImplementation(testFixtures(project(":distribution:managed")))
     testImplementation(testFixtures(project(":protocol:wire")))

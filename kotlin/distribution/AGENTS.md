@@ -49,12 +49,13 @@ Defines installation contracts, the management command graph, managed filesystem
 - [contract/](contract/) - configuration, bootstrap, transport, and runtime identities.
 - [JVM management](../apps/management/AGENTS.md) - management commands and lifecycle rules.
 - [output/](output/AGENTS.md) - JSON projection and exact value preservation.
+- [version/](version/) - the version of this build, and nothing else. Each build number changes it, so do not add other sources.
 - [managed/](managed/) - installation trees, recovery receipts, IDE discovery, and endpoint effects.
 - [Release assembly](../../distribution/release/AGENTS.md) - release records, product gates, SBOM files, and archive assembly.
 
 ## Entry Points
 
-- Gradle projects: `:distribution:contract`, `:distribution:cli`, `:distribution:managed`, and `:distribution:output`.
+- Gradle projects: `:distribution:contract`, `:distribution:cli`, `:distribution:managed`, `:distribution:output`, and `:distribution:version`.
 - `assembleRelease` packages one matching Control and Host pair.
 
 ## Navigation Hints

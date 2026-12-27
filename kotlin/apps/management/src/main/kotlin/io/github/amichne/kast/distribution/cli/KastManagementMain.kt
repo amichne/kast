@@ -11,6 +11,7 @@ import com.github.ajalt.clikt.parameters.options.eagerOption
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parsers.CommandLineParser
+import io.github.amichne.kast.distribution.version.MANAGEMENT_VERSION
 import kotlin.system.exitProcess
 
 fun main(arguments: Array<String>) {

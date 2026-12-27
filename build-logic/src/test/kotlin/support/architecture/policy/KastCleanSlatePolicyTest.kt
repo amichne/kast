@@ -82,6 +82,7 @@ class KastCleanSlatePolicyTest {
                 ":distribution:cli",
                 ":distribution:managed",
                 ":distribution:output",
+                ":distribution:version",
                 ":protocol:contract",
                 ":protocol:registry",
                 ":protocol:wire",

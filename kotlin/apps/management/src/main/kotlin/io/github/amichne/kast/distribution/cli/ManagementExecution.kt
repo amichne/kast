@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.version.MANAGEMENT_VERSION
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
