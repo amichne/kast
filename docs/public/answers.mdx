@@ -87,7 +87,7 @@ In text, the first line says `complete` or `not complete` and names any gaps. Wi
 Nested lists, such as uses of one changed declaration in `kast affected`, have their own `completeness` object. A partial `kast query` page uses the same gaps and records limits in `qualification.limitations`. For the schema, run `kast describe COMMAND --section output`.
 
 <Accordion title="Why a name with no declaration can still be partial">
-  `kast find` returns a complete empty answer only if the declaration search is exhaustive and the name occurs nowhere in scope. A comment, local or parameter can leave `NOT_EXHAUSTIVE`. Even `--locals` includes local functions, properties and objects but not parameters.
+  `kast find` returns a complete empty answer only if the declaration search is exhaustive and the name occurs nowhere in scope. A comment, local or parameter can leave `NOT_EXHAUSTIVE`. Even `--locals` includes local functions, properties, classes and objects but not parameters.
 </Accordion>
 
 <Accordion title="How to read a refusal">

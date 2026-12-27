@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerCallableSignature
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 
@@ -21,9 +22,17 @@ sealed interface StaticCallbackNode {
             internal fun fromCompiler(
                 declaration: CompilerGroundedSymbolEvidence
             ): Refinement<ClassReference, StaticCallbackGraphFailure> =
-                if (declaration.signature is CanonicalCompilerSignature.ClassLike)
-                    Refinement.Refined(ClassReference(declaration))
-                else Refinement.Rejected(StaticCallbackGraphFailure.NonCallableTarget)
+                when (declaration.signature) {
+                    is CanonicalCompilerSignature.ClassLike,
+                    is CanonicalCompilerSignature.LocalClass -> Refinement.Refined(ClassReference(declaration))
+                    is CanonicalCompilerCallableSignature,
+                    is CanonicalCompilerSignature.Property,
+                    is CanonicalCompilerSignature.LocalProperty,
+                    is CanonicalCompilerSignature.TypeAlias,
+                    is CanonicalCompilerSignature.EnumEntry,
+                    is CanonicalCompilerSignature.AnonymousObject ->
+                        Refinement.Rejected(StaticCallbackGraphFailure.NonCallableTarget)
+                }
         }
     }
 

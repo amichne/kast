@@ -12,6 +12,8 @@ class LocalCompilerSignatureDocumentTest {
         for (signature in
             listOf(
                 function(),
+                function(LocalDeclarationKindDocument.CONSTRUCTOR),
+                localClass(),
                 property(LocalPropertyMutabilityDocument.VAL),
                 property(LocalPropertyMutabilityDocument.VAR),
             )) {
@@ -156,7 +158,8 @@ class LocalCompilerSignatureDocumentTest {
                 text("kotlin.Int"),
                 LocalPropertyMutabilityDocument.VAL,
             )
-        for (signature in listOf(wrongFunction, wrongProperty)) assertEquals(
+        val wrongClass = localClass(LocalDeclarationKindDocument.ANONYMOUS_OBJECT)
+        for (signature in listOf(wrongFunction, wrongProperty, wrongClass)) assertEquals(
             CompilerSymbolEvidenceDocumentFailure.INVALID_SIGNATURE,
             CompilerSymbolEvidenceDocument.fromSignature(signature).rejected(),
         )
@@ -185,14 +188,17 @@ class LocalCompilerSignatureDocumentTest {
         )
     }
 
-    private fun function() =
+    private fun localClass(kind: LocalDeclarationKindDocument = LocalDeclarationKindDocument.CLASS) =
+        CompilerSignatureDocument.LocalClass(address(kind), list(listOf(text("kotlin.Any"))))
+
+    private fun function(kind: LocalDeclarationKindDocument = LocalDeclarationKindDocument.FUNCTION) =
         CompilerSignatureDocument.LocalFunction(
-            address(),
-            CompilerReceiverDocument.Absent,
-            list(emptyList()),
-            list(listOf(text("kotlin.String"))),
-            CompilerTypeParameterCountDocument.parse(0).refined(),
-            text("kotlin.Int"),
+            address = address(kind),
+            receiver = CompilerReceiverDocument.Absent,
+            contextReceivers = list(emptyList()),
+            valueParameters = list(listOf(text("kotlin.String"))),
+            typeParameterCount = CompilerTypeParameterCountDocument.parse(0).refined(),
+            returnType = text("kotlin.Int"),
         )
 
     private fun property(mutability: LocalPropertyMutabilityDocument) =
@@ -215,9 +221,22 @@ class LocalCompilerSignatureDocumentTest {
 
     private fun signatureKind(signature: CompilerSignatureDocument) =
         when (signature) {
-            is CompilerSignatureDocument.LocalFunction -> SymbolKindDocument.FUNCTION
+            is CompilerSignatureDocument.LocalFunction ->
+                when (signature.address.kind) {
+                    LocalDeclarationKindDocument.CONSTRUCTOR -> SymbolKindDocument.CONSTRUCTOR
+                    LocalDeclarationKindDocument.FUNCTION -> SymbolKindDocument.FUNCTION
+                    LocalDeclarationKindDocument.CLASS,
+                    LocalDeclarationKindDocument.ANONYMOUS_OBJECT,
+                    LocalDeclarationKindDocument.PROPERTY -> error("Unexpected fixture address")
+                }
+            is CompilerSignatureDocument.LocalClass -> SymbolKindDocument.CLASSLIKE
             is CompilerSignatureDocument.LocalProperty -> SymbolKindDocument.PROPERTY
-            else -> error("Unexpected fixture signature")
+            is CompilerSignatureDocument.AnonymousObject,
+            is CompilerSignatureDocument.ClassLike,
+            is CompilerSignatureDocument.EnumEntry,
+            is CompilerSignatureDocument.Function,
+            is CompilerSignatureDocument.Property,
+            is CompilerSignatureDocument.TypeAlias -> error("Unexpected fixture signature")
         }
 
     private fun text(raw: String) = ProtocolText.parse(raw).refined()

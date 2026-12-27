@@ -106,6 +106,7 @@ internal class NativeSemanticOwnersPublicOracle(private val root: Path) {
             is CompilerSignatureDocument.TypeAlias,
             is CompilerSignatureDocument.EnumEntry,
             is CompilerSignatureDocument.LocalProperty,
+            is CompilerSignatureDocument.LocalClass,
             is CompilerSignatureDocument.AnonymousObject ->
                 error("A required owner has an unexpected compiler signature")
         }
@@ -240,5 +241,6 @@ internal fun semanticOwnersIdentity(signature: CompilerSignatureDocument): Strin
         is CompilerSignatureDocument.EnumEntry -> signature.qualifiedIdentity.value
         is CompilerSignatureDocument.LocalFunction -> "local-function"
         is CompilerSignatureDocument.LocalProperty -> "local-property"
+        is CompilerSignatureDocument.LocalClass -> "local-class"
         is CompilerSignatureDocument.AnonymousObject -> "anonymous-object"
     }

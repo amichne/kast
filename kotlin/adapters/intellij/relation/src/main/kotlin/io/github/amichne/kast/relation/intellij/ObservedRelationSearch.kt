@@ -26,7 +26,10 @@ import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.search.ideaExtensions.KotlinReferencesSearchOptions
 import org.jetbrains.kotlin.idea.search.ideaExtensions.KotlinReferencesSearchParameters
 import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
+import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /**
  * Counts the executed lazy query and every callback, including excluded sites. Native executor internals are opaque.
@@ -48,6 +51,7 @@ internal fun IntellijReadObservation.forEachReference(
                 !referenceSearch(
                     subject = subject,
                     scope = { admission.wrap(partition) },
+                    access = NativeAccessScope.of(subject),
                     conventions = conventions,
                     process = process,
                 )
@@ -69,6 +73,7 @@ internal fun IntellijReadObservation.forEachReference(
     referenceSearch(
         subject = subject,
         scope = { scope },
+        access = NativeAccessScope.of(subject),
         conventions = NativeConventionSearch.FOLLOW_TYPES,
         process = process,
     )
@@ -76,6 +81,7 @@ internal fun IntellijReadObservation.forEachReference(
 private fun IntellijReadObservation.referenceSearch(
     subject: PsiElement,
     scope: () -> SearchScope,
+    access: NativeAccessScope,
     conventions: NativeConventionSearch,
     process: (PsiReference) -> Boolean,
 ): Boolean =
@@ -84,7 +90,8 @@ private fun IntellijReadObservation.referenceSearch(
         ReferencesSearch.search(
                 KotlinReferencesSearchParameters(
                     elementToSearch = subject,
-                    scope = scope(),
+                    scope = access.restrict(scope()),
+                    ignoreAccessScope = access.replacesNativeScope,
                     kotlinOptions = conventions.options,
                 )
             )
@@ -98,6 +105,38 @@ private fun IntellijReadObservation.referenceSearch(
                 }
             )
     }
+
+/** The part of the project that can name a declaration. */
+private sealed interface NativeAccessScope {
+    val replacesNativeScope: Boolean
+
+    fun restrict(scope: SearchScope): SearchScope
+
+    /** The scope that the platform computes from the visibility of the declaration. */
+    data object Native : NativeAccessScope {
+        override val replacesNativeScope = false
+
+        override fun restrict(scope: SearchScope): SearchScope = scope
+    }
+
+    /**
+     * The platform ends the scope of a member of a local class, or of an anonymous object, at the function that
+     * declares the class. A private function or property keeps such a class in its inferred type, so the rest of the
+     * file can use the member too. No other file can, because the compiler gives a wider declaration a supertype.
+     */
+    class DeclaringFile(private val file: PsiFile) : NativeAccessScope {
+        override val replacesNativeScope = true
+
+        override fun restrict(scope: SearchScope): SearchScope = scope.intersectWith(LocalSearchScope(file))
+    }
+
+    companion object {
+        fun of(subject: PsiElement): NativeAccessScope =
+            if (subject is KtDeclaration && subject.containingClassOrObject != null && KtPsiUtil.isLocal(subject))
+                DeclaringFile(subject.containingFile)
+            else Native
+    }
+}
 
 /** How native reference search finds the uses that do not name a Kotlin operator or a data class property. */
 internal enum class NativeConventionSearch(val options: KotlinReferencesSearchOptions) {

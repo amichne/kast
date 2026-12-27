@@ -21,10 +21,11 @@ import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIn
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
+import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
-import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /** The places in source that no import can read where a row of one relation read can be. */
@@ -141,13 +142,8 @@ private fun IntellijRelationPlan.References.kotlinCallSyntax(): KotlinCallSyntax
     }
 }
 
-private fun PsiNamedElement.isLocal(): Boolean =
-    when (this) {
-        is KtProperty -> isLocal
-        is KtNamedFunction -> isLocal
-        is KtClassOrObject -> isLocal
-        else -> false
-    }
+/** Another file can name neither a local declaration nor a member of a local class or an anonymous object. */
+private fun PsiNamedElement.isLocal(): Boolean = this is KtDeclaration && KtPsiUtil.isLocal(this)
 
 private fun PsiNamedElement.isPrivate(): Boolean =
     when (this) {

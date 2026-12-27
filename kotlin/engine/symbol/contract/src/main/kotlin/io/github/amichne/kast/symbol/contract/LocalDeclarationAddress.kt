@@ -21,7 +21,19 @@ enum class LocalDeclarationKind {
     FUNCTION,
     PROPERTY,
     ANONYMOUS_OBJECT,
+    CLASS,
+    CONSTRUCTOR,
 }
+
+/** The kind under which every surface reports a local declaration. */
+fun LocalDeclarationKind.compilerKind(): CompilerSymbolKind =
+    when (this) {
+        LocalDeclarationKind.FUNCTION -> CompilerSymbolKind.FUNCTION
+        LocalDeclarationKind.PROPERTY -> CompilerSymbolKind.PROPERTY
+        LocalDeclarationKind.ANONYMOUS_OBJECT,
+        LocalDeclarationKind.CLASS -> CompilerSymbolKind.CLASSLIKE
+        LocalDeclarationKind.CONSTRUCTOR -> CompilerSymbolKind.CONSTRUCTOR
+    }
 
 /** Presentation label only; compiler ownership and the admitted address establish identity. */
 const val ANONYMOUS_OBJECT_DECLARATION_NAME = "<anonymous-object>"
@@ -160,7 +172,7 @@ private fun ExactDeclarationTextRange.contains(other: ExactDeclarationTextRange)
 private fun ExactDeclarationTextRange.strictlyContains(other: ExactDeclarationTextRange): Boolean =
     contains(other) && this != other
 
-/** Callable facts shared by qualified and compiler-confirmed local functions. */
+/** Callable facts shared by qualified and compiler-confirmed local functions and constructors. */
 sealed interface CanonicalCompilerCallableSignature : CanonicalCompilerSignature {
     val receiver: CanonicalCompilerReceiver
     val contextReceivers: List<CanonicalCompilerType>

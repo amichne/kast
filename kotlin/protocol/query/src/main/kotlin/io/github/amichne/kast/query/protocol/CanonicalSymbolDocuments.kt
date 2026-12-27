@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CompilerLocalClassSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
@@ -103,10 +104,9 @@ internal fun CanonicalCompilerSignature.protocolDocument(): CompilerSignatureDoc
                 },
             )
         is CanonicalCompilerSignature.AnonymousObject ->
-            CompilerSignatureDocument.AnonymousObject(
-                address.protocolDocument() ?: return null,
-                supertypes.protocolTypes() ?: return null,
-            )
+            protocolLocalClass(address, supertypes, CompilerSignatureDocument::AnonymousObject)
+        is CanonicalCompilerSignature.LocalClass ->
+            protocolLocalClass(address, supertypes, CompilerSignatureDocument::LocalClass)
         is CanonicalCompilerSignature.Function -> protocolFunction()
         is CanonicalCompilerSignature.Property -> protocolProperty()
         is CanonicalCompilerSignature.TypeAlias ->
@@ -116,6 +116,14 @@ internal fun CanonicalCompilerSignature.protocolDocument(): CompilerSignatureDoc
         is CanonicalCompilerSignature.EnumEntry ->
             CompilerSignatureDocument.EnumEntry(qualifiedIdentity = text(qualifiedIdentity.value) ?: return null)
     }
+}
+
+private fun <Document : CompilerLocalClassSignatureDocument> protocolLocalClass(
+    address: LocalDeclarationAddress,
+    supertypes: List<CanonicalCompilerType>,
+    document: (LocalDeclarationAddressDocument, BoundedProtocolList<ProtocolText>) -> Document,
+): Document? {
+    return document(address.protocolDocument() ?: return null, supertypes.protocolTypes() ?: return null)
 }
 
 private fun CanonicalCompilerSignature.LocalFunction.protocolLocalFunction(): CompilerSignatureDocument.LocalFunction? {
@@ -192,25 +200,34 @@ private fun <Value, Failure> Refinement<Value, Failure>.refinedOrNull(): Value? 
 
 private fun LocalDeclarationAddress.protocolDocument(): LocalDeclarationAddressDocument? =
     LocalDeclarationAddressDocument.create(
-            when (val source = file) {
-                is SymbolDiscoveryFileIdentity.Workspace ->
-                    LocalDeclarationFileDocument.Workspace(text(source.stableValue) ?: return null)
-                is SymbolDiscoveryFileIdentity.External ->
-                    LocalDeclarationFileDocument.External(text(source.stableValue) ?: return null)
-            },
-            when (kind) {
-                io.github.amichne.kast.symbol.contract.LocalDeclarationKind.FUNCTION ->
-                    LocalDeclarationKindDocument.FUNCTION
-                io.github.amichne.kast.symbol.contract.LocalDeclarationKind.ANONYMOUS_OBJECT ->
-                    LocalDeclarationKindDocument.ANONYMOUS_OBJECT
-                io.github.amichne.kast.symbol.contract.LocalDeclarationKind.PROPERTY ->
-                    LocalDeclarationKindDocument.PROPERTY
-            },
-            range(range.startInclusive, range.endExclusive) ?: return null,
-            text(ownerIdentity.value) ?: return null,
-            range(ownerRange.startInclusive, ownerRange.endExclusive) ?: return null,
-            BoundedProtocolList.create(lexicalOwners.map { range(it.startInclusive, it.endExclusive) ?: return null })
-                .refinedOrNull() ?: return null,
+            file =
+                when (val source = file) {
+                    is SymbolDiscoveryFileIdentity.Workspace ->
+                        LocalDeclarationFileDocument.Workspace(text(source.stableValue) ?: return null)
+                    is SymbolDiscoveryFileIdentity.External ->
+                        LocalDeclarationFileDocument.External(text(source.stableValue) ?: return null)
+                },
+            kind =
+                when (kind) {
+                    io.github.amichne.kast.symbol.contract.LocalDeclarationKind.FUNCTION ->
+                        LocalDeclarationKindDocument.FUNCTION
+                    io.github.amichne.kast.symbol.contract.LocalDeclarationKind.ANONYMOUS_OBJECT ->
+                        LocalDeclarationKindDocument.ANONYMOUS_OBJECT
+                    io.github.amichne.kast.symbol.contract.LocalDeclarationKind.CLASS ->
+                        LocalDeclarationKindDocument.CLASS
+                    io.github.amichne.kast.symbol.contract.LocalDeclarationKind.CONSTRUCTOR ->
+                        LocalDeclarationKindDocument.CONSTRUCTOR
+                    io.github.amichne.kast.symbol.contract.LocalDeclarationKind.PROPERTY ->
+                        LocalDeclarationKindDocument.PROPERTY
+                },
+            range = range(range.startInclusive, range.endExclusive) ?: return null,
+            ownerIdentity = text(ownerIdentity.value) ?: return null,
+            ownerRange = range(ownerRange.startInclusive, ownerRange.endExclusive) ?: return null,
+            lexicalOwners =
+                BoundedProtocolList.create(
+                        lexicalOwners.map { range(it.startInclusive, it.endExclusive) ?: return null }
+                    )
+                    .refinedOrNull() ?: return null,
         )
         .refinedOrNull()
 

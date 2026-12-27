@@ -20,6 +20,8 @@ enum class LocalDeclarationKindDocument {
     FUNCTION,
     PROPERTY,
     ANONYMOUS_OBJECT,
+    CLASS,
+    CONSTRUCTOR,
 }
 
 enum class LocalDeclarationAddressDocumentFailure {
@@ -74,16 +76,20 @@ private constructor(
                 when (
                     val parsed =
                         LocalDeclarationAddress.create(
-                            canonicalFile,
-                            when (kind) {
-                                LocalDeclarationKindDocument.FUNCTION -> LocalDeclarationKind.FUNCTION
-                                LocalDeclarationKindDocument.PROPERTY -> LocalDeclarationKind.PROPERTY
-                                LocalDeclarationKindDocument.ANONYMOUS_OBJECT -> LocalDeclarationKind.ANONYMOUS_OBJECT
-                            },
-                            range.canonicalRange(),
-                            owner,
-                            ownerRange.canonicalRange(),
-                            lexicalOwners.values.map { it.canonicalRange() },
+                            file = canonicalFile,
+                            kind =
+                                when (kind) {
+                                    LocalDeclarationKindDocument.FUNCTION -> LocalDeclarationKind.FUNCTION
+                                    LocalDeclarationKindDocument.PROPERTY -> LocalDeclarationKind.PROPERTY
+                                    LocalDeclarationKindDocument.ANONYMOUS_OBJECT ->
+                                        LocalDeclarationKind.ANONYMOUS_OBJECT
+                                    LocalDeclarationKindDocument.CLASS -> LocalDeclarationKind.CLASS
+                                    LocalDeclarationKindDocument.CONSTRUCTOR -> LocalDeclarationKind.CONSTRUCTOR
+                                },
+                            range = range.canonicalRange(),
+                            ownerIdentity = owner,
+                            ownerRange = ownerRange.canonicalRange(),
+                            lexicalOwners = lexicalOwners.values.map { it.canonicalRange() },
                         )
                 ) {
                     is Refinement.Refined -> parsed.value

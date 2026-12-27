@@ -15,23 +15,22 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignatureFailure
 import io.github.amichne.kast.symbol.contract.CompilerDeclarationAddress
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
-import io.github.amichne.kast.symbol.contract.LocalDeclarationAddress
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
-import io.github.amichne.kast.symbol.contract.LocalPropertyMutability
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.symbol.contract.compilerKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
+import io.github.amichne.kast.workspace.intellij.read.LocalCompilerDeclaration
+import io.github.amichne.kast.workspace.intellij.read.hasLocalIdentity
 import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.analysis.api.components.containingSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
-import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaBackingFieldSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
@@ -44,13 +43,10 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolLocation
 import org.jetbrains.kotlin.analysis.api.symbols.KaSyntheticJavaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
-import org.jetbrains.kotlin.psi.KtNamedFunction
-import org.jetbrains.kotlin.psi.KtProperty
 
 internal fun PsiNamedElement.compilerEvidence(
     selector: SymbolSelector,
@@ -155,8 +151,7 @@ private fun KaSymbol.sourceProjection(
     if (this is KaValueParameterSymbol)
         return generatedPrimaryConstructorProperty?.sourceProjection(session, file, depth, observation, workAllowance)
             ?: SourceCompilerProjectionResult.Rejected
-    if (location == KaSymbolLocation.LOCAL || with(session) { containingSymbol is KaAnonymousObjectSymbol })
-        return localSourceProjection(session, file, depth, observation, workAllowance)
+    if (hasLocalIdentity(session)) return localSourceProjection(session, file, depth, observation, workAllowance)
     return qualifiedSourceProjection()
 }
 
@@ -167,83 +162,37 @@ private fun KaSymbol.localSourceProjection(
     observation: IntellijReadObservation,
     workAllowance: WorkAllowance,
 ): SourceCompilerProjectionResult {
-    if (!hasSupportedLocalDeclaration())
-        return SourceCompilerProjectionResult.LocalRejected(LocalDeclarationProjectionFailure.UnsupportedDeclaration)
-    when (val proof = localSourceCompilerTypeProof(workAllowance)) {
+    val declaration =
+        when (val supported = LocalCompilerDeclaration.of(this)) {
+            is Refinement.Refined -> supported.value
+            is Refinement.Rejected -> return SourceCompilerProjectionResult.LocalRejected(supported.failure)
+        }
+    when (val proof = declaration.localSourceCompilerTypeProof(workAllowance)) {
         is Refinement.Refined -> Unit
         is Refinement.Rejected -> return SourceCompilerProjectionResult.LocalRejected(proof.failure)
     }
     val address =
         when (
             val admitted =
-                localSourceDeclarationAddress(session, file, depth, workAllowance) { owner, ownerDepth ->
+                declaration.localSourceDeclarationAddress(
+                    session = session,
+                    file = file,
+                    depth = depth,
+                    workAllowance = workAllowance,
+                ) { owner, ownerDepth ->
                     owner.localSourceOwnerSignature(session, file, ownerDepth, observation, workAllowance)
                 }
         ) {
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> return SourceCompilerProjectionResult.LocalRejected(admitted.failure)
         }
-    return when (val result = localSignatureProjection(address)) {
+    return when (val result = projected(declaration.kind.compilerKind(), null, declaration.signature(address))) {
         is SourceCompilerProjectionResult.Projected -> result
         is SourceCompilerProjectionResult.LocalRejected -> result
         SourceCompilerProjectionResult.Rejected ->
             SourceCompilerProjectionResult.LocalRejected(LocalDeclarationProjectionFailure.SignatureUnavailable)
     }
 }
-
-private fun KaSymbol.hasSupportedLocalDeclaration(): Boolean {
-    val declaration = psi
-    return (this is KaAnonymousObjectSymbol &&
-        (declaration as? org.jetbrains.kotlin.psi.KtObjectDeclaration)?.isObjectLiteral() == true) ||
-        (this is KaNamedFunctionSymbol && declaration is KtNamedFunction && declaration.name != null) ||
-        (this is KaLocalVariableSymbol && declaration is KtProperty && declaration.isLocal) ||
-        // Only a member of an anonymous object reaches the local projection as a Kotlin property.
-        (this is KaKotlinPropertySymbol && declaration is KtProperty && !declaration.isLocal)
-}
-
-private fun KaSymbol.localSignatureProjection(address: LocalDeclarationAddress): SourceCompilerProjectionResult =
-    when (this) {
-        is KaAnonymousObjectSymbol ->
-            projected(
-                CompilerSymbolKind.CLASSLIKE,
-                null,
-                CanonicalCompilerSignature.anonymousObject(address, superTypes.map { it.toString() }),
-            )
-        is KaNamedFunctionSymbol ->
-            projected(
-                CompilerSymbolKind.FUNCTION,
-                null,
-                CanonicalCompilerSignature.localFunction(
-                    address,
-                    receiverParameter?.returnType?.toString(),
-                    contextReceivers.map { it.type.toString() },
-                    valueParameters.map { it.returnType.toString() },
-                    typeParameters.size,
-                    returnType.toString(),
-                ),
-            )
-        is KaLocalVariableSymbol ->
-            projected(
-                CompilerSymbolKind.PROPERTY,
-                null,
-                CanonicalCompilerSignature.localProperty(
-                    address,
-                    returnType.toString(),
-                    if (isVal) LocalPropertyMutability.VAL else LocalPropertyMutability.VAR,
-                ),
-            )
-        is KaKotlinPropertySymbol ->
-            projected(
-                CompilerSymbolKind.PROPERTY,
-                null,
-                CanonicalCompilerSignature.localProperty(
-                    address,
-                    returnType.toString(),
-                    if (isVal) LocalPropertyMutability.VAL else LocalPropertyMutability.VAR,
-                ),
-            )
-        else -> SourceCompilerProjectionResult.Rejected
-    }
 
 private fun KaSymbol.localSourceOwnerSignature(
     session: KaSession,
@@ -254,7 +203,7 @@ private fun KaSymbol.localSourceOwnerSignature(
 ): Refinement<CanonicalCompilerSignature, LocalDeclarationProjectionFailure> {
     if (workAllowance is WorkAllowance.Bounded && depth > DEFAULT_LOCAL_SOURCE_OWNER_DEPTH)
         return Refinement.Rejected(LocalDeclarationProjectionFailure.OwnerDepthExceeded)
-    if (location == KaSymbolLocation.LOCAL || with(session) { containingSymbol is KaAnonymousObjectSymbol })
+    if (hasLocalIdentity(session))
         return sourceProjection(session, file, depth, observation, workAllowance).ownerSignature()
     val projected =
         when (this) {
