@@ -2,7 +2,7 @@
 
 ## Description
 
-Kast lets a coding agent look up Kotlin and Java code the way a developer does in IntelliJ IDEA. It works in Gradle projects.
+Kast lets a coding agent look up Kotlin and Java code the way a developer does in an IDE. It works in Gradle projects.
 Developers follow callers, implementations and usages all day. Without Kast, their agent usually searches text and they do those lookups for it.
 Kast helps while the agent gets oriented, traces behavior, investigates a bug, plans a change, writes tests and reviews work. Code review is one application, not the introduction.
 The answers come from IntelliJ IDEA's compiler analysis.
@@ -17,7 +17,7 @@ The setup path supports a first installation without a checkout or an existing K
 
 ## Navigation and ownership
 
-Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. The overview title says what Kast is for instead. Keep options and exceptions with the task they support.
+Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. The overview title says what Kast is for instead. Keep JetBrains names out of titles, taglines and the site description, as the [JetBrains brand guidelines](https://www.jetbrains.com/company/brand/) require. Name IntelliJ IDEA in the text where it states a fact. Keep options and exceptions with the task they support.
 
 Keep setup, the question guide, answer interpretation, the CLI reference and troubleshooting visible. Use nested groups under `Guides` for the other tasks. Match the group names and order in the question guide.
 
