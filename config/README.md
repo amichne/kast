@@ -86,7 +86,8 @@ See the [closed-flow policy](closed-flow/README.md).
 ## Build rules
 
 `mise run ci:gate-ratchet` proves that no change makes a check weaker. See the [build rules](build-rules/README.md).
-A finding baseline cannot prove this: when a check stops, its count falls, and the baseline passes.
+A finding baseline cannot prove this: when a check stops, its count falls.
+`mise run ci:rule-evals` proves that the build rejects a change that breaks one of the 12 build-time rules.
 
 ## Source reads
 
@@ -103,6 +104,13 @@ contract module, with how the operation shows that its evidence sources were imp
 A new operation without a row fails the check, and so does a row without an operation. Only the coverage check of the
 IntelliJ symbol adapter can create the proof: a call from other code fails the check. Do not add a row to pass the
 check before you decide which sources the completeness of the operation rests on.
+
+## Ambient effects
+
+`verifyKastArchitecture` rejects a clock, a random value, the process environment and the default filesystem in each
+module, unless `kotlin/ambient-effects.tsv` has a row for that exact call. The kernel and `:evidence:read` can never have
+a row, and a row without its call fails the check. Pass the value or its source as a parameter instead of adding a row.
+The kernel, contract, SPI and service roles also cannot read a file, walk a directory or use the network.
 
 ## Configuration ingress
 
