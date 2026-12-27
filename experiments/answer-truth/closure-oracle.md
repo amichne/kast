@@ -3,6 +3,28 @@
 [The compiler oracle](compiler-oracle.md) grades `kast uses`. This test grades the other lists that Kast calls complete, and
 the edits that Kast verifies, on the same http4k checkout. No expected value comes from Kast.
 
+## Results on preview build 0.0.6035, 27 December 2026
+
+[This build](compiler-oracle.md#results-on-preview-build-006035-27-december-2026) is the first one that answers for local classes.
+It gives 18 more complete lists than 1.0.0 to the same questions, and none is wrong.
+
+| List | Questions | Complete and exact | Complete and wrong | Not complete |
+| --- | ---: | ---: | ---: | ---: |
+| `callers` | 673 | 536 | **0** | 137 |
+| `callees` | 941 | 584 | **0** | 357 |
+| `implementations` of types and members | 123 | 122 | **0** | 1 |
+| `implementations --supers` | 546 | 480 | **0** | 66 |
+| `uses --dispatch` | 98 | 63 | **0** | 35 |
+| `find` of a name with no declaration | 225 | 153 | **0** | 72 |
+| References from one module to another | 196 | 169 | **0** | 27 |
+| **All** | **2,802** | **2,107** | **0** | **695** |
+
+- No answer that Kast called incomplete held a wrong row.
+- The first report graded one complete `callers` list as wrong. Kast named `header` of the local class `ExtendedResponse` in
+  `RoutedMessageTest`, and the source and the class file agree with it. The oracle knew the bare name of a member only in an anonymous
+  object. It now reads from the class file that a class is local.
+- `edit_oracle.py` did not run on this build.
+
 ## Results on Kast 1.0.0, 26 December 2026
 
 Kast 1.0.0, which reports 0.0.5999, main commit `c939fd01b466ec56b8270b27616f7245efcaf605`. Workspace: http4k

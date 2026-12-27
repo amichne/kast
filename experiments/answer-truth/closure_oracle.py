@@ -326,12 +326,13 @@ def source_owner(owner: str) -> str:
 INITIALIZER = "<init>"  # The suffix of a name that stands for any initializer or property of a type.
 
 
-def source_names(method: JvmMethod, jvm_names: Mapping[str, str]) -> frozenset[str]:
+def source_names(method: JvmMethod, jvm_names: Mapping[str, str], in_local_type: bool) -> frozenset[str]:
     """The source declarations that a JVM method can belong to.
 
     `foo$lambda$0` and the class `Owner$foo$1` belong to `foo`. A member of a local type is also known by its bare
     name, because Kast gives it no qualified name. Code that initializes a type can belong to each of its properties:
-    `Owner.<init>` stands for them. `jvm_names` holds the `@JvmName` names of the file.
+    `Owner.<init>` stands for them. `jvm_names` holds the `@JvmName` names of the file. `in_local_type` comes from the
+    class file, because the name `Outer$foo$Local` alone does not tell a local class from a nested one.
     """
     owner, name = method.identity.owner, method.identity.name
     base = name.split("$", 1)[0]
@@ -344,11 +345,12 @@ def source_names(method: JvmMethod, jvm_names: Mapping[str, str]) -> frozenset[s
     initializes = base in ("<init>", "<clinit>") or name.startswith(("_init_", "lambda$")) or base == ""
     found = {f"{owned}.{INITIALIZER}"} if initializes else {f"{owned}.{n}" for n in names}
     found |= set(name.split("$")[1:])  # A local function `f` in `foo` compiles to `foo$f`.
+    if in_local_type:
+        found |= names
     path = owner.split("$")
     unnamed = next((n for n, part in enumerate(path) if part[:1].isdigit()), 0)
     if unnamed:
         # `Outer$Companion$foo$1`: the class of an anonymous object does not say which part is the function.
-        found |= names
         if initializes or name in ("invoke", "invokeSuspend"):
             # The function runs a lambda in place and constructs its objects. A named member runs later, for its caller.
             found |= {f"{source_owner('$'.join(path[:n]))}.{jvm_names.get(path[n], path[n])}" for n in range(1, unnamed)}
@@ -424,17 +426,19 @@ def load_expected(arguments: argparse.Namespace) -> Expected:
     tracked = subprocess.run(["git", "ls-files"], cwd=checkout, capture_output=True, text=True, check=True).stdout
     files = {p: (checkout / p).read_text(encoding="utf-8", errors="replace")
              for p in tracked.splitlines() if _SOURCE_FILE.search(p) and (checkout / p).is_file()}
+    program = read_program(checkout)
     methods, _ = truth.module_methods(checkout, MODULE, frozen.workspace.source_sets, True)
     names_at: dict[str, set[str]] = defaultdict(set)
     renamed = {path: jvm_names(text) for path, text in files.items() if "@JvmName(" in text}
     for method in methods:
-        names = source_names(method, renamed.get(method.path, {}))
+        owner = program.types.get(method.identity.owner)
+        names = source_names(method, renamed.get(method.path, {}), owner is not None and owner.unnamed)
         for line in method.lines:
             names_at[f"{method.path}:{line}"] |= names
         for _, path, line in method.inlined:
             names_at[f"{path}:{line}"] |= names
     words = frozenset(word for text in files.values() for word in _WORD.findall(text))
-    return Expected(targets, probes, read_program(checkout), {k: frozenset(v) for k, v in names_at.items()},
+    return Expected(targets, probes, program, {k: frozenset(v) for k, v in names_at.items()},
                     words, files)
 
 
