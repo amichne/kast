@@ -1,0 +1,38 @@
+# Cloud session task for .github/workflows/cloud-session.yml. The contract is in config/ci/tasks/ci.toml;
+# config/cloud-session/README.md describes the setup. Setting, optional:
+#   CLOUD_SEED_IMAGE   seed that setup restores; default latest, as in a session.
+
+["cloud-session:verify"]
+extends = "fixed"
+description = "[container] [network] In a fresh Ubuntu container, run the cloud session setup on the committed HEAD, then without a network require a complete Kast answer and a Gradle configuration"
+run = '''
+#!/usr/bin/env bash
+# The container stands in for a new cloud session: Ubuntu 24.04, root, HOME=/root, and a clone at the
+# session's path. Setup must supply uv itself, because Gradle's configuration stops without it. The
+# session's image has npm, from which setup installs mise; here the runner's mise stands in for that.
+set -euo pipefail
+source config/cloud-seed/settings.sh
+mise=$(command -v mise) || { echo "MISSING_TOOL: mise is not on PATH" >&2; exit 2; }
+container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" \
+  --env "CLOUD_SEED_IMAGE=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest}" \
+  --env "CHECKOUT=$CLOUD_SEED_SESSION_CHECKOUT" --env LC_ALL=C.UTF-8 "$CLOUD_SEED_BASE" sleep infinity)
+trap 'docker rm --force "$container" >/dev/null' EXIT
+docker cp --quiet --follow-link "$mise" "$container:/usr/local/bin/mise"
+docker exec "$container" bash -euo pipefail -c '
+  /mnt/kast/config/cloud-seed/kast-cloud-seed container-tools
+  rm -f /usr/local/bin/uv /usr/local/bin/uvx
+  git config --global --add safe.directory "*"
+  mkdir -p "$(dirname "$CHECKOUT")"
+  git clone --quiet /mnt/kast "$CHECKOUT"
+  "$CHECKOUT/config/cloud-session/setup"'
+docker network disconnect bridge "$container"
+# A login shell reads the profile that setup writes, as mise tasks and Gradle do in a session.
+docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -leuo pipefail -c '
+  answer=$(kast query --workspace "$PWD" --name KastDirectToolSession --in kotlin/apps/control/src/main \
+    --source-set main --fields name,location --max-results 2 --json)
+  jq -e ".type == \"COMPLETE\" and (.document.items | length) == 1" <<< "$answer" > /dev/null \
+    || { echo "KAST_QUERY_INCOMPLETE: $answer" >&2; exit 1; }
+  kast stop --workspace "$PWD" > /dev/null
+  ./gradlew --offline --quiet help
+  echo "cloud-session:verify query=complete gradleOffline=passed seconds=$SECONDS"'
+'''

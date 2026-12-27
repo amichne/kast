@@ -40,6 +40,12 @@ Run `setup` only in a fresh container. The seed refuses a container that already
 
 If a session starts without Kast or its index, read the setup output for the state of each step.
 
+## Check the setup
+
+`mise run cloud-session:verify` runs `setup` on the committed `HEAD` in a fresh Ubuntu container. It then removes the network, and requires a complete Kast answer and a Gradle configuration with `--offline`. It does not compile, so it does not prove an offline build.
+
+The [Cloud session workflow](../../.github/workflows/cloud-session.yml) runs this task when a branch changes what `setup` reads, and on `main` after each new cloud seed.
+
 ## Pinned tools
 
 A Claude cloud session runs this repository's mise tasks with the toolchain that `mise.toml` pins. Without this step, a session has only the image's tools: Java 21, Node 22, and Go 1.24, and no running container runtime. Then Gradle, `mise run prose`, `mise run ci:portable`, and `mise run ship --check-only` cannot run.

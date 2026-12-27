@@ -1,0 +1,52 @@
+# Cloud session: run the one setup command of a Claude cloud session in a fresh Ubuntu container, then
+# query the checkout and configure its Gradle build without a network. It runs when a branch changes
+# what setup reads, and on main after each new cloud seed. config/cloud-session/README.md describes
+# the setup.
+name: Cloud session
+
+on:
+  workflow_run:
+    workflows: [Cloud seed]
+    types: [completed]
+    branches: [main]
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/cloud-session.yml
+      - config/ci/tasks/cloud-session.toml
+      - config/cloud-session/**
+      - config/cloud-seed/**
+      - install.sh
+      - mise.lock
+      - mise.toml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: cloud-session-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Set up a session in a fresh container (linux-x86_64)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the task runner
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: false
+
+      # Setup signs in to nothing: a cloud session pulls the public seed anonymously.
+      - name: Set up the session, then query and configure without a network
+        run: mise run cloud-session:verify
