@@ -217,7 +217,7 @@ class IdeLifecycleApplication(private val scope: CoroutineScope) : Disposable {
         if (!lifecycleHostModeSupported()) return unsupported()
         if (command is IdeLifecycleCommand.StopHost && command.requirement == IdeHostStopRequirement.IDLE) {
             if (ManagedHeadlessHost.current() == null) return unsupported()
-            return settlement.stopIfIdle(command, ::observeHostIndexing, exit::stopReply)
+            return settlement.stopIfIdle(command, ::observeHostIndexing, exit.idleStop::stopReply)
         }
         val result = submit(command)
         return if (result is IdeLifecycleResult.HostStopRequested) exit.stopReply(result)

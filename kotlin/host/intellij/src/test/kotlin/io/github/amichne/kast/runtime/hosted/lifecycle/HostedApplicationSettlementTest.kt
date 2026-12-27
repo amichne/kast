@@ -11,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -86,32 +87,26 @@ class HostedApplicationSettlementTest {
     }
 
     @Test
-    fun `a mutation observed inside the idle fence vetoes exit and reopening`() {
+    fun `a mutation observed inside the idle fence vetoes exit and leaves recovery admitted`() {
         val admission = HostedApplicationAdmission()
-        var recovered = false
         val owner =
             HostedApplicationSettlement(
-                admission,
-                identity,
-                {
-                    if (admission.fencedAndIdle() && !recovered) HostNativeSettlement.UnresolvedMutation
+                admission = admission,
+                identity = identity,
+                inspect = {
+                    if (admission.fencedAndIdle()) HostNativeSettlement.UnresolvedMutation
                     else HostNativeSettlement.Settled
                 },
-                { false },
+                hasPreparation = { false },
             )
         val reply = owner.stopIfIdle(seed, { false }, LifecycleReply.Companion::immediate)
         assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED), reply.result)
-        assertTrue(admission.settledFor(seed.transaction))
         assertFalse(owner.canUnload())
-        recovered = true
-        assertTrue(
-            owner.resumeIdleFence(IdeLifecycleCommand.ResumeHost(seed.host, seed.transaction))
-                is IdeLifecycleResult.HostResumed
-        )
+        assertInstanceOf(HostedApplicationAdmission.Admission.Admitted::class.java, admission.enter())
     }
 
     @Test
-    fun `a failed write cannot reopen over new mutation evidence`() = runBlocking {
+    fun `a failed write reopens admission even with new mutation evidence`() = runBlocking {
         val admission = HostedApplicationAdmission()
         var work: HostNativeSettlement = HostNativeSettlement.Settled
         val owner = HostedApplicationSettlement(admission, identity, { work }, { false })
@@ -120,8 +115,19 @@ class HostedApplicationSettlementTest {
             work = HostNativeSettlement.UnresolvedMutation
             Refinement.Rejected(HostedEndpointFailure.IO_UNAVAILABLE)
         }
-        assertTrue(admission.settledFor(seed.transaction))
         assertFalse(owner.canUnload())
+        assertTrue(admission.idleFor(0))
+    }
+
+    @Test
+    fun `releasing an idle stop leaves the fence of another transaction`() {
+        val admission = HostedApplicationAdmission()
+        val owner = HostedApplicationSettlement(admission, identity, { HostNativeSettlement.Settled }, { false })
+        val _ = owner.settle(IdeLifecycleCommand.SettleHost("host", "update"))
+        var reopened = 0
+        owner.releaseIdleStop(seed.transaction) { reopened++ }
+        assertEquals(0, reopened)
+        assertTrue(owner.canUnload())
     }
 
     @Test
