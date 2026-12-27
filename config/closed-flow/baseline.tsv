@@ -69,7 +69,6 @@ kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relatio
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijLocalBindingReads.kt	ASSUMES_TYPE	3
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijLocalBindingReads.kt	DROPS_OUTCOME	2
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijLocalRelationAddress.kt	NESTED_IN_EXPRESSION	2
-kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijLocalRelationProjection.kt	ASSUMES_TYPE	3
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijNamedCallbackReference.kt	ASSUMES_TYPE	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijReferenceContext.kt	ASSUMES_TYPE	1
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijRelationCollector.kt	DROPS_OUTCOME	3

@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CompilerLocalClassSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
@@ -103,15 +104,9 @@ internal fun CanonicalCompilerSignature.protocolDocument(): CompilerSignatureDoc
                 },
             )
         is CanonicalCompilerSignature.AnonymousObject ->
-            CompilerSignatureDocument.AnonymousObject(
-                address.protocolDocument() ?: return null,
-                supertypes.protocolTypes() ?: return null,
-            )
+            protocolLocalClass(address, supertypes, CompilerSignatureDocument::AnonymousObject)
         is CanonicalCompilerSignature.LocalClass ->
-            CompilerSignatureDocument.LocalClass(
-                address.protocolDocument() ?: return null,
-                supertypes.protocolTypes() ?: return null,
-            )
+            protocolLocalClass(address, supertypes, CompilerSignatureDocument::LocalClass)
         is CanonicalCompilerSignature.Function -> protocolFunction()
         is CanonicalCompilerSignature.Property -> protocolProperty()
         is CanonicalCompilerSignature.TypeAlias ->
@@ -121,6 +116,14 @@ internal fun CanonicalCompilerSignature.protocolDocument(): CompilerSignatureDoc
         is CanonicalCompilerSignature.EnumEntry ->
             CompilerSignatureDocument.EnumEntry(qualifiedIdentity = text(qualifiedIdentity.value) ?: return null)
     }
+}
+
+private fun <Document : CompilerLocalClassSignatureDocument> protocolLocalClass(
+    address: LocalDeclarationAddress,
+    supertypes: List<CanonicalCompilerType>,
+    document: (LocalDeclarationAddressDocument, BoundedProtocolList<ProtocolText>) -> Document,
+): Document? {
+    return document(address.protocolDocument() ?: return null, supertypes.protocolTypes() ?: return null)
 }
 
 private fun CanonicalCompilerSignature.LocalFunction.protocolLocalFunction(): CompilerSignatureDocument.LocalFunction? {

@@ -158,7 +158,7 @@ class LocalDeclarationOwnerNativeTest : HeavyPlatformTestCase() {
     }
 
     fun testMembersOfALocalClassBelongToTheirClass() {
-        val owner = "class Item(val value: Int) { fun read() = value; val copied = value }"
+        val owner = "class Item(val value: Int) {\n fun read() = value\n val copied = value\n}"
         val declaration = "fun owner() { $owner }"
         val function = projected<KtNamedFunction>(declaration, "fun read() = value")
         assertTrue(function is CanonicalCompilerSignature.LocalFunction)
