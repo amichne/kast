@@ -508,10 +508,8 @@ class ExactDiffTest(unittest.TestCase):
 
 
 class SourceInventoryTest(unittest.TestCase):
-    def test_one_jdk_pin_serves_mise_cloud_and_every_workflow(self):
+    def test_one_jdk_pin_serves_mise_and_every_workflow(self):
         root = Path(__file__).resolve().parents[3]
-        pins = json.loads((root / "packaging/cloud/pins.json").read_text())
-        self.assertNotIn("graalvm", pins["artifacts"])
         mise = tomllib.loads((root / "mise.toml").read_text())
         self.assertNotIn("GRAALVM_HOME", mise.get("env", {}))
         lock = tomllib.loads((root / "mise.lock").read_text())["tools"]
@@ -532,8 +530,6 @@ class SourceInventoryTest(unittest.TestCase):
         for version, entry in locked.items():
             with self.subTest(jdk=version):
                 self.assertRegex(entry["platforms.linux-x64"]["checksum"], r"^sha256:[0-9a-f]{64}$")
-        cloud, linux = pins["artifacts"]["jdk"], lock["java"][0]["platforms.linux-x64"]
-        self.assertEqual((linux["url"], linux["checksum"]), (cloud["url"], f"sha256:{cloud['sha256']}"))
         for path in (*(root / ".github/workflows").glob("*.yml"), *(root / ".github/actions").glob("*/action.yml")):
             with self.subTest(workflow=path.name):
                 self.assertNotIn("actions/setup-java", path.read_text())
