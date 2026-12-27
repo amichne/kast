@@ -1,9 +1,5 @@
 {
  "schema": "kast.answer-truth.not-complete.v1",
- "kast_module": [
-  "core/core/src/test/kotlin/org/http4k/core/RequestContextsTest.kt:37:remove"
- ],
- "kast_workspace": [
-  "core/core/src/test/kotlin/org/http4k/core/RequestContextsTest.kt:37:remove"
- ]
+ "kast_module": [],
+ "kast_workspace": []
 }
