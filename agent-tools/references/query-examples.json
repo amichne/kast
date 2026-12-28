@@ -561,7 +561,7 @@
   },
   {
     "name": "resumeQuery",
-    "summary": "Deliver already-produced output without semantic execution. Replace the illustrative all-zero continuation with an issued output token.",
+    "summary": "Deliver already-produced output without semantic execution. No public action issues a query-output:v1 token today. Use READ_RESULT to read the remaining output.",
     "arguments": {
       "request": {
         "type": "RESUME",
