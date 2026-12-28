@@ -95,5 +95,5 @@ The list puts the missed call in front of the agent. The request makes the agent
 <Accordion title="How we ran the test">
   Each change adds a parameter whose default value throws. A call that omits the argument compiles, then fails when it runs. The agent was GPT-6.1 Terra at low effort, with five conditions and 220 reviews.
 
-  Haiku 5.5 found 39 of the 44 calls with the task alone and all 44 with the list. The [results](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results) give each run, its Kast build and the correct uses that an agent also flagged.
+  Haiku 5.5 reviewed the same changes in three runs, the last one with Kast 1.0.2. It found 39 to 43 of the 44 calls with the task alone, 43 or 44 with the list, and all 44 each time with the request to check each use. The [results](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results) give each run, its Kast build and the correct uses that an agent also flagged.
 </Accordion>

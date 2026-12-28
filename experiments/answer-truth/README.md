@@ -98,7 +98,7 @@ wrong, and the log and the job summary name each case or declaration.
 - Each run keeps an artifact for 30 days: the Kast build, the digest of the frozen cases, the counts and each answer that differs.
   A failed run also keeps the Host logs.
 - `ghcr.io/amichne/kast-answer-truth-http4k` holds the http4k checkout with its generated sources, its Gradle home and an index of
-  its libraries. Kast does not run code generators, so without the generated sources 21 answers of 1.0.0 stay open. A run makes the image
+  its libraries. Kast does not run code generators, so without the generated sources 21 answers stay open. A run makes the image
   again when the preparation, the frozen cases, the JDK or the IDE in Kast changes. Each build imports the project itself.
 
 ## Cases
@@ -150,11 +150,9 @@ An oracle error that Kast happens to share stays invisible to this suite.
 
 ## Results
 
-Gates A and B, the compiler comparison and the closure comparison ran on 26 December 2026 on Kast 1.0.0 (build 0.0.5999), main
-commit `c939fd01`. An agent run, gate D, names its own build below. The candidate of 1.0.1 (build 0.0.6041, main commit `31e57ca2`)
-gave the same results as preview build 0.0.6035 in the compiler comparison, the closure comparison and the closure cases on
-27 December 2026, and the same edit results as 1.0.0. The candidate of 1.0.2 (build 0.0.6083, main commit
-`24af03e4`) gave the same results as 1.0.1 in all four on 28 December 2026.
+The compiler comparison, the closure comparison, the edits and the closure cases ran on 28 December 2026 on Kast 1.0.2
+(build 0.0.6083), main commit `24af03e4`. Gates A and B ran on 26 December 2026 on Kast 1.0.0 (build 0.0.5999), main commit
+`c939fd01`. An agent run, gate D, names its own build below.
 
 | Gate | Bar | Result |
 | --- | --- | --- |
@@ -165,15 +163,14 @@ gave the same results as preview build 0.0.6035 in the compiler comparison, the 
 | D, run `d4`, repeated in `d5` | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass |
 | D, run `d6` with Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail |
 
-- [The compiler oracle](compiler-oracle.md#results-on-preview-build-006035-27-december-2026) compares uses with kotlinc for 673
-  declarations. Preview build 0.0.6035 gives the exact set for all 673 in `core/core`, and for all 673 without a scope in the 14
-  compiled modules. 1.0.0 gives it for 672, and no complete answer for the other one. Whole-word text search was exact on 234 and 227.
+- [The compiler oracle](compiler-oracle.md#results-on-kast-102-28-december-2026) compares uses with kotlinc for 673
+  declarations. Kast gives the exact set for all 673 in `core/core`, and for all 673 without a scope in the 14
+  compiled modules. Whole-word text search was exact on 234 and 227.
 - [The closure oracle](closure-oracle.md) compares callers, callees, implementations, supers, dispatch, absent names and module
-  references: 0 wrong of 2,107 complete lists of preview build 0.0.6035, and 0 wrong of 2,089 of 1.0.0. It also compares 136
-  edits of 1.0.0 with Gradle.
+  references: 0 wrong of 2,107 complete lists. It also compares 136 edits with Gradle.
 - [The closure cases](#closure-cases): 365 of 365 match.
 
-Gate A's 1 rejection is `remove` in a local class (NO_DECLARATION). Builds from 0.0.6035 answer it.
+Gate A's 1 rejection is `remove` in a local class (NO_DECLARATION). Kast 1.0.1 and later answer it.
 
 Gate B counts two kinds of row as correct that the bytecode oracle leaves out: a callable reference such as `::name`, and each member
 that a changed override overrides.
@@ -238,10 +235,12 @@ finds most omitted calls with source search alone. [`gate-d-d6-haiku.tsv`](gate-
 | `text` | 44 of 44 | +11.4 points, p = 0.063 | $0.102 | 1.20 times |
 | `text-instructed` | 44 of 44 | +11.4 points, p = 0.063 | $0.107 | 1.28 times |
 
-- A repeat on Kast 0.0.5933 found 39, 44 and 44 of 44. Its costs were $0.093, $0.107 and $0.109.
-- The report corrected all 5 misses and caused none. In each miss, the review said that the change can break callers, or
+- Two repeats ran on later builds with the same cases. On Kast 0.0.5933, the three conditions found 39, 44 and 44 of 44, at $0.093,
+  $0.107 and $0.109. On Kast 1.0.2, they found 43, 43 and 44 of 44, at $0.094, $0.106 and $0.115. In that last run, `text` corrected
+  1 miss and caused another one, and `text-instructed` corrected 1 and caused none.
+- In `d6`, the report corrected all 5 misses and caused none. In each miss, the review said that the change can break callers, or
   that the parameter has no use, but it did not name the call.
-- The request added nothing, because the report alone already found all 44.
+- In `d6`, the request added nothing, because the report alone already found all 44.
 - `d5` and `d6` differ in the agent, the harness (Codex or Claude Code) and the Kast build. They do not show which of
   these makes `plain` better.
 - The run stopped once, after 15 episodes. The pre-registration holds the amendment.

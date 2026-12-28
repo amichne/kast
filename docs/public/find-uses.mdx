@@ -119,11 +119,11 @@ We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/
 Whole-word search missed 46 call sites and returned 24,456 unrelated lines. **Every complete Kast answer matched the compiler.**
 
 <Accordion title="How we checked the answers">
-  The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings. Kast 1.0.0 gave no complete answer for one declaration, a function in a local class. Kast 1.0.1 answers it.
+  The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings.
 
   We then repeated the search without a scope and compared all 14 compiled modules. Kast returned the exact set for all 673 declarations. Whole-word search returned the exact set for 227.
 
-  Generate your project’s source, for example with KSP, before you ask about the whole build. Without http4k’s generated source, some calls in other modules do not resolve. Kast 1.0.0 then reported 21 more declarations as incomplete and named the lines.
+  Generate your project’s source, for example with KSP, before you ask about the whole build. Without http4k’s generated source, some calls in other modules do not resolve. Kast 1.0.2 then reports 21 of the 673 declarations as incomplete and names the places to check.
 
   If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
 </Accordion>
