@@ -1,6 +1,5 @@
 package io.github.amichne.kast.query.contract
 
-import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -20,24 +19,6 @@ import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import java.util.Collections
-
-enum class QueryByteLimitFailure {
-    NOT_POSITIVE
-}
-
-@JvmInline
-value class QueryByteLimit private constructor(val value: Long) {
-    companion object {
-        val DefaultCheckpoint = QueryByteLimit(ReadLimitParameter.QUERY_CHECKPOINT_BYTES.defaultValue.toLong())
-
-        fun parse(raw: Long): Refinement<QueryByteLimit, QueryByteLimitFailure> =
-            if (raw > 0L) {
-                Refinement.Refined(QueryByteLimit(raw))
-            } else {
-                Refinement.Rejected(QueryByteLimitFailure.NOT_POSITIVE)
-            }
-    }
-}
 
 /** One plan-wide budget. Child discovery and relation calls receive only remaining authority. */
 data class QueryBudget(
@@ -112,6 +93,7 @@ data class QuerySymbol(
     val description: SymbolDescription,
     val connections: List<RelationFact>,
     val source: QuerySymbolSource = QuerySymbolSource.Pending,
+    val facts: QuerySymbolFacts = QuerySymbolFacts.Pending,
     val arrival: QueryArrivalEvidence = QueryArrivalEvidence.None,
     val walkArrival: QueryWalkArrival = QueryWalkArrival.None,
     val textMatches: QueryTextMatches = QueryTextMatches.Empty,
@@ -167,6 +149,8 @@ sealed interface QueryItemFailure {
     data class PredicateUnproven(val selector: SymbolSelector) : QueryItemFailure
 
     data class Source(val selector: SymbolSelector, val reason: QuerySourceFailure) : QueryItemFailure
+
+    data class Facts(val selector: SymbolSelector, val reason: QueryFactsFailure) : QueryItemFailure
 
     data class Relation(
         val selector: SymbolSelector,
@@ -226,6 +210,7 @@ enum class QueryLimitation {
     REFINEMENT_INCOMPLETE,
     VISIBILITY_INCOMPLETE,
     SOURCE_INCOMPLETE,
+    FACTS_INCOMPLETE,
     RELATION_INCOMPLETE,
     TRAVERSAL_INCOMPLETE,
     ROW_SELECTION_INCOMPLETE,

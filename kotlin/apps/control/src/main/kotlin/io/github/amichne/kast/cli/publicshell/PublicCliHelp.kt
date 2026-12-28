@@ -35,36 +35,43 @@ private const val DIAGNOSTIC_NOTES =
         "Reads Kotlin files only. Java files are not checked, and a path without a Kotlin file is rejected.\n" +
         "--request FILE or --request - accepts the packaged diagnostic input. Preserve incomplete coverage."
 
+private fun queryNotes(): String =
+    "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
+        "Supply a RUN action directly or a full public argument document.\n" +
+        "Example: kast query --request - --json < query.json\n" +
+        "--fields accepts unique values: ${CliField.entries.joinToString(",") { it.spelling }}; " +
+        "use with --output symbols.\n" +
+        "Bound presentation with --max-results and --max-returned-bytes; preserve qualifications.\n" +
+        "Sources: --name, --ref, --file/--offset, --all (with --kind, --in, --source-set), " +
+        "--library PACKAGE with --name, --from RESULT for a retained result, or --impact-seed SEED.\n" +
+        "--impact-seed copies one producer_seed of a callers row unchanged; add --flow " +
+        "kotlin-forward-v1 or kotlin-java-forward-v2, and --output value-paths --retain.\n" +
+        "Pipeline stages apply in argv order: --relation, --visibility LIST, --modifier LIST, " +
+        "--modality LIST, --annotation CLASS, --receiver-type CLASS, --parameter-type CLASS, " +
+        "--return-type CLASS, --parameters '(TYPE, ...)', and set stages " +
+        "--intersect, --union, --minus, --with (semi join), --without (anti join), each naming a " +
+        "retained RESULT from --retain. --minus and --without prove absence only from " +
+        "complete right coverage.\n" +
+        "A filter keeps a row with one of its values; repeat it to require more. --modality is the result " +
+        "after compiler plugins, and --modifier is the written keyword. --parameters selects one exact overload, " +
+        "such as '(kotlin.String, kotlin.Int?)'; --fields=facts prints the same text for each row.\n" +
+        "--relation-in DIR, --relation-source-set NAME, --relation-sources=production|test|all, and " +
+        "--relation-generated=exclude|include restrict every --relation hop and trace before enumeration; " +
+        "with any of them, test and generated sources are included unless a flag excludes them.\n" +
+        "With none of them, a hop searches every imported source set and follows the starting declaration on " +
+        "generated sources, which a search excludes.\n" +
+        "--then=trace ends the query with a trace; without it, the query emits its rows.\n" +
+        "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
+        "without spaces.\n" +
+        "A run accepts only a complete answer, and refuses at once when it is known to be partial before " +
+        "its read. --accepted-completeness=partial runs the read and returns the confirmed rows on a " +
+        "partial page, which exits 10 and never proves absence.\n" +
+        "Use kast describe query --section examples --json for request documents."
+
 private fun commandNotes(commands: List<PublicCliCommandId>): String =
     when {
         commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK -> DIAGNOSTIC_NOTES
-        commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } ->
-            "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
-                "Supply a RUN action directly or a full public argument document.\n" +
-                "Example: kast query --request - --json < query.json\n" +
-                "--fields accepts unique values: ${CliField.entries.joinToString(",") { it.spelling }}; " +
-                "use with --output symbols.\n" +
-                "Bound presentation with --max-results and --max-returned-bytes; preserve qualifications.\n" +
-                "Sources: --name, --ref, --file/--offset, --all (with --kind, --in, --source-set), " +
-                "--library PACKAGE with --name, --from RESULT for a retained result, or --impact-seed SEED.\n" +
-                "--impact-seed copies one producer_seed of a callers row unchanged; add --flow " +
-                "kotlin-forward-v1 or kotlin-java-forward-v2, and --output value-paths --retain.\n" +
-                "Pipeline stages apply in argv order: --relation, --visibility LIST, and set stages " +
-                "--intersect, --union, --minus, --with (semi join), --without (anti join), each naming a " +
-                "retained RESULT from --retain. --minus and --without prove absence only from " +
-                "complete right coverage.\n" +
-                "--relation-in DIR, --relation-source-set NAME, --relation-sources=production|test|all, and " +
-                "--relation-generated=exclude|include restrict every --relation hop and trace before enumeration; " +
-                "with any of them, test and generated sources are included unless a flag excludes them.\n" +
-                "With none of them, a hop searches every imported source set and follows the starting declaration on " +
-                "generated sources, which a search excludes.\n" +
-                "--then=trace ends the query with a trace; without it, the query emits its rows.\n" +
-                "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
-                "without spaces.\n" +
-                "A run accepts only a complete answer, and refuses at once when it is known to be partial before " +
-                "its read. --accepted-completeness=partial runs the read and returns the confirmed rows on a " +
-                "partial page, which exits 10 and never proves absence.\n" +
-                "Use kast describe query --section examples --json for request documents."
+        commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } -> queryNotes()
         commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
             "Use issued result references, both cursors, or an issued output continuation.\n" +
                 "One command reads one bounded page; it does not drain later pages or rerun the query."

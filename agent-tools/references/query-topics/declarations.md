@@ -16,7 +16,7 @@ Canonical choices and defaults:
 - `SearchSource.local_declarations`: choices: `["EXCLUDE","INCLUDE",null]`.
 - `SearchSource.declaration_kinds`: choices: `["CLASS","ENUM_ENTRY","FUNCTION","PROPERTY","TYPE_ALIAS"]`.
 - `SymbolsOutput.type`: choices: `["SYMBOLS"]`, default: `"SYMBOLS"`.
-- `SymbolsOutput.fields`: choices: `["NAME","LOCATION","SIGNATURE","SOURCE"]`.
+- `SymbolsOutput.fields`: choices: `["NAME","LOCATION","SIGNATURE","SOURCE","FACTS"]`.
 
 TRACE accepts `SYMBOLS` output only.
 

@@ -175,13 +175,7 @@ internal enum class CliGeneratedSources {
     EXCLUDE,
 }
 
-@Serializable @SerialName("WHERE") internal data class CliWhere(val predicate: CliVisibilityPredicate) : CliStep
-
-@Serializable
-internal data class CliVisibilityPredicate(
-    val values: List<CliVisibility>,
-    @Required val type: String = "VISIBILITY",
-)
+@Serializable @SerialName("WHERE") internal data class CliWhere(val predicate: CliPredicate) : CliStep
 
 @Serializable internal data class CliRetainedInput(val result: String, @Required val type: String = "RESULT")
 
@@ -200,15 +194,6 @@ internal sealed interface CliJoinMode {
     @Serializable @SerialName("SEMI") data object Semi : CliJoinMode
 
     @Serializable @SerialName("ANTI") data object Anti : CliJoinMode
-}
-
-@Serializable
-internal enum class CliVisibility(val spelling: String) {
-    PUBLIC("public"),
-    PROTECTED("protected"),
-    INTERNAL("internal"),
-    PRIVATE("private"),
-    LOCAL("local"),
 }
 
 @Serializable
@@ -296,6 +281,7 @@ internal enum class CliField(val spelling: String) {
     LOCATION("location"),
     SIGNATURE("signature"),
     SOURCE("source"),
+    FACTS("facts"),
 }
 
 @Serializable

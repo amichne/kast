@@ -13,6 +13,7 @@ import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryRelationOmission
 import io.github.amichne.kast.query.contract.QueryScope
 import io.github.amichne.kast.query.contract.QuerySymbol
+import io.github.amichne.kast.query.contract.QuerySymbolFacts
 import io.github.amichne.kast.query.contract.QueryTextDiscoverySyntax
 import io.github.amichne.kast.query.contract.QueryWalkArrival
 import io.github.amichne.kast.query.contract.QueryWalkObservation
@@ -195,6 +196,11 @@ internal fun QuerySymbol.projectedUtf8Size(): Long =
                     projected.value.text.utf8Size() + SOURCE_WINDOW_PROJECTION_OVERHEAD_BYTES
                 else -> 0L
             },
+            when (val projected = facts) {
+                is QuerySymbolFacts.Returned -> projected.value.toString().utf8Size()
+                QuerySymbolFacts.Pending,
+                is QuerySymbolFacts.Rejected -> 0L
+            },
             textMatches.projectedUtf8Size(),
         ) +
             connections.map { it.canonicalProjection().utf8Size() } +
@@ -231,6 +237,7 @@ internal fun QueryItemFailure.projectedUtf8Size(): Long =
             )
         is QueryItemFailure.PredicateUnproven -> selector.projectedUtf8Size()
         is QueryItemFailure.Source -> selector.projectedUtf8Size() + reason.toString().utf8Size()
+        is QueryItemFailure.Facts -> selector.projectedUtf8Size() + reason.toString().utf8Size()
         is QueryItemFailure.Relation ->
             saturatedSum(listOf(selector.projectedUtf8Size(), meaning.toString().utf8Size(), reason.name.utf8Size()))
         is QueryItemFailure.Walk ->

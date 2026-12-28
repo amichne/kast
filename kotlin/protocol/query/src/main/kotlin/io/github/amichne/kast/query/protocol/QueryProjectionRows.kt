@@ -8,6 +8,8 @@ import io.github.amichne.kast.protocol.contract.QueryResultRowReference
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QueryRows
+import io.github.amichne.kast.query.contract.QuerySymbol
+import io.github.amichne.kast.query.contract.QuerySymbolFacts
 import io.github.amichne.kast.query.contract.QuerySymbolSource
 import io.github.amichne.kast.query.contract.QueryWalkArrival
 
@@ -80,11 +82,7 @@ internal fun identifyRows(
 private fun QueryRetainedResult.Symbols.symbolRows(output: QueryOutputDocument, start: Int, end: Int): QueryRows? {
     when (output) {
         is QueryOutputDocument.Symbols ->
-            if (
-                QuerySymbolFieldDocument.SOURCE in output.fields.values &&
-                    symbols.any { it.source == QuerySymbolSource.Pending }
-            )
-                return null
+            if (output.fields.values.any { field -> symbols.any { it.lacks(field) } }) return null
         QueryOutputDocument.TraversalRecords ->
             if (symbols.any { (it.walkArrival as? QueryWalkArrival.Proven)?.records?.singleOrNull() == null })
                 return null
@@ -95,3 +93,13 @@ private fun QueryRetainedResult.Symbols.symbolRows(output: QueryOutputDocument, 
     }
     return QueryRows.Symbols.of(symbols.subList(start, end))
 }
+
+/** A row that never read the field cannot answer for it. */
+private fun QuerySymbol.lacks(field: QuerySymbolFieldDocument): Boolean =
+    when (field) {
+        QuerySymbolFieldDocument.SOURCE -> source == QuerySymbolSource.Pending
+        QuerySymbolFieldDocument.FACTS -> facts == QuerySymbolFacts.Pending
+        QuerySymbolFieldDocument.NAME,
+        QuerySymbolFieldDocument.LOCATION,
+        QuerySymbolFieldDocument.SIGNATURE -> false
+    }

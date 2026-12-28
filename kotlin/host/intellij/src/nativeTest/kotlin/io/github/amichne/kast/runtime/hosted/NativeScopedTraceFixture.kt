@@ -40,6 +40,7 @@ import io.github.amichne.kast.symbol.intellij.IntellijExactRevalidationCapture
 import io.github.amichne.kast.symbol.intellij.ProjectBoundExactRevalidationPort
 import io.github.amichne.kast.symbol.intellij.ProjectBoundIntellijSymbolPorts
 import io.github.amichne.kast.symbol.intellij.ProjectBoundSourceRootCoverage
+import io.github.amichne.kast.symbol.service.DeclarationFactsService
 import io.github.amichne.kast.symbol.service.ExactRevalidationService
 import io.github.amichne.kast.symbol.service.SymbolDiscoveryService
 import io.github.amichne.kast.symbol.service.SymbolExactService
@@ -234,6 +235,7 @@ internal class NativeScopedTraceFixture(
                 traversalCeiling = traversalBudget,
                 clock = QueryNanoClock(System::nanoTime),
                 branchObservation = branchObservation,
+                facts = DeclarationFactsService(validation, symbols.facts),
             ),
             references,
         )
