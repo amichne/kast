@@ -1014,7 +1014,7 @@
       }
     },
     "NAME_INVALID": {
-      "description": "The name is not a declaration name: it is qualified, a signature, a pattern or in backticks.",
+      "description": "The name is not a declaration name: it is qualified, a signature or a pattern.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
@@ -1036,12 +1036,12 @@
           "minLength": 1
         },
         "recovery": {
-          "const": "Pass each NAME as one declaration name, without a package, an owner, parameters or backticks. Quote a name that has spaces."
+          "const": "Pass each NAME as one declaration name, without a package, an owner or parameters. Put a name that has spaces in single quotes. Keep its backticks when it ends with a parenthesis, starts with a symbol or has an asterisk."
         }
       }
     },
     "NAME_NOT_REPRESENTABLE": {
-      "description": "A name or path holds a quote, backslash or tab, which the recipe cannot carry.",
+      "description": "A name or path holds a quote, vertical bar, backslash or tab, which the recipe cannot carry.",
       "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
