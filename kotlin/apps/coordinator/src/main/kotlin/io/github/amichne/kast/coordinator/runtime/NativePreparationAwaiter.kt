@@ -227,7 +227,18 @@ internal class NativePreparationAwaiter(
                         }
                 }
             is IdeLifecycleResult.Blocked -> WorkspacePreparationOutcome.Blocked(response)
-            else -> WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
+            is IdeLifecycleResult.Inspected,
+            is IdeLifecycleResult.HostSettling,
+            is IdeLifecycleResult.HostSettled,
+            is IdeLifecycleResult.HostResumed,
+            is IdeLifecycleResult.HostStopRequested,
+            is IdeLifecycleResult.Pending,
+            is IdeLifecycleResult.Presented,
+            is IdeLifecycleResult.Synced,
+            is IdeLifecycleResult.Configured,
+            is IdeLifecycleResult.Released,
+            is IdeLifecycleResult.Closed ->
+                WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
         }
 
     private fun deadlineExceeded() = WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.DEADLINE_EXCEEDED)
