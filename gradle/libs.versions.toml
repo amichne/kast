@@ -22,7 +22,7 @@ jackson-jq = "1.6.5"
 jackson2 = "2.23.1"
 asm = "9.11.1"
 android-builder-model = "9.3.2"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.8"
 
 [libraries]
 android-builder-model = { module = "com.android.tools.build:builder-model", version.ref = "android-builder-model" }
