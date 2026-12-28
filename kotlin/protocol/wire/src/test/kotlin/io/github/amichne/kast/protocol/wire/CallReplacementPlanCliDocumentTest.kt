@@ -25,6 +25,8 @@ import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.PresentedWorkspaceRoot
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
+import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
@@ -131,7 +133,21 @@ class CallReplacementPlanCliDocumentTest {
                 omittedCandidates = 1,
             ),
             CallReplacementPlanRejection.DeclarationUnsupported(old, UnsupportedDeclarationShapeDocument.EXTENSION),
-            CallReplacementPlanRejection.SelectionIncomplete(list(RelationLimitationDocument.UNRESOLVED_TARGET)),
+            CallReplacementPlanRejection.SelectionIncomplete(list(RelationLimitationDocument.RESULT_LIMIT_REACHED)),
+            CallReplacementPlanRejection.SelectionIncomplete(
+                list(RelationLimitationDocument.UNRESOLVED_TARGET),
+                QueryOmissionSamplesDocument.of(
+                    listOf(
+                        QueryOmissionSampleDocument(
+                            file = text("/workspace/src/App.kt"),
+                            start = offset(90),
+                            end = offset(103),
+                            reason = RelationLimitationDocument.UNRESOLVED_TARGET,
+                        )
+                    ),
+                    unsampled = 0L,
+                ),
+            ),
             CallReplacementPlanRejection.SourceRootsNotImported(
                 QueryUnimportedSourceRootsDocument.of("/workspace", listOf("app/src/main/kotlin")).refined()
             ),

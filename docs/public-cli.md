@@ -383,7 +383,8 @@ The order of the decisions is fixed:
 2. Select each declaration by its key, and check the recipe against their parameters. Each argument of the old call is used once,
    or a condition states the literal that permits its removal.
 3. Find each reference to the old function in the workspace, with generated source included. A selection without proof of
-   completeness ends the run with `SELECTION_INCOMPLETE`, and no plan exists.
+   completeness ends the run with `SELECTION_INCOMPLETE`, and no plan exists. `omission_samples` then gives the places that
+   the search left out. More than 1,000 references, imports included, also end the run, with `RESULT_LIMIT_REACHED`.
 4. Divide the references. An import, a documentation link and a label are not uses, so `name_only` lists them apart.
 5. Write the new calls of one file in memory. The compiler must resolve each new call to the new function, give it the type of the
    old call, keep the type of each argument, keep each other name in and near the call on its declaration, and add no error.

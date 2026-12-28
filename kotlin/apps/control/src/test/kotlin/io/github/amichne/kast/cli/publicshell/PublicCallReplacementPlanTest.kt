@@ -130,7 +130,13 @@ class PublicCallReplacementPlanTest {
             val run = run(directory, "-", case.getValue("recipe").toString())
             assertEquals(PublicShellExit.INPUT, run.exit, case.field("defect"))
             assertTrue(run.reads.isEmpty(), case.field("defect"))
-            assertTrue(run.diagnostics.single().contains("not a call replacement recipe"), case.field("defect"))
+            val absent = case["absent"]?.let { "It has no field $it. " }.orEmpty()
+            assertEquals(
+                "kast: The document is not a call replacement recipe. ${absent}Compare it with " +
+                    "kast describe edit.plan-call-replacement --section examples --json.",
+                run.diagnostics.single(),
+                case.field("defect"),
+            )
         }
         val absent = run(directory, "absent.json", stdin = "")
         assertEquals(PublicShellExit.IO, absent.exit)

@@ -27,6 +27,7 @@ import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
+import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
@@ -151,7 +152,7 @@ class CanonicalCallReplacementProtocol(private val reads: CallReplacementReads) 
             )
         return when (val read = reads.relations.read(request)) {
             is RelationReadResult.Complete -> read.batch.occurrences()
-            is RelationReadResult.Qualified -> incomplete(read.coverage.limitations)
+            is RelationReadResult.Qualified -> incomplete(read.coverage.limitations, read.batch.omissions)
             is RelationReadResult.SourceRootsNotImported ->
                 Refinement.Rejected(CallReplacementPlanRejection.SourceRootsNotImported(read.roots.document()))
             is RelationReadResult.Rejected -> readRejected(CallReplacementReadFailureDocument.SEARCH_REJECTED)
@@ -162,16 +163,17 @@ class CanonicalCallReplacementProtocol(private val reads: CallReplacementReads) 
 private fun RelationBatch.occurrences(): Refinement<Set<RelationOccurrence>, CallReplacementPlanRejection> {
     val occurrences = (referenceOccurrences.map { it.occurrence } + facts.map { it.occurrence }).toSet()
     return when {
-        omissions.isNotEmpty() -> incomplete(omissions.map { it.reason }.toSet())
-        occurrences.size > MAX_PROTOCOL_ITEMS -> incomplete(setOf(RelationLimitation.RESULT_LIMIT_REACHED))
+        omissions.isNotEmpty() -> incomplete(omissions.map { it.reason }.toSet(), omissions)
+        occurrences.size > MAX_PROTOCOL_ITEMS -> incomplete(setOf(RelationLimitation.RESULT_LIMIT_REACHED), omissions)
         else -> Refinement.Refined(occurrences)
     }
 }
 
-private fun incomplete(limitations: Set<RelationLimitation>) =
+private fun incomplete(limitations: Set<RelationLimitation>, omissions: List<RelationOmissionEvidence>) =
     Refinement.Rejected(
         CallReplacementPlanRejection.SelectionIncomplete(
-            limitations.sorted().map<RelationLimitation, RelationLimitationDocument> { it.document() }.bounded()
+            limitations.sorted().map<RelationLimitation, RelationLimitationDocument> { it.document() }.bounded(),
+            omissions.samples(),
         )
     )
 
