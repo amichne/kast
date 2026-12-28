@@ -8,7 +8,6 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiForeachStatement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiMethodCallExpression
-import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiPattern
 import com.intellij.psi.PsiReferenceBase
 import com.intellij.psi.PsiReferenceExpression
@@ -91,7 +90,7 @@ internal sealed interface JavaDelegation {
                 is PsiMethod ->
                     if (!resolution.isValidResult || call.hasOpenConstructor(constructor.containingClass))
                         IntellijJavaConstruction.Unresolved
-                    else called(constructor)
+                    else constructor.called()
                 else -> withoutConstructor(constructed)
             }
         }
@@ -109,14 +108,10 @@ internal sealed interface JavaDelegation {
             val selected =
                 constructors.singleOrNull { it.parameterList.isEmpty }
                     ?: constructors.singleOrNull { it.isVarArgs && it.parameterList.parametersCount == 1 }
-            return selected?.let(::called) ?: withoutConstructor(constructed)
+            return selected?.called() ?: withoutConstructor(constructed)
         }
     }
 }
-
-private fun called(constructor: PsiMethod): IntellijJavaConstruction =
-    (constructor.navigationElement as? PsiNamedElement)?.let(IntellijJavaConstruction::Called)
-        ?: IntellijJavaConstruction.Unresolved
 
 private fun withoutConstructor(constructed: PsiClass?): IntellijJavaConstruction =
     if (constructed != null && constructed.constructors.isEmpty()) IntellijJavaConstruction.NotConstruction

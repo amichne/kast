@@ -63,7 +63,7 @@ internal fun IntellijK2RelationProjection.confirmJavaMergedMethod(
         JavaMergedMethods.Unproven -> IntellijReferenceTargetResult.Unresolved
         is JavaMergedMethods.Proven ->
             if (merged.methods.isEmpty()) IntellijReferenceTargetResult.Different
-            else confirmCandidates(merged.methods.map { it.navigationElement }, subject)
+            else confirmCandidates(merged.methods.map { it.javaTarget() }, subject)
     }
 
 private fun PsiMethod.canBeInheritedTwice(): Boolean =

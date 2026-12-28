@@ -27,6 +27,7 @@ import com.intellij.psi.util.TypeConversionUtil
 import org.jetbrains.kotlin.asJava.elements.KtLightField
 import org.jetbrains.kotlin.asJava.toLightClass
 import org.jetbrains.kotlin.asJava.toLightElements
+import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
@@ -42,11 +43,18 @@ internal fun PsiNamedElement.javaMembers(): List<PsiMember> =
         is PsiRecordComponent -> listOfNotNull(calledJavaMethod(), JavaPsiRecordUtil.getFieldForComponent(this))
         // Java cannot name the private field that holds a Kotlin property.
         is KtDeclaration ->
-            (toLightElements() + exposedFields()).filterIsInstance<PsiMember>().distinct().filter { member ->
-                member is PsiMethod || member is PsiField && !member.hasModifierProperty(PsiModifier.PRIVATE)
-            }
+            (toLightElements() + exposedFields())
+                .ifEmpty(::inheritedByFacade)
+                .filterIsInstance<PsiMember>()
+                .distinct()
+                .filter { member ->
+                    member is PsiMethod || member is PsiField && !member.hasModifierProperty(PsiModifier.PRIVATE)
+                }
         else -> emptyList()
     }
+
+private fun KtDeclaration.inheritedByFacade(): List<PsiMethod> =
+    if (this is KtCallableDeclaration && isInCompiledFacade()) partMethods() else emptyList()
 
 /** The light elements of a constructor property leave out the field that `@JvmField` exposes. */
 private fun KtDeclaration.exposedFields(): List<PsiField> =
