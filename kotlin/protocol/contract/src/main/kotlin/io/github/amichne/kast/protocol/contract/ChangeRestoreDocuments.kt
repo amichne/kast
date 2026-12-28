@@ -106,10 +106,17 @@ sealed interface ChangeRestoreRejection : OperationRejection {
     @SerialName("EDIT_NOT_STARTED")
     data class EditNotStarted(val edit: ChangeRestoreEdit) : ChangeRestoreRejection
 
-    /** The edit did not stop, so its new text is what the user asked for. */
+    /** The edit has the end [end] already, and the decision asks for another one. */
     @Serializable
-    @SerialName("EDIT_COMPLETED")
-    data class EditCompleted(val edit: ChangeRestoreEdit) : ChangeRestoreRejection
+    @SerialName("EDIT_ENDED")
+    data class EditEnded(val edit: ChangeRestoreEdit, val end: ChangeRestoreEndDocument) : ChangeRestoreRejection
+
+    /**
+     * The edit completed, and another one did not. The undo of a completed edit could hide what the other one needs.
+     */
+    @Serializable
+    @SerialName("OTHER_EDIT_UNFINISHED")
+    data class OtherEditUnfinished(val workspace: ProtocolText, val edit: ChangeRestoreEdit) : ChangeRestoreRejection
 
     /** [edits] holds at most [MAX_LISTED_EDITS] of the [total] edits. */
     @Serializable
@@ -158,6 +165,13 @@ sealed interface ChangeRestoreRejection : OperationRejection {
 }
 
 const val MAX_LISTED_EDITS: Int = 20
+
+/** What an ended edit left in its file at its end. The file can hold later changes. */
+@Serializable
+enum class ChangeRestoreEndDocument {
+    ORIGINAL,
+    KEPT,
+}
 
 @Serializable
 enum class ChangeRestoreUnknownDocument {

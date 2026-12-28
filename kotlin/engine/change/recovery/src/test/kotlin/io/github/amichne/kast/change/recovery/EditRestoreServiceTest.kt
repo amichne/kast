@@ -87,7 +87,7 @@ class EditRestoreServiceTest {
             listOf(
                 dynamicTest("$stage overwrite") {
                     val edit = StartedEdit(stage, CHANGED)
-                    val outcome = edit.restore(ChangedFileDecision.Overwrite(TARGET))
+                    val outcome = edit.restore(ChangedFileDecision.OVERWRITE)
                     assertEquals(EditRestoreOutcome.Restored(ReplacedContent.OTHER), outcome)
                     assertEquals(ORIGINAL, edit.file.text)
                     edit.assertEnded()
@@ -96,7 +96,7 @@ class EditRestoreServiceTest {
                     val edit = StartedEdit(stage, CHANGED)
                     assertEquals(
                         EditRestoreOutcome.ContentKept,
-                        edit.restore(ChangedFileDecision.Keep(TARGET)),
+                        edit.restore(ChangedFileDecision.KEEP),
                     )
                     assertEquals(CHANGED, edit.file.text)
                     assertEquals(emptyList<String>(), edit.file.effects)
@@ -106,24 +106,13 @@ class EditRestoreServiceTest {
         }
 
     @Test
-    fun `a decision about another file changes nothing`() {
-        val other = RecoverySourcePath.parse("/workspace/app/src/main/kotlin/sample/Other.kt").refined()
-        for (decision in listOf(ChangedFileDecision.Keep(other), ChangedFileDecision.Overwrite(other))) {
-            val edit = StartedEdit(Stage.APPLIED, EDITED)
-            assertEquals(EditRestoreOutcome.FileNotInEdit(other), edit.restore(decision))
-            assertEquals(EDITED, edit.file.text)
-            assertEquals(null, edit.ending())
-        }
-    }
-
-    @Test
     fun `a missing file can be accepted but not written`() {
         val edit = StartedEdit(Stage.PREPARED, null)
         val undecided = assertInstanceOf(EditRestoreOutcome.DecisionRequired::class.java, edit.restore())
         assertEquals(UnknownContent.MISSING, undecided.found)
-        assertEquals(EditRestoreOutcome.OverwriteWithoutFile, edit.restore(ChangedFileDecision.Overwrite(TARGET)))
+        assertEquals(EditRestoreOutcome.OverwriteWithoutFile, edit.restore(ChangedFileDecision.OVERWRITE))
         assertEquals(null, edit.ending())
-        assertEquals(EditRestoreOutcome.ContentKept, edit.restore(ChangedFileDecision.Keep(TARGET)))
+        assertEquals(EditRestoreOutcome.ContentKept, edit.restore(ChangedFileDecision.KEEP))
     }
 
     @Test
@@ -187,7 +176,7 @@ class EditRestoreServiceTest {
         val journal = InMemoryApplyRecoveryStore()
         val resolutions = ResolutionStore()
         val file = FakeFile(CHANGED)
-        val outcome = EditRestoreService(journal, resolutions).restore(plan(), ChangedFileDecision.None, file)
+        val outcome = EditRestoreService(journal, resolutions).restore(plan(), ChangedFileDecision.NONE, file)
         assertEquals(EditRestoreOutcome.NotWritten, outcome)
         assertEquals(EditCheckpoint.Claimed to EditResolution.NOT_WRITTEN, resolutions.stored)
         assertEquals(emptyList<String>(), file.effects)
@@ -199,7 +188,7 @@ class EditRestoreServiceTest {
         val _ = edit.restore()
         edit.file.text = EDITED
         assertEquals(EditRestoreOutcome.RestoredBefore, edit.restore())
-        assertEquals(EditRestoreOutcome.RestoredBefore, edit.restore(ChangedFileDecision.Overwrite(TARGET)))
+        assertEquals(EditRestoreOutcome.RestoredBefore, edit.restore(ChangedFileDecision.OVERWRITE))
         assertEquals(EDITED, edit.file.text)
     }
 
@@ -231,7 +220,7 @@ class EditRestoreServiceTest {
             }
         }
 
-        fun restore(decision: ChangedFileDecision = ChangedFileDecision.None): EditRestoreOutcome =
+        fun restore(decision: ChangedFileDecision = ChangedFileDecision.NONE): EditRestoreOutcome =
             EditRestoreService(journal, resolutions).restore(plan(), decision, file)
 
         /** The resolution that still describes the journal, as the durable store decides it. */

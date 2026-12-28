@@ -23,14 +23,47 @@
   {
     "operation": "change.restore",
     "status": "REJECTED",
-    "message": "The edit of /two words/src/Main.kt completed, so there is nothing to restore. To undo it, use your version control system.",
+    "message": "This edit ended already with the original in /two words/src/Main.kt, so --keep has nothing to decide. Kast wrote nothing.",
     "cause": {
-      "type": "EDIT_COMPLETED",
+      "type": "EDIT_ENDED",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      },
+      "end": "ORIGINAL"
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "This edit ended already, because --keep kept the content of /two words/src/Main.kt. Kast wrote nothing. To get the original, use your version control system.",
+    "cause": {
+      "type": "EDIT_ENDED",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      },
+      "end": "KEPT"
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "Another edit in this workspace did not finish. End it first, then undo the edit of /two words/src/Main.kt.",
+    "cause": {
+      "type": "OTHER_EDIT_UNFINISHED",
+      "workspace": "/two words",
       "edit": {
         "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "file": "src/Main.kt"
       }
-    }
+    },
+    "commands": [
+      {
+        "step": "RESTORE",
+        "command": "kast edit restore --workspace '/two words'"
+      }
+    ]
   },
   {
     "operation": "change.restore",

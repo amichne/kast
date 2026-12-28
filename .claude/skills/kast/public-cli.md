@@ -473,6 +473,7 @@ edit causes or that the file already had, at positions in the edited text.
 | `MAKE_SOURCE_WRITABLE` | Tell the user that the file is read-only. |
 | `CHECK_WORKSPACE_STATUS` | Run `kast status`. Send the edit again when the workspace is ready. |
 | `INSPECT_SOURCE` | Look at the file and the diff, then run `kast edit restore`. Do not send the edit again before that. |
+| `RESTORE_EARLIER_EDIT` | Run `kast edit restore`. When the earlier edit has ended, find the target again and send the edit again. |
 | `READ_PHASE_DOCUMENT` | Read `error.plan` or `error.application` for the failure. For `SOURCE_ROOTS_NOT_IMPORTED`, run the `kast stop` command in `message`, find the target again, then send the edit again. |
 | `REPORT_FAILURE` | Report the cause. Do not repeat the same request. |
 
@@ -504,10 +505,12 @@ For `UNRESOLVED_TARGET`, run `kast check` on each file in `omission_samples`. `R
 that does not run now, when `source` is `UNCONFIRMED`, or when `kast stop` or `kast upgrade` reports `EDIT_UNFINISHED`.
 Kast writes the original when the file holds the text of the edit, a part of a text, or nothing.
 Status `0` means that the edit ended, and `.document.result.type` says how. A second run is safe.
+To undo an edit that completed, add `--edit` with the `plan_identity` of its receipt. The same rules apply.
 Status `10` with the cause `DECISION_REQUIRED` means that someone changed the file later, or removed it. Kast wrote nothing.
 Show the user the difference between the file and `.document.cause.original`. Let the user choose between `--keep` and
 `--overwrite`: `.document.commands` gives both. Never choose `--overwrite` yourself, because it loses the content.
-`SEVERAL_UNFINISHED` lists one command for each edit.
+`SEVERAL_UNFINISHED` lists one command for each edit. `EDIT_ENDED` means that the edit has another end already, and that
+Kast wrote nothing: do not repeat the command.
 
 ## Fresh sessions
 #topic/session/update

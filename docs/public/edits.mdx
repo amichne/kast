@@ -168,10 +168,23 @@ Kast kept the content from before the edit, and compares the file with it:
 
 When Kast asks, `document.cause.original` shows the original and `document.commands` gives the next commands. `--keep FILE` keeps the content of the file and closes the edit. `--overwrite FILE` replaces that content with the original. Kast keeps no copy of the content that `--overwrite` replaces.
 
-If the workspace has more than one unfinished edit, the answer lists a command for each one, with its identity in `--edit`. You can run the same command again: an edit that ended stays ended, and Kast does not read or change its file again. `--edit` also refuses an edit that completed, with the reason `EDIT_COMPLETED`. Use your version control system to undo such an edit.
+If the workspace has more than one unfinished edit, the answer lists a command for each one, with its identity in `--edit`.
+
+You can run the same command again: an edit that ended stays ended, and Kast does not read or change its file again. A decision cannot change that end. For example, `--overwrite` after `--keep` exits with `2` and the reason `EDIT_ENDED`. After `--keep`, no command of Kast gives the original back.
+
+### Undo a completed edit
+
+To undo an edit that completed, give the `plan_identity` from its receipt:
+
+```bash
+kast edit restore --edit PLAN_IDENTITY
+```
+
+The rules of the table above also apply here. Kast writes the original if the file holds the text of the edit, and asks you if the file has later changes.
 
 Know these limits:
 
-- Kast does not refuse a new edit while another one is unfinished.
+- While an edit is unfinished, Kast refuses each new edit in that workspace and each undo of a completed edit. The refused edit has the `next_action` `RESTORE_EARLIER_EDIT`, and Kast writes nothing for it.
+- An earlier version of Kast did not refuse the second edit. If two unfinished edits changed one file, Kast does not know which one is newer. Look at the file before you restore the first one.
 - The restore needs a workspace that the Host can open and read. A file that is read-only, or that has unsaved text in the Host, also stops it. The answer names the reason.
 - Kast checks the file immediately before it writes. A change by another program between that check and the write is lost.

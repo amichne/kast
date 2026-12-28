@@ -12,7 +12,6 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
-import io.github.amichne.kast.evidence.contract.RecoverySourcePath
 import io.github.amichne.kast.kernel.Refinement
 
 /**
@@ -23,15 +22,11 @@ class EditRestoreService(
     private val journal: MutationRecoveryEvidenceStore,
     private val resolutions: EditResolutionStore,
 ) {
-    /** The caller has found that the edit of [plan] is unfinished, and holds the only right to change its file. */
+    /**
+     * The caller has found that the edit of [plan] is unfinished or completed, and holds the only right to change its
+     * file.
+     */
     fun restore(plan: LiveChangePlan, decision: ChangedFileDecision, file: EditFilePort): EditRestoreOutcome {
-        when (decision) {
-            ChangedFileDecision.None -> Unit
-            is ChangedFileDecision.Keep ->
-                if (!plan.changes(decision.file)) return EditRestoreOutcome.FileNotInEdit(decision.file)
-            is ChangedFileDecision.Overwrite ->
-                if (!plan.changes(decision.file)) return EditRestoreOutcome.FileNotInEdit(decision.file)
-        }
         val binding =
             when (val parsed = MutationPlanBinding.parse(plan.planId.value)) {
                 is Refinement.Refined -> parsed.value
@@ -68,15 +63,15 @@ class EditRestoreService(
                 is Refinement.Refined -> derived.value
                 is Refinement.Rejected -> return corrupt()
             }
-        if (decision is ChangedFileDecision.Keep)
+        if (decision == ChangedFileDecision.KEEP)
             return end(record, EditResolution.CONTENT_KEPT, EditRestoreOutcome.ContentKept)
         return when (val observed = file.observe()) {
             is EditFileObservation.Content -> restoreContent(record, images, decision, file, observed)
             EditFileObservation.Missing ->
                 when (decision) {
-                    is ChangedFileDecision.Overwrite -> EditRestoreOutcome.OverwriteWithoutFile
-                    ChangedFileDecision.None,
-                    is ChangedFileDecision.Keep -> images.undecided(UnknownContent.MISSING)
+                    ChangedFileDecision.OVERWRITE -> EditRestoreOutcome.OverwriteWithoutFile
+                    ChangedFileDecision.NONE,
+                    ChangedFileDecision.KEEP -> images.undecided(UnknownContent.MISSING)
                 }
             is EditFileObservation.Unavailable -> EditRestoreOutcome.FileUnavailable(observed.reason)
         }
@@ -98,10 +93,10 @@ class EditRestoreService(
             EditContent.PARTIAL -> RestoreWrite(record, images, file, observed).replace(ReplacedContent.PARTIAL)
             EditContent.OTHER ->
                 when (decision) {
-                    is ChangedFileDecision.Overwrite ->
+                    ChangedFileDecision.OVERWRITE ->
                         RestoreWrite(record, images, file, observed).replace(ReplacedContent.OTHER)
-                    ChangedFileDecision.None,
-                    is ChangedFileDecision.Keep -> images.undecided(UnknownContent.OTHER)
+                    ChangedFileDecision.NONE,
+                    ChangedFileDecision.KEEP -> images.undecided(UnknownContent.OTHER)
                 }
         }
 
@@ -172,8 +167,6 @@ class EditRestoreService(
 }
 
 private fun corrupt() = EditRestoreOutcome.RecordUnavailable(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
-
-private fun LiveChangePlan.changes(file: RecoverySourcePath): Boolean = target.file.path.value == file.value
 
 private fun EditImages.undecided(found: UnknownContent) =
     EditRestoreOutcome.DecisionRequired(found, originalAtRecoveryBoundary())

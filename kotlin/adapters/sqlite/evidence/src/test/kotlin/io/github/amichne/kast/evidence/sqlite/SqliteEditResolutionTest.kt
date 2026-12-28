@@ -11,6 +11,7 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
+import io.github.amichne.kast.evidence.contract.RecoveryRequirement
 import io.github.amichne.kast.evidence.contract.StartedEditState
 import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.Refinement
@@ -99,6 +100,29 @@ class SqliteEditResolutionTest {
                 assertInstanceOf(MutationRecoveryRecord.AppliedWritesDurable::class.java, found.record)
             )
         assertEquals(StartedEditState.RolledBack, stores.resolutions.stateOf(binding))
+    }
+
+    /** The undo of a completed edit can fail in its write. Its receipt must not make the open record look damaged. */
+    @Test
+    fun `a completed edit whose undo failed is unfinished until a later restore ends it`() {
+        val (database, stores) = openMutationFixture(temporary)
+        val verified = ReplaceReceiptFixture(stores).verified()
+        val _ = stores.receipts.issueReceipt(verified)
+        val edit =
+            InterruptedEdit(
+                database,
+                stores,
+                checkNotNull(ChangePlanIdentity.parse("plan:${verified.historical.plan.planId.value}")),
+            )
+        val applied = assertInstanceOf(MutationRecoveryRecord.AppliedWritesDurable::class.java, edit.record())
+        val intent = MutationRecoveryRecord.reserveRollback(applied)
+        val _ = stores.journal.reserveRollback(intent)
+        val failed = MutationRecoveryRecord.recoveryRequired(intent, RecoveryRequirement.ROLLBACK_REJECTED)
+        val _ = stores.journal.recordTerminal(intent, failed)
+        assertUnfinished(edit)
+        val ended = stores.resolutions.resolve(edit.binding, edit.recorded(), EditResolution.ORIGINAL_WRITTEN)
+        assertEquals(Refinement.Refined(Unit), ended)
+        assertEnded(edit, EditResolution.ORIGINAL_WRITTEN)
     }
 
     @Test

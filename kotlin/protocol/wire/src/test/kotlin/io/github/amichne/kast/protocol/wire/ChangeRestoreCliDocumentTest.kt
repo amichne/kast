@@ -8,6 +8,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeRestoreEdit
+import io.github.amichne.kast.protocol.contract.ChangeRestoreEndDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreFileFailure
 import io.github.amichne.kast.protocol.contract.ChangeRestoreOriginalDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRecordFailure
@@ -77,7 +78,9 @@ class ChangeRestoreCliDocumentTest {
         listOf(
             ChangeRestoreRejection.EditNotFound(edit.planIdentity),
             ChangeRestoreRejection.EditNotStarted(edit),
-            ChangeRestoreRejection.EditCompleted(edit),
+            ChangeRestoreRejection.EditEnded(edit, ChangeRestoreEndDocument.ORIGINAL),
+            ChangeRestoreRejection.EditEnded(edit, ChangeRestoreEndDocument.KEPT),
+            ChangeRestoreRejection.OtherEditUnfinished(text("/two words"), edit),
             ChangeRestoreRejection.SeveralUnfinished(
                 workspace = text("/two words"),
                 edits = BoundedProtocolList.create(listOf(edit, edit('b'))).refined(),

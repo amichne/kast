@@ -2,7 +2,6 @@ package io.github.amichne.kast.runtime.hosted.restore
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
-import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.intellij.bindHostedEditFile
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.recovery.EditRestoreService
@@ -12,7 +11,6 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.contract.ChangeRestoreDecisionDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreQualification
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
 import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
@@ -49,7 +47,7 @@ internal class HostedChangeRestore(
                 resolutions = resources.resolutions,
             )
         val target =
-            when (val found = targets.find(request.request.edit)) {
+            when (val found = targets.find(request.request.edit, request.request.changed)) {
                 is Refinement.Refined -> found.value
                 is Refinement.Rejected -> return OperationOutcome.Rejected(found.failure)
             }
@@ -78,21 +76,15 @@ internal class HostedChangeRestore(
     ): Refinement<ChangeRestoreResult, ChangeRestoreRejection> =
         when (target) {
             is RestoreTarget.Ended -> Refinement.Refined(target.result)
-            is RestoreTarget.Unfinished -> restore(target.plan, request, guard)
+            is RestoreTarget.Restorable -> restore(target, request, guard)
         }
 
     private fun restore(
-        plan: LiveChangePlan,
+        target: RestoreTarget.Restorable,
         request: HostedRequest.RestoreChange,
         guard: HostedPreWriteObservation,
     ): Refinement<ChangeRestoreResult, ChangeRestoreRejection> {
-        val edit = plan.restoreEdit()
-        val changed: ChangeRestoreDecisionDocument = request.request.changed
-        val decision =
-            when (val admitted = changed.admit(edit)) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> return admitted
-            }
+        val plan = target.plan
         val source =
             when (val parsed = RecoverySourcePath.parse(plan.target.file.path.value)) {
                 is Refinement.Refined -> parsed.value
@@ -100,8 +92,8 @@ internal class HostedChangeRestore(
                     return Refinement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD.restoreRejection())
             }
         return EditRestoreService(resources.journal, resources.resolutions)
-            .restore(plan, decision, bindHostedEditFile(project, source, guard, limits))
-            .answer(edit, hostedProtocolText(request.root.value))
+            .restore(plan, target.decision, bindHostedEditFile(project, source, guard, limits))
+            .answer(plan.restoreEdit(), hostedProtocolText(request.root.value))
     }
 
     private class ObservedWorkspace(val reference: LiveSemanticReadReference, val guard: HostedPreWriteObservation)

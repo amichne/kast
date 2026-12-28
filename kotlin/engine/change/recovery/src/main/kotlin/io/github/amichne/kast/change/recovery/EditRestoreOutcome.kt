@@ -1,15 +1,12 @@
 package io.github.amichne.kast.change.recovery
 
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
-import io.github.amichne.kast.evidence.contract.RecoverySourcePath
 
-/** The decision of the user about a file whose content Kast does not know. */
-sealed interface ChangedFileDecision {
-    data object None : ChangedFileDecision
-
-    data class Keep(val file: RecoverySourcePath) : ChangedFileDecision
-
-    data class Overwrite(val file: RecoverySourcePath) : ChangedFileDecision
+/** The decision of the user about the file of the edit, when Kast does not know its content. */
+enum class ChangedFileDecision {
+    NONE,
+    KEEP,
+    OVERWRITE,
 }
 
 /** Content that the stored original can replace without a loss, or that the user agreed to lose. */
@@ -45,8 +42,6 @@ sealed interface EditRestoreOutcome {
 
     /** The edit stays as it was. A later restore can end it. */
     sealed interface Refused : EditRestoreOutcome
-
-    data class FileNotInEdit(val file: RecoverySourcePath) : Refused
 
     /** [original] lets the user compare the texts before the decision. */
     class DecisionRequired(val found: UnknownContent, val original: ByteArray) : Refused

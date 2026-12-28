@@ -35,9 +35,9 @@ fun ChangeRestoreRejection.explanation(): String =
         is ChangeRestoreRejection.EditNotFound -> "This workspace has no edit with the identity ${planIdentity.value}."
         is ChangeRestoreRejection.EditNotStarted ->
             "The edit has a plan, but no command applied it. There is nothing to restore."
-        is ChangeRestoreRejection.EditCompleted ->
-            "The edit of ${edit.file.value} completed, so there is nothing to restore. " +
-                "To undo it, use your version control system."
+        is ChangeRestoreRejection.EditEnded -> end.sentence(edit.file.value)
+        is ChangeRestoreRejection.OtherEditUnfinished ->
+            "Another edit in this workspace did not finish. End it first, then undo the edit of ${edit.file.value}."
         is ChangeRestoreRejection.SeveralUnfinished ->
             "The workspace has $total unfinished edits. Name one of them with --edit."
         is ChangeRestoreRejection.FileNotInEdit -> "The edit changed ${edit.file.value}, not ${named.value}."
@@ -53,6 +53,8 @@ fun ChangeRestoreRejection.explanation(): String =
 
 fun ChangeRestoreRejection.commands(): List<ChangeRestoreCommandDocument> =
     when (this) {
+        is ChangeRestoreRejection.OtherEditUnfinished ->
+            listOf(ChangeRestoreCommandDocument(ChangeRestoreStep.RESTORE, editRestoreCommand(workspace.value)))
         is ChangeRestoreRejection.SeveralUnfinished ->
             edits.values.map { ChangeRestoreCommandDocument(ChangeRestoreStep.RESTORE, it.command(workspace)) }
         is ChangeRestoreRejection.DecisionRequired -> {
@@ -75,7 +77,7 @@ fun ChangeRestoreRejection.commands(): List<ChangeRestoreCommandDocument> =
         }
         is ChangeRestoreRejection.EditNotFound,
         is ChangeRestoreRejection.EditNotStarted,
-        is ChangeRestoreRejection.EditCompleted,
+        is ChangeRestoreRejection.EditEnded,
         is ChangeRestoreRejection.FileNotInEdit,
         is ChangeRestoreRejection.FileUnavailable,
         is ChangeRestoreRejection.WriteUnconfirmed,
@@ -85,6 +87,15 @@ fun ChangeRestoreRejection.commands(): List<ChangeRestoreCommandDocument> =
 
 private fun ChangeRestoreEdit.command(workspace: ProtocolText): String =
     "${editRestoreCommand(workspace.value)} --edit ${shellWord(planIdentity.value)}"
+
+private fun ChangeRestoreEndDocument.sentence(file: String): String =
+    when (this) {
+        ChangeRestoreEndDocument.ORIGINAL ->
+            "This edit ended already with the original in $file, so --keep has nothing to decide. Kast wrote nothing."
+        ChangeRestoreEndDocument.KEPT ->
+            "This edit ended already, because --keep kept the content of $file. Kast wrote nothing. " +
+                "To get the original, use your version control system."
+    }
 
 private fun ChangeRestoreUnknownDocument.sentence(): String =
     when (this) {

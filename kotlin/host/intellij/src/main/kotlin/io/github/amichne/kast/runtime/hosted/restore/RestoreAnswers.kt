@@ -7,10 +7,10 @@ import io.github.amichne.kast.change.recovery.EditRestoreOutcome
 import io.github.amichne.kast.change.recovery.ReplacedContent
 import io.github.amichne.kast.change.recovery.UnknownContent
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
-import io.github.amichne.kast.evidence.contract.RecoverySourcePath
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeRestoreDecisionDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreEdit
+import io.github.amichne.kast.protocol.contract.ChangeRestoreEndDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreFileFailure
 import io.github.amichne.kast.protocol.contract.ChangeRestoreOriginalDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRecordFailure
@@ -30,24 +30,44 @@ internal fun LiveChangePlan.restoreEdit(): ChangeRestoreEdit =
         file = hostedProtocolText(target.file.path.value),
     )
 
-/** A path that no edit can have names no file of [edit]. */
+/** The decision names its file, so it cannot reach another file than the user means. */
 internal fun ChangeRestoreDecisionDocument.admit(
     edit: ChangeRestoreEdit
 ): Refinement<ChangedFileDecision, ChangeRestoreRejection> =
     when (this) {
-        ChangeRestoreDecisionDocument.Ask -> Refinement.Refined(ChangedFileDecision.None)
-        is ChangeRestoreDecisionDocument.Keep -> file.admit(edit, ChangedFileDecision::Keep)
-        is ChangeRestoreDecisionDocument.Overwrite -> file.admit(edit, ChangedFileDecision::Overwrite)
+        ChangeRestoreDecisionDocument.Ask -> Refinement.Refined(ChangedFileDecision.NONE)
+        is ChangeRestoreDecisionDocument.Keep -> file.admit(edit, ChangedFileDecision.KEEP)
+        is ChangeRestoreDecisionDocument.Overwrite -> file.admit(edit, ChangedFileDecision.OVERWRITE)
     }
 
 private fun ProtocolText.admit(
     edit: ChangeRestoreEdit,
-    decision: (RecoverySourcePath) -> ChangedFileDecision,
+    decision: ChangedFileDecision,
 ): Refinement<ChangedFileDecision, ChangeRestoreRejection> =
-    when (val parsed = RecoverySourcePath.parse(value)) {
-        is Refinement.Refined -> Refinement.Refined(decision(parsed.value))
-        is Refinement.Rejected -> Refinement.Rejected(ChangeRestoreRejection.FileNotInEdit(edit, this))
+    if (this == edit.file) Refinement.Refined(decision)
+    else Refinement.Rejected(ChangeRestoreRejection.FileNotInEdit(edit, this))
+
+/** An ended edit keeps its end, because its file can hold later work. A decision that asks for another end fails. */
+internal fun ChangeRestoreEndDocument.answer(
+    edit: ChangeRestoreEdit,
+    decision: ChangedFileDecision,
+): Refinement<ChangeRestoreResult, ChangeRestoreRejection> {
+    val refused = Refinement.Rejected(ChangeRestoreRejection.EditEnded(edit, this))
+    return when (this) {
+        ChangeRestoreEndDocument.ORIGINAL ->
+            when (decision) {
+                ChangedFileDecision.NONE,
+                ChangedFileDecision.OVERWRITE -> Refinement.Refined(ChangeRestoreResult.AlreadyRestored(edit))
+                ChangedFileDecision.KEEP -> refused
+            }
+        ChangeRestoreEndDocument.KEPT ->
+            when (decision) {
+                ChangedFileDecision.NONE,
+                ChangedFileDecision.KEEP -> Refinement.Refined(ChangeRestoreResult.Kept(edit))
+                ChangedFileDecision.OVERWRITE -> refused
+            }
     }
+}
 
 internal fun EditRestoreOutcome.answer(
     edit: ChangeRestoreEdit,
@@ -59,8 +79,6 @@ internal fun EditRestoreOutcome.answer(
         EditRestoreOutcome.RestoredBefore -> Refinement.Refined(ChangeRestoreResult.AlreadyRestored(edit))
         is EditRestoreOutcome.Restored -> Refinement.Refined(ChangeRestoreResult.Restored(edit, replaced.document()))
         EditRestoreOutcome.ContentKept -> Refinement.Refined(ChangeRestoreResult.Kept(edit))
-        is EditRestoreOutcome.FileNotInEdit ->
-            Refinement.Rejected(ChangeRestoreRejection.FileNotInEdit(edit, hostedProtocolText(file.value)))
         is EditRestoreOutcome.DecisionRequired ->
             Refinement.Rejected(
                 ChangeRestoreRejection.DecisionRequired(

@@ -6,9 +6,9 @@ import io.github.amichne.kast.change.recovery.EditRestoreOutcome
 import io.github.amichne.kast.change.recovery.ReplacedContent
 import io.github.amichne.kast.change.recovery.UnknownContent
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
-import io.github.amichne.kast.evidence.contract.RecoverySourcePath
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeRestoreDecisionDocument
+import io.github.amichne.kast.protocol.contract.ChangeRestoreEndDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreFileFailure
 import io.github.amichne.kast.protocol.contract.ChangeRestoreOriginalDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRecordFailure
@@ -45,8 +45,6 @@ class RestoreAnswersTest {
     fun `an edit that stays unfinished is a rejection`() {
         val rejections =
             mapOf(
-                EditRestoreOutcome.FileNotInEdit(path("/workspace/Other.kt")) to
-                    ChangeRestoreRejection.FileNotInEdit(edit, other),
                 EditRestoreOutcome.OverwriteWithoutFile to
                     ChangeRestoreRejection.FileUnavailable(edit, ChangeRestoreFileFailure.MISSING),
                 EditRestoreOutcome.FileUnavailable(EditFileUnavailability.UNSAVED) to
@@ -87,27 +85,35 @@ class RestoreAnswersTest {
     }
 
     @Test
-    fun `a decision names one absolute file`() {
-        val file = path("/workspace/Other.kt")
-        assertEquals(Refinement.Refined(ChangedFileDecision.None), ChangeRestoreDecisionDocument.Ask.admit(edit))
+    fun `a decision counts only for the file of the edit`() {
+        assertEquals(Refinement.Refined(ChangedFileDecision.NONE), ChangeRestoreDecisionDocument.Ask.admit(edit))
         assertEquals(
-            Refinement.Refined(ChangedFileDecision.Keep(file)),
-            ChangeRestoreDecisionDocument.Keep(other).admit(edit),
+            Refinement.Refined(ChangedFileDecision.KEEP),
+            ChangeRestoreDecisionDocument.Keep(edit.file).admit(edit),
         )
         assertEquals(
-            Refinement.Refined(ChangedFileDecision.Overwrite(file)),
-            ChangeRestoreDecisionDocument.Overwrite(other).admit(edit),
+            Refinement.Refined(ChangedFileDecision.OVERWRITE),
+            ChangeRestoreDecisionDocument.Overwrite(edit.file).admit(edit),
         )
-        val relative = hostedProtocolText("Other.kt")
-        assertEquals(
-            Refinement.Rejected(ChangeRestoreRejection.FileNotInEdit(edit, relative)),
-            ChangeRestoreDecisionDocument.Overwrite(relative).admit(edit),
-        )
+        val refused = Refinement.Rejected(ChangeRestoreRejection.FileNotInEdit(edit, other))
+        assertEquals(refused, ChangeRestoreDecisionDocument.Keep(other).admit(edit))
+        assertEquals(refused, ChangeRestoreDecisionDocument.Overwrite(other).admit(edit))
     }
 
-    private fun path(raw: String): RecoverySourcePath =
-        when (val parsed = RecoverySourcePath.parse(raw)) {
-            is Refinement.Refined -> parsed.value
-            is Refinement.Rejected -> error("The fixture is invalid: ${parsed.failure}")
-        }
+    @Test
+    fun `an ended edit takes no decision that asks for another end`() {
+        val restored = Refinement.Refined(ChangeRestoreResult.AlreadyRestored(edit))
+        val kept = Refinement.Refined(ChangeRestoreResult.Kept(edit))
+        fun refused(end: ChangeRestoreEndDocument) = Refinement.Rejected(ChangeRestoreRejection.EditEnded(edit, end))
+        val answers =
+            mapOf(
+                ChangeRestoreEndDocument.ORIGINAL to
+                    listOf(restored, refused(ChangeRestoreEndDocument.ORIGINAL), restored),
+                ChangeRestoreEndDocument.KEPT to listOf(kept, kept, refused(ChangeRestoreEndDocument.KEPT)),
+            )
+        for (end in ChangeRestoreEndDocument.entries) assertEquals(
+            answers[end],
+            ChangedFileDecision.entries.map { end.answer(edit, it) },
+        )
+    }
 }

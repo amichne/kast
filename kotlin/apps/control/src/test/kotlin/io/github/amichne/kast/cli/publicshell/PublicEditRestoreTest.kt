@@ -14,6 +14,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeRestoreDecisionDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreEdit
+import io.github.amichne.kast.protocol.contract.ChangeRestoreEndDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreFileFailure
 import io.github.amichne.kast.protocol.contract.ChangeRestoreOriginalDocument
 import io.github.amichne.kast.protocol.contract.ChangeRestoreQualification
@@ -133,8 +134,9 @@ class PublicEditRestoreTest {
         listOf(
             ChangeRestoreRejection.EditNotFound(text(identity)) to PublicShellExit.INPUT,
             ChangeRestoreRejection.EditNotStarted(edit) to PublicShellExit.INPUT,
-            ChangeRestoreRejection.EditCompleted(edit) to PublicShellExit.INPUT,
+            ChangeRestoreRejection.EditEnded(edit, ChangeRestoreEndDocument.KEPT) to PublicShellExit.INPUT,
             ChangeRestoreRejection.FileNotInEdit(edit, text("/work/Other.kt")) to PublicShellExit.INPUT,
+            ChangeRestoreRejection.OtherEditUnfinished(text("/work"), edit) to PublicShellExit.SEMANTIC,
             ChangeRestoreRejection.DecisionRequired(
                 workspace = text("/work"),
                 edit = edit,

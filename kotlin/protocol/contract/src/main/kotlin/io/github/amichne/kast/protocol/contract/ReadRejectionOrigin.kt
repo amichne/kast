@@ -113,8 +113,9 @@ fun ChangeRestoreRejection.rejectionOrigin(): ReadRejectionOrigin =
     when (this) {
         is ChangeRestoreRejection.EditNotFound,
         is ChangeRestoreRejection.EditNotStarted,
-        is ChangeRestoreRejection.EditCompleted,
+        is ChangeRestoreRejection.EditEnded,
         is ChangeRestoreRejection.FileNotInEdit -> ReadRejectionOrigin.REQUEST
+        is ChangeRestoreRejection.OtherEditUnfinished,
         is ChangeRestoreRejection.SeveralUnfinished,
         is ChangeRestoreRejection.DecisionRequired,
         is ChangeRestoreRejection.FileUnavailable,
