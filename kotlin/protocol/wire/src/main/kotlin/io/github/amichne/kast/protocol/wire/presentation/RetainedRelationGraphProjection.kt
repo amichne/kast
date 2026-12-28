@@ -216,6 +216,7 @@ private class RetainedRelationGraphProjection {
                 direction = referenceDirection(value.ownership),
                 occurrence = value.occurrence,
                 context = value.context,
+                usage = value.usage,
                 provenance = value.provenance,
                 coverage = value.coverage,
             )

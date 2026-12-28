@@ -64,14 +64,16 @@ class RelationReferenceIdentityTest {
                 val occurrence = RelationOccurrence.fromBoundary(request.subject.file, 73, 79).refined()
                 val value =
                     RelationReferenceOccurrence.confirmed(
-                            request,
-                            target,
-                            occurrence,
-                            if (expected.ownership is RelationReferenceOwnership.FileScoped)
-                                RelationReferenceContext.IMPORT
-                            else RelationReferenceContext.CODE,
-                            expected.ownership,
-                            RelationProvenance.K2_AUTHORED_SOURCE,
+                            request = request,
+                            target = target,
+                            occurrence = occurrence,
+                            context =
+                                if (expected.ownership is RelationReferenceOwnership.FileScoped)
+                                    RelationReferenceContext.IMPORT
+                                else RelationReferenceContext.CODE,
+                            usage = RelationReferenceUsage.MENTION,
+                            ownership = expected.ownership,
+                            provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                         )
                         .refined()
                 val identity = value.canonicalProjection()
@@ -191,12 +193,13 @@ class RelationReferenceIdentityTest {
         val location = RelationOccurrence.fromBoundary(request.subject.file, 8, 14).refined()
         val occurrence =
             RelationReferenceOccurrence.confirmed(
-                    request,
-                    target,
-                    location,
-                    RelationReferenceContext.ALIASED_IMPORT,
-                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.ALIASED_IMPORT),
-                    RelationProvenance.K2_AUTHORED_SOURCE,
+                    request = request,
+                    target = target,
+                    occurrence = location,
+                    context = RelationReferenceContext.ALIASED_IMPORT,
+                    usage = RelationReferenceUsage.MENTION,
+                    ownership = RelationReferenceOwnership.FileScoped(RelationReferenceContext.ALIASED_IMPORT),
+                    provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                 )
                 .refined()
 
@@ -216,12 +219,13 @@ class RelationReferenceIdentityTest {
         assertEquals(
             RelationReferenceOccurrenceFailure.FILE_CONTEXT_MISMATCH,
             (RelationReferenceOccurrence.confirmed(
-                    request,
-                    target,
-                    location,
-                    RelationReferenceContext.CODE,
-                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.ALIASED_IMPORT),
-                    RelationProvenance.K2_AUTHORED_SOURCE,
+                    request = request,
+                    target = target,
+                    occurrence = location,
+                    context = RelationReferenceContext.CODE,
+                    usage = RelationReferenceUsage.CALL,
+                    ownership = RelationReferenceOwnership.FileScoped(RelationReferenceContext.ALIASED_IMPORT),
+                    provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                 ) as Refinement.Rejected)
                 .failure,
         )
@@ -242,12 +246,13 @@ class RelationReferenceIdentityTest {
         val location = RelationOccurrence.fromBoundary(owner.file, 73, 79).refined()
         val occurrence =
             RelationReferenceOccurrence.confirmed(
-                    request,
-                    target,
-                    location,
-                    RelationReferenceContext.TYPE,
-                    RelationReferenceOwnership.DeclarationOwned.of(owner).refined(),
-                    RelationProvenance.K2_AUTHORED_SOURCE,
+                    request = request,
+                    target = target,
+                    occurrence = location,
+                    context = RelationReferenceContext.TYPE,
+                    usage = RelationReferenceUsage.MENTION,
+                    ownership = RelationReferenceOwnership.DeclarationOwned.of(owner).refined(),
+                    provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                 )
                 .refined()
         val edge = occurrence.declarationFact(request).refined()
@@ -266,12 +271,13 @@ class RelationReferenceIdentityTest {
         val ownership = RelationReferenceOwnership.LocalDeclarationOwned.of(local, enclosing).refined()
         val occurrence =
             RelationReferenceOccurrence.confirmed(
-                    request,
-                    confirmedTarget(request),
-                    location,
-                    RelationReferenceContext.TYPE,
-                    ownership,
-                    RelationProvenance.K2_AUTHORED_SOURCE,
+                    request = request,
+                    target = confirmedTarget(request),
+                    occurrence = location,
+                    context = RelationReferenceContext.TYPE,
+                    usage = RelationReferenceUsage.MENTION,
+                    ownership = ownership,
+                    provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                 )
                 .refined()
         val edge = occurrence.declarationFact(request).refined()

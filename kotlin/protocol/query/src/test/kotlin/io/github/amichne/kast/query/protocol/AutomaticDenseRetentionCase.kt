@@ -32,6 +32,7 @@ import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationWorkCount
@@ -167,29 +168,33 @@ internal open class AutomaticDenseRetentionCase : AutomaticSymbolQueryCase() {
 
     private fun reference(request: RelationRequest, locator: RelationProviderLocator): RelationReferenceOccurrence =
         RelationReferenceOccurrence.confirmed(
-                request,
-                RelationConfirmedReferenceTarget.fromCompiler(
-                        request.subject,
-                        CompilerGroundedSymbolEvidence.fromSelector(fixture.selector),
-                    )
-                    .refined(),
-                RelationOccurrence.fromBoundary(
-                        locator.file,
-                        locator.range.startInclusive,
-                        locator.range.endExclusive,
-                    )
-                    .refined(),
-                RelationReferenceContext.TYPE,
-                RelationReferenceOwnership.DeclarationOwned.of(
-                        RelationEndpoint.resolve(
-                                fixture.authority,
-                                request.searchScope,
-                                CompilerGroundedSymbolEvidence.fromSelector(fixture.selector),
-                            )
-                            .refined()
-                    )
-                    .refined(),
-                RelationProvenance.K2_AUTHORED_SOURCE,
+                request = request,
+                target =
+                    RelationConfirmedReferenceTarget.fromCompiler(
+                            request.subject,
+                            CompilerGroundedSymbolEvidence.fromSelector(fixture.selector),
+                        )
+                        .refined(),
+                occurrence =
+                    RelationOccurrence.fromBoundary(
+                            locator.file,
+                            locator.range.startInclusive,
+                            locator.range.endExclusive,
+                        )
+                        .refined(),
+                context = RelationReferenceContext.TYPE,
+                usage = RelationReferenceUsage.MENTION,
+                ownership =
+                    RelationReferenceOwnership.DeclarationOwned.of(
+                            RelationEndpoint.resolve(
+                                    fixture.authority,
+                                    request.searchScope,
+                                    CompilerGroundedSymbolEvidence.fromSelector(fixture.selector),
+                                )
+                                .refined()
+                        )
+                        .refined(),
+                provenance = RelationProvenance.K2_AUTHORED_SOURCE,
             )
             .refined()
 }

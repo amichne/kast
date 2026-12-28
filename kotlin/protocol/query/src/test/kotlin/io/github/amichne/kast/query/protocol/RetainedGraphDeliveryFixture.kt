@@ -33,6 +33,7 @@ import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -139,6 +140,7 @@ internal class RetainedGraphDeliveryFixture {
                     RelationOccurrence.fromBoundary(source.selector.file, 100 + index * 16, 108 + index * 16)
                         .graphFixtureValue(),
                 context = RelationReferenceContext.CODE,
+                usage = RelationReferenceUsage.CALL,
                 ownership = RelationReferenceOwnership.DeclarationOwned.of(owners[index % 2]).graphFixtureValue(),
                 provenance = RelationProvenance.K2_AUTHORED_SOURCE,
             )

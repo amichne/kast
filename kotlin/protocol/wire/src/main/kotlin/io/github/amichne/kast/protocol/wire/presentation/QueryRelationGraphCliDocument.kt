@@ -97,6 +97,7 @@ internal data class QueryRelationGraphWitnessCliDocument(
     val direction: QueryRelationGraphDirectionCliDocument,
     val occurrence: RelationOccurrenceWireDocument,
     val context: io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument,
+    val usage: io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument,
     val provenance: RelationProvenanceWireDocument,
     val coverage: RelationFactCoverageWireDocument,
 )

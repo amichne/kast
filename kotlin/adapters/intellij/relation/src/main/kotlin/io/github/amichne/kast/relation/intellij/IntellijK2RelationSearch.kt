@@ -85,6 +85,7 @@ internal class IntellijK2RelationSearch(
         private val referenceEmitter =
             IntellijReferenceOccurrenceEmitter(
                 request = request,
+                subject = subject,
                 projection = projection,
                 collector = collector,
                 provenance = { it.relationOccurrenceProvenance(project, limits) },
