@@ -642,6 +642,13 @@ An existing release must retain the same source and exact file digests.
 A failed producer or expired artifact cannot authorize publication.
 Older candidates without the identity record require a fresh main build.
 
+A build can finish after a later merge changed a file in `.github/workflows/`.
+GitHub then refuses a release of the older commit, and no retry can publish it.
+The publisher compares the workflow files of the build with those of `main`, skips the build, and names it in a notice on the run page.
+The next preview of `main` contains the commit.
+A stable release and a publication with `reset_catalog=true` fail with `WORKFLOWS_CHANGED_ON_MAIN` instead.
+If `main` changed during the upload, the draft release of the skipped build stays, and a maintainer can delete it.
+
 The publisher first proves that the catalog admits the build, and only then uploads the release.
 Each listed build must name a commit that is on `main`.
 A rewrite of `main` gives its commits new hashes, so each later publication stops with `MAIN_HISTORY_UNPROVEN`.
