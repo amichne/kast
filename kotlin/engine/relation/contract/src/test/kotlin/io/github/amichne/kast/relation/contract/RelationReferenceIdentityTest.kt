@@ -49,7 +49,7 @@ import org.junit.jupiter.api.Test
 class RelationReferenceIdentityTest {
     @Test
     fun `repeated accounting preserves every ownership bound and charges both retained counts`() {
-        for (meaning in listOf(RelationMeaning.References, RelationMeaning.TypeUses)) {
+        for ((meaning, bounds) in expectedAccountingBounds) {
             val request = request(meaning)
             val target =
                 RelationConfirmedReferenceTarget.fromCompiler(
@@ -59,8 +59,15 @@ class RelationReferenceIdentityTest {
                         ),
                     )
                     .refined()
-            val cases = expectedAccountingBounds(request)
-            for (expected in cases) {
+            val ownerships =
+                listOf(
+                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
+                    RelationReferenceOwnership.DeclarationOwned.of(related(request.subject)).refined(),
+                    RelationReferenceOwnership.Unavailable(RelationOwnershipUnavailableCause.UNRESOLVED_DECLARATION),
+                )
+            assertEquals(ownerships.size, bounds.size)
+            for ((ownership, expected) in ownerships.zip(bounds)) {
+                val (retention, projection) = expected
                 val occurrence = RelationOccurrence.fromBoundary(request.subject.file, 73, 79).refined()
                 val value =
                     RelationReferenceOccurrence.confirmed(
@@ -68,22 +75,21 @@ class RelationReferenceIdentityTest {
                             target = target,
                             occurrence = occurrence,
                             context =
-                                if (expected.ownership is RelationReferenceOwnership.FileScoped)
-                                    RelationReferenceContext.IMPORT
+                                if (ownership is RelationReferenceOwnership.FileScoped) RelationReferenceContext.IMPORT
                                 else RelationReferenceContext.CODE,
                             usage = RelationReferenceUsage.MENTION,
-                            ownership = expected.ownership,
+                            ownership = ownership,
                             provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                         )
                         .refined()
                 val identity = value.canonicalProjection()
                 repeat(32) {
-                    assertEquals(expected.retention, value.retainedBytes)
-                    assertEquals(expected.projection, value.projectedUtf8Size())
+                    assertEquals(retention, value.retainedBytes)
+                    assertEquals(projection, value.projectedUtf8Size())
                     assertEquals(identity, value.canonicalProjection())
                 }
                 assertSame(request.subject, value.target)
-                assertSame(expected.ownership, value.ownership)
+                assertSame(ownership, value.ownership)
                 assertSame(occurrence, value.occurrence)
                 assertEquals(request.subject.lease.identity, value.authority)
                 assertEquals(RelationFactCoverage.EXACT_COMPILER_CONFIRMED, value.coverage)
@@ -402,54 +408,12 @@ private fun qualified(
         )
         .refined()
 
-private data class ExpectedBounds(
-    val ownership: RelationReferenceOwnership,
-    val retention: Long,
-    val projection: Long,
-)
-
-private fun expectedAccountingBounds(request: RelationRequest): List<ExpectedBounds> {
-    // Independent pre-change bounds for these exact admitted fixtures, plus two retained Longs.
-    return when (request.meaning) {
-        RelationMeaning.References ->
-            listOf(
-                ExpectedBounds(
-                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
-                    1934L,
-                    5289L,
-                ),
-                ExpectedBounds(
-                    RelationReferenceOwnership.DeclarationOwned.of(related(request.subject)).refined(),
-                    2666L,
-                    5918L,
-                ),
-                ExpectedBounds(
-                    RelationReferenceOwnership.Unavailable(RelationOwnershipUnavailableCause.UNRESOLVED_DECLARATION),
-                    1976L,
-                    5310L,
-                ),
-            )
-        RelationMeaning.TypeUses ->
-            listOf(
-                ExpectedBounds(
-                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
-                    1930L,
-                    5287L,
-                ),
-                ExpectedBounds(
-                    RelationReferenceOwnership.DeclarationOwned.of(related(request.subject)).refined(),
-                    2662L,
-                    5916L,
-                ),
-                ExpectedBounds(
-                    RelationReferenceOwnership.Unavailable(RelationOwnershipUnavailableCause.UNRESOLVED_DECLARATION),
-                    1972L,
-                    5308L,
-                ),
-            )
-        else -> error("Unexpected reference meaning")
-    }
-}
+/** Retained and projected bytes for the ownerships in the order of the accounting test, plus two retained Longs. */
+private val expectedAccountingBounds =
+    listOf(
+        RelationMeaning.References to listOf(1934L to 5289L, 2666L to 5918L, 1976L to 5310L),
+        RelationMeaning.TypeUses to listOf(1930L to 5287L, 2662L to 5916L, 1972L to 5308L),
+    )
 
 private fun nativeFile(
     lease: io.github.amichne.kast.workspace.contract.SemanticReadAuthority,

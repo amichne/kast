@@ -275,20 +275,15 @@ internal class IntellijK2RelationSearch(
             when (val related = reference.element.relatedOwner()) {
                 is SupportedContainingDeclaration.Found -> emitNamedCall(reference, subject, related.projection)
                 SupportedContainingDeclaration.Unresolved ->
-                    callbackEmitter.retain(
-                        reference,
-                        subject,
-                        NativeCallbackPolicy.Unavailable(CallOwnershipFailure.UnresolvedArgumentMapping),
-                    )
+                    retainUnowned(reference, CallOwnershipFailure.UnresolvedArgumentMapping)
                 is SupportedContainingDeclaration.Excluded ->
                     callbackEmitter.retain(reference, subject, NativeCallbackPolicy.Excluded(related.evidence))
                 SupportedContainingDeclaration.Unsupported ->
-                    callbackEmitter.retain(
-                        reference,
-                        subject,
-                        NativeCallbackPolicy.Unavailable(CallOwnershipFailure.UnsupportedBoundary),
-                    )
+                    retainUnowned(reference, CallOwnershipFailure.UnsupportedBoundary)
             }
+
+        private fun retainUnowned(reference: PsiReference, failure: CallOwnershipFailure): Boolean =
+            callbackEmitter.retain(reference, subject, failure.callbackPolicy())
 
         private fun retainedReader() =
             IntellijRetainedRelationRead(
