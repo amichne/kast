@@ -68,6 +68,27 @@ class NativeMergedMemberTest : NativeConventionFixture() {
         }
     }
 
+    /** The value has the members of each upper bound of its type. */
+    fun testAJavaUseThroughABoundNamesBothDeclarations() {
+        val fixture = mergedFixture()
+        for (meaning in listOf(RelationMeaning.References, RelationMeaning.Callers)) for (owner in
+            listOf("BoundLeft", "BoundRight")) assertEquals(
+            "$meaning $owner",
+            listOf("parameter", "second", "nested", "wildcard", "cast", "unbounded", "field"),
+            fixture.users(meaning) { java(owner, "tied") },
+        )
+        for ((owner, users) in
+            mapOf(
+                "KeptLeft" to listOf("parameterValue", "parameterUnbound", "argument"),
+                "KeptRight" to listOf("parameterValue", "parameterUnbound", "argument"),
+                "KeptOwn" to emptyList(),
+            )) assertEquals(
+            owner,
+            users,
+            fixture.users(RelationMeaning.References) { java(owner, "kept") },
+        )
+    }
+
     /** A class that implements a type with `by` has members that no source declares. */
     fun testAUseThroughADelegatingClassNamesEachDeclaration() {
         val fixture = mergedFixture()
@@ -104,7 +125,7 @@ class NativeMergedMemberTest : NativeConventionFixture() {
         for (meaning in listOf(RelationMeaning.References, RelationMeaning.Callers)) {
             for (owner in listOf("OpenLeft", "OpenRight")) assertEquals(
                 "$meaning $owner",
-                listOf("resource", "resourceName", "delegated", "closed", "passedOn"),
+                listOf("resource", "resourceName", "delegated", "resourceBound", "closed", "passedOn"),
                 fixture.users(meaning) { java(owner, "close") },
             )
             for (owner in listOf("OpenBase", "OpenName")) assertEquals(
@@ -115,7 +136,7 @@ class NativeMergedMemberTest : NativeConventionFixture() {
             assertEquals("$meaning", listOf("overridden"), fixture.users(meaning) { java("OpenOwn", "close") })
             for (owner in listOf("EachLeft", "EachRight")) assertEquals(
                 "$meaning $owner",
-                listOf("delegated", "loop"),
+                listOf("delegated", "loop", "loopBound", "loopWildcard"),
                 fixture.users(meaning) { java(owner, "iterator") },
             )
         }
@@ -319,6 +340,7 @@ private val JAVA =
     """
     package consumer;
     import java.util.Iterator;
+    import java.util.List;
     import java.util.function.IntSupplier;
     import java.util.function.ToIntBiFunction;
     import java.util.function.ToIntFunction;
@@ -335,6 +357,12 @@ private val JAVA =
     interface EachLeft extends Iterable<String> { Iterator<String> iterator(); }
     interface EachRight { Iterator<String> iterator(); }
     interface EachBoth extends EachLeft, EachRight { }
+    interface BoundLeft { int tied(); }
+    interface BoundRight { int tied(); }
+    interface BoundBoth extends BoundLeft, BoundRight { }
+    interface KeptLeft { int kept(); }
+    interface KeptRight { int kept(); }
+    interface KeptBoth extends KeptLeft, KeptRight { }
     interface JavaSingle { int lonely(); }
     interface JavaFirst { int bound(); }
     interface JavaSecond { int bound(); }
@@ -361,12 +389,26 @@ private val JAVA =
         void inherited(OpenMixed both) { try (both) { both.hashCode(); } }
         void overridden(OpenOwn both) { try (both) { both.hashCode(); } }
         void delegated(Opened both) { try (both) { for (String each : both) { each.length(); } } }
+        <T extends OpenBoth> void resourceBound(T both) { try (both) { both.hashCode(); } }
         void closed(OpenBoth both) { both.close(); }
         void passedOn(Opened both) { both.close(); }
         void loop(EachBoth both) { for (String each : both) { each.length(); } }
+        <T extends EachBoth> void loopBound(T both) { for (String each : both) { each.length(); } }
+        void loopWildcard(List<? extends EachBoth> all) { for (String each : all.get(0)) { each.length(); } }
+        <T extends BoundBoth> int parameter(T both) { return both.tied(); }
+        <T extends KeptBoth> IntSupplier parameterValue(T both) { return both::kept; }
+        <T extends KeptBoth> ToIntFunction<T> parameterUnbound() { return T::kept; }
+        <T extends Runnable & BoundBoth> int second(T both) { return both.tied(); }
+        <S extends BoundBoth, T extends S> int nested(T both) { return both.tied(); }
+        int wildcard(List<? extends BoundBoth> all) { return all.get(0).tied(); }
+        int cast(Object any) { return ((Runnable & BoundBoth) any).tied(); }
+        int unbounded(Holder<?> holder) { return holder.held.tied(); }
         String titles(JavaBoth both) { return both.getTitle(); }
         <T extends JavaFirst & JavaSecond> int bounded(T both) { return both.bound(); }
     }
+    class Holder<T extends BoundBoth> { T held; int field() { return held.tied(); } }
+    class KeptOwn implements KeptLeft { KeptOwn(int value) { } public int kept() { return 1; } }
+    abstract class Passing implements KeptBoth { Object argument() { return new KeptOwn(kept()) { }; } }
     abstract class Inside implements Joined { int javaInside() { return shared(); } }
     """
         .trimIndent()

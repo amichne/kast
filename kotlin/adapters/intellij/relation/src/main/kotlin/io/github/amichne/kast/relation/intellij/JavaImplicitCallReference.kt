@@ -29,15 +29,16 @@ internal sealed class JavaImplicitCallReference(site: PsiElement, range: TextRan
     /** `for (T item : items)` calls `iterator()` of the static type, and a resource closes with `close()`. */
     class Member(site: PsiElement, text: PsiElement, private val call: JavaMemberCall) :
         JavaImplicitCallReference(site, text.textRange.shiftLeft(site.textRange.startOffset)) {
-        /** The class of the value that the statement calls. Null when its type does not resolve. */
-        val receivingClass: PsiClass?
-            get() = PsiUtil.resolveClassInType(call.receiver())
+        /** The classes of the value that the statement calls. Empty when its type does not resolve. */
+        val receivingClasses: List<PsiClass>
+            get() = call.receiver()?.memberClasses().orEmpty()
 
+        /** A type parameter goes before its bounds, because it knows which of them overrides the method of another. */
         override fun resolve(): PsiElement? =
-            receivingClass
-                ?.visibleSignatures
-                ?.firstOrNull { it.name == call.name && it.parameterTypes.isEmpty() }
-                ?.method
+            (listOfNotNull(PsiUtil.resolveClassInType(call.receiver())) + receivingClasses).firstNotNullOfOrNull { type
+                ->
+                type.visibleSignatures.firstOrNull { it.name == call.name && it.parameterTypes.isEmpty() }?.method
+            }
     }
 
     /** The pattern `int a` in `Point(int a, int b)` calls the accessor `x()` of `record Point(int x, int y)`. */

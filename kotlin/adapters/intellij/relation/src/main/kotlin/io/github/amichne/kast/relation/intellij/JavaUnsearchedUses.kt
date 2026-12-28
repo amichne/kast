@@ -62,7 +62,7 @@ internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning:
                             val candidate =
                                 named.leavesOpen(site) ||
                                     named.holdsMethodThroughConstant(site) ||
-                                    site.javaMergedMethods().any { it in named }
+                                    named.holdsMergedMethod(site)
                             !candidate || process(site)
                         }
                 }
@@ -108,6 +108,13 @@ private fun List<PsiMember>.holdsMethodThroughConstant(site: PsiReference): Bool
     val method = site.methodThroughConstant()
     return method != null && method in this
 }
+
+/** A site whose value has no known class stays a candidate, so that confirmation can leave it open. */
+private fun List<PsiMember>.holdsMergedMethod(site: PsiReference): Boolean =
+    when (val merged = site.javaMergedMethods()) {
+        JavaMergedMethods.Unproven -> true
+        is JavaMergedMethods.Proven -> merged.methods.any { it in this }
+    }
 
 private class JavaNameSites(val found: Set<PsiJavaCodeReferenceElement>, val exhausted: Boolean) {
     companion object {

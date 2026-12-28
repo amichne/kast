@@ -1,10 +1,13 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiAnonymousClass
 import com.intellij.psi.PsiArrayType
 import com.intellij.psi.PsiCapturedWildcardType
 import com.intellij.psi.PsiCaseLabelElementList
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiClassType
+import com.intellij.psi.PsiDisjunctionType
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiImportStaticStatement
 import com.intellij.psi.PsiIntersectionType
@@ -15,8 +18,11 @@ import com.intellij.psi.PsiPackage
 import com.intellij.psi.PsiReferenceExpression
 import com.intellij.psi.PsiSwitchBlock
 import com.intellij.psi.PsiType
+import com.intellij.psi.PsiTypeParameter
+import com.intellij.psi.PsiWildcardType
 import com.intellij.psi.util.InheritanceUtil
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.psi.util.PsiUtil
 
 /** What Java proves about the value or the class that supplies a name. */
 internal sealed interface JavaReceiver {
@@ -95,12 +101,41 @@ private fun PsiType.classTypes(): List<PsiClassType> =
         else -> emptyList()
     }
 
+/**
+ * The classes that supply the methods of a value of this type. A type parameter, a wildcard and a cast to two types
+ * have those of each upper bound. The class that Java gives to an array has none that a source declares.
+ */
+internal fun PsiType.memberClasses(): List<PsiClass> = memberClasses(emptySet()).distinct()
+
+/** Source that does not compile can have a type parameter that is its own bound, so [open] stops the second visit. */
+private fun PsiType.memberClasses(open: Set<PsiTypeParameter>): List<PsiClass> =
+    when (this) {
+        is PsiClassType -> resolve()?.memberClasses(open).orEmpty()
+        is PsiIntersectionType -> conjuncts.flatMap { it.memberClasses(open) }
+        is PsiDisjunctionType -> leastUpperBound.memberClasses(open)
+        is PsiCapturedWildcardType -> upperBound.memberClasses(open)
+        is PsiWildcardType -> extendsBound.memberClasses(open)
+        is PsiArrayType -> listOfNotNull(PsiUtil.resolveClassInType(this))
+        else -> emptyList()
+    }
+
+private fun PsiClass.memberClasses(open: Set<PsiTypeParameter>): List<PsiClass> =
+    when (this) {
+        in open -> emptyList()
+        is PsiTypeParameter -> superTypes.flatMap { it.memberClasses(open + this) }
+        else -> listOf(this)
+    }
+
+/** The class whose members an unqualified name sees first. The arguments of `new Type(name) { }` are outside of it. */
+internal fun PsiElement.classAround(): PsiClass? {
+    val around = PsiTreeUtil.getParentOfType(this, PsiClass::class.java)
+    val passed = (around as? PsiAnonymousClass)?.argumentList?.let { PsiTreeUtil.isAncestor(it, this, false) }
+    return if (around != null && passed == true) around.classAround() else around
+}
+
 /** An unqualified name comes from a class around it, from a supertype of such a class, or from a static import. */
 private fun PsiJavaCodeReferenceElement.unqualifiedReceiver(): JavaReceiver {
-    val around =
-        generateSequence(PsiTreeUtil.getParentOfType(this, PsiClass::class.java)) {
-            PsiTreeUtil.getParentOfType(it, PsiClass::class.java)
-        }
+    val around = generateSequence(classAround(), PsiClass::classAround)
     val (onDemand, named) =
         (containingFile as? PsiJavaFile)?.importList?.importStaticStatements.orEmpty().partition { it.isOnDemand }
     val imports =
