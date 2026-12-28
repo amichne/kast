@@ -328,11 +328,11 @@ internal fun SymbolSearchScope.libraryPolicy(): SymbolLibraryPolicy =
  * Proof transition: VirtualFile to IntellijVirtualFilePath.
  *
  * Establishes an absolute normalized NIO path or returns the closed [IntellijVirtualFilePath.Unavailable] state. The
- * live [VirtualFile] and raw [Path] stay inside the native scope boundary.
+ * live [VirtualFile] and raw [Path] stay inside the native scope boundary. The file system answers, because
+ * [VirtualFile.toNioPath] throws for a file in an archive, and an index can offer a scope each file of each library.
  */
 internal fun nativePath(file: VirtualFile): IntellijVirtualFilePath =
-    try {
-        IntellijVirtualFilePath.classify(file.toNioPath())
-    } catch (_: UnsupportedOperationException) {
-        IntellijVirtualFilePath.Unavailable
+    when (val path = file.fileSystem.getNioPath(file)) {
+        null -> IntellijVirtualFilePath.Unavailable
+        else -> IntellijVirtualFilePath.classify(path)
     }

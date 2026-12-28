@@ -330,11 +330,16 @@ private class RelationModelScope(
         }
 }
 
+/**
+ * Asks the file system, because [VirtualFile.toNioPath] throws for a file in an archive, and an index can offer a scope
+ * each file of each library.
+ */
 internal fun relationNativePath(file: VirtualFile): IntellijRelationNativePath =
     try {
-        IntellijRelationNativePath.classify(file.toNioPath())
-    } catch (_: UnsupportedOperationException) {
-        IntellijRelationNativePath.Unavailable
+        when (val path = file.fileSystem.getNioPath(file)) {
+            null -> IntellijRelationNativePath.Unavailable
+            else -> IntellijRelationNativePath.classify(path)
+        }
     } catch (_: IllegalArgumentException) {
         IntellijRelationNativePath.Unavailable
     }

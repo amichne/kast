@@ -239,9 +239,7 @@ class RelationScopeApiObservationTest {
         sdk.assertConsumed()
     }
 
-    private class AbsolutePathFile(private val path: Path) : UnavailablePathFile() {
-        override fun toNioPath(): Path = path
-    }
+    private class AbsolutePathFile(path: Path) : ScopedFile(path = { path })
 
     private fun compiled(
         sdk: RelationScopeSdkFixture,
@@ -287,15 +285,22 @@ class RelationScopeApiObservationTest {
             }
     }
 
-    private open class UnavailablePathFile(private val allowPath: Boolean = true) : VirtualFile() {
-        override fun toNioPath(): Path {
-            check(allowPath) { "Unexpected path effect after base scope rejection" }
-            throw UnsupportedOperationException("Owned non-NIO file")
-        }
+    private class UnavailablePathFile(allowPath: Boolean = true) :
+        ScopedFile(
+            path = {
+                check(allowPath) { "Unexpected path effect after base scope rejection" }
+                null
+            }
+        )
+
+    private open class ScopedFile(path: () -> Path?) : VirtualFile() {
+        private val files = PathOnlyFileSystem(path)
+
+        override fun toNioPath(): Path = error("A file without a path costs an exception here")
 
         override fun getName(): String = error("Unexpected file name")
 
-        override fun getFileSystem(): com.intellij.openapi.vfs.VirtualFileSystem = error("Unexpected filesystem")
+        override fun getFileSystem(): com.intellij.openapi.vfs.VirtualFileSystem = files
 
         override fun getPath(): String = error("Unexpected path")
 
