@@ -7,6 +7,7 @@ import com.intellij.psi.PsiRecordComponent
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.symbol.contract.isKotlinConventionName
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.psi.KtClass

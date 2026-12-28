@@ -29,6 +29,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
+import io.github.amichne.kast.symbol.intellij.discovery.compiledFunctions
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import java.nio.file.Path
 import org.jetbrains.kotlin.psi.KtClassOrObject
@@ -67,6 +68,10 @@ internal class IntellijSupplementalDiscoveryQuery(
                     ) ?: return collector.unsupported()
                 collectLocation(file = file, offset = target.offset.value, request = request, collector = collector)
             }
+            is SymbolDiscoveryTarget.LibraryFunction ->
+                for (function in compiledFunctions(project, target.member, compiledScope.nativeScope)) {
+                    if (!collector.accept(function.candidate(request, SymbolDiscoveryKind.SYMBOL))) break
+                }
             is SymbolDiscoveryTarget.TextDeclarations ->
                 return discoverTextDeclarations(compiledScope, request, allowance, target)
             is SymbolDiscoveryTarget.Text -> {

@@ -105,7 +105,7 @@ private fun ArgumentGuard.passes(call: ObservedCall): Boolean =
             call.arguments.filter { it.parameter == parameter }.all { it.form == ArgumentForm.NULL_LITERAL }
     }
 
-internal class ResolvedCall(val function: DeclarationKey, val arguments: List<ResolvedArgument>)
+internal class ResolvedCall(val function: DeclarationKey.Source, val arguments: List<ResolvedArgument>)
 
 internal class ResolvedArgument(val passing: ArgumentPassing, val value: ResolvedValue)
 
@@ -114,7 +114,7 @@ internal class ResolvedHole(val passing: ArgumentPassing, val range: ExactDeclar
 internal sealed interface ResolvedValue {
     class Kept(val range: ExactDeclarationTextRange) : ResolvedValue
 
-    class Construct(val constructor: DeclarationKey, val arguments: List<ResolvedHole>) : ResolvedValue
+    class Construct(val constructor: DeclarationKey.Source, val arguments: List<ResolvedHole>) : ResolvedValue
 }
 
 private fun BoundCallReplacement.resolve(ranges: Map<ParameterName, ExactDeclarationTextRange>): ResolvedCall =

@@ -170,7 +170,8 @@ object QueryPlanCompiler {
             when (source) {
                 is QuerySourceSyntax.Symbols ->
                     when (source.discovery.match) {
-                        QueryMatch.All -> emptyList()
+                        QueryMatch.All,
+                        is QueryMatch.LibraryFunction -> emptyList()
                         is QueryMatch.Name -> source.discovery.declarationKinds.values
                     }
                 is QuerySourceSyntax.Text -> source.discovery.declarationKinds.values

@@ -57,11 +57,11 @@ class DeclarationKeyTest {
     fun `a key states where a search for its declaration starts`() {
         assertEquals(
             DeclarationKeySearch.Named("does a, b (c)", CompilerSymbolKind.FUNCTION),
-            parsed("v1:function:demo.Test.does a, b (c):()").search,
+            source("v1:function:demo.Test.does a, b (c):()").search,
         )
         assertEquals(
-            DeclarationKeySearch.ConstructorOf(parsed("v1:class:demo.Order")),
-            parsed("v1:constructor:demo.Order:(kotlin.String)").search,
+            DeclarationKeySearch.ConstructorOf(source("v1:class:demo.Order")),
+            source("v1:constructor:demo.Order:(kotlin.String)").search,
         )
     }
 
@@ -76,8 +76,44 @@ class DeclarationKeyTest {
                 "v1:property:demo.size::kotlin.Int",
                 "v1:function:demo.total:():kotlin.Int",
                 "v1:constructor:demo.Order:()",
+                "v1:library:java_method:java.nio.file.Path.of:(java.lang.String,java.lang.String[])",
+                "v1:library:java_method:java.util.List.size:()",
+                "v1:library:function:kotlin.io.println:(kotlin.Any?)",
             )
             .forEach { assertEquals(it, parsed(it).value) }
+    }
+
+    @Test
+    fun `a function of a library states the kind of its declaration and not its library`() {
+        val java = DeclarationOverload.ofJava(listOf("java.lang.String", "int", "byte[][]"))
+
+        assertEquals(
+            "v1:library:java_method:sample.Service.call:(java.lang.String,int,byte[][])",
+            key(selector(file = COMPILED, overload = java)),
+        )
+        assertEquals("v1:library:function:sample.Service.call:(T)", key(selector(COMPILED, overload = overload("(T)"))))
+        assertEquals(key(selector(COMPILED)), key(selector("/newer/library.jar!/sample/Service.class")))
+        assertEquals(
+            DeclarationKeyAvailability.Unavailable(DeclarationKeyAbsence.UNSUPPORTED_SIGNATURE),
+            DeclarationKey.of(
+                selector(COMPILED, overload = DeclarationOverload.Unstated),
+                WorkspaceSourceRootProvenance.UNKNOWN,
+            ),
+        )
+    }
+
+    @Test
+    fun `a library key names the owner of its function`() {
+        val member =
+            when (val key = parsed("v1:library:java_method:java.util.Map.Entry.getKey:()")) {
+                is DeclarationKey.Library -> key.member
+                is DeclarationKey.Source -> error("$key names a source declaration")
+            }
+
+        assertEquals(LibraryMemberKind.JAVA_METHOD, member.kind)
+        assertEquals("java.util.Map.Entry" to "getKey", member.owner to member.simpleName)
+        assertEquals("java", member.packages.packageName.value)
+        assertEquals(SymbolDiscoveryContainment.DESCENDANTS, member.packages.containment)
     }
 
     @Test
@@ -98,6 +134,14 @@ class DeclarationKeyTest {
                 "v1:function:demo.run:(kotlin.Int,)" to DeclarationKeyFailure.INVALID_SIGNATURE,
                 "v1:property:demo.size:" to DeclarationKeyFailure.INVALID_SIGNATURE,
                 "v1:property:demo.size:()" to DeclarationKeyFailure.INVALID_SIGNATURE,
+                "v1:library:java_method" to DeclarationKeyFailure.INVALID_QUALIFIED_NAME,
+                "v1:library:class:demo.Order" to DeclarationKeyFailure.UNKNOWN_KIND,
+                "v1:library[com.acme/orders]:function:demo.run:()" to DeclarationKeyFailure.UNKNOWN_KIND,
+                "v1:library:function:run:()" to DeclarationKeyFailure.INVALID_QUALIFIED_NAME,
+                "v1:library:function:demo.run" to DeclarationKeyFailure.INVALID_SIGNATURE,
+                "v1:library:java_method:demo.Order.run:(java.util.List<E>)" to DeclarationKeyFailure.INVALID_SIGNATURE,
+                "v1:library:java_method:demo.Order.run:(int, int)" to DeclarationKeyFailure.INVALID_SIGNATURE,
+                "v1:library:java_method:demo.Order.run:(int...)" to DeclarationKeyFailure.INVALID_SIGNATURE,
             )
 
         assertEquals(
@@ -112,6 +156,12 @@ class DeclarationKeyTest {
             .value
 
     private fun parsed(raw: String): DeclarationKey = DeclarationKey.parse(raw).refined()
+
+    private fun source(raw: String): DeclarationKey.Source =
+        when (val key = parsed(raw)) {
+            is DeclarationKey.Source -> key
+            is DeclarationKey.Library -> error("$key names a library function")
+        }
 
     private fun overload(text: String): DeclarationOverload =
         DeclarationOverload.restore(CompilerSymbolKind.FUNCTION, text).refined()
@@ -132,4 +182,9 @@ class DeclarationKeyTest {
             is Refinement.Refined -> value
             is Refinement.Rejected -> error(failure.toString())
         }
+
+    private companion object {
+        /** No source root holds a class file, so its provenance says nothing. */
+        const val COMPILED = "/library.jar!/sample/Service.class"
+    }
 }

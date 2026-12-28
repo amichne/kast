@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.CallReplacementNameKindDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
 import io.github.amichne.kast.protocol.contract.CallReplacementReasonDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeProblemDocument
 import io.github.amichne.kast.protocol.contract.ConstructorArgumentDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
@@ -134,6 +135,11 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
                 UnsupportedDeclarationShapeDocument.NOT_TOP_LEVEL,
             ),
             fixture.rejection(fetchRecipe.copy(new = declarationKey(member))),
+        )
+        val compiled = declarationKey("v1:library:function:kotlin.io.println:(kotlin.Any?)")
+        for (recipe in listOf(fetchRecipe.copy(old = compiled), fetchRecipe.copy(new = compiled))) assertEquals(
+            CallReplacementPlanRejection.Recipe(CallReplacementRecipeProblemDocument.NOT_IN_SOURCE, compiled),
+            fixture.rejection(recipe),
         )
         val absent = declarationKey("v1:function:api.absent:(api.FetchKey)")
         when (val missing = fixture.rejection(fetchRecipe.copy(new = absent))) {

@@ -315,6 +315,8 @@ sealed interface CallReplacementPlanRejection : OperationRejection {
 
 @Serializable
 enum class CallReplacementRecipeProblemDocument {
+    /** A library declares the function, and a recipe names only functions and constructors of the source. */
+    NOT_IN_SOURCE,
     /** The old or the new declaration is not a function. */
     NOT_A_FUNCTION,
     /** The key of a constructed value names no constructor. */

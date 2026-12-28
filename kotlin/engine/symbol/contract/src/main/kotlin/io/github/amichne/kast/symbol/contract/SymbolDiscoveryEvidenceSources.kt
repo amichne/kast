@@ -8,6 +8,7 @@ fun SymbolDiscoveryRequest.evidenceSources(): EvidenceSources =
     when (target) {
         is SymbolDiscoveryTarget.All,
         is SymbolDiscoveryTarget.Name,
+        is SymbolDiscoveryTarget.LibraryFunction,
         is SymbolDiscoveryTarget.Location,
         is SymbolDiscoveryTarget.Text,
         is SymbolDiscoveryTarget.TextDeclarations -> EvidenceSources(scope.scope, constraints)

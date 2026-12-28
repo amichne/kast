@@ -39,11 +39,15 @@ internal val fetchReplacement: BoundCallReplacement =
         )
         .refined()
 
-internal fun key(raw: String): DeclarationKey = DeclarationKey.parse(raw).refined()
+internal fun key(raw: String): DeclarationKey.Source =
+    when (val key = DeclarationKey.parse(raw).refined()) {
+        is DeclarationKey.Source -> key
+        is DeclarationKey.Library -> error("$key names a library function")
+    }
 
 internal fun parameter(raw: String): ParameterName = ParameterName.parse(raw).refined()
 
-internal fun signature(declaration: DeclarationKey, vararg required: String) =
+internal fun signature(declaration: DeclarationKey.Source, vararg required: String) =
     CallableSignature(declaration, required.map { SignatureParameter(parameter(it), ParameterPresence.REQUIRED) })
 
 /** The range of the first [text] in this source. With [call], it is the first one in the arguments of that call. */

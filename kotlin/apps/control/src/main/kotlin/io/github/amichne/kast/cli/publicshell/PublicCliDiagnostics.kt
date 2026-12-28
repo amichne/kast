@@ -149,6 +149,8 @@ private fun ruleTargetDiagnostic(failure: DirectCallTargetFailure): String =
                 "kast query --name NAME --fields key."
         DirectCallTargetFailure.NotAFunction ->
             "RULE_TARGET_NOT_A_FUNCTION. NO_DIRECT_CALLS takes the key of a function."
+        DirectCallTargetFailure.InLibrary ->
+            "RULE_TARGET_IN_LIBRARY. NO_DIRECT_CALLS takes the key of a function that the workspace declares."
         DirectCallTargetFailure.Constructor ->
             "RULE_TARGET_IS_A_CONSTRUCTOR. Kast does not find the constructor call of an enum constant without " +
                 "arguments, so it cannot prove that nothing calls a constructor."

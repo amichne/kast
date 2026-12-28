@@ -7,12 +7,21 @@ import io.github.amichne.kast.query.contract.QueryDiscoverySyntax
 import io.github.amichne.kast.query.contract.QueryMatch
 import io.github.amichne.kast.query.contract.QueryScope
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.LibraryMember
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
+
+/** Each copy and overload of one library function. The key of each one then tells which of them a key means. */
+internal fun LibraryMember.syntax(): QueryDiscoverySyntax =
+    QueryDiscoverySyntax(
+        QueryMatch.LibraryFunction(this),
+        QueryScope.Library(packages),
+        QueryDeclarationKinds.from(setOf(CompilerSymbolKind.FUNCTION)).required(),
+    )
 
 /** An exact name and package are the only admitted bounds of a dependency search. */
 internal fun QueryFromDocument.Library.syntax(): QueryDiscoverySyntax? {

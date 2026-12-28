@@ -237,6 +237,7 @@ class PublicRuleCheckTest {
                 RULE.replace(key, "exact:v5:T") to "INVALID_DECLARATION_KEY (UNSUPPORTED_VERSION)",
                 RULE.replace(key, "v1:class:shop.Order") to "RULE_TARGET_NOT_A_FUNCTION",
                 RULE.replace(key, "v1:property:shop.total") to "RULE_TARGET_NOT_A_FUNCTION",
+                RULE.replace(key, "v1:library:java_method:java.lang.Thread.start:()") to "RULE_TARGET_IN_LIBRARY",
                 RULE.replace(key, "v1:constructor:shop.Order:()") to "RULE_TARGET_IS_A_CONSTRUCTOR",
                 RULE.replace(key, "v1:function:shop.Order.toString:()") to "RULE_TARGET_CONVERTS_TO_STRING",
                 RULE.replace(key, "v1:function:shop.Order.hashCode:()") to "RULE_TARGET_COMPARES_VALUES",

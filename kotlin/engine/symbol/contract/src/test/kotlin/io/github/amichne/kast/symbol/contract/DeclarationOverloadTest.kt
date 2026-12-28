@@ -81,6 +81,19 @@ class DeclarationOverloadTest {
     }
 
     @Test
+    fun `the parameters of a compiled Java method are not those of a Kotlin function`() {
+        val java = DeclarationOverload.ofJava(listOf("java.lang.String"))
+
+        assertEquals(
+            Refinement.Refined(java),
+            DeclarationOverload.restore(CompilerSymbolKind.FUNCTION, java.storedText()),
+        )
+        assertEquals(REJECTED, DeclarationOverload.restore(CompilerSymbolKind.CONSTRUCTOR, java.storedText()))
+        assertEquals(REJECTED, DeclarationOverload.restore(CompilerSymbolKind.FUNCTION, "java(java.lang.String"))
+        assertEquals(DeclarationOverload.Unstated, DeclarationOverload.ofJava(listOf("java.util.List<E>")))
+    }
+
+    @Test
     fun `malformed text is rejected`() {
         val malformed =
             listOf(

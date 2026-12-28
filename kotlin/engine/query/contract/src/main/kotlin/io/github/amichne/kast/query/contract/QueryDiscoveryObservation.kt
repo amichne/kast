@@ -27,10 +27,11 @@ enum class QueryDeclarationLanguage {
     KOTLIN_AND_JAVA;
 
     companion object {
-        /** A library, fuzzy, or text search reads Kotlin declarations only. */
+        /** A library search by simple name, a fuzzy search and a text search read Kotlin declarations only. */
         fun of(request: SymbolDiscoveryRequest): QueryDeclarationLanguage =
             when (val target = request.target) {
                 is SymbolDiscoveryTarget.All,
+                is SymbolDiscoveryTarget.LibraryFunction,
                 is SymbolDiscoveryTarget.Location -> KOTLIN_AND_JAVA
                 is SymbolDiscoveryTarget.Name ->
                     if (target.match == SymbolDiscoveryMatch.EXACT_NAME && !request.searchesLibraries()) KOTLIN_AND_JAVA
@@ -83,6 +84,7 @@ private constructor(
                 when (val selected = target) {
                     is SymbolDiscoveryTarget.Name -> 2L * selected.pattern.value.length
                     is SymbolDiscoveryTarget.All -> 0L
+                    is SymbolDiscoveryTarget.LibraryFunction -> 2L * selected.member.qualifiedName.length
                     is SymbolDiscoveryTarget.Location -> 2L * selected.file.value.length
                     is SymbolDiscoveryTarget.Text -> 2L * selected.pattern.value.length
                     is SymbolDiscoveryTarget.TextDeclarations -> 2L * selected.word.value.length

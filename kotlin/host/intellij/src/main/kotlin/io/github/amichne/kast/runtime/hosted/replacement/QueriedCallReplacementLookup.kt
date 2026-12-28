@@ -46,7 +46,9 @@ internal class QueriedCallReplacementLookup(
     private val authority: SemanticReadAuthority,
     private val queries: RecipeDeclarationQueries,
 ) : CallReplacementLookup {
-    override suspend fun declaration(key: DeclarationKey): Refinement<SymbolSelector, CallReplacementPlanRejection> =
+    override suspend fun declaration(
+        key: DeclarationKey.Source
+    ): Refinement<SymbolSelector, CallReplacementPlanRejection> =
         when (
             val outcome =
                 protocol.execute(
@@ -94,7 +96,7 @@ internal class QueriedCallReplacementLookup(
             is Refinement.Rejected -> workspaceChanged
         }
 
-    private fun request(key: DeclarationKey) =
+    private fun request(key: DeclarationKey.Source) =
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.DeclarationKey(

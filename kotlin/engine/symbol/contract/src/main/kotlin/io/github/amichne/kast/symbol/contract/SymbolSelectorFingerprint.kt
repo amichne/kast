@@ -30,6 +30,10 @@ fun symbolSelectorFingerprint(
         when (val overload = evidence.overload) {
             DeclarationOverload.Unstated -> Unit
             is DeclarationOverload.Stated -> utf8Field(overload.text)
+            is DeclarationOverload.JavaErased -> {
+                utf8Field("java-erased")
+                utf8Field(overload.text)
+            }
         }
     }
     val digest = canonical.sha256()

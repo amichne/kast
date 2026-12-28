@@ -96,6 +96,7 @@ private fun SymbolDiscoveryTarget.defaultDeclarationKinds(): Set<CompilerSymbolK
                     CompilerSymbolKind.PROPERTY,
                     CompilerSymbolKind.TYPE_ALIAS,
                 )
+            is SymbolDiscoveryTarget.LibraryFunction -> return setOf(CompilerSymbolKind.FUNCTION)
             is SymbolDiscoveryTarget.Location,
             is SymbolDiscoveryTarget.Text -> return null
         }
@@ -130,6 +131,15 @@ private fun SymbolDiscoveryTarget.matchDocument(): QueryMatchDocument? {
                         SymbolLocalDeclarationPolicy.EXCLUDE -> QueryLocalDeclarationsDocument.EXCLUDE
                     },
             )
+        // The document has no owner, so it states a wider search than the one that ran.
+        is SymbolDiscoveryTarget.LibraryFunction ->
+            ProtocolText.parse(member.simpleName).valueOrNull()?.let { name ->
+                QueryMatchDocument.Name(
+                    text = name,
+                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                )
+            }
         is SymbolDiscoveryTarget.TextDeclarations ->
             QueryMatchDocument.TextWord(ProtocolText.parse(word.value).valueOrNull() ?: return null)
         is SymbolDiscoveryTarget.Location,

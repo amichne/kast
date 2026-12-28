@@ -5,7 +5,10 @@ import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
+import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
+import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
@@ -17,11 +20,16 @@ import io.github.amichne.kast.query.contract.QueryCoverage
 import io.github.amichne.kast.query.contract.QueryExecutionRequest
 import io.github.amichne.kast.query.contract.QueryExecutionResult
 import io.github.amichne.kast.query.contract.QueryLimitation
+import io.github.amichne.kast.query.contract.QueryMatch
 import io.github.amichne.kast.query.contract.QueryOperations
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRows
+import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.query.contract.QueryWorkCount
+import io.github.amichne.kast.symbol.contract.DeclarationKey
+import io.github.amichne.kast.symbol.contract.LibraryMember
+import io.github.amichne.kast.symbol.contract.SymbolDescription
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -111,6 +119,73 @@ internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_P
             protocol.execute(request = keyed(), lease = fixture.authority, budget = budget, policy = clock),
         )
     }
+
+    @Test
+    fun `a library key reads the copies of its function, and no scope of source narrows it`() = runTest {
+        val library = DeclarationKeyDocument.parse("v1:library:function:sample.subject:()").refined()
+        val scoped = source.copy(key = library, scope = source.scope.copy(directory = src))
+
+        for ((from, reason, searches) in
+            listOf(
+                Triple(source.copy(key = library), DeclarationKeyRejectionReason.NOT_FOUND, 1),
+                Triple(scoped, DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES, 0),
+            )) {
+            val executions = mutableListOf<QueryExecutionRequest>()
+            val outcome =
+                protocol(executions, complete)
+                    .execute(
+                        request = request.copy(from = from),
+                        lease = fixture.authority,
+                        budget = budget,
+                        policy = policy(),
+                    )
+
+            assertEquals(reason, rejection(outcome).reason)
+            val matches = executions.map { (it.plan as? AdmittedQueryPlan.Symbols)?.source?.match }
+            assertEquals(
+                List(searches) { library.member() },
+                matches.map { (it as? QueryMatch.LibraryFunction)?.member },
+            )
+        }
+    }
+
+    /** A copy without a key can be the one that a call binds to, so the other copies prove nothing. */
+    @Test
+    fun `a copy whose signature does not resolve makes the search incomplete`() = runTest {
+        val unresolved = RelationPagingFixture.published()
+        val copies = listOf(row, QuerySymbol(SymbolDescription.from(unresolved.selector), emptyList()))
+        val answer =
+            QueryExecutionResult.Complete.create(
+                QueryResult(QueryRows.Symbols.of(copies), emptyList()),
+                QueryCoverage.Complete(QueryCount.parse(2).refined()),
+            )
+        val library = DeclarationKeyDocument.parse("v1:library:function:sample.subject:()").refined()
+        val outcome =
+            protocol(mutableListOf(), answer)
+                .execute(
+                    request = request.copy(from = source.copy(key = library)),
+                    lease = fixture.authority,
+                    budget = budget,
+                    policy = policy(),
+                )
+
+        assertEquals(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, rejection(outcome).reason)
+    }
+
+    private val src =
+        QueryDirectoryScopeDocument(ProtocolText.parse("src").refined(), QueryContainmentDocument.DESCENDANTS)
+
+    private fun rejection(outcome: QueryPublishedPage): QueryRunRejection.DeclarationKeyRejected =
+        assertInstanceOf(
+            QueryRunRejection.DeclarationKeyRejected::class.java,
+            assertInstanceOf(OperationOutcome.Rejected::class.java, outcome).reason,
+        )
+
+    private fun DeclarationKeyDocument.member(): LibraryMember =
+        when (val key = DeclarationKey.parse(value).refined()) {
+            is DeclarationKey.Library -> key.member
+            is DeclarationKey.Source -> error("$key names no library function")
+        }
 
     private fun keyed() = request.copy(from = source)
 

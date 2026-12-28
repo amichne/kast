@@ -32,6 +32,7 @@ class DirectCallTargetTest {
                 "v1:function:shop.JavaOrder.equals:(kotlin.Any)" to DirectCallTargetFailure.Equality,
                 "v1:function:shop.Order.hashCode:()" to DirectCallTargetFailure.Equality,
                 "v1:constructor:shop.Order:()" to DirectCallTargetFailure.Constructor,
+                "v1:library:java_method:java.lang.Thread.start:()" to DirectCallTargetFailure.InLibrary,
                 "v1:class:shop.Order" to DirectCallTargetFailure.NotAFunction,
                 "v1:property:shop.total" to DirectCallTargetFailure.NotAFunction,
                 "v1:function:shop.save" to
