@@ -13,9 +13,12 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from ship import (Failure, Health, KnownFailure, MainState, Mergeability, PullRequest, Rejected, Step, default_worktree,
-                  diagnose, main_state, mergeability, merged_sha, plan, pull_request, selected_checks, signature)
+import ship
+from ship import (REQUIRED_CHECK, Failure, Health, KnownFailure, MainState, Mergeability, PullRequest, Rejected, RequiredCheck,
+                  Step, default_worktree, diagnose, main_state, mergeability, merged_sha, plan, pull_request, required_check,
+                  selected_checks, signature)
 from validation_scope import Check, classify_paths
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -73,6 +76,61 @@ class PullRequestResponseTest(unittest.TestCase):
                          {"merged": True}, None):
             with self.subTest(response=response):
                 self.assertIsNone(merged_sha(response))
+
+
+def check_runs(*states: tuple[str, str | None]) -> dict[str, object]:
+    return {"check_runs": [{"name": REQUIRED_CHECK, "status": status, "conclusion": conclusion}
+                           for status, conclusion in states]}
+
+
+class RequiredCheckTest(unittest.TestCase):
+    def test_only_a_completed_success_passes(self) -> None:
+        cases: tuple[tuple[object, RequiredCheck | None], ...] = (
+            (check_runs(), RequiredCheck.PENDING),
+            (check_runs(("queued", None)), RequiredCheck.PENDING),
+            (check_runs(("completed", "failure"), ("in_progress", None)), RequiredCheck.PENDING),
+            (check_runs(("completed", "success")), RequiredCheck.PASSED),
+            (check_runs(("completed", "cancelled")), RequiredCheck.FAILED),
+            (check_runs(("completed", "skipped")), RequiredCheck.FAILED),
+            (check_runs(("completed", "success"), ("completed", "failure")), RequiredCheck.FAILED),
+            ({"check_runs": [{"name": "Source feedback", "status": "completed", "conclusion": "success"}]}, None),
+            ({}, None),
+            (None, None),
+        )
+        for response, expected in cases:
+            with self.subTest(response=response):
+                self.assertEqual(expected, required_check(response))
+
+    def wait(self, *responses: object) -> Rejected | None:
+        """Answer each read in turn, repeat the last answer, and let the clock advance only by the sleeps."""
+        clock = [0.0]
+        answers = list(responses)
+
+        def sleep(seconds: float) -> None:
+            clock[0] += seconds
+
+        def answer(*_: object) -> object:
+            return answers.pop(0) if len(answers) > 1 else answers[0]
+
+        with (mock.patch.object(ship, "github", side_effect=answer),
+              mock.patch.object(ship.time, "sleep", sleep), mock.patch.object(ship.time, "monotonic", lambda: clock[0]),
+              mock.patch.object(ship, "report")):
+            return ship.await_required_check(ROOT, {}, PullRequest(7, "u/7"), BASE)
+
+    def test_the_wait_survives_a_failed_read_and_ends_when_the_check_passes(self) -> None:
+        unread = Rejected(Failure.PULL_REQUEST_FAILED, "connection reset")
+        self.assertIsNone(self.wait(check_runs(), unread, check_runs(("in_progress", None)), check_runs(("completed", "success"))))
+
+    def test_the_wait_is_bounded(self) -> None:
+        unread = Rejected(Failure.PULL_REQUEST_FAILED, "bad credentials")
+        self.assertEqual(unread, self.wait(unread))
+        stopped = self.wait(check_runs())
+        assert stopped is not None
+        self.assertEqual(Failure.REQUIRED_CHECK_PENDING, stopped.failure)
+
+    def test_ci_reports_the_required_name_on_a_pull_request(self) -> None:
+        workflow = (ROOT / ".github/workflows" / ship.WORKFLOW).read_text()
+        self.assertIn(f"github.event_name == 'pull_request' && '{REQUIRED_CHECK}'", workflow)
 
 
 class PlanTest(unittest.TestCase):
@@ -232,9 +290,9 @@ class ShipTest(unittest.TestCase):
         _ = shutil.copy2(ROOT / ".githooks/pre-push", self.checkout / ".githooks/pre-push")
         _ = (self.checkout / ".gitignore").write_text("ignored/\n")
         self.commit(self.checkout, "README", "initial\n", ".githooks/pre-push", ".gitignore")
-        self.git(self.checkout, "push", "-q", "origin", "HEAD:refs/heads/main", extra={"KAST_SHIP_COMMIT": self.head(self.checkout)})
+        self.git(self.checkout, "push", "-q", "--no-verify", "origin", "HEAD:refs/heads/main")
         self.git(self.checkout, "fetch", "-q", "origin")
-        self.git(self.checkout, "branch", "-q", "--set-upstream-to=origin/main")
+        self.git(self.checkout, "switch", "-q", "-c", "feature", "--no-track")
 
     def git(self, directory: Path, *arguments: str, extra: dict[str, str] | None = None) -> str:
         result = subprocess.run(("git", *arguments), cwd=directory, env={**self.environment, **(extra or {})},
@@ -290,7 +348,7 @@ class ShipTest(unittest.TestCase):
     def test_ships_the_rebased_commit_after_its_checks_pass_in_a_clean_worktree(self) -> None:
         other = self.clone("other")
         landed = self.commit(other, "OTHER", "landed meanwhile\n")
-        self.git(other, "push", "-q", "origin", "HEAD:refs/heads/main", extra={"KAST_SHIP_COMMIT": landed})
+        self.git(other, "push", "-q", "--no-verify", "origin", "HEAD:refs/heads/main")
         local = self.commit(self.checkout, "CHANGE", "mine\n")
         _ = (self.checkout / "junk").write_text("untracked\n")
         (self.checkout / "ignored").mkdir()
@@ -432,7 +490,7 @@ class ShipTest(unittest.TestCase):
         race = self.owned / "race.sh"
         _ = race.write_text(
             f'cd "{other}" && echo raced > RACED && git add RACED && git commit -qm raced'
-            ' && KAST_SHIP_COMMIT=$(git rev-parse HEAD) git push -q origin HEAD:refs/heads/main\n'
+            ' && git push -q --no-verify origin HEAD:refs/heads/main\n'
         )
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
         shipped = self.ship(extra={"RACE": str(race)})
@@ -465,33 +523,17 @@ class ShipTest(unittest.TestCase):
                                 env=self.environment, capture_output=True, text=True, check=False)
         self.assertNotEqual(0, direct.returncode)
         self.assertIn("mise run ship", direct.stderr)
-        forged = subprocess.run(("git", "push", "-q", "origin", "HEAD:refs/heads/main"), cwd=self.checkout,
-                                env={**self.environment, "KAST_SHIP_COMMIT": "c" * 40},
-                                capture_output=True, text=True, check=False)
-        self.assertNotEqual(0, forged.returncode)
         self.git(self.checkout, "push", "-q", "origin", "HEAD:refs/heads/feature")
         self.assertEqual(local, self.git(self.owned, "--git-dir", str(self.remote), "rev-parse", "refs/heads/feature"))
-
-
-    def test_a_cloud_session_cannot_push_to_main_so_it_is_refused_before_any_check(self) -> None:
-        before = self.main_head()
-        _ = self.commit(self.checkout, "CHANGE", "mine\n")
-        refused = self.ship(extra={"CLAUDE_CODE_REMOTE": "true"})
-        self.assertEqual(1, refused.returncode)
-        self.assertIn(Failure.CLOUD_SESSION.value, refused.stdout)
-        self.assertIn("--pull-request", refused.stdout)
-        self.assertEqual([], self.tasks())
-        self.assertEqual(before, self.main_head())
 
     def test_a_pull_request_ship_pushes_the_checked_commit_to_its_branch_and_merges_that_head(self) -> None:
         other = self.clone("other")
         landed = self.commit(other, "OTHER", "landed meanwhile\n")
-        self.git(other, "push", "-q", "origin", "HEAD:refs/heads/main", extra={"KAST_SHIP_COMMIT": landed})
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
+        self.git(other, "push", "-q", "--no-verify", "origin", "HEAD:refs/heads/main")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
         self.git(self.checkout, "push", "-q", "origin", "HEAD:refs/heads/feature")
 
-        shipped = self.ship("--pull-request", extra={"CLAUDE_CODE_REMOTE": "true"})
+        shipped = self.ship()
 
         self.assertEqual(0, shipped.returncode, shipped.stdout + shipped.stderr)
         head = self.remote_ref("feature")
@@ -500,7 +542,8 @@ class ShipTest(unittest.TestCase):
         self.assertEqual(head, self.head(self.checkout))
         self.assertIn("https://example.invalid/pull/7", shipped.stdout)
         self.assertEqual("run ci:source", " ".join(self.tasks()[-1][1].split()[:2]))
-        listed, created, state, merged = self.github_calls()
+        listed, created, checks, state, merged = self.github_calls()
+        self.assertEqual(f"repos/{{owner}}/{{repo}}/commits/{head}/check-runs?check_name=Pull%20request%20checks&filter=latest&per_page=100", checks)
         self.assertEqual("repos/{owner}/{repo}/pulls/7", state)
         self.assertIn("pulls?state=open&base=main&head={owner}:feature", listed)
         self.assertIn("-X POST -f head=feature -f base=main -f title=change CHANGE", created)
@@ -511,24 +554,22 @@ class ShipTest(unittest.TestCase):
             {"number": 2, "html_url": "https://example.invalid/pull/2", "head": {"ref": "elsewhere"}},
             {"number": 3, "html_url": "https://example.invalid/pull/3", "head": {"ref": "feature"}},
         ]))
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
 
-        shipped = self.ship("--pull-request")
+        shipped = self.ship()
 
         self.assertEqual(0, shipped.returncode, shipped.stdout + shipped.stderr)
         calls = self.github_calls()
-        self.assertEqual(3, len(calls))
-        self.assertTrue(calls[2].endswith("pulls/3/merge"), calls)
+        self.assertEqual(4, len(calls))
+        self.assertTrue(calls[3].endswith("pulls/3/merge"), calls)
         self.assertEqual(self.remote_ref("feature"), self.main_head())
 
     def test_the_merge_waits_until_github_has_computed_mergeability(self) -> None:
         states = self.owned / "states"
         _ = states.write_text("null\n")
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
 
-        shipped = self.ship("--pull-request", extra={"GH_STATES": str(states)})
+        shipped = self.ship(extra={"GH_STATES": str(states)})
 
         self.assertEqual(0, shipped.returncode, shipped.stdout + shipped.stderr)
         calls = self.github_calls()
@@ -540,10 +581,9 @@ class ShipTest(unittest.TestCase):
         before = self.main_head()
         states = self.owned / "states"
         _ = states.write_text("false\n")
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
 
-        refused = self.ship("--pull-request", extra={"GH_STATES": str(states)})
+        refused = self.ship(extra={"GH_STATES": str(states)})
 
         self.assertEqual(1, refused.returncode)
         self.assertIn(Failure.NOT_MERGEABLE.value, refused.stdout)
@@ -552,10 +592,9 @@ class ShipTest(unittest.TestCase):
 
     def test_a_refused_merge_leaves_the_checked_commit_on_its_open_request(self) -> None:
         before = self.main_head()
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
         local = self.commit(self.checkout, "CHANGE", "mine\n")
 
-        refused = self.ship("--pull-request", extra={"GH_MERGE_REFUSED": "1"})
+        refused = self.ship(extra={"GH_MERGE_REFUSED": "1"})
 
         self.assertEqual(1, refused.returncode)
         self.assertIn(Failure.MERGE_REFUSED.value, refused.stdout)
@@ -566,26 +605,37 @@ class ShipTest(unittest.TestCase):
 
     def test_a_failed_pull_request_call_after_the_push_still_moves_the_caller_to_the_pushed_commit(self) -> None:
         other = self.clone("other")
-        landed = self.commit(other, "OTHER", "landed meanwhile\n")
-        self.git(other, "push", "-q", "origin", "HEAD:refs/heads/main", extra={"KAST_SHIP_COMMIT": landed})
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
+        _ = self.commit(other, "OTHER", "landed meanwhile\n")
+        self.git(other, "push", "-q", "--no-verify", "origin", "HEAD:refs/heads/main")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
         self.git(self.checkout, "push", "-q", "origin", "HEAD:refs/heads/feature")
         _ = (self.owned / "open.json").write_text("not json")
 
-        failed = self.ship("--pull-request")
+        failed = self.ship()
 
         self.assertEqual(1, failed.returncode)
         self.assertIn(Failure.PULL_REQUEST_FAILED.value, failed.stdout)
         self.assertEqual(self.remote_ref("feature"), self.head(self.checkout))
         _ = (self.owned / "open.json").write_text("[]")
-        again = self.ship("--pull-request")
+        again = self.ship()
         self.assertEqual(0, again.returncode, again.stdout + again.stderr)
 
+    def test_a_red_required_check_leaves_the_request_open_and_main_unchanged(self) -> None:
+        before = self.main_head()
+        local = self.commit(self.checkout, "CHANGE", "mine\n")
+
+        refused = self.ship(extra={"GH_CHECK": "failure"})
+
+        self.assertEqual(1, refused.returncode)
+        self.assertIn(Failure.REQUIRED_CHECK_FAILED.value, refused.stdout)
+        self.assertIn("https://example.invalid/pull/7", refused.stdout)
+        self.assertFalse(any(call.endswith("/merge") for call in self.github_calls()))
+        self.assertEqual(local, self.remote_ref("feature"))
+        self.assertEqual(before, self.main_head())
+
     def test_a_failed_check_pushes_no_branch_and_opens_no_request(self) -> None:
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
-        failed = self.ship("--pull-request", extra={"FAIL_TASK": "ci:source"})
+        failed = self.ship(extra={"FAIL_TASK": "ci:source"})
         self.assertEqual(1, failed.returncode)
         self.assertIn(Failure.CHECK_FAILED.value, failed.stdout)
         self.assertEqual([], self.github_calls())
@@ -594,7 +644,6 @@ class ShipTest(unittest.TestCase):
         self.assertNotEqual(0, missing.returncode)
 
     def test_a_remote_branch_commit_that_head_lacks_is_never_overwritten(self) -> None:
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
         self.git(self.checkout, "push", "-q", "origin", "HEAD:refs/heads/feature")
         other = self.clone("other")
@@ -602,7 +651,7 @@ class ShipTest(unittest.TestCase):
         foreign = self.commit(other, "FOREIGN", "pushed from another checkout\n")
         self.git(other, "push", "-q", "origin", "HEAD:refs/heads/feature")
 
-        refused = self.ship("--pull-request")
+        refused = self.ship()
 
         self.assertEqual(1, refused.returncode)
         self.assertIn(Failure.BRANCH_DIVERGED.value, refused.stdout)
@@ -614,20 +663,20 @@ class ShipTest(unittest.TestCase):
         other = self.clone("other")
         raced = self.commit(other, "RACED", "landed during the merge\n")
         self.git(other, "push", "-q", "origin", "HEAD:refs/heads/race")
-        self.git(self.checkout, "switch", "-q", "-c", "feature")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
 
-        moved = self.ship("--pull-request", extra={"GH_MERGE_AS": raced})
+        moved = self.ship(extra={"GH_MERGE_AS": raced})
 
-        self.assertEqual(1, moved.returncode)
-        self.assertIn(Failure.MERGED_ON_MOVED_BASE.value, moved.stdout)
+        self.assertEqual(0, moved.returncode, moved.stdout + moved.stderr)
+        self.assertIn("first check of the integrated tree", moved.stdout)
         self.assertEqual(self.remote_ref("feature"), self.head(self.checkout))
 
     def test_a_pull_request_needs_a_branch_other_than_main(self) -> None:
+        self.git(self.checkout, "switch", "-q", "main")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
-        on_main = self.ship("--pull-request")
+        on_main = self.ship()
         self.git(self.checkout, "switch", "-q", "--detach")
-        detached = self.ship("--pull-request")
+        detached = self.ship()
         for refused in (on_main, detached):
             self.assertEqual(1, refused.returncode)
             self.assertIn(Failure.NO_BRANCH.value, refused.stdout)
@@ -643,6 +692,8 @@ printf '%s' "$*" | tr '\\n' ' ' >> "$GH_LOG"
 echo >> "$GH_LOG"
 case "$*" in
   *"pulls?state=open"*) exec cat "$GH_OPEN" ;;
+  "repos/{owner}/{repo}/commits/"*"/check-runs?"*)
+    printf '{"check_runs": [{"name": "Pull request checks", "status": "completed", "conclusion": "%s"}]}' "${GH_CHECK:-success}" ;;
   "repos/{owner}/{repo}/pulls/"*)
     # Each answer in GH_STATES is used once; after them, GitHub reports the branch head as mergeable.
     head=$(git --git-dir "$GH_REMOTE" rev-parse "refs/heads/${GH_BRANCH:-feature}")
