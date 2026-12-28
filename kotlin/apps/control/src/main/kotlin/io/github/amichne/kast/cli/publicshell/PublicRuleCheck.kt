@@ -158,12 +158,13 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
                 is Refinement.Rejected -> return placed
                 is Refinement.Refined -> placed.value
             }
-        if (open.isEmpty() && unnamed.isEmpty())
-            return Refinement.Refined(RuleBaselineOutcome.Written(ruleBaselineDocument(rule, callers)))
+        val document = ruleBaselineDocument(rule, callers)
+        val reasons = open + document.sizeReasons()
+        if (reasons.isEmpty() && unnamed.isEmpty()) return Refinement.Refined(RuleBaselineOutcome.Written(document))
         return when (val report = report(rule, evidence, violations = calls, baseline = RuleBaselineUse.None)) {
             is Refinement.Rejected -> report
             is Refinement.Refined ->
-                Refinement.Refined(RuleBaselineOutcome.Refused(RuleBaselineRefusal.of(open, unnamed, report.value)))
+                Refinement.Refined(RuleBaselineOutcome.Refused(RuleBaselineRefusal.of(reasons, unnamed, report.value)))
         }
     }
 

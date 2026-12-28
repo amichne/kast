@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.cli.MAXIMUM_PROTOCOL_TEXT_LENGTH
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
@@ -41,6 +42,8 @@ internal enum class RuleBaselineRefusalReason {
     UNCLASSIFIED_OCCURRENCES,
     /** A declaration without a declaration key holds a call. */
     UNNAMED_CALLERS,
+    /** The file would be larger than the limit for each input file of Kast, so the check could not read it. */
+    FILE_TOO_LARGE,
 }
 
 /** A call that no baseline can accept, because no declaration key names the declaration that holds it. */
@@ -103,6 +106,14 @@ internal fun ruleBaselineDocument(rule: Rule, calls: List<RuleCall>): RuleBaseli
                 .sortedWith(compareBy(byCodePoint, RuleBaselineEntryDocument::declarationKey)),
     )
 
+/** The file, as `kast rule baseline` prints it. */
+internal fun RuleBaselineDocument.text(): String =
+    schemaDisplayJson.encodeToString(RuleBaselineDocument.serializer(), this)
+
+internal fun RuleBaselineDocument.sizeReasons(): List<RuleBaselineRefusalReason> =
+    if (text().encodeToByteArray().size > MAXIMUM_PROTOCOL_TEXT_LENGTH) listOf(RuleBaselineRefusalReason.FILE_TOO_LARGE)
+    else emptyList()
+
 internal fun presentRuleBaseline(
     outcome: Refinement<RuleBaselineOutcome, SitesStop>,
     diagnostic: (String) -> Unit,
@@ -111,11 +122,7 @@ internal fun presentRuleBaseline(
         is Refinement.Rejected -> presentSites(outcome.failure)
         is Refinement.Refined ->
             when (val result = outcome.value) {
-                is RuleBaselineOutcome.Written ->
-                    PublicPreparedOutput(
-                        schemaDisplayJson.encodeToString(RuleBaselineDocument.serializer(), result.document),
-                        PublicShellExit.COMPLETE,
-                    )
+                is RuleBaselineOutcome.Written -> PublicPreparedOutput(result.document.text(), PublicShellExit.COMPLETE)
                 is RuleBaselineOutcome.Refused -> {
                     diagnostic(
                         "kast: No baseline: ${result.refusal.reasons.joinToString(", ")}. " +

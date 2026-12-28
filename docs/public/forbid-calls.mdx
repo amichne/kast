@@ -119,6 +119,7 @@ The baseline is only for the rule and the function that it names. A baseline for
 | `FUNCTION_VALUES` | Replace each `::refund` in `report.function_values`. A baseline accepts only direct calls. |
 | `UNCLASSIFIED_OCCURRENCES` | Read `report.unclassified`. |
 | `UNNAMED_CALLERS` | `unnamed_calls` lists each call in a declaration that has no key. For a generated source, set `generated_sources` to `EXCLUDE` if the rule can leave this code out. |
+| `FILE_TOO_LARGE` | The baseline would be larger than 1 MiB, and Kast reads no larger file. Write one rule for each part of the source, with its own `constraint.scope`. |
 
 ## Read what is not a call
 

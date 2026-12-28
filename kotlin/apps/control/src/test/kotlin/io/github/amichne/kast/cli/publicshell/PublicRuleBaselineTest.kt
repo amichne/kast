@@ -178,6 +178,16 @@ class PublicRuleBaselineTest {
     }
 
     @Test
+    fun `a baseline has no file that the check could not read`() {
+        val document = Json.decodeFromString(RuleBaselineDocument.serializer(), RuleFixtures.baseline)
+        fun sized(entries: Int) =
+            document.copy(entries = List(entries) { RuleBaselineEntryDocument("f".repeat(1_000) + it, calls = 1) })
+
+        assertEquals(emptyList<RuleBaselineRefusalReason>(), sized(entries = 900).sizeReasons())
+        assertEquals(listOf(RuleBaselineRefusalReason.FILE_TOO_LARGE), sized(entries = 1_100).sizeReasons())
+    }
+
+    @Test
     fun `a baseline is refused when a caller has no declaration key`() {
         val refusal =
             ((checker(keysWithout(NEW, OUTSIDE_SCOPE), call("save(\"4\")", NEW), reference("save(\"2\")", CALL))
