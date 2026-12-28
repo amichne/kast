@@ -79,6 +79,23 @@ A Kast caller is a declaration that runs the call. Each caller row has an `attri
 | `"CALLBACK_INVOKER"` | The member that a declared effect names as the code that later runs the stored lambda. | `rule` names the declared effect set and rule. |
 | `"CALLBACK_DEFERRED"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
 
+### Details — Weigh callback evidence
+#topic/callbacks/evidence
+
+Each callback row has an `evidence_class`. The answer states the weakest class that it used in
+`.document.question.proof_model.weakest_callback_evidence`. An answer that used no callback omits the field.
+From the strongest class to the weakest:
+
+1. `INLINE_PARAMETER`: the compiler does not let the function store the lambda.
+2. `SCANNED_BODY`: Kast read the body and found each invocation.
+3. `REVIEWED_STANDARD_LIBRARY_CONTRACT`: Kast has a reviewed model of this library function.
+4. `ASSERTED_CONTRACT`: the dependency declares a `callsInPlace` contract that Kotlin does not verify.
+5. `DECLARED_RULE`: a declared effect set in the workspace says so.
+
+Report the first three as proven. For `ASSERTED_CONTRACT`, say that the answer relies on a contract that nobody verified,
+and read the function. For `DECLARED_RULE`, cite the set and rule. An answer that reads or combines retained results
+is as weak as its weakest input. The class says who runs the lambda, not how often. `IMPACT` answers do not state it.
+
 ### Example — Distinguish registration from invocation
 
 A non-inline parameter can run a lambda before returning or store it for later. Check how the callee uses the parameter.
@@ -164,6 +181,7 @@ Read `.document.question.proof_model.id` and `.document.question.proof_model.dec
 Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the set and applied rule. An empty rule list means
 no rule from that set was applied. For each `.document.items[].connections[].attribution`, distinguish
 `LEXICAL` from `CALLBACK_INVOKER` and check the proof of `CALLBACK_IN_PLACE`. A `DECLARED_EFFECT` is a workspace claim.
+Check [the evidence class](#details--weigh-callback-evidence) before you report a row or an answer as proven.
 Use `--fields name,signature,location` to tell overloaded callers apart.
 
 ### Details — Check callback proof and scope
@@ -272,6 +290,14 @@ Use a complete retained set of callees as `$tested`.
 kast query --all --kind function --in services/orders --source-set main --visibility public \
   --without "$tested" --fields name,signature,location
 ```
+
+### Example — Find the callers of one overload
+
+```sh
+kast query --name find --kind function --in services/orders --parameters '(kotlin.String)' --relation callers
+```
+
+[Filter flags](recipes.md#find-declarations-by-annotation-modifier-or-type) also select by annotation, modifier, modality and type.
 
 ### Details — Limit relation destinations
 

@@ -30,6 +30,8 @@ import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocume
 import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
 
 /** Reads declaration keys from the compiler in one checkout, and resolves them there. */
+// JUnit must discover the concrete cases only, never this fixture as an empty test class.
+@Suppress("AbstractClassCanBeConcreteClass")
 internal abstract class NativeDeclarationKeyCase : NativeSmartModeFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 

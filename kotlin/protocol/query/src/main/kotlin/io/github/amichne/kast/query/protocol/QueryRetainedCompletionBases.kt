@@ -4,9 +4,9 @@ import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 
 /**
- * A run that reads retained results inherits their completion bases, so an answer built from a result that applied
- * declared effect sets keeps those sets, with the rules that result used. An unavailable input contributes nothing
- * here; plan admission rejects it.
+ * A run that reads retained results inherits their completion bases. So an answer built from a result keeps the
+ * declared effect sets of that result, with the rules that it used, and is no stronger than its weakest callback
+ * evidence. An unavailable input contributes nothing here; plan admission rejects it.
  */
 internal fun QueryRunRequest.Run.withRetainedCompletionBases(
     state: QueryStateStore,
@@ -15,10 +15,12 @@ internal fun QueryRunRequest.Run.withRetainedCompletionBases(
     val inherited =
         resultInputs().fold(completionBasis) { basis, source ->
             when (val restored = state.restoreResult(source.reference, lease)) {
-                // The retained basis names its declared effect sets; the rules its evidence used are read from that
-                // evidence.
+                // The retained basis names the declared effect sets and what its own inputs used. What this result used
+                // is read from its evidence.
                 is QueryResultRestoration.Restored ->
-                    basis.union(restored.request.completionBasis.withRuleUses(restored.result.declaredRuleUses()))
+                    basis.union(
+                        restored.request.completionBasis.withCallbackEvidence(restored.result.callbackEvidence())
+                    )
                 QueryResultRestoration.Unavailable,
                 QueryResultRestoration.StaleBasis -> basis
             }

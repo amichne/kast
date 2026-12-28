@@ -16,7 +16,6 @@
 # Settings (each optional):
 #   CLOUD_SEED_IMAGE   image reference; default ghcr.io/amichne/kast-cloud-seed:latest
 #   CLOUD_SEED_TEMP    parent directory for downloaded layers; defaults to TMPDIR
-#   CLOUD_SEED_FROM    produce starts from this earlier seed; unset, or CLOUD_SEED_COLD=1, starts cold
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -25,7 +24,7 @@ store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
 gradle_home=$store/shared/gradle
 kast=$HOME/.local/bin/kast
 seed_dir=/opt/kast-cloud-seed
-# The layout of a seed's layers. A restore admits only this format; produce starts cold from another.
+# The layout of a seed's layers. A restore admits only this format.
 # 2: layer directories carry the modes of the directories they stand for.
 seed_format=2
 # The preview catalog that install.sh reads to find a developer build by its main commit. It is the
@@ -116,6 +115,8 @@ await_catalogued() {
   fail "BUILD_NOT_CATALOGUED: the preview catalog did not list $build within 10 minutes" 4
 }
 
+# The Gradle home starts empty, so a seed holds only what preparing its commit needs. Gradle keeps every
+# transform it once made: a home that starts from an earlier seed grows with each seed.
 produce() {
   local source=${1:?USAGE: kast-cloud-seed produce SOURCE OUTPUT} output=${2:?USAGE: kast-cloud-seed produce SOURCE OUTPUT}
   local checkout=${CLOUD_SEED_CHECKOUT:?MISSING_ENV: set CLOUD_SEED_CHECKOUT to the path where produce prepares the checkout}
@@ -131,28 +132,6 @@ produce() {
   local installed
   installed=$(jq -c .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json")
   [[ $(jq -r .sourceRevision <<<"$installed") == "$build" ]] || fail "KAST_BUILD_MISMATCH: installed $installed"
-  # Start from the previous seed when there is one: its Gradle home always, and its index when the
-  # same Kast build made it. Preparing the commit then downloads and indexes only what changed.
-  local base=none reused_index=false restored=$SECONDS
-  if [[ ${CLOUD_SEED_COLD:-0} != 1 && -n ${CLOUD_SEED_FROM:-} ]]; then
-    seed_open "$CLOUD_SEED_FROM"
-    if [[ $opened_format != "$seed_format" ]]; then
-      echo "kast-cloud-seed: $image has format $opened_format, not $seed_format; starting cold"
-    else
-      local temp
-      temp=$(mktemp -d)
-      seed_layers "$temp"
-      rm -rf "$temp"
-      base=$image@$(jq -cj . <<<"$manifest" | sha256sum | cut -d' ' -f1)
-      if [[ $seed_build == "$build" ]]; then
-        seed_import "$checkout"
-        reused_index=true
-      else
-        rm -f "$seed_dir/kast-index.zip"
-      fi
-    fi
-  fi
-  restored=$(elapsed "$restored")
   local prepared=$SECONDS
   prepare "$checkout"
   prepared=$(elapsed "$prepared")
@@ -202,13 +181,9 @@ produce() {
     --arg gradleHome "$gradle_home" \
     --arg checkout "$checkout" \
     --argjson preparedSeconds "$prepared" \
-    --arg base "$base" \
-    --argjson reusedIndex "$reused_index" \
-    --argjson restoredSeconds "$restored" \
     --argjson queued "{\"library\":$library,\"jdk\":$jdk,\"module\":$module,\"other\":$other}" \
     '{schemaVersion: 1, format: $format, kastCommit: $kastCommit, product: $product, sourceRevision: $sourceRevision,
       home: $home, user: $user, storeRoot: $storeRoot, gradleHome: $gradleHome, checkout: $checkout,
-      base: $base, reusedIndex: $reusedIndex, restoredSeconds: $restoredSeconds,
       preparedSeconds: $preparedSeconds, queued: $queued}' > "$output/seed/manifest.json"
   du -sh "$output"/layers/* "$output/seed/kast-index.zip"
   echo "kast-cloud-seed produce seconds=$(elapsed "$start") manifest=$(jq -c . "$output/seed/manifest.json")"

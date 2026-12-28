@@ -261,6 +261,7 @@ enum class QueryCompletionPublicSymbolField {
     LOCATION,
     SIGNATURE,
     SOURCE,
+    FACTS,
     KEY,
 }
 
@@ -269,7 +270,7 @@ sealed interface QueryCompletionPublicReadOutput {
     @Serializable
     @SerialName("SYMBOLS")
     data class Symbols(
-        @ProtocolCollectionConstraint(maximumItems = 5, uniqueItems = true)
+        @ProtocolCollectionConstraint(maximumItems = 6, uniqueItems = true)
         val fields: List<QueryCompletionPublicSymbolField>
     ) : QueryCompletionPublicReadOutput
 
@@ -333,6 +334,7 @@ fun QueryOutputDocument.toCompletionPublicOutput(): QueryCompletionPublicReadOut
                         QuerySymbolFieldDocument.LOCATION -> QueryCompletionPublicSymbolField.LOCATION
                         QuerySymbolFieldDocument.SIGNATURE -> QueryCompletionPublicSymbolField.SIGNATURE
                         QuerySymbolFieldDocument.SOURCE -> QueryCompletionPublicSymbolField.SOURCE
+                        QuerySymbolFieldDocument.FACTS -> QueryCompletionPublicSymbolField.FACTS
                         QuerySymbolFieldDocument.KEY -> QueryCompletionPublicSymbolField.KEY
                     }
                 }

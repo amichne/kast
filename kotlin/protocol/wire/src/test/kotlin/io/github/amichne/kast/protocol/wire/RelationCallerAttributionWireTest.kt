@@ -2,6 +2,7 @@ package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
@@ -11,6 +12,8 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractP
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.wire.presentation.CallbackInPlaceProofCliDocument
+import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
+import io.github.amichne.kast.protocol.wire.presentation.toCliDocument
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.jsonObject
@@ -68,14 +71,21 @@ class RelationCallerAttributionWireTest {
                 RelationCallerAttributionDocument.Lexical to "lexical",
                 RelationCallerAttributionDocument.CallbackInvoker(rule("acme-steps", 1, 'c', "steps.step")) to
                     "callback-invoker",
-                RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan) to
-                    "callback-in-place-compiler-scan",
-                RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.BinaryContract) to
-                    "callback-in-place-binary-contract",
                 RelationCallerAttributionDocument.CallbackInPlace(
-                    CallbackInPlaceProofDocument.DeclaredEffect(rule("acme-flow", 2, 'd', "flow.once"))
+                    CallbackInPlaceProofDocument.CompilerScan,
+                    CallbackEvidenceClassDocument.SCANNED_BODY,
+                ) to "callback-in-place-compiler-scan",
+                RelationCallerAttributionDocument.CallbackInPlace(
+                    CallbackInPlaceProofDocument.BinaryContract,
+                    CallbackEvidenceClassDocument.ASSERTED_CONTRACT,
+                ) to "callback-in-place-binary-contract",
+                RelationCallerAttributionDocument.CallbackInPlace(
+                    CallbackInPlaceProofDocument.DeclaredEffect(rule("acme-flow", 2, 'd', "flow.once")),
+                    CallbackEvidenceClassDocument.DECLARED_RULE,
                 ) to "callback-in-place-declared-effect",
-                RelationCallerAttributionDocument.CallbackDeferred to "callback-deferred",
+                RelationCallerAttributionDocument.CallbackDeferred(
+                    CallbackEvidenceClassDocument.REVIEWED_STANDARD_LIBRARY_CONTRACT
+                ) to "callback-deferred",
             )
         for ((document, name) in cases) {
             val expected = fixture("$name.expected.json")
@@ -88,7 +98,7 @@ class RelationCallerAttributionWireTest {
                 name,
             )
             assertEquals(
-                document,
+                WireDocumentConversion.Converted(document),
                 wireJson.decodeFromString(RelationCallerAttributionWireDocument.serializer(), expected).toContract(),
                 name,
             )
@@ -96,8 +106,46 @@ class RelationCallerAttributionWireTest {
     }
 
     @Test
-    fun `an unknown kind or an in-place attribution without its proof is rejected`() {
-        for (name in listOf("unknown-kind", "missing-proof")) {
+    fun `an in-place row that claims more than its proof gives is rejected`() {
+        val claimed =
+            wireJson.decodeFromString(
+                RelationCallerAttributionWireDocument.serializer(),
+                fixture("stronger-than-proof.invalid.json"),
+            )
+        assertEquals(WireDocumentConversion.Rejected, claimed.toContract())
+    }
+
+    /** The public JSON of a row states the same class as the host wire. */
+    @Test
+    fun `the command-line attribution encodes the wire form`() {
+        val rows =
+            listOf(
+                RelationCallerAttributionDocument.CallbackInvoker(rule("acme-steps", 1, 'c', "steps.step")),
+                RelationCallerAttributionDocument.CallbackInPlace(
+                    CallbackInPlaceProofDocument.CompilerScan,
+                    CallbackEvidenceClassDocument.ASSERTED_CONTRACT,
+                ),
+                RelationCallerAttributionDocument.CallbackDeferred(
+                    CallbackEvidenceClassDocument.REVIEWED_STANDARD_LIBRARY_CONTRACT
+                ),
+            )
+        for (row in rows) {
+            assertEquals(
+                wireJson.encodeToJsonElement(
+                    RelationCallerAttributionWireDocument.serializer(),
+                    row.toWireDocument(),
+                ),
+                wireJson.encodeToJsonElement(
+                    RelationCallerAttributionCliDocument.serializer(),
+                    row.toCliDocument(),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `an unknown kind or an in-place attribution without its proof or class is rejected`() {
+        for (name in listOf("unknown-kind", "missing-proof", "missing-class")) {
             assertThrows(
                 SerializationException::class.java,
                 { ->

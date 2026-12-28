@@ -1,0 +1,17 @@
+{
+  "annotations": {
+    "resolution": "COMPLETE",
+    "names": [
+      "sample.Marker"
+    ]
+  },
+  "modifiers": [
+    "SUSPEND"
+  ],
+  "modality": "OPEN",
+  "types": {
+    "context": "(sample.Scope)",
+    "parameters": "(kotlin.String)",
+    "return": "kotlin.Int"
+  }
+}

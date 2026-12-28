@@ -1,7 +1,5 @@
 package io.github.amichne.kast.symbol.contract
 
-private const val ANY = "kotlin.Any"
-
 /**
  * Writes the facts in the grammar of [DeclarationOverloadSyntax]. A type without a name leaves the text incomplete, so
  * the overload stays [DeclarationOverload.Unstated].
@@ -11,15 +9,15 @@ internal class DeclarationOverloadText private constructor() {
     private var complete = true
 
     private fun overload(facts: DeclarationOverloadFacts): DeclarationOverload {
-        list(facts.typeParameters, "<", ">", ::typeParameter)
-        list(facts.contexts, "context[", "]", ::type)
+        list(facts.typeParameters, Brackets.TYPE_PARAMETERS, ::typeParameter)
+        list(facts.contexts, Brackets.CONTEXTS, ::type)
         when (val receiver = facts.receiver) {
             DeclarationReceiver.Absent -> Unit
-            is DeclarationReceiver.Present -> list(listOf(receiver.type), "[", "]", ::type)
+            is DeclarationReceiver.Present -> list(listOf(receiver.type), Brackets.RECEIVER, ::type)
         }
         when (val parameters = facts.parameters) {
             DeclarationParameters.None -> Unit
-            is DeclarationParameters.Of -> separated(parameters.values, "(", ")", ::parameter)
+            is DeclarationParameters.Of -> separated(parameters.values, Brackets.PARAMETERS, ::parameter)
         }
         when (val callers = facts.callers) {
             DeclarationVisibilityToCallers.Callable -> Unit
@@ -31,37 +29,26 @@ internal class DeclarationOverloadText private constructor() {
         return if (complete) DeclarationOverload.Stated(text.toString()) else DeclarationOverload.Unstated
     }
 
-    private fun <Value> list(values: List<Value>, open: String, close: String, write: (Value) -> Unit) {
-        if (values.isNotEmpty()) separated(values, open, close, write)
+    private fun <Value> list(values: List<Value>, brackets: Brackets, write: (Value) -> Unit) {
+        if (values.isNotEmpty()) separated(values, brackets, write)
     }
 
-    private fun <Value> separated(
-        values: List<Value>,
-        open: String,
-        close: String,
-        write: (Value) -> Unit,
-        separator: String = ",",
-    ) {
-        text.append(open)
+    private fun <Value> separated(values: List<Value>, brackets: Brackets, write: (Value) -> Unit) {
+        text.append(brackets.open)
         values.forEachIndexed { index, value ->
-            if (index > 0) text.append(separator)
+            if (index > 0) text.append(brackets.separator)
             write(value)
         }
-        text.append(close)
+        text.append(brackets.close)
     }
 
-    /** A parameter without a bound and one that states `Any?` are the same to the compiler. */
     private fun typeParameter(parameter: DeclarationTypeParameter) {
         text.append(nameText(parameter.name))
-        val bounds = parameter.bounds.filterNot(DeclarationType::isUnbounded)
-        if (bounds.isNotEmpty()) separated(bounds, open = ":", close = "", write = ::type, separator = "&")
+        list(parameter.bounds, Brackets.BOUNDS, ::type)
     }
 
     private fun parameter(parameter: DeclarationParameter) {
-        when (parameter.arity) {
-            DeclarationParameterArity.SINGLE -> Unit
-            DeclarationParameterArity.VARARG -> text.append("vararg ")
-        }
+        text.append(parameter.arity.prefix())
         type(parameter.type)
     }
 
@@ -71,12 +58,11 @@ internal class DeclarationOverloadText private constructor() {
                 // A class of the root package starts with a dot, because a type parameter can have the same name.
                 if ('.' !in type.name.value) text.append('.')
                 text.append(type.name.value)
-                list(type.arguments, "<", ">", ::argument)
+                list(type.arguments, Brackets.TYPE_ARGUMENTS, ::argument)
                 text.append(type.nullability.keyText())
             }
             is DeclarationType.OfTypeParameter -> text.append(nameText(type.name)).append(type.nullability.keyText())
-            is DeclarationType.Between ->
-                separated(listOf(type.lower, type.upper), open = "(", close = ")", write = ::type, separator = "..")
+            is DeclarationType.Between -> separated(listOf(type.lower, type.upper), Brackets.RANGE, ::type)
             DeclarationType.Dynamic,
             DeclarationType.Unnamed,
             DeclarationType.Unresolved -> complete = false
@@ -97,27 +83,20 @@ internal class DeclarationOverloadText private constructor() {
         }
     }
 
+    private enum class Brackets(val open: String, val close: String, val separator: String = ",") {
+        TYPE_PARAMETERS("<", ">"),
+        TYPE_ARGUMENTS("<", ">"),
+        CONTEXTS("context[", "]"),
+        RECEIVER("[", "]"),
+        PARAMETERS("(", ")"),
+        BOUNDS(":", "", "&"),
+        RANGE("(", ")", ".."),
+    }
+
     companion object {
         fun of(facts: DeclarationOverloadFacts): DeclarationOverload = DeclarationOverloadText().overload(facts)
     }
 }
-
-private fun DeclarationType.isUnbounded(): Boolean =
-    when (this) {
-        is DeclarationType.OfClass ->
-            name.value == ANY &&
-                when (nullability) {
-                    DeclarationNullability.NULLABLE,
-                    DeclarationNullability.PLATFORM -> true
-                    DeclarationNullability.NOT_NULL,
-                    DeclarationNullability.DEFINITELY_NOT_NULL -> false
-                }
-        is DeclarationType.OfTypeParameter,
-        is DeclarationType.Between,
-        DeclarationType.Dynamic,
-        DeclarationType.Unnamed,
-        DeclarationType.Unresolved -> false
-    }
 
 private fun DeclarationNullability.keyText(): String =
     when (this) {

@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package io.github.amichne.kast.change.contract
 
 import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
@@ -6,6 +8,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeSnapshot
 import io.github.amichne.kast.symbol.contract.storedText
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -56,7 +59,7 @@ internal data class LivePlanTargetDocument(
     val kind: String,
     val signature: String,
     val compilerIdentity: String,
-    val overload: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val overload: String? = null,
     val fingerprint: String,
 )
 

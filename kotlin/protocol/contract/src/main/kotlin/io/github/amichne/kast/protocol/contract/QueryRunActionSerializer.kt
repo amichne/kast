@@ -123,6 +123,12 @@ private fun QueryStepDocument.hasCanonicalSyntax(): Boolean =
             when (val value = predicate) {
                 is QueryPredicateDocument.Visibility -> value.values.values.isUniqueNonEmpty()
                 is QueryPredicateDocument.Primitive -> value.value.value.length <= MAX_QUERY_PRIMITIVE_VALUE_LENGTH
+                is QueryPredicateDocument.Modifier -> value.values.values.isUniqueNonEmpty()
+                is QueryPredicateDocument.Modality -> value.values.values.isUniqueNonEmpty()
+                // The engine owns the grammar of a class name and of a parameter list.
+                is QueryPredicateDocument.Annotation,
+                is QueryPredicateDocument.DeclaredType,
+                is QueryPredicateDocument.Parameters -> true
             }
     }
 

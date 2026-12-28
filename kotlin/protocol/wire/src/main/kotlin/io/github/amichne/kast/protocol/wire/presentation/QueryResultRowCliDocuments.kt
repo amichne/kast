@@ -48,6 +48,8 @@ internal sealed interface QueryResultItemCliDocument {
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
         val matches: List<QueryTextMatchWireDocument>? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val facts: io.github.amichne.kast.protocol.contract.QueryDeclarationFactsDocument? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val key: QuerySymbolKeyDocument? = null,
     ) : QueryResultItemCliDocument
 
@@ -93,6 +95,8 @@ internal sealed interface QueryResultItemCliDocument {
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
         val matches: List<QueryTextMatchWireDocument>? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val facts: io.github.amichne.kast.protocol.contract.QueryDeclarationFactsDocument? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val key: QuerySymbolKeyDocument? = null,
     ) : QueryResultItemCliDocument
@@ -239,6 +243,7 @@ private fun QueryResultItemDocument.ExactSymbol.toExactCliDocument(): QueryResul
             },
         rowId = rowId?.value,
         matches = matches?.values?.map { it.toWireDocument() },
+        facts = facts,
         key = key,
     )
 

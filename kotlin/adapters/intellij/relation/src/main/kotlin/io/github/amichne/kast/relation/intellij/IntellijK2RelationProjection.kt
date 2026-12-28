@@ -369,14 +369,14 @@ internal fun groundedProjection(
         when (
             val refined =
                 CompilerGroundedSymbolEvidence.fromBoundary(
-                    detached,
-                    range.startOffset,
-                    range.endOffset,
-                    declaration.compilerDeclarationName(),
-                    projection.qualifiedIdentity,
-                    projection.kind,
-                    projection.signature,
-                    overload,
+                    file = detached,
+                    rawStartInclusive = range.startOffset,
+                    rawEndExclusive = range.endOffset,
+                    rawName = declaration.compilerDeclarationName(),
+                    rawQualifiedIdentity = projection.qualifiedIdentity,
+                    kind = projection.kind,
+                    signature = projection.signature,
+                    overload = overload,
                 )
         ) {
             is Refinement.Refined -> refined.value

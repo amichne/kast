@@ -337,7 +337,15 @@ internal fun org.jetbrains.kotlin.analysis.api.KaSession.contractTarget(
             is IntellijCompilerProjectionResult.LocalRejected,
             IntellijCompilerProjectionResult.Unsupported -> return null
         }
-    return when (val value = groundedProjection(declaration, detached, projection, declarationOverload(declaration))) {
+    return when (
+        val value =
+            groundedProjection(
+                declaration = declaration,
+                detached = detached,
+                projection = projection,
+                overload = declarationOverload(declaration),
+            )
+    ) {
         is IntellijRelationDeclarationProjection.Projected -> value.evidence
         IntellijRelationDeclarationProjection.Unsupported -> null
     }

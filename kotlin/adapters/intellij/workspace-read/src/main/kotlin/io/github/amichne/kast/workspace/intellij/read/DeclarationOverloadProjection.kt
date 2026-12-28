@@ -9,10 +9,8 @@ import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiParameter
-import com.intellij.psi.PsiPrimitiveType
 import com.intellij.psi.PsiType
 import com.intellij.psi.PsiVariable
-import io.github.amichne.kast.symbol.contract.DeclarationNullability
 import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.DeclarationOverloadFacts
 import io.github.amichne.kast.symbol.contract.DeclarationParameter
@@ -80,7 +78,10 @@ private fun KaSession.callableFacts(symbol: KaCallableSymbol, java: List<PsiPara
                 DeclarationParameters.Of(
                     symbol.valueParameters.mapIndexed { index, parameter ->
                         val type = declarationType(parameter.returnType)
-                        parameter(java.getOrNull(index)?.let { type.readFrom(it.type) } ?: type, parameter.isVararg)
+                        parameter(
+                            java.getOrNull(index)?.let { type.declaredAs(it.type.element()) } ?: type,
+                            parameter.isVararg,
+                        )
                     }
                 )
             else DeclarationParameters.None,
@@ -100,14 +101,14 @@ private fun KaSession.ownTypeParameters(symbol: KaCallableSymbol): List<KaTypePa
 }
 
 private fun KaSession.typeParameter(symbol: KaTypeParameterSymbol) =
-    DeclarationTypeParameter(symbol.name.asString(), symbol.upperBounds.map { declarationType(it) })
+    DeclarationTypeParameter.of(symbol.name.asString(), symbol.upperBounds.map { declarationType(it) })
 
 /** The compiler has no symbol for a method that the body of an enum constant declares, but it reads each Java type. */
 private fun KaSession.constantBodyMethod(method: PsiMethod): DeclarationOverloadFacts =
     facts(
         typeParameters =
             method.typeParameters.map { parameter ->
-                DeclarationTypeParameter(
+                DeclarationTypeParameter.of(
                     parameter.name.orEmpty(),
                     parameter.extendsListTypes.map { javaType(it, method) },
                 )
@@ -115,11 +116,13 @@ private fun KaSession.constantBodyMethod(method: PsiMethod): DeclarationOverload
         parameters =
             DeclarationParameters.Of(
                 method.parameterList.parameters.map { parameter ->
-                    val type = (parameter.type as? PsiEllipsisType)?.componentType ?: parameter.type
-                    parameter(javaType(type, method).readFrom(type), parameter.isVarArgs)
+                    val type = parameter.type.element()
+                    parameter(javaType(type, method).declaredAs(type), parameter.isVarArgs)
                 }
             ),
     )
+
+private fun PsiType.element(): PsiType = (this as? PsiEllipsisType)?.componentType ?: this
 
 private fun KaSession.javaType(type: PsiType, position: PsiMember): DeclarationType =
     type.asKaType(position)?.let { declarationType(it) } ?: DeclarationType.Unresolved
@@ -141,14 +144,3 @@ private fun parameter(type: DeclarationType, vararg: Boolean) =
         type,
         if (vararg) DeclarationParameterArity.VARARG else DeclarationParameterArity.SINGLE,
     )
-
-/**
- * Java can declare `m(int)` beside `m(@NotNull Integer)`, and Kotlin reads both as `Int`. The wrapper class keeps the
- * platform mark, whatever an annotation says about null.
- */
-private fun DeclarationType.readFrom(java: PsiType): DeclarationType =
-    if (this is DeclarationType.OfClass && isNotNull() && PsiPrimitiveType.getUnboxedType(java) != null)
-        copy(nullability = DeclarationNullability.PLATFORM)
-    else this
-
-private fun DeclarationType.OfClass.isNotNull(): Boolean = nullability == DeclarationNullability.NOT_NULL

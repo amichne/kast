@@ -37,59 +37,6 @@ import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
-internal sealed interface SelectorDocumentAdmission<out Value> {
-    data class Admitted<Value>(val value: Value) : SelectorDocumentAdmission<Value>
-
-    data object Rejected : SelectorDocumentAdmission<Nothing>
-}
-
-internal sealed interface SelectorScopeDocumentProjection {
-    data class Projected(
-        val kind: String,
-        val file: String?,
-        val libraries: String?,
-    ) : SelectorScopeDocumentProjection
-
-    data object Rejected : SelectorScopeDocumentProjection
-}
-
-internal data class SelectorFileDocumentProjection(val kind: String, val value: String)
-
-/** Projects only selector-token-supported scope variants into their fixed document fields. */
-internal fun SymbolSearchScope.selectorDocumentProjection(): SelectorScopeDocumentProjection =
-    when (this) {
-        is SymbolSearchScope.ExactFile ->
-            SelectorScopeDocumentProjection.Projected(
-                kind = EXACT_FILE_SCOPE,
-                file = file.value,
-                libraries = null,
-            )
-        is SymbolSearchScope.Workspace ->
-            SelectorScopeDocumentProjection.Projected(
-                kind = WORKSPACE_SCOPE,
-                file = null,
-                libraries = libraries.name,
-            )
-        is SymbolSearchScope.GradleProject,
-        is SymbolSearchScope.Module,
-        is SymbolSearchScope.SourceSet -> SelectorScopeDocumentProjection.Rejected
-    }
-
-/** Projects one closed symbol-file identity into its fixed document discriminator and value. */
-internal fun SymbolDiscoveryFileIdentity.selectorDocumentProjection(): SelectorFileDocumentProjection =
-    when (this) {
-        is SymbolDiscoveryFileIdentity.Workspace ->
-            SelectorFileDocumentProjection(
-                WORKSPACE_FILE,
-                path.value,
-            )
-        is SymbolDiscoveryFileIdentity.External ->
-            SelectorFileDocumentProjection(
-                EXTERNAL_FILE,
-                url.value,
-            )
-    }
-
 /**
  * Proof transition: `CandidateSelectorDocument -> SelectorDocumentAdmission<CandidateSelector>`.
  *
@@ -265,15 +212,15 @@ internal fun ExactSelectorDocument.admitExactSelector(
         when (
             val refined =
                 CompilerGroundedSymbolEvidence.restoreBoundary(
-                    fileIdentity,
-                    start,
-                    end,
-                    name,
-                    qualifiedIdentity,
-                    symbolKind,
-                    signature,
-                    compiler,
-                    admittedOverload,
+                    file = fileIdentity,
+                    rawStartInclusive = start,
+                    rawEndExclusive = end,
+                    rawName = name,
+                    rawQualifiedIdentity = qualifiedIdentity,
+                    kind = symbolKind,
+                    signature = signature,
+                    compilerIdentity = compiler,
+                    overload = admittedOverload,
                 )
         ) {
             is Refinement.Refined -> refined.value
@@ -459,11 +406,6 @@ private inline fun <reified Value : Enum<Value>> enumAdmission(value: String): S
     } catch (_: IllegalArgumentException) {
         SelectorDocumentAdmission.Rejected
     }
-
-private const val EXACT_FILE_SCOPE = "exact-file"
-private const val WORKSPACE_SCOPE = "workspace"
-private const val WORKSPACE_FILE = "workspace"
-private const val EXTERNAL_FILE = "external"
 
 /** Detached live identity is compared with the already admitted original owner's reference. */
 internal fun LiveSelectorAuthorityDocument.admitReference(

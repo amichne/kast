@@ -97,7 +97,8 @@ internal fun QueryOriginalEvidenceSummaryDocument.relationDirection(): UnprovenR
                 QueryEvidenceFailureKind.EXACT_REFERENCE,
                 QueryEvidenceFailureKind.PREDICATE,
                 QueryEvidenceFailureKind.SOURCE,
-                QueryEvidenceFailureKind.SOURCE_ENUMERATION_INCOMPLETE -> false
+                QueryEvidenceFailureKind.SOURCE_ENUMERATION_INCOMPLETE,
+                QueryEvidenceFailureKind.FACTS -> false
             }
         }
     val directions = (relationReasons.values + walkOneHopReasons.values).map { it.direction() }.toSet()

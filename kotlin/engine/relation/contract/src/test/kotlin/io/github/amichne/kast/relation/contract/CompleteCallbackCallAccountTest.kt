@@ -43,7 +43,10 @@ class CompleteCallbackCallAccountTest {
             CallbackRow.Named(
                 fixture.caller.evidence,
                 sink.evidence,
-                RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan),
+                RelationCallerAttribution.CallbackInPlace(
+                    CallbackInPlaceProof.CompilerScan,
+                    CallbackEvidenceClass.SCANNED_BODY,
+                ),
             )
         val complete =
             with(fixture) { CompleteCallbackCallAccount.admit(argument(listOf(invocation())).inDestination()).value() }

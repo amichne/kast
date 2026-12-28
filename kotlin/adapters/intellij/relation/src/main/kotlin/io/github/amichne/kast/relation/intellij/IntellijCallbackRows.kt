@@ -72,7 +72,7 @@ internal class IntellijCallbackRows(
                 }
             RelationCallerAttribution.Lexical,
             is RelationCallerAttribution.CallbackInPlace,
-            RelationCallerAttribution.CallbackDeferred -> Refinement.Refined(producer)
+            is RelationCallerAttribution.CallbackDeferred -> Refinement.Refined(producer)
         }
     }
 }

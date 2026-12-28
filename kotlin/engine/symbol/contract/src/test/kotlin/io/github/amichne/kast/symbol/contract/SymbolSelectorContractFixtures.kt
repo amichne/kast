@@ -27,14 +27,14 @@ internal fun evidence(
             )
             .refined()
     return CompilerGroundedSymbolEvidence.fromBoundary(
-            location.file,
-            location.offset.value,
-            location.offset.value + 10,
-            selection.candidate.name.value,
-            "sample.Service.call",
-            CompilerSymbolKind.FUNCTION,
-            signature,
-            overload,
+            file = location.file,
+            rawStartInclusive = location.offset.value,
+            rawEndExclusive = location.offset.value + 10,
+            rawName = selection.candidate.name.value,
+            rawQualifiedIdentity = "sample.Service.call",
+            kind = CompilerSymbolKind.FUNCTION,
+            signature = signature,
+            overload = overload,
         )
         .refined()
 }

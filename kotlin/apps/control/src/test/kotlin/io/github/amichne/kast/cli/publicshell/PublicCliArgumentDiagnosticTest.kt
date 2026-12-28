@@ -52,6 +52,8 @@ class PublicCliArgumentDiagnosticTest {
                 PublicCliFlag.OUTPUT to listOf("query", "--name", "A"),
                 PublicCliFlag.FIELDS to listOf("query", "--name", "A"),
                 PublicCliFlag.VISIBILITY to listOf("query", "--name", "A"),
+                PublicCliFlag.MODIFIER to listOf("query", "--name", "A"),
+                PublicCliFlag.MODALITY to listOf("query", "--name", "A"),
                 PublicCliFlag.ACCEPTED_COMPLETENESS to listOf("query", "--name", "A"),
                 PublicCliFlag.RELATION_SOURCES to listOf("query", "--name", "A", "--relation", "callers"),
                 PublicCliFlag.RELATION_GENERATED to listOf("query", "--name", "A", "--relation", "callers"),

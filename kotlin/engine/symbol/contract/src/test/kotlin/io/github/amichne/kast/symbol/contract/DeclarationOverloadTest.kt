@@ -8,8 +8,8 @@ class DeclarationOverloadTest {
     @Test
     fun `each compiler fact that separates two overloads is in the text`() {
         val int = type("kotlin/Int")
-        val number = DeclarationTypeParameter("T", listOf(type("kotlin/Number")))
-        val any = DeclarationTypeParameter("T", listOf(type("kotlin/Any", NULLABLE)))
+        val number = DeclarationTypeParameter.of("T", listOf(type("kotlin/Number")))
+        val any = DeclarationTypeParameter.of("T", listOf(type("kotlin/Any", NULLABLE)))
 
         assertEquals("(kotlin.Int)", function(single(int)))
         assertEquals("(vararg kotlin.Int)", function(DeclarationParameter(int, DeclarationParameterArity.VARARG)))
@@ -27,7 +27,7 @@ class DeclarationOverloadTest {
             "<A,B:kotlin.CharSequence&kotlin.collections.List<demo.A>>()",
             function(
                 typeParameters =
-                    listOf(DeclarationTypeParameter("A", emptyList()), DeclarationTypeParameter("B", bounds))
+                    listOf(DeclarationTypeParameter.of("A", emptyList()), DeclarationTypeParameter.of("B", bounds))
             ),
         )
     }

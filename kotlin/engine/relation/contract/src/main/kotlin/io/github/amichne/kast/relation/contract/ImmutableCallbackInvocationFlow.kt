@@ -48,6 +48,9 @@ private constructor(
 
     /** Read once for each flow, because several routes can share one enclosing flow. */
     internal val runs: CallbackRuns by lazy(LazyThreadSafetyMode.PUBLICATION) { provenRuns() }
+
+    /** Read once for each flow, for the same reason. */
+    internal val evidence: CallbackEvidence by lazy(LazyThreadSafetyMode.PUBLICATION) { readEvidence() }
     val hasStaticInvocation: Boolean
         get() = uses.any { use ->
             when (use) {

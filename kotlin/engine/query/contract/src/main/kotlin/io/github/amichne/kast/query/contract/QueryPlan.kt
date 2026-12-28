@@ -15,6 +15,7 @@ enum class QuerySymbolField {
     LOCATION,
     SIGNATURE,
     SOURCE,
+    FACTS,
     KEY,
 }
 

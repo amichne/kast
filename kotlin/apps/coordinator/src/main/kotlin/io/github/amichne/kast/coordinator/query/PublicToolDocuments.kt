@@ -33,6 +33,7 @@ internal enum class PublicToolFields {
     @SerialName("LOCATION") LOCATION,
     @SerialName("SIGNATURE") SIGNATURE,
     @SerialName("SOURCE") SOURCE,
+    @SerialName("FACTS") FACTS,
     @SerialName("KEY") KEY,
 }
 
@@ -86,9 +87,6 @@ internal sealed interface PublicToolOutput
 internal sealed interface PublicToolReadResultOutput
 
 @Serializable
-internal sealed interface PublicToolPredicate
-
-@Serializable
 internal sealed interface PublicToolWalkStrategy
 
 @Serializable
@@ -134,20 +132,6 @@ internal data object PublicToolOccurrencesOutput : PublicToolOutput, PublicToolR
 @Serializable
 @SerialName("TRAVERSAL_RECORDS")
 internal data object PublicToolTraversalRecordsOutput : PublicToolOutput, PublicToolReadResultOutput
-
-@Serializable
-@SerialName("VISIBILITY")
-internal data class PublicToolVisibilityPredicate(
-    val values: BoundedProtocolList<PublicToolValues>,
-) : PublicToolPredicate
-
-@Serializable
-@SerialName("PRIMITIVE")
-internal data class PublicToolPrimitivePredicate(
-    val field: PublicToolField,
-    val operator: PublicToolOperator,
-    val value: ProtocolText,
-) : PublicToolPredicate
 
 @Serializable
 @SerialName("WHERE")

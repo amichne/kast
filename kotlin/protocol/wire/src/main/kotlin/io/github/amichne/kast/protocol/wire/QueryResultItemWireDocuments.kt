@@ -63,6 +63,8 @@ internal sealed interface QueryResultItemWireDocument {
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
         val matches: List<QueryTextMatchWireDocument>? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val facts: io.github.amichne.kast.protocol.contract.QueryDeclarationFactsDocument? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val key: QuerySymbolKeyDocument? = null,
     ) : QueryResultItemWireDocument
 
@@ -190,6 +192,7 @@ private fun QueryResultItemDocument.ExactSymbol.toExactWire(): QueryResultItemWi
             },
         rowId = rowId?.value,
         matches = matches?.values?.map { it.toWireDocument() },
+        facts = facts,
         key = key,
     )
 
@@ -271,8 +274,8 @@ private fun QueryResultItemWireDocument.ExactSymbol.toExactContract():
         optionalText(name).flatMapConverted { projectedName ->
             location.toContract().flatMapConverted { projectedLocation ->
                 optionalSignature(signature).flatMapConverted { projectedSignature ->
-                    connections.convertEach(RelationFactWireDocument::toContract).flatMapConverted { facts ->
-                        facts.queryItemBounded().flatMapConverted { boundedFacts ->
+                    connections.convertEach(RelationFactWireDocument::toContract).flatMapConverted { relations ->
+                        relations.queryItemBounded().flatMapConverted { boundedFacts ->
                             source.toContract().flatMapConverted { projectedSource ->
                                 optionalMatches(matches).flatMapConverted { projectedMatches ->
                                     optionalRowId(rowId).flatMapConverted { projectedRowId ->
@@ -294,6 +297,7 @@ private fun QueryResultItemWireDocument.ExactSymbol.toExactContract():
                                                             source = projectedSource,
                                                             rowId = projectedRowId,
                                                             matches = projectedMatches,
+                                                            facts = facts,
                                                             key = key,
                                                         )
                                                     )

@@ -1,9 +1,13 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
+import io.github.amichne.kast.protocol.contract.WeakestCallbackEvidenceDocument
+import io.github.amichne.kast.query.contract.QueryRelationObservation
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
@@ -25,6 +29,7 @@ import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 /** A set contract keeps its exact rule through projection, and an answer that used it names it in its basis. */
@@ -43,14 +48,15 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
     @Test
     fun `an answer names each rule its evidence used once, with the declaration and its origin`() {
         val observation = observation(true, flow = { declaredEffectFlow(emptySet()) })
-        val uses =
+        val answer =
             QueryResult(
                     QueryRows.Symbols.of(emptyList()),
                     emptyList(),
                     relationObservations = listOf(observation, observation),
                 )
-                .declaredRuleUses()
-        val use = uses.single()
+                .callbackEvidence()
+        assertEquals(CallbackEvidenceClassDocument.DECLARED_RULE, answer.weakest())
+        val use = answer.ruleUses.single()
         assertEquals(listOf("acme-steps", "1", "c".repeat(64), "steps.run"), use.rule.parts())
         assertEquals("steps.run", use.applied.id.value)
         assertEquals("sample.wrapper(()->Unit)", use.applied.declaration.value)
@@ -77,22 +83,42 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
         assertEquals(
             emptyList<Any>(),
             QueryResult(QueryRows.Symbols.of(emptyList()), emptyList(), relationObservations = listOf(observation))
-                .declaredRuleUses(),
+                .callbackEvidence()
+                .ruleUses,
         )
     }
 
     @Test
     fun `an answer without set contracts names no rule`() {
-        assertEquals(
-            emptyList<Any>(),
-            QueryResult(
-                    QueryRows.Symbols.of(emptyList()),
-                    emptyList(),
-                    relationObservations = listOf(observation(true)),
-                )
-                .declaredRuleUses(),
-        )
+        val answer = answer(observation(true))
+        assertEquals(emptyList<Any>(), answer.ruleUses)
+        assertEquals(CallbackEvidenceClassDocument.SCANNED_BODY, answer.weakest())
     }
+
+    /** One composed answer: a scanned body is strong evidence, and one rule in the same answer weakens the whole. */
+    @Test
+    fun `an answer is as weak as its weakest callback in each order`() {
+        val scanned = observation(true)
+        val declared = observation(true, flow = { declaredEffectFlow(emptySet()) })
+        assertEquals(CallbackEvidenceClassDocument.DECLARED_RULE, answer(scanned, declared).weakest())
+        assertEquals(CallbackEvidenceClassDocument.DECLARED_RULE, answer(declared, scanned).weakest())
+    }
+
+    @Test
+    fun `an answer that used no callback states no class`() {
+        assertEquals(WeakestCallbackEvidenceDocument.Unused, answer().weakest)
+    }
+
+    private fun answer(vararg observations: QueryRelationObservation) =
+        QueryResult(
+                QueryRows.Symbols.of(emptyList()),
+                emptyList(),
+                relationObservations = observations.toList(),
+            )
+            .callbackEvidence()
+
+    private fun QueryCallbackEvidenceDocument.weakest(): CallbackEvidenceClassDocument =
+        assertInstanceOf(WeakestCallbackEvidenceDocument.Weakest::class.java, weakest).evidence
 
     /** An invoker binding projects the member it names, and an answer that used it names its rule once. */
     @Test
@@ -111,7 +137,8 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                     emptyList(),
                     relationObservations = listOf(observation(true, flow = { invokerFlow(emptySet()) })),
                 )
-                .declaredRuleUses()
+                .callbackEvidence()
+                .ruleUses
                 .single()
         assertEquals("steps.step", use.applied.id.value)
         assertEquals("sample.wrapper(()->Unit)", use.applied.declaration.value)
@@ -124,7 +151,8 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                     relationObservations =
                         listOf(observation(true, contradicted, flow = { invokerFlow(contradicted) })),
                 )
-                .declaredRuleUses(),
+                .callbackEvidence()
+                .ruleUses,
         )
     }
 

@@ -3,6 +3,8 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackDeclaredRuleEvidenceDocument
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
@@ -11,6 +13,8 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReference
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationFactDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
@@ -40,14 +44,25 @@ sealed interface RelationCallerAttributionCliDocument {
 
     @Serializable
     @SerialName("CALLBACK_INVOKER")
-    data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) :
-        RelationCallerAttributionCliDocument
+    data class CallbackInvoker(
+        val rule: QueryCallbackEffectRuleReferenceDocument,
+        @Required
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        @SerialName("evidence_class")
+        val evidence: CallbackDeclaredRuleEvidenceDocument = CallbackDeclaredRuleEvidenceDocument.DECLARED_RULE,
+    ) : RelationCallerAttributionCliDocument
 
     @Serializable
     @SerialName("CALLBACK_IN_PLACE")
-    data class CallbackInPlace(val proof: CallbackInPlaceProofCliDocument) : RelationCallerAttributionCliDocument
+    data class CallbackInPlace(
+        val proof: CallbackInPlaceProofCliDocument,
+        @SerialName("evidence_class") val evidence: CallbackEvidenceClassDocument,
+    ) : RelationCallerAttributionCliDocument
 
-    @Serializable @SerialName("CALLBACK_DEFERRED") data object CallbackDeferred : RelationCallerAttributionCliDocument
+    @Serializable
+    @SerialName("CALLBACK_DEFERRED")
+    data class CallbackDeferred(@SerialName("evidence_class") val evidence: CallbackEvidenceClassDocument) :
+        RelationCallerAttributionCliDocument
 }
 
 @Serializable
@@ -112,9 +127,11 @@ fun RelationCallerAttributionDocument.toCliDocument(): RelationCallerAttribution
                     CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofCliDocument.BinaryContract
                     is CallbackInPlaceProofDocument.DeclaredEffect ->
                         CallbackInPlaceProofCliDocument.DeclaredEffect(proof.rule)
-                }
+                },
+                evidence,
             )
-        RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionCliDocument.CallbackDeferred
+        is RelationCallerAttributionDocument.CallbackDeferred ->
+            RelationCallerAttributionCliDocument.CallbackDeferred(evidence)
     }
 
 private fun SourceRangeDocument.toReadCliDocument() = SourceRangeCliDocument(startInclusive.value, endExclusive.value)

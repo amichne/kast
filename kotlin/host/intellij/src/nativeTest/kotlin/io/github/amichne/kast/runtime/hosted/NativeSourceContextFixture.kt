@@ -43,15 +43,7 @@ internal class NativeSourceContextFixture(
                 WriteCommandAction.writeCommandAction(project).compute<VirtualFile, RuntimeException> {
                     base.createChildDirectory(this, "src")
                 }
-            ModuleRootModificationUtil.updateModel(module) { native ->
-                native.sdk = sdk
-                native.addContentEntry(base).addSourceFolder(directory, false)
-                val library = native.moduleLibraryTable.createLibrary("source-context-stdlib")
-                val roots = library.modifiableModel
-                val jar = Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
-                roots.addRoot("jar://$jar!/", OrderRootType.CLASSES)
-                roots.commit()
-            }
+            compileWithStandardLibrary(directory)
             val files =
                 WriteCommandAction.writeCommandAction(project).compute<List<VirtualFile>, RuntimeException> {
                     sources.map { (name, text) ->
@@ -86,6 +78,18 @@ internal class NativeSourceContextFixture(
                 NativeScopedTraceFixture(project = project, root = root, model = model.model, files = files) to files
         }
         return result
+    }
+
+    private fun compileWithStandardLibrary(directory: VirtualFile) {
+        ModuleRootModificationUtil.updateModel(module) { native ->
+            native.sdk = sdk
+            native.addContentEntry(base).addSourceFolder(directory, false)
+            val library = native.moduleLibraryTable.createLibrary("source-context-stdlib")
+            val roots = library.modifiableModel
+            val jar = Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
+            roots.addRoot("jar://$jar!/", OrderRootType.CLASSES)
+            roots.commit()
+        }
     }
 }
 

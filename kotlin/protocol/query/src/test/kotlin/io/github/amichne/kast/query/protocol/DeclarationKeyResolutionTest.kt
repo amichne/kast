@@ -22,13 +22,29 @@ import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.query.contract.QueryWorkCount
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
+import io.github.amichne.kast.symbol.contract.DeclarationOverloadFacts
+import io.github.amichne.kast.symbol.contract.DeclarationParameters
+import io.github.amichne.kast.symbol.contract.DeclarationReceiver
+import io.github.amichne.kast.symbol.contract.DeclarationVisibilityToCallers
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
+private val WITHOUT_PARAMETERS =
+    DeclarationOverload.of(
+        DeclarationOverloadFacts(
+            typeParameters = emptyList(),
+            contexts = emptyList(),
+            receiver = DeclarationReceiver.Absent,
+            parameters = DeclarationParameters.Of(emptyList()),
+            callers = DeclarationVisibilityToCallers.Callable,
+        )
+    )
+
 /** NativeDeclarationKeyTest proves the keys against the compiler. These cases own budget and completeness. */
-internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase() {
+internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_PARAMETERS) {
     private val source =
         QueryFromDocument.DeclarationKey(
             DeclarationKeyDocument.parse("v1:function:sample.subject:()").refined(),

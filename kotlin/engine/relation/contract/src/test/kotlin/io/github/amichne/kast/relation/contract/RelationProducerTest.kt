@@ -52,7 +52,11 @@ class RelationProducerTest {
 
     @Test
     fun `only a callers fact names a callback edge and the attribution is part of its identity`() {
-        val inPlace = RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)
+        val inPlace =
+            RelationCallerAttribution.CallbackInPlace(
+                CallbackInPlaceProof.CompilerScan,
+                CallbackEvidenceClass.SCANNED_BODY,
+            )
         assertEquals(
             RelationFactFailure.ATTRIBUTION_MEANING_MISMATCH,
             fact(RelationMeaning.References, RelationProducer.Unassessed, inPlace).failure(),

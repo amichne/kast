@@ -6,18 +6,14 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactExecutionFailureDocument
 import io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
-import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.QueryDeferredDetailDocument
-import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactSourceFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryKnownMinimum
 import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
-import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceRejectionReason
-import io.github.amichne.kast.protocol.contract.QueryRefinementLocationDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunFailure
@@ -25,7 +21,6 @@ import io.github.amichne.kast.protocol.contract.QueryRunQualification
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
-import io.github.amichne.kast.protocol.contract.QuerySourceFailureDocument
 import io.github.amichne.kast.protocol.contract.QuerySourceRejectionReason
 import io.github.amichne.kast.protocol.contract.QueryWalkObservationDocument
 import io.github.amichne.kast.protocol.contract.ReferenceAuthorityMismatch
@@ -308,104 +303,6 @@ private fun QueryRunResult.withWireResultMetadata(
 private fun List<QueryRelationObservationWireDocument>.toBoundedRelations() =
     convertEach(QueryRelationObservationWireDocument::toContract).flatMapConverted { it.bounded() }
 
-internal fun QueryItemFailureDocument.toWire(): QueryItemFailureWireDocument =
-    when (this) {
-        is QueryItemFailureDocument.Refinement ->
-            QueryItemFailureWireDocument.Refinement(
-                QueryRefinementLocationWireDocument(location.file.value, location.offset.value),
-                QueryExactFailureWireDocument.valueOf(reason.name),
-            )
-        is QueryItemFailureDocument.ExactReference ->
-            QueryItemFailureWireDocument.ExactReference(
-                ref.toWire() as QueryReferenceWireDocument.ExactSymbol,
-                QueryExactFailureWireDocument.valueOf(reason.name),
-            )
-        is QueryItemFailureDocument.Predicate ->
-            QueryItemFailureWireDocument.Predicate(
-                ref.toWire() as QueryReferenceWireDocument.ExactSymbol,
-                QueryPredicateFailureWireDocument.valueOf(reason.name),
-            )
-        is QueryItemFailureDocument.Source ->
-            QueryItemFailureWireDocument.Source(
-                ref.toWire() as QueryReferenceWireDocument.ExactSymbol,
-                QuerySourceFailureWireDocument.valueOf(reason.name),
-            )
-        is QueryItemFailureDocument.SourceEnumerationIncomplete ->
-            QueryItemFailureWireDocument.SourceEnumerationIncomplete(
-                ref.toWire() as QueryReferenceWireDocument.ExactSymbol,
-                qualification.toWireDocument(),
-            )
-        is QueryItemFailureDocument.Relation ->
-            QueryItemFailureWireDocument.Relation(
-                ref.toWire() as QueryReferenceWireDocument.ExactSymbol,
-                relation.toWireDocument(),
-                reason.toWireDocument(),
-            )
-        is QueryItemFailureDocument.Walk ->
-            QueryItemFailureWireDocument.Walk(
-                ref.toWire() as QueryReferenceWireDocument.ExactSymbol,
-                relation.toWireDocument(),
-                reason.toWireDocument(),
-            )
-    }
-
-private fun QueryItemFailureWireDocument.toContract(): WireDocumentConversion<QueryItemFailureDocument> =
-    when (this) {
-        is QueryItemFailureWireDocument.Refinement ->
-            location.file.queryProtocolText().flatMapConverted { file ->
-                location.offset.protocolOffset().mapConverted { offset ->
-                    QueryItemFailureDocument.Refinement(
-                        QueryRefinementLocationDocument(file, offset),
-                        QueryExactFailureDocument.valueOf(reason.name),
-                    )
-                }
-            }
-        is QueryItemFailureWireDocument.ExactReference ->
-            ref.token.queryProtocolText().mapConverted { token ->
-                QueryItemFailureDocument.ExactReference(
-                    QueryReferenceDocument.ExactSymbol(token),
-                    QueryExactFailureDocument.valueOf(reason.name),
-                )
-            }
-        is QueryItemFailureWireDocument.Predicate ->
-            ref.token.queryProtocolText().mapConverted { token ->
-                QueryItemFailureDocument.Predicate(
-                    QueryReferenceDocument.ExactSymbol(token),
-                    QueryPredicateFailureDocument.valueOf(reason.name),
-                )
-            }
-        is QueryItemFailureWireDocument.Source ->
-            ref.token.queryProtocolText().mapConverted { token ->
-                QueryItemFailureDocument.Source(
-                    QueryReferenceDocument.ExactSymbol(token),
-                    QuerySourceFailureDocument.valueOf(reason.name),
-                )
-            }
-        is QueryItemFailureWireDocument.SourceEnumerationIncomplete -> toSourceEnumerationContract()
-        is QueryItemFailureWireDocument.Relation ->
-            ref.token.queryProtocolText().mapConverted { token ->
-                QueryItemFailureDocument.Relation(
-                    QueryReferenceDocument.ExactSymbol(token),
-                    relation.toContract(),
-                    reason.toContract(),
-                )
-            }
-        is QueryItemFailureWireDocument.Walk ->
-            ref.token.queryProtocolText().mapConverted { token ->
-                QueryItemFailureDocument.Walk(
-                    QueryReferenceDocument.ExactSymbol(token),
-                    relation.toContract(),
-                    reason.toContract(),
-                )
-            }
-    }
-
-private fun QueryItemFailureWireDocument.SourceEnumerationIncomplete.toSourceEnumerationContract():
-    WireDocumentConversion<QueryItemFailureDocument.SourceEnumerationIncomplete> =
-    combineConverted(ref.token.queryProtocolText(), qualification.toContract()) { reference, progress ->
-        QueryItemFailureDocument.SourceEnumerationIncomplete(QueryReferenceDocument.ExactSymbol(reference), progress)
-    }
-
 private fun QueryRunQualification.toQueryWireDocument() =
     QueryRunQualificationWireDocument(
         knownMinimum.value,
@@ -504,7 +401,5 @@ private fun QueryLimitationWireDocument.toContract() = QueryLimitationDocument.v
 private fun QueryReferenceRejectionReason.toWire() = QueryReferenceRejectionReasonWireDocument.valueOf(name)
 
 private fun QueryReferenceRejectionReasonWireDocument.toContract() = QueryReferenceRejectionReason.valueOf(name)
-
-private fun Int.protocolOffset() = ProtocolOffset.parse(this).toWireDocumentConversion()
 
 private fun <Value> List<Value>.bounded() = BoundedProtocolList.create(this).toWireDocumentConversion()

@@ -9,7 +9,11 @@ import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 
 /** Four deterministic ordered domain facts with a resumable provider cursor. */
-class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: String = "subject") {
+class RelationPagingFixture(
+    val authority: SemanticReadAuthority,
+    subjectName: String = "subject",
+    overload: DeclarationOverload = DeclarationOverload.Unstated,
+) {
     val references = CanonicalQueryReferences()
     val selector =
         SymbolSelector.issue(
@@ -20,20 +24,29 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
                 SymbolLibraryPolicy.EXCLUDE,
             ),
             CompilerGroundedSymbolEvidence.fromBoundary(
-                    SymbolDiscoveryFileIdentity.Workspace(
-                        CanonicalWorkspaceFilePath.fromCanonicalPath(
-                                authority.workspaceRoot,
-                                Path.of(authority.workspaceRoot.value).resolve("Subject.kt"),
+                    file =
+                        SymbolDiscoveryFileIdentity.Workspace(
+                            CanonicalWorkspaceFilePath.fromCanonicalPath(
+                                    authority.workspaceRoot,
+                                    Path.of(authority.workspaceRoot.value).resolve("Subject.kt"),
+                                )
+                                .refined()
+                        ),
+                    rawStartInclusive = 0,
+                    rawEndExclusive = 6,
+                    rawName = subjectName,
+                    rawQualifiedIdentity = "sample.$subjectName",
+                    kind = CompilerSymbolKind.FUNCTION,
+                    signature =
+                        CanonicalCompilerSignature.function(
+                                rawQualifiedIdentity = "sample.$subjectName",
+                                rawReceiverType = null,
+                                rawContextReceiverTypes = emptyList(),
+                                rawValueParameterTypes = emptyList(),
+                                rawTypeParameterCount = 0,
                             )
-                            .refined()
-                    ),
-                    0,
-                    6,
-                    subjectName,
-                    "sample.$subjectName",
-                    CompilerSymbolKind.FUNCTION,
-                    CanonicalCompilerSignature.function("sample.$subjectName", null, emptyList(), emptyList(), 0)
-                        .refined(),
+                            .refined(),
+                    overload = overload,
                 )
                 .refined(),
         )
@@ -114,8 +127,8 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
             .refined()
 
     companion object {
-        fun published(): RelationPagingFixture =
-            RelationPagingFixture(SemanticReadLease(root(), readTestGeneration(7).refined()))
+        fun published(overload: DeclarationOverload = DeclarationOverload.Unstated): RelationPagingFixture =
+            RelationPagingFixture(SemanticReadLease(root(), readTestGeneration(7).refined()), overload = overload)
 
         fun live(): RelationPagingFixture = RelationPagingFixture(LiveReadAuthorityFixture.create(root()))
 

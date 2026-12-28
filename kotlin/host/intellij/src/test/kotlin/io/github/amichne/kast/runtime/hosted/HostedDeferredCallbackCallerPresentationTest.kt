@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ReturnedByteLimit
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
@@ -120,7 +121,10 @@ class HostedDeferredCallbackCallerPresentationTest {
         assertTrue(first.relationObservations.values.isEmpty(), "The deferred page presents no relation observation")
         val row = first.items.values.single() as QueryResultItemDocument.Occurrence
         assertEquals(
-            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan),
+            RelationCallerAttributionDocument.CallbackInPlace(
+                CallbackInPlaceProofDocument.CompilerScan,
+                CallbackEvidenceClassDocument.SCANNED_BODY,
+            ),
             row.relation.attribution,
             "The proven in-place callback names its lexical owner as the caller row",
         )

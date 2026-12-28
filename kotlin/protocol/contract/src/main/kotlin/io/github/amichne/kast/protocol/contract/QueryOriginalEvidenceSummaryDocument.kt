@@ -24,6 +24,7 @@ enum class QueryEvidenceFailureKind {
     SOURCE_ENUMERATION_INCOMPLETE,
     RELATION,
     WALK,
+    FACTS,
 }
 
 @Serializable
@@ -96,6 +97,9 @@ data class QueryOriginalEvidenceSummaryDocument(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("library_declarations")
     val libraryDeclarations: QueryLibraryDeclarations = QueryLibraryDeclarations.None,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("facts_reasons")
+    val factsReasons: BoundedProtocolList<QueryFactsFailureDocument> = finite(emptyList()),
 ) {
     companion object {
         /**
@@ -109,36 +113,44 @@ data class QueryOriginalEvidenceSummaryDocument(
                 result.relationObservations.values.flatMap { it.callbackObservations.values } +
                     result.walkObservations.values.flatMap { it.callbackObservations.values }.map { it.observation }
             return QueryOriginalEvidenceSummaryDocument(
-                offset(failures.size),
-                offset(result.omissions.values.size),
-                offset(result.presentationUnitCount - result.items.values.size),
-                finite(failures.map { it.summaryKind() }),
-                finite(result.omissions.values.map { it.evidence.reason }),
-                finite(failures.filterIsInstance<QueryItemFailureDocument.Refinement>().map { it.reason }),
-                finite(failures.filterIsInstance<QueryItemFailureDocument.ExactReference>().map { it.reason }),
-                finite(failures.filterIsInstance<QueryItemFailureDocument.Predicate>().map { it.reason }),
-                finite(failures.filterIsInstance<QueryItemFailureDocument.Source>().map { it.reason }),
-                finite(
-                    failures.filterIsInstance<QueryItemFailureDocument.SourceEnumerationIncomplete>().flatMap {
-                        it.qualification.limitations
-                    }
-                ),
-                finite(failures.filterIsInstance<QueryItemFailureDocument.Relation>().map { it.reason }),
-                finite(walks.filterIsInstance<QueryWalkFailureDocument.OneHop>().map { it.reason }),
-                finite(walks.map { it.summaryKind() }),
-                callbacks
-                    .map { it.navigation }
-                    .filterIsInstance<QueryCallbackNavigationDocument.Unproven>()
-                    .firstOrNull()
-                    ?.cause,
-                offset(
+                failureCount = offset(failures.size),
+                omissionCount = offset(result.omissions.values.size),
+                evidenceCount = offset(result.presentationUnitCount - result.items.values.size),
+                failureKinds = finite(failures.map { it.summaryKind() }),
+                omissionReasons = finite(result.omissions.values.map { it.evidence.reason }),
+                refinementReasons =
+                    finite(failures.filterIsInstance<QueryItemFailureDocument.Refinement>().map { it.reason }),
+                exactReasons =
+                    finite(failures.filterIsInstance<QueryItemFailureDocument.ExactReference>().map { it.reason }),
+                predicateReasons =
+                    finite(failures.filterIsInstance<QueryItemFailureDocument.Predicate>().map { it.reason }),
+                sourceReasons = finite(failures.filterIsInstance<QueryItemFailureDocument.Source>().map { it.reason }),
+                sourceLimitations =
+                    finite(
+                        failures.filterIsInstance<QueryItemFailureDocument.SourceEnumerationIncomplete>().flatMap {
+                            it.qualification.limitations
+                        }
+                    ),
+                relationReasons =
+                    finite(failures.filterIsInstance<QueryItemFailureDocument.Relation>().map { it.reason }),
+                walkOneHopReasons = finite(walks.filterIsInstance<QueryWalkFailureDocument.OneHop>().map { it.reason }),
+                walkReasons = finite(walks.map { it.summaryKind() }),
+                firstUnprovenCallback =
                     callbacks
-                        .filter { it.namedPolicy is QueryCallbackNamedPolicyDocument.Excluded }
-                        .map { it.occurrence }
-                        .distinct()
-                        .size
-                ),
+                        .map { it.navigation }
+                        .filterIsInstance<QueryCallbackNavigationDocument.Unproven>()
+                        .firstOrNull()
+                        ?.cause,
+                excludedCallbackCalls =
+                    offset(
+                        callbacks
+                            .filter { it.namedPolicy is QueryCallbackNamedPolicyDocument.Excluded }
+                            .map { it.occurrence }
+                            .distinct()
+                            .size
+                    ),
                 omissionSamples = omissionSamples(result.omissions.values),
+                factsReasons = finite(failures.filterIsInstance<QueryItemFailureDocument.Facts>().map { it.reason }),
             )
         }
 
@@ -178,6 +190,7 @@ private fun QueryItemFailureDocument.summaryKind(): QueryEvidenceFailureKind =
             QueryEvidenceFailureKind.SOURCE_ENUMERATION_INCOMPLETE
         is QueryItemFailureDocument.Relation -> QueryEvidenceFailureKind.RELATION
         is QueryItemFailureDocument.Walk -> QueryEvidenceFailureKind.WALK
+        is QueryItemFailureDocument.Facts -> QueryEvidenceFailureKind.FACTS
     }
 
 private fun QueryWalkFailureDocument.summaryKind(): QueryEvidenceWalkFailureKind =

@@ -42,24 +42,9 @@ internal fun QueryItemFailure.projectIssue(authority: QueryReferenceAuthority): 
                 selector.exactReference(authority) ?: return null,
                 QueryPredicateFailureDocument.PREDICATE_UNPROVEN,
             )
-        is QueryItemFailure.Source ->
-            when (val cause = reason) {
-                is QuerySourceFailure.Rejected ->
-                    QueryItemFailureDocument.Source(
-                        selector.exactReference(authority) ?: return null,
-                        QuerySourceFailureDocument.valueOf(cause.reason.name),
-                    )
-                is QuerySourceFailure.Withheld ->
-                    QueryItemFailureDocument.Source(
-                        selector.exactReference(authority) ?: return null,
-                        QuerySourceFailureDocument.valueOf(cause.reason.name),
-                    )
-                is QuerySourceFailure.EnumerationIncomplete ->
-                    QueryItemFailureDocument.SourceEnumerationIncomplete(
-                        selector.exactReference(authority) ?: return null,
-                        cause.qualification.protocol() ?: return null,
-                    )
-            }
+        is QueryItemFailure.Source -> projectSourceIssue(authority)
+        is QueryItemFailure.Facts ->
+            selector.exactReference(authority)?.let { QueryItemFailureDocument.Facts(it, reason.document()) }
         is QueryItemFailure.Relation ->
             QueryItemFailureDocument.Relation(
                 selector.exactReference(authority) ?: return null,
@@ -71,6 +56,25 @@ internal fun QueryItemFailure.projectIssue(authority: QueryReferenceAuthority): 
                 selector.exactReference(authority) ?: return null,
                 meaning.protocolDocument(),
                 reason.walkFailure(),
+            )
+    }
+
+private fun QueryItemFailure.Source.projectSourceIssue(authority: QueryReferenceAuthority): QueryItemFailureDocument? =
+    when (val cause = reason) {
+        is QuerySourceFailure.Rejected ->
+            QueryItemFailureDocument.Source(
+                selector.exactReference(authority) ?: return null,
+                QuerySourceFailureDocument.valueOf(cause.reason.name),
+            )
+        is QuerySourceFailure.Withheld ->
+            QueryItemFailureDocument.Source(
+                selector.exactReference(authority) ?: return null,
+                QuerySourceFailureDocument.valueOf(cause.reason.name),
+            )
+        is QuerySourceFailure.EnumerationIncomplete ->
+            QueryItemFailureDocument.SourceEnumerationIncomplete(
+                selector.exactReference(authority) ?: return null,
+                cause.qualification.protocol() ?: return null,
             )
     }
 

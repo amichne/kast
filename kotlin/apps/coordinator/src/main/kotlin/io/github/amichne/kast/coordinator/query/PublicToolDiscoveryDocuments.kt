@@ -40,6 +40,51 @@ internal data class PublicToolAllSource(
 ) : PublicToolSource
 
 @Serializable
+@SerialName("VISIBILITY")
+internal data class PublicToolVisibilityPredicate(
+    val values: BoundedProtocolList<PublicToolValues>,
+) : PublicToolPredicate
+
+@Serializable
+@SerialName("PRIMITIVE")
+internal data class PublicToolPrimitivePredicate(
+    val field: PublicToolField,
+    val operator: PublicToolOperator,
+    val value: ProtocolText,
+) : PublicToolPredicate
+
+@Serializable
+@SerialName("ANNOTATION")
+internal data class PublicToolAnnotationPredicate(
+    @SerialName("class_name") val className: ProtocolText,
+) : PublicToolPredicate
+
+@Serializable
+@SerialName("MODIFIER")
+internal data class PublicToolModifierPredicate(
+    val values: BoundedProtocolList<PublicToolModifier>,
+) : PublicToolPredicate
+
+@Serializable
+@SerialName("MODALITY")
+internal data class PublicToolModalityPredicate(
+    val values: BoundedProtocolList<PublicToolModality>,
+) : PublicToolPredicate
+
+@Serializable
+@SerialName("DECLARED_TYPE")
+internal data class PublicToolDeclaredTypePredicate(
+    val position: PublicToolTypePosition,
+    @SerialName("class_name") val className: ProtocolText,
+) : PublicToolPredicate
+
+@Serializable
+@SerialName("PARAMETERS")
+internal data class PublicToolParametersPredicate(
+    val list: ProtocolText,
+) : PublicToolPredicate
+
+@Serializable
 @SerialName("AT_LOCATION")
 internal data class PublicToolLocationSource(
     val file: ProtocolText,
@@ -122,3 +167,39 @@ internal enum class PublicToolOperator {
     @SerialName("STARTS_WITH") STARTS_WITH,
     @SerialName("ENDS_WITH") ENDS_WITH,
 }
+
+@Serializable
+internal enum class PublicToolModifier {
+    @SerialName("ABSTRACT") ABSTRACT,
+    @SerialName("ACTUAL") ACTUAL,
+    @SerialName("CONST") CONST,
+    @SerialName("DATA") DATA,
+    @SerialName("EXPECT") EXPECT,
+    @SerialName("EXTERNAL") EXTERNAL,
+    @SerialName("INFIX") INFIX,
+    @SerialName("INLINE") INLINE,
+    @SerialName("OPEN") OPEN,
+    @SerialName("OPERATOR") OPERATOR,
+    @SerialName("OVERRIDE") OVERRIDE,
+    @SerialName("SEALED") SEALED,
+    @SerialName("SUSPEND") SUSPEND,
+    @SerialName("VALUE") VALUE,
+}
+
+@Serializable
+internal enum class PublicToolModality {
+    @SerialName("ABSTRACT") ABSTRACT,
+    @SerialName("FINAL") FINAL,
+    @SerialName("OPEN") OPEN,
+    @SerialName("SEALED") SEALED,
+}
+
+@Serializable
+internal enum class PublicToolTypePosition {
+    @SerialName("RECEIVER") RECEIVER,
+    @SerialName("PARAMETER") PARAMETER,
+    @SerialName("RETURN") RETURN,
+}
+
+@Serializable
+internal sealed interface PublicToolPredicate

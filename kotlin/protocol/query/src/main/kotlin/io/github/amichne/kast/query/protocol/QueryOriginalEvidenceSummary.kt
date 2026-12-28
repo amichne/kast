@@ -76,6 +76,7 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
             QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
         omissionSamples = omissionSamples(omissions, discoveryObservations.flatMap { it.unreadSources }),
         libraryDeclarations = QueryLibraryDeclarations.of(libraryNames()),
+        factsReasons = finite(failures.filterIsInstance<QueryItemFailure.Facts>().map { it.reason.document() }),
     )
 }
 
@@ -220,6 +221,7 @@ private fun QueryItemFailure.summaryKind(): QueryEvidenceFailureKind =
                 is QuerySourceFailure.Rejected,
                 is QuerySourceFailure.Withheld -> QueryEvidenceFailureKind.SOURCE
             }
+        is QueryItemFailure.Facts -> QueryEvidenceFailureKind.FACTS
         is QueryItemFailure.Relation -> QueryEvidenceFailureKind.RELATION
         is QueryItemFailure.Walk -> QueryEvidenceFailureKind.WALK
     }

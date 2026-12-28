@@ -280,9 +280,9 @@ Rejected forms:
 
 ### proof model
 
-The model that an admitted question is answered under, with the declared effect sets that the answer applied. Every admitted question is answered under the complete-only policy, so the proof model names only its model id and its sets.
+The model that an admitted question is answered under, with the declared effect sets that the answer applied and its weakest callback evidence. Every admitted question is answered under the complete-only policy, so the proof model does not repeat that policy.
 
-Example: `"proof_model":{"id":"COMPILER_RESOLVED_STATIC_V1"}` tells an agent that the answer applied no declared effect set.
+Example: `"proof_model":{"id":"COMPILER_RESOLVED_STATIC_V1"}` tells an agent that the answer applied no declared effect set and rests on no callback evidence.
 Keep distinct: The proof model says what an answer is complete under. Completeness says whether the collected answer is complete. The semantic header keeps its own completion summary of one reply.
 
 Source evidence:
@@ -333,6 +333,18 @@ Rejected forms:
 - `callback effect pack`: Replacement. The next release renames the workspace file and its CLI, wire and file names to declared effect set, with no alias for the old name.
 - `pack rule`: Replacement. One rule of a declared effect set is a declared effect.
 - `LIMIT_REACHED`: Replacement. One value named both the work limit and the time limit. Public contract 24 gives each limit its own value.
+
+### callback evidence class
+
+How Kast knows which declaration runs a lambda: `INLINE_PARAMETER`, `SCANNED_BODY`, `REVIEWED_STANDARD_LIBRARY_CONTRACT`, `ASSERTED_CONTRACT` or `DECLARED_RULE`, from the strongest to the weakest. A callback row states its class in `evidence_class`. An answer states the weakest class that it used in `weakest_callback_evidence`.
+
+Example: A complete answer with `ASSERTED_CONTRACT` relies on a `callsInPlace` contract that Kotlin does not verify.
+Keep distinct: A proof kind names the mechanism that proved one step. The class ranks that mechanism, separates a verified proof from a claim, and covers each lambda around the call. It says which declaration runs the lambda, not how often.
+
+Source evidence:
+
+- [`CallbackDependencyContractProvenance`](https://github.com/amichne/kast/blob/24af03e41672f0f108771fa6446679e3b8b4d2f8/kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackDependencyContract.kt), checked 2026-12-28.
+- `kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackEvidence.kt`: `CallbackEvidenceClass`.
 
 ### caller attribution
 

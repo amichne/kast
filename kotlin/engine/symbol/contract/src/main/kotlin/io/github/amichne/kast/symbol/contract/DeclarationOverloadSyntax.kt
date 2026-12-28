@@ -16,7 +16,9 @@ private const val MAX_DEPTH = 64
  * contexts      = "context[" type {"," type} "]"
  * receiver      = "[" type "]"
  * parameter     = ["vararg "] type
- * type          = name ["?" | "!" | "&Any"] | class ["<" argument {"," argument} ">"] ["?" | "!"] | "(" type ".." type ")"
+ * type          = name ["?" | "!" | "&Any"]
+ *               | class ["<" argument {"," argument} ">"] ["?" | "!"]
+ *               | "(" type ".." type ")"
  * class         = name "." name {"." name} | "." name
  * argument      = "*" | ["in " | "out "] type
  * name          = a plain identifier, or another name in backticks
@@ -79,13 +81,13 @@ internal class DeclarationOverloadSyntax(private val text: String) {
         val end = text.indexOf('`', position)
         val quoted = if (end < 0) "" else text.substring(position, end)
         position = end + 1
-        return isDeclarationName(quoted) && !isPlainName(quoted)
+        return isDeclarationName(quoted) && !isNameSegment(quoted)
     }
 
     private fun plainName(): Boolean {
         val start = position
-        while (position < text.length && isPlainNamePart(text[position])) position++
-        return position > start && isPlainNameStart(text[start])
+        while (position < text.length && text[position].isNamePart()) position++
+        return position > start && text[start].isNameStart()
     }
 
     private inline fun separated(separator: Char, item: () -> Boolean): Boolean {
