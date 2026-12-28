@@ -12,4 +12,14 @@ object IntellijProjectSourceMembership {
         val index = ProjectFileIndex.getInstance(project)
         return index.isInSourceContent(file) && !index.isExcluded(file)
     }
+
+    /**
+     * Whether the source root of [file] is in a directory that a module excludes. The Gradle import excludes the build
+     * directory of each project, so such a root holds the output of a build, also when no model marks it as generated.
+     */
+    @RequiresReadLock
+    fun isInExcludedDirectory(project: Project, file: VirtualFile): Boolean {
+        val index = ProjectFileIndex.getInstance(project)
+        return index.getSourceRootForFile(file)?.parent?.let(index::isExcluded) == true
+    }
 }
