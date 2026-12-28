@@ -9,6 +9,7 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -103,8 +104,8 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
         }
     }
 
-    fun testChangedIterableArchiveCannotSupplyTheReviewedProof() =
-        assertChangedArchiveRejected("listOf(1).forEach { proof.target() }")
+    fun testUnreviewedIterableArchiveKeepsTheInlineParameterProof() =
+        assertUnreviewedArchiveProvesOnlyTheInlineParameter("listOf(1).forEach { proof.target() }")
 
     fun testUserDefinedListIterationStoresTheAction() {
         val fixture =
@@ -121,24 +122,51 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
         }
     }
 
-    fun testChangedArchiveCannotSupplyTheReviewedProof() =
-        assertChangedArchiveRejected("intArrayOf(1).forEach { proof.target() }")
+    fun testUnreviewedArrayArchiveKeepsTheInlineParameterProof() =
+        assertUnreviewedArchiveProvesOnlyTheInlineParameter("intArrayOf(1).forEach { proof.target() }")
 
-    private fun assertChangedArchiveRejected(expression: String) {
+    fun testIterableActionOfAnotherVersionKeepsTheInlineParameterProof() =
+        assertProvesOnlyTheInlineParameter("listOf(1).forEach { proof.target() }", otherLibrary())
+
+    fun testArrayActionOfAnotherVersionKeepsTheInlineParameterProof() =
+        assertProvesOnlyTheInlineParameter("intArrayOf(1).forEach { proof.target() }", otherLibrary())
+
+    fun testArchiveAboveTheReviewedReadLimitKeepsTheInlineParameterProof() = withChangedLibrary { changed ->
+        FileSystems.newFileSystem(changed, mapOf("compressionMethod" to "STORED")).use { archive ->
+            Files.write(archive.getPath("padding.bin"), ByteArray(ABOVE_REVIEWED_READ_LIMIT))
+        }
+        assertTrue(Files.size(changed) > ABOVE_REVIEWED_READ_LIMIT)
+        assertProvesOnlyTheInlineParameter("listOf(1).forEach { proof.target() }", changed)
+    }
+
+    private fun assertUnreviewedArchiveProvesOnlyTheInlineParameter(expression: String) =
+        withChangedLibrary { changed ->
+            // The time of the first entry differs. The length and every class stay equal, so only the digest can tell.
+            val bytes = Files.readAllBytes(changed)
+            bytes[FIRST_ENTRY_TIME] = (bytes[FIRST_ENTRY_TIME] + 1).toByte()
+            Files.write(changed, bytes)
+            assertEquals(Files.size(pinnedLibrary()), Files.size(changed))
+            assertProvesOnlyTheInlineParameter(expression, changed)
+        }
+
+    private fun assertProvesOnlyTheInlineParameter(expression: String, library: Path) {
+        val fixture = fixture(expression, false, libraryJar = library)
+        ReadAction.run<RuntimeException> {
+            val flow = read(fixture)
+            assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
+            assertEquals(CallbackInvocationScan.EXHAUSTIVE, flow.scan)
+            val binding = (flow.binding as CallbackBindingEvidence.DependencyContract).binding
+            assertEquals("KOTLIN_INLINE_PARAMETER", binding.binary.provenance.name)
+            assertEquals("UNKNOWN", binding.invocationKind.name)
+        }
+    }
+
+    private fun withChangedLibrary(test: (Path) -> Unit) {
         val changed = Files.createTempFile("array-iteration-changed-", ".jar")
         try {
             // Keep the temporary file's permissions even when the dependency cache is read-only.
-            Files.newOutputStream(changed).use { output ->
-                Files.copy(pinnedLibrary(), output)
-                // The ZIP reader accepts trailing data. Every class remains byte-identical.
-                output.write(1)
-            }
-            val fixture = fixture(expression, false, libraryJar = changed)
-            ReadAction.run<RuntimeException> {
-                val flow = read(fixture)
-                assertEquals(setOf(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN), flow.obligations)
-                assertEquals(CallbackInvocationScan.INCOMPLETE, flow.scan)
-            }
+            Files.newOutputStream(changed).use { output -> Files.copy(pinnedLibrary(), output) }
+            test(changed)
         } finally {
             Files.deleteIfExists(changed)
         }
@@ -160,6 +188,15 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
         }
     }
 
-    private fun pinnedLibrary(): Path =
-        Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/kotlin-stdlib-2.4.10.jar")).toURI())
+    private fun pinnedLibrary(): Path = library("2.4.10")
+
+    private fun otherLibrary(): Path = library("2.4.21")
+
+    private fun library(version: String): Path =
+        Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/kotlin-stdlib-$version.jar")).toURI())
+
+    private companion object {
+        const val FIRST_ENTRY_TIME = 10
+        const val ABOVE_REVIEWED_READ_LIMIT = 8_388_609
+    }
 }
