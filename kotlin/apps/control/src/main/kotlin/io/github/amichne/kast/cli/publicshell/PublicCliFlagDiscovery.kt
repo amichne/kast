@@ -107,7 +107,8 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.EDIT,
             PublicCliFlag.KEEP,
             PublicCliFlag.OVERWRITE -> null
-            // The rule check command reads the calls that it accepts from this file; no query field carries it.
+            // The commands about a rule read these files; no query field carries them.
+            PublicCliFlag.RULE,
             PublicCliFlag.BASELINE -> null
             // A presentation choice of the rule check command; no query field carries it.
             PublicCliFlag.FORMAT -> null

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.runtime.hosted.replacement
 
-import io.github.amichne.kast.change.protocol.replacement.RecipeDeclarationLookup
+import io.github.amichne.kast.change.protocol.replacement.CallReplacementLookup
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -23,6 +23,8 @@ import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import io.github.amichne.kast.query.protocol.CanonicalSelectorDecoding
 import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
 import io.github.amichne.kast.query.protocol.QueryReferenceAuthority
+import io.github.amichne.kast.relation.contract.RelationOccurrence
+import io.github.amichne.kast.symbol.contract.CandidateSelector
 import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -34,14 +36,17 @@ internal class RecipeDeclarationQueries(
     val mode: QueryExecutionModeDocument,
 )
 
-/** Runs the same query as `kast query run` with a key source, so a key has one meaning in both commands. */
-internal class QueriedRecipeDeclarations(
+/**
+ * Runs the same query as `kast query run` with a key source, so a key has one meaning in both commands. An issued
+ * occurrence passes the same check as in `kast source read`.
+ */
+internal class QueriedCallReplacementLookup(
     private val protocol: CanonicalQueryProtocol,
     private val references: QueryReferenceAuthority,
     private val authority: SemanticReadAuthority,
     private val queries: RecipeDeclarationQueries,
-) : RecipeDeclarationLookup {
-    override suspend fun select(key: DeclarationKey): Refinement<SymbolSelector, CallReplacementPlanRejection> =
+) : CallReplacementLookup {
+    override suspend fun declaration(key: DeclarationKey): Refinement<SymbolSelector, CallReplacementPlanRejection> =
         when (
             val outcome =
                 protocol.execute(
@@ -63,10 +68,30 @@ internal class QueriedRecipeDeclarations(
     private fun restore(token: ProtocolText): Refinement<SymbolSelector, CallReplacementPlanRejection> =
         when (val restored = references.restoreExact(token, authority)) {
             is CanonicalSelectorDecoding.Decoded -> Refinement.Refined(restored.value)
-            is CanonicalSelectorDecoding.Rejected ->
-                Refinement.Rejected(
-                    CallReplacementPlanRejection.Read(CallReplacementReadFailureDocument.WORKSPACE_CHANGED)
+            is CanonicalSelectorDecoding.Rejected -> workspaceChanged
+        }
+
+    override fun occurrence(call: ProtocolText): Refinement<RelationOccurrence, CallReplacementPlanRejection> =
+        when (val restored = references.restoreCandidate(call, authority)) {
+            is CanonicalSelectorDecoding.Decoded ->
+                when (val candidate = restored.value) {
+                    is CandidateSelector.Range -> candidate.occurrence()
+                    is CandidateSelector.Declaration -> workspaceChanged
+                }
+            is CanonicalSelectorDecoding.Rejected -> workspaceChanged
+        }
+
+    private fun CandidateSelector.Range.occurrence(): Refinement<RelationOccurrence, CallReplacementPlanRejection> =
+        when (
+            val place =
+                RelationOccurrence.fromBoundary(
+                    file = file,
+                    rawStartInclusive = startInclusive.value,
+                    rawEndExclusive = endExclusive.value,
                 )
+        ) {
+            is Refinement.Refined -> place
+            is Refinement.Rejected -> workspaceChanged
         }
 
     private fun request(key: DeclarationKey) =
@@ -86,6 +111,9 @@ internal class QueriedRecipeDeclarations(
             executionMode = queries.mode,
         )
 }
+
+private val workspaceChanged =
+    Refinement.Rejected(CallReplacementPlanRejection.Read(CallReplacementReadFailureDocument.WORKSPACE_CHANGED))
 
 private val searchRejected =
     Refinement.Rejected(CallReplacementPlanRejection.Read(CallReplacementReadFailureDocument.SEARCH_REJECTED))

@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Path

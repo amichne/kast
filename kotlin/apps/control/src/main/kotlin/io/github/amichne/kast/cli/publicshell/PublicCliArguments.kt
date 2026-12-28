@@ -68,6 +68,7 @@ internal sealed interface PublicCliCommand {
     data class PlanCallReplacement(
         val workspace: PublicCliWorkspace,
         val recipe: PublicCliInput.Document,
+        val waivers: PublicCliWaivers = PublicCliWaivers.None,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
@@ -280,20 +281,10 @@ internal fun PublicCliCommandId.toolIdentity(): PublicToolIdentity =
         PublicCliCommandId.DESCRIBE -> PublicToolIdentity.QUERY_SYMBOLS
     }
 
-private fun callReplacementCommand(
-    workspace: PublicCliWorkspace,
-    arguments: LexicalArguments,
-): Refinement<PublicCliCommand, PublicCliArgumentFailure> =
-    when (val request = arguments[PublicCliFlag.REQUEST]) {
-        null -> PublicCliFlag.REQUEST.missingValue()
-        "" -> PublicCliFlag.REQUEST.invalidValue()
-        else -> Refinement.Refined(PublicCliCommand.PlanCallReplacement(workspace, requestDocument(request)))
-    }
-
-private fun requestDocument(request: String): PublicCliInput.Document =
+internal fun requestDocument(request: String): PublicCliInput.Document =
     if (request == "-") PublicCliInput.Stdin else PublicCliInput.File(request)
 
-/** The commands whose only input is a request document. */
+/** The commands that take their request only as a document. */
 internal val PublicCliCommandId.takesOnlyRequest: Boolean
     get() = edits || this == PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT
 

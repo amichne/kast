@@ -29,6 +29,7 @@ import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
 import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
 import io.github.amichne.kast.protocol.contract.UnsupportedDeclarationShapeDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalCallReplacementPlanCliDocuments
@@ -83,7 +84,7 @@ class CallReplacementPlanCliDocumentTest {
 
     private fun plan(): CallReplacementPlanResult =
         CallReplacementPlanResult.of(
-            summary = text("3 selected = 1 changed + 2 residue"),
+            summary = text("4 selected = 1 changed + 3 residue"),
             changes =
                 list(
                     CallReplacementChangeDocument(
@@ -106,6 +107,13 @@ class CallReplacementPlanCliDocumentTest {
                         text = text("legacyFetch(\"d\", null)"),
                         reason = CallReplacementReasonDocument.GENERATED_SOURCE,
                         detail = CallReplacementDetailDocument.GENERATED_SOURCE_ROOT,
+                    ),
+                    CallReplacementResidueDocument(
+                        site = site(file = "src/Batch.kt", line = 2, start = 20, end = 41),
+                        text = text("legacyFetch(\"e\", null)"),
+                        reason = CallReplacementReasonDocument.WAIVED,
+                        detail = CallReplacementDetailDocument.RULE_WAIVER,
+                        waiver = RuleWaiverTerms("team-orders", "The batch needs the old function.", "2027-03-31"),
                     ),
                 ),
             nameOnly =

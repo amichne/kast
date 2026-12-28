@@ -1,0 +1,26 @@
+{
+  "operation": "call-replacement.plan",
+  "status": "COMPLETE",
+  "plan": {
+    "summary": "1 selected = 0 changed + 1 residue",
+    "selected": 1,
+    "changed": 0,
+    "residue": 1,
+    "reasons": [{ "reason": "WAIVED", "count": 1 }],
+    "changes": [],
+    "unchanged": [
+      {
+        "site": { "file": "app/src/main/kotlin/Use.kt", "line": 3, "start": 45, "end": 54 },
+        "text": "save(\"2\")",
+        "reason": "WAIVED",
+        "detail": "RULE_WAIVER",
+        "waiver": {
+          "owner": "team-orders",
+          "reason": "The new writer has no batch call yet.",
+          "expires": "2027-03-31"
+        }
+      }
+    ],
+    "name_only": []
+  }
+}

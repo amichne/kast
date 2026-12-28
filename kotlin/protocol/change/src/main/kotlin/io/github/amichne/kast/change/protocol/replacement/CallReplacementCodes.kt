@@ -20,6 +20,7 @@ internal fun ResidueReason.document(): CallReplacementReasonDocument =
         ResidueReason.CONFLICT -> CallReplacementReasonDocument.CONFLICT
         ResidueReason.GENERATED_SOURCE -> CallReplacementReasonDocument.GENERATED_SOURCE
         ResidueReason.POSTCONDITION_FAILED -> CallReplacementReasonDocument.POSTCONDITION_FAILED
+        ResidueReason.WAIVED -> CallReplacementReasonDocument.WAIVED
     }
 
 internal fun ResidueDetail.document(): CallReplacementDetailDocument =
@@ -44,6 +45,7 @@ internal fun ResidueDetail.document(): CallReplacementDetailDocument =
         ResidueDetail.BINDING_MOVED -> CallReplacementDetailDocument.BINDING_MOVED
         ResidueDetail.NEARBY_TYPE_DIFFERS -> CallReplacementDetailDocument.NEARBY_TYPE_DIFFERS
         ResidueDetail.NOT_SETTLED -> CallReplacementDetailDocument.NOT_SETTLED
+        ResidueDetail.RULE_WAIVER -> CallReplacementDetailDocument.RULE_WAIVER
     }
 
 internal fun NameOnlyReference.document(): CallReplacementNameKindDocument =

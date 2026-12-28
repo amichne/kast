@@ -62,7 +62,8 @@ internal fun prepareCommandOperation(
     } ?: publicFailure(ToolRpcFailure.OBSERVATION_UNAVAILABLE)
 }
 
-private fun invokeCommandOperation(
+/** The one call of an invocation that is already open. */
+internal fun invokeCommandOperation(
     operation: CommandOperation,
     session: KastDirectToolSession,
 ): PublicPreparedOutput =

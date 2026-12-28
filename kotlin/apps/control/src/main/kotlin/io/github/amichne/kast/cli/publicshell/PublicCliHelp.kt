@@ -140,6 +140,7 @@ private const val CALL_REPLACEMENT_NOTES =
     "--request FILE reads the recipe from a file; --request - reads it from stdin.\n" +
         "Name each declaration by its key: kast query --name NAME --fields key --json\n" +
         "Example: kast edit plan-call-replacement --request recipe.json --json\n" +
+        "--rule RULE --baseline BASELINE keeps each call that kast rule check reports as waived with these files.\n" +
         "The answer is complete also when calls stay, and .document.plan.reasons counts them. " +
         "Without proof of each use, Kast gives no plan.\n" +
         "Use kast describe edit.plan-call-replacement --section examples --json for a recipe."

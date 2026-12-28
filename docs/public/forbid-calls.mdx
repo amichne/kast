@@ -154,6 +154,8 @@ A declaration key has one entry or one waiver, not both. When a declaration with
 - Until then, `baseline.waived.calls` lists each call with its owner, reason and last day. A check never hides a waived call.
 - A check of the same source can thus pass today and fail tomorrow. `baseline.waived.checked_on` holds the date that Kast used.
 
+To replace the other calls of the function, give the rule and the baseline to [`kast edit plan-call-replacement`](/edits#keep-the-calls-that-a-person-accepts). The plan keeps each waived call.
+
 `kast rule baseline` prints no waivers. If you print a baseline again, copy your waivers into the new file and remove the entries of the same declarations.
 
 ## Show the result in code scanning

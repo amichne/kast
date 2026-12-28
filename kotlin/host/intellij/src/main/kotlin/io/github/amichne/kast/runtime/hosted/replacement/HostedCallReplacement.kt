@@ -27,8 +27,8 @@ internal suspend fun planHostedCallReplacement(
     context: HostedSemanticReadContext,
     request: CallReplacementPlanRequest,
 ): HostedResponse {
-    val declarations =
-        QueriedRecipeDeclarations(
+    val lookup =
+        QueriedCallReplacementLookup(
             protocol = CanonicalQueryProtocol(services.declarationQueries(context), services.readReferences),
             references = services.readReferences,
             authority = context.authority,
@@ -44,7 +44,7 @@ internal suspend fun planHostedCallReplacement(
         )
     val reads =
         CallReplacementReads(
-            declarations = declarations,
+            lookup = lookup,
             relations = services.relations,
             budget = services.budgets.hostedRelationBudget,
             compiler = bindCallReplacementCompiler(project, context.model),

@@ -576,7 +576,7 @@ Keep distinct: A call replacement recipe describes a change of source. `kast rec
 Source evidence:
 
 - [`The lifted change as a dry run`](https://github.com/amichne/kast/issues/1877), checked 2026-12-28.
-- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallReplacementPlanDocuments.kt`: `CallReplacementPlanRequest`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallReplacementPlanDocuments.kt`: `CallReplacementRecipeDocument`.
 
 ### residue
 

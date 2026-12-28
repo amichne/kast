@@ -81,6 +81,9 @@ internal sealed interface RuleFileFailure : PublicCliInputFailure {
     data object InvalidId : RuleFileFailure
 
     data class Target(val reason: DirectCallTargetFailure) : RuleFileFailure
+
+    /** The rule is correct, but it is about another function than the call replacement. */
+    data object OtherFunction : RuleFileFailure
 }
 
 /** The name of a rule. It is short and plain, so a report and a diagnostic can repeat it. */

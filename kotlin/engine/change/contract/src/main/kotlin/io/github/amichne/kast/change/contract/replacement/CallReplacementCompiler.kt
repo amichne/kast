@@ -44,10 +44,14 @@ sealed interface SignatureReadFailure {
 interface CallReplacementCompiler {
     fun signatures(recipe: SelectedRecipe): Refinement<RecipeSignatures, SignatureReadFailure>
 
-    /** Gives each reference of [selection] exactly one entry. A change in the result passed the compiler in memory. */
+    /**
+     * Gives each reference of [selection] exactly one entry. A change in the result passed the compiler in memory. Each
+     * use in [waived] stays, and the compiler reads the changes around it with that use unchanged.
+     */
     suspend fun plan(
         replacement: BoundCallReplacement,
         recipe: SelectedRecipe,
         selection: Set<RelationOccurrence>,
+        waived: Set<RelationOccurrence>,
     ): Refinement<List<PlannedReference>, CallReplacementCompilerFailure>
 }

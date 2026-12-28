@@ -4,7 +4,6 @@ import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
-import java.io.InputStream
 import java.nio.file.Path
 import java.time.LocalDate
 
@@ -37,31 +36,6 @@ internal fun prepareRuleCheck(
         }
     }
 }
-
-internal fun readRule(file: String, directory: Path): Refinement<Rule, RuleFileFailure> =
-    when (val read = readDocument(PublicCliInput.File(file), InputStream.nullInputStream(), directory)) {
-        is Refinement.Rejected -> Refinement.Rejected(RuleFileFailure.Unread(read.failure))
-        is Refinement.Refined -> admitRuleFile(read.value)
-    }
-
-private fun readBaseline(
-    file: PublicCliBaseline,
-    rule: Rule,
-    directory: Path,
-    today: () -> LocalDate,
-): Refinement<RuleCheckBaseline, RuleBaselineFailure> =
-    when (file) {
-        PublicCliBaseline.None -> Refinement.Refined(RuleCheckBaseline.None)
-        is PublicCliBaseline.File ->
-            when (val read = readDocument(PublicCliInput.File(file.path), InputStream.nullInputStream(), directory)) {
-                is Refinement.Rejected -> Refinement.Rejected(RuleBaselineFailure.Unread(read.failure))
-                is Refinement.Refined ->
-                    when (val admitted = RuleBaseline.admit(read.value, rule)) {
-                        is Refinement.Rejected -> admitted
-                        is Refinement.Refined -> Refinement.Refined(RuleCheckBaseline.Accepted(admitted.value, today()))
-                    }
-            }
-    }
 
 /** The calls that a check accepts. */
 internal sealed interface RuleCheckBaseline {
@@ -138,6 +112,28 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
                     is Refinement.Refined -> compared(rule, evidence, calls = read.value, accepted = baseline)
                 }
         }
+    }
+
+    /** Each call that [check] with the same baseline reports as waived, if it found every call of each waiver. */
+    fun waivedCalls(rule: Rule, accepted: RuleCheckBaseline.Accepted): Refinement<RuleWaivedCalls, SitesStop> {
+        val evidence =
+            when (val read = evidence(rule.constraint)) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        val calls =
+            when (val read = pager.ruleCalls(evidence[RuleOccurrence.DIRECT_CALL])) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        val comparison = accepted.baseline.compare(calls, evidence.callsRead, accepted.today)
+        return if (comparison.unconfirmedWaivers.isEmpty())
+            Refinement.Refined(RuleWaivedCalls.Confirmed(comparison.waived, comparison.differences))
+        else
+            when (val report = compared(rule, evidence, calls = calls, accepted = accepted)) {
+                is Refinement.Rejected -> report
+                is Refinement.Refined -> Refinement.Refined(RuleWaivedCalls.NotConfirmed(report.value))
+            }
     }
 
     private fun compared(

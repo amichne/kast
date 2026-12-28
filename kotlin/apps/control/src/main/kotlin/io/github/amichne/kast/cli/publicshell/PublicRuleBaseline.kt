@@ -5,6 +5,7 @@ import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyDocumentFailure
 import io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
 import java.time.LocalDate
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -222,6 +223,8 @@ internal data class RuleBaselineComparison(
     val accepted: Int,
     val waived: List<RuleWaivedReference>,
     val differences: List<RuleBaselineDifference>,
+    /** The waivers in force that accept a call which Kast did not find, and that can still be in the source. */
+    val unconfirmedWaivers: Set<DeclarationKeyDocument>,
 )
 
 /**
@@ -257,6 +260,8 @@ internal fun RuleBaseline.compare(
                     }
                 }
                 .sortedWith(compareBy(byCodePoint, RuleBaselineDifference::declarationKey)),
+        unconfirmedWaivers =
+            uses.filter { (key, use) -> use.leavesCallsOpen() && acceptances.getValue(key).waives(today) }.keys,
     )
 }
 
@@ -298,6 +303,24 @@ private fun RuleAcceptanceUse.acceptsCalls(): Boolean =
                 RuleBaselineState.STALE,
                 RuleBaselineState.NOT_CONFIRMED -> true
             }
+    }
+
+private fun RuleAcceptanceUse.leavesCallsOpen(): Boolean =
+    when (this) {
+        RuleAcceptanceUse.Exact -> false
+        is RuleAcceptanceUse.Different ->
+            when (state) {
+                RuleBaselineState.NOT_CONFIRMED -> true
+                RuleBaselineState.EXCEEDED,
+                RuleBaselineState.EXPIRED,
+                RuleBaselineState.STALE -> false
+            }
+    }
+
+private fun RuleAcceptance.waives(today: LocalDate): Boolean =
+    when (this) {
+        is RuleAcceptance.Entry -> false
+        is RuleAcceptance.Waived -> !expired(today)
     }
 
 private fun RuleAcceptance.use(found: Int, read: RuleCallsRead, today: LocalDate): RuleAcceptanceUse =

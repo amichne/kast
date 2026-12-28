@@ -6,8 +6,8 @@ import io.github.amichne.kast.protocol.contract.CallArgumentValueDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementDetailDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementNameKindDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
-import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.CallReplacementReasonDocument
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
 import io.github.amichne.kast.protocol.contract.ConstructorArgumentDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
@@ -20,7 +20,7 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
 
     fun testEachUseIsAChangeOrAReason() = runBlocking {
         val fixture = fixture(LIBRARY + USES)
-        val plan = fixture.plan(fetchRecipe)
+        val plan = fixture.plan(fetchRecipe, listOf(fixture.waived("app/Waived.kt", "val waived")))
         assertEquals(CHANGES, plan.changes.values.map { "${it.site.place()} ${it.before.value} => ${it.after.value}" })
         assertEquals(RESIDUE, plan.unchanged.values.map { "${it.site.place()} ${it.reason} ${it.detail}" })
         assertEquals(CallReplacementReasonDocument.entries, plan.reasons.values.map { it.reason })
@@ -86,7 +86,7 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
 
     fun testALambdaThatNeedsTheOldFunctionKeepsItsCall() = runBlocking {
         val recipe =
-            CallReplacementPlanRequest(
+            CallReplacementRecipeDocument(
                 old = declarationKey("v1:function:old.legacyRun:(kotlin.String?,kotlin.Function0<kotlin.String>)"),
                 new = declarationKey("v1:function:now.run:(kotlin.Function0<kotlin.String>)"),
                 conditions = nullLiteral("tag"),
@@ -148,7 +148,8 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
     }
 }
 
-private val LIBRARY =
+/** The functions of [fetchRecipe]. */
+internal val LIBRARY =
     mapOf(
         "legacy/Legacy.kt" to
             """
@@ -265,6 +266,7 @@ private val USES =
             class Two2(val value: String)
             """
                 .trimIndent(),
+        "app/Waived.kt" to "package app\nval waived = legacy.legacyFetch(\"w\", null)\n",
         "app/JavaUse.java" to
             """
             package app;
@@ -309,13 +311,14 @@ private val RESIDUE =
     app/Calls.kt:17 CONFLICT COMMENT_LOST
     app/JavaUse.java:2 PRECONDITION_FALSE JAVA_SOURCE
     app/Shadow.kt:7 CONFLICT NAME_CAPTURED
+    app/Waived.kt:2 WAIVED RULE_WAIVER
     gen/Generated.kt:2 GENERATED_SOURCE GENERATED_SOURCE_ROOT
     """
         .trimIndent()
         .lines()
 
-private val fetchRecipe =
-    CallReplacementPlanRequest(
+internal val fetchRecipe =
+    CallReplacementRecipeDocument(
         old = declarationKey("v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)"),
         new = declarationKey("v1:function:api.fetch:(api.FetchKey)"),
         conditions = nullLiteral("fallback"),

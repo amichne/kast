@@ -11,13 +11,13 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallArgumentConditionDocument
 import io.github.amichne.kast.protocol.contract.CallArgumentValueDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
-import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.symbol.contract.DeclarationKey
 
-/** The recipe that a request states, or the reason that no source can give it a meaning. */
-internal fun CallReplacementPlanRequest.recipe(): Refinement<CallReplacementRecipe, CallReplacementRecipeFailure> =
+/** The recipe that a document states, or the reason that no source can give it a meaning. */
+internal fun CallReplacementRecipeDocument.recipe(): Refinement<CallReplacementRecipe, CallReplacementRecipeFailure> =
     CallReplacementRecipe.admit(
         old = old.key(),
         new = new.key(),

@@ -11,13 +11,29 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 const val MAX_CALL_PARAMETERS: Int = 255
 
 /**
- * `call-replacement.plan` shows what one recipe does to each use of [old] in the workspace. It writes no file.
+ * `call-replacement.plan` shows what [recipe] does to each use of its old function in the workspace. It writes no file.
+ * Each call in [waived] stays, whatever the recipe says about it.
+ */
+@Serializable
+data class CallReplacementPlanRequest(
+    val recipe: CallReplacementRecipeDocument,
+    @ProtocolCollectionConstraint(uniqueItems = true) val waived: BoundedProtocolList<WaivedCallDocument>,
+) : OperationRequest
+
+/**
+ * One call that a waiver accepts. [call] is the issued reference of the occurrence, so it has a meaning only for the
+ * source in which Kast found the call.
+ */
+@Serializable data class WaivedCallDocument(val call: ProtocolText, val waiver: RuleWaiverTerms)
+
+/**
+ * One rule that replaces calls of [old].
  *
  * A call that meets each condition of [conditions] becomes a call of [new] with [arguments]. Each other use stays, and
  * the answer gives the reason. Each parameter of [old] needs a condition or one use in [arguments].
  */
 @Serializable
-data class CallReplacementPlanRequest(
+data class CallReplacementRecipeDocument(
     val old: DeclarationKeyDocument,
     val new: DeclarationKeyDocument,
     @SerialName("when")
@@ -25,7 +41,7 @@ data class CallReplacementPlanRequest(
     val conditions: BoundedProtocolList<CallArgumentConditionDocument>,
     @ProtocolCollectionConstraint(maximumItems = MAX_CALL_PARAMETERS, uniqueItems = true)
     val arguments: BoundedProtocolList<CallArgumentDocument>,
-) : OperationRequest
+)
 
 /** What the source of a call must show before the recipe changes it. */
 @Serializable
@@ -143,14 +159,20 @@ enum class CallReplacementPlacementDocument {
     INSIDE_CHANGED_CALL,
 }
 
-/** One use that stays, with its source text. */
+/** One use that stays, with its source text. A use that stays for a waiver has the terms of that [waiver]. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CallReplacementResidueDocument(
     val site: CallReplacementSiteDocument,
     val text: ProtocolText,
     val reason: CallReplacementReasonDocument,
     val detail: CallReplacementDetailDocument,
-)
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val waiver: RuleWaiverTerms? = null,
+) {
+    init {
+        require((reason == CallReplacementReasonDocument.WAIVED) == (waiver != null))
+    }
+}
 
 /** An import, a documentation link or a label with the name of the old function. The plan does not change it. */
 @Serializable
@@ -179,6 +201,8 @@ enum class CallReplacementReasonDocument {
     GENERATED_SOURCE,
     /** The compiler reads the changed file, and the result is not the one that the recipe promises. */
     POSTCONDITION_FAILED,
+    /** A person accepts the call until a date, so the recipe does not decide it. */
+    WAIVED,
 }
 
 /** The one cause behind the reason. */
@@ -222,6 +246,8 @@ enum class CallReplacementDetailDocument {
     NEARBY_TYPE_DIFFERS,
     /** The changes of the file did not reach a combination that passes each check. */
     NOT_SETTLED,
+    /** A waiver in the baseline of a rule accepts the call. */
+    RULE_WAIVER,
 }
 
 /** The shape of the operation needs this type. No run gives it, because an incomplete selection rejects the plan. */

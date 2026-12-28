@@ -104,6 +104,8 @@ private fun ruleFileDiagnostic(failure: RuleFileFailure): String =
             "INVALID_RULE_ID. An id starts with a lower-case letter and has at most 100 lower-case letters, " +
                 "digits and hyphens."
         is RuleFileFailure.Target -> ruleTargetDiagnostic(failure.reason)
+        RuleFileFailure.OtherFunction ->
+            "RULE_FOR_OTHER_FUNCTION. The target of the rule is not the function in the field old of the recipe."
     }
 
 private fun ruleBaselineDiagnostic(failure: RuleBaselineFailure): String =
