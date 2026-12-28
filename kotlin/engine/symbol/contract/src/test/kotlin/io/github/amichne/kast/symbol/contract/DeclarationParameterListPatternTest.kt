@@ -28,6 +28,8 @@ class DeclarationParameterListPatternTest {
                 "<,>(kotlin.Int)",
                 "<T(T)",
                 "<T>",
+                "<T, T>(T)",
+                "<T, T : a.B>(T)",
                 "<a.T>(T)",
                 "<T :>(T)",
                 "<T : a.B : a.C>(T)",
@@ -91,7 +93,7 @@ class DeclarationParameterListPatternTest {
     }
 
     @Test
-    fun `the place of a type parameter identifies it and its name does not`() {
+    fun `neither the name nor the order of a type parameter decides`() {
         val first = DeclarationType.OfTypeParameter("A", DeclarationNullability.NOT_NULL)
         val second = DeclarationType.OfTypeParameter("B", DeclarationNullability.NOT_NULL)
         val declared = listOf(typeParameter("A", comparable(second)), typeParameter("B"))
@@ -101,7 +103,20 @@ class DeclarationParameterListPatternTest {
         assertSelects("<X : kotlin.Comparable<Y>, Y>(X, Y)", inOrder, overloads)
         assertSelects("<B : kotlin.Comparable<A>, A>(B, A)", inOrder, overloads)
         assertSelects("<A : kotlin.Comparable<B>, B>(B, A)", swapped, overloads)
+        assertSelects("<Y, X : kotlin.Comparable<Y>>(X, Y)", inOrder, overloads)
         assertEquals(DeclarationMatch.DIFFERS, pattern("<X : kotlin.Comparable<X>, Y>(X, Y)").matches(inOrder))
+    }
+
+    @Test
+    fun `a type parameter that the parameters do not use is paired by its bounds`() {
+        val declared =
+            listOf(typeParameter("A"), typeParameter("B", type("a.First")), typeParameter("C", type("a.Second")))
+        val unused = function(declared)
+        assertEquals(DeclarationMatch.MATCHES, pattern("<X : a.Second, Y, Z : a.First>()").matches(unused))
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<X : a.Second, Y, Z : a.Second>()").matches(unused))
+        val broken = function(declared.drop(1) + typeParameter("D", DeclarationType.Unresolved))
+        assertEquals(DeclarationMatch.UNPROVEN, pattern("<X : a.Second, Y : a.Third, Z : a.First>()").matches(broken))
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<X : a.Third, Y : a.Third, Z : a.First>()").matches(broken))
     }
 
     @Test

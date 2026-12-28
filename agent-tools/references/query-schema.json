@@ -641,7 +641,7 @@
           "pattern": "^[<(][\\s\\S]*\\)$",
           "minLength": 2,
           "maxLength": 4096,
-          "description": "The whole parameter list, with qualified names, such as (kotlin.String, vararg kotlin.Int?). () selects a function without parameters. Declare each type parameter first, in the order of the declaration, such as <T : kotlin.Number>(T). <>(kotlin.String) selects only a function without type parameters. Overloads can have the same list when they differ in the receiver, the context parameters or the result."
+          "description": "The whole parameter list, with qualified names, such as (kotlin.String, vararg kotlin.Int?). () selects a function without parameters. Declare each type parameter first, in any order and with any name, such as <T : kotlin.Number>(T). <>(kotlin.String) selects only a function without type parameters. Overloads can have the same list when they differ in the receiver, the context parameters or the result."
         }
       },
       "required": [
@@ -668,7 +668,7 @@
             "RECEIVER",
             "CONTEXT_PARAMETER"
           ],
-          "description": "Keep declarations that have none of this part. MODIFIER means none of the values of a MODIFIER predicate; another keyword, such as lateinit or a visibility, does not count. Use the PARAMETERS list () for a function without parameters."
+          "description": "Keep declarations that have none of this part. MODIFIER means none of the values of a MODIFIER predicate; another keyword, such as lateinit, tailrec, inner, enum, companion, static or a visibility, does not count. Use the PARAMETERS list () for a function without parameters."
         }
       },
       "required": [

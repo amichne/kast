@@ -89,6 +89,15 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
         }
     }
 
+    fun testNoOrderOfTheTypeParametersOfAClassLeavesOutItsMember() {
+        val fixture = prepare()
+        for (parameters in listOf("<K, V>(V, K)", "<V, K>(V, K)", "<A, B>(A, B)")) {
+            val rows = fixture.select(where(QueryPredicateDocument.Parameters(text(parameters))))
+            assertEquals(parameters, listOf("put"), rows.map { it.name?.value })
+            assertEquals("<V, K>(V, K)", rows.single().facts?.types?.parameters?.value)
+        }
+    }
+
     fun testAnAbsentPartKeepsTheFunctionsWithoutIt() {
         val fixture = prepare()
         val long = where(QueryPredicateDocument.DeclaredType(QueryTypePositionDocument.RETURN, text("kotlin.Long")))
@@ -290,6 +299,7 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
                     package sample
                     fun find(text: String): String = text
                     fun find(text: String, limit: Int?): String = text
+                    class Box<K, V> { fun put(value: V, key: K): Int = 1 }
                     fun <T> findAs(text: String): String = text
                     fun callsText(): String = find("a")
                     fun callsBoth(): String = find("a", 1)

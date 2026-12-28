@@ -142,7 +142,7 @@ class DeclarationTypePatternTest {
     private fun assertMatch(expected: DeclarationMatch, text: String, type: DeclarationType) =
         assertEquals(
             expected,
-            DeclarationTypePattern.parse(text).refined().matches(type, DeclarationTypeParameterNames.NONE),
+            DeclarationTypePattern.parse(text).refined().matches(type, DeclarationTypeParameterPairs.NONE),
             "$text <> ${type.render()}",
         )
 

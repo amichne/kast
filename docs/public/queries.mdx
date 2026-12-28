@@ -56,7 +56,7 @@ kast query --all --kind function --in orders --modifier suspend --fields name,lo
 
 Write each class with its qualified name, such as `kotlin.String`. The Kotlin compiler evaluates each filter, so an import alias or a type that the source does not write still matches. A type filter compares the class itself: it finds no subtype, and no type parameter that the class bounds. A filter that takes a list keeps a declaration with any of its values. Repeat a filter to require more than one: `--modifier suspend --modifier inline` keeps functions with both.
 
-`--none` takes one part. Repeat it to require that several are absent, as in `--none annotation --none receiver`. `--none modifier` means none of the modifiers that `--modifier` accepts, so a declaration with only `lateinit` or `private` passes. For a function without parameters, use `--parameters '()'`.
+`--none` takes one part. Repeat it to require that several are absent, as in `--none annotation --none receiver`. `--none modifier` means none of the modifiers that `--modifier` accepts, so a declaration with only another keyword passes, such as `lateinit`, `tailrec`, `inner`, `enum`, `companion`, `private` or the Java `static`. For a function without parameters, use `--parameters '()'`.
 
 `--fields facts` shows what the filters read for each declaration. It returns the annotations, modifiers, modality and types in JSON.
 
@@ -73,7 +73,7 @@ kast query --name find --kind function --in orders \
 | --- | --- |
 | `()` | A function with no parameters. |
 | `(vararg kotlin.Int)` | A vararg parameter. |
-| `<T : kotlin.Number>(T)` | A type parameter with its bound. Declare each type parameter of the function in its order, then each one of its class that the list uses. You can use any names. Repeat the name for a second bound. |
+| `<T : kotlin.Number>(T)` | A type parameter with its bound. Declare each type parameter of the function, and each one of its class that the list uses, in any order. The names are yours to choose. Repeat the name for a second bound. |
 | `<>(kotlin.String)` | A function without type parameters. |
 | `(kotlin.Int)` | In Java, the primitive `int`. |
 | `(kotlin.Int!)` | In Java, the object `Integer`. For each other Java type, `!` is optional. |
