@@ -53,3 +53,10 @@ fun otherParameter(marker: Int, declared: () -> Unit, block: () -> Unit) {
     declared()
     if (marker > 0) block()
 }
+
+val keptBlocks = mutableListOf<() -> Unit>()
+
+// Kotlin passes the lambdas of a vararg parameter in an array, so it inlines none of them.
+inline fun keepEach(vararg blocks: () -> Unit) {
+    keptBlocks.addAll(blocks)
+}

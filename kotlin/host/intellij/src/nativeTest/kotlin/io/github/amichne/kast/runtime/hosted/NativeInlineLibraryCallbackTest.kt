@@ -6,6 +6,7 @@ import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.InPlaceProofKind
+import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
@@ -102,6 +103,35 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
         )
     }
 
+    /** Kotlin puts the lambdas of a `vararg` parameter in an array, so an inline function can store them. */
+    fun testAStoredVarargLambdaOfAnInlineLibraryFunctionStaysUnproven(): Unit = runBlocking {
+        DeclaredEffectArchive.compile().use { archive ->
+            val caller = "Caller.kt" to "package consumer\nfun caller() = effects.keepEach({ proof.target() })\n"
+            assertVarargUnproven(prepare(caller, EffectSetLibraries(classes = listOf(archive.jar))))
+        }
+    }
+
+    fun testAStoredVarargLambdaOfAnInlineWorkspaceFunctionStaysUnproven(): Unit = runBlocking {
+        val caller =
+            "Caller.kt" to
+                "package consumer\nval kept = mutableListOf<() -> Unit>()\n" +
+                    "inline fun keepEach(vararg blocks: () -> Unit) { kept.addAll(blocks) }\n" +
+                    "fun caller() = keepEach({ proof.target() })\n"
+        assertVarargUnproven(prepare(caller))
+    }
+
+    /** A partial answer names no caller either, and it states no evidence for a lambda that it could not settle. */
+    private suspend fun assertVarargUnproven(fixture: NativeScopedTraceFixture) {
+        val _ = assertCallbackGraphUnproven(fixture, request())
+        val partial = request().copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
+        val outcome =
+            fixture.protocol().execute(request = partial, lease = fixture.lease, budget = budget, policy = policy)
+        assertTrue("Expected a partial answer, received $outcome", outcome is OperationOutcome.Qualified)
+        val result = (outcome as OperationOutcome.Qualified).evidence.payload
+        assertTrue("Expected no caller row, received ${result.items}", result.items.values.isEmpty())
+        assertEquals(WeakestCallbackEvidenceDocument.Unused, result.question.proofModel.weakestCallbackEvidence)
+    }
+
     private fun assertRestsOnTheInlineParameter(result: QueryRunResult) =
         assertEquals(
             WeakestCallbackEvidenceDocument.Weakest(CallbackEvidenceClassDocument.INLINE_PARAMETER),
@@ -130,8 +160,15 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
         assertEquals(QueryCallbackDependencyContractProvenanceDocument.INLINE_PARAMETER, authority.provenance)
     }
 
-    private fun prepare(caller: Pair<String, String>): NativeScopedTraceFixture =
-        prepare(listOf("Targets.kt" to "package proof\nfun target() = 1\n", caller), "stdlib-run-catching.json")
+    private fun prepare(
+        caller: Pair<String, String>,
+        libraries: EffectSetLibraries = EffectSetLibraries(),
+    ): NativeScopedTraceFixture =
+        prepare(
+            listOf("Targets.kt" to "package proof\nfun target() = 1\n", caller),
+            "stdlib-run-catching.json",
+            libraries,
+        )
 
     private fun caller(expression: String) = "Caller.kt" to "package consumer\nfun caller() = $expression\n"
 }

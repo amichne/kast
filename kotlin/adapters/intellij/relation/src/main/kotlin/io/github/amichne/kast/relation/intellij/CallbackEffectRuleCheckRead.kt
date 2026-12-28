@@ -130,16 +130,24 @@ private fun CallbackEffectRuleCheckRead.javaRuleCheck(
 }
 
 /**
- * Whether the compiler inlines a lambda supplied to [parameter]. A SAM-converted lambda is an interface instance, so an
- * inline function inlines only a function-typed parameter.
+ * Whether the compiler inlines a lambda supplied to [parameter]. Each reader of an inline parameter asks this function,
+ * because the modifiers alone do not decide it.
  */
 internal fun inlinesCallback(symbol: KaNamedFunctionSymbol, parameter: KaValueParameterSymbol): Boolean =
     classifyInlineCallback(
-        symbol.isInline,
-        parameter.isNoinline,
-        parameter.isCrossinline,
-        parameter.returnType is KaFunctionType,
+        inlineFunction = symbol.isInline,
+        noinlineParameter = parameter.isNoinline,
+        crossinlineParameter = parameter.isCrossinline,
+        functionParameter = parameter.isFunctionParameter(),
     ) == InlineCallbackClassification.INLINE
+
+/**
+ * Whether the parameter itself has a function type. A SAM-converted lambda is an interface instance, and a reflection
+ * type such as `KFunction1` is an object. For a `vararg` parameter, `returnType` is the type of one element, but the
+ * function receives an array, which it can store.
+ */
+private fun KaValueParameterSymbol.isFunctionParameter(): Boolean =
+    !isVararg && (returnType as? KaFunctionType)?.isReflectType == false
 
 /** A lambda binds to a function-typed parameter, or SAM-converts to a functional interface one. */
 private fun KaSession.takesLambda(parameter: KaValueParameterSymbol): Boolean =
