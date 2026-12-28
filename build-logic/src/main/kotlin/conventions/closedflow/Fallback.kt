@@ -58,14 +58,15 @@ private fun KtWhenExpression.testsKind(): Boolean =
     subjectExpression != null ||
         entries.any { entry -> entry.conditions.any { (it as? KtWhenConditionWithExpression)?.expression.testsKind() } }
 
-/** `x is T` and `x != null`, alone or beside other requirements. */
+/** `x is T` and `x != null`, alone or joined with other tests. */
 private fun KtExpression?.testsKind(): Boolean =
     when (this) {
         is KtIsExpression -> !isNegated
         is KtParenthesizedExpression -> expression.testsKind()
         is KtBinaryExpression ->
             when (operationToken) {
-                KtTokens.ANDAND -> left.testsKind() || right.testsKind()
+                KtTokens.ANDAND,
+                KtTokens.OROR -> left.testsKind() || right.testsKind()
                 KtTokens.EXCLEQ -> left?.text == "null" || right?.text == "null"
                 else -> false
             }

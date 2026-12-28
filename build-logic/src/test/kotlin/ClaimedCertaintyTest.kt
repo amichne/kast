@@ -20,6 +20,8 @@ class ClaimedCertaintyTest {
                 "fun f(a: Any): Receiver { val b = " +
                     "a as? String ?: return Receiver.NoMembers; return Receiver.Classes(b) }",
                 "fun f(a: Any): Receiver = if (a is String) Receiver.Classes(a) else Receiver.NoMembers",
+                "fun f(a: Any): Coverage = " +
+                    "if (a is String || a is Int) Coverage.Incomplete(1) else Coverage.Exhaustive",
                 "fun f(a: String?): Receiver = if (a != " +
                     "null && ready) Receiver.Classes(a) else { log(); Receiver.NoMembers }",
                 // The last branch after two tests also takes the case that nobody thought of.
