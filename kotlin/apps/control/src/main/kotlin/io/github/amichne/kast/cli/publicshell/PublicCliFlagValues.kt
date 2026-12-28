@@ -69,6 +69,9 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
         PublicCliFlag.BASELINE -> PublicCliFlagValues.Open("FILE")
         PublicCliFlag.REQUEST -> PublicCliFlagValues.Open("FILE|-")
         PublicCliFlag.BIND -> PublicCliFlagValues.Open("NAME=VALUE")
+        PublicCliFlag.EDIT -> PublicCliFlagValues.Open("PLAN_IDENTITY")
+        PublicCliFlag.KEEP,
+        PublicCliFlag.OVERWRITE -> PublicCliFlagValues.Open("FILE")
         PublicCliFlag.FILE,
         PublicCliFlag.PATH -> PublicCliFlagValues.Open("PATH")
         PublicCliFlag.JQ -> PublicCliFlagValues.Open("FILTER")

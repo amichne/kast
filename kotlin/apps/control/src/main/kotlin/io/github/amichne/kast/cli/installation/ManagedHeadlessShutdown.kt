@@ -27,6 +27,8 @@ internal enum class ManagedHeadlessShutdownFailure {
     HOST_REJECTED,
     PROFILE_LOCK_UNPROVEN,
     HOST_NOT_SETTLED,
+    /** An edit of the workspace has no end. The Host accepts requests again, so a restore can end the edit. */
+    EDIT_UNFINISHED,
     HOST_DID_NOT_EXIT,
     INTERRUPTED,
 }
@@ -210,12 +212,23 @@ private fun stopSettledHost(
         else ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT)
     }
     if (settled !is ManagedHostResponse.Inspected || settled.result !is IdeLifecycleResult.HostSettled)
-        return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED)
+        return ManagedHeadlessShutdownOutcome.Rejected(settlementFailure(settled))
     val stopped = stop()
     if (stopped !is ManagedHostResponse.Inspected || stopped.result !is IdeLifecycleResult.HostStopRequested)
         return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_REJECTED)
     return if (awaitExit(process)) ManagedHeadlessShutdownOutcome.Completed
     else ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT)
+}
+
+private fun settlementFailure(settled: ManagedHostResponse): ManagedHeadlessShutdownFailure {
+    val result =
+        when (settled) {
+            is ManagedHostResponse.Inspected -> settled.result
+            is ManagedHostResponse.Rejected -> settled.result
+        }
+    return if (result is IdeLifecycleResult.Blocked && result.reason == IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
+        ManagedHeadlessShutdownFailure.EDIT_UNFINISHED
+    else ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED
 }
 
 // A settled Host still saves its project and closes its indexes. A slow machine needed 12.2 seconds.

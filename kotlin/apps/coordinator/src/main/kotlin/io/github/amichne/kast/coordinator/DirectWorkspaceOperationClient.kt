@@ -261,6 +261,7 @@ internal fun directOperation(call: DaemonOperationCall): Refinement<HostOperatio
                     is DaemonChangeAction.Plan -> directPreparers.changePlan.prepare(action.request)
                     is DaemonChangeAction.Apply -> directPreparers.changeApply.prepare(action.request)
                     is DaemonChangeAction.Recover -> directPreparers.changeRecover.prepare(action.request)
+                    is DaemonChangeAction.Restore -> directPreparers.changeRestore.prepare(action.request)
                 }
         }
     val request =
@@ -272,6 +273,7 @@ internal fun directOperation(call: DaemonOperationCall): Refinement<HostOperatio
         is DaemonOperationCall.Change ->
             when (val action = call.action) {
                 is DaemonChangeAction.Plan -> HostOperation.Plan.admit(request)
+                is DaemonChangeAction.Restore -> HostOperation.Restore.admit(request)
                 is DaemonChangeAction.Apply ->
                     directMutation(
                         request,
@@ -285,7 +287,10 @@ internal fun directOperation(call: DaemonOperationCall): Refinement<HostOperatio
                         action.request.planIdentity.value,
                     )
             }
-        else -> HostOperation.Read.admit(request)
+        is DaemonOperationCall.PublicTool,
+        is DaemonOperationCall.Canonical,
+        DaemonOperationCall.WorkspaceStatus,
+        DaemonOperationCall.PrepareWorkspace -> HostOperation.Read.admit(request)
     }
 }
 

@@ -14,7 +14,8 @@ enum class CanonicalOperation(val id: OperationId) {
     CHANGE(canonicalOperationId("change.run")),
     CHANGE_PLAN(canonicalOperationId("change.plan")),
     CHANGE_APPLY(canonicalOperationId("change.apply")),
-    CHANGE_RECOVER(canonicalOperationId("change.recover"));
+    CHANGE_RECOVER(canonicalOperationId("change.recover")),
+    CHANGE_RESTORE(canonicalOperationId("change.restore"));
 
     companion object {
         private val byId: Map<OperationId, CanonicalOperation> = entries.associateBy { it.id }

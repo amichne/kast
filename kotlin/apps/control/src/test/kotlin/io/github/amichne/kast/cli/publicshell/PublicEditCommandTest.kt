@@ -190,7 +190,7 @@ class PublicEditCommandTest {
         temporary: Path,
         argv: List<String>,
         stdin: String,
-        operation: (DaemonChangeAction) -> CliExit,
+        operation: (DaemonChangeAction.EditStep) -> CliExit,
     ): PublicPreparedOutput {
         val root = temporary.toRealPath()
         val changes = ControlledEdit({ CanonicalRootDiscovery.Discovered(canonicalRootFixture(root)) }, operation)

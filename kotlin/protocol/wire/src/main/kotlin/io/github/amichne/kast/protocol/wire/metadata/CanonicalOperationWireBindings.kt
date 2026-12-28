@@ -1,6 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ChangeRestoreQualification
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
 import io.github.amichne.kast.protocol.contract.validateImpactCompletion
 import io.github.amichne.kast.protocol.registry.CanonicalOperationDefinitions
 import io.github.amichne.kast.protocol.registry.OperationRegistryArtifact
@@ -175,6 +179,17 @@ object CanonicalOperationWireBindings {
             ),
         )
 
+    val changeRestore =
+        OperationWireBinding(
+            CanonicalOperationDefinitions.changeRestore,
+            GeneratedOperationSerializers(
+                request = GeneratedWireCodecFactory(wireJson).create(ChangeRestoreRequest.serializer()),
+                result = GeneratedWireCodecFactory(wireJson).create(ChangeRestoreResult.serializer()),
+                qualification = GeneratedWireCodecFactory(wireJson).create(ChangeRestoreQualification.serializer()),
+                rejection = GeneratedWireCodecFactory(wireJson).create(ChangeRestoreRejection.serializer()),
+            ),
+        )
+
     internal val table: OperationWireTable =
         when (
             val construction =
@@ -190,6 +205,7 @@ object CanonicalOperationWireBindings {
                         changePlan,
                         changeApply,
                         changeRecover,
+                        changeRestore,
                     )
                 )
         ) {

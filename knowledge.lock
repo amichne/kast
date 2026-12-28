@@ -10,7 +10,7 @@
     "change-operations": {
       "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation": {
         "algorithm": "sha256",
-        "sha256": "bb2e303d4c17b4c5efc3a195d4a951213f44fe24d922b763e7bbf295d8c81fad"
+        "sha256": "7d307c8f6956b28e35cd38f0d673bcdb2f659c8754d3a23f7a3e09a4eeed2ab7"
       }
     },
     "child-routing": {

@@ -3,6 +3,9 @@ package io.github.amichne.kast.runtime.hosted
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreDecisionDocument
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreTargetDocument
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireEncoding
 import kotlinx.serialization.Serializable
@@ -60,6 +63,22 @@ class HostedChangeRequestBoundaryTest {
         assertFalse(decode("CHANGE_RECOVER", recover) is HostedRequest.Read)
         assertFalse("CHANGE_APPLY" in HostedReadCapabilities.operations)
         assertFalse("CHANGE_RECOVER" in HostedReadCapabilities.operations)
+    }
+
+    @Test
+    fun `a restore reaches the Host as an effect with its target and decision`() {
+        val request =
+            ChangeRestoreRequest(
+                ChangeRestoreTargetDocument.Edit(hostedProtocolText("plan:" + "a".repeat(64))),
+                ChangeRestoreDecisionDocument.Overwrite(hostedProtocolText("/workspace/A.kt")),
+            )
+        val document =
+            assertInstanceOf<WireEncoding.Encoded>(CanonicalOperationWireBindings.changeRestore.encodeRequest(request))
+                .document
+        val restoring = assertInstanceOf<HostedRequest.RestoreChange>(decode("CHANGE_RESTORE", document))
+        assertEquals(request, restoring.request)
+        assertEquals("/workspace", restoring.root.value)
+        assertFalse("CHANGE_RESTORE" in HostedReadCapabilities.operations)
     }
 
     @Test

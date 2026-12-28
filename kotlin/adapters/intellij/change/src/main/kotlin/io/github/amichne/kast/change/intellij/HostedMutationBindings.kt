@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.intellij
 
+import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.change.apply.LiveMutationAuthority
 import io.github.amichne.kast.change.apply.LiveRecoveryAuthority
@@ -9,6 +10,7 @@ import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.contract.LiveAddDeclarationCompiler
 import io.github.amichne.kast.change.contract.LiveReplaceBodyCompiler
 import io.github.amichne.kast.change.recovery.AddDeclarationRollbackResult
+import io.github.amichne.kast.change.recovery.EditFilePort
 import io.github.amichne.kast.change.recovery.RecoverySourceObservation
 import io.github.amichne.kast.change.verify.EditedSourceErrorObservation
 import io.github.amichne.kast.change.verify.LiveAddDeclarationVerifier
@@ -95,3 +97,17 @@ interface HostedRecoverySource {
 }
 
 fun bindHostedRecoverySource(project: Project): HostedRecoverySource = HostedLiveSourceRecovery(project)
+
+/** The file of a started edit. [guard] permits at most one write, and only while its read is current. */
+fun bindHostedEditFile(
+    project: Project,
+    source: RecoverySourcePath,
+    guard: HostedPreWriteObservation,
+    limits: ReadLimits,
+): EditFilePort =
+    HostedEditFile(
+        project = project,
+        path = PathManager.getSystemDir().fileSystem.getPath(source.value),
+        guard = guard,
+        limits = limits,
+    )

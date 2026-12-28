@@ -154,7 +154,8 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.QUERY_PLAN,
         PublicCliCommandId.DESCRIBE -> PublicCliEffect.NONE
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> PublicCliEffect.WRITE
+        PublicCliCommandId.EDIT_REPLACE_BODY,
+        PublicCliCommandId.EDIT_RESTORE -> PublicCliEffect.WRITE
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.SOURCE_READ,
@@ -178,6 +179,7 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.EDIT_RESTORE,
         PublicCliCommandId.DESCRIBE -> listOf(PublicCliInputMode.FLAGS)
     }
 
@@ -209,7 +211,8 @@ private fun outputContract(command: PublicCliCommandId): String =
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> "kast.cli.query.reply.v1"
+        PublicCliCommandId.EDIT_REPLACE_BODY,
+        PublicCliCommandId.EDIT_RESTORE -> "kast.cli.query.reply.v1"
     }
 
 private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
@@ -224,6 +227,8 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
             PublicCliCommandId.EDIT_REPLACE_BODY ->
                 return PublicToolContract.examples(command.toolIdentity()).examples.values.toList()
             PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> return listOf(callReplacementExample)
+            // A restore has only flags, and its help shows them in a command.
+            PublicCliCommandId.EDIT_RESTORE,
             PublicCliCommandId.DESCRIBE -> return emptyList()
             PublicCliCommandId.RULE_CHECK,
             PublicCliCommandId.RULE_BASELINE -> return listOf(ruleFileExample())

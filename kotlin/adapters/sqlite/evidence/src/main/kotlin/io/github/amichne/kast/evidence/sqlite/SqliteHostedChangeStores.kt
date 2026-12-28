@@ -5,6 +5,7 @@ import io.github.amichne.kast.change.contract.LiveChangePlanStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
+import io.github.amichne.kast.evidence.contract.EditResolutionStore
 import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryInspection
@@ -24,6 +25,7 @@ private constructor(
     planStore: SqliteLiveChangePlanStore,
     recovery: SqliteMutationRecoveryJournal,
     val receipts: LiveChangeReceiptStore,
+    val resolutions: EditResolutionStore,
 ) {
     val plans: LiveChangePlanStore = planStore
     val attempts: LiveMutationAttemptStore = planStore
@@ -69,7 +71,12 @@ private constructor(
                         return Refinement.Rejected(SqliteHostedChangeStoresFailure.Receipts(result.failure))
                 }
             return Refinement.Refined(
-                SqliteHostedChangeStores(plans, SqliteMutationRecoveryJournal.retain(connections), receipts)
+                SqliteHostedChangeStores(
+                    planStore = plans,
+                    recovery = SqliteMutationRecoveryJournal.retain(connections),
+                    receipts = receipts,
+                    resolutions = SqliteEditResolutionStore(connections),
+                )
             )
         }
     }

@@ -79,6 +79,32 @@ class ManagedRetirementReportTest {
         )
     }
 
+    /** The fence refuses each new request, so an edit found after the fence could never be restored. */
+    @Test
+    fun `an unfinished edit stops retirement before the fence`(@TempDir temporary: Path) {
+        val (store, workspace) = storeWithOneWorkspace(temporary)
+
+        val result =
+            retireAdmittedProduct(
+                store,
+                fence = { error("the fence would refuse the restore") },
+                retireCoordinator = { error("unexpected coordinator") },
+                keepsHost = { true },
+            ) { _, _ ->
+                error("no Host is asked to stop")
+            }
+
+        assertEquals(
+            mapOf(
+                "type" to "HOST_REJECTED",
+                "workspace" to workspace.toString(),
+                "failure" to "EDIT_UNFINISHED",
+                "reported" to null,
+            ),
+            encodedFields((result as Refinement.Rejected).failure),
+        )
+    }
+
     @Test
     fun `a coordinator that does not stop is named with its own failure code`(@TempDir temporary: Path) {
         val (store, _) = storeWithOneWorkspace(temporary)

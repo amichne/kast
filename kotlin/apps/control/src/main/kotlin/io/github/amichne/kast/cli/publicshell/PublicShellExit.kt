@@ -4,6 +4,7 @@ import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.isMovedPublicRead
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentCoverageType
@@ -173,6 +174,15 @@ private fun classifyOperation(document: JsonObject, grant: PublicElapsedGrant): 
                     classifyRejection(facts.cause?.rejectionOrigin())
             }
         }
+        PublicSemanticOperation.EDIT_RESTORE -> {
+            val facts = classificationJson.decodeFromJsonElement<PublicEditRestoreFacts>(document)
+            when (facts.status) {
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL -> PublicShellExit.SEMANTIC
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED ->
+                    classifyRejection(facts.cause?.rejectionOrigin())
+            }
+        }
         null -> classifyReadRejection(document, grant)
     }
 
@@ -259,6 +269,12 @@ private data class PublicCallReplacementFacts(
     val cause: CallReplacementPlanRejection? = null,
 )
 
+@Serializable
+private data class PublicEditRestoreFacts(
+    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus,
+    val cause: ChangeRestoreRejection? = null,
+)
+
 /** Recognizes the host's caller timeout before an operation document exists; other shapes fail closed. */
 @Serializable private data class PublicReadFailureFacts(val failure: PublicReadFailure)
 
@@ -284,6 +300,7 @@ private enum class PublicSemanticOperation {
     @SerialName("diagnostic.check") DIAGNOSTIC,
     @SerialName("declared-effects.check") DECLARED_EFFECTS,
     @SerialName("call-replacement.plan") CALL_REPLACEMENT,
+    @SerialName("change.restore") EDIT_RESTORE,
 }
 
 /** Narrow typed projections of schema-admitted results. They neither rewrite nor remove output fields. */

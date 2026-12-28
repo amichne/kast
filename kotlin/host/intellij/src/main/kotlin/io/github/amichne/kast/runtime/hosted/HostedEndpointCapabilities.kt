@@ -11,5 +11,6 @@ internal object HostedEndpointCapabilities {
                 CanonicalOperationWireBindings.changePlan.operation.name,
                 CanonicalOperationWireBindings.changeApply.operation.name,
                 CanonicalOperationWireBindings.changeRecover.operation.name,
+                CanonicalOperationWireBindings.changeRestore.operation.name,
             )
 }

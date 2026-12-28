@@ -349,6 +349,7 @@ private fun HostOperation.runnerControlsResponse(): Boolean =
             when (val effect = request.hostedEffect) {
                 is HostedRequestEffect.QueryRun -> effect.executionMode == QueryExecutionModeDocument.RUNNER_CONTROLLED
                 is HostedRequestEffect.Operation -> effect.operation == CanonicalOperation.CALL_REPLACEMENT_PLAN
+                HostedRequestEffect.ChangeRestore,
                 is HostedRequestEffect.ChangePlan,
                 is HostedRequestEffect.ChangeApply,
                 is HostedRequestEffect.ChangeRecover -> false

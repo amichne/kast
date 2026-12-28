@@ -77,6 +77,7 @@ class PublicCliDiscoveryTest {
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.DECLARED_EFFECTS_CHECK,
                 PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
+                PublicCliCommandId.EDIT_RESTORE,
             )) {
             val summary = document(command, PublicCliDescribeSection.SUMMARY).getValue("content").jsonObject
             val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
@@ -108,6 +109,7 @@ class PublicCliDiscoveryTest {
                 "edit.add-declaration",
                 "edit.replace-body",
                 "edit.plan-call-replacement",
+                "edit.restore",
                 "describe",
             ),
             result.getValue("content").jsonArray.map { it.jsonObject.getValue("command").jsonPrimitive.content },
@@ -205,6 +207,7 @@ class PublicCliDiscoveryTest {
                     val rule = examples.single().jsonObject.getValue("value").jsonObject
                     assertTrue(admitRuleFile(rule) is Refinement.Refined)
                 }
+                PublicCliCommandId.EDIT_RESTORE -> assertTrue(examples.isEmpty(), "a restore has flags only")
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.QUERY_PLAN,
                 PublicCliCommandId.RESULT_READ,

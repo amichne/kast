@@ -364,4 +364,5 @@ private val HOSTED_APPLICATION_CAPABILITIES =
         "change.plan",
         "change.apply",
         "change.recover",
+        "change.restore",
     )

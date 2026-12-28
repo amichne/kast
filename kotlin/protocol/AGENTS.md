@@ -24,7 +24,7 @@ code_sources:
   - path: kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/CanonicalQueryCliDocuments.kt
   - path: kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt
 x-slopsentral-claims: |
-  claim change-operations "`CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply` and `change.recover`."
+  claim change-operations "`CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply`, `change.recover` and `change.restore`."
     in kotlin/protocol/AGENTS.md#scope
     pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation
 
@@ -39,7 +39,7 @@ x-slopsentral-claims: |
 
 Change permanent operation identities in the contract before updating registry bindings or wire formats.
 
-`CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply` and `change.recover`.
+`CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply`, `change.recover` and `change.restore`.
 
 `QueryProofModelDocument` requires a nonempty declared effect set list exactly when its `id` is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`.
 

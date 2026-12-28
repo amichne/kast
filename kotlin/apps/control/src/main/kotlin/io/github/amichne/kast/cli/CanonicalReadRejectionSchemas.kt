@@ -20,5 +20,6 @@ internal fun canonicalReadRejectionSchema(operation: CanonicalOperation): JsonOb
         CanonicalOperation.CHANGE,
         CanonicalOperation.CHANGE_PLAN,
         CanonicalOperation.CHANGE_APPLY,
-        CanonicalOperation.CHANGE_RECOVER -> textSchema("Closed rejection reason.")
+        CanonicalOperation.CHANGE_RECOVER,
+        CanonicalOperation.CHANGE_RESTORE -> textSchema("Closed rejection reason.")
     }

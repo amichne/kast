@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ChangeRestoreTargetDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -70,6 +71,14 @@ internal sealed interface PublicCliCommand {
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
+    /** Ends an interrupted edit: the original goes back into the file, or the file keeps what it holds. */
+    data class RestoreEdit(
+        val workspace: PublicCliWorkspace,
+        val edit: ChangeRestoreTargetDocument,
+        val changed: PublicRestoreDecision,
+        override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
+    ) : PublicCliCommand
+
     /** Lists the reference sites of one declaration from every page of one retained references query. */
     data class Sites(
         val workspace: PublicCliWorkspace,
@@ -115,6 +124,7 @@ internal enum class PublicCliNamespace(val word: String, val commands: List<Publ
             PublicCliCommandId.EDIT_ADD_DECLARATION,
             PublicCliCommandId.EDIT_REPLACE_BODY,
             PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
+            PublicCliCommandId.EDIT_RESTORE,
         ),
     ),
 }
@@ -135,6 +145,7 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("edit.replace-body") EDIT_REPLACE_BODY(listOf("edit", "replace-body"), "edit.replace-body"),
     @SerialName("edit.plan-call-replacement")
     EDIT_PLAN_CALL_REPLACEMENT(listOf("edit", "plan-call-replacement"), "edit.plan-call-replacement"),
+    @SerialName("edit.restore") EDIT_RESTORE(listOf("edit", "restore"), "edit.restore"),
     @SerialName("describe") DESCRIBE(listOf("describe"), "describe"),
 }
 
@@ -173,6 +184,7 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
         is PublicCliCommand.RuleCheck -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.RuleBaseline -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.PlanCallReplacement -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.RestoreEdit -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Sites -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Affected -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Impact -> Refinement.Refined(command.copy(projection = projection))
@@ -239,6 +251,7 @@ private fun executionCommand(
         return Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(workspace))
     }
     if (command == PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT) return callReplacementCommand(workspace, arguments)
+    if (command == PublicCliCommandId.EDIT_RESTORE) return editRestoreArguments(workspace, arguments)
     val input =
         when (val parsed = commandInput(command, arguments)) {
             is Refinement.Rejected -> return parsed
@@ -263,6 +276,7 @@ internal fun PublicCliCommandId.toolIdentity(): PublicToolIdentity =
         PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.RULE_BASELINE,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
+        PublicCliCommandId.EDIT_RESTORE,
         PublicCliCommandId.DESCRIBE -> PublicToolIdentity.QUERY_SYMBOLS
     }
 

@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.bootstrap
 import io.github.amichne.kast.cli.generatedOutputSchema
 import io.github.amichne.kast.cli.unionSchema
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalCallReplacementPlanCliDocuments
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalChangeRestoreCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
 import kotlinx.serialization.json.JsonObject
 
@@ -17,4 +18,11 @@ internal fun callReplacementPlanDocumentSchema(): JsonObject =
     unionSchema(
         generatedOutputSchema(CanonicalCallReplacementPlanCliDocuments.plannedSerializer),
         generatedOutputSchema(CanonicalCallReplacementPlanCliDocuments.rejectedSerializer),
+    )
+
+/** A restore answers with how the edit ended, or with why it did not end. */
+internal fun changeRestoreDocumentSchema(): JsonObject =
+    unionSchema(
+        generatedOutputSchema(CanonicalChangeRestoreCliDocuments.endedSerializer),
+        generatedOutputSchema(CanonicalChangeRestoreCliDocuments.rejectedSerializer),
     )

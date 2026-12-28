@@ -4,6 +4,8 @@ import io.github.amichne.kast.distribution.contract.ManagementRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.EDIT_RESTORE_COMMAND
+import io.github.amichne.kast.protocol.contract.editRestoreCommand
 import java.nio.file.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -207,7 +209,11 @@ internal fun workspaceStopReport(outcome: WorkspaceStopOutcome.Incomplete): Stri
         append("\n  ")
         when (host) {
             is WorkspaceHostStop.Stopped -> append("STOPPED  ").append(host.workspace)
-            is WorkspaceHostStop.Rejected -> append(host.failure).append("  ").append(host.workspace)
+            is WorkspaceHostStop.Rejected -> {
+                append(host.failure).append("  ").append(host.workspace)
+                if (host.failure == ContainerFailure.EDIT_UNFINISHED)
+                    append("\n    An edit did not finish. Run: ").append(editRestoreCommand(host.workspace))
+            }
         }
     }
 }
@@ -222,6 +228,9 @@ internal fun workspaceStopFailure(failure: ContainerFailure, scope: WorkspaceSco
                     "kast stop --workspace PATH. If it still fails, report the code and Kast version"
             ContainerFailure.SHUTDOWN_FAILED ->
                 "the Host diagnostic above names the cause; retry that workspace with kast stop --workspace PATH"
+            ContainerFailure.EDIT_UNFINISHED ->
+                "an edit of that workspace did not finish, so its Host still runs. Run $EDIT_RESTORE_COMMAND " +
+                    "--workspace PATH, then stop that workspace again"
             ContainerFailure.BUSY -> "a request is running in that workspace; retry after it finishes"
             ContainerFailure.CANCELLED_INTERRUPT,
             ContainerFailure.CANCELLED_TERMINATE -> "stop was cancelled; run it again to attempt the remaining Hosts"
@@ -232,7 +241,29 @@ internal fun workspaceStopFailure(failure: ContainerFailure, scope: WorkspaceSco
                     WorkspaceScope.Current,
                     is WorkspaceScope.Explicit -> "select a recorded workspace with --workspace PATH, or use --all"
                 }
-            else -> null
+            ContainerFailure.INVALID_NAME,
+            ContainerFailure.INVALID_ID,
+            ContainerFailure.INVALID_GRADLE_HOME,
+            ContainerFailure.UNSUPPORTED_PLATFORM,
+            ContainerFailure.AMBIGUOUS_WORKSPACE,
+            ContainerFailure.NAME_EXISTS,
+            ContainerFailure.WORKSPACE_EXISTS,
+            ContainerFailure.INVALID_RECORD,
+            ContainerFailure.FOREIGN_STATE,
+            ContainerFailure.FILESYSTEM_UNAVAILABLE,
+            ContainerFailure.FENCE_REJECTED,
+            ContainerFailure.LEASE_CLOSED,
+            ContainerFailure.PREPARATION_WAIT_EXPIRED,
+            ContainerFailure.INVALID_CONFIGURATION,
+            ContainerFailure.CONFIGURATION_CONFLICT,
+            ContainerFailure.CAPACITY_EXCEEDED,
+            ContainerFailure.STOPPED,
+            ContainerFailure.RUNTIME_UNAVAILABLE,
+            ContainerFailure.RUNTIME_MISMATCH,
+            ContainerFailure.INVALID_ARCHIVE,
+            ContainerFailure.DIGEST_MISMATCH,
+            ContainerFailure.DOWNLOAD_FAILED,
+            ContainerFailure.PREPARATION_FAILED -> null
         }
     return if (next == null) "kast: stop: $failure" else "kast: stop: $failure; $next"
 }

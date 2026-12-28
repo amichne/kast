@@ -175,23 +175,21 @@ class HostIdleShutdownMonitorTest {
     }
 
     @Test
-    fun `unresolved mutation evidence found under the fence keeps it until recovery settles`() {
-        val case =
-            Case(
-                HostNativeSettlement.Settled,
-                HostNativeSettlement.UnresolvedMutation,
-                HostNativeSettlement.UnresolvedMutation,
-                HostNativeSettlement.UnresolvedMutation,
-            )
+    fun `unresolved mutation evidence found under the fence reopens admission for the restore`() {
+        val case = Case(HostNativeSettlement.Settled, HostNativeSettlement.UnresolvedMutation)
         case.now = limitNanos
         case.monitor.tick()
-        case.monitor.tick()
         assertEquals(listOf(HostIdleOutcome.MUTATION_RECOVERY_REQUIRED), case.outcomes())
-        assertEquals(HostedApplicationAdmission.Admission.Fenced, case.admission.enter())
-        case.native(HostNativeSettlement.Settled)
+        val restore =
+            assertInstanceOf(HostedApplicationAdmission.Admission.Admitted::class.java, case.admission.enter())
+        restore.lease.close()
+        case.native(HostNativeSettlement.Settled, HostNativeSettlement.Settled, HostNativeSettlement.Settled)
+        case.now = limitNanos * 2 - 1
         case.monitor.tick()
         assertEquals(0, case.exits)
-        assertInstanceOf(HostedApplicationAdmission.Admission.Admitted::class.java, case.admission.enter())
+        case.now = limitNanos * 2
+        case.monitor.tick()
+        assertEquals(1, case.exits)
     }
 
     @Test

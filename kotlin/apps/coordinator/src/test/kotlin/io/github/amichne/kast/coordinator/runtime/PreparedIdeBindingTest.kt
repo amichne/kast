@@ -128,5 +128,6 @@ private data class PreparedEndpointDocument(
             "CHANGE_PLAN",
             "CHANGE_APPLY",
             "CHANGE_RECOVER",
+            "CHANGE_RESTORE",
         ),
 )

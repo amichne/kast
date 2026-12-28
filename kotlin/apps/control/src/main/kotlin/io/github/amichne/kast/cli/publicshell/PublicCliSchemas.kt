@@ -30,6 +30,7 @@ internal fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> generatedRequestSchema(CallReplacementPlanRequest.serializer())
+        PublicCliCommandId.EDIT_RESTORE -> generatedRequestSchema(EditRestoreInput.serializer())
         PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.RULE_BASELINE -> generatedRequestSchema(RuleFileDocument.serializer())
         PublicCliCommandId.EDIT_ADD_DECLARATION,
@@ -73,6 +74,8 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.DECLARED_EFFECTS_CHECK))
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
+        PublicCliCommandId.EDIT_RESTORE ->
+            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CHANGE_RESTORE))
         PublicCliCommandId.RULE_CHECK ->
             ruleOutputSchema(
                 generatedRequestSchema(RuleCheckReport.serializer()),

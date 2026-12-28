@@ -201,6 +201,29 @@ class ManagedHeadlessShutdownRecoveryTest {
         fixture.retry(requireNotNull(transaction))
     }
 
+    /** The Host opened its fence again, so nothing is left to resume, and a restore can reach it. */
+    @Test
+    fun `an unfinished edit is the reason of a rejected stop`() {
+        val fixture = Fixture()
+        val blocked = IdeLifecycleResult.Blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
+        val result =
+            stopManagedHeadlessHost(
+                idea = "/idea",
+                profile = "/profile",
+                execute = { request ->
+                    when (request) {
+                        is ManagedHostRequest.Inspect -> fixture.response(fixture.inspected)
+                        is ManagedHostRequest.Settle ->
+                            ManagedHostResponse.Rejected(ManagedHostFailure.HOST_REJECTED, blocked)
+                        is ManagedHostRequest.Stop -> error("The Host still has an unfinished edit")
+                    }
+                },
+                awaitExit = { error("No stop was requested") },
+                terminate = { error("A Host that refuses settlement is never signalled") },
+            )
+        assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.EDIT_UNFINISHED), result)
+    }
+
     @Test
     fun `a foreign settlement fence is never stopped or resumed`() {
         val fixture = Fixture()

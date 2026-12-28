@@ -31,7 +31,8 @@
         "CALL_REPLACEMENT_PLAN",
         "CHANGE_PLAN",
         "CHANGE_APPLY",
-        "CHANGE_RECOVER"
+        "CHANGE_RECOVER",
+        "CHANGE_RESTORE"
       ]
     },
     "descriptor": {
@@ -2204,12 +2205,13 @@
               "call-replacement.plan",
               "change.plan",
               "change.apply",
-              "change.recover"
+              "change.recover",
+              "change.restore"
             ]
           },
           "uniqueItems": true,
           "minItems": 1,
-          "maxItems": 9
+          "maxItems": 10
         }
       }
     },

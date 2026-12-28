@@ -18,6 +18,9 @@ private data class SupertypeRequest(val root: String, val qualifiedName: String,
 @Serializable private data class PlanRequest(val root: String, val document: String, val type: String = "CHANGE_PLAN")
 
 @Serializable
+private data class RestoreRequest(val root: String, val document: String, val type: String = "CHANGE_RESTORE")
+
+@Serializable
 private data class MutationRequest(
     val root: String,
     val type: HostedMutationOperation,
@@ -34,6 +37,7 @@ fun HostOperation.encodeControlRequest(root: CanonicalRoot): ByteArray {
             is HostOperation.Classes -> controlJson.encodeToString(ClassLookupRequest(path, name.value))
             is HostOperation.Supertype -> controlJson.encodeToString(SupertypeRequest(path, name.value))
             is HostOperation.Plan -> controlJson.encodeToString(PlanRequest(path, request.document))
+            is HostOperation.Restore -> controlJson.encodeToString(RestoreRequest(path, request.document))
             is HostOperation.Mutation -> controlJson.encodeToString(MutationRequest(path, kind, request.document))
             is HostOperation.Read -> controlJson.encodeToString(ReadRequest(path, kind, request.document))
         }

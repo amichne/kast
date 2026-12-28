@@ -1,12 +1,13 @@
 ---
 title: "What can my agent change through Kast?"
 sidebarTitle: "Make an edit"
-description: "Use kast edit to add a declaration, replace a Kotlin function body or preview a call replacement. Verify the target and inspect the change receipt."
+description: "Use kast edit to add a declaration, replace a Kotlin function body, preview a call replacement or restore a file after an interrupted edit."
 keywords:
   - "kast edit"
   - "add-declaration"
   - "replace-body"
   - "plan-call-replacement"
+  - "restore"
   - "change receipt"
   - "Kotlin"
 icon: "file-pen-line"
@@ -142,8 +143,48 @@ If a source directory of the workspace was created after Kast imported it, Kast 
 
 The two compiler fields are present only when the edited file has compiler errors. Lines and columns refer to the file with the edit in it, not to the restored file.
 
-When `source` is `UNCONFIRMED`, `next_action` is always `INSPECT_SOURCE`. Look at the file and the diff before you edit again.
+When `source` is `UNCONFIRMED`, `next_action` is always `INSPECT_SOURCE`. Look at the file and the diff, then [restore the file](#restore-the-file-after-an-interrupted-edit) before you edit again.
 
 <Warning>
   A cancelled command or a missing result can leave a change on disk. Inspect the source, the diff and any receipt before you try another edit. Never run the original request again to find out whether it ran.
 </Warning>
+
+## Restore the file after an interrupted edit
+
+A Host that stops while it saves a file can leave the old text, the new text, a part of one, or an empty file. The edit then has no end, and `kast stop` refuses to stop a Host of that workspace. `kast status` names the file. If no edit runs now, end the edit in the workspace directory:
+
+```bash
+kast edit restore
+```
+
+Kast kept the content from before the edit, and compares the file with it:
+
+| The file holds | What Kast does |
+| --- | --- |
+| The original content | It writes nothing and closes the edit. |
+| The text of the edit, a part of either text, or nothing | It writes the original and closes the edit. |
+| Other content, because someone changed the file after the edit | It writes nothing and asks you. The command exits with `10`. |
+| The file is not there | It writes nothing and asks you. |
+
+When Kast asks, `document.cause.original` shows the original and `document.commands` gives the next commands. `--keep FILE` keeps the content of the file and closes the edit. `--overwrite FILE` replaces that content with the original. Kast keeps no copy of the content that `--overwrite` replaces.
+
+If the workspace has more than one unfinished edit, the answer lists a command for each one, with its identity in `--edit`.
+
+You can run the same command again: an edit that ended stays ended, and Kast does not read or change its file again. A decision cannot change that end. For example, `--overwrite` after `--keep` exits with `2` and the reason `EDIT_ENDED`. After `--keep`, no command of Kast gives the original back.
+
+### Undo a completed edit
+
+To undo an edit that completed, give the `plan_identity` from its receipt:
+
+```bash
+kast edit restore --edit PLAN_IDENTITY
+```
+
+The rules of the table above also apply here. Kast writes the original if the file holds the text of the edit, and asks you if the file has later changes.
+
+Know these limits:
+
+- While an edit is unfinished, Kast refuses each new edit in that workspace and each undo of a completed edit. The refused edit has the `next_action` `RESTORE_EARLIER_EDIT`, and Kast writes nothing for it.
+- An earlier version of Kast did not refuse the second edit. If two unfinished edits changed one file, Kast does not know which one is newer. Look at the file before you restore the first one.
+- The restore needs a workspace that the Host can open and read. A file that is read-only, or that has unsaved text in the Host, also stops it. The answer names the reason.
+- Kast checks the file immediately before it writes. A change by another program between that check and the write is lost.

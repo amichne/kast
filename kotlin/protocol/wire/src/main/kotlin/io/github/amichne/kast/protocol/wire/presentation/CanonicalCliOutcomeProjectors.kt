@@ -16,6 +16,9 @@ import io.github.amichne.kast.protocol.contract.ChangePlanResult
 import io.github.amichne.kast.protocol.contract.ChangeRecoverQualification
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRejection
 import io.github.amichne.kast.protocol.contract.ChangeRecoverResult
+import io.github.amichne.kast.protocol.contract.ChangeRestoreQualification
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
+import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
@@ -101,6 +104,15 @@ val changeRecoverCliProjector =
         ChangeRecoverRejection,
     > { outcome ->
         CanonicalChangeCliDocuments.projectRecovery(outcome)
+    }
+
+val changeRestoreCliProjector =
+    OperationOutcomeProjector<
+        ChangeRestoreResult,
+        ChangeRestoreQualification,
+        ChangeRestoreRejection,
+    > { outcome ->
+        CanonicalChangeRestoreCliDocuments.project(outcome)
     }
 
 fun <

@@ -28,6 +28,7 @@ internal val FIXTURE_COMPATIBILITY =
                 "change.plan",
                 "change.apply",
                 "change.recover",
+                "change.restore",
             ),
     )
 

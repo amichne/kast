@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.direct
 
+import io.github.amichne.kast.protocol.contract.EDIT_RESTORE_COMMAND
 import io.github.amichne.kast.protocol.contract.GradleImportFailureCause
 import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -9,6 +10,8 @@ internal fun IdeLifecycleFailure.recovery(): String? =
     when (this) {
         IdeLifecycleFailure.IMPORT_FAILED -> UNEXPLAINED_IMPORT_RECOVERY
         IdeLifecycleFailure.GRADLE_DISTRIBUTION_UNAVAILABLE -> MISSING_WRAPPER_RECOVERY
+        IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED ->
+            "An edit did not finish. Run $EDIT_RESTORE_COMMAND in the workspace, then repeat the command."
         IdeLifecycleFailure.MODEL_RELOAD_REQUIRED,
         IdeLifecycleFailure.HOST_UNAVAILABLE,
         IdeLifecycleFailure.EXCHANGE_DEADLINE_EXCEEDED,
@@ -48,8 +51,7 @@ internal fun IdeLifecycleFailure.recovery(): String? =
         IdeLifecycleFailure.UNSUPPORTED_PLATFORM_LINE,
         IdeLifecycleFailure.UNSUPPORTED_HOST_MODE,
         IdeLifecycleFailure.DEADLINE_EXCEEDED,
-        IdeLifecycleFailure.HOST_FENCED,
-        IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED -> null
+        IdeLifecycleFailure.HOST_FENCED -> null
     }
 
 /** The next action after a failed Gradle import. The reply already holds the cause, its message and the log path. */

@@ -201,6 +201,7 @@ class ReleaseAdmissionTest(unittest.TestCase):
                 "change.plan",
                 "change.apply",
                 "change.recover",
+                "change.restore",
             ),
         )
 

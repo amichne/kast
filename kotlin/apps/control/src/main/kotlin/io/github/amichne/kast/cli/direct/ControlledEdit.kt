@@ -35,7 +35,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 /** One controlled edit; native plan, write, verification, and recovery remain separate effects. */
 internal class ControlledEdit(
     private val root: () -> CanonicalRootDiscovery,
-    private val operation: (DaemonChangeAction) -> CliExit,
+    private val operation: (DaemonChangeAction.EditStep) -> CliExit,
 ) {
     fun invoke(admitted: AdmittedPublicTool): CliExit = invokeFull(admitted).present(admitted.outputDetail)
 
@@ -62,7 +62,7 @@ internal class ControlledEdit(
             } catch (_: SerializationException) {
                 return rejected(ChangeRejection.PLANNING_REJECTED, unrecognized, plan = planDocument)
             }
-        if (plan.status != EditPlanStatus.COMPLETE || !PLAN_ID.matches(plan.planIdentity.value))
+        if (plan.status != EditPlanStatus.COMPLETE || !editIdentity.matches(plan.planIdentity.value))
             return rejected(ChangeRejection.PLANNING_REJECTED, unrecognized, plan = planDocument)
 
         return apply(plan.planIdentity, planDocument)
@@ -178,8 +178,6 @@ internal class ControlledEdit(
         )
 
     companion object {
-        private val PLAN_ID = Regex("plan:[0-9a-f]{64}")
-
         fun installed(
             root: Path,
             capabilities: HostCliCapabilities,
@@ -190,13 +188,16 @@ internal class ControlledEdit(
     }
 }
 
+/** The identity that the plan of an edit gives, and that a restore of the edit takes. */
+internal val editIdentity = Regex("plan:[0-9a-f]{64}")
+
 internal enum class ControlledEditPhase {
     PLAN,
     APPLY,
     RECOVER,
 }
 
-internal fun DaemonChangeAction.phase(): ControlledEditPhase =
+internal fun DaemonChangeAction.EditStep.phase(): ControlledEditPhase =
     when (this) {
         is DaemonChangeAction.Plan -> ControlledEditPhase.PLAN
         is DaemonChangeAction.Apply -> ControlledEditPhase.APPLY

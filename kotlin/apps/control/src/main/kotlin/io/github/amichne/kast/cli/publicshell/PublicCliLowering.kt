@@ -93,7 +93,8 @@ private fun lowerAction(
         PublicCliCommandId.RULE_BASELINE,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
-        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
+        PublicCliCommandId.EDIT_RESTORE -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(

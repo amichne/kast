@@ -22,7 +22,7 @@ internal enum class HostIdleOutcome {
     EXIT_REQUESTED,
     /** Native work started between the idle decision and settlement; admission reopened. */
     BUSY,
-    /** Durable mutation evidence is unresolved; the Host stays open, or stays fenced if it was already fenced. */
+    /** Durable mutation evidence is unresolved; the Host stays open, because only a request can end the edit. */
     MUTATION_RECOVERY_REQUIRED,
     /** Settlement or stop refused for another finite reason; admission reopens through settlement. */
     REJECTED,
@@ -91,8 +91,7 @@ internal class HostIdleShutdownMonitor(
                 return
             }
             HostNativeSettlement.UnresolvedMutation -> {
-                admission.observeNativeWork()
-                report(HostIdleOutcome.MUTATION_RECOVERY_REQUIRED, IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
+                keepOpen()
                 return
             }
             HostNativeSettlement.Settled -> Unit
@@ -110,11 +109,16 @@ internal class HostIdleShutdownMonitor(
             is IdeLifecycleResult.HostSettled -> stop()
             is IdeLifecycleResult.HostSettling -> reopen(HostIdleOutcome.BUSY)
             is IdeLifecycleResult.Blocked ->
-                if (settled.reason == IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
-                    reopen(HostIdleOutcome.MUTATION_RECOVERY_REQUIRED, settled.reason)
+                if (settled.reason == IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED) keepOpen()
                 else reopen(HostIdleOutcome.REJECTED, settled.reason)
             else -> reopen(HostIdleOutcome.REJECTED)
         }
+    }
+
+    /** Admission is open: this monitor did not fence it, or the settlement that found the edit opened it again. */
+    private fun keepOpen() {
+        admission.observeNativeWork()
+        report(HostIdleOutcome.MUTATION_RECOVERY_REQUIRED, IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
     }
 
     private fun stop() {
