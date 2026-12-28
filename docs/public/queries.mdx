@@ -1,7 +1,7 @@
 ---
 title: "How does my agent combine answers?"
 sidebarTitle: "Custom queries"
-description: "Select fields with kast query, follow several relationships, combine retained results and read additional output without repeating the original search."
+description: "Select fields with kast query, filter by annotation, modifier or type, follow several relationships, combine retained results and read additional output without repeating the original search."
 keywords:
   - "kast query"
   - "kast recipe collect"
@@ -9,6 +9,10 @@ keywords:
   - "kast result read"
   - "kast source read"
   - "WALK"
+  - "annotation"
+  - "modifier"
+  - "modality"
+  - "overload"
 icon: "terminal"
 ---
 
@@ -29,6 +33,48 @@ kast query --name OrderService --kind class --fields name,signature,location
 ```
 
 To inspect the declaration itself, copy the [exact reference](/find-uses#select-an-overload) into `ref` and run `kast source read --ref "$ref"`.
+
+## Filter declarations
+
+Add a filter to keep only the declarations that match it. For example, list every `suspend` function in a module:
+
+```shell
+kast query --all --kind function --in orders --modifier suspend --fields name,location
+```
+
+| Flag | What it keeps |
+| --- | --- |
+| `--annotation CLASS` | Declarations with this annotation. |
+| `--modifier LIST` | Declarations with one of these modifiers, such as `suspend`, `inline`, `data` or `override`. |
+| `--modality LIST` | Declarations that are `final`, `open`, `abstract` or `sealed` after compiler plugins. |
+| `--receiver-type CLASS` | Extensions of this class. |
+| `--parameter-type CLASS` | Functions with at least one parameter of this class. |
+| `--return-type CLASS` | Functions that return this class, and properties of this class. |
+| `--parameters '(TYPE, ...)'` | Functions with exactly this parameter list. |
+| `--visibility LIST` | Declarations with one of these visibilities. |
+
+Write each class with its qualified name, such as `kotlin.String`. The Kotlin compiler evaluates each filter, so an import alias or a type that the source does not write still matches. A filter that takes a list keeps a declaration with any of its values. Repeat a filter to require more than one: `--modifier suspend --modifier inline` keeps functions with both.
+
+`--fields facts` shows what the filters read for each declaration. It returns the annotations, modifiers, modality and types in JSON.
+
+### Select one overload
+
+`--parameters` separates overloads. Copy the list from `types.parameters` in the `facts` field, or write it with qualified names and `?` for a nullable type. This finds the callers of `find(String)` and leaves out the callers of `find(String, Int?)`:
+
+```shell
+kast query --name find --kind function --in orders \
+  --parameters '(kotlin.String)' --relation callers
+```
+
+`()` selects a function with no parameters. Write `vararg kotlin.Int` for a vararg parameter.
+
+<Accordion title="When a filter cannot decide">
+  Kast never drops a declaration because a fact is missing. If an annotation or a type does not resolve, the answer is partial. It names the declaration in `failures` with a reason such as `ANNOTATION_UNRESOLVED`, and `qualification.limitations` contains `FACTS_INCOMPLETE`.
+
+  `--modality` uses the compiler plugins of the module, such as all-open. If Kast could not apply one of them, the reason is `MODALITY_PLUGIN_NOT_APPLIED`. In contrast, `--modifier open` reads the keyword in the source. A function with a body in an interface has no `open` keyword, but its modality is `open`.
+
+  Kast rejects a class name that no class has with `PREDICATE_CLASS_ABSENT`, so a typing error does not look like an empty answer. If a source folder is not imported, the class can be there, so Kast names the folder with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED` instead. For a type filter, `PREDICATE_CLASS_NOT_CANONICAL` means that the name is a type alias or a Java name of a Kotlin class. Use `kotlin.String` instead of `java.lang.String`.
+</Accordion>
 
 ## Follow several relationships
 
