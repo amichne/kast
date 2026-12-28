@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `kast result resume` is gone. No call of it could succeed, because Kast never gave a token that the command accepts. Read the rest of a long answer with `kast result read --ref RESULT` and its cursors. The [stability policy](docs/public/stability.mdx#how-a-break-is-announced) names this exception.
 - `kast callers` proves its answer for a call in `forEach { }` on an `Iterable` or an `IntArray` with every version of the Kotlin standard library. Before, the answer was partial unless the project used Kotlin 2.4.10.
 - Each row of `--relation references --output occurrences` states what the occurrence does with its target, in `usage`: `CALL`, `FUNCTION_VALUE`, `DOCUMENTATION` or `MENTION`. Before, a call and a KDoc link both had the `context` `CODE` only. [Compare the four values](docs/public/callers.mdx#follow-outgoing-calls-or-inspect-uses).
 - A committed script can name a declaration. `kast query --fields key` returns a declaration key, such as `v1:function:shop.orders.refund:(shop.orders.Order)`, and `kast query --key KEY` starts from that declaration. The key stays the same across Host restarts, moves within the package and checkouts of the repository. A key that no declaration or more than one declaration has is rejected with the candidates. Local, library and generated declarations say that they have no key.

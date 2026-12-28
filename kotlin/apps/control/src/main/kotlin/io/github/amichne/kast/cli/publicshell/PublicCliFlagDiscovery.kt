@@ -57,7 +57,6 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.OFFSET -> property("LocationSource", "offset")
             PublicCliFlag.LIBRARY -> property("LibrarySource", "package_name")
             PublicCliFlag.KEY -> property("DeclarationKeySource", "declaration_key")
-            PublicCliFlag.CONTINUATION -> property("ResumeAction", "continuation")
             PublicCliFlag.VERBOSE -> input.getValue("properties").jsonObject["verbose"] as? JsonObject
             PublicCliFlag.ALL -> definitions["AllSource"] as? JsonObject
             PublicCliFlag.FROM -> property("ResultSource", "result")
@@ -96,7 +95,8 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.SECTION,
             PublicCliFlag.POINTER -> null
             PublicCliFlag.PATH,
-            PublicCliFlag.MAX_DIAGNOSTICS -> null
+            PublicCliFlag.MAX_DIAGNOSTICS,
+            PublicCliFlag.CONTINUATION -> null
             // Presentation choices of the sites command; no query field carries them.
             PublicCliFlag.ACCOUNTED,
             PublicCliFlag.LIST_CALLABLE_REFERENCES,
