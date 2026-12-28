@@ -146,7 +146,9 @@ A baseline is for calls that are older than the rule. When new code must call th
 }
 ```
 
-A waiver counts calls like an entry. More calls give `EXCEEDED`, and fewer calls give `STALE`. A declaration has one entry or one waiver, not both.
+A waiver counts calls like an entry. More calls give `EXCEEDED`, and fewer calls give `STALE`.
+
+A declaration key has one entry or one waiver, not both. When a declaration with an entry needs one more call for a limited time, put all its calls into the waiver. The old calls then expire on the same day.
 
 - The waiver accepts its calls through the end of `expires`, as a date in UTC. After that day, each of its calls is a violation, and `baseline.differences` has the state `EXPIRED` with the owner and the reason.
 - Until then, `baseline.waived.calls` lists each call with its owner, reason and last day. A check never hides a waived call.

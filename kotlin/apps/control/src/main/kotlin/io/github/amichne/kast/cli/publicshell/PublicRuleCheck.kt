@@ -221,7 +221,7 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
             is Refinement.Refined ->
                 waived += placed.value.map { RuleWaivedCall(it, call.key.value, call.waiver.terms()) }
         }
-        return Refinement.Refined(waived)
+        return Refinement.Refined(waived.sortedWith(compareBy(bySite, RuleWaivedCall::site)))
     }
 
     private fun unnamedCalls(calls: List<RuleCall>): Refinement<List<RuleUnnamedCall>, SitesStop> {
@@ -234,7 +234,7 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
                     is Refinement.Refined -> unnamed += placed.value.map { RuleUnnamedCall(it, caller.reason) }
                 }
         }
-        return Refinement.Refined(unnamed)
+        return Refinement.Refined(unnamed.sortedWith(compareBy(bySite, RuleUnnamedCall::site)))
     }
 
     private fun report(
@@ -302,9 +302,7 @@ private fun SitesPlacement.placeEach(occurrences: List<RuleReferenceDocument>): 
                 text = placed.text,
             )
     }
-    return Refinement.Refined(
-        sites.sortedWith(compareBy(byCodePoint, SitesSite::file).thenBy(SitesSite::line).thenBy { it.column ?: 0 })
-    )
+    return Refinement.Refined(sites.sortedWith(bySite))
 }
 
 /**
@@ -373,3 +371,7 @@ private fun RuleCheckReport.answer(): PublicSemanticAnswer =
                 RuleResult.NOT_PROVEN -> PublicSemanticAnswer.FINDING
             }
     }
+
+/** The order of the source: by file, then by line and column. */
+private val bySite: Comparator<SitesSite> =
+    compareBy(byCodePoint, SitesSite::file).thenBy(SitesSite::line).thenBy { it.column ?: 0 }

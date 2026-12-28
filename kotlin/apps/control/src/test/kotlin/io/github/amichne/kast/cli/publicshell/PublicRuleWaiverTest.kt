@@ -27,6 +27,13 @@ internal class PublicRuleWaiverTest : RuleBaselineCase() {
     }
 
     @Test
+    fun `the waived calls have the order of the source`() {
+        val report = check(accepted(WAIVED), page(old[2], old[1], old[0]), TWICE, ONCE)
+
+        assertEquals(listOf(3, 4), report.baseline?.waived?.calls?.map { it.site.line })
+    }
+
+    @Test
     fun `each call of an expired waiver is a violation and the report names the owner`() {
         val report = check(accepted(WAIVED, LAST_DAY.plusDays(1)), page(*old), ONCE, TWICE)
 
