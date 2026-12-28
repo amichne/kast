@@ -1362,6 +1362,35 @@
         "declaration"
       ],
       "rejectedForms": []
+    },
+    {
+      "id": "rule-file",
+      "term": "rule file",
+      "definition": "A committed JSON file of type `RULE_FILE` that holds one rule: an id and one constraint on source code. `kast rule check` decides it as `VIOLATED`, `PROVEN_ABSENT` or `NOT_PROVEN`.",
+      "scope": "Current Kast documentation and agent instructions. Literal identifiers keep their original terms.",
+      "example": "A rule file with the constraint `NO_DIRECT_CALLS` names one overload by its declaration key and the scope that must not call it.",
+      "distinction": "A rule file states what source must not do. A rule of a declared effect set states how a function uses its lambda, and Kast uses it as evidence.",
+      "justification": "The cited Kast source defines the file, its constraint and the three results.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/issues/1870",
+          "locator": "Done when",
+          "examined": "2026-12-28",
+          "meaning": "The request for a committed rule that Kast decides with three results."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleFile.kt",
+          "locator": "RuleFileDocument"
+        },
+        {
+          "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleDocuments.kt",
+          "locator": "RuleResult"
+        }
+      ],
+      "related": ["declared-effect-set", "completeness"],
+      "rejectedForms": []
     }
   ]
 }

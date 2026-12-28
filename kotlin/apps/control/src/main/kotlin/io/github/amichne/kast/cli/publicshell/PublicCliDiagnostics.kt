@@ -1,5 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.protocol.contract.DirectCallTargetFailure
+
 /**
  * Names the problem, the flag that has it and the accepted values. Bounded guidance never repeats request payloads,
  * paths, or enterprise identifiers.
@@ -55,6 +57,9 @@ private fun invocationDiagnostic(failure: PublicCliInvocationFailure): String =
                 "Kast bundles jq support; " +
                 "--jq-timeout-ms accepts 1..60000 (default 5000); --jq-max-bytes accepts 1..67108864 " +
                 "(default 16777216). Companion options require --jq."
+        PublicCliInvocationFailure.RULE_FILE_REQUIRED ->
+            "Name one rule file: kast rule check FILE. " +
+                "Use kast describe rule.check --section input for the schema of the file."
         PublicCliInvocationFailure.MIXED_INPUT_MODES ->
             "Use --request FILE or --request - without semantic flags or --verbose. A query file also takes --bind."
         PublicCliInvocationFailure.INVALID_SOURCE ->
@@ -74,7 +79,43 @@ internal fun publicCliInputDiagnostic(failure: PublicCliInputFailure): String =
                 "Request input is invalid. Supply one UTF-8 JSON argument document with a request field."
             PublicInputReadFailure.TOO_LARGE -> "Request input exceeds the protocol size limit."
             is QueryFileFailure -> queryFileDiagnostic(failure)
+            is RuleFileFailure -> ruleFileDiagnostic(failure)
         }
+
+private fun ruleFileDiagnostic(failure: RuleFileFailure): String =
+    when (failure) {
+        is RuleFileFailure.Unread ->
+            when (failure.reason) {
+                PublicInputReadFailure.IO -> "RULE_FILE_UNREADABLE. Kast cannot read the rule file. Check its path."
+                PublicInputReadFailure.INVALID -> "MALFORMED_RULE_FILE. A rule file is one JSON object in UTF-8."
+                PublicInputReadFailure.TOO_LARGE -> "The rule file exceeds the protocol size limit."
+            }
+        RuleFileFailure.Malformed ->
+            "MALFORMED_RULE_FILE. A rule file has the fields type, format, id and constraint, and no other field. " +
+                "Use kast describe rule.check --section input for its schema."
+        is RuleFileFailure.UnsupportedFormat ->
+            "UNSUPPORTED_RULE_FORMAT. The file has format ${failure.format}, and this Kast reads format " +
+                "$RULE_FILE_FORMAT."
+        RuleFileFailure.InvalidId ->
+            "INVALID_RULE_ID. An id starts with a lower-case letter and has at most 100 lower-case letters, " +
+                "digits and hyphens."
+        is RuleFileFailure.Target -> ruleTargetDiagnostic(failure.reason)
+    }
+
+private fun ruleTargetDiagnostic(failure: DirectCallTargetFailure): String =
+    when (failure) {
+        is DirectCallTargetFailure.InvalidKey ->
+            "INVALID_DECLARATION_KEY (${failure.reason}). Copy the key of the function from " +
+                "kast query --name NAME --fields key."
+        DirectCallTargetFailure.NotAFunction ->
+            "RULE_TARGET_NOT_A_FUNCTION. NO_DIRECT_CALLS takes the key of a function."
+        DirectCallTargetFailure.Constructor ->
+            "RULE_TARGET_IS_A_CONSTRUCTOR. Kast does not find the constructor call of an enum constant without " +
+                "arguments, so it cannot prove that nothing calls a constructor."
+        DirectCallTargetFailure.StringConversion ->
+            "RULE_TARGET_CONVERTS_TO_STRING. Kast does not find the toString() call of a string template, " +
+                "so it cannot prove that nothing calls toString()."
+    }
 
 private fun queryFileDiagnostic(failure: QueryFileFailure): String =
     when (failure) {

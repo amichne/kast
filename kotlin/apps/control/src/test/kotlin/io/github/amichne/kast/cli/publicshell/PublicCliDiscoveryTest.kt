@@ -98,6 +98,7 @@ class PublicCliDiscoveryTest {
                 "source.read",
                 "diagnostic.check",
                 "declared-effects.check",
+                "rule.check",
                 "edit.add-declaration",
                 "edit.replace-body",
                 "describe",
@@ -177,7 +178,7 @@ class PublicCliDiscoveryTest {
 
     @Test
     fun `packaged examples admit and misspelled examples reject`() {
-        for (command in PublicCliCommandId.entries.filter { it != PublicCliCommandId.DESCRIBE }) {
+        for (command in PublicCliCommandId.entries - PublicCliCommandId.DESCRIBE - PublicCliCommandId.RULE_CHECK) {
             val examples = document(command, PublicCliDescribeSection.EXAMPLES).getValue("content").jsonArray
             if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
                 val expected =
@@ -196,6 +197,8 @@ class PublicCliDiscoveryTest {
                 )
             }
         }
+        val rule = document(PublicCliCommandId.RULE_CHECK, PublicCliDescribeSection.EXAMPLES).getValue("content")
+        assertTrue(admitRuleFile(rule.jsonArray.single().jsonObject.getValue("value").jsonObject) is Refinement.Refined)
         val malformed =
             Json.parseToJsonElement(
                 PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS)

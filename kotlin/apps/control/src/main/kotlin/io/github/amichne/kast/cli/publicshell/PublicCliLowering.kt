@@ -94,6 +94,7 @@ private fun lowerAction(
         PublicCliCommandId.DESCRIBE,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
     }

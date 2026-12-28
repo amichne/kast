@@ -45,6 +45,7 @@ For a large project, <a id="narrow-the-search-or-show-more-detail" href="/find-u
 > Can we remove `legacy` from `app`? Show me every import, constructor and type that still depends on it. If you find nothing, tell me what you searched.
 
 - [Does one module still use another?](/module-boundaries) Find what stands between you and removing a dependency.
+- [Does any code call this function directly?](/forbid-calls) Commit a rule for one overload and check it in CI.
 - <a id="make-a-supported-edit" href="/edits">What can my agent change through Kast?</a> Add a declaration or replace a function body, then verify the result.
 - <a id="check-compiler-diagnostics" href="/diagnostics">Does this Kotlin code have errors or warnings?</a> Check a file or directory without running a Gradle build.
 - [Which public functions have no direct test calls?](/test-calls) Find candidates, then check whether another test reaches them through a helper.

@@ -12,6 +12,7 @@ internal enum class ReplayOperation {
     EXECUTE,
     PLAN,
     DECLARED_EFFECTS_CHECK,
+    RULE_CHECK,
     SITES,
     AFFECTED,
     IMPACT,

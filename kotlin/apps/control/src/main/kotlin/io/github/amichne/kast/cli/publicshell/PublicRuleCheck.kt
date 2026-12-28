@@ -1,0 +1,207 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.cli.direct.KastDirectToolSession
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
+import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
+import java.io.InputStream
+import java.nio.file.Path
+
+/** `kast rule check FILE`: the rule is admitted before Kast opens a session, so a wrong file never waits for one. */
+internal fun prepareRuleCheck(
+    command: PublicCliCommand.RuleCheck,
+    directory: Path,
+    session: (Path) -> KastDirectToolSession?,
+    reject: (RuleFileFailure) -> PublicPreparedOutput,
+): PublicPreparedOutput =
+    when (val rule = readRule(command.file, directory)) {
+        is Refinement.Rejected -> reject(rule.failure)
+        is Refinement.Refined ->
+            prepareComposite(command.workspace, directory, session) { installed, root ->
+                presentRuleCheck(RuleChecker(sessionSitesTool(installed), workspaceFiles(root)).check(rule.value))
+            }
+    }
+
+private fun readRule(file: String, directory: Path): Refinement<Rule, RuleFileFailure> =
+    when (val read = readDocument(PublicCliInput.File(file), InputStream.nullInputStream(), directory)) {
+        is Refinement.Rejected -> Refinement.Rejected(RuleFileFailure.Unread(read.failure))
+        is Refinement.Refined -> admitRuleFile(read.value)
+    }
+
+/** What one occurrence of the target means for a rule against direct calls. */
+internal enum class RuleOccurrence {
+    DIRECT_CALL,
+    /** The function as a value, such as `::f`: no direct call, but who holds the value can call the function. */
+    FUNCTION_VALUE,
+    IMPORT,
+    DOCUMENTATION,
+    LABEL,
+    /** Kast proved neither a call nor one of the other forms, so the rule cannot be proven. */
+    UNCLASSIFIED,
+}
+
+internal fun RuleReferenceDocument.ruleOccurrence(): RuleOccurrence =
+    when (usage) {
+        RelationReferenceUsageDocument.CALL -> RuleOccurrence.DIRECT_CALL
+        RelationReferenceUsageDocument.FUNCTION_VALUE -> RuleOccurrence.FUNCTION_VALUE
+        RelationReferenceUsageDocument.DOCUMENTATION -> RuleOccurrence.DOCUMENTATION
+        RelationReferenceUsageDocument.MENTION ->
+            when (context) {
+                RelationReferenceContextDocument.IMPORT,
+                RelationReferenceContextDocument.ALIASED_IMPORT -> RuleOccurrence.IMPORT
+                RelationReferenceContextDocument.LABEL -> RuleOccurrence.LABEL
+                RelationReferenceContextDocument.CODE,
+                RelationReferenceContextDocument.TYPE,
+                RelationReferenceContextDocument.CALLABLE_REFERENCE,
+                RelationReferenceContextDocument.COMPANION,
+                RelationReferenceContextDocument.FILE_ANNOTATION -> RuleOccurrence.UNCLASSIFIED
+            }
+    }
+
+/** Decides one rule from every page of one retained references query, so from one snapshot of the source. */
+internal class RuleChecker(tool: SitesTool, private val files: SitesFiles) {
+    private val pager = RetainedPager(tool)
+
+    fun check(rule: Rule): Refinement<RuleCheckReport, SitesStop> =
+        when (val constraint = rule.constraint) {
+            is RuleConstraint.NoDirectCalls -> noDirectCalls(rule.id, constraint)
+        }
+
+    private fun noDirectCalls(
+        id: RuleId,
+        constraint: RuleConstraint.NoDirectCalls,
+    ): Refinement<RuleCheckReport, SitesStop> {
+        val listing =
+            when (val read = pager.callersListing(directCallsAction(constraint), RuleRowDocument.serializer())) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        val occurrences =
+            listing.read.rows
+                .map { row ->
+                    when (row) {
+                        is RuleRowDocument.Reference -> row.occurrence
+                    }
+                }
+                .groupBy { it.ruleOccurrence() }
+        val sites =
+            when (val placed = SitesPlacement(files, pager::line).sites(occurrences)) {
+                is Refinement.Rejected -> return placed
+                is Refinement.Refined -> placed.value
+            }
+        return Refinement.Refined(
+            RuleCheckReport.of(
+                rule = id,
+                constraint = constraint.document,
+                completeness = listing.read.first.completeness(listing.read.evidenceComplete, listing.listingGaps()),
+                sites = sites,
+                others =
+                    RuleOtherOccurrences(
+                        documentationLinks = occurrences[RuleOccurrence.DOCUMENTATION].orEmpty().size,
+                        imports = occurrences[RuleOccurrence.IMPORT].orEmpty().size,
+                        labels = occurrences[RuleOccurrence.LABEL].orEmpty().size,
+                    ),
+            )
+        )
+    }
+}
+
+private fun SitesPlacement.sites(
+    occurrences: Map<RuleOccurrence, List<RuleReferenceDocument>>
+): Refinement<RuleSites, SitesStop> {
+    val calls =
+        when (val placed = placeEach(occurrences[RuleOccurrence.DIRECT_CALL].orEmpty())) {
+            is Refinement.Rejected -> return placed
+            is Refinement.Refined -> placed.value
+        }
+    val functionValues =
+        when (val placed = placeEach(occurrences[RuleOccurrence.FUNCTION_VALUE].orEmpty())) {
+            is Refinement.Rejected -> return placed
+            is Refinement.Refined -> placed.value
+        }
+    return when (val unclassified = placeEach(occurrences[RuleOccurrence.UNCLASSIFIED].orEmpty())) {
+        is Refinement.Rejected -> unclassified
+        is Refinement.Refined -> Refinement.Refined(RuleSites(calls, functionValues, unclassified.value))
+    }
+}
+
+private fun SitesPlacement.placeEach(occurrences: List<RuleReferenceDocument>): Refinement<List<SitesSite>, SitesStop> {
+    val sites = mutableListOf<SitesSite>()
+    for (reference in occurrences) {
+        val placed =
+            when (val read = placeWithText(reference.occurrence)) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        sites +=
+            SitesSite(
+                file = reference.occurrence.file,
+                line = placed.line,
+                context = reference.context,
+                column = placed.column,
+                text = placed.text,
+            )
+    }
+    return Refinement.Refined(
+        sites.sortedWith(compareBy(byCodePoint, SitesSite::file).thenBy(SitesSite::line).thenBy { it.column ?: 0 })
+    )
+}
+
+/**
+ * The references of the target in the scope of the rule. The query accepts a partial answer, because one confirmed call
+ * violates the rule whatever Kast did not read. The report keeps the gaps, so a partial answer never proves absence.
+ */
+internal fun directCallsAction(constraint: RuleConstraint.NoDirectCalls): CliAction {
+    val scope = constraint.document.scope
+    return CliAction.Run(
+        source =
+            CliSource.DeclarationKey(
+                constraint.target.key.value,
+                constraint.document.target.scope?.let(::targetDirectory),
+            ),
+        steps =
+            listOf(
+                CliExpandRelation(
+                    CliRelation.REFERENCES,
+                    CliSourceDomain(
+                        sourceSets = scope.sourceSet?.let(::listOf),
+                        directory = scope.directory,
+                        sourcePolicy = scope.sourcePolicy,
+                        generatedSources = scope.generatedSources,
+                    ),
+                )
+            ),
+        terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
+        retention = CliRetention.RETAIN,
+        executionBudget = sitesBudget,
+        acceptedCompleteness = CliAcceptedCompleteness.PARTIAL,
+    )
+}
+
+private fun targetDirectory(scope: RuleTargetScopeDocument): CliDirectory =
+    CliDirectory(scope.directory, scope.sourceSet?.let(::listOf))
+
+internal fun presentRuleCheck(outcome: Refinement<RuleCheckReport, SitesStop>): PublicPreparedOutput =
+    when (outcome) {
+        is Refinement.Rejected -> presentSites(outcome.failure)
+        is Refinement.Refined -> {
+            val report = outcome.value
+            PublicPreparedOutput(
+                sitesReportJson.encodeToString(RuleCheckReport.serializer(), report),
+                report.result.exit,
+                answer = report.answer(),
+            )
+        }
+    }
+
+/** A filter reads each result. The exit status keeps the result, whatever the filter selects. */
+private fun RuleCheckReport.answer(): PublicSemanticAnswer =
+    when (completeness.state) {
+        CompletenessState.PARTIAL -> PublicSemanticAnswer.PARTIAL
+        CompletenessState.COMPLETE ->
+            when (result) {
+                RuleResult.PROVEN_ABSENT -> PublicSemanticAnswer.ABSENT
+                RuleResult.VIOLATED -> PublicSemanticAnswer.FINDING
+                RuleResult.NOT_PROVEN -> PublicSemanticAnswer.FINDING
+            }
+    }

@@ -348,6 +348,17 @@ A parameter has the type `DECLARATION_KEY`, `DIRECTORY` or `PACKAGE`. Bind each 
 Kast rejects an unused or unbound parameter, and a file that holds a ref, a result, an impact seed or a file offset.
 `kast query` and `kast query plan` take the same two flags.
 
+### Example — Check a committed rule
+
+A `RULE_FILE` forbids direct calls of one function in one scope. `kast describe rule.check` prints its schema and an example.
+
+```sh
+kast rule check rules/no-direct-refund.json
+```
+
+`result` is `VIOLATED` (exit 12), `PROVEN_ABSENT` (exit 0) or `NOT_PROVEN` (exit 10). Never report `NOT_PROVEN` as a pass:
+read `completeness.gaps`, `unclassified` and `function_values`, which lists places such as `::refund` that can run the function.
+
 ### Example — Select an installed request
 
 List the summaries, then select one example by its summary:
@@ -405,6 +416,7 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | 4 | Runtime or workspace preparation failure | Act on the cause code below. |
 | 10 | A valid request without a complete proof. Every partial answer exits 10 | Report the cause and the gaps. Act on `next_action`. |
 | 11 | Byte limit reached before delivery | Narrow `--fields`, or raise `--max-returned-bytes`. |
+| 12 | `kast rule check` confirmed a violation | Report each entry of `violations`. Do not change the rule file unless asked. |
 | 124 | Explicit time limit reached | Native work can continue. Do not retry automatically. |
 
 ### Details — Recover from runtime and query failures

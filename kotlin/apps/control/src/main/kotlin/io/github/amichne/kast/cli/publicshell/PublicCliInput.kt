@@ -62,7 +62,7 @@ internal fun readPublicCliInput(
         is PublicCliInput.Bound -> requestOf(readDocument(input.document, stdin, directory), input.bindings, identity)
     }
 
-private fun readDocument(
+internal fun readDocument(
     document: PublicCliInput.Document,
     stdin: InputStream,
     directory: Path,

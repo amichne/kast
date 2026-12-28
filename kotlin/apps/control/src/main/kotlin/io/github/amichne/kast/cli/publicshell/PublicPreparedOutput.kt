@@ -23,6 +23,8 @@ internal enum class PublicSemanticAnswer {
     ABSENT,
     /** Proven rows whose coverage is incomplete. */
     PARTIAL,
+    /** A complete answer whose exit status states a finding, such as a violated rule. */
+    FINDING,
     /** A semantic rejection: its cause and recovery are the answer. */
     REJECTED,
 }

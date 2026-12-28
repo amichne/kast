@@ -43,6 +43,7 @@ Quote a Kotlin name that has spaces and leave out its backticks, as in `kast fin
   | [`kast source read`](/find-uses#select-an-overload) | Read source from a reference that Kast issued. |
   | [`kast diagnostic check`](/diagnostics#inspect-the-result-in-a-script) | Read compiler diagnostics for a path. |
   | [`kast declared-effects check`](/callbacks#check-declared-effects) | Check which rules apply and read the reason for each result. |
+  | [`kast rule check FILE`](/forbid-calls) | Decide one committed rule: violated, proven or not proven. |
   | [`kast edit add-declaration`, `kast edit replace-body`](/edits) | Add one declaration or replace one function body. Print the change receipt. |
   | `kast describe` | List the query and edit commands with what each one does. `kast describe query` adds the flags of one command. `--section` selects its schemas or examples. `kast describe find --section output` shows the JSON schema of an agent command. |
 </Accordion>
@@ -54,7 +55,7 @@ The output form depends on the kind of command:
 | Commands | Without a flag | With `--json` |
 | --- | --- | --- |
 | `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact`, `check` and `recipe collect` | Text to read | One JSON document. `kast find` prints one JSON line per name. |
-| `kast query`, `result`, `source`, `diagnostic`, `declared-effects`, `edit` and `describe` | JSON. A terminal shows the same document as an outline. | The JSON document, in a terminal too |
+| `kast query`, `result`, `source`, `diagnostic`, `declared-effects`, `rule`, `edit` and `describe` | JSON. A terminal shows the same document as an outline. | The JSON document, in a terminal too |
 | Installation, configuration and workspace commands, such as `kast versions` and `kast status` | Text to read | A management record |
 
 The first two rows share one JSON style: snake_case keys, SCREAMING_SNAKE values, and one [list of gaps](/answers#read-completeness-in-json). A management record is a separate format. Its keys use camelCase, and some of its values are lowercase.
@@ -68,6 +69,7 @@ The first two rows share one JSON style: snake_case keys, SCREAMING_SNAKE values
 | `0` | The command finished. The answer of an agent command is complete for its scope. A complete `kast check` exits `0` even when it [finds compiler errors](/diagnostics#inspect-the-result-in-a-script). |
 | `10` | The request was valid, but Kast did not prove the answer complete. Each agent command, including `kast find`, exits `10` for a partial answer. Read [its gaps](/answers#read-completeness-in-json). |
 | `11` | The search finished, but Kast did not deliver or save the rest of the output. |
+| `12` | `kast rule check` confirmed at least one [violation of the rule](/forbid-calls#check-the-rule). The report lists each one. |
 | `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running. Avoid automatic retries. |
 | `130`, `143` | Cancelled or terminated. |
 | `64` | An agent command such as `kast callers` cannot answer a valid request, for example because no declaration or more than one declaration matches. Read the reason that it prints. |

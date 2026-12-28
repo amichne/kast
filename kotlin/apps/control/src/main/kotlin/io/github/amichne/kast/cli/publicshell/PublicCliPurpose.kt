@@ -26,6 +26,10 @@ internal fun publicCliDescription(command: PublicCliCommandId): String =
             "List each declared effect set the workspace manifest declares, with each rule's binding on the " +
                 "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run " +
                 "would reject makes the answer partial. The examples section contains the two workspace file schemas."
+        PublicCliCommandId.RULE_CHECK ->
+            "Decide one committed rule on the current source. The result is VIOLATED with the location of each " +
+                "violation (exit 12), PROVEN_ABSENT (exit 0) or NOT_PROVEN with the gaps (exit 10). The input " +
+                "section contains the schema of the rule file."
         PublicCliCommandId.EDIT_ADD_DECLARATION -> PublicToolIdentity.ADD_DECLARATION.description
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolIdentity.REPLACE_BODY.description
         PublicCliCommandId.DESCRIBE ->

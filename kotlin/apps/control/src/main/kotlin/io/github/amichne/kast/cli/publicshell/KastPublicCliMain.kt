@@ -120,6 +120,8 @@ internal fun preparePublicCli(
                         is PublicCliCommand.DescribeAgent -> describeAgentCommand(command)
                         is PublicCliCommand.DeclaredEffectsCheck ->
                             prepareDeclaredEffectsCheck(command, directory, session)
+                        is PublicCliCommand.RuleCheck ->
+                            prepareRuleCheck(command, directory, session) { rejectInput(it, diagnostic) }
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
                         is PublicCliCommand.Impact -> prepareImpact(command, directory, session)
@@ -222,6 +224,15 @@ private fun prepareQuery(
 private fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) -> Unit): PublicPreparedOutput {
     diagnostic(publicCliInputDiagnostic(failure))
     return when (failure) {
+        is PublicInputReadFailure -> rejectUnread(failure)
+        is RuleFileFailure.Unread -> rejectUnread(failure.reason)
+        is RuleFileFailure,
+        is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
+    }
+}
+
+private fun rejectUnread(failure: PublicInputReadFailure): PublicPreparedOutput =
+    when (failure) {
         PublicInputReadFailure.IO ->
             preparePublicReply(
                 presentToolRpcExit(
@@ -230,10 +241,8 @@ private fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) -> 
                 )
             )
         PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
-        PublicInputReadFailure.INVALID,
-        is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
+        PublicInputReadFailure.INVALID -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
     }
-}
 
 private fun invokeInstalledPublic(session: KastDirectToolSession, admitted: AdmittedPublicTool): PublicPreparedOutput =
     session.beginInvocation(InvocationRecordKind.RPC)?.use { invokePublicSession(session, admitted) }

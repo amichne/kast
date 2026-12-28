@@ -43,6 +43,19 @@ internal enum class ReplayAdmissionType {
 }
 
 /** A command that opens its own session is admitted with no query input to replay. */
+private fun PublicCliCommand.RuleCheck.replay(
+    argv: List<String>,
+    stdin: String,
+    directory: Path,
+): ReplayAdmissionReceipt =
+    replaySession(
+        argv = argv,
+        stdin = stdin,
+        operation = ReplayOperation.RULE_CHECK,
+        workspace = workspace,
+        directory = directory,
+    )
+
 private fun replaySession(
     argv: List<String>,
     stdin: String,
@@ -93,6 +106,7 @@ internal fun replayAdmission(
                         )
                     is PublicCliCommand.DeclaredEffectsCheck ->
                         replaySession(argv, stdin, ReplayOperation.DECLARED_EFFECTS_CHECK, command.workspace, directory)
+                    is PublicCliCommand.RuleCheck -> command.replay(argv, stdin, directory)
                     is PublicCliCommand.Sites ->
                         replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
                     is PublicCliCommand.Affected ->
@@ -217,6 +231,7 @@ private fun replayInputReadFailure(failure: PublicCliInputFailure): PublicPrepar
                 )
             )
         PublicInputReadFailure.INVALID,
+        is RuleFileFailure,
         is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
     }

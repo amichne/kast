@@ -11,11 +11,21 @@ internal fun publicCliHelp(command: PublicCliCommandId?): String =
 internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
     commands.joinToString("\n\n") { selected ->
         "kast ${selected.argv.joinToString(" ")} " +
+            operand(selected) +
             flagsFor(selected).joinToString(" ") { it.optionalUsage() } +
             "\n" +
             when (selected) {
-                PublicCliCommandId.DECLARED_EFFECTS_CHECK -> publicCliDescription(selected)
-                else -> selected.toolIdentity().description
+                PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+                PublicCliCommandId.RULE_CHECK -> publicCliDescription(selected)
+                PublicCliCommandId.QUERY,
+                PublicCliCommandId.QUERY_PLAN,
+                PublicCliCommandId.RESULT_READ,
+                PublicCliCommandId.RESULT_RESUME,
+                PublicCliCommandId.SOURCE_READ,
+                PublicCliCommandId.DIAGNOSTIC_CHECK,
+                PublicCliCommandId.EDIT_ADD_DECLARATION,
+                PublicCliCommandId.EDIT_REPLACE_BODY,
+                PublicCliCommandId.DESCRIBE -> selected.toolIdentity().description
             } +
             "\nContract: kast describe ${selected.id}" +
             "\nSchema page: kast describe ${selected.id} --section input --pointer '' --json"
@@ -28,6 +38,8 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
         "Embedded jq supports navigation, map, select and composition; see describe for numeric and builtin limits.\n" +
         "Schema pages default to 16 entries and 16384 bytes. Follow pointers and next_cursor for more.\n" +
         commandNotes(commands)
+
+private fun operand(command: PublicCliCommandId): String = if (command == PublicCliCommandId.RULE_CHECK) "FILE " else ""
 
 private const val DIAGNOSTIC_NOTES =
     "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +
@@ -90,6 +102,13 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "kast query --name target --relation callers --json\n" +
                 "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +
                 "Check .document.question.proof_model and .document.items[].connections[].attribution."
+        commands.singleOrNull() == PublicCliCommandId.RULE_CHECK ->
+            "FILE holds one rule. A relative path resolves against the current directory.\n" +
+                "Example: kast rule check rules/no-direct-refund.json --json\n" +
+                "Exit 12 means that the rule is violated, 0 that no violation exists in the scope, and 10 that Kast " +
+                "cannot say so. A rejected file or an unknown declaration exits 2 and has no result.\n" +
+                "The rule covers direct calls of the exact declaration. A call through an override or an interface " +
+                "names another declaration, and a callable reference is listed apart."
         commands.all { it.edits } -> commands.joinToString("\n") { editNotes(it) }
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +

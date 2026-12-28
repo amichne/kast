@@ -34,6 +34,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/value-flow`](../public/value-flow.mdx) | Follow a value from one call and report where the path stops. |
 | | [`/lambda-callers`](../public/lambda-callers.mdx) | Identify who invokes a lambda and recover evidence after a rejection. |
 | Guides → Change code | [`/module-boundaries`](../public/module-boundaries.mdx) | Check whether one module still references another. |
+| | [`/forbid-calls`](../public/forbid-calls.mdx) | Forbid direct calls of one function with a committed rule. |
 | | [`/edits`](../public/edits.mdx) | Choose and verify a controlled edit with `kast edit`. |
 | | [`/diagnostics`](../public/diagnostics.mdx) | Check Kotlin compiler diagnostics and coverage. |
 | | [`/test-calls`](../public/test-calls.mdx) | Find public functions with no direct test calls. |

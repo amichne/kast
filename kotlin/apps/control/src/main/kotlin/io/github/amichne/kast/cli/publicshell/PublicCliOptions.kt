@@ -250,7 +250,8 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                     PublicCliFlag.VERBOSE,
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
-        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> processFlags
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.RULE_CHECK -> processFlags
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> processFlags + PublicCliFlag.REQUEST
         PublicCliCommandId.DESCRIBE ->

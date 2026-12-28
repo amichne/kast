@@ -47,7 +47,7 @@ internal object DeclarationKeyDocumentSerializer : KSerializer<DeclarationKeyDoc
         }
 }
 
-private fun DeclarationKeyFailure.document(): DeclarationKeyDocumentFailure =
+internal fun DeclarationKeyFailure.document(): DeclarationKeyDocumentFailure =
     when (this) {
         DeclarationKeyFailure.MALFORMED -> DeclarationKeyDocumentFailure.MALFORMED
         DeclarationKeyFailure.UNSUPPORTED_VERSION -> DeclarationKeyDocumentFailure.UNSUPPORTED_VERSION

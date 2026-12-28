@@ -1,0 +1,46 @@
+package io.github.amichne.kast.protocol.contract
+
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DeclarationKey
+
+/** Why Kast cannot prove that no source calls the declaration of a key. */
+sealed interface DirectCallTargetFailure {
+    data class InvalidKey(val reason: DeclarationKeyDocumentFailure) : DirectCallTargetFailure
+
+    /** Source does not call a class, a property or a type alias. It calls a constructor or a function. */
+    data object NotAFunction : DirectCallTargetFailure
+
+    /** An enum constant without arguments calls the constructor, but the search for references does not find it. */
+    data object Constructor : DirectCallTargetFailure
+
+    /** A string template and `+` call `toString()`, but the search for references does not find them. */
+    data object StringConversion : DirectCallTargetFailure
+}
+
+/** The key of one function whose every direct call in source is a reference that Kast finds. */
+@JvmInline
+value class DirectCallTarget private constructor(val key: DeclarationKeyDocument) {
+    companion object {
+        fun parse(raw: String): Refinement<DirectCallTarget, DirectCallTargetFailure> =
+            when (val key = DeclarationKey.parse(raw)) {
+                is Refinement.Refined -> admit(key.value)
+                is Refinement.Rejected ->
+                    Refinement.Rejected(DirectCallTargetFailure.InvalidKey(key.failure.document()))
+            }
+
+        private fun admit(key: DeclarationKey): Refinement<DirectCallTarget, DirectCallTargetFailure> =
+            when (key.kind) {
+                CompilerSymbolKind.FUNCTION ->
+                    if (key.convertsToString()) Refinement.Rejected(DirectCallTargetFailure.StringConversion)
+                    else Refinement.Refined(DirectCallTarget(DeclarationKeyDocument.from(key)))
+                CompilerSymbolKind.CONSTRUCTOR -> Refinement.Rejected(DirectCallTargetFailure.Constructor)
+                CompilerSymbolKind.CLASSLIKE,
+                CompilerSymbolKind.ENUM_ENTRY,
+                CompilerSymbolKind.PROPERTY,
+                CompilerSymbolKind.TYPE_ALIAS -> Refinement.Rejected(DirectCallTargetFailure.NotAFunction)
+            }
+    }
+}
+
+private fun DeclarationKey.convertsToString(): Boolean = value.endsWith(".toString:()")

@@ -33,6 +33,8 @@ internal enum class PublicShellExit(val code: Int) {
     BOOTSTRAP(9),
     SEMANTIC(10),
     DELIVERY(11),
+    /** A rule check found a violation. The check itself worked, so no other status fits. */
+    RULE_VIOLATED(12),
     ELAPSED(124),
     INTERRUPTED(130),
     TERMINATED(143),
