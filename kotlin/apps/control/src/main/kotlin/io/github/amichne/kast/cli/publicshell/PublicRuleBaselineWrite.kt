@@ -139,7 +139,7 @@ internal fun presentRuleBaseline(
             }
     }
 
-private fun RuleCheckReport.refusedAnswer(): PublicSemanticAnswer =
+internal fun RuleCheckReport.refusedAnswer(): PublicSemanticAnswer =
     when (completeness.state) {
         CompletenessState.PARTIAL -> PublicSemanticAnswer.PARTIAL
         CompletenessState.COMPLETE -> PublicSemanticAnswer.FINDING

@@ -114,21 +114,26 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
         }
     }
 
-    /** Each call that [check] with the same baseline reports as waived. */
-    fun waivedCalls(
-        rule: Rule,
-        accepted: RuleCheckBaseline.Accepted,
-    ): Refinement<List<RuleWaivedReference>, SitesStop> {
+    /** Each call that [check] with the same baseline reports as waived, if it found every call of each waiver. */
+    fun waivedCalls(rule: Rule, accepted: RuleCheckBaseline.Accepted): Refinement<RuleWaivedCalls, SitesStop> {
         val evidence =
             when (val read = evidence(rule.constraint)) {
                 is Refinement.Rejected -> return read
                 is Refinement.Refined -> read.value
             }
-        return when (val calls = pager.ruleCalls(evidence[RuleOccurrence.DIRECT_CALL])) {
-            is Refinement.Rejected -> calls
-            is Refinement.Refined ->
-                Refinement.Refined(accepted.baseline.compare(calls.value, evidence.callsRead, accepted.today).waived)
-        }
+        val calls =
+            when (val read = pager.ruleCalls(evidence[RuleOccurrence.DIRECT_CALL])) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        val comparison = accepted.baseline.compare(calls, evidence.callsRead, accepted.today)
+        return if (comparison.unconfirmedWaivers.isEmpty())
+            Refinement.Refined(RuleWaivedCalls.Confirmed(comparison.waived, comparison.differences))
+        else
+            when (val report = compared(rule, evidence, calls = calls, accepted = accepted)) {
+                is Refinement.Rejected -> report
+                is Refinement.Refined -> Refinement.Refined(RuleWaivedCalls.NotConfirmed(report.value))
+            }
     }
 
     private fun compared(

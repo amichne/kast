@@ -141,7 +141,10 @@ The calls that `kast rule check` reports as waived with the same two files stay,
 ```
 
 - `WAIVED` comes before each other reason, so it also applies to a call that the recipe would not change.
-- A waiver keeps nothing after its last day, or when its function has more calls than the waiver accepts. The plan then treats these calls as all others. Run `kast rule check` with the same files to see the state of each waiver.
+- A waiver keeps nothing after its last day, or when its function has more calls than the waiver accepts. The plan then treats these calls as all others.
+- A waiver names the function that holds the call. After you rename that function, the waiver does not fit, and the plan changes the call. Correct the baseline first.
+- If a waiver does not fit the source, the command says so on standard error, for example `1 STALE`. Run `kast rule check` with the same files to see each waiver.
+- If the check can miss a waived call, for example because the scope of the rule selects no source, there is no plan. The command then exits with `10`, and the output has the type `RULE_WAIVERS_NOT_CONFIRMED` with the report of the check.
 - A plain entry of the baseline keeps nothing, because it names no person who needs the call. The plan can change it.
 - The rule must forbid the function in `old`. A waiver covers only calls in the scope of the rule.
 

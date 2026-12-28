@@ -494,6 +494,9 @@ Status `0` means that `.document.plan` accounts for each use, also when calls st
 `reasons`: a use in `unchanged` is work that the rule does not do, and `detail` names the cause.
 When a committed rule forbids the old function and its baseline has `waivers`, add `--rule RULE --baseline BASELINE`.
 The calls that `kast rule check` reports as waived then stay with the reason `WAIVED`. Leave them, and report `waiver`.
+Standard error names waivers that do not fit the source, such as `1 STALE` after a rename. Run the rule check, and tell
+the user before you apply `changes`. `RULE_WAIVERS_NOT_CONFIRMED` means that there is no plan, because the check can miss
+a waived call.
 Apply `changes` only when the user asked for the edit, with your own edit tool. Apply only the entries with the
 `placement` `OUTER`, from the end of each file to its start. Then remove the imports in `name_only` that no use needs,
 and run `kast check` and the tests.

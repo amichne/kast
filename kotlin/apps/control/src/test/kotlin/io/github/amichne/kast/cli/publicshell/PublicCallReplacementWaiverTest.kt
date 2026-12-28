@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.cli.rpc.RecipePageFixtures
+import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.coordinator.DaemonCanonicalRead
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir
 internal class PublicCallReplacementWaiverTest : RuleBaselineCase() {
     private val terms = RuleWaiverTerms("team-orders", "The new writer has no batch call yet.", "2027-03-31")
     private val keys = keyReads(arrayOf(ONCE, TWICE)).map { (_, reply) -> reply }
+    private val onlyTwice = keyReads(arrayOf(TWICE)).map { (_, reply) -> reply }
     private val oneMore = call("save(\"4\")", TWICE)
 
     /** `once` has an entry and `twice` has a waiver. An entry names nobody who needs the old call. */
@@ -49,9 +51,45 @@ internal class PublicCallReplacementWaiverTest : RuleBaselineCase() {
     @Test
     fun `a waiver that is over or that has more calls keeps no call`(@TempDir temporary: Path) {
         val replies = listOf(page(*old)) + keys
-        assertEquals(emptyList<WaivedCallDocument>(), run(temporary, replies, LAST_DAY.plusDays(1)).waived)
+        val over = run(temporary, replies, LAST_DAY.plusDays(1))
         val more = run(temporary, listOf(page(*old, oneMore)) + keys, TODAY)
-        assertEquals(emptyList<WaivedCallDocument>(), more.waived)
+        for ((run, state) in listOf(over to "1 EXPIRED", more to "1 EXCEEDED")) {
+            assertEquals(emptyList<WaivedCallDocument>(), run.waived)
+            assertTrue(state in run.diagnostics.single(), run.diagnostics.toString())
+        }
+    }
+
+    /** The caller has a new name, so its calls are open. The plan says that the waiver does not fit the source. */
+    @Test
+    fun `a waiver without its declaration keeps no call and the command says so`(@TempDir temporary: Path) {
+        val renamed = arrayOf(old[0], call("save(\"2\")", NEW), call("save(\"3\")", NEW))
+        val run = run(temporary, listOf(page(*renamed)) + keyReads(arrayOf(ONCE, NEW)).map { it.second }, TODAY)
+
+        assertEquals(emptyList<WaivedCallDocument>(), run.waived)
+        assertTrue("1 STALE" in run.diagnostics.single(), run.diagnostics.toString())
+    }
+
+    /** A plan would change the waived call that the check did not find, and nobody would see it. */
+    @Test
+    fun `a check that can miss a waived call gives no plan`(@TempDir temporary: Path) {
+        val onlyOnce = keyReads(arrayOf(ONCE)).map { it.second }
+        val run = run(temporary, listOf(SitesReplyFixtures.partialAnswer(old[0])) + onlyOnce, TODAY)
+
+        assertEquals(PublicShellExit.SEMANTIC, run.output.exit)
+        assertEquals(emptyList<DaemonCanonicalRead>(), run.reads)
+        assertTrue("RULE_WAIVERS_NOT_CONFIRMED" in run.output.text, run.output.text)
+        assertTrue("NOT_CONFIRMED" in run.diagnostics.single(), run.diagnostics.toString())
+        assertPublished("edit.plan-call-replacement", run.output.text)
+    }
+
+    @Test
+    fun `a partial check gives a plan when it found each call of the waivers in force`(@TempDir temporary: Path) {
+        val found = run(temporary, listOf(SitesReplyFixtures.partialAnswer(old[1], old[2])) + onlyTwice, TODAY)
+        assertEquals(2, found.waived.size)
+        assertEquals(emptyList<String>(), found.diagnostics)
+
+        val over = listOf(SitesReplyFixtures.partialAnswer(old[0])) + keyReads(arrayOf(ONCE)).map { it.second }
+        assertEquals(emptyList<WaivedCallDocument>(), run(temporary, over, LAST_DAY.plusDays(1)).waived)
     }
 
     /** The query ends the run, so no plan can treat a waived call as open. */
@@ -113,7 +151,11 @@ internal class PublicCallReplacementWaiverTest : RuleBaselineCase() {
             )) assertTrue(parsePublicCliArguments(base + rest) is Refinement.Rejected, rest.toString())
     }
 
-    private class Run(val output: PublicPreparedOutput, val reads: List<DaemonCanonicalRead>) {
+    private class Run(
+        val output: PublicPreparedOutput,
+        val reads: List<DaemonCanonicalRead>,
+        val diagnostics: List<String>,
+    ) {
         val waived: List<WaivedCallDocument>
             get() = reads.filterIsInstance<DaemonCanonicalRead.CallReplacementPlan>().single().request.waived.values
     }
@@ -123,6 +165,7 @@ internal class PublicCallReplacementWaiverTest : RuleBaselineCase() {
         val directory = written(temporary, recipe)
         val remaining = ArrayDeque(replies)
         val reads = mutableListOf<DaemonCanonicalRead>()
+        val diagnostics = mutableListOf<String>()
         val output =
             preparePublicCli(
                 argv = arguments,
@@ -140,10 +183,11 @@ internal class PublicCallReplacementWaiverTest : RuleBaselineCase() {
                         },
                     )
                 },
+                diagnostic = { diagnostics += it },
                 today = { today },
             )
         assertEquals(emptyList<ToolRpcReply>(), remaining.toList())
-        return Run(output, reads)
+        return Run(output, reads, diagnostics)
     }
 
     private fun written(temporary: Path, recipe: String): Path {

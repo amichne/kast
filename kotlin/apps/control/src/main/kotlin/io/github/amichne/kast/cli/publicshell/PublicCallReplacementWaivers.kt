@@ -14,7 +14,8 @@ import io.github.amichne.kast.protocol.contract.WaivedCallDocument
  * Plans [recipe] and keeps each call that `kast rule check` reports as waived.
  *
  * The check runs first in the same session. It names each call by the reference that Kast issued for it, and the Host
- * refuses such a reference after a change of the source. So a plan never keeps a call that the check did not see.
+ * refuses such a reference after a change of the source. So a plan never keeps a call that the check did not see. It
+ * never changes a call that a waiver can accept but the check did not see either: then there is no plan.
  */
 internal fun prepareWaivedPlan(
     recipe: CallReplacementRecipeDocument,
@@ -40,7 +41,14 @@ internal fun prepareWaivedPlan(
         val checker = RuleChecker(sessionSitesTool(installed), workspaceFiles(root))
         when (val waived = checker.waivedCalls(rule, accepted)) {
             is Refinement.Rejected -> presentSites(waived.failure)
-            is Refinement.Refined -> planAround(waived.value, recipe, installed)
+            is Refinement.Refined ->
+                when (val calls = waived.value) {
+                    is RuleWaivedCalls.NotConfirmed -> presentUnconfirmedWaivers(calls.report, plan.diagnostic)
+                    is RuleWaivedCalls.Confirmed -> {
+                        calls.report(plan.diagnostic)
+                        planAround(calls.calls, recipe, installed)
+                    }
+                }
         }
     }
 }
