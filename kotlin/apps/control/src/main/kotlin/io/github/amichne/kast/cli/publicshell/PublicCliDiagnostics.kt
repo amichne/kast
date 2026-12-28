@@ -117,17 +117,16 @@ private fun ruleBaselineDiagnostic(failure: RuleBaselineFailure): String =
         is RuleBaselineFailure.UnsupportedFormat ->
             "UNSUPPORTED_RULE_BASELINE_FORMAT. The baseline has format ${failure.format}, and this Kast reads format " +
                 "$RULE_BASELINE_FORMAT."
-        is RuleBaselineFailure.OtherRule ->
-            "RULE_BASELINE_FOR_OTHER_RULE. The baseline is for the rule ${failure.rule}, not for the rule in FILE."
-        is RuleBaselineFailure.OtherTarget ->
-            "RULE_BASELINE_FOR_OTHER_TARGET. The baseline accepts calls of ${failure.target}, and the rule forbids " +
-                "calls of another function."
+        RuleBaselineFailure.OtherRule ->
+            "RULE_BASELINE_FOR_OTHER_RULE. The rule of the baseline is not the id of the rule in FILE."
+        RuleBaselineFailure.OtherTarget ->
+            "RULE_BASELINE_FOR_OTHER_TARGET. The target of the baseline is not the function that the rule forbids."
         is RuleBaselineFailure.InvalidKey ->
-            "INVALID_DECLARATION_KEY (${failure.reason}). The baseline has the entry ${failure.key}."
+            "INVALID_DECLARATION_KEY (${failure.reason}). Correct the declaration_key of ${failure.at.pointer}."
         is RuleBaselineFailure.InvalidCount ->
-            "INVALID_CALL_COUNT. The entry ${failure.key} needs calls of 1 or more. Remove an entry without a call."
+            "INVALID_CALL_COUNT. ${failure.at.pointer} needs calls of 1 or more. Remove an entry without a call."
         is RuleBaselineFailure.RepeatedKey ->
-            "REPEATED_DECLARATION_KEY. The baseline has more than one entry for ${failure.key}. Keep one."
+            "REPEATED_DECLARATION_KEY. ${failure.at.pointer} has the key of an earlier entry. Keep one."
     }
 
 private fun ruleTargetDiagnostic(failure: DirectCallTargetFailure): String =

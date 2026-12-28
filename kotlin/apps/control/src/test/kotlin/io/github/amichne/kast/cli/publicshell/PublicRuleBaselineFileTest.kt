@@ -5,6 +5,7 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -39,6 +40,27 @@ class PublicRuleBaselineFileTest {
         }
         assertEquals(PublicShellExit.IO, reject(directory, "absent.json").exit)
         assertTrue("RULE_BASELINE_UNREADABLE" in diagnostics, diagnostics.toString())
+    }
+
+    @Test
+    fun `a message names the place in the baseline and no value from it`(@TempDir directory: Path) {
+        val cases =
+            listOf(
+                RuleFixtures.baseline.replace("\"no-direct-save\"", "\"private-text\"") to "The rule of the baseline",
+                RuleFixtures.baseline.replace("shop.save", "private-text") to "The target of the baseline",
+                RuleFixtures.baseline.replace("v1:function:app.twice", "private-text") to "/entries/1",
+                RuleFixtures.baseline.replace("app.once:()\", \"calls\": 1", "private.text:()\", \"calls\": 0") to
+                    "/entries/0",
+                RuleFixtures.baseline.replace("app.twice", "private.text").replace("app.once", "private.text") to
+                    "/entries/1",
+            )
+        Files.writeString(directory.resolve("rule.json"), RuleFixtures.rule)
+        for ((content, place) in cases) {
+            Files.writeString(directory.resolve("baseline.json"), content)
+            assertEquals(PublicShellExit.INPUT, reject(directory, "baseline.json").exit)
+            assertTrue(place in diagnostics, "$place: $diagnostics")
+            assertFalse(Regex("private.text") in diagnostics, diagnostics.toString())
+        }
     }
 
     @Test

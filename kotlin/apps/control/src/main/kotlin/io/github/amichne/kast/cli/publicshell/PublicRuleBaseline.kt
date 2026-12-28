@@ -38,6 +38,14 @@ internal data class RuleBaselineEntryDocument(
     @ProtocolIntegerConstraint(minimum = 1) val calls: Int,
 )
 
+/** The JSON Pointer of one entry in the file. A message names it, because diagnostics hold no value from an input. */
+@JvmInline
+internal value class RuleBaselineLocation private constructor(val pointer: String) {
+    companion object {
+        fun entry(index: Int): RuleBaselineLocation = RuleBaselineLocation("/entries/$index")
+    }
+}
+
 /** Why a file is not a baseline of the rule that Kast checks. */
 internal sealed interface RuleBaselineFailure : PublicCliInputFailure {
     data class Unread(val reason: PublicInputReadFailure) : RuleBaselineFailure
@@ -46,15 +54,16 @@ internal sealed interface RuleBaselineFailure : PublicCliInputFailure {
 
     data class UnsupportedFormat(val format: Int) : RuleBaselineFailure
 
-    data class OtherRule(val rule: String) : RuleBaselineFailure
+    data object OtherRule : RuleBaselineFailure
 
-    data class OtherTarget(val target: String) : RuleBaselineFailure
+    data object OtherTarget : RuleBaselineFailure
 
-    data class InvalidKey(val key: String, val reason: DeclarationKeyDocumentFailure) : RuleBaselineFailure
+    data class InvalidKey(val at: RuleBaselineLocation, val reason: DeclarationKeyDocumentFailure) :
+        RuleBaselineFailure
 
-    data class InvalidCount(val key: String) : RuleBaselineFailure
+    data class InvalidCount(val at: RuleBaselineLocation) : RuleBaselineFailure
 
-    data class RepeatedKey(val key: String) : RuleBaselineFailure
+    data class RepeatedKey(val at: RuleBaselineLocation) : RuleBaselineFailure
 }
 
 /** The number of calls that a rule accepts in each declaration. */
@@ -76,27 +85,26 @@ internal value class RuleBaseline private constructor(val calls: Map<Declaration
                     is Refinement.Refined -> read.value
                 }
             return when {
-                document.rule != rule.id.value -> Refinement.Rejected(RuleBaselineFailure.OtherRule(document.rule))
+                document.rule != rule.id.value -> Refinement.Rejected(RuleBaselineFailure.OtherRule)
                 document.target != rule.constraint.targetKey.value ->
-                    Refinement.Rejected(RuleBaselineFailure.OtherTarget(document.target))
+                    Refinement.Rejected(RuleBaselineFailure.OtherTarget)
                 else -> entries(document.entries)
             }
         }
 
         private fun entries(documents: List<RuleBaselineEntryDocument>): Refinement<RuleBaseline, RuleBaselineFailure> {
             val calls = mutableMapOf<DeclarationKeyDocument, Int>()
-            for (entry in documents) {
+            for ((index, entry) in documents.withIndex()) {
+                val at = RuleBaselineLocation.entry(index)
                 val key =
                     when (val parsed = DeclarationKeyDocument.parse(entry.declarationKey)) {
                         is Refinement.Rejected ->
-                            return Refinement.Rejected(
-                                RuleBaselineFailure.InvalidKey(entry.declarationKey, parsed.failure)
-                            )
+                            return Refinement.Rejected(RuleBaselineFailure.InvalidKey(at, parsed.failure))
                         is Refinement.Refined -> parsed.value
                     }
-                if (entry.calls < 1) return Refinement.Rejected(RuleBaselineFailure.InvalidCount(key.value))
+                if (entry.calls < 1) return Refinement.Rejected(RuleBaselineFailure.InvalidCount(at))
                 if (calls.put(key, entry.calls) != null)
-                    return Refinement.Rejected(RuleBaselineFailure.RepeatedKey(key.value))
+                    return Refinement.Rejected(RuleBaselineFailure.RepeatedKey(at))
             }
             return Refinement.Refined(RuleBaseline(calls))
         }
