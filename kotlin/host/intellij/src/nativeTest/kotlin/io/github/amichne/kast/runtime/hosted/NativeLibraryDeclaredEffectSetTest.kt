@@ -1,5 +1,11 @@
 package io.github.amichne.kast.runtime.hosted
 
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiManager
+import com.intellij.psi.search.FilenameIndex
+import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
@@ -22,8 +28,18 @@ import io.github.amichne.kast.protocol.contract.WeakestCallbackEvidenceDocument
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.request
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
+import io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedFunction
+
+private const val EFFECTS = "effects/DependencyEffects.kt"
 
 /**
  * Rules on compiled callables. A binary `callsInPlace` contract outranks a rule; a contract-free compiled callable is
@@ -155,16 +171,49 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
     /** Attached library sources neither add a second match nor turn the compiled callable into a workspace one. */
     fun testAttachedLibrarySourcesKeepOneLibraryBinding(): Unit = runBlocking {
         DeclaredEffectArchive.compile().use { archive ->
-            val sources = archive.root.resolve("sources")
-            Files.createDirectories(sources.resolve("effects"))
-            Files.write(
-                sources.resolve("effects/DependencyEffects.kt"),
-                DeclaredEffectArchive.resource("DependencyEffects.kt"),
-            )
+            val sources = attachedSources(archive)
             assertLibraryRuleCloses(
                 prepareOverload(EffectSetLibraries(classes = listOf(archive.jar), sources = listOf(sources)))
             )
         }
+    }
+
+    /**
+     * An index gives the compiled and the attached declaration of one function in no fixed order, and the session of a
+     * workspace file cannot read the attached one. This case selects the attached one.
+     */
+    fun testAnAttachedLibraryDeclarationStatesNoOverload(): Unit = runBlocking {
+        DeclaredEffectArchive.compile().use { archive ->
+            val sources = attachedSources(archive)
+            val _ = prepareOverload(EffectSetLibraries(classes = listOf(archive.jar), sources = listOf(sources)))
+            readAction {
+                val attached = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(sources.resolve(EFFECTS)))
+                val file =
+                    SymbolDiscoveryFileIdentity.External(
+                        DetachedVirtualFileUrl.parse(attached.url).packetQueryRefined()
+                    )
+                val caller =
+                    FilenameIndex.getVirtualFilesByName("Caller.kt", GlobalSearchScope.projectScope(project)).single()
+
+                analyze(kotlinFile(caller)) {
+                    for (function in
+                        kotlinFile(attached).declarations.filterIsInstance<KtNamedFunction>()) assertEquals(
+                        DeclarationOverload.Unstated,
+                        declarationOverload(function, file),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun kotlinFile(file: VirtualFile): KtFile =
+        checkNotNull(PsiManager.getInstance(project).findFile(file) as? KtFile)
+
+    private fun attachedSources(archive: DeclaredEffectArchive): Path {
+        val sources = archive.root.resolve("sources")
+        Files.createDirectories(sources.resolve(EFFECTS).parent)
+        Files.write(sources.resolve(EFFECTS), DeclaredEffectArchive.resource("DependencyEffects.kt"))
+        return sources
     }
 
     /**
