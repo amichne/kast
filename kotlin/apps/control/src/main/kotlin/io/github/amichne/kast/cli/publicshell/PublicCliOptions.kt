@@ -232,14 +232,6 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN -> processFlags + queryFlags
         PublicCliCommandId.RESULT_READ -> processFlags + resultReadFlags
-        PublicCliCommandId.RESULT_RESUME ->
-            processFlags +
-                setOf(
-                    PublicCliFlag.CONTINUATION,
-                    PublicCliFlag.MAX_RESULTS,
-                    PublicCliFlag.MAX_BYTES,
-                    PublicCliFlag.VERBOSE,
-                )
         PublicCliCommandId.SOURCE_READ ->
             processFlags +
                 setOf(

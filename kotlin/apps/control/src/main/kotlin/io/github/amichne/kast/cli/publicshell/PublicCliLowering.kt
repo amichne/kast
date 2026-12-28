@@ -85,11 +85,6 @@ private fun lowerAction(
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN -> lowerRun(arguments, output, budget)
         PublicCliCommandId.RESULT_READ -> lowerReadResult(arguments, output, budget)
-        PublicCliCommandId.RESULT_RESUME -> {
-            val continuation = arguments[PublicCliFlag.CONTINUATION]
-            if (continuation == null) PublicCliFlag.CONTINUATION.missingValue()
-            else Refinement.Refined(CliAction.Resume(continuation, budget))
-        }
         PublicCliCommandId.SOURCE_READ -> lowerReadSource(arguments, budget)
         PublicCliCommandId.DESCRIBE,
         PublicCliCommandId.DIAGNOSTIC_CHECK,

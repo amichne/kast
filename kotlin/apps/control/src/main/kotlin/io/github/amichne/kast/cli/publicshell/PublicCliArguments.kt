@@ -96,7 +96,7 @@ internal sealed interface PublicCliCommand {
 
 internal enum class PublicCliNamespace(val word: String, val commands: List<PublicCliCommandId>) {
     SOURCE("source", listOf(PublicCliCommandId.SOURCE_READ)),
-    RESULT("result", listOf(PublicCliCommandId.RESULT_READ, PublicCliCommandId.RESULT_RESUME)),
+    RESULT("result", listOf(PublicCliCommandId.RESULT_READ)),
     DIAGNOSTIC("diagnostic", listOf(PublicCliCommandId.DIAGNOSTIC_CHECK)),
     DECLARED_EFFECTS("declared-effects", listOf(PublicCliCommandId.DECLARED_EFFECTS_CHECK)),
     RULE("rule", listOf(PublicCliCommandId.RULE_CHECK)),
@@ -115,7 +115,6 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("query") QUERY(listOf("query"), "query"),
     @SerialName("query.plan") QUERY_PLAN(listOf("query", "plan"), "query.plan"),
     @SerialName("result.read") RESULT_READ(listOf("result", "read"), "result.read"),
-    @SerialName("result.resume") RESULT_RESUME(listOf("result", "resume"), "result.resume"),
     @SerialName("source.read") SOURCE_READ(listOf("source", "read"), "source.read"),
     @SerialName("diagnostic.check") DIAGNOSTIC_CHECK(listOf("diagnostic", "check"), "diagnostic.check"),
     @SerialName("declared-effects.check")
@@ -254,7 +253,6 @@ internal fun PublicCliCommandId.toolIdentity(): PublicToolIdentity =
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN,
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.RULE_CHECK,

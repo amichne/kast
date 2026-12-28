@@ -34,6 +34,8 @@ Use `--json` for scripts. Terminal layout, help text, progress messages, timings
 
 An incompatible change requires a new major release. The [changelog](https://github.com/amichne/kast/blob/main/CHANGELOG.md) and [release notes](https://github.com/amichne/kast/releases) name the affected command, field or file, give the replacement and link to migration instructions. Check these before changing major versions. You can [pin a release](/updates#choose-a-build) while you update your scripts.
 
+There is one exception. Kast 1.x removes `kast result resume` without a new major release, because no call of it could succeed: Kast never gave a token that the command accepts. To read the rest of a long answer, use [`kast result read`](/queries#read-a-retained-result).
+
 ## Check your installation
 
 ```shell

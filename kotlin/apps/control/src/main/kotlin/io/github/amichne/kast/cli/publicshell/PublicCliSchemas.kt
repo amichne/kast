@@ -26,7 +26,6 @@ internal fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.QUERY -> PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS)
         PublicCliCommandId.QUERY_PLAN -> actionInputSchema("RUN")
         PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT")
-        PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME")
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE")
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
@@ -76,7 +75,6 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.RULE_CHECK -> ruleCheckOutputSchema()
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.EDIT_ADD_DECLARATION,

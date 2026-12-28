@@ -157,7 +157,6 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicCliEffect.WRITE
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
@@ -175,7 +174,6 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.EDIT_REPLACE_BODY,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.DESCRIBE -> listOf(PublicCliInputMode.FLAGS)
@@ -203,7 +201,6 @@ private fun outputContract(command: PublicCliCommandId): String =
         PublicCliCommandId.RULE_CHECK -> "kast.rule.check.v1"
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
@@ -218,7 +215,6 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
             PublicCliCommandId.QUERY -> null
             PublicCliCommandId.QUERY_PLAN -> "RUN"
             PublicCliCommandId.RESULT_READ -> "READ_RESULT"
-            PublicCliCommandId.RESULT_RESUME -> "RESUME"
             PublicCliCommandId.SOURCE_READ -> "READ_SOURCE"
             PublicCliCommandId.DIAGNOSTIC_CHECK,
             PublicCliCommandId.EDIT_ADD_DECLARATION,

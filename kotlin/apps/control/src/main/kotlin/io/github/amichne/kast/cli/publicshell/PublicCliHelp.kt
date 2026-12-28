@@ -21,7 +21,6 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.QUERY_PLAN,
                 PublicCliCommandId.RESULT_READ,
-                PublicCliCommandId.RESULT_RESUME,
                 PublicCliCommandId.SOURCE_READ,
                 PublicCliCommandId.DIAGNOSTIC_CHECK,
                 PublicCliCommandId.EDIT_ADD_DECLARATION,
@@ -90,8 +89,8 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
     when {
         commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK -> DIAGNOSTIC_NOTES
         commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } -> queryNotes()
-        commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
-            "Use issued result references, both cursors, or an issued output continuation.\n" +
+        commands.singleOrNull() == PublicCliCommandId.RESULT_READ ->
+            "Use an issued result reference and both cursors.\n" +
                 "One command reads one bounded page; it does not drain later pages or rerun the query."
         commands.singleOrNull() == PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
             "Reads kast-declared-effects.json at the workspace root and every declared effect set it declares. " +
