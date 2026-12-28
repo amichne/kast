@@ -22,4 +22,12 @@ object IntellijProjectSourceMembership {
         val index = ProjectFileIndex.getInstance(project)
         return index.getSourceRootForFile(file)?.parent?.let(index::isExcluded) == true
     }
+
+    /**
+     * Whether [file] is a compiled file in the classes of a library or a JDK. The source that a library attaches
+     * declares each function again, but a use binds to the class file.
+     */
+    @RequiresReadLock
+    fun isCompiledLibraryFile(project: Project, file: VirtualFile): Boolean =
+        file.fileType.isBinary && ProjectFileIndex.getInstance(project).isInLibraryClasses(file)
 }

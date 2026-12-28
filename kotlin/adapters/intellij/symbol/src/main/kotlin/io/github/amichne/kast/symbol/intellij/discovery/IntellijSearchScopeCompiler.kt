@@ -3,7 +3,6 @@ package io.github.amichne.kast.symbol.intellij
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryObserver
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryPresence
@@ -93,7 +92,6 @@ internal class IntellijSearchScopeCompiler(
         modelCompilation: WorkspaceSearchScopeModelCompilation,
     ): IntellijSearchScopeCompilation =
         observation.call(IntellijReadCall.DISCOVERY_SCOPE_COMPILE) {
-            val libraryScope = ProjectScope.getLibrariesScope(project)
             compile(
                 request = request,
                 modelCompilation = modelCompilation,
@@ -103,7 +101,7 @@ internal class IntellijSearchScopeCompiler(
                     IntellijProjectSourceMembership.contains(project, file)
                 },
                 libraryMembership = { file ->
-                    if (libraryScope.contains(file)) {
+                    if (IntellijProjectSourceMembership.isCompiledLibraryFile(project, file)) {
                         IntellijLibraryMembership.LIBRARY
                     } else {
                         IntellijLibraryMembership.NOT_LIBRARY
