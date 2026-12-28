@@ -115,6 +115,9 @@ private fun ruleTargetDiagnostic(failure: DirectCallTargetFailure): String =
         DirectCallTargetFailure.StringConversion ->
             "RULE_TARGET_CONVERTS_TO_STRING. Kast does not find the toString() call of a string template, " +
                 "so it cannot prove that nothing calls toString()."
+        DirectCallTargetFailure.Equality ->
+            "RULE_TARGET_COMPARES_VALUES. A data class calls equals and hashCode of its properties, and no source " +
+                "contains these calls, so Kast cannot prove that nothing calls them."
     }
 
 private fun queryFileDiagnostic(failure: QueryFileFailure): String =

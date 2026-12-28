@@ -16,6 +16,9 @@ sealed interface DirectCallTargetFailure {
 
     /** A string template and `+` call `toString()`, but the search for references does not find them. */
     data object StringConversion : DirectCallTargetFailure
+
+    /** A data class calls `equals` and `hashCode` of each property, but no source contains these calls. */
+    data object Equality : DirectCallTargetFailure
 }
 
 /** The key of one function whose every direct call in source is a reference that Kast finds. */
@@ -32,8 +35,13 @@ value class DirectCallTarget private constructor(val key: DeclarationKeyDocument
         private fun admit(key: DeclarationKey): Refinement<DirectCallTarget, DirectCallTargetFailure> =
             when (key.kind) {
                 CompilerSymbolKind.FUNCTION ->
-                    if (key.convertsToString()) Refinement.Rejected(DirectCallTargetFailure.StringConversion)
-                    else Refinement.Refined(DirectCallTarget(DeclarationKeyDocument.from(key)))
+                    when {
+                        key.value.endsWith(".toString:()") ->
+                            Refinement.Rejected(DirectCallTargetFailure.StringConversion)
+                        key.value.endsWith(".equals:(kotlin.Any?)") || key.value.endsWith(".hashCode:()") ->
+                            Refinement.Rejected(DirectCallTargetFailure.Equality)
+                        else -> Refinement.Refined(DirectCallTarget(DeclarationKeyDocument.from(key)))
+                    }
                 CompilerSymbolKind.CONSTRUCTOR -> Refinement.Rejected(DirectCallTargetFailure.Constructor)
                 CompilerSymbolKind.CLASSLIKE,
                 CompilerSymbolKind.ENUM_ENTRY,
@@ -42,5 +50,3 @@ value class DirectCallTarget private constructor(val key: DeclarationKeyDocument
             }
     }
 }
-
-private fun DeclarationKey.convertsToString(): Boolean = value.endsWith(".toString:()")

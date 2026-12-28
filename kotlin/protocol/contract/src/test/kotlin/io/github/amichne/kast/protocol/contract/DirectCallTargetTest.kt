@@ -13,6 +13,8 @@ class DirectCallTargetTest {
                 "v1:function:shop.save:(kotlin.String)",
                 "v1:function:shop.Order.toString:(kotlin.Int)",
                 "v1:function:shop.notToString:()",
+                "v1:function:shop.Order.equals:(shop.Order)",
+                "v1:function:shop.Order.hashCode:(kotlin.Int)",
             )
         for (raw in functions) {
             val target = (DirectCallTarget.parse(raw) as Refinement.Refined).value
@@ -25,6 +27,8 @@ class DirectCallTargetTest {
         val expected =
             mapOf(
                 "v1:function:shop.Order.toString:()" to DirectCallTargetFailure.StringConversion,
+                "v1:function:shop.Order.equals:(kotlin.Any?)" to DirectCallTargetFailure.Equality,
+                "v1:function:shop.Order.hashCode:()" to DirectCallTargetFailure.Equality,
                 "v1:constructor:shop.Order:()" to DirectCallTargetFailure.Constructor,
                 "v1:class:shop.Order" to DirectCallTargetFailure.NotAFunction,
                 "v1:property:shop.total" to DirectCallTargetFailure.NotAFunction,
