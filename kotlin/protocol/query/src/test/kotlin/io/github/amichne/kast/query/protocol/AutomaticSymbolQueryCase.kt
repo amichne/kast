@@ -36,9 +36,25 @@ import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.query.contract.QueryWorkCount
 import io.github.amichne.kast.symbol.contract.DeclarationOverload
+import io.github.amichne.kast.symbol.contract.DeclarationOverloadFacts
+import io.github.amichne.kast.symbol.contract.DeclarationParameters
+import io.github.amichne.kast.symbol.contract.DeclarationReceiver
+import io.github.amichne.kast.symbol.contract.DeclarationVisibilityToCallers
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+
+/** The overload of the declaration that the key `v1:function:sample.subject:()` names. */
+internal val WITHOUT_PARAMETERS =
+    DeclarationOverload.of(
+        DeclarationOverloadFacts(
+            typeParameters = emptyList(),
+            contexts = emptyList(),
+            receiver = DeclarationReceiver.Absent,
+            parameters = DeclarationParameters.Of(emptyList()),
+            callers = DeclarationVisibilityToCallers.Callable,
+        )
+    )
 
 internal open class AutomaticSymbolQueryCase(overload: DeclarationOverload = DeclarationOverload.Unstated) {
     protected val fixture = RelationPagingFixture.published(overload)

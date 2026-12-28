@@ -1,0 +1,4 @@
+{
+  "type": "QUERY_FILE",
+  "request": { "type": "READ_RESULT", "result": "result:v1:00000000-0000-0000-0000-000000000001" }
+}

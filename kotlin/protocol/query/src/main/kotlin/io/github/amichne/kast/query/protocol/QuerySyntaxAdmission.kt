@@ -24,7 +24,6 @@ import io.github.amichne.kast.query.contract.QueryExactReferences
 import io.github.amichne.kast.query.contract.QueryJoinMode
 import io.github.amichne.kast.query.contract.QueryPlanAdmissionFailure
 import io.github.amichne.kast.query.contract.QueryPlanSyntax
-import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QuerySourceSyntax
 import io.github.amichne.kast.query.contract.QueryStepSyntax
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
@@ -46,11 +45,11 @@ internal sealed interface QuerySyntaxAdmission {
 internal fun QueryRunRequest.Run.admitSyntax(
     lease: SemanticReadAuthority,
     authority: QueryReferenceAuthority,
-    retained: Map<QueryFromDocument.Result, QueryRetainedResult>,
+    inputs: QueryStepInputs,
     impact: Map<QueryFromDocument.Impact, io.github.amichne.kast.query.contract.QueryImpactSource> = emptyMap(),
 ): QuerySyntaxAdmission {
     val source =
-        when (val admitted = from.admitSource(lease, authority, retained, impact)) {
+        when (val admitted = from.admitSource(lease, authority, inputs, impact)) {
             is QueryReferenceSourceAdmission.Admitted -> admitted.source
             is QueryReferenceSourceAdmission.Rejected ->
                 return QuerySyntaxAdmission.ReferenceRejected(admitted.rejection)
@@ -58,7 +57,7 @@ internal fun QueryRunRequest.Run.admitSyntax(
         }
     val querySteps = mutableListOf<QueryStepSyntax>()
     steps.values.forEachIndexed { index, step ->
-        when (val admitted = step.admitStep(lease, authority, retained)) {
+        when (val admitted = step.admitStep(lease, authority, inputs)) {
             is QueryStepAdmission.Admitted -> querySteps += admitted.step
             is QueryStepAdmission.ReferenceRejected ->
                 return QuerySyntaxAdmission.StepReferenceRejected(
@@ -74,7 +73,7 @@ internal fun QueryRunRequest.Run.admitSyntax(
 private fun QueryFromDocument.admitSource(
     lease: SemanticReadAuthority,
     authority: QueryReferenceAuthority,
-    retained: Map<QueryFromDocument.Result, QueryRetainedResult>,
+    inputs: QueryStepInputs,
     impact: Map<QueryFromDocument.Impact, io.github.amichne.kast.query.contract.QueryImpactSource>,
 ): QueryReferenceSourceAdmission =
     when (this) {
@@ -97,7 +96,7 @@ private fun QueryFromDocument.admitSource(
                 ?: QueryReferenceSourceAdmission.RequestRejected
         is QueryFromDocument.References -> values.values.admitExactReferences(lease, authority)
         is QueryFromDocument.Result ->
-            retained[this]?.let {
+            inputs[this]?.let {
                 QueryReferenceSourceAdmission.Admitted(QuerySourceSyntax.Retained(it))
             } ?: QueryReferenceSourceAdmission.RequestRejected
     }
@@ -113,33 +112,37 @@ private sealed interface QueryStepAdmission {
 private fun QueryStepDocument.admitStep(
     lease: SemanticReadAuthority,
     authority: QueryReferenceAuthority,
-    retained: Map<QueryFromDocument.Result, QueryRetainedResult>,
+    inputs: QueryStepInputs,
 ): QueryStepAdmission =
     when (this) {
         is QueryStepDocument.ProjectBinding ->
             name.domainName()?.let { QueryStepAdmission.Admitted(QueryStepSyntax.ProjectBinding(it)) }
                 ?: QueryStepAdmission.RequestRejected
-        is QueryStepDocument.Join -> admitJoin(retained)
-        is QueryStepDocument.Concat -> admitConcat(lease, authority, retained)
+        is QueryStepDocument.Join -> admitJoin(inputs)
+        is QueryStepDocument.Concat -> admitConcat(lease, authority, inputs)
         is QueryStepDocument.Intersect ->
-            (retained[right] as? QueryRetainedResult.Symbols)?.let {
+            inputs.operand(right)?.let {
                 QueryStepAdmission.Admitted(QueryStepSyntax.Intersect(it))
             } ?: QueryStepAdmission.RequestRejected
         is QueryStepDocument.Union ->
-            (retained[right] as? QueryRetainedResult.Symbols)?.let {
+            inputs.operand(right)?.let {
                 QueryStepAdmission.Admitted(QueryStepSyntax.Union(it))
             } ?: QueryStepAdmission.RequestRejected
         is QueryStepDocument.Difference ->
-            (retained[right] as? QueryRetainedResult.Symbols)?.let {
+            inputs.operand(right)?.let {
                 QueryStepAdmission.Admitted(QueryStepSyntax.Difference(it))
             } ?: QueryStepAdmission.RequestRejected
-        else -> syntax()?.let(QueryStepAdmission::Admitted) ?: QueryStepAdmission.RequestRejected
+        is QueryStepDocument.Trace,
+        is QueryStepDocument.Where,
+        is QueryStepDocument.Related,
+        is QueryStepDocument.Walk,
+        QueryStepDocument.Distinct -> syntax()?.let(QueryStepAdmission::Admitted) ?: QueryStepAdmission.RequestRejected
     }
 
 private fun QueryStepDocument.Concat.admitConcat(
     lease: SemanticReadAuthority,
     authority: QueryReferenceAuthority,
-    retained: Map<QueryFromDocument.Result, QueryRetainedResult>,
+    inputs: QueryStepInputs,
 ): QueryStepAdmission =
     when (val value = input) {
         is QueryFromDocument.References ->
@@ -156,16 +159,14 @@ private fun QueryStepDocument.Concat.admitConcat(
                 QueryReferenceSourceAdmission.RequestRejected -> QueryStepAdmission.RequestRejected
             }
         is QueryFromDocument.Result ->
-            (retained[value] as? QueryRetainedResult.Symbols)?.let {
+            inputs.operand(value)?.let {
                 QueryStepAdmission.Admitted(QueryStepSyntax.Concat(QueryCompositionInput.Retained(it)))
             } ?: QueryStepAdmission.RequestRejected
     }
 
-private fun QueryStepDocument.Join.admitJoin(
-    retained: Map<QueryFromDocument.Result, QueryRetainedResult>
-): QueryStepAdmission {
+private fun QueryStepDocument.Join.admitJoin(inputs: QueryStepInputs): QueryStepAdmission {
     val admittedMode = mode.domainMode() ?: return QueryStepAdmission.RequestRejected
-    val admittedRight = retained[right] as? QueryRetainedResult.Symbols ?: return QueryStepAdmission.RequestRejected
+    val admittedRight = inputs.operand(right) ?: return QueryStepAdmission.RequestRejected
     return QueryStepAdmission.Admitted(QueryStepSyntax.Join(admittedMode, admittedRight))
 }
 

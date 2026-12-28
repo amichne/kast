@@ -569,8 +569,19 @@ cmd_collect() {
         previous=$argument
     done
     page_meta=$META
-    case "$#:$1" in
-        2:--request|1:--request=*)
+    # --bind gives a value to a parameter of the request document. Every other flag states a query of its own.
+    request_flags=0 other_flags=0 previous=""
+    for argument in "$@"; do
+        case "$previous:$argument" in
+            --request:*|--bind:*) previous=""; continue ;;
+            *:--request|*:--request=*) request_flags=$((request_flags + 1)) ;;
+            *:--bind|*:--bind=*) ;;
+            *) other_flags=$((other_flags + 1)) ;;
+        esac
+        previous=$argument
+    done
+    case "$request_flags:$other_flags" in
+        1:0)
             # A retained read can select a different presentation without changing the original question.
             # FINAL can describe a suffix, even an empty one. A completeness summary covers every row and its evidence.
             page_meta="if ((.document.row_window.start // 0) == 0 and (.document.evidence_window.start // 0) == 0)
@@ -578,11 +589,11 @@ cmd_collect() {
                 | .type + \" \" + ((.fields // []) | join(\",\")))
               else \"suffix\" end"
             ;;
-        *:--request|*:--request=*) refuse REQUEST_TAKES_ONE_FILE ;;
-        *)
+        0:*)
             # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
             set -- "$@" --retain --max-returned-bytes "$BUDGET" $rows
             ;;
+        *) refuse REQUEST_TAKES_ONE_FILE ;;
     esac
     first=$(kast_json query "$@" --jq "[$page_meta, $COMPLETENESS, [.document.items[]? | $SYMBOL]]") || query_status=$?
     # A partial answer is projected too. Keep its completeness and exit status through row and evidence reads.

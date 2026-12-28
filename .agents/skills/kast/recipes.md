@@ -445,7 +445,10 @@ kast recipe collect --all --in legacy --source-set main --relation references \
 ## Find public functions without direct test calls
 #topic/tests
 
-Collect the test callees, then use `--without` to exclude them from the public functions in production.
+Use one request document. Its anti join excludes the test callees from the public functions in production.
+The installed example has them as a sub-query, so no reference can expire between two commands.
+Set the directory in both scopes.
+If the query rejects with `RIGHT_INPUT_INCOMPLETE`, collect the test callees alone to see the gap.
 
 This proves direct test calls to functions only. Constructors and properties stay outside the claim.
 `--all --kind function` includes Java methods in `services/orders`. A fuzzy name in place of `--all` selects Kotlin
@@ -456,10 +459,13 @@ Indirect calls, reflection, and framework entry points also stay outside it.
 ### Example — Exclude direct test callees
 
 ```sh
-# Save the Result: reference as tested.
+# Save the printed document as untested.json.
+kast describe query --section examples \
+  --jq '.content[] | select(.summary | contains("no test calls directly")) | .value'
+kast recipe collect --request untested.json
+
+# The test callees alone, when the query rejects its right input.
 kast recipe collect --all --kind function --in services/orders --source-set test --relation callees
-kast recipe collect --all --kind function --in services/orders --source-set main --visibility public \
-  --without "$tested"
 ```
 
 ## Trace affected files before editing

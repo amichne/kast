@@ -1,0 +1,38 @@
+{
+  "type": "QUERY_FILE",
+  "parameters": {
+    "target": { "type": "DECLARATION_KEY" },
+    "tests": { "type": "DIRECTORY" },
+    "helpers": { "type": "PACKAGE" }
+  },
+  "request": {
+    "type": "RUN",
+    "source": { "type": "DECLARATION_KEY", "declaration_key": { "parameter": "target" } },
+    "steps": [
+      { "type": "EXPAND_RELATION", "relation": "CALLERS" },
+      {
+        "type": "DIFFERENCE",
+        "right": {
+          "type": "QUERY",
+          "source": {
+            "type": "ALL_DECLARATIONS",
+            "declaration_kinds": ["FUNCTION"],
+            "scope": { "type": "DIRECTORY", "relative_directory_path": { "parameter": "tests" } }
+          }
+        }
+      },
+      {
+        "type": "DIFFERENCE",
+        "right": {
+          "type": "QUERY",
+          "source": {
+            "type": "ALL_DECLARATIONS",
+            "declaration_kinds": ["FUNCTION"],
+            "scope": { "type": "PACKAGE", "package_name": { "parameter": "helpers" } }
+          }
+        }
+      }
+    ],
+    "terminal_step": { "type": "EMIT" }
+  }
+}

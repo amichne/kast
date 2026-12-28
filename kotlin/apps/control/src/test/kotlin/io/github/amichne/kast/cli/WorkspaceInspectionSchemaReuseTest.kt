@@ -13,6 +13,7 @@ import io.github.amichne.kast.protocol.contract.ImpactCaptureInvocationDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionOwnerDocument
 import io.github.amichne.kast.protocol.contract.ImpactInvocationReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument
+import io.github.amichne.kast.protocol.contract.QuerySubqueryDocument
 import io.github.amichne.kast.protocol.contract.WorkspaceInspectionEpochFailure
 import io.github.amichne.kast.protocol.contract.WorkspaceInspectionEpochRejection
 import io.github.amichne.kast.protocol.contract.WorkspaceInspectionModelIdentity
@@ -236,9 +237,12 @@ internal class LocalSchemaAssertions(private val schema: JsonObject) {
                     "impactExecutionOwner",
                     "impactCaptureInvocation",
                     "impactValueSiteReference",
+                    "querySubquery",
                 ),
             name,
         )
+        if (name == "querySubquery")
+            assertDefinitionEquivalent(name, independentFactoredImpactSchema(QuerySubqueryDocument.serializer()))
         if (name.startsWith("impact")) {
             mapOf(
                     "impactInvocationReference" to ImpactInvocationReferenceDocument.serializer(),

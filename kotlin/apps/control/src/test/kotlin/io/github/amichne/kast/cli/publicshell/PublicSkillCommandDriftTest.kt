@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
 import io.github.amichne.kast.protocol.contract.ChangeNextAction
@@ -104,10 +103,39 @@ class PublicSkillCommandDriftTest {
                 .map { Json.parseToJsonElement(it.replace("REF_OF_A", placeholders.getValue("A"))) }
                 .filter { it is JsonObject && "request" in it }
         assertTrue(requests.isNotEmpty(), "expected the guidance's request documents")
-        for (request in requests) {
-            val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, request)
-            assertTrue(admitted is Refinement.Refined, "$request -> $admitted")
+        for (request in requests) assertAdmittedAsRead(request.toString())
+    }
+
+    @Test
+    fun `each request file of the public documentation is admitted as the command reads it`() {
+        for (page in listOf("test-calls.mdx", "queries.mdx")) {
+            val files =
+                Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL)
+                    .findAll(Files.readString(Path.of("../../../docs/public/$page")))
+                    .map { it.groupValues[1] }
+                    .filter { "\"request\"" in it }
+                    .toList()
+            assertEquals(1, files.size, page)
+            assertAdmittedAsRead(files.single())
         }
+    }
+
+    /** Binds each parameter that the document declares to a value of its type. */
+    private fun assertAdmittedAsRead(document: String) {
+        val values =
+            mapOf("module" to "orders", "target" to "v1:function:shop.orders.refund:(shop.orders.Order)").filterKeys {
+                "\"$it\"" in document
+            }
+        val argv = listOf("query", "plan", "--request", "-") + values.map { (name, value) -> "--bind=$name=$value" }
+        val diagnostics = mutableListOf<String>()
+        val output =
+            preparePublicCli(
+                argv = argv,
+                input = document.byteInputStream(),
+                directory = Path.of("."),
+                diagnostic = diagnostics::add,
+            )
+        assertEquals(PublicShellExit.COMPLETE, output.exit, "$document -> ${output.text} $diagnostics")
     }
 
     @Test

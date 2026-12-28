@@ -26,6 +26,7 @@ Advanced example addresses:
 - [`boundedCallerWalk`](query-topics/advanced/boundedCallerWalk.md)
 - [`retainByName`](query-topics/advanced/retainByName.md)
 - [`intersectRetained`](query-topics/advanced/intersectRetained.md)
+- [`functionsWithoutTestCalls`](query-topics/advanced/functionsWithoutTestCalls.md)
 - [`resumeQuery`](query-topics/advanced/resumeQuery.md)
 - [`knownCoordinatorClass`](query-topics/advanced/knownCoordinatorClass.md)
 - [`scopedTextWord`](query-topics/advanced/scopedTextWord.md)

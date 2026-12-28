@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
 /** Inputs that can be composed after a query has started. Discovery is a source only. */
 @Serializable sealed interface QueryCompositionInputDocument
 
+/** Every source but an impact investigation, whose rows are value paths and not declarations. */
+@Serializable sealed interface QuerySubquerySourceDocument : QueryFromDocument
+
 @Serializable
 sealed interface QueryFromDocument {
     @Serializable
@@ -26,7 +29,7 @@ sealed interface QueryFromDocument {
         @ProtocolAllowedValues("CLASS", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS")
         @SerialName("declaration_kinds")
         val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
-    ) : QueryFromDocument
+    ) : QuerySubquerySourceDocument
 
     /**
      * Compiled declarations with one exact name in one dependency package. Request decoding enforces both grammars; the
@@ -34,12 +37,14 @@ sealed interface QueryFromDocument {
      */
     @Serializable
     @SerialName("LIBRARY")
-    data class Library(val name: ProtocolText, @SerialName("package") val packageName: ProtocolText) : QueryFromDocument
+    data class Library(val name: ProtocolText, @SerialName("package") val packageName: ProtocolText) :
+        QuerySubquerySourceDocument
 
     /** The one source declaration in this scope that has the key. The key holds no location and never expires. */
     @Serializable
     @SerialName("DECLARATION_KEY")
-    data class DeclarationKey(val key: DeclarationKeyDocument, val scope: QueryScopeDocument) : QueryFromDocument
+    data class DeclarationKey(val key: DeclarationKeyDocument, val scope: QueryScopeDocument) :
+        QuerySubquerySourceDocument
 
     /** The nearest named declaration containing a UTF-16 offset in a workspace-relative file. */
     @Serializable
@@ -47,7 +52,7 @@ sealed interface QueryFromDocument {
     data class Location(
         val file: ProtocolText,
         val offset: ProtocolOffset,
-    ) : QueryFromDocument
+    ) : QuerySubquerySourceDocument
 
     @Serializable
     @SerialName("SYMBOLS")
@@ -58,7 +63,7 @@ sealed interface QueryFromDocument {
         @ProtocolAllowedValues("CLASS", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS")
         @SerialName("declaration_kinds")
         val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
-    ) : QueryFromDocument {
+    ) : QuerySubquerySourceDocument {
         constructor(
             discovery: QueryDiscoveryDocument
         ) : this(
@@ -76,7 +81,7 @@ sealed interface QueryFromDocument {
     data class References(
         @ProtocolCollectionConstraint(minimumItems = 1)
         val values: BoundedProtocolList<QueryReferenceDocument.ExactSymbol>
-    ) : QueryFromDocument, QueryCompositionInputDocument
+    ) : QuerySubquerySourceDocument, QueryCompositionInputDocument
 
     @Serializable
     @SerialName("RESULT")
@@ -86,5 +91,5 @@ sealed interface QueryFromDocument {
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @SerialName("row_ids")
         val rowIds: BoundedProtocolList<QueryResultRowReference>? = null,
-    ) : QueryFromDocument, QueryCompositionInputDocument
+    ) : QuerySubquerySourceDocument, QueryCompositionInputDocument, QuerySetOperandDocument
 }

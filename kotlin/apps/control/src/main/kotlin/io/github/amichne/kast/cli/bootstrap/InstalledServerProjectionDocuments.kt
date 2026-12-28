@@ -272,10 +272,7 @@ private val reusableServerOutputSchemas: Map<String, JsonObject> by lazy {
             "diagnostic" to diagnosticSchema(),
         )
         .apply {
-            for ((name, serializer) in
-                io.github.amichne.kast.protocol.wire.presentation.CanonicalCallbackSchemaDocuments.serializers +
-                    CanonicalReviewedSchemaDocuments.serializers +
-                    io.github.amichne.kast.cli.CanonicalNativeFailureSchemaDocuments.serializers) {
+            for ((name, serializer) in CanonicalSchemaReferences.sharedSerializers) {
                 check(name !in this) { "Duplicate canonical schema address: $name" }
                 this[name] = generatedOutputSchema(serializer)
             }

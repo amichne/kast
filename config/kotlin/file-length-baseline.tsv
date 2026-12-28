@@ -4,7 +4,7 @@ kotlin/adapters/intellij/relation/src/test/kotlin/io/github/amichne/kast/relatio
 kotlin/adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/LiveIntellijSourceRead.kt	1235
 kotlin/adapters/intellij/symbol/src/test/kotlin/io/github/amichne/kast/symbol/intellij/IntellijNativeDiscoveryTest.kt	1032
 kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/ExistingProjectAdmission.kt	512
-kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt	1135
+kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt	1132
 kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationCatalogue.kt	534
 kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationResolution.kt	455
 kotlin/engine/query/service/src/test/kotlin/io/github/amichne/kast/query/service/QueryServiceTest.kt	704

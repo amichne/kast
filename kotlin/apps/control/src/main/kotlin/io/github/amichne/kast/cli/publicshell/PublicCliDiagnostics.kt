@@ -56,7 +56,7 @@ private fun invocationDiagnostic(failure: PublicCliInvocationFailure): String =
                 "--jq-timeout-ms accepts 1..60000 (default 5000); --jq-max-bytes accepts 1..67108864 " +
                 "(default 16777216). Companion options require --jq."
         PublicCliInvocationFailure.MIXED_INPUT_MODES ->
-            "Use --request FILE or --request - without semantic flags or --verbose."
+            "Use --request FILE or --request - without semantic flags or --verbose. A query file also takes --bind."
         PublicCliInvocationFailure.INVALID_SOURCE ->
             "Select one source: --name, --ref, --file with --offset, --all, --from or --impact-seed."
         PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION ->
@@ -65,7 +65,7 @@ private fun invocationDiagnostic(failure: PublicCliInvocationFailure): String =
                 "An agent command prints its whole output schema and accepts none of these except --section output."
     }
 
-internal fun publicCliInputDiagnostic(failure: PublicInputReadFailure): String =
+internal fun publicCliInputDiagnostic(failure: PublicCliInputFailure): String =
     "kast: " +
         when (failure) {
             PublicInputReadFailure.IO ->
@@ -73,4 +73,38 @@ internal fun publicCliInputDiagnostic(failure: PublicInputReadFailure): String =
             PublicInputReadFailure.INVALID ->
                 "Request input is invalid. Supply one UTF-8 JSON argument document with a request field."
             PublicInputReadFailure.TOO_LARGE -> "Request input exceeds the protocol size limit."
+            is QueryFileFailure -> queryFileDiagnostic(failure)
         }
+
+private fun queryFileDiagnostic(failure: QueryFileFailure): String =
+    when (failure) {
+        QueryFileFailure.Malformed ->
+            "MALFORMED_QUERY_FILE. A query file has the fields type, parameters and request, and no other field. " +
+                "Declare a parameter as \"NAME\": {\"type\": \"TYPE\"}, where TYPE is one of: " +
+                "${QueryParameterType.entries.joinToString(", ")}."
+        QueryFileFailure.BindingWithoutFile ->
+            "BINDING_WITHOUT_QUERY_FILE. --bind gives a value to a parameter of a query file. " +
+                "Give the document the type QUERY_FILE, or remove --bind."
+        QueryFileFailure.RunRequired -> "QUERY_FILE_RUN_REQUIRED. The request of a query file has the type RUN."
+        QueryFileFailure.IssuedReference ->
+            "QUERY_FILE_HOLDS_ISSUED_REFERENCE. A ref, a retained result and an impact seed expire, " +
+                "so a query file cannot hold one. " +
+                "Start from DECLARATION_KEY for a declaration, and use QUERY as the right input of a step."
+        QueryFileFailure.FileOffset ->
+            "QUERY_FILE_HOLDS_FILE_OFFSET. An edit moves another declaration to the offset of AT_LOCATION, " +
+                "so a query file cannot hold one. Start from DECLARATION_KEY."
+        is QueryFileFailure.Parameter ->
+            "PARAMETER_${failure.problem}. " + parameterDiagnostic(failure.name.value, failure.problem)
+    }
+
+private fun parameterDiagnostic(name: String, problem: QueryParameterProblem): String =
+    when (problem) {
+        QueryParameterProblem.UNDECLARED -> "The request uses $name. Declare it in the parameters of the file."
+        QueryParameterProblem.UNUSED -> "The request does not use $name. Use it, or remove its declaration."
+        QueryParameterProblem.UNBOUND -> "$name has no value. Pass --bind $name=VALUE."
+        QueryParameterProblem.UNKNOWN -> "The query file declares no parameter $name."
+        QueryParameterProblem.WRONG_FIELD ->
+            "The request uses $name in a field that does not take its type. " +
+                QueryParameterType.entries.joinToString("; ") { "$it: ${it.fields.joinToString(", ")}" } +
+                "."
+    }

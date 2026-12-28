@@ -114,7 +114,8 @@ class ReferenceAuthorityRecoveryTest {
                     ),
                 )
             val rejected =
-                request.admitSyntax(observed, issued.references, emptyMap()).refinePlanSyntax() as Refinement.Rejected
+                request.admitSyntax(observed, issued.references, QueryStepInputs.None).refinePlanSyntax()
+                    as Refinement.Rejected
             val projected =
                 CanonicalQueryCliDocuments.project(OperationOutcome.Rejected(rejected.failure))
                     as ProjectedOperationOutcome.Rejected

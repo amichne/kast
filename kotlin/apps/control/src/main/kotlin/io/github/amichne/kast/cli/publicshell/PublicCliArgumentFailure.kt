@@ -46,6 +46,8 @@ internal enum class PublicCliFlagProblem {
 
 /** The flags that a flag needs beside it. */
 internal enum class PublicCliCombination(val guidance: String) {
+    BIND_WITH_REQUEST("Use it with --request and a query file."),
+    BIND_ONCE_PER_PARAMETER("Bind each parameter once."),
     FLOW_WITH_SEED("Use it with --impact-seed."),
     SCOPE_WITH_SEARCH("Use it with --name or --all, and without --library."),
     SEARCH_WITH_NAME("Use it with --name, and without --library."),

@@ -1,0 +1,9 @@
+{
+  "type": "QUERY_FILE",
+  "request": {
+    "type": "RUN",
+    "source": { "type": "SYMBOL_REFS", "symbol_refs": ["NON_ISSUED_SCHEMA_TEST_ONLY"] },
+    "steps": [],
+    "terminal_step": { "type": "EMIT" }
+  }
+}

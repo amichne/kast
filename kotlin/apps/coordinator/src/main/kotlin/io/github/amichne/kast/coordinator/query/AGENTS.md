@@ -98,12 +98,12 @@ identity in addition to the canonical operation. Invalid and empty are not synon
 generation, semantic identity and completeness checks in their existing owners.
 The `WHERE` step lowers its typed visibility or primitive predicate into the canonical predicate.
 The full public schema bounds primitive literals and rejects unknown fields and operators.
-`CONCAT` reuses the exact-reference and retained-result source DTOs. Set stages accept
-only a retained-result right operand. Issued row IDs select retained rows without
+`CONCAT` reuses the exact-reference and retained-result source DTOs. Set and join stages accept
+a retained result or a `QUERY` sub-query as the right operand. `QuerySubqueryDocument.create` owns
+the shape of a sub-query, and the Host resolves it in the same invocation. Issued row IDs select retained rows without
 reconstructing weaker exact references or treating a subset as complete coverage.
 The `WALK` stage admits exhaustive traversal or an explicit depth and strategy.
 It projects traversal records, frontier progress, partial expansions, and coverage through the sole query operation.
-`JOIN` accepts a retained symbol result as the right operand.
 An inner join yields typed binding rows with both exact symbols and their independent evidence.
 `PROJECT_BINDING` selects one named cell before later symbol stages.
 Retained binding results can seed another run, including selected issued row IDs.

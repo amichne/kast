@@ -5,8 +5,8 @@
 | --- | --- | --- |
 | WHERE, DISTINCT_SYMBOLS | Symbols | Symbols |
 | EXPAND_RELATION, WALK | Symbols | Symbols with relation or traversal evidence |
-| JOIN INNER | Symbols and one retained symbol operand | Named binding rows |
-| JOIN SEMI, JOIN ANTI | Symbols and one retained symbol operand | Symbols; ANTI needs complete right coverage |
+| JOIN INNER | Symbols and one symbol operand: a retained result or a sub-query | Named binding rows |
+| JOIN SEMI, JOIN ANTI | Symbols and one symbol operand: a retained result or a sub-query | Symbols; ANTI needs complete right coverage |
 | PROJECT_BINDING | Binding rows and one declared binding name | Symbols |
 | TRACE | Symbols | Grouped symbols with proven connections and occurrences |
 | EMIT | Rows compatible with the selected output | The existing typed result projection |

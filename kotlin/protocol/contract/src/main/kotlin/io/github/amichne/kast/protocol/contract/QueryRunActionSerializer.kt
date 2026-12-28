@@ -30,28 +30,7 @@ private fun QueryRunRequest.Run.requireCanonicalSyntax(): QueryRunRequest.Run =
 private fun QueryRunRequest.Run.hasCanonicalRequestSyntax(): Boolean {
     if (executionMode == QueryExecutionModeDocument.RUNNER_CONTROLLED && executionBudget?.maxWorkUnits != null)
         return false
-    val sourceIsCanonical =
-        when (val source = from) {
-            is QueryFromDocument.Impact -> true
-            is QueryFromDocument.Location -> source.file.value.isCanonicalQueryFile()
-            is QueryFromDocument.DeclarationKey -> source.scope.isCanonical()
-            is QueryFromDocument.Library ->
-                source.name.value.length <= MAX_QUERY_NAME_LENGTH &&
-                    QUERY_PACKAGE_NAME.matches(source.packageName.value)
-            is QueryFromDocument.Symbols ->
-                source.match !is QueryMatchDocument.TextWord && source.discovery.isCanonical()
-            is QueryFromDocument.TextWord ->
-                source.word.isIndexedQueryWord() &&
-                    QueryDiscoveryDocument(
-                            QueryMatchDocument.TextWord(source.word),
-                            source.scope,
-                            source.declarationKinds,
-                        )
-                        .isCanonical()
-            is QueryFromDocument.References -> source.values.values.isNotEmpty()
-            is QueryFromDocument.Result -> source.rowIds?.values?.isUnique() ?: true
-        }
-    if (!sourceIsCanonical) return false
+    if (!from.hasCanonicalSyntax()) return false
     if (!steps.values.all(QueryStepDocument::hasCanonicalSyntax)) return false
     return when (val projection = output) {
         is QueryOutputDocument.Symbols -> projection.fields.values.isUnique()
@@ -62,6 +41,26 @@ private fun QueryRunRequest.Run.hasCanonicalRequestSyntax(): Boolean {
         is QueryOutputDocument.ImpactWitness -> from is QueryFromDocument.Impact && steps.values.isEmpty()
     }
 }
+
+private fun QueryFromDocument.hasCanonicalSyntax(): Boolean =
+    when (this) {
+        is QueryFromDocument.Impact -> true
+        is QueryFromDocument.Location -> file.value.isCanonicalQueryFile()
+        is QueryFromDocument.DeclarationKey -> scope.isCanonical()
+        is QueryFromDocument.Library ->
+            name.value.length <= MAX_QUERY_NAME_LENGTH && QUERY_PACKAGE_NAME.matches(packageName.value)
+        is QueryFromDocument.Symbols -> match !is QueryMatchDocument.TextWord && discovery.isCanonical()
+        is QueryFromDocument.TextWord ->
+            word.isIndexedQueryWord() &&
+                QueryDiscoveryDocument(
+                        QueryMatchDocument.TextWord(word),
+                        scope,
+                        declarationKinds,
+                    )
+                    .isCanonical()
+        is QueryFromDocument.References -> values.values.isNotEmpty()
+        is QueryFromDocument.Result -> rowIds?.values?.isUnique() ?: true
+    }
 
 internal fun String.isCanonicalQueryFile(): Boolean =
     isNotBlank() &&
@@ -109,16 +108,16 @@ private fun QueryStepDocument.hasCanonicalSyntax(): Boolean =
         is QueryStepDocument.ProjectBinding,
         QueryStepDocument.Distinct -> true
         is QueryStepDocument.Join ->
-            (right.rowIds?.values?.isUnique() ?: true) &&
+            right.hasCanonicalSyntax() &&
                 ((mode as? QueryJoinModeDocument.Inner)?.let { it.leftName != it.rightName } ?: true)
         is QueryStepDocument.Concat ->
             when (val source = input) {
                 is QueryFromDocument.References -> source.values.values.isNotEmpty()
                 is QueryFromDocument.Result -> source.rowIds?.values?.isUnique() ?: true
             }
-        is QueryStepDocument.Intersect -> right.rowIds?.values?.isUnique() ?: true
-        is QueryStepDocument.Union -> right.rowIds?.values?.isUnique() ?: true
-        is QueryStepDocument.Difference -> right.rowIds?.values?.isUnique() ?: true
+        is QueryStepDocument.Intersect -> right.hasCanonicalSyntax()
+        is QueryStepDocument.Union -> right.hasCanonicalSyntax()
+        is QueryStepDocument.Difference -> right.hasCanonicalSyntax()
         is QueryStepDocument.Where ->
             when (val value = predicate) {
                 is QueryPredicateDocument.Visibility -> value.values.values.isUniqueNonEmpty()
@@ -131,6 +130,13 @@ private fun QueryStepDocument.hasCanonicalSyntax(): Boolean =
                 is QueryPredicateDocument.Parameters,
                 is QueryPredicateDocument.None -> true
             }
+    }
+
+private fun QuerySetOperandDocument.hasCanonicalSyntax(): Boolean =
+    when (this) {
+        is QueryFromDocument.Result -> rowIds?.values?.isUnique() ?: true
+        is QuerySetOperandDocument.Query ->
+            query.from.hasCanonicalSyntax() && query.steps.values.all(QueryStepDocument::hasCanonicalSyntax)
     }
 
 private fun <Value> List<Value>.isUniqueNonEmpty(): Boolean = isNotEmpty() && isUnique()

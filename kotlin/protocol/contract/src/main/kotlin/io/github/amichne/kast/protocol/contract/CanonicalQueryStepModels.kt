@@ -140,15 +140,15 @@ sealed interface QueryStepDocument {
 
     @Serializable
     @SerialName("JOIN")
-    data class Join(val mode: QueryJoinModeDocument, val right: QueryFromDocument.Result) : QueryStepDocument
+    data class Join(val mode: QueryJoinModeDocument, val right: QuerySetOperandDocument) : QueryStepDocument
 
     @Serializable @SerialName("CONCAT") data class Concat(val input: QueryCompositionInputDocument) : QueryStepDocument
 
-    @Serializable @SerialName("INTERSECT") data class Intersect(val right: QueryFromDocument.Result) : QueryStepDocument
+    @Serializable @SerialName("INTERSECT") data class Intersect(val right: QuerySetOperandDocument) : QueryStepDocument
 
-    @Serializable @SerialName("UNION") data class Union(val right: QueryFromDocument.Result) : QueryStepDocument
+    @Serializable @SerialName("UNION") data class Union(val right: QuerySetOperandDocument) : QueryStepDocument
 
     @Serializable
     @SerialName("DIFFERENCE")
-    data class Difference(val right: QueryFromDocument.Result) : QueryStepDocument
+    data class Difference(val right: QuerySetOperandDocument) : QueryStepDocument
 }

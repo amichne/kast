@@ -19,6 +19,13 @@ class CanonicalQueryProtocol(
     peerSiteAdmissions: List<QueryImpactPeerSiteAdmission> = emptyList(),
 ) {
     private val peerSiteAdmissions = Collections.unmodifiableList(peerSiteAdmissions.toList())
+    private val plans =
+        QueryRunPlanAdmission(
+            state = state,
+            authority = authority,
+            producerSeeds = producerSeeds,
+            peerSiteAdmissions = this.peerSiteAdmissions,
+        )
     private val pagePublication = QueryPagePublication(state, publication)
     private val projection = QueryOutcomeProjection(authority, state)
 
@@ -36,27 +43,51 @@ class CanonicalQueryProtocol(
         if (request is QueryRunRequest.Resume && request.continuation is QueryExecutionContinuation.Pipeline)
             return rejected(QueryExecutionRejectionDocument.REQUEST_REJECTED)
         if (request !is QueryRunRequest.Run) return executePage(request, lease, budget)
-        val run = request.withRetainedCompletionBases(state, lease)
-        return when (val resolved = resolveDeclarationKey(run, lease, budget, policy)) {
-            is Refinement.Refined -> executeRun(run, resolved.value, QueryRunInvocation(lease, policy))
-            is Refinement.Rejected -> OperationOutcome.Rejected(resolved.failure)
+        val meter = QueryInvocationMeter(budget, policy.nanoTime)
+        return state.withInputOwner(request, lease) {
+            executeRun(request, QueryRunInvocation(lease, policy, it), meter)
         }
     }
 
-    /** Reads the pages of [resolution], and answers in the terms of the [run] that the caller wrote. */
     private suspend fun executeRun(
-        run: QueryRunRequest.Run,
-        resolution: ResolvedQuerySource,
+        request: QueryRunRequest.Run,
+        invocation: QueryRunInvocation,
+        meter: QueryInvocationMeter,
+    ): QueryPublishedPage {
+        val inputs =
+            when (val resolved = inputResolution(invocation, meter).resolve(request)) {
+                is Refinement.Refined -> resolved.value
+                is Refinement.Rejected -> return OperationOutcome.Rejected(resolved.failure)
+            }
+        return when (val remaining = meter.remaining()) {
+            is Refinement.Refined -> executeResolved(inputs, remaining.value, invocation)
+            is Refinement.Rejected -> OperationOutcome.Rejected(remaining.failure)
+        }
+    }
+
+    /** Reads the pages with the resolved [inputs], and answers in the terms of the run that the caller wrote. */
+    private suspend fun executeResolved(
+        inputs: ResolvedQueryInputs,
+        budget: QueryBudget,
         invocation: QueryRunInvocation,
     ): QueryPublishedPage {
+        val run = inputs.run
         val lease = invocation.lease
         val semanticRequest =
             if (run.output is QueryOutputDocument.ImpactWitness)
-                run.copy(from = resolution.source, output = QueryOutputDocument.ValuePaths)
-            else run.copy(from = resolution.source)
+                run.copy(from = inputs.source, output = QueryOutputDocument.ValuePaths)
+            else run.copy(from = inputs.source)
         return try {
             val accumulated =
-                when (val execution = accumulate(semanticRequest, resolution.budget, invocation)) {
+                when (
+                    val execution =
+                        accumulate(
+                            request = semanticRequest,
+                            subqueries = inputs.subqueries,
+                            budget = budget,
+                            invocation = invocation,
+                        )
+                ) {
                     is Refinement.Refined -> execution.value
                     is Refinement.Rejected -> return OperationOutcome.Rejected(execution.failure)
                 }
@@ -88,27 +119,13 @@ class CanonicalQueryProtocol(
         }
     }
 
-    /** Each search is its own invocation. It publishes nothing and leaves no checkpoint. */
-    private suspend fun resolveDeclarationKey(
-        run: QueryRunRequest.Run,
-        lease: SemanticReadAuthority,
-        budget: QueryBudget,
-        policy: QueryInvocationPolicy,
-    ): Refinement<ResolvedQuerySource, QueryRunRejection> =
-        DeclarationKeyResolution(run = run, authority = authority, allowance = budget, nanoTime = policy.nanoTime) {
-                search,
-                remaining ->
-                val invocation = QueryRunInvocation(lease, policy)
-                try {
-                    accumulate(search, remaining, invocation)
-                } finally {
-                    state.finishInvocation(invocation.publication, null)
-                }
-            }
-            .resolve()
+    private fun inputResolution(run: QueryRunInvocation, meter: QueryInvocationMeter) =
+        QueryInvocationReads(state = state, plans = plans, run = run, meter = meter, pages = ::accumulate)
+            .resolution(authority)
 
     private suspend fun accumulate(
         request: QueryRunRequest.Run,
+        subqueries: QuerySubqueryAnswers,
         budget: QueryBudget,
         invocation: QueryRunInvocation,
     ): Refinement<AccumulatedSymbolQuery, QueryRunRejection> {
@@ -123,7 +140,14 @@ class CanonicalQueryProtocol(
                 peerSiteAdmissions = peerSiteAdmissions,
             )
         return AutomaticSymbolQueryRunner(state, invocation.lease, invocation.policy) { action, remaining ->
-                recording.page(remaining) { pages.executePage(action, invocation.lease, remaining) }
+                recording.page(remaining) {
+                    pages.executePage(
+                        request = action,
+                        lease = invocation.lease,
+                        budget = remaining,
+                        inputs = QueryPageStart.Initial(subqueries, invocation.inputs),
+                    )
+                }
             }
             .run(request, budget)
     }
@@ -132,6 +156,7 @@ class CanonicalQueryProtocol(
         request: QueryRunRequest,
         lease: SemanticReadAuthority,
         budget: QueryBudget,
+        inputs: QueryPageStart.Initial = QueryPageStart.Initial(QuerySubqueryAnswers.None, QueryInputOwner.FirstPage),
     ): OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunRejection> =
         when (request) {
             is QueryRunRequest.Run ->
@@ -143,7 +168,14 @@ class CanonicalQueryProtocol(
                             request.executionMode,
                         )
                 ) {
-                    is QueryInitialAcquisition.Acquired -> executeOwned(request, null, acquired.claim, lease, budget)
+                    is QueryInitialAcquisition.Acquired ->
+                        executeOwned(
+                            request = request,
+                            start = inputs,
+                            claim = acquired.claim,
+                            lease = lease,
+                            budget = budget,
+                        )
                     QueryInitialAcquisition.Unavailable ->
                         rejected(QueryExecutionRejectionDocument.CONTINUATION_UNAVAILABLE)
                     QueryInitialAcquisition.CapacityExceeded ->
@@ -189,7 +221,13 @@ class CanonicalQueryProtocol(
                 rejected(QueryExecutionRejectionDocument.CONTINUATION_CAPACITY_EXCEEDED)
             is QueryCheckpointAcquisition.Rejected -> rejected(acquired.cause.rejection)
             is QueryCheckpointAcquisition.Acquired ->
-                executeOwned(acquired.request, acquired.checkpoint, acquired.claim, lease, budget)
+                executeOwned(
+                    request = acquired.request,
+                    start = QueryPageStart.Restored(acquired.checkpoint),
+                    claim = acquired.claim,
+                    lease = lease,
+                    budget = budget,
+                )
         }
 
     private suspend fun executeOutput(
@@ -210,26 +248,44 @@ class CanonicalQueryProtocol(
 
     private suspend fun executeOwned(
         request: QueryRunRequest.Run,
-        checkpoint: QueryCheckpoint?,
+        start: QueryPageStart,
         claim: QueryExecutionClaim,
         lease: SemanticReadAuthority,
         budget: QueryBudget,
     ): QueryPublishedPage {
-        return pagePublication.execute(claim) { executeAdmitted(request, lease, budget, checkpoint, claim) }
+        return pagePublication.execute(claim) {
+            executeAdmitted(
+                request = request,
+                lease = lease,
+                budget = budget,
+                start = start,
+                publicationOwner = claim,
+            )
+        }
     }
 
     private suspend fun executeAdmitted(
         request: QueryRunRequest.Run,
         lease: SemanticReadAuthority,
         budget: QueryBudget,
-        checkpoint: QueryCheckpoint?,
-        publicationOwner: QueryExecutionClaim? = null,
+        start: QueryPageStart,
+        publicationOwner: QueryExecutionClaim,
     ): OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunRejection> {
         val acquired =
             when (
                 val admission =
-                    if (checkpoint == null) admitPlan(request, lease, publicationOwner, budget)
-                    else Refinement.Refined(QueryPlanAcquisition(checkpoint.plan, 0L))
+                    when (start) {
+                        is QueryPageStart.Initial ->
+                            plans.admit(
+                                request = request,
+                                subqueries = start.subqueries,
+                                lease = lease,
+                                owner = start.owner.forPage(publicationOwner),
+                                budget = budget,
+                            )
+                        is QueryPageStart.Restored ->
+                            Refinement.Refined(QueryPlanAcquisition(start.checkpoint.plan, 0L))
+                    }
             ) {
                 is Refinement.Refined -> admission.value
                 is Refinement.Rejected -> return OperationOutcome.Rejected(admission.failure)
@@ -246,7 +302,7 @@ class CanonicalQueryProtocol(
                         plan = acquired.plan,
                         lease = lease,
                         budget = if (resources == budget.resources) budget else budget.copy(resources = resources),
-                        checkpoint = checkpoint,
+                        checkpoint = start.checkpoint,
                         acceptedCompleteness = request.acceptedCompleteness.domain(),
                     )
             ) {
@@ -258,108 +314,77 @@ class CanonicalQueryProtocol(
             }
         return projection.projectExecution(request, lease, operations.run(execution), publicationOwner)
     }
-
-    /** A restored checkpoint already contains the plan proven for this exact request and lease. */
-    private suspend fun admitPlan(
-        request: QueryRunRequest.Run,
-        lease: SemanticReadAuthority,
-        publicationOwner: QueryExecutionClaim?,
-        budget: QueryBudget,
-    ): Refinement<QueryPlanAcquisition, QueryRunRejection> {
-        val retained =
-            when (val restored = QueryRetainedInputAdmission(state).restore(request, lease, publicationOwner)) {
-                is Refinement.Refined -> restored.value
-                is Refinement.Rejected -> return restored
-            }
-        val source = request.from
-        val peerSelections =
-            when (val selected = source.peerSelections(lease)) {
-                is Refinement.Refined -> selected.value
-                is Refinement.Rejected -> return selected
-            }
-        val admissionAuthority = admissionAuthority(authority, request, lease, peerSelections)
-        val impact =
-            when (val admitted = admitImpactSource(source, lease, admissionAuthority, budget)) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> return admitted
-            }
-        val syntax =
-            when (
-                val admitted =
-                    request
-                        .admitSyntax(
-                            lease,
-                            admissionAuthority,
-                            retained,
-                            if (source is QueryFromDocument.Impact && impact != null) mapOf(source to impact.source)
-                            else emptyMap(),
-                        )
-                        .refinePlanSyntax()
-            ) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> return admitted
-            }
-        return when (val admitted = QueryPlanCompiler.admit(syntax)) {
-            is QueryPlanAdmission.Admitted ->
-                Refinement.Refined(QueryPlanAcquisition(admitted.plan, impact?.examinedWork ?: 0L))
-            is QueryPlanAdmission.Rejected -> Refinement.Rejected(admitted.failure.protocolRejection())
-        }
-    }
-
-    private suspend fun admitImpactSource(
-        source: QueryFromDocument,
-        lease: SemanticReadAuthority,
-        admissionAuthority: QueryReferenceAuthority,
-        budget: QueryBudget,
-    ): Refinement<QueryImpactSourceAdmission?, QueryRunRejection> =
-        if (source is QueryFromDocument.Impact)
-            source.investigation.admitImpact(lease, admissionAuthority, producerSeeds, budget, peerSiteAdmissions)
-        else Refinement.Refined(null)
 }
 
-/** The authority, the policy and the one publication of the pages that answer a run. */
-private class QueryRunInvocation(val lease: SemanticReadAuthority, val policy: QueryInvocationPolicy) {
+/** The authority, the policy, the retained inputs and the one publication of the pages that answer a run. */
+private class QueryRunInvocation(
+    val lease: SemanticReadAuthority,
+    val policy: QueryInvocationPolicy,
+    val inputs: QueryInputOwner,
+) {
     val publication = QueryInvocationPublication()
+}
+
+/** Admits and reads the inputs of one run. Each read is its own invocation under the owner of the [run]. */
+private class QueryInvocationReads(
+    private val state: QueryStateStore,
+    private val plans: QueryRunPlanAdmission,
+    private val run: QueryRunInvocation,
+    private val meter: QueryInvocationMeter,
+    private val pages: QueryInvocationPages,
+) : QueryInputReads {
+    fun resolution(authority: QueryReferenceAuthority) =
+        QueryInputResolution(
+            state = state,
+            authority = authority,
+            lease = run.lease,
+            owner = run.inputs,
+            meter = meter,
+            reads = this,
+        )
+
+    override suspend fun admit(request: QueryRunRequest.Run, subqueries: QuerySubqueryAnswers) =
+        plans.admit(
+            request = request,
+            subqueries = subqueries,
+            lease = run.lease,
+            owner = run.inputs,
+            budget = meter.allowance,
+        )
+
+    override suspend fun read(
+        request: QueryRunRequest.Run,
+        subqueries: QuerySubqueryAnswers,
+        budget: QueryBudget,
+    ): Refinement<AccumulatedSymbolQuery, QueryRunRejection> {
+        val invocation = QueryRunInvocation(run.lease, run.policy, run.inputs)
+        return try {
+            pages.read(request = request, subqueries = subqueries, budget = budget, invocation = invocation)
+        } finally {
+            state.finishInvocation(invocation.publication, null)
+        }
+    }
+}
+
+private fun interface QueryInvocationPages {
+    suspend fun read(
+        request: QueryRunRequest.Run,
+        subqueries: QuerySubqueryAnswers,
+        budget: QueryBudget,
+        invocation: QueryRunInvocation,
+    ): Refinement<AccumulatedSymbolQuery, QueryRunRejection>
+}
+
+/** A page starts from the inputs of its run, or from a checkpoint whose plan already holds them. */
+internal sealed interface QueryPageStart {
+    val checkpoint: QueryCheckpoint?
+
+    class Initial(val subqueries: QuerySubqueryAnswers, val owner: QueryInputOwner) : QueryPageStart {
+        override val checkpoint = null
+    }
+
+    class Restored(override val checkpoint: QueryCheckpoint) : QueryPageStart
 }
 
 private fun rejected(reason: QueryExecutionRejectionDocument): OperationOutcome.Rejected<QueryRunRejection> =
     OperationOutcome.Rejected(QueryRunRejection.ExecutionRejected(reason))
-
-private data class QueryPlanAcquisition(val plan: AdmittedQueryPlan, val examinedWork: Long)
-
-private fun QueryFromDocument.peerSelections(
-    lease: SemanticReadAuthority
-): Refinement<List<QueryImpactPeerSelection>, QueryRunRejection> =
-    if (this is QueryFromDocument.Impact) investigation.selectPeerSites(lease) else Refinement.Refined(emptyList())
-
-private suspend fun admissionAuthority(
-    authority: QueryReferenceAuthority,
-    request: QueryRunRequest.Run,
-    lease: SemanticReadAuthority,
-    peers: List<QueryImpactPeerSelection>,
-): QueryReferenceAuthority {
-    val sourceReferences =
-        (request.from as? QueryFromDocument.References)
-            ?.values
-            ?.values
-            ?.filterIsInstance<QueryReferenceDocument.ExactSymbol>()
-            ?.map { it.token }
-            .orEmpty()
-    val concatenatedReferences =
-        request.steps.values
-            .filterIsInstance<QueryStepDocument.Concat>()
-            .mapNotNull { it.input as? QueryFromDocument.References }
-            .flatMap { it.values.values.map(QueryReferenceDocument.ExactSymbol::token) }
-    val impactReferences =
-        (request.from as? QueryFromDocument.Impact)
-            ?.investigation
-            ?.let {
-                it.seeds.values.flatMap { seed -> listOf(seed.enclosing, seed.callable) } +
-                    it.declarations.values
-                        .filter { declaration -> peers.none { declaration in it.declarations } }
-                        .map { declaration -> declaration.reference }
-            }
-            .orEmpty()
-    val references = sourceReferences + concatenatedReferences + impactReferences
-    return if (references.isEmpty()) authority else authority.admitReadReferences(references, lease)
-}

@@ -11,10 +11,11 @@ import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 internal fun QueryRunRequest.Run.withRetainedCompletionBases(
     state: QueryStateStore,
     lease: SemanticReadAuthority,
+    owner: QueryInputOwner,
 ): QueryRunRequest.Run {
     val inherited =
         resultInputs().fold(completionBasis) { basis, source ->
-            when (val restored = state.restoreResult(source.reference, lease)) {
+            when (val restored = owner.restore(state, source.reference, lease)) {
                 // The retained basis names the declared effect sets and what its own inputs used. What this result used
                 // is read from its evidence.
                 is QueryResultRestoration.Restored ->

@@ -334,13 +334,10 @@
     <ID>NamedArguments:PublicJqWorkersTest.kt:PublicJqWorkersTest$PublicJqProcessRequest(PublicJqStage.FILTER, options.workerArgument, input, options.limits)</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:ReplayAdmissionReceipt( ReplayAdmissionType.ADMITTED, argv, stdin, arguments = PublicToolContract.encode(admitted.value), invocation = invocation, )</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:ReplayAdmissionReceipt( ReplayAdmissionType.ADMITTED, argv, stdin, invocation = ReplayInvocation(operation, replayWorkspace(workspace, directory)), )</ID>
-    <ID>NamedArguments:PublicReplayAdmission.kt:ReplayAdmissionReceipt( ReplayAdmissionType.FIXTURE_FILE_REJECTED, argv, stdin, cause = "FIXTURE_FILE_REQUIRED", exitStatus = 2, )</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:readPublicCliInput(ownedInput, stdin.byteInputStream(), PublicToolIdentity.QUERY_SYMBOLS, directory)</ID>
-    <ID>NamedArguments:PublicReplayAdmission.kt:replayPublicAdmission(argv, stdin, loaded.value, invocation)</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:replayQueryAdmission( argv, stdin, directory, command.input, ReplayInvocation(ReplayOperation.EXECUTE, replayWorkspace(command.workspace, directory)), )</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:replayQueryAdmission( argv, stdin, directory, command.input, ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)), )</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:replayRejection( argv, stdin, ReplayAdmissionType.ARGUMENT_REJECTED, parsed.failure.token, publicUsageRejection(argv), publicCliArgumentDiagnostic(parsed.failure), )</ID>
-    <ID>NamedArguments:PublicReplayAdmission.kt:replayRejection( argv, stdin, ReplayAdmissionType.INPUT_REJECTED, loaded.failure.name, replayInputReadFailure(loaded.failure), publicCliInputDiagnostic(loaded.failure), )</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:replayRejection( argv, stdin, ReplayAdmissionType.PUBLIC_REJECTED, publicCause(admitted.failure), preparePublicReply(ToolRpcReply.Rejected.publicInput(admitted.failure)), )</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:replaySession(argv, stdin, ReplayOperation.AFFECTED, command.workspace, directory)</ID>
     <ID>NamedArguments:PublicReplayAdmission.kt:replaySession(argv, stdin, ReplayOperation.CALLERS, command.workspace, directory)</ID>

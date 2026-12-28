@@ -126,23 +126,16 @@ private fun replayQueryAdmission(
 ): ReplayAdmissionReceipt {
     // The production reader accepts paths. The replay capability restricts those paths to fixture-owned files.
     val ownedInput =
-        when (input) {
-            is PublicCliInput.File -> {
-                val root = directory.toRealPath()
-                val selected = root.resolve(input.path).normalize()
-                if (!fixtureOwnedFile(root, selected)) {
-                    return ReplayAdmissionReceipt(
-                        ReplayAdmissionType.FIXTURE_FILE_REJECTED,
-                        argv,
-                        stdin,
-                        cause = "FIXTURE_FILE_REQUIRED",
-                        exitStatus = 2,
-                    )
-                }
-                PublicCliInput.File(selected.toString())
-            }
-            is PublicCliInput.Lowered,
-            PublicCliInput.Stdin -> input
+        when (val owned = fixtureInput(directory, input)) {
+            is Refinement.Refined -> owned.value
+            is Refinement.Rejected ->
+                return ReplayAdmissionReceipt(
+                    type = ReplayAdmissionType.FIXTURE_FILE_REJECTED,
+                    argv = argv,
+                    stdin = stdin,
+                    cause = owned.failure.name,
+                    exitStatus = 2,
+                )
         }
     return when (
         val loaded =
@@ -150,16 +143,44 @@ private fun replayQueryAdmission(
     ) {
         is Refinement.Rejected ->
             replayRejection(
-                argv,
-                stdin,
-                ReplayAdmissionType.INPUT_REJECTED,
-                loaded.failure.name,
-                replayInputReadFailure(loaded.failure),
-                publicCliInputDiagnostic(loaded.failure),
+                argv = argv,
+                stdin = stdin,
+                type = ReplayAdmissionType.INPUT_REJECTED,
+                cause = loaded.failure.toString(),
+                prepared = replayInputReadFailure(loaded.failure),
+                diagnostic = publicCliInputDiagnostic(loaded.failure),
             )
-        is Refinement.Refined -> replayPublicAdmission(argv, stdin, loaded.value, invocation)
+        is Refinement.Refined ->
+            replayPublicAdmission(
+                argv = argv,
+                stdin = stdin,
+                request = loaded.value.arguments,
+                invocation = invocation,
+            )
     }
 }
+
+private enum class FixtureInputFailure {
+    FIXTURE_FILE_REQUIRED
+}
+
+private fun fixtureInput(directory: Path, input: PublicCliInput): Refinement<PublicCliInput, FixtureInputFailure> =
+    when (input) {
+        is PublicCliInput.File -> {
+            val root = directory.toRealPath()
+            val selected = root.resolve(input.path).normalize()
+            if (fixtureOwnedFile(root, selected)) Refinement.Refined(PublicCliInput.File(selected.toString()))
+            else Refinement.Rejected(FixtureInputFailure.FIXTURE_FILE_REQUIRED)
+        }
+        // The reader resolves the same path, so this check covers the file that it reads.
+        is PublicCliInput.Bound ->
+            when (val document = fixtureInput(directory, input.document)) {
+                is Refinement.Refined -> Refinement.Refined(input)
+                is Refinement.Rejected -> document
+            }
+        is PublicCliInput.Lowered,
+        PublicCliInput.Stdin -> Refinement.Refined(input)
+    }
 
 private fun replayPublicAdmission(
     argv: List<String>,
@@ -186,7 +207,7 @@ private fun replayPublicAdmission(
             )
     }
 
-private fun replayInputReadFailure(failure: PublicInputReadFailure): PublicPreparedOutput =
+private fun replayInputReadFailure(failure: PublicCliInputFailure): PublicPreparedOutput =
     when (failure) {
         PublicInputReadFailure.IO ->
             preparePublicReply(
@@ -195,7 +216,8 @@ private fun replayInputReadFailure(failure: PublicInputReadFailure): PublicPrepa
                     boundaryExit(CliBoundaryExitStatus.TRANSPORT, "request-input-io"),
                 )
             )
-        PublicInputReadFailure.INVALID -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
+        PublicInputReadFailure.INVALID,
+        is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
     }
 

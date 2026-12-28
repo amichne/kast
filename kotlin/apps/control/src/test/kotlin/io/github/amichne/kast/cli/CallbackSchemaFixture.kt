@@ -22,6 +22,7 @@ import io.github.amichne.kast.protocol.contract.ImpactReviewedPreservedKeyOrigin
 import io.github.amichne.kast.protocol.contract.ImpactReviewedTupleOriginDocument
 import io.github.amichne.kast.protocol.contract.ImpactReviewedValueBindingDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument
+import io.github.amichne.kast.protocol.contract.QuerySubqueryDocument
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -97,6 +98,7 @@ internal class IndependentImpactSchemas {
             "impactReviewedMappedEntryOrigin" to ImpactReviewedMappedEntryOriginDocument.serializer(),
             "impactReviewedCallbackParent" to ImpactReviewedCallbackParentDocument.serializer(),
             "impactReviewedDistinctStringKeys" to ImpactReviewedDistinctStringKeysDocument.serializer(),
+            "querySubquery" to QuerySubqueryDocument.serializer(),
         )
     private val references = CanonicalSchemaReferences.from(shared)
     private val definitions = shared.mapValues { (_, definition) -> generatedOutputSchema(definition, references) }

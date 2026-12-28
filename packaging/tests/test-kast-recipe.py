@@ -533,6 +533,28 @@ class CallerCollectTest(KastRecipeCase):
                     self.assertEqual(["first", "second"] if fields else [None, None], [item["name"] for item in rows])
                     self.assertEqual([bool(fields)] * 2, [bool(item["file"]) for item in rows])
 
+    def test_a_query_file_takes_the_values_of_its_parameters(self) -> None:
+        binds = ("--bind", "module=orders", "--bind=target=v1:class:shop.Order")
+        for flags in (("--request", "-", *binds), (*binds, "--request=-")):
+            with self.subTest(flags=flags):
+                plan = [
+                    fixture("fieldsFirst", "query", *flags),
+                    fixture("fieldsLast", *self.NEXT, "--output", "symbols", "--fields", "name,location"),
+                ]
+                result, calls = self.run_recipe(plan, "collect", *flags, stdin=self.request("fields"))
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(["query", *flags], calls[0]["argv"][:len(flags) + 1])
+                self.assertNotIn("--retain", calls[0]["argv"])
+
+    def test_a_request_document_takes_no_other_query_flag(self) -> None:
+        for flags in (("--request", "-", "--all"), ("--all", "--request=-"), ("--request=a", "--request=b"),
+                      ("--request", "-", "--bind", "a=b", "--in", "orders")):
+            with self.subTest(flags=flags):
+                result, calls = self.run_recipe([], "collect", *flags)
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertEqual("REQUEST_TAKES_ONE_FILE", json.loads(result.stdout)["failure"])
+                self.assertEqual([], calls)
+
     def test_a_suffix_cannot_claim_to_cover_the_whole_retained_result(self) -> None:
         for case, window in (("rowSuffix", "row_window"), ("evidenceSuffix", "evidence_window")):
             with self.subTest(case=case):

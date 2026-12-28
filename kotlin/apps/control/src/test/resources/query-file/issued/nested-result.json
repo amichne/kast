@@ -1,0 +1,9 @@
+{
+  "type": "QUERY_FILE",
+  "request": {
+    "type": "RUN",
+    "source": { "type": "ALL_DECLARATIONS", "declaration_kinds": ["FUNCTION"] },
+    "steps": [{ "type": "DIFFERENCE", "right": { "type": "QUERY", "source": { "type": "ALL_DECLARATIONS", "declaration_kinds": ["FUNCTION"] }, "steps": [{ "type": "CONCAT", "input": { "type": "RESULT", "result": "result:v1:00000000-0000-0000-0000-000000000001" } }] } }],
+    "terminal_step": { "type": "EMIT" }
+  }
+}

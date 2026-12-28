@@ -280,7 +280,9 @@ Pipeline flags lower to `steps` in the order that they appear.
 
 `--minus` lowers to `DIFFERENCE`. `--with` and `--without` lower to semi and anti `JOIN` stages.
 `--minus` and `--without` reject a right side without complete coverage.
-Inner joins and binding rows still need a request document.
+Inner joins, binding rows and sub-queries need a request document.
+In a request document, the right side of a set or join stage can be a `QUERY` instead of a result.
+Kast runs that query first, in the same command. Use it for a question that you keep in a file.
 
 ### Example — Exclude tested functions
 
@@ -317,6 +319,27 @@ For any other `WALK`, `IMPACT`, retention, or composition, adapt one installed e
 
 Replace each placeholder ref with an issued ref. For a `RUN` request, set `request.execution_budget.max_results`.
 Pass the document with `kast query --request FILE`, or with `--request -` when stdin holds it.
+
+### Example — Commit a query to a file
+
+A `QUERY_FILE` holds one `RUN` request and names the values that the caller chooses. Replace a `declaration_key`,
+`relative_directory_path`, `directory` or `package_name` with `{"parameter":"NAME"}`:
+
+```json
+{"type":"QUERY_FILE","parameters":{"target":{"type":"DECLARATION_KEY"}},
+  "request":{"type":"RUN",
+    "source":{"type":"DECLARATION_KEY","declaration_key":{"parameter":"target"}},
+    "steps":[{"type":"EXPAND_RELATION","relation":"CALLERS"}],
+    "retention":"RETAIN","terminal_step":{"type":"EMIT"}}}
+```
+
+```sh
+kast recipe collect --request callers.json --bind 'target=v1:function:demo.publish:(kotlin.Int)'
+```
+
+A parameter has the type `DECLARATION_KEY`, `DIRECTORY` or `PACKAGE`. Bind each one once with `--bind NAME=VALUE`.
+Kast rejects an unused or unbound parameter, and a file that holds a ref, a result, an impact seed or a file offset.
+`kast query` and `kast query plan` take the same two flags.
 
 ### Example — Select an installed request
 

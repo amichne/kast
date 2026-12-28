@@ -35,7 +35,6 @@
     <ID>LongParameterList:InstalledCoordinatorOptions.kt:InstalledCoordinatorOptions</ID>
     <ID>LongParameterList:InstalledSemanticCoordinator.kt:InstalledSemanticCoordinator.Companion$internal suspend fun connect: Refinement&lt;InstalledSemanticCoordinator, SemanticCoordinatorStartupFailure></ID>
     <ID>LongParameterList:NativePreparationAwaiter.kt:NativePreparationAwaiter</ID>
-    <ID>LongParameterList:PublicToolDiscoveryMapping.kt:internal fun searchSource: Refinement&lt;QueryFromDocument, PublicToolInputFailure></ID>
     <ID>LongParameterList:SemanticCoordinatorPublication.kt:SemanticPublication</ID>
     <ID>LongParameterList:WorkspacePreparations.kt:WorkspacePreparations</ID>
     <ID>MagicNumber:PublicQueryPackageName.kt:PublicQueryPackageName.Companion$1_048_576</ID>
@@ -119,7 +118,6 @@
     <ID>NamedArguments:PublicToolMapping.kt:bindingRows(result, retainedCursor, budget, evidenceCursor)</ID>
     <ID>NamedArguments:PublicToolMapping.kt:detail(result, selectedDetail, selected, budget)</ID>
     <ID>NamedArguments:PublicToolMapping.kt:occurrences(result, retainedCursor, budget, evidenceCursor)</ID>
-    <ID>NamedArguments:PublicToolMapping.kt:searchSource( declarationName, nameMatch ?: PublicToolDefaults.nameMatch, localDeclarations ?: PublicToolDefaults.localDeclarations, scope ?: PublicToolDefaults.scope, (declarationKinds ?: PublicToolDefaults.declarationKinds).values, PublicToolParameter.SOURCE_DECLARATION_NAME, )</ID>
     <ID>NamedArguments:PublicToolMapping.kt:symbols(result, retainedCursor, selected, budget, evidenceCursor)</ID>
     <ID>NamedArguments:PublicToolMapping.kt:traversalRecords(result, retainedCursor, budget, evidenceCursor)</ID>
     <ID>NamedArguments:PublicToolMapping.kt:valuePaths(result, retainedCursor, budget, evidenceCursor)</ID>
