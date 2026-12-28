@@ -32,6 +32,8 @@ class ClaimedCertaintyTest {
                 "fun f(): Coverage = if (a) Coverage.Incomplete(1) else { " +
                     "if (b) Coverage.Incomplete(2) else Coverage.Exhaustive }",
                 "fun f(): Coverage = when { a, b -> Coverage.Incomplete(1); else -> return Coverage.Exhaustive }",
+                // The state is below its closed type through an open class.
+                "fun f(a: String?): Coverage = a?.let { Coverage.Incomplete(1) } ?: Full",
                 // The state can carry data, come from a factory, or be an enum entry.
                 "fun f(a: String?): Reply = a?.let { Reply.Rejected } ?: Reply.Complete(rows)",
                 "fun f(a: String?): Receiver = a?.let { Receiver.Unproven } ?: Receiver.Classes.of(rows)",
@@ -81,6 +83,20 @@ class ClaimedCertaintyTest {
         assertEquals(emptyList<OpenFlow>(), forms(claim, "module/src/test/kotlin/Fixture.kt"))
     }
 
+    @Test
+    fun `a type in test source does not change a type of the product`() {
+        val product =
+            "package kast\nenum class Link { UP, DOWN }\n" +
+                "fun f(a: String?): Link = a?.let { Link.DOWN } ?: Link.UP"
+        val test = "package kast\nprivate enum class Link { UP, UNPROVEN }"
+        val sources =
+            listOf(
+                ClosedFlowSource("module/src/main/kotlin/Link.kt", product),
+                ClosedFlowSource("module/src/test/kotlin/Link.kt", test),
+            )
+        assertEquals(emptyList<ClosedFlowViolation>(), ClosedFlowGuard().verify(sources, ""))
+    }
+
     private fun forms(code: String, path: String = "module/src/main/kotlin/Fixture.kt"): List<OpenFlow> =
         ClosedFlowGuard()
             .verify(
@@ -110,6 +126,8 @@ class ClaimedCertaintyTest {
             }
             sealed interface Reply { data class Complete(val rows: String) : Reply; data object Rejected : Reply }
             sealed interface Extent { data object Exhaustive : Extent; data class Depth(val value: String) : Extent }
+            abstract class Known : Coverage
+            object Full : Known()
             enum class Peer { LIVE, EXITED, UNPROVEN }
             enum class Fault { VERSION_UNSUPPORTED, CORRUPT }
             """

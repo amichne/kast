@@ -42,16 +42,18 @@ internal class ClosedFlowScanner : AutoCloseable {
                 Scan.Rejected(ClosedFlowViolation.MalformedSource(path, parse.line))
             is KotlinSyntax.Parse.Parsed -> {
                 val visitor = OpenFlowVisitor(parse.file).also(parse.file::accept)
+                // Product source cannot see the types of test source, which can have the same names.
+                val canClaim = OpenFlow.CLAIMS_CERTAINTY.countsIn(path)
                 val finding = { element: PsiElement, form: OpenFlow ->
                     OpenFlowFinding(path, line(content, element.textOffset), form)
                 }
                 Scan.Accepted(
                     findings =
                         visitor.found.filter { (_, form) -> form.countsIn(path) }.map { finding(it.first, it.second) },
-                    states = visitor.states,
+                    states = visitor.states.filter { canClaim },
                     fallbacks =
                         visitor.fallbacks
-                            .filter { OpenFlow.CLAIMS_CERTAINTY.countsIn(path) }
+                            .filter { canClaim }
                             .map { value ->
                                 FallbackState(
                                     finding = finding(value, OpenFlow.CLAIMS_CERTAINTY),

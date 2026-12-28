@@ -77,16 +77,19 @@ internal class OutcomeFamilies(declarations: List<StateDeclaration>) {
             (meaningOf(state.simple) == StateMeaning.CERTAINTY && StateMeaning.REFUSAL in beside)
     }
 
-    /** Each closed type above [state]. A type cannot be its own parent, but a wrong name could look like that. */
+    /**
+     * Each closed type above [state], also through a parent that is open itself, such as an abstract class. A type
+     * cannot be its own parent, but a wrong name could look like that.
+     */
     private fun familiesOf(state: StateDeclaration): Set<DeclaredName> {
-        val found = linkedSetOf<DeclaredName>()
+        val above = linkedMapOf(state.name to state)
         val open = ArrayDeque(listOf(state))
         while (open.isNotEmpty()) {
             val next = open.removeFirst()
-            val parents = next.parents.mapNotNull { next.scope.declaration(it) }.filter { it.closed }
-            open += parents.filter { found.add(it.name) }
+            val parents = next.parents.mapNotNull { next.scope.declaration(it) }
+            open += parents.filter { above.put(it.name, it) == null }
         }
-        return found - state.name
+        return above.values.filter { it.closed }.map { it.name }.toSet() - state.name
     }
 
     private fun NameScope.declaration(written: WrittenName): StateDeclaration? =
