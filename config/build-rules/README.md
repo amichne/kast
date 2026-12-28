@@ -65,7 +65,7 @@ the `inputs` of `evals.json`, so a check that reads another file fails.
 | `one-way-in` | A value that its parser did not create, a cast, a not-null assertion and a suppression |
 | `distinct-meanings` | One meaning in the place of another |
 | `failure-in-type` | A failure that the caller does not handle |
-| `every-case` | A case that no code names, and a branch that hides a later case |
+| `every-case` | A case that no code names, a branch that hides a later case, and a fallback that claims certainty |
 | `no-dropped-outcome` | An outcome that nobody uses, and one that code discards |
 | `effects-at-edges` | A clock, a random value, the environment, a file or the network in a service module |
 | `inward-dependencies` | A service module that depends on an adapter, and a policy that permits it |

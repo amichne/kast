@@ -27,7 +27,7 @@ private val catalog = extensions.getByType<VersionCatalogsExtension>().named("li
 
 // Compile PSI scanning separately: KGP embeds relocated compiler classes that must not bind this code.
 val syntaxPackages = listOf("syntax", "jsoncontracts", "closedflow").map { "conventions/$it/**" }
-val syntaxTests = listOf("JsonContractGuardTest.kt", "ClosedFlowGuardTest.kt")
+val syntaxTests = listOf("JsonContractGuardTest.kt", "ClosedFlowGuardTest.kt", "ClaimedCertaintyTest.kt")
 val kotlinSyntax = sourceSets.create("kotlinSyntax")
 
 kotlin.sourceSets.named(kotlinSyntax.name) {
