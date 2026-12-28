@@ -81,6 +81,9 @@ internal fun publicCliInputDiagnostic(failure: PublicCliInputFailure): String =
             is QueryFileFailure -> queryFileDiagnostic(failure)
             is RuleFileFailure -> ruleFileDiagnostic(failure)
             is RuleBaselineFailure -> ruleBaselineDiagnostic(failure)
+            is RuleSarifFailure ->
+                "$failure. --format sarif needs the file of ${failure.option} in the workspace, because a viewer " +
+                    "finds no file outside it."
         }
 
 private fun ruleFileDiagnostic(failure: RuleFileFailure): String =

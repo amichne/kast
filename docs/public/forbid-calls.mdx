@@ -154,6 +154,46 @@ A waiver counts calls like an entry. More calls give `EXCEEDED`, and fewer calls
 
 `kast rule baseline` prints no waivers. If you print a baseline again, copy your waivers into the new file and remove the entries of the same declarations.
 
+## Show the result in code scanning
+
+`--format sarif` prints the same report as SARIF 2.1.0, which GitHub code scanning and other viewers read. The exit status does not change:
+
+```shell
+kast rule check rules/no-direct-refund.json --format sarif > no-direct-refund.sarif
+```
+
+Many viewers read an empty list of results as a pass. The list is thus empty only when the rule is proven and no waiver accepts a call:
+
+| Result | What the SARIF file has |
+| --- | --- |
+| `VIOLATED` | One error for each violation, at the line of the call. A difference from the baseline is an error at the first line of the baseline file. |
+| `NOT_PROVEN` | At least one error of the separate rule `no-direct-refund.not-proven`: at each function value and each unclassified reference, and at the rule file when Kast could not read all the source. |
+| `PROVEN_ABSENT` | No error. |
+
+A violated rule also has a `not-proven` error when something keeps the check from finding every call. A waived call is a note of the separate rule `no-direct-refund.waived`, with its owner, last day and reason. The property `runs[0].properties.result` has the result in the words of this page.
+
+In GitHub Actions, upload the file also when the check fails. A violation gives exit `12`, and without `if: always()` GitHub then skips the upload and keeps the older alerts:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+steps:
+  # Check out the repository and install Kast first.
+  - run: kast rule check rules/no-direct-refund.json --format sarif > no-direct-refund.sarif
+  - uses: github/codeql-action/upload-sarif@v4
+    if: always()
+    with:
+      sarif_file: no-direct-refund.sarif
+```
+
+- GitHub closes the alert of a call that is not in the newest file. After a partial read, a closed alert is thus not proof that the call is gone. The `not-proven` error stays open.
+- GitHub needs paths from the root of the repository, and Kast gives paths from the root of the workspace. Run the command in a workspace that starts at the root of the repository.
+- The rule file and the baseline must be in the workspace. If they are not, `--format sarif` stops with exit `2`.
+- GitHub does not document that it reads `suppressions`, so it can show a waived call as an open note. You can dismiss the note: after the last day of the waiver, the violation is a new alert.
+
+When Kast cannot run the check, it prints a refusal and no SARIF. The upload then fails, so that a viewer cannot show the file as a pass.
+
 ## Read what is not a call
 
 A complete report accounts for every reference to the function:

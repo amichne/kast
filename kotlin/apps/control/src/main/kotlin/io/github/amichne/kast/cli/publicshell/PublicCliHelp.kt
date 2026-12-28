@@ -112,6 +112,8 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "--baseline FILE accepts the calls that a baseline lists by declaration key and number of calls. " +
                 "More calls or fewer calls in a declaration than its entry says violate the rule. Print the first " +
                 "baseline with kast rule baseline.\n" +
+                "--format sarif prints SARIF 2.1.0 for code scanning, with the same exit status. A check that Kast " +
+                "cannot run prints its refusal and no SARIF.\n" +
                 "The rule covers direct calls of the exact declaration. A call through an override or an interface " +
                 "names another declaration, and a callable reference is listed apart."
         commands.singleOrNull() == PublicCliCommandId.RULE_BASELINE ->
