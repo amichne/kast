@@ -42,7 +42,7 @@ The `--in` option restricts discovery, without a restriction on later relationsh
 A script that you commit can name a declaration by its key instead:
 
 ```sh
-kast query --name OrderService --kind class --fields key --json --jq '.document.items[].key'
+kast query --name OrderService --kind class --fields key --json --jq '[.document.items[].key]'
 kast query --key v1:class:com.example.orders.OrderService --relation type-uses
 ```
 

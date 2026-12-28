@@ -40,7 +40,7 @@ An exact reference expires, so a committed script cannot hold one. A declaration
 
 ```shell
 kast query --name refund --kind function --in orders --fields key --json \
-  --jq '.document.items[].key'
+  --jq '[.document.items[].key]'
 ```
 
 Copy the `value` of the declaration you mean. Then start any query from it, today or after the next checkout:
