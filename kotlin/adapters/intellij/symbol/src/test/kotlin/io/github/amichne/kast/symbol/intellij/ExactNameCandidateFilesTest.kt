@@ -28,20 +28,24 @@ import org.junit.jupiter.api.io.TempDir
 
 class ExactNameCandidateFilesTest {
     @Test
-    fun `indexed declaration names preserve ASCII words through one hundred characters`() {
-        for (raw in listOf("Target", "_Target9", "A".repeat(100))) {
-            assertEquals(raw, IntellijIndexedDeclarationName.parse(raw).refined().word.value)
+    fun `indexed declaration names have ASCII words of at most one hundred characters`() {
+        val words = listOf("Target", "_Target9", "9Target", "A".repeat(100))
+        val phrases = listOf("Target Name", "404 is returned", "(edge) keeps f(x) → ok", "${"A".repeat(100)} B")
+        for (raw in words + phrases) {
+            assertEquals(raw, IntellijIndexedDeclarationName.parse(raw).refined().text)
         }
         for ((raw, failure) in
             listOf(
                 "" to SymbolDiscoveryWordFailure.BLANK,
                 " " to SymbolDiscoveryWordFailure.BLANK,
-                "Target Name" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
-                "Target.Name" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
-                "9Target" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
+                "→ !" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
+                "costs \$5" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
+                "le Tárget" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
+                "name \uD835\uDC00" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
                 "Tárget" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
                 "Companion" to SymbolDiscoveryWordFailure.UNSUPPORTED_GRAMMAR,
                 "A".repeat(101) to SymbolDiscoveryWordFailure.TOO_LONG,
+                "B ${"A".repeat(101)}" to SymbolDiscoveryWordFailure.TOO_LONG,
             )) {
             assertEquals(Refinement.Rejected(failure), IntellijIndexedDeclarationName.parse(raw))
         }
@@ -269,7 +273,7 @@ class ExactNameCandidateFilesTest {
             accept: (VirtualFile) -> Boolean,
         ): Boolean {
             assertEquals(0, calls++)
-            assertEquals("Target", name.word.value)
+            assertEquals("Target", name.text)
             assertSame(expectedScope, scope)
             return supply(accept)
         }

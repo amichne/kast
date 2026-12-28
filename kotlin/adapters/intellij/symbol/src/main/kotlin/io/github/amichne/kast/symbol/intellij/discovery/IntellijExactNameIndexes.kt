@@ -212,7 +212,7 @@ internal fun IntellijNativeDiscoveryQuery.discoverExactIndexedDeclarations(
 
 /**
  * The source walk that completes an exact index lookup. Without locals, only files the platform does not index remain;
- * a name whose word the index may omit keeps the walk of every file, which still admits no local declaration.
+ * a name with a word that the index may omit keeps the walk of every file, which still admits no local declaration.
  */
 private fun SymbolDiscoveryRequest.indexContinuation(scope: CompiledIntellijSearchScope): ScopedDeclarationWalk {
     val name = target as SymbolDiscoveryTarget.Name
