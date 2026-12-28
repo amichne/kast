@@ -79,7 +79,7 @@ kast query --request - < query.json
 
 The document contains the public `request` field, without an RPC envelope.
 Raw input supports `RUN`, `READ_RESULT`, `RESUME`, and `READ_SOURCE`.
-`RESUME` needs an output token, and no public action issues one today. Use `READ_RESULT` to read the output that is left.
+`RESUME` needs a `query-output:v1` token, and no public action issues one today. Use `READ_RESULT` to read the output that is left.
 Do not mix raw input with semantic flags or `--verbose`.
 
 A document of the type `QUERY_FILE` holds one `RUN` in `request` and declares typed `parameters`.

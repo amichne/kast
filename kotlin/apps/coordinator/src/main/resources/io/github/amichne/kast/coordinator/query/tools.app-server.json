@@ -1277,7 +1277,7 @@
               "continuation"
             ],
             "additionalProperties": false,
-            "description": "Read the remaining output of a completed query through an issued output continuation. No public action issues one today; READ_RESULT reads the remaining output."
+            "description": "Read the remaining output of a completed query through an issued output continuation. No public action issues a query-output:v1 token today; READ_RESULT reads the remaining output."
           },
           "ReadResultAction": {
             "type": "object",
