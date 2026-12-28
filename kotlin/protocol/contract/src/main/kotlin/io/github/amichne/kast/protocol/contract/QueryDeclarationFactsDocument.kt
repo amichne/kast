@@ -41,6 +41,18 @@ enum class QueryTypePositionDocument {
     RETURN,
 }
 
+/**
+ * A part that a declaration can have none of. `MODIFIER` means the values of [QueryModifierDocument], so another
+ * keyword, such as `lateinit` or a visibility, does not count.
+ */
+@Serializable
+enum class QueryAbsentFactDocument {
+    ANNOTATION,
+    MODIFIER,
+    RECEIVER,
+    CONTEXT_PARAMETER,
+}
+
 /** The compiler facts of one declaration that the predicates select on. */
 @Serializable
 data class QueryDeclarationFactsDocument(

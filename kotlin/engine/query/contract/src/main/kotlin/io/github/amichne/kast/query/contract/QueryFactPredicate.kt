@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.contract
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.DeclarationAnnotationResolution
+import io.github.amichne.kast.symbol.contract.DeclarationAnnotations
 import io.github.amichne.kast.symbol.contract.DeclarationClassName
 import io.github.amichne.kast.symbol.contract.DeclarationFacts
 import io.github.amichne.kast.symbol.contract.DeclarationMatch
@@ -35,6 +36,16 @@ enum class QueryTypePosition {
     RETURN,
 }
 
+/** A part that a declaration can have none of. */
+enum class QueryAbsentFact {
+    ANNOTATION,
+
+    /** No [DeclarationModifier]. Another keyword, such as `lateinit` or a visibility, does not count. */
+    MODIFIER,
+    RECEIVER,
+    CONTEXT_PARAMETER,
+}
+
 /** The compiler evaluates each of these predicates; source text never decides one. */
 sealed interface QueryFactPredicate : QueryPredicate {
     data class Annotation(val name: DeclarationClassName) : QueryFactPredicate
@@ -48,6 +59,9 @@ sealed interface QueryFactPredicate : QueryPredicate {
 
     /** Compares the whole parameter list. Overloads that differ only outside the list all match. */
     data class Parameters(val list: DeclarationParameterListPattern) : QueryFactPredicate
+
+    /** The declaration has none of the part. A class has no receiver and no context parameter. */
+    data class Without(val fact: QueryAbsentFact) : QueryFactPredicate
 }
 
 /** The fact that the compiler could not state, so the declaration neither matches nor differs. */
@@ -86,6 +100,24 @@ fun QueryFactPredicate.evaluate(facts: DeclarationFacts): QueryFactEvaluation =
                 is DeclarationTypes.Variable -> QueryFactEvaluation.Differs
                 is DeclarationTypes.Function -> list.matches(types).evaluation()
             }
+        is QueryFactPredicate.Without ->
+            when (fact) {
+                QueryAbsentFact.ANNOTATION -> facts.annotations.evaluateNone()
+                QueryAbsentFact.MODIFIER -> evaluation(facts.modifiers.isEmpty())
+                QueryAbsentFact.RECEIVER -> evaluation(facts.types.at(QueryTypePosition.RECEIVER).isEmpty())
+                QueryAbsentFact.CONTEXT_PARAMETER -> evaluation(facts.types.context().isEmpty())
+            }
+    }
+
+/** An annotation that did not resolve is still an annotation, so it proves that the declaration has one. */
+private fun DeclarationAnnotations.evaluateNone(): QueryFactEvaluation =
+    evaluation(names.isEmpty() && resolution == DeclarationAnnotationResolution.COMPLETE)
+
+private fun DeclarationTypes.context(): List<DeclarationType> =
+    when (this) {
+        DeclarationTypes.NotCallable -> emptyList()
+        is DeclarationTypes.Variable -> context
+        is DeclarationTypes.Function -> context
     }
 
 /** A name that resolved proves the match, whatever happened to the other annotations. */

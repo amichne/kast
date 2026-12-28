@@ -60,6 +60,9 @@ sealed interface QueryPredicateDocument {
      * in the receiver, the context parameters or the result have the same list.
      */
     @Serializable @SerialName("PARAMETERS") data class Parameters(val list: ProtocolText) : QueryPredicateDocument
+
+    /** The declaration has none of one part. */
+    @Serializable @SerialName("NONE") data class None(val fact: QueryAbsentFactDocument) : QueryPredicateDocument
 }
 
 @Serializable

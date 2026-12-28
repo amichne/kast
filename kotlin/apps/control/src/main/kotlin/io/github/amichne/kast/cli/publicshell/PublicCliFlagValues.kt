@@ -43,6 +43,7 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
         PublicCliFlag.NAME_MATCH -> PublicCliFlagValues.OneOf(CliNameMatch.entries.map { it.name.lowercase() })
         PublicCliFlag.RELATION -> PublicCliFlagValues.OneOf(CliRelation.entries.map { it.spelling })
         PublicCliFlag.THEN -> PublicCliFlagValues.OneOf(CliThen.entries.map { it.spelling })
+        PublicCliFlag.NONE -> PublicCliFlagValues.OneOf(CliAbsentFact.entries.map { it.spelling })
         PublicCliFlag.OUTPUT -> PublicCliFlagValues.OneOf(listOf("symbols", "occurrences", "value-paths"))
         PublicCliFlag.ACCEPTED_COMPLETENESS ->
             PublicCliFlagValues.OneOf(CliAcceptedCompleteness.entries.map { it.spelling })

@@ -85,6 +85,12 @@ internal data class PublicToolParametersPredicate(
 ) : PublicToolPredicate
 
 @Serializable
+@SerialName("NONE")
+internal data class PublicToolNonePredicate(
+    val fact: PublicToolAbsentFact,
+) : PublicToolPredicate
+
+@Serializable
 @SerialName("AT_LOCATION")
 internal data class PublicToolLocationSource(
     val file: ProtocolText,
@@ -192,6 +198,14 @@ internal enum class PublicToolTypePosition {
     @SerialName("RECEIVER") RECEIVER,
     @SerialName("PARAMETER") PARAMETER,
     @SerialName("RETURN") RETURN,
+}
+
+@Serializable
+internal enum class PublicToolAbsentFact {
+    @SerialName("ANNOTATION") ANNOTATION,
+    @SerialName("MODIFIER") MODIFIER,
+    @SerialName("RECEIVER") RECEIVER,
+    @SerialName("CONTEXT_PARAMETER") CONTEXT_PARAMETER,
 }
 
 @Serializable

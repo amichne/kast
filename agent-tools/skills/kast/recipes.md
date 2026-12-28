@@ -347,6 +347,7 @@ Pipeline flags apply in the order that you write them:
 | `--annotation CLASS` | annotation filter | the declarations with this annotation |
 | `--receiver-type CLASS`, `--parameter-type CLASS`, `--return-type CLASS` | type filter | the declarations with this class at that position |
 | `--parameters '(TYPE, ...)'` | overload filter | the functions with exactly this parameter list |
+| `--none PART` | absence filter | the declarations without any `annotation`, `modifier`, `receiver` or `context-parameter` |
 | `--intersect RESULT` | intersection | the declarations also in `RESULT` |
 | `--union RESULT` | union | the declarations from either side |
 | `--minus RESULT` | difference | the declarations not in `RESULT` |
@@ -389,6 +390,9 @@ kast recipe collect --ref "$B" --relation callers --intersect "$callersA"
 
 Write each class with its qualified name. The compiler evaluates each filter.
 A list keeps a declaration with any of its values. Repeat a flag to require each of several values.
+
+`--none modifier` means none of the modifiers that `--modifier` accepts, not `lateinit` or a visibility.
+`--parameters '()'` selects a function without parameters, and `<>(...)` one without type parameters.
 
 `--modality` is the result after compiler plugins such as all-open. `--modifier open` is the keyword in the source.
 `FACTS_INCOMPLETE` means that a filter had no proof for some declarations. Read their reasons in `failures`.

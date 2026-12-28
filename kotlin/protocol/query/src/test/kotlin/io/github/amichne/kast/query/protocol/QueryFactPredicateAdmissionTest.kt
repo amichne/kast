@@ -3,11 +3,13 @@ package io.github.amichne.kast.query.protocol
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryAbsentFactDocument
 import io.github.amichne.kast.protocol.contract.QueryModalityDocument
 import io.github.amichne.kast.protocol.contract.QueryModifierDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QueryTypePositionDocument
+import io.github.amichne.kast.query.contract.QueryAbsentFact
 import io.github.amichne.kast.query.contract.QueryAlternatives
 import io.github.amichne.kast.query.contract.QueryFactPredicate
 import io.github.amichne.kast.query.contract.QueryStepSyntax
@@ -36,7 +38,10 @@ class QueryFactPredicateAdmissionTest {
                     QueryFactPredicate.Modality(alternatives(DeclarationModality.OPEN)),
                 QueryPredicateDocument.Parameters(text(overload)) to
                     QueryFactPredicate.Parameters(DeclarationParameterListPattern.parse(overload).refined()),
-            )
+            ) +
+                QueryAbsentFactDocument.entries.zip(QueryAbsentFact.entries) { document, fact ->
+                    QueryPredicateDocument.None(document) to QueryFactPredicate.Without(fact)
+                }
         for ((document, predicate) in expected) {
             assertEquals(QueryStepSyntax.Where(predicate), QueryStepDocument.Where(document).syntax())
         }

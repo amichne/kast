@@ -290,7 +290,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
     # Closed values that only search sources declare live beside those sources.
     # The predicate vocabulary selects discovered declarations, so it belongs with their documents.
     discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds', 'AllDeclarationKinds', 'Values', 'Field', 'Operator',
-                       'Modifier', 'Modality', 'TypePosition'}
+                       'Modifier', 'Modality', 'TypePosition', 'AbsentFact'}
     discovery_objects = {'DirectoryScope', 'PackageScope', 'LocationSource', 'SearchSource', 'TextSource', 'AllSource',
                          'LibrarySource'}
     for key, spec in objects.items():

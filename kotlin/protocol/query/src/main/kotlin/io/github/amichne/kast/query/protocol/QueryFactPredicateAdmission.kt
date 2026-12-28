@@ -2,10 +2,12 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.QueryAbsentFactDocument
 import io.github.amichne.kast.protocol.contract.QueryModalityDocument
 import io.github.amichne.kast.protocol.contract.QueryModifierDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
 import io.github.amichne.kast.protocol.contract.QueryTypePositionDocument
+import io.github.amichne.kast.query.contract.QueryAbsentFact
 import io.github.amichne.kast.query.contract.QueryAlternatives
 import io.github.amichne.kast.query.contract.QueryFactPredicate
 import io.github.amichne.kast.query.contract.QueryTypePosition
@@ -50,6 +52,14 @@ private fun <Document, Value : Enum<Value>> BoundedProtocolList<Document>.altern
     when (val selected = QueryAlternatives.from(values.mapTo(linkedSetOf(), domain))) {
         is Refinement.Refined -> selected
         is Refinement.Rejected -> Refinement.Rejected(FactPredicateFailure.EMPTY_ALTERNATIVES)
+    }
+
+internal fun QueryAbsentFactDocument.domain(): QueryAbsentFact =
+    when (this) {
+        QueryAbsentFactDocument.ANNOTATION -> QueryAbsentFact.ANNOTATION
+        QueryAbsentFactDocument.MODIFIER -> QueryAbsentFact.MODIFIER
+        QueryAbsentFactDocument.RECEIVER -> QueryAbsentFact.RECEIVER
+        QueryAbsentFactDocument.CONTEXT_PARAMETER -> QueryAbsentFact.CONTEXT_PARAMETER
     }
 
 private fun QueryTypePositionDocument.domain(): QueryTypePosition =
