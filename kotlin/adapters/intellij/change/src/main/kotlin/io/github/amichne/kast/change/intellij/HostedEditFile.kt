@@ -103,9 +103,9 @@ internal class HostedEditFile(
 
     private fun checkedAfterWrite(file: VirtualFile, original: ByteArray): AddDeclarationRollbackResult {
         VfsUtil.markDirtyAndRefresh(false, false, false, file)
-        onEdt { reloadDocument(file) }
+        val sameText = onEdt { reloadedDocument(file) }
         return try {
-            if (holds(path, original)) AddDeclarationRollbackResult.RolledBack
+            if (sameText && holds(path, original)) AddDeclarationRollbackResult.RolledBack
             else rejected(AddDeclarationRollbackFailure.WRITE_REJECTED)
         } catch (failure: java.io.IOException) {
             log.warn("Kast edit restore could not check its write: ${failure.javaClass.name}")
@@ -113,11 +113,16 @@ internal class HostedEditFile(
         }
     }
 
-    private fun reloadDocument(file: VirtualFile) {
-        FileDocumentManager.getInstance().getCachedDocument(file)?.let { loaded ->
-            FileDocumentManager.getInstance().reloadFromDisk(loaded, project)
+    /** The user can type between the write and this reload, and a reload would lose that text. */
+    private fun reloadedDocument(file: VirtualFile): Boolean {
+        val documents = FileDocumentManager.getInstance()
+        val loaded = documents.getCachedDocument(file)
+        val reloads = loaded != null && !documents.isDocumentUnsaved(loaded)
+        if (reloads) {
+            documents.reloadFromDisk(loaded, project)
             PsiDocumentManager.getInstance(project).commitDocument(loaded)
         }
+        return loaded == null || reloads
     }
 
     /** The IDE writes `FILE~` before it empties `FILE`, and an interrupted save leaves it. */
