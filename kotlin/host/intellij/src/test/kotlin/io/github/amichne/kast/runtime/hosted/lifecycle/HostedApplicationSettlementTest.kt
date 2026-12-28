@@ -105,6 +105,25 @@ class HostedApplicationSettlementTest {
         assertInstanceOf(HostedApplicationAdmission.Admission.Admitted::class.java, admission.enter())
     }
 
+    /** A Host that keeps running must accept the restore that ends the edit, and each other request. */
+    @Test
+    fun `a settlement that an unfinished edit prevents leaves requests admitted`() {
+        val admission = HostedApplicationAdmission()
+        val owner =
+            HostedApplicationSettlement(
+                admission = admission,
+                identity = identity,
+                inspect = { HostNativeSettlement.UnresolvedMutation },
+                hasPreparation = { false },
+            )
+        assertEquals(
+            IdeLifecycleResult.Blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED),
+            owner.settle(IdeLifecycleCommand.SettleHost("host", "update")),
+        )
+        assertFalse(owner.canUnload())
+        assertInstanceOf(HostedApplicationAdmission.Admission.Admitted::class.java, admission.enter())
+    }
+
     @Test
     fun `a failed write reopens admission even with new mutation evidence`() = runBlocking {
         val admission = HostedApplicationAdmission()

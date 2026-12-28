@@ -274,6 +274,7 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
                     changes.apply(request, limits)
                 }
             is HostedRequest.RecoverChange -> changes.recover(request, limits)
+            is HostedRequest.RestoreChange -> changes.restore(request, limits)
             is HostedRequest.Describe ->
                 HostedResponse.Completed(
                     Json { encodeDefaults = true }

@@ -12,7 +12,8 @@ internal fun CanonicalOperation.supportsLiveEvidence(): Boolean =
         CanonicalOperation.CALL_REPLACEMENT_PLAN,
         CanonicalOperation.CHANGE_PLAN,
         CanonicalOperation.CHANGE_APPLY,
-        CanonicalOperation.CHANGE_RECOVER -> true
+        CanonicalOperation.CHANGE_RECOVER,
+        CanonicalOperation.CHANGE_RESTORE -> true
         CanonicalOperation.WORKSPACE_LIFECYCLE,
         CanonicalOperation.CHANGE -> false
     }

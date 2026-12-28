@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.cli.direct.CommandOperation
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.coordinator.DaemonCanonicalRead
@@ -69,8 +70,10 @@ private fun planAround(
         // A plan takes no more references than one list holds, so it could not list these calls either.
         is Refinement.Rejected -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
         is Refinement.Refined ->
-            invokeCanonicalRead(
-                DaemonCanonicalRead.CallReplacementPlan(CallReplacementPlanRequest(recipe, listed.value)),
+            invokeCommandOperation(
+                CommandOperation.Read(
+                    DaemonCanonicalRead.CallReplacementPlan(CallReplacementPlanRequest(recipe, listed.value))
+                ),
                 session,
             )
     }

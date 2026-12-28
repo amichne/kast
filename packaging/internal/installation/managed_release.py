@@ -826,6 +826,7 @@ def parse_contract(value: object) -> HostedContract | Failure:
         "change.plan",
         "change.apply",
         "change.recover",
+        "change.restore",
     )
     if (
         len(capabilities) != len(names)

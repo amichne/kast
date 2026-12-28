@@ -23,6 +23,7 @@ object CanonicalHostedContract {
             CanonicalOperationWireBindings.changePlan,
             CanonicalOperationWireBindings.changeApply,
             CanonicalOperationWireBindings.changeRecover,
+            CanonicalOperationWireBindings.changeRestore,
         )
     private val schemaResources =
         listOf(

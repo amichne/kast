@@ -12,6 +12,8 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
+import io.github.amichne.kast.evidence.contract.StartedEditState
+import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.Refinement
 import java.sql.Connection
 import java.sql.ResultSet
@@ -31,77 +33,117 @@ internal fun inspectMutationSettlement(
                 is MutationRecoveryRecord.RecoveryRequired -> MutationRecoverySettlement.Unresolved
             }
         is LiveChangeReceiptLookup.Rejected -> corruptSettlement()
-        // A reserved rollback keeps the attempt open whatever its earlier receipt says.
         is LiveChangeReceiptLookup.Found ->
-            if (record is MutationRecoveryRecord.RollbackIntentDurable) MutationRecoverySettlement.Unresolved
-            else
-                when (receipt.receipt.journalState(record)) {
-                    ReceiptJournalState.APPLIED,
-                    ReceiptJournalState.ROLLED_BACK -> MutationRecoverySettlement.Settled
-                    ReceiptJournalState.UNCONFIRMED -> corruptSettlement()
-                }
+            when (record) {
+                // A reserved or failed rollback keeps the attempt open whatever its earlier receipt says.
+                is MutationRecoveryRecord.RollbackIntentDurable,
+                is MutationRecoveryRecord.RecoveryRequired -> MutationRecoverySettlement.Unresolved
+                is MutationRecoveryRecord.PreWriteDurable,
+                is MutationRecoveryRecord.AppliedWritesDurable,
+                is MutationRecoveryRecord.RolledBack ->
+                    when (receipt.receipt.journalState(record)) {
+                        ReceiptJournalState.APPLIED,
+                        ReceiptJournalState.ROLLED_BACK -> MutationRecoverySettlement.Settled
+                        ReceiptJournalState.UNCONFIRMED -> corruptSettlement()
+                    }
+            }
     }
 
-internal fun Connection.mutationSettlement(paths: MutationPathSyntax): MutationRecoverySettlement {
-    val withheld =
-        when (val result = confirmedWithheld()) {
+internal fun Connection.mutationSettlement(paths: MutationPathSyntax): MutationRecoverySettlement =
+    when (val unfinished = unfinishedEdits(paths)) {
+        is UnfinishedEdits.Listed ->
+            if (unfinished.edits.isEmpty()) MutationRecoverySettlement.Settled
+            else MutationRecoverySettlement.Unresolved
+        is UnfinishedEdits.Rejected -> MutationRecoverySettlement.Rejected(unfinished.failure)
+    }
+
+/** Each started edit that no withheld grant, resolution, receipt or rollback record ends, in a stable order. */
+internal fun Connection.unfinishedEdits(paths: MutationPathSyntax): UnfinishedEdits {
+    val ended =
+        when (val result = endedEdits()) {
             is Refinement.Refined -> result.value
-            is Refinement.Rejected -> return MutationRecoverySettlement.Rejected(result.failure)
+            is Refinement.Rejected -> return UnfinishedEdits.Rejected(result.failure)
         }
-    if (hasUnresolvedClaim(withheld)) return MutationRecoverySettlement.Unresolved
-    return createStatement().use { statement ->
-        statement.executeQuery("SELECT plan_binding FROM mutation_recovery").use { rows ->
-            readMutationSettlement(rows, paths, withheld)
+    val started =
+        when (val result = startedEdits()) {
+            is Refinement.Refined -> result.value - ended
+            is Refinement.Rejected -> return UnfinishedEdits.Rejected(result.failure)
+        }
+    val unfinished = mutableListOf<MutationPlanBinding>()
+    for (binding in started) {
+        when (val result = editSettlement(binding, paths)) {
+            MutationRecoverySettlement.Settled -> Unit
+            MutationRecoverySettlement.Unresolved -> unfinished += binding
+            is MutationRecoverySettlement.Rejected -> return UnfinishedEdits.Rejected(result.failure)
         }
     }
+    return UnfinishedEdits.Listed(unfinished)
 }
 
-private fun Connection.hasUnresolvedClaim(withheld: Set<MutationPlanBinding>): Boolean {
-    if (!hasMutationTable("live_change_attempt")) return false
+/** Edits that ended without a receipt or a rollback record. Offline inspection applies the same rule. */
+internal fun Connection.endedEdits(): Refinement<Set<MutationPlanBinding>, MutationRecoveryEvidenceFailure> =
+    when (val withheld = confirmedWithheld()) {
+        is Refinement.Rejected -> withheld
+        is Refinement.Refined ->
+            when (val resolved = resolvedEdits()) {
+                is Refinement.Rejected -> resolved
+                is Refinement.Refined -> Refinement.Refined(withheld.value + resolved.value)
+            }
+    }
+
+/** The same rule as [unfinishedEdits] for one edit, with the way it ended. */
+internal fun Connection.startedEditState(binding: MutationPlanBinding, paths: MutationPathSyntax): StartedEditState =
+    when (val stored = storedResolution(binding)) {
+        is Refinement.Rejected -> StartedEditState.Rejected(stored.failure)
+        is Refinement.Refined ->
+            when (val resolution = stored.value) {
+                is StoredResolution.Current -> StartedEditState.Resolved(resolution.resolution)
+                StoredResolution.None ->
+                    when (val settled = editSettlement(binding, paths)) {
+                        MutationRecoverySettlement.Unresolved -> StartedEditState.Unfinished
+                        MutationRecoverySettlement.Settled -> settledEditState(binding)
+                        is MutationRecoverySettlement.Rejected -> StartedEditState.Rejected(settled.failure)
+                    }
+            }
+    }
+
+/** A settled edit without a rollback record has a receipt of its new text. */
+private fun Connection.settledEditState(binding: MutationPlanBinding): StartedEditState =
+    when (val loaded = loadMutationRecovery(binding)) {
+        is MutationRecoveryLoadResult.Found ->
+            when (loaded.record) {
+                is MutationRecoveryRecord.RolledBack -> StartedEditState.RolledBack
+                is MutationRecoveryRecord.AppliedWritesDurable -> StartedEditState.Completed
+                is MutationRecoveryRecord.PreWriteDurable,
+                is MutationRecoveryRecord.RollbackIntentDurable,
+                is MutationRecoveryRecord.RecoveryRequired -> corruptEditState()
+            }
+        is MutationRecoveryLoadResult.Absent -> corruptEditState()
+        is MutationRecoveryLoadResult.Rejected -> StartedEditState.Rejected(loaded.failure)
+    }
+
+private fun Connection.startedEdits(): Refinement<List<MutationPlanBinding>, MutationRecoveryEvidenceFailure> {
+    val attempts =
+        if (hasMutationTable("live_change_attempt")) "SELECT identity FROM live_change_attempt UNION " else ""
     return createStatement().use { statement ->
         statement
-            .executeQuery(
-                """SELECT a.identity FROM live_change_attempt a
-                WHERE substr(a.identity, 1, 5) <> 'plan:' OR NOT EXISTS (SELECT 1 FROM mutation_recovery m
-                WHERE m.plan_binding = substr(a.identity, 6))"""
-            )
-            .use { rows -> rows.hasUnknownAttempt(withheld) }
+            .executeQuery("${attempts}SELECT 'plan:' || plan_binding AS identity FROM mutation_recovery ORDER BY 1")
+            .use { rows -> rows.attemptBindings() }
     }
 }
 
-private fun ResultSet.hasUnknownAttempt(withheld: Set<MutationPlanBinding>): Boolean {
+private fun ResultSet.attemptBindings(): Refinement<List<MutationPlanBinding>, MutationRecoveryEvidenceFailure> {
+    val bindings = mutableListOf<MutationPlanBinding>()
     while (next()) {
-        val identity = ChangePlanIdentity.parse(getString(1)) ?: return true
-        when (val parsed = MutationPlanBinding.parse(identity.value.removePrefix("plan:"))) {
-            is Refinement.Refined -> if (parsed.value !in withheld) return true
-            is Refinement.Rejected -> return true
+        when (val parsed = attemptBinding(getString(1))) {
+            is Refinement.Refined -> bindings += parsed.value
+            is Refinement.Rejected -> return parsed
         }
     }
-    return false
+    return Refinement.Refined(bindings)
 }
 
-private fun Connection.readMutationSettlement(
-    rows: ResultSet,
-    paths: MutationPathSyntax,
-    withheld: Set<MutationPlanBinding>,
-): MutationRecoverySettlement {
-    while (rows.next()) {
-        val binding =
-            when (val parsed = MutationPlanBinding.parse(rows.getString(1))) {
-                is Refinement.Refined -> parsed.value
-                is Refinement.Rejected -> return corruptSettlement()
-            }
-        if (binding in withheld) continue
-        when (val result = mutationRecordSettlement(binding, paths)) {
-            MutationRecoverySettlement.Settled -> Unit
-            MutationRecoverySettlement.Unresolved,
-            is MutationRecoverySettlement.Rejected -> return result
-        }
-    }
-    return MutationRecoverySettlement.Settled
-}
-
-private fun Connection.mutationRecordSettlement(
+private fun Connection.editSettlement(
     binding: MutationPlanBinding,
     paths: MutationPathSyntax,
 ): MutationRecoverySettlement =
@@ -115,7 +157,8 @@ private fun Connection.mutationRecordSettlement(
                 is MutationRecoveryRecord.AppliedWritesDurable -> settleDurableRecord(record, paths)
             }
         is MutationRecoveryLoadResult.Rejected -> MutationRecoverySettlement.Rejected(loaded.failure)
-        is MutationRecoveryLoadResult.Absent -> corruptSettlement()
+        // The attempt was claimed, and no preimage became durable.
+        is MutationRecoveryLoadResult.Absent -> MutationRecoverySettlement.Unresolved
     }
 
 private fun Connection.settleDurableRecord(
@@ -139,5 +182,7 @@ internal fun Connection.hasMutationTable(name: String): Boolean =
         statement.setString(1, name)
         statement.executeQuery().use { it.next() }
     }
+
+private fun corruptEditState() = StartedEditState.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
 
 private fun corruptSettlement() = MutationRecoverySettlement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)

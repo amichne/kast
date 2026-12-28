@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.CliExit
+import io.github.amichne.kast.cli.direct.CommandOperation
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.cli.rpc.RecipePageFixtures
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
@@ -177,8 +178,11 @@ internal class PublicCallReplacementWaiverTest : RuleBaselineCase() {
                         root = { CanonicalRootDiscovery.Discovered(canonicalRootFixture(directory)) },
                         invokePublic = { remaining.removeFirst().exit() },
                         beginInvocation = { AutoCloseable {} },
-                        invokeCanonical = { read ->
-                            reads += read
+                        invokeCommand = { operation ->
+                            when (operation) {
+                                is CommandOperation.Read -> reads += operation.read
+                                is CommandOperation.Restore -> error("A plan restores no edit")
+                            }
                             CliExit.Complete(document(plan))
                         },
                     )

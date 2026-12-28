@@ -12,14 +12,10 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 import io.github.amichne.kast.kernel.Refinement
-import java.nio.file.Files
-import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.sql.Connection
-import java.sql.DriverManager
 import java.sql.ResultSet
-import java.sql.SQLException
 
 @kotlinx.serialization.Serializable
 enum class SqliteMutationStateInspectionFailure {
@@ -42,50 +38,15 @@ sealed interface SqliteMutationStateInspectionResult {
 
 /** Read-only inspection never initializes schema, checkpoints WAL, recovers mutations, or creates state. */
 fun inspectSqliteMutationState(database: Path): SqliteMutationStateInspectionResult =
-    try {
+    inspectStorage(SqliteMutationStateInspectionResult::Rejected) {
         val workspaceDigest = inspectDatabasePath(database)
-        ensureSqliteDriver()
-        // immutable avoids even shared-memory writes. Nonempty WAL was excluded because immutable ignores WAL.
-        DriverManager.getConnection("jdbc:sqlite:${database.toUri().toASCIIString()}?mode=ro&immutable=1").use {
-            connection ->
-            connection.createStatement().use { it.execute("PRAGMA query_only = ON") }
-            connection.autoCommit = false
+        if (storedWal(database) == StoredWal.CONTENT) reject(SqliteMutationStateInspectionFailure.CHECKPOINT_REQUIRED)
+        readDatabase(database, StoredWal.NONE) { connection ->
             connection.inspectSchemaAndBounds()
             connection.inspectRecords(workspaceDigest, MutationPathSyntax(database.fileSystem))
             SqliteMutationStateInspectionResult.Settled(database)
         }
-    } catch (failure: InspectionRejected) {
-        SqliteMutationStateInspectionResult.Rejected(failure.failure)
-    } catch (_: SQLException) {
-        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
-    } catch (_: java.io.IOException) {
-        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
-    } catch (_: SecurityException) {
-        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.PATH_REJECTED)
-    } catch (_: ReflectiveOperationException) {
-        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
-    } catch (_: LinkageError) {
-        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
     }
-
-private fun inspectDatabasePath(database: Path): String {
-    val workspaceDigest =
-        database.parent?.fileName?.toString() ?: reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
-    if (!workspaceDigest.matches(Regex("[0-9a-f]{64}"))) reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
-    if (!database.isAbsolute || database.normalize() != database)
-        reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
-    if (!Files.isRegularFile(database, NOFOLLOW_LINKS) || database.toRealPath() != database)
-        reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
-    if (Files.size(database) > MAXIMUM_DATABASE_BYTES) reject(SqliteMutationStateInspectionFailure.CAPACITY_EXCEEDED)
-    inspectWal(database.resolveSibling("${database.fileName}-wal"))
-    return workspaceDigest
-}
-
-private fun inspectWal(wal: Path) {
-    if (!Files.exists(wal, NOFOLLOW_LINKS)) return
-    if (!Files.isRegularFile(wal, NOFOLLOW_LINKS)) reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
-    if (Files.size(wal) != 0L) reject(SqliteMutationStateInspectionFailure.CHECKPOINT_REQUIRED)
-}
 
 private fun Connection.inspectSchemaAndBounds() {
     val names =
@@ -217,7 +178,7 @@ private fun Connection.readReceipts(
     return receipts
 }
 
-private fun inspectWorkspace(plan: LiveChangePlan, workspaceDigest: String) {
+internal fun inspectWorkspace(plan: LiveChangePlan, workspaceDigest: String) {
     if (digest(plan.basis.observation.reference.workspaceRoot.value) != workspaceDigest)
         reject(SqliteMutationStateInspectionFailure.WORKSPACE_MISMATCH)
 }
@@ -227,7 +188,7 @@ private fun Connection.readSettledBindings(
     receipts: Map<String, HistoricalLiveChangeReceipt>,
 ): Set<String> {
     val settled =
-        when (val result = confirmedWithheld()) {
+        when (val result = endedEdits()) {
             is Refinement.Refined -> result.value.mapTo(mutableSetOf()) { it.value }
             is Refinement.Rejected -> reject(SqliteMutationStateInspectionFailure.RECORD_REJECTED)
         }
@@ -276,7 +237,7 @@ private fun Connection.inspectAttempts(plans: Map<String, LiveChangePlan>, settl
     }
 }
 
-private fun planIdentity(raw: String): ChangePlanIdentity =
+internal fun planIdentity(raw: String): ChangePlanIdentity =
     ChangePlanIdentity.parse(raw) ?: reject(SqliteMutationStateInspectionFailure.RECORD_REJECTED)
 
 private fun Connection.identities(table: String, column: String): List<String> =
@@ -296,11 +257,6 @@ private fun ResultSet.identities(): List<String> {
 private fun digest(value: String): String =
     java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)))
 
-// Private filesystem/JDBC effect control flow; the public failure protocol remains closed data.
-private class InspectionRejected(val failure: SqliteMutationStateInspectionFailure) : RuntimeException()
-
-private fun reject(failure: SqliteMutationStateInspectionFailure): Nothing = throw InspectionRejected(failure)
-
 private data class StoredColumn(val name: String, val type: String, val notNull: Int = 1, val primaryKey: Int = 0)
 
 private data class StoredTable(val name: String, val columns: List<StoredColumn>, val schema: String)
@@ -309,13 +265,22 @@ private fun normalizeSchema(sql: String): String =
     sql.replace("CREATE TABLE IF NOT EXISTS", "CREATE TABLE").trim().replace(Regex("\\s+"), " ")
 
 private const val MAXIMUM_RECORDS = 4096
-private const val MAXIMUM_DATABASE_BYTES = 64L * 1024 * 1024
 private const val MAXIMUM_FIELD_BYTES = 1024 * 1024
 private val WITHHELD_TABLE =
     StoredTable(
         "live_change_withheld",
         listOf(StoredColumn("identity", "TEXT", primaryKey = 1), StoredColumn("checkpoint_sha256", "TEXT")),
         WITHHELD_SCHEMA,
+    )
+private val EDIT_RESOLUTION_TABLE =
+    StoredTable(
+        EDIT_RESOLUTION_TABLE_NAME,
+        listOf(
+            StoredColumn("identity", "TEXT", primaryKey = 1),
+            StoredColumn("resolution", "TEXT"),
+            StoredColumn("checkpoint_sha256", "TEXT"),
+        ),
+        EDIT_RESOLUTION_SCHEMA,
     )
 private val ROLLBACK_INTENT_TABLE =
     StoredTable(
@@ -329,12 +294,13 @@ private val ROLLBACK_INTENT_TABLE =
         MUTATION_RECOVERY_ROLLBACK_INTENT_SCHEMA,
     )
 
-/** Tables created only by the first explicit stop or rollback reservation; older stores lack them. */
-private val OPTIONAL_TABLES = setOf(WITHHELD_TABLE, ROLLBACK_INTENT_TABLE)
+/** Tables created only by the first explicit stop, rollback reservation or resolved edit; older stores lack them. */
+private val OPTIONAL_TABLES = setOf(WITHHELD_TABLE, ROLLBACK_INTENT_TABLE, EDIT_RESOLUTION_TABLE)
 private val TABLES =
     listOf(
         WITHHELD_TABLE,
         ROLLBACK_INTENT_TABLE,
+        EDIT_RESOLUTION_TABLE,
         StoredTable(
             "mutation_recovery",
             listOf(

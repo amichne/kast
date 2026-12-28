@@ -4,6 +4,7 @@ import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
@@ -20,6 +21,7 @@ class CanonicalCliRequestPreparers(
     val changePlan: OperationRequestPreparer<ChangePlanRequest>,
     val changeApply: OperationRequestPreparer<ChangeApplyRequest>,
     val changeRecover: OperationRequestPreparer<ChangeRecoverRequest>,
+    val changeRestore: OperationRequestPreparer<ChangeRestoreRequest>,
 )
 
 /** Captures every generated wire binding behind its concrete request type. */
@@ -43,4 +45,6 @@ fun canonicalCliRequestPreparers(): CanonicalCliRequestPreparers =
         changeApply = TypedOperationProjection(CanonicalOperationWireBindings.changeApply, changeApplyCliProjector),
         changeRecover =
             TypedOperationProjection(CanonicalOperationWireBindings.changeRecover, changeRecoverCliProjector),
+        changeRestore =
+            TypedOperationProjection(CanonicalOperationWireBindings.changeRestore, changeRestoreCliProjector),
     )

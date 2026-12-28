@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.CliExit
+import io.github.amichne.kast.cli.direct.CommandOperation
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.coordinator.DaemonCanonicalRead
@@ -211,8 +212,8 @@ class PublicCallReplacementPlanTest {
             root = { CanonicalRootDiscovery.Discovered(canonicalRootFixture(directory)) },
             invokePublic = { error("The dry run calls no public tool") },
             beginInvocation = { AutoCloseable {} },
-            invokeCanonical = { read ->
-                reads += read
+            invokeCommand = { operation ->
+                reads += (operation as CommandOperation.Read).read
                 when (val projected = CanonicalCallReplacementPlanCliDocuments.project(outcome)) {
                     is ProjectedOperationOutcome.Complete -> CliExit.Complete(projected.document)
                     is ProjectedOperationOutcome.Qualified -> CliExit.Qualified(projected.document)

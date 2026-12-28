@@ -368,7 +368,11 @@ func admitRetirement(output []byte, invocation string) (retirementGuidance, bool
 	switch {
 	case document.Type == "HOST_REJECTED" && document.Workspace != "":
 		report.detail = "the Host of " + printable(document.Workspace) + " did not stop: " + cause
-		if document.Failure == "PROFILE_LOCK_UNPROVEN" {
+		switch document.Failure {
+		case "EDIT_UNFINISHED":
+			report.next = "An edit of that workspace did not finish. Run `kast edit restore --workspace PATH` for the " +
+				"named workspace, then run `" + invocation + "` again."
+		case "PROFILE_LOCK_UNPROVEN":
 			report.next = "Leave the profile lock and endpoints in place. Status checks for a running Host. " +
 				"Shutdown also needs proof that the lock is stale. After any active Host exits, run " +
 				"`kast stop --workspace PATH` for the named workspace. If it succeeds, run `" + invocation +

@@ -5,9 +5,13 @@ import io.github.amichne.kast.coordinator.ide.HostedMutationOperation
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreDecisionDocument
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreTargetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import kotlinx.serialization.SerializationException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -35,6 +39,32 @@ class DaemonChangeProtocolTest {
             assertEquals(identity, operation.identity.value)
         }
         assertEquals(6, DaemonOperationProtocol.version)
+    }
+
+    /** After a stop the restore starts the Host again, so it needs a prepared workspace. */
+    @Test
+    fun `a restore prepares the workspace and is no mutation of a known plan`() {
+        val action =
+            DaemonChangeAction.Restore(
+                ChangeRestoreRequest(
+                    ChangeRestoreTargetDocument.Edit(text),
+                    ChangeRestoreDecisionDocument.Keep((ProtocolText.parse("/work/A.kt") as Refinement.Refined).value),
+                )
+            )
+        assertEquals(
+            resource("restore.json"),
+            DaemonOperationProtocol.json.encodeToString(DaemonChangeAction.serializer(), action),
+        )
+        assertEquals(
+            action,
+            DaemonOperationProtocol.json.decodeFromString(DaemonChangeAction.serializer(), resource("restore.json")),
+        )
+        val call = DaemonOperationCall.Change(action)
+        assertEquals(WorkspaceOperationAdmission.PREPARE, call.workspaceAdmission())
+        assertInstanceOf(
+            HostOperation.Restore::class.java,
+            (directOperation(call) as Refinement.Refined).value,
+        )
     }
 
     @Test

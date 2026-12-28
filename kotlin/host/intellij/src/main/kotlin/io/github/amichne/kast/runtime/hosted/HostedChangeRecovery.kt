@@ -14,10 +14,13 @@ import io.github.amichne.kast.change.recovery.ConfirmedRecoveryPostimage
 import io.github.amichne.kast.change.recovery.ConfirmedRecoveryPreimage
 import io.github.amichne.kast.change.recovery.ExpectedRecoveryPostimage
 import io.github.amichne.kast.change.recovery.RecoverySourceObservation
+import io.github.amichne.kast.evidence.contract.EditCheckpoint
+import io.github.amichne.kast.evidence.contract.EditResolution
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
+import io.github.amichne.kast.evidence.contract.StartedEditState
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -75,15 +78,81 @@ internal suspend fun recoverHostedChange(
             is HostedSemanticReadResult.Rejected ->
                 return recoveryOutcome(plan.basis.observation.reference, ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
         }
-    val state = fresh.guard.use { executeHostedRecovery(project, resources, fresh) }
+    val step = resources.resolutions.stateOf(binding).recoveryStep()
+    val state = fresh.guard.use { step.execute(project, resources, fresh) }
     if (state == ChangeRecoveryDocumentState.RECOVERY_REQUIRED) return recoveryOutcome(fresh.authority.current, state)
-    return completeHostedRecovery(
-        project = project,
-        query = query,
-        expected = HostedRecoveryExpectation(plan, fresh.authority.current, record),
-        state = state,
-    )
+    val completed =
+        completeHostedRecovery(
+            project = project,
+            query = query,
+            expected = HostedRecoveryExpectation(plan, fresh.authority.current, record),
+            state = state,
+        )
+    return if (endUnwrittenEdit(resources, record, completed)) completed
+    else recoveryOutcome(fresh.authority.current, ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
 }
+
+internal enum class HostedRecoveryStep {
+    ROLL_BACK,
+    /** Nothing is left to write. The completion read must still find the original. */
+    CONFIRM_ORIGINAL,
+    LEAVE_FILE,
+}
+
+/**
+ * The command that made an edit asks for this recovery, and it can be late. A restore that the user ran before it has
+ * decided about the file, and the journal alone does not show that.
+ */
+internal fun StartedEditState.recoveryStep(): HostedRecoveryStep =
+    when (this) {
+        StartedEditState.Unfinished,
+        StartedEditState.Completed,
+        StartedEditState.RolledBack -> HostedRecoveryStep.ROLL_BACK
+        is StartedEditState.Resolved ->
+            when (resolution) {
+                EditResolution.ORIGINAL_PRESENT,
+                EditResolution.ORIGINAL_WRITTEN -> HostedRecoveryStep.CONFIRM_ORIGINAL
+                EditResolution.NOT_WRITTEN,
+                EditResolution.CONTENT_KEPT -> HostedRecoveryStep.LEAVE_FILE
+            }
+        is StartedEditState.Rejected -> HostedRecoveryStep.LEAVE_FILE
+    }
+
+/**
+ * A rollback leaves its own terminal record. An edit that never wrote has none, so without this end the workspace would
+ * wait for it for ever.
+ */
+private fun endUnwrittenEdit(
+    resources: HostedChangeResources,
+    record: MutationRecoveryRecord,
+    completed: HostedRecoverOutcome,
+): Boolean =
+    when (completed) {
+        is OperationOutcome.Complete ->
+            when (completed.evidence.payload.state) {
+                ChangeRecoveryDocumentState.PRIOR_STATE ->
+                    resources.resolutions.resolve(
+                        record.binding,
+                        EditCheckpoint.Recorded(record.digest),
+                        EditResolution.ORIGINAL_PRESENT,
+                    ) is Refinement.Refined
+                ChangeRecoveryDocumentState.ROLLED_BACK,
+                ChangeRecoveryDocumentState.RECOVERY_REQUIRED -> true
+            }
+        is OperationOutcome.Qualified,
+        is OperationOutcome.Rejected -> true
+    }
+
+private fun HostedRecoveryStep.execute(
+    project: Project,
+    resources: HostedChangeResources,
+    fresh: FreshHostedRecovery,
+): ChangeRecoveryDocumentState =
+    when (this) {
+        HostedRecoveryStep.ROLL_BACK -> executeHostedRecovery(project, resources, fresh)
+        HostedRecoveryStep.CONFIRM_ORIGINAL -> ChangeRecoveryDocumentState.PRIOR_STATE
+        HostedRecoveryStep.LEAVE_FILE -> ChangeRecoveryDocumentState.RECOVERY_REQUIRED
+    }
 
 private data class FreshHostedRecovery(
     val authority: LiveRecoveryAuthority,

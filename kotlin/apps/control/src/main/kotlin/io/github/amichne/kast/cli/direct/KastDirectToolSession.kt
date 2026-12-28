@@ -6,15 +6,18 @@ import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.ide.HostCliCapabilities
 import io.github.amichne.kast.cli.ide.executeAdmittedPublicTool
 import io.github.amichne.kast.cli.ide.executeCanonicalRead
+import io.github.amichne.kast.cli.ide.executeChange
 import io.github.amichne.kast.cli.rpc.InvocationRecordKind
 import io.github.amichne.kast.cli.rpc.OneShotInvocationRecord
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.coordinator.DaemonCanonicalRead
+import io.github.amichne.kast.coordinator.DaemonChangeAction
 import io.github.amichne.kast.coordinator.DaemonOperationClient
 import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Path
@@ -28,8 +31,7 @@ internal class KastDirectToolSession(
     val admission: () -> InstalledToolAdmission = { InstalledToolAdmission.AVAILABLE },
     /** Null means the invocation cannot be made visible to lifecycle transitions, so it must not run. */
     val beginInvocation: (InvocationRecordKind) -> AutoCloseable? = { null },
-    /** Canonical reads that have no public tool; the public CLI reaches them by command, never by tool name. */
-    val invokeCanonical: (DaemonCanonicalRead) -> CliExit = { _ ->
+    val invokeCommand: (CommandOperation) -> CliExit = { _ ->
         boundaryExit(CliBoundaryExitStatus.USAGE, "direct-tool-unsupported")
     },
 ) {
@@ -88,10 +90,24 @@ internal class KastDirectToolSession(
                 admission = binding::observe,
                 invokePublic = invokePublic,
                 beginInvocation = { kind -> witness.begin(binding, kind) },
-                invokeCanonical = { read -> executeCanonicalRead(read, directory, capabilities) },
+                invokeCommand = { operation ->
+                    when (operation) {
+                        is CommandOperation.Read -> executeCanonicalRead(operation.read, directory, capabilities)
+                        is CommandOperation.Restore ->
+                            executeChange(DaemonChangeAction.Restore(operation.request), directory, capabilities)
+                    }
+                },
             )
         }
     }
+}
+
+/** An operation that has no public tool. The public CLI reaches it by command, never by tool name. */
+internal sealed interface CommandOperation {
+    data class Read(val read: DaemonCanonicalRead) : CommandOperation
+
+    /** Ends an interrupted edit. This one writes source. */
+    data class Restore(val request: ChangeRestoreRequest) : CommandOperation
 }
 
 /** Who makes an in-flight invocation visible to installation lifecycle transitions. */

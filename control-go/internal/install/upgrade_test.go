@@ -466,6 +466,28 @@ func TestUnverifiedProfileLockKeepsTheFenceAndNamesTheWorkspace(t *testing.T) {
 	}
 }
 
+// The outgoing build finds the edit before it fences the installation, so the restore is still admitted.
+func TestAnUnfinishedEditNamesTheRestoreBeforeAnyFence(t *testing.T) {
+	a := newActivation(t)
+	a.installed()
+	a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
+	a.retire = func(_, _ []string) (childEnd, error) {
+		return childEnd{status: 1, output: []byte(
+			`{"type":"HOST_REJECTED","workspace":"/work/app","failure":"EDIT_UNFINISHED","reported":null}`)}, nil
+	}
+
+	rejection := a.requireFailure(StopRejected, a.upgrade())
+	next := "An edit of that workspace did not finish. Run `kast edit restore --workspace PATH` for the named " +
+		"workspace, then run `kast upgrade` again."
+	if !strings.Contains(rejection.Detail, "the Host of /work/app did not stop: edit unfinished") || rejection.Next != next ||
+		strings.Contains(rejection.Detail, "refuses new requests") {
+		t.Fatalf("wrong restore guidance: %q %q", rejection.Detail, rejection.Next)
+	}
+	if present(filepath.Join(a.root, fenceName)) || a.read(filepath.Join(a.installation, managementPath)) != "management first" {
+		t.Fatal("an unfinished edit fenced or switched the build")
+	}
+}
+
 func TestARejectedRetirementNamesWhatDidNotStopAndTheCommandThatFinishesIt(t *testing.T) {
 	a := newActivation(t)
 	a.installed()

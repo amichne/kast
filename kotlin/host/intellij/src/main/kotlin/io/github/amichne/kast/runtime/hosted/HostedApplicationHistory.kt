@@ -13,7 +13,9 @@ import io.github.amichne.kast.change.verify.LiveChangeReplay
 import io.github.amichne.kast.change.verify.LiveReceiptEncoding
 import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.change.verify.replay
+import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
@@ -84,6 +86,15 @@ internal fun observeHostedApplication(
                 LiveChangeApplicationHistory.Missing ->
                     HostedApplicationHistory.Terminal(OperationOutcome.Rejected(ChangeApplyRejection.PLAN_NOT_FOUND))
             }
+    }
+
+/** The plan of the new edit has no attempt, so each listed edit is an earlier one. Its content must be safe first. */
+internal fun UnfinishedEdits.admitNewEdit(): Refinement<Unit, ChangeApplyRejection> =
+    when (this) {
+        is UnfinishedEdits.Listed ->
+            if (edits.isEmpty()) Refinement.Refined(Unit)
+            else Refinement.Rejected(ChangeApplyRejection.EARLIER_EDIT_UNFINISHED)
+        is UnfinishedEdits.Rejected -> Refinement.Rejected(ChangeApplyRejection.WRITE_SCOPE_REJECTED)
     }
 
 /** A replayed receipt states the comparison that it stored, and never one that a later Host would make. */

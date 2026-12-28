@@ -122,9 +122,17 @@ class ChangeRunExplanationTest {
                 ChangeApplyRejection.GENERATION_STALE,
                 ChangeApplyRejection.CONTENT_CHANGED,
                 ChangeApplyRejection.WRITE_SCOPE_REJECTED,
+                ChangeApplyRejection.EARLIER_EDIT_UNFINISHED,
             ),
             unchanged,
         )
+    }
+
+    @Test
+    fun `an unfinished earlier edit names the command that ends it`() {
+        val refused = ChangeRunExplanation.Application(ChangeApplyRejection.EARLIER_EDIT_UNFINISHED)
+        assertEquals(ChangeNextAction.RESTORE_EARLIER_EDIT, refused.nextAction)
+        assertTrue("Run kast edit restore" in refused.message, refused.message)
     }
 
     @Test

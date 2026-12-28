@@ -6,6 +6,7 @@ import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
+import io.github.amichne.kast.runtime.hosted.restore.HostedChangeRestore
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import kotlinx.coroutines.sync.Mutex
@@ -49,6 +50,16 @@ internal class HostedChangeCoordinator(private val project: Project, private val
                 plan = context.plan,
             )
         HostedResponse.Canonical.encode(CanonicalOperationWireBindings.changeRecover, result, limits)
+    }
+
+    suspend fun restore(request: HostedRequest.RestoreChange, limits: ReadLimits): HostedResponse = mutations.withLock {
+        val resources =
+            when (val opened = HostedChangeResources.open(request.root)) {
+                is Refinement.Refined -> opened.value
+                is Refinement.Rejected -> return@withLock HostedResponse.ChangeRejected(opened.failure)
+            }
+        val result = HostedChangeRestore(project, query, resources, limits).run(request)
+        HostedResponse.Canonical.encode(CanonicalOperationWireBindings.changeRestore, result, limits)
     }
 
     private fun loadRequest(

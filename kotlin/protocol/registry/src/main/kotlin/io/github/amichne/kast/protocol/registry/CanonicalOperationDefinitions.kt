@@ -25,6 +25,11 @@ import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverResult
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreCapability
+import io.github.amichne.kast.protocol.contract.ChangeRestoreQualification
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
 import io.github.amichne.kast.protocol.contract.ChangeResult
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckCapability
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
@@ -216,6 +221,24 @@ object CanonicalOperationDefinitions {
             schema = schema("kast.change.recover.v3"),
         )
 
+    /** The user asks for this effect. `change.recover` is the automatic rollback of a run that failed. */
+    val changeRestore =
+        definition(
+            operation = CanonicalOperation.CHANGE_RESTORE,
+            requestType = ChangeRestoreRequest::class,
+            resultType = ChangeRestoreResult::class,
+            qualificationType = ChangeRestoreQualification::class,
+            rejectionType = ChangeRestoreRejection::class,
+            capabilityType = ChangeRestoreCapability::class,
+            lane = OperationLane.SOURCE_WRITE,
+            effect = OperationEffect.INTELLIJ_WRITE,
+            cost = OperationCost.PHYSICAL_EFFECT,
+            scope = OperationScope.FILE,
+            completeness = CompletenessPolicy.COMPLETE_REQUIRED,
+            hostedExposure = HostedExposure.PUBLIC,
+            schema = schema("kast.change.restore.v1"),
+        )
+
     val all: List<OperationDefinition<*, *, *, *, *>> =
         listOf(
             workspaceLifecycle,
@@ -228,6 +251,7 @@ object CanonicalOperationDefinitions {
             changePlan,
             changeApply,
             changeRecover,
+            changeRestore,
         )
 
     /** The one immutable production registry proven exact over [all]. */

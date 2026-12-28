@@ -49,6 +49,7 @@ class OperationRegistryContractTest {
                 "change.plan",
                 "change.apply",
                 "change.recover",
+                "change.restore",
             ),
             CanonicalOperation.entries.map { it.id.value },
         )

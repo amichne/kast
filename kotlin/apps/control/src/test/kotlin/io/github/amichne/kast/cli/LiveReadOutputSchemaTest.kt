@@ -199,6 +199,7 @@ class LiveReadOutputSchemaTest {
                     CanonicalOperation.CHANGE_PLAN,
                     CanonicalOperation.CHANGE_APPLY,
                     CanonicalOperation.CHANGE_RECOVER,
+                    CanonicalOperation.CHANGE_RESTORE,
                 )
         for (operation in operations) {
             assertAdmits(operation, endpoint)
@@ -224,6 +225,7 @@ class LiveReadOutputSchemaTest {
                     CanonicalOperation.CHANGE_PLAN,
                     CanonicalOperation.CHANGE_APPLY,
                     CanonicalOperation.CHANGE_RECOVER,
+                    CanonicalOperation.CHANGE_RESTORE,
                 )
         for (operation in operations) {
             assertAdmits(operation, hosted)

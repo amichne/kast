@@ -2,10 +2,10 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.cli.bootstrap.HostedRejectionSchemas
 import io.github.amichne.kast.cli.bootstrap.callReplacementPlanDocumentSchema
+import io.github.amichne.kast.cli.bootstrap.changeRestoreDocumentSchema
 import io.github.amichne.kast.cli.bootstrap.declaredEffectsCheckDocumentSchema
 import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.util.concurrent.ConcurrentHashMap
@@ -341,27 +341,13 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
                 ServerSchemaProperty("changes", changeFilePreviewsSchema()),
             )
         CanonicalOperation.CHANGE_APPLY -> changeApplicationDocumentSchema(operation)
+        CanonicalOperation.CHANGE_RESTORE -> changeRestoreDocumentSchema()
         CanonicalOperation.CHANGE_RECOVER ->
             outcomeSchema(
                 operation,
                 ServerSchemaProperty("state", textSchema("Recovered workspace state.")),
             )
     }
-
-internal fun changeFilePreviewsSchema(): JsonObject =
-    nonEmptyArraySchema(
-        objectSchema(
-            ServerSchemaProperty("path", workspaceFileSchema()),
-            ServerSchemaProperty(
-                "kind",
-                enumSchema(listOf("ADD", "DELETE", "UPDATE"), "Closed file-change kind."),
-            ),
-            ServerSchemaProperty("diff", textSchema("Bounded semantic change preview.")),
-        )
-    )
-
-internal fun compilerErrorsSchema(): JsonObject =
-    nonEmptyArraySchema(generatedOutputSchema(ChangeCompilerErrorDocument.serializer()))
 
 private val queryRunDocumentSchema: JsonObject by lazy {
     unionSchema(

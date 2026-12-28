@@ -210,7 +210,39 @@ class ManagementStatusTextTest {
             workspaces = Observation.unavailable(ContainerFailure.NOT_FOUND.name),
         )
 
-    private fun workspace(host: Observation<LoadedApplicationHost>) =
+    @Test
+    fun `a workspace line names each unfinished edit and the command that ends it`() {
+        val host = Observation.unavailable<LoadedApplicationHost>(ApplicationHostFailure.DESCRIPTOR_ABSENT.name)
+        fun editLines(edits: Observation<List<UnfinishedEditStatus>>) =
+            status(Observation.verified("1.2.3"), RuntimeObservationFailure.NOT_OBSERVED_BY_COORDINATOR)
+                .copy(workspaces = Observation.verified(listOf(workspace(host, edits))))
+                .asText()
+                .lines()
+                .filter { it.startsWith("Unfinished edit") }
+        val edit =
+            UnfinishedEditStatus(
+                edit = "plan:${"a".repeat(64)}",
+                file = "/workspace/src/Main.kt",
+                command = "kast edit restore --workspace /workspace",
+            )
+        assertEquals(emptyList<String>(), editLines(Observation.verified(emptyList())))
+        assertEquals(
+            listOf(
+                "Unfinished edit: /workspace/src/Main.kt. If no edit runs now, end it with: " +
+                    "kast edit restore --workspace /workspace"
+            ),
+            editLines(Observation.verified(listOf(edit))),
+        )
+        assertEquals(
+            listOf("Unfinished edits: could not tell (record rejected)"),
+            editLines(Observation.unavailable("RECORD_REJECTED")),
+        )
+    }
+
+    private fun workspace(
+        host: Observation<LoadedApplicationHost>,
+        unfinishedEdits: Observation<List<UnfinishedEditStatus>> = Observation.verified(emptyList()),
+    ) =
         ManagedWorkspaceStatus.Recorded(
             id = "id",
             workspace = "/workspace",
@@ -222,6 +254,7 @@ class ManagementStatusTextTest {
             seed = Observation.verified(WorkspaceSeedRecord(WorkspaceSeedResult.NoEligibleDonor)),
             hostStages = PassiveHostStages.at(PassiveHostStep.COMPLETE),
             progress = Observation.unavailable(WorkspaceProgressFailure.HOST_NOT_OBSERVED.name),
+            unfinishedEdits = unfinishedEdits,
         )
 }
 

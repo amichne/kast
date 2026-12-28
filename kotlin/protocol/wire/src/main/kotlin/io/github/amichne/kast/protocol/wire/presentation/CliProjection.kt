@@ -115,6 +115,8 @@ private fun hostedEffect(
             request is io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
     ) {
         HostedRequestEffect.ChangeRecover(request.planIdentity)
+    } else if (operation == CanonicalOperation.CHANGE_RESTORE) {
+        HostedRequestEffect.ChangeRestore
     } else {
         HostedRequestEffect.Operation(operation)
     }

@@ -233,7 +233,6 @@ kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/w
 kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedVfsDiagnosticReceipt.kt	DISCARDS_REASON	1
 kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/NamedSourceOwnershipWorkTest.kt	DISCARDS_REASON	1
 kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/epoch/EpochSignalClassContract.kt	DISCARDS_REASON	1
-kotlin/adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/MutationRecoverySettlement.kt	DISCARDS_REASON	1
 kotlin/adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteLiveChangePlanStore.kt	DROPS_OUTCOME	1
 kotlin/adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteLiveChangeReceiptStore.kt	DROPS_OUTCOME	1
 kotlin/adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteMutationRecoveryDatabase.kt	ASSUMES_TYPE	1

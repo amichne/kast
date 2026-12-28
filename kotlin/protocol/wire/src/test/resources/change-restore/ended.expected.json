@@ -1,0 +1,59 @@
+[
+  [
+    "The workspace has no unfinished edit.",
+    {
+      "type": "NOTHING_UNFINISHED"
+    }
+  ],
+  [
+    "The edit stopped before it wrote to /two words/src/Main.kt.",
+    {
+      "type": "NOT_WRITTEN",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      }
+    }
+  ],
+  [
+    "/two words/src/Main.kt holds its content from before the edit. Kast wrote nothing.",
+    {
+      "type": "ALREADY_ORIGINAL",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      }
+    }
+  ],
+  [
+    "An earlier restore ended this edit. Kast did not read /two words/src/Main.kt again.",
+    {
+      "type": "ALREADY_RESTORED",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      }
+    }
+  ],
+  [
+    "/two words/src/Main.kt holds its content from before the edit again.",
+    {
+      "type": "RESTORED",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      },
+      "found": "PARTIAL"
+    }
+  ],
+  [
+    "/two words/src/Main.kt keeps its content, and the edit is closed.",
+    {
+      "type": "KEPT",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      }
+    }
+  ]
+]

@@ -273,6 +273,15 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
     }
 
     @Test
+    fun `an unfinished edit keeps its name and is no reason to recover the lock`() {
+        val code = ServiceFailureCode("EDIT_UNFINISHED")
+        val report = containerJson.encodeToString<ServiceRejection>(ServiceRejection.Host(code))
+        assertEquals(ContainerFailure.EDIT_UNFINISHED, shutdownFailure(64, report))
+        val rejected = Refinement.Rejected(ContainerFailure.EDIT_UNFINISHED)
+        assertEquals(rejected, settleWorkspaceHost(host, rejected))
+    }
+
+    @Test
     fun `only the service's explicit lock rejection can invoke recovery`() {
         val code = ServiceFailureCode("PROFILE_LOCK_UNPROVEN")
         val report = containerJson.encodeToString<ServiceRejection>(ServiceRejection.Host(code))

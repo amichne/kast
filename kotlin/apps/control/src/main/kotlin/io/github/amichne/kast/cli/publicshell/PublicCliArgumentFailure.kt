@@ -58,6 +58,7 @@ internal enum class PublicCliCombination(val guidance: String) {
     TRACE_WITH_SYMBOLS("--then=trace accepts only --output symbols."),
     RULE_WITH_BASELINE("Use it with --baseline."),
     BASELINE_WITH_RULE("Use it with --rule."),
+    ONE_RESTORE_DECISION("Use --keep or --overwrite, not both."),
     RELATION_SCOPE_WITH_RELATION("Use it with --relation or --then=trace."),
 }
 
