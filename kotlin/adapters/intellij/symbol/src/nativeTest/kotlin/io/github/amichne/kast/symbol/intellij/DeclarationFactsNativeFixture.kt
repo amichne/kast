@@ -20,7 +20,7 @@ import io.github.amichne.kast.symbol.contract.render
 import kotlinx.coroutines.runBlocking
 
 /** Reads the facts of the declarations in a small module with the standard library and a JDK. */
-open class DeclarationFactsNativeFixture : DeclarationSelectionNativeFixture() {
+sealed class DeclarationFactsNativeFixture : DeclarationSelectionNativeFixture() {
     protected fun prepare(vararg files: Pair<String, String>) {
         val stdlib = checkNotNull(PathManager.getJarPathForClass(Class.forName("kotlin.jvm.Throws")))
         ApplicationManager.getApplication().invokeAndWait {
