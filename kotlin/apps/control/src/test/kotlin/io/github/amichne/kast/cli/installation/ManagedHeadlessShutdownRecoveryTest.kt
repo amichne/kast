@@ -208,14 +208,14 @@ class ManagedHeadlessShutdownRecoveryTest {
         val blocked = IdeLifecycleResult.Blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
         val result =
             stopManagedHeadlessHost(
-                "/idea",
-                "/profile",
+                idea = "/idea",
+                profile = "/profile",
                 execute = { request ->
                     when (request) {
                         is ManagedHostRequest.Inspect -> fixture.response(fixture.inspected)
                         is ManagedHostRequest.Settle ->
                             ManagedHostResponse.Rejected(ManagedHostFailure.HOST_REJECTED, blocked)
-                        else -> error("The Host still has an unfinished edit")
+                        is ManagedHostRequest.Stop -> error("The Host still has an unfinished edit")
                     }
                 },
                 awaitExit = { error("No stop was requested") },

@@ -183,9 +183,9 @@ class PublicDeclaredEffectsCheckTest {
 
     private fun session(directory: Path, reads: MutableList<DaemonCanonicalRead>, exit: CliExit) =
         KastDirectToolSession(
-            emptySet(),
-            { CanonicalRootDiscovery.Discovered(canonicalRootFixture(directory)) },
-            { error("sets check runs no public tool") },
+            tools = emptySet(),
+            root = { CanonicalRootDiscovery.Discovered(canonicalRootFixture(directory)) },
+            invokePublic = { error("sets check runs no public tool") },
             beginInvocation = { AutoCloseable {} },
             invokeCommand = { operation ->
                 reads += (operation as CommandOperation.Read).read
