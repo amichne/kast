@@ -96,13 +96,25 @@ internal fun KtTypeReference.writtenName(): WrittenName? {
     return writtenName(segments)
 }
 
-/**
- * The names that can hold the state of a value: `Complete`, the owner of `Complete(rows)`, and the owner of the factory
- * `Proven.of(rows)`. A call on the result of another call names no state.
- */
-internal fun KtExpression.writtenStates(): List<WrittenName> {
+/** A name in an expression that can hold the state of its value. */
+internal sealed interface WrittenState {
+    val name: WrittenName
+
+    /** The state itself: `Complete` or `Complete(rows)`. */
+    data class Itself(override val name: WrittenName) : WrittenState
+
+    /** The class that has the called function: `Proven` in `Proven.of(rows)`. */
+    data class FactoryOwner(override val name: WrittenName) : WrittenState
+}
+
+/** `Peer.LIVE.name` reads a property of a state, and a call on the result of another call names no state. */
+internal fun KtExpression.writtenStates(): List<WrittenState> {
     val path = path()
-    return listOfNotNull(writtenName(path), writtenName(path.dropLast(1)))
+    val called = this is KtCallExpression || (this as? KtDotQualifiedExpression)?.selectorExpression is KtCallExpression
+    return listOfNotNull(
+        writtenName(path)?.let(WrittenState::Itself),
+        if (called) writtenName(path.dropLast(1))?.let(WrittenState::FactoryOwner) else null,
+    )
 }
 
 private fun KtExpression.path(): List<String> {

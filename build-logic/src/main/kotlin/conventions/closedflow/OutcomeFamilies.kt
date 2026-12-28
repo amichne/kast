@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtTypeReference
 
 /** One class, object or enum entry, and the types that it names as its parents. */
@@ -13,10 +14,12 @@ internal data class StateDeclaration(
     val parents: List<WrittenName>,
     val scope: NameScope,
     val closed: Boolean,
+    /** An object or an enum entry is one value, so a call on it is not a factory. */
+    val single: Boolean,
 )
 
 /** A fallback that gives the state [written], before the declaration of that state is known. */
-internal data class FallbackState(val finding: OpenFlowFinding, val written: List<WrittenName>, val scope: NameScope)
+internal data class FallbackState(val finding: OpenFlowFinding, val written: List<WrittenState>, val scope: NameScope)
 
 internal fun KtClassOrObject.stateDeclaration(file: KtFile): StateDeclaration? {
     val owner = generateSequence(parent) { it.parent }.filterIsInstance<KtClassOrObject>().firstOrNull()
@@ -29,6 +32,7 @@ internal fun KtClassOrObject.stateDeclaration(file: KtFile): StateDeclaration? {
             parents = parents,
             scope = nameScope(file),
             closed = hasModifier(KtTokens.SEALED_KEYWORD) || (this is KtClass && isEnum()),
+            single = this is KtObjectDeclaration || this is KtEnumEntry,
         )
     }
 }
@@ -56,7 +60,13 @@ internal class OutcomeFamilies(declarations: List<StateDeclaration>) {
         fallbacks.filter { fallback -> stateOf(fallback)?.let(::claimsCertainty) ?: false }.map { it.finding }
 
     private fun stateOf(fallback: FallbackState): DeclaredName? =
-        fallback.written.firstNotNullOfOrNull { written -> fallback.scope.declaration(written)?.name }
+        fallback.written.firstNotNullOfOrNull { written ->
+            val declaration = fallback.scope.declaration(written.name)
+            when (written) {
+                is WrittenState.Itself -> declaration
+                is WrittenState.FactoryOwner -> declaration?.takeUnless { it.single }
+            }?.name
+        }
 
     private fun claimsCertainty(state: DeclaredName): Boolean {
         val owners = families[state].orEmpty()

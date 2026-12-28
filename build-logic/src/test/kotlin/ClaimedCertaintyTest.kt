@@ -63,6 +63,10 @@ class ClaimedCertaintyTest {
                 "fun f(a: Any): Fault = when (a) { is String -> Fault.VERSION_UNSUPPORTED; else -> Fault.CORRUPT }",
                 // A call on the result of a call can have any type.
                 "fun f(a: String?): Any = a ?: Coverage.Exhaustive.toString().length",
+                // A property or a function of a state gives another value.
+                "fun f(a: String?): String = a ?: Peer.LIVE.name",
+                "fun f(a: String?): String = a ?: Peer.LIVE.toString()",
+                "fun f(a: String?): String = a ?: Coverage.Exhaustive.toString()",
             ]
     )
     fun `a fallback that names its evidence or its doubt is not counted`(code: String) {
