@@ -30,7 +30,6 @@ import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.DeclarationKeyAvailability
 import io.github.amichne.kast.symbol.contract.DeclarationKeySearch
-import java.nio.file.Path
 
 private const val MAXIMUM_CANDIDATES = 20
 private const val NANOSECONDS_PER_MILLISECOND = 1_000_000L
@@ -222,8 +221,8 @@ private fun QuerySymbol.keyed(): KeyedDeclaration? =
 
 /** The workspace-relative directory of a declaration that has a key, and so a workspace file. */
 private fun QuerySymbol.directory(): ProtocolText {
-    val relative = Path.of(selector.lease.workspaceRoot.value).relativize(Path.of(selector.file.stableValue)).parent
-    return ProtocolText.parse(relative?.joinToString("/") ?: ".").required()
+    val relative = selector.file.stableValue.removePrefix(selector.lease.workspaceRoot.value.removeSuffix("/") + "/")
+    return ProtocolText.parse(relative.substringBeforeLast('/', missingDelimiterValue = ".")).required()
 }
 
 private fun QueryFromDocument.DeclarationKey.rejection(
