@@ -19,6 +19,7 @@ object CanonicalHostedContract {
             CanonicalOperationWireBindings.sourceRead,
             CanonicalOperationWireBindings.diagnosticCheck,
             CanonicalOperationWireBindings.declaredEffectsCheck,
+            CanonicalOperationWireBindings.callReplacementPlan,
             CanonicalOperationWireBindings.changePlan,
             CanonicalOperationWireBindings.changeApply,
             CanonicalOperationWireBindings.changeRecover,

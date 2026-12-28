@@ -74,40 +74,53 @@ internal fun replayAdmission(
                     publicCliArgumentDiagnostic(parsed.failure),
                 )
             is Refinement.Refined ->
-                when (val command = parsed.value) {
-                    is PublicCliCommand.Query ->
-                        replayQueryAdmission(
-                            argv,
-                            stdin,
-                            directory,
-                            command.input,
-                            ReplayInvocation(ReplayOperation.EXECUTE, replayWorkspace(command.workspace, directory)),
-                        )
-                    is PublicCliCommand.Plan ->
-                        replayQueryAdmission(
-                            argv,
-                            stdin,
-                            directory,
-                            command.input,
-                            ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)),
-                        )
-                    is PublicCliCommand.DeclaredEffectsCheck ->
-                        replaySession(argv, stdin, ReplayOperation.DECLARED_EFFECTS_CHECK, command.workspace, directory)
-                    is PublicCliCommand.Sites ->
-                        replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
-                    is PublicCliCommand.Affected ->
-                        replaySession(argv, stdin, ReplayOperation.AFFECTED, command.workspace, directory)
-                    is PublicCliCommand.Impact ->
-                        replaySession(argv, stdin, ReplayOperation.IMPACT, command.workspace, directory)
-                    is PublicCliCommand.Callers ->
-                        replaySession(argv, stdin, ReplayOperation.CALLERS, command.workspace, directory)
-                    is PublicCliCommand.Help,
-                    is PublicCliCommand.NamespaceHelp,
-                    is PublicCliCommand.Describe,
-                    is PublicCliCommand.DescribeAgent -> replayMetadata(argv, stdin, directory)
-                }
+                replayCommand(command = parsed.value, argv = argv, stdin = stdin, directory = directory)
         }
     )
+
+private fun replayCommand(
+    command: PublicCliCommand,
+    argv: List<String>,
+    stdin: String,
+    directory: Path,
+): ReplayAdmissionReceipt =
+    when (command) {
+        is PublicCliCommand.Query ->
+            replayQueryAdmission(
+                argv,
+                stdin,
+                directory,
+                command.input,
+                ReplayInvocation(ReplayOperation.EXECUTE, replayWorkspace(command.workspace, directory)),
+            )
+        is PublicCliCommand.Plan ->
+            replayQueryAdmission(
+                argv,
+                stdin,
+                directory,
+                command.input,
+                ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)),
+            )
+        is PublicCliCommand.DeclaredEffectsCheck ->
+            replaySession(argv, stdin, ReplayOperation.DECLARED_EFFECTS_CHECK, command.workspace, directory)
+        is PublicCliCommand.PlanCallReplacement ->
+            replaySession(
+                argv = argv,
+                stdin = stdin,
+                operation = ReplayOperation.CALL_REPLACEMENT_PLAN,
+                workspace = command.workspace,
+                directory = directory,
+            )
+        is PublicCliCommand.Sites -> replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
+        is PublicCliCommand.Affected ->
+            replaySession(argv, stdin, ReplayOperation.AFFECTED, command.workspace, directory)
+        is PublicCliCommand.Impact -> replaySession(argv, stdin, ReplayOperation.IMPACT, command.workspace, directory)
+        is PublicCliCommand.Callers -> replaySession(argv, stdin, ReplayOperation.CALLERS, command.workspace, directory)
+        is PublicCliCommand.Help,
+        is PublicCliCommand.NamespaceHelp,
+        is PublicCliCommand.Describe,
+        is PublicCliCommand.DescribeAgent -> replayMetadata(argv, stdin, directory)
+    }
 
 /** Every published reply is one JSON document; a replay that is not one is a fixture failure. */
 private fun presentReplayReceipt(receipt: ReplayAdmissionReceipt): ReplayAdmissionReceipt =

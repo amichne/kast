@@ -6,6 +6,7 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalCallReplacementPlanCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonArray
@@ -335,6 +336,11 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
             unionSchema(
                 generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer),
                 generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer),
+            )
+        CanonicalOperation.CALL_REPLACEMENT_PLAN ->
+            unionSchema(
+                generatedOutputSchema(CanonicalCallReplacementPlanCliDocuments.plannedSerializer),
+                generatedOutputSchema(CanonicalCallReplacementPlanCliDocuments.rejectedSerializer),
             )
         CanonicalOperation.CHANGE_PLAN ->
             outcomeSchema(

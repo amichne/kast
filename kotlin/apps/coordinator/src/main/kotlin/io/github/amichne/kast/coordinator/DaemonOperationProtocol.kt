@@ -7,6 +7,7 @@ import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
@@ -92,6 +93,10 @@ sealed interface DaemonCanonicalRead {
     @Serializable @SerialName("source_read") data class SourceRead(val request: SourceReadRequest) : DaemonCanonicalRead
 
     @Serializable @SerialName("packs_check") data object DeclaredEffectsCheck : DaemonCanonicalRead
+
+    @Serializable
+    @SerialName("call_replacement_plan")
+    data class CallReplacementPlan(val request: CallReplacementPlanRequest) : DaemonCanonicalRead
 }
 
 @Serializable

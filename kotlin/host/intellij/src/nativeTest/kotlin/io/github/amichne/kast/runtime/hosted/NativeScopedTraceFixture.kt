@@ -3,6 +3,8 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import io.github.amichne.kast.change.intellij.replacement.bindCallReplacementCompiler
+import io.github.amichne.kast.change.protocol.replacement.CallReplacementReads
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.ReadLimitParameter
@@ -11,11 +13,13 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.query.contract.QueryBranchObservation
 import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import io.github.amichne.kast.query.protocol.CanonicalQueryReferences
 import io.github.amichne.kast.query.protocol.CanonicalSelectorDecoding
 import io.github.amichne.kast.query.protocol.CanonicalSourceReadProtocol
+import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
 import io.github.amichne.kast.query.protocol.QueryReferenceAuthority
 import io.github.amichne.kast.query.protocol.ReacquiringQueryReferences
 import io.github.amichne.kast.query.protocol.decodingFailure
@@ -27,6 +31,8 @@ import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.intellij.ProjectBoundIntellijRelationPort
 import io.github.amichne.kast.relation.service.RelationService
+import io.github.amichne.kast.runtime.hosted.replacement.QueriedRecipeDeclarations
+import io.github.amichne.kast.runtime.hosted.replacement.RecipeDeclarationQueries
 import io.github.amichne.kast.source.contract.SourceReadContext
 import io.github.amichne.kast.source.contract.SourceReadContextPort
 import io.github.amichne.kast.source.contract.SourceReadContinuationPort
@@ -132,6 +138,27 @@ internal class NativeScopedTraceFixture(
             model = model,
             budget = RelationBudget(resources, RelationByteLimit.parse(RETURNED_BYTES).traceRefined()),
             limits = limits,
+        )
+
+    /** The reads that the Host gives a call replacement plan, on this fixture's lease and model. */
+    fun callReplacementReads(policy: QueryInvocationPolicy): CallReplacementReads =
+        CallReplacementReads(
+            declarations =
+                QueriedRecipeDeclarations(
+                    protocol = protocol(),
+                    references = references,
+                    authority = lease,
+                    queries =
+                        RecipeDeclarationQueries(
+                            NativePacketQueryServices.budget,
+                            policy,
+                            QueryExecutionModeDocument.BOUNDED,
+                        ),
+                ),
+            relations = relations(),
+            budget = RelationBudget(resources, RelationByteLimit.parse(RETURNED_BYTES).traceRefined()),
+            compiler = bindCallReplacementCompiler(project, model),
+            validation = validation(lease),
         )
 
     fun valueServices() =

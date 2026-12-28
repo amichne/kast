@@ -10,6 +10,7 @@ enum class CanonicalOperation(val id: OperationId) {
     SOURCE_READ(canonicalOperationId("source.read")),
     DIAGNOSTIC_CHECK(canonicalOperationId("diagnostic.check")),
     DECLARED_EFFECTS_CHECK(canonicalOperationId("declared-effects.check")),
+    CALL_REPLACEMENT_PLAN(canonicalOperationId("call-replacement.plan")),
     CHANGE(canonicalOperationId("change.run")),
     CHANGE_PLAN(canonicalOperationId("change.plan")),
     CHANGE_APPLY(canonicalOperationId("change.apply")),

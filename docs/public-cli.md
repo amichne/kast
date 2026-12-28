@@ -369,6 +369,30 @@ A set difference (`--minus`) and an anti join (`--without`) reject a partial or 
 value of `accepted_completeness`. A request without the field gets the same answer as before: a refusal before the
 read when Kast knows that the answer is partial, or else a `COMPLETION_UNPROVEN` rejection with retained evidence.
 
+## Preview a call replacement
+
+`kast edit plan-call-replacement --request FILE` runs the operation `call-replacement.plan`. The request is a call replacement
+recipe: the declaration keys of the old and the new function, the conditions on a call, and the value of each new argument.
+`kast describe edit.plan-call-replacement` gives its schemas and an example.
+[Make an edit](public/edits.mdx#see-what-a-call-replacement-does-before-you-edit) explains the answer to users.
+
+The command is a read. No type on its path can write a source file: the compiler reads each changed file from memory.
+The order of the decisions is fixed:
+
+1. Decode the recipe strictly. An unknown field, condition or value rejects it before Kast starts a session.
+2. Select each declaration by its key, and check the recipe against their parameters. Each argument of the old call is used once,
+   or a condition states the literal that permits its removal.
+3. Find each reference to the old function in the workspace, with generated source included. A selection without proof of
+   completeness ends the run with `SELECTION_INCOMPLETE`, and no plan exists.
+4. Divide the references. An import, a documentation link and a label are not uses, so `name_only` lists them apart.
+5. Write the new calls of one file in memory. The compiler must resolve each new call to the new function, give it the type of the
+   old call, keep the type of each argument, keep each other name in and near the call on its declaration, and add no error.
+   A call that fails goes to the residue, and Kast checks the file again without it.
+
+`selected` is always `changed` plus `residue`, and the counts of `reasons` add up to `residue`.
+A plan is `COMPLETE` also with residue, so it exits `0`. A recipe or a key that the caller can correct exits `2`,
+and a selection without proof exits `10`.
+
 ## Read output and exit status
 
 Semantic commands emit the existing RPC outcome in JSON with a final newline by default.

@@ -3,12 +3,15 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.cli.direct.managedRejectionSerializers
 import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.generatedRequestSchema
+import io.github.amichne.kast.cli.installedSemanticResultSchema
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.cli.queryPlanOutputSchema
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.coordinator.query.PublicToolExample
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
+import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Required
@@ -167,7 +170,8 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
-        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> PublicCliEffect.READ
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> PublicCliEffect.READ
     }
 
 private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
@@ -176,7 +180,8 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.QUERY_PLAN,
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicCliInputMode.entries
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
+        PublicCliCommandId.EDIT_REPLACE_BODY,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
@@ -213,6 +218,7 @@ private fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE")
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> generatedRequestSchema(CallReplacementPlanRequest.serializer())
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolContract.parameters(command.toolIdentity())
     }
@@ -251,12 +257,17 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                 )
                 .jsonObject
         PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
-            semanticReplySchema(
-                io.github.amichne.kast.cli.installedSemanticResultSchema(
-                    io.github.amichne.kast.protocol.contract.CanonicalOperation.DECLARED_EFFECTS_CHECK
-                )
-            )
-        else -> semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
+            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.DECLARED_EFFECTS_CHECK))
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
+            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
+        PublicCliCommandId.QUERY,
+        PublicCliCommandId.RESULT_READ,
+        PublicCliCommandId.RESULT_RESUME,
+        PublicCliCommandId.SOURCE_READ,
+        PublicCliCommandId.DIAGNOSTIC_CHECK,
+        PublicCliCommandId.EDIT_ADD_DECLARATION,
+        PublicCliCommandId.EDIT_REPLACE_BODY ->
+            semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
     }
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
@@ -305,6 +316,7 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
             PublicCliCommandId.EDIT_ADD_DECLARATION,
             PublicCliCommandId.EDIT_REPLACE_BODY ->
                 return PublicToolContract.examples(command.toolIdentity()).examples.values.toList()
+            PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> return listOf(callReplacementExample)
             PublicCliCommandId.DESCRIBE -> return emptyList()
             PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.

@@ -252,7 +252,8 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> processFlags
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> processFlags + PublicCliFlag.REQUEST
+        PublicCliCommandId.EDIT_REPLACE_BODY,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> processFlags + PublicCliFlag.REQUEST
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

@@ -1,0 +1,149 @@
+[
+  {
+    "defect": "a field that no recipe has",
+    "recipe": {
+      "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+      "new": "v1:function:api.fetch:(api.FetchKey)",
+      "when": [
+        {
+          "type": "ARGUMENT_IS_NULL_LITERAL",
+          "parameter": "fallback"
+        }
+      ],
+      "arguments": [
+        {
+          "parameter": "key",
+          "value": {
+            "type": "CONSTRUCT",
+            "constructor": "v1:constructor:api.FetchKey:(kotlin.String)",
+            "arguments": [
+              {
+                "parameter": "value",
+                "of": "id"
+              }
+            ]
+          }
+        }
+      ],
+      "limit": 5
+    }
+  },
+  {
+    "defect": "a condition that Kast does not know",
+    "recipe": {
+      "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+      "new": "v1:function:api.fetch:(api.FetchKey)",
+      "when": [
+        {
+          "type": "ARGUMENT_IS_LITERAL",
+          "parameter": "fallback"
+        }
+      ],
+      "arguments": [
+        {
+          "parameter": "key",
+          "value": {
+            "type": "CONSTRUCT",
+            "constructor": "v1:constructor:api.FetchKey:(kotlin.String)",
+            "arguments": [
+              {
+                "parameter": "value",
+                "of": "id"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "defect": "a value that Kast does not know",
+    "recipe": {
+      "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+      "new": "v1:function:api.fetch:(api.FetchKey)",
+      "when": [
+        {
+          "type": "ARGUMENT_IS_NULL_LITERAL",
+          "parameter": "fallback"
+        }
+      ],
+      "arguments": [
+        {
+          "parameter": "key",
+          "value": {
+            "type": "TEXT",
+            "text": "FetchKey(id)"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "defect": "a declaration without the key format",
+    "recipe": {
+      "old": "legacy.legacyFetch",
+      "new": "v1:function:api.fetch:(api.FetchKey)",
+      "when": [
+        {
+          "type": "ARGUMENT_IS_NULL_LITERAL",
+          "parameter": "fallback"
+        }
+      ],
+      "arguments": [
+        {
+          "parameter": "key",
+          "value": {
+            "type": "CONSTRUCT",
+            "constructor": "v1:constructor:api.FetchKey:(kotlin.String)",
+            "arguments": [
+              {
+                "parameter": "value",
+                "of": "id"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "defect": "no conditions field",
+    "recipe": {
+      "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+      "new": "v1:function:api.fetch:(api.FetchKey)",
+      "arguments": [
+        {
+          "parameter": "key",
+          "value": {
+            "type": "CONSTRUCT",
+            "constructor": "v1:constructor:api.FetchKey:(kotlin.String)",
+            "arguments": [
+              {
+                "parameter": "value",
+                "of": "id"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "defect": "an argument without a value",
+    "recipe": {
+      "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+      "new": "v1:function:api.fetch:(api.FetchKey)",
+      "when": [
+        {
+          "type": "ARGUMENT_IS_NULL_LITERAL",
+          "parameter": "fallback"
+        }
+      ],
+      "arguments": [
+        {
+          "parameter": "key"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,100 @@
+{
+  "valid": {
+    "operation": "call-replacement.plan",
+    "status": "COMPLETE",
+    "plan": {
+      "summary": "0 selected = 0 changed + 0 residue",
+      "selected": 0,
+      "changed": 0,
+      "residue": 0,
+      "reasons": [],
+      "changes": [],
+      "unchanged": [],
+      "name_only": []
+    }
+  },
+  "invalid": [
+    {
+      "defect": "no plan",
+      "document": {
+        "operation": "call-replacement.plan",
+        "status": "COMPLETE"
+      }
+    },
+    {
+      "defect": "a status that no plan has",
+      "document": {
+        "operation": "call-replacement.plan",
+        "status": "UNKNOWN",
+        "plan": {
+          "summary": "0 selected = 0 changed + 0 residue",
+          "selected": 0,
+          "changed": 0,
+          "residue": 0,
+          "reasons": [],
+          "changes": [],
+          "unchanged": [],
+          "name_only": []
+        }
+      }
+    },
+    {
+      "defect": "another operation",
+      "document": {
+        "operation": "change.plan",
+        "status": "COMPLETE",
+        "plan": {
+          "summary": "0 selected = 0 changed + 0 residue",
+          "selected": 0,
+          "changed": 0,
+          "residue": 0,
+          "reasons": [],
+          "changes": [],
+          "unchanged": [],
+          "name_only": []
+        }
+      }
+    },
+    {
+      "defect": "a field that no reply has",
+      "document": {
+        "operation": "call-replacement.plan",
+        "status": "COMPLETE",
+        "plan": {
+          "summary": "0 selected = 0 changed + 0 residue",
+          "selected": 0,
+          "changed": 0,
+          "residue": 0,
+          "reasons": [],
+          "changes": [],
+          "unchanged": [],
+          "name_only": []
+        },
+        "extra": 1
+      }
+    },
+    {
+      "defect": "a plan without its counts",
+      "document": {
+        "operation": "call-replacement.plan",
+        "status": "COMPLETE",
+        "plan": {
+          "summary": "0 selected = 0 changed + 0 residue",
+          "selected": 0,
+          "changed": 0,
+          "reasons": [],
+          "changes": [],
+          "unchanged": [],
+          "name_only": []
+        }
+      }
+    },
+    {
+      "defect": "a rejection without a cause",
+      "document": {
+        "operation": "call-replacement.plan",
+        "status": "REJECTED"
+      }
+    }
+  ]
+}

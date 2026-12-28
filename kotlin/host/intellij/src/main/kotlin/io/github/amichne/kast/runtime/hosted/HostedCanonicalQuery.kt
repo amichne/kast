@@ -28,6 +28,7 @@ import io.github.amichne.kast.runtime.hosted.effects.HostedCallbackEffectAdmissi
 import io.github.amichne.kast.runtime.hosted.effects.admitDeclaredEffectSets
 import io.github.amichne.kast.runtime.hosted.effects.bind
 import io.github.amichne.kast.runtime.hosted.effects.checkHostedDeclaredEffectSets
+import io.github.amichne.kast.runtime.hosted.replacement.planHostedCallReplacement
 import io.github.amichne.kast.source.contract.SourceTextByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalByteLimit
@@ -106,6 +107,15 @@ internal suspend fun evaluateHostedCanonicalQuery(
                 evaluateHostedDiagnostic(project, services, context, request)
             }
         is HostedRequest.DeclaredEffectsCheck -> return checkHostedDeclaredEffectSets(project, context)
+        is HostedRequest.PlanCallReplacement ->
+            return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
+                planHostedCallReplacement(
+                    project = project,
+                    services = services,
+                    context = context,
+                    request = request.request,
+                )
+            }
     }
 }
 

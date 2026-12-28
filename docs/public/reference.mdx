@@ -44,6 +44,7 @@ Quote a Kotlin name that has spaces and leave out its backticks, as in `kast fin
   | [`kast diagnostic check`](/diagnostics#inspect-the-result-in-a-script) | Read compiler diagnostics for a path. |
   | [`kast declared-effects check`](/callbacks#check-declared-effects) | Check which rules apply and read the reason for each result. |
   | [`kast edit add-declaration`, `kast edit replace-body`](/edits) | Add one declaration or replace one function body. Print the change receipt. |
+  | [`kast edit plan-call-replacement`](/edits#see-what-a-call-replacement-does-before-you-edit) | Show the new text of each call of a function, or the reason that the call stays. Write no file. |
   | `kast describe` | List the query and edit commands with what each one does. `kast describe query` adds the flags of one command. `--section` selects its schemas or examples. `kast describe find --section output` shows the JSON schema of an agent command. |
 </Accordion>
 

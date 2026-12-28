@@ -1,17 +1,18 @@
 ---
 title: "What can my agent change through Kast?"
 sidebarTitle: "Make an edit"
-description: "Use kast edit to add a declaration or replace a Kotlin function body. Verify the target, inspect the change receipt and handle an interrupted edit."
+description: "Use kast edit to add a declaration, replace a Kotlin function body or preview a call replacement. Verify the target and inspect the change receipt."
 keywords:
   - "kast edit"
   - "add-declaration"
   - "replace-body"
+  - "plan-call-replacement"
   - "change receipt"
   - "Kotlin"
 icon: "file-pen-line"
 ---
 
-Your agent can make two kinds of changes to an existing Kotlin file with `kast edit`. For all other changes, your agent reads code with Kast and uses its own tools to edit it.
+Your agent can make two kinds of changes to an existing Kotlin file with `kast edit`. It can also [see what a call replacement does](#see-what-a-call-replacement-does-before-you-edit) in the whole workspace without a write. For all other changes, your agent reads code with Kast and uses its own tools to edit it.
 
 ## Choose the edit
 
@@ -20,7 +21,7 @@ Your agent can make two kinds of changes to an existing Kotlin file with `kast e
 | Add one declaration | `kast edit add-declaration` inserts it inside the existing body of a top-level class or object, or after a top-level function, property or type alias. |
 | Change a function’s implementation | `kast edit replace-body` replaces the block body of a named, non-inline Kotlin function. It preserves the signature and surrounding source. |
 
-Each command reads one JSON request with `--request FILE`, or with `--request -` from stdin. The request has the exact target reference and the declaration or body text. Run `kast describe edit.add-declaration --section examples --json` or `kast describe edit.replace-body --section examples --json` to see request documents.
+Both commands read one JSON request with `--request FILE`, or with `--request -` from stdin. The request has the exact target reference and the declaration or body text. Run `kast describe edit.add-declaration --section examples --json` or `kast describe edit.replace-body --section examples --json` to see request documents.
 
 ```bash
 kast find submitOrder --fields ref
@@ -65,6 +66,59 @@ The comparison does not cover libraries or code outside the workspace.
 We [tested this check](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md#no-verified-edit-is-wrong) with 136 edits to http4k and compiled each edit with Gradle. Of the edits that compile, 20 changed what existing code calls. **Kast refused all 20.** Each of the 24 edits that Kast verified compiled and changed no existing call.
 
 `kast edit replace-body` needs no such comparison. Names that a block body declares are not visible outside it. Kast rejects a body for an inline function, and a body that has a contract.
+
+## See what a call replacement does before you edit
+
+A migration often replaces each call of one function with a call of another. `kast edit plan-call-replacement` shows what happens to each use, and writes no file. Kast finds every use in the workspace, writes the new calls in memory, and lets the compiler read each changed file.
+
+State the rule in one JSON document, a call replacement recipe. This one turns `legacyFetch(id, null)` into `fetch(FetchKey(id))`:
+
+```json
+{
+  "old": "v1:function:shop.legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+  "new": "v1:function:shop.api.fetch:(shop.api.FetchKey)",
+  "when": [{ "type": "ARGUMENT_IS_NULL_LITERAL", "parameter": "fallback" }],
+  "arguments": [
+    {
+      "parameter": "key",
+      "value": {
+        "type": "CONSTRUCT",
+        "constructor": "v1:constructor:shop.api.FetchKey:(kotlin.String)",
+        "arguments": [{ "parameter": "value", "of": "id" }]
+      }
+    }
+  ]
+}
+```
+
+`old`, `new` and `constructor` are [declaration keys](/queries#name-a-declaration-in-a-file-you-commit), so the document can stay in the repository. `of` names a parameter of the old function, and the new call takes the text of that argument. To pass an argument without a constructor, use `{ "type": "ARGUMENT", "of": "id" }`. Each parameter of the old function needs one use or one condition in `when`. Kast rejects a recipe that drops an argument or evaluates it twice.
+
+```bash
+kast edit plan-call-replacement --request fetch.json --json --jq '.document.plan.summary'
+```
+
+```text
+412 selected = 397 changed + 15 residue
+```
+
+The residue is the uses that stay. `plan.changes` gives the old and the new text of each changed call. `plan.unchanged` gives each use that stays with its reason, and `plan.reasons` counts them:
+
+| `reason` | Why the use stays | Examples in `detail` |
+| --- | --- | --- |
+| `PRECONDITION_FALSE` | It does not meet a condition of the recipe. | `ARGUMENT_NOT_NULL_LITERAL`, `CALLABLE_REFERENCE` for `::legacyFetch`, `EVALUATION_ORDER`, `JAVA_SOURCE` |
+| `PRECONDITION_UNKNOWN` | Kast cannot show whether it meets each condition. | `ARGUMENT_OMITTED` when the call uses a default value |
+| `CONFLICT` | The new text would mean something else there, or a comment would be lost. | `NAME_CAPTURED`, `COMMENT_LOST`, `INSIDE_REPLACEMENT` |
+| `GENERATED_SOURCE` | A tool writes the file, so an edit does not last. | `GENERATED_SOURCE_ROOT` |
+| `POSTCONDITION_FAILED` | The compiler read the new call and found a difference. | `RESULT_TYPE_DIFFERS`, `COMPILER_ERROR`, `BINDING_MOVED` |
+
+A plan with residue is a complete answer and exits with `0`. If Kast cannot prove that it found each use, it gives no plan, exits with `10` and names the gap. A recipe that Kast cannot use exits with `2`.
+
+Know these limits before you apply a plan with your own tool:
+
+- The old and the new function must be top-level Kotlin functions in your source, without a receiver, context parameters or `vararg`.
+- New calls use full names such as `shop.api.fetch`. Kast lists each import of the old function in `plan.name_only`, but does not change it.
+- An argument that holds another changed call contains that change already. Its own entry has the `placement` `INSIDE_CHANGED_CALL`, so apply only the `OUTER` entries.
+- The compiler proves types and names, not behavior. Run your tests after you apply the plan.
 
 ## Correct a rejected edit
 

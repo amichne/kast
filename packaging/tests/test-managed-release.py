@@ -197,6 +197,7 @@ class ReleaseAdmissionTest(unittest.TestCase):
                 "source.read",
                 "diagnostic.check",
                 "declared-effects.check",
+                "call-replacement.plan",
                 "change.plan",
                 "change.apply",
                 "change.recover",

@@ -251,6 +251,8 @@ internal fun directOperation(call: DaemonOperationCall): Refinement<HostOperatio
                     is DaemonCanonicalRead.SourceRead -> directPreparers.sourceRead.prepare(read.request)
                     DaemonCanonicalRead.DeclaredEffectsCheck ->
                         directPreparers.declaredEffectsCheck.prepare(DeclaredEffectsCheckRequest)
+                    is DaemonCanonicalRead.CallReplacementPlan ->
+                        directPreparers.callReplacementPlan.prepare(read.request)
                 }
             DaemonOperationCall.WorkspaceStatus -> return Refinement.Refined(HostOperation.Status)
             DaemonOperationCall.PrepareWorkspace -> return Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)

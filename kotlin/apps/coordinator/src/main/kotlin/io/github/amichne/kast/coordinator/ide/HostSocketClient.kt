@@ -8,6 +8,7 @@ import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityRequirements
 import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.protocol.wire.presentation.HostedRequestEffect
@@ -347,7 +348,7 @@ private fun HostOperation.runnerControlsResponse(): Boolean =
         is HostOperation.Read ->
             when (val effect = request.hostedEffect) {
                 is HostedRequestEffect.QueryRun -> effect.executionMode == QueryExecutionModeDocument.RUNNER_CONTROLLED
-                is HostedRequestEffect.Operation,
+                is HostedRequestEffect.Operation -> effect.operation == CanonicalOperation.CALL_REPLACEMENT_PLAN
                 is HostedRequestEffect.ChangePlan,
                 is HostedRequestEffect.ChangeApply,
                 is HostedRequestEffect.ChangeRecover -> false

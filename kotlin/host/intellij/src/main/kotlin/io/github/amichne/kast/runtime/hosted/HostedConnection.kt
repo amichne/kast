@@ -73,13 +73,13 @@ internal suspend fun serveHostedConnection(
 private sealed interface HostedConnectionDispatch {
     data object Completed : HostedConnectionDispatch
 
-    data class RunnerControlled(val request: HostedRequest.Query) : HostedConnectionDispatch
+    data class RunnerControlled(val request: HostedRequest.Read) : HostedConnectionDispatch
 }
 
 private sealed interface HostedConnectionRequest {
     data object Bounded : HostedConnectionRequest
 
-    data class RunnerControlled(val request: HostedRequest.Query) : HostedConnectionRequest
+    data class RunnerControlled(val request: HostedRequest.Read) : HostedConnectionRequest
 }
 
 private fun admitHostedConnectionDispatch(request: HostedRequest): HostedConnectionRequest =
@@ -95,6 +95,7 @@ private fun admitHostedConnectionDispatch(request: HostedRequest): HostedConnect
                 is QueryRunRequest.Resume,
                 is QueryRunRequest.ReadResult -> HostedConnectionRequest.Bounded
             }
+        is HostedRequest.PlanCallReplacement -> HostedConnectionRequest.RunnerControlled(request)
         is HostedRequest.Describe,
         is HostedRequest.Refresh,
         is HostedRequest.Classes,
