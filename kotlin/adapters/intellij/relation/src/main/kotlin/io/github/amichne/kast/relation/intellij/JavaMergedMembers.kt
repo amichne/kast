@@ -16,9 +16,8 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.PsiUtil
 import com.intellij.psi.util.TypeConversionUtil
 import io.github.amichne.kast.relation.contract.RelationEndpoint
-import org.jetbrains.kotlin.asJava.classes.KtLightClass
 import org.jetbrains.kotlin.asJava.elements.KtLightMethod
-import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
+import org.jetbrains.kotlin.resolve.jvm.diagnostics.JvmDeclarationOriginKind
 
 /**
  * The methods that this Java name selects beside the one that Java resolution gives. A class that inherits one method
@@ -30,7 +29,9 @@ internal fun PsiReference.javaMergedMethods(): List<PsiMethod> {
     val selected = resolve() as? PsiMethod
     val owner = selected?.containingClass
     if (selected == null || owner == null || !selected.canBeInheritedTwice()) return emptyList()
-    val receiver = (element as? PsiReferenceExpression)?.receivingClass(owner)
+    val receiver =
+        if (this is JavaImplicitCallReference.Member) receivingClass.unlessTypeParameter()
+        else (element as? PsiReferenceExpression)?.receivingClass(owner)
     if (receiver == null || receiver == owner && !selected.isWrittenByDelegation()) return emptyList()
     val signature = selected.signatureIn(receiver)
     val inherited =
@@ -57,11 +58,8 @@ internal fun IntellijK2RelationProjection.confirmJavaMergedMethod(
 private fun PsiMethod.canBeInheritedTwice(): Boolean =
     !isConstructor && !hasModifierProperty(PsiModifier.STATIC) && !hasModifierProperty(PsiModifier.PRIVATE)
 
-/** The light method of `by` has its origin in the class of the inherited declaration. */
-private fun PsiMethod.isWrittenByDelegation(): Boolean {
-    val origin = (this as? KtLightMethod)?.kotlinOrigin?.containingClassOrObject
-    return origin != null && origin != (containingClass as? KtLightClass)?.kotlinOrigin
-}
+private fun PsiMethod.isWrittenByDelegation(): Boolean =
+    (this as? KtLightMethod)?.lightMemberOrigin?.originKind == JvmDeclarationOriginKind.DELEGATION
 
 private fun PsiMethod.signatureIn(receiver: PsiClass): MethodSignature =
     getSignature(

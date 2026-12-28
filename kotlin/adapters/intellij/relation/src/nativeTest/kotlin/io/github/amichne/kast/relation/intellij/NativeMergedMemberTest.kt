@@ -80,6 +80,10 @@ class NativeMergedMemberTest : NativeConventionFixture() {
             listOf("alone", "javaAlone"),
             fixture.users(RelationMeaning.References) { kotlin("Single", "alone") },
         )
+        assertEquals(
+            listOf("lone", "javaLone"),
+            fixture.users(RelationMeaning.References) { java("JavaSingle", "lonely") },
+        )
     }
 
     fun testCallersListTheUseForBothDeclarations() {
@@ -91,6 +95,29 @@ class NativeMergedMemberTest : NativeConventionFixture() {
         for (owner in listOf("JavaLeft", "JavaRight")) {
             val callers = fixture.users(RelationMeaning.Callers) { java(owner, "getTitle") }
             assertEquals(owner, listOf("kotlinTitle", "titles"), callers)
+        }
+    }
+
+    /** Java writes no name when a loop calls `iterator()` and when a resource closes. */
+    fun testAnImplicitJavaCallNamesBothDeclarations() {
+        val fixture = mergedFixture()
+        for (meaning in listOf(RelationMeaning.References, RelationMeaning.Callers)) {
+            for (owner in listOf("OpenLeft", "OpenRight")) assertEquals(
+                "$meaning $owner",
+                listOf("resource", "resourceName", "delegated", "closed", "passedOn"),
+                fixture.users(meaning) { java(owner, "close") },
+            )
+            for (owner in listOf("OpenBase", "OpenName")) assertEquals(
+                "$meaning $owner",
+                listOf("inherited"),
+                fixture.users(meaning) { java(owner, "close") },
+            )
+            assertEquals("$meaning", listOf("overridden"), fixture.users(meaning) { java("OpenOwn", "close") })
+            for (owner in listOf("EachLeft", "EachRight")) assertEquals(
+                "$meaning $owner",
+                listOf("delegated", "loop"),
+                fixture.users(meaning) { java(owner, "iterator") },
+            )
         }
     }
 
@@ -263,6 +290,8 @@ private val KOTLIN =
     fun passed(passed: Passed<String>) = passed.pass("a")
     fun under(under: Under) = under.pass("a")
     class Inner(both: PassBoth<String>) : PassBoth<String> by both { fun inside() = pass("a") }
+    class Lone(single: JavaSingle) : JavaSingle by single
+    fun lone(lone: Lone) = lone.lonely()
     fun alone(alone: Alone) = alone.alone()
     fun nearest(nearest: Nearest) = nearest.shared()
     interface HeldLeft { fun held(): Int }
@@ -280,6 +309,7 @@ private val KOTLIN =
         fun both(value: Both) = value.twice()
         return Text().emit("x") + Generic<String>().emit("y")
     }
+    class Opened(open: OpenBoth, each: EachBoth) : OpenBoth by open, EachBoth by each
     fun kotlinTwin(both: JavaBoth) = both.twin()
     fun kotlinTitle(both: JavaBoth) = both.title
     """
@@ -288,12 +318,24 @@ private val KOTLIN =
 private val JAVA =
     """
     package consumer;
+    import java.util.Iterator;
     import java.util.function.IntSupplier;
     import java.util.function.ToIntBiFunction;
     import java.util.function.ToIntFunction;
     interface JavaLeft { int twin(); String getTitle(); }
     interface JavaRight { int twin(); String getTitle(); }
     interface JavaBoth extends JavaLeft, JavaRight { }
+    interface OpenLeft extends AutoCloseable { void close(); }
+    interface OpenRight { void close(); }
+    interface OpenBoth extends OpenLeft, OpenRight { }
+    class OpenBase { public void close() { } }
+    interface OpenName extends AutoCloseable { void close(); }
+    class OpenMixed extends OpenBase implements OpenName { }
+    class OpenOwn implements OpenBoth { public void close() { } }
+    interface EachLeft extends Iterable<String> { Iterator<String> iterator(); }
+    interface EachRight { Iterator<String> iterator(); }
+    interface EachBoth extends EachLeft, EachRight { }
+    interface JavaSingle { int lonely(); }
     interface JavaFirst { int bound(); }
     interface JavaSecond { int bound(); }
     class Uses {
@@ -307,12 +349,21 @@ private val JAVA =
         int javaPassed(Passed<String> passed) { return passed.pass("a"); }
         int javaUnder(Under under) { return under.pass("a"); }
         int javaAlone(Alone alone) { return alone.alone(); }
+        int javaLone(Lone lone) { return lone.lonely(); }
         int javaNearest(Nearest nearest) { return nearest.shared(); }
         int twins(JavaBoth both) { return both.twin(); }
         IntSupplier twinValue(JavaBoth both) { return both::twin; }
         ToIntFunction<JavaBoth> twinUnbound() { return JavaBoth::twin; }
         ToIntFunction<Labelled> javaLabel() { return Labelled::label; }
         ToIntBiFunction<Passed<String>, String> javaPass() { return Passed<String>::pass; }
+        void resource(OpenBoth both) { try (OpenBoth open = both) { open.hashCode(); } }
+        void resourceName(OpenBoth both) { try (both) { both.hashCode(); } }
+        void inherited(OpenMixed both) { try (both) { both.hashCode(); } }
+        void overridden(OpenOwn both) { try (both) { both.hashCode(); } }
+        void delegated(Opened both) { try (both) { for (String each : both) { each.length(); } } }
+        void closed(OpenBoth both) { both.close(); }
+        void passedOn(Opened both) { both.close(); }
+        void loop(EachBoth both) { for (String each : both) { each.length(); } }
         String titles(JavaBoth both) { return both.getTitle(); }
         <T extends JavaFirst & JavaSecond> int bounded(T both) { return both.bound(); }
     }

@@ -29,8 +29,12 @@ internal sealed class JavaImplicitCallReference(site: PsiElement, range: TextRan
     /** `for (T item : items)` calls `iterator()` of the static type, and a resource closes with `close()`. */
     class Member(site: PsiElement, text: PsiElement, private val call: JavaMemberCall) :
         JavaImplicitCallReference(site, text.textRange.shiftLeft(site.textRange.startOffset)) {
+        /** The class of the value that the statement calls. Null when its type does not resolve. */
+        val receivingClass: PsiClass?
+            get() = PsiUtil.resolveClassInType(call.receiver())
+
         override fun resolve(): PsiElement? =
-            PsiUtil.resolveClassInType(call.receiver())
+            receivingClass
                 ?.visibleSignatures
                 ?.firstOrNull { it.name == call.name && it.parameterTypes.isEmpty() }
                 ?.method
