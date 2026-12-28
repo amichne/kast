@@ -222,8 +222,8 @@ internal fun <Row> RetainedPager.callersListing(
             Refinement.Refined(
                 when {
                     read.value.qualified -> CallersListing.Incomplete(read.value, read.value.first.partialGap())
-                    !read.value.evidenceComplete -> CallersListing.Incomplete(read.value, CallersGap.EvidenceIncomplete)
-                    else -> CallersListing.Complete(read.value)
+                    read.value.evidenceComplete -> CallersListing.Complete(read.value)
+                    else -> CallersListing.Incomplete(read.value, CallersGap.EvidenceIncomplete)
                 }
             )
         is Refinement.Rejected ->

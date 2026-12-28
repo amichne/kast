@@ -221,9 +221,9 @@ internal class NativePreparationAwaiter(
                         when {
                             host != null && host != admitted.value.host ->
                                 WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
-                            project != null && project.id != admitted.value.project ->
-                                WorkspacePreparationOutcome.Blocked(IdeLifecycleFailure.STALE_PROJECT)
-                            else -> WorkspacePreparationOutcome.Complete(admitted.value)
+                            project == null || project.id == admitted.value.project ->
+                                WorkspacePreparationOutcome.Complete(admitted.value)
+                            else -> WorkspacePreparationOutcome.Blocked(IdeLifecycleFailure.STALE_PROJECT)
                         }
                 }
             is IdeLifecycleResult.Blocked -> WorkspacePreparationOutcome.Blocked(response)
