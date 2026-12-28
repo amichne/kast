@@ -19,6 +19,7 @@ import io
 import json
 import os
 import platform
+import re
 import selectors
 import shutil
 import signal
@@ -973,6 +974,31 @@ MAXIMUM_RETAINED_HOST_LOGS = 16
 MAXIMUM_RETAINED_HOST_LOG_BYTES = 512 * 1024
 
 
+# The headless Host logs the address of each HTTPS request before it connects, and names its plugin
+# repository at the first start in a workspace. Without Kast's launch options, the IDE uses these
+# two JetBrains servers.
+VENDOR_DOWNLOAD = re.compile(rb"https://(?:download|plugins)\.jetbrains\.com[^\s,)]*")
+
+
+def host_logs(home: Path) -> list[Path]:
+    found: list[Path] = []
+    for directory, children, files in os.walk(home):
+        children[:] = sorted(name for name in children if name not in HOST_LOG_PRUNED_DIRECTORIES)
+        found.extend(Path(directory) / name for name in sorted(files) if name in HOST_LOG_NAMES)
+    return found
+
+
+def require_no_vendor_download(home: Path) -> None:
+    """Every Host that ran under this home worked without a request to JetBrains."""
+    logs = [path for path in host_logs(home) if path.name == "idea.log"]
+    if not logs:
+        raise ValueError("no Host log shows which servers the Host contacted")
+    for path in logs:
+        found = VENDOR_DOWNLOAD.search(path.read_bytes())
+        if found is not None:
+            raise ValueError(f"Host names a JetBrains download: {found[0].decode()}")
+
+
 def retain_host_logs(home: Path, evidence: Path) -> Path:
     """Copy the tail of each Host log under the disposable home into evidence.
 
@@ -983,11 +1009,7 @@ def retain_host_logs(home: Path, evidence: Path) -> Path:
     if destination.exists():
         return destination
     destination.mkdir()
-    found: list[Path] = []
-    for directory, children, files in os.walk(home):
-        children[:] = sorted(name for name in children if name not in HOST_LOG_PRUNED_DIRECTORIES)
-        found.extend(Path(directory) / name for name in sorted(files) if name in HOST_LOG_NAMES)
-    for index, path in enumerate(found[:MAXIMUM_RETAINED_HOST_LOGS]):
+    for index, path in enumerate(host_logs(home)[:MAXIMUM_RETAINED_HOST_LOGS]):
         if path.is_symlink() or not path.is_file():
             continue
         with path.open("rb") as source:
@@ -1132,6 +1154,7 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     probe.created_source_root(roots[0])
     probe.completed.add(acceptance.Case.EDIT)
     _ = retain_host_logs(subject.home, subject.evidence)
+    require_no_vendor_download(subject.home)
     _ = probe.run("uninstall", roots[0], ("uninstall",))
     require_uninstalled(root)
     # A removed product can be installed again in the same HOME.

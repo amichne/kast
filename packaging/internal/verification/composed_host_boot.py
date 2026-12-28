@@ -377,6 +377,8 @@ def vm_options(layout: BootLayout, vendor: list[str]) -> str:
         f"-Didea.plugins.path={layout.plugins}",
         "-Dgradle.phased.sync.enabled=false",
         "-Dgradle.output.sync.progress.events=false",
+        "-Dgradle.compatibility.update.interval=0",
+        "-Didea.plugins.host=https://plugins.invalid",
     ]
     if layout.target.is_linux:
         overrides.append("-Djbr.dbus.enabled=false")

@@ -212,6 +212,7 @@ private constructor(
             ) +
                 gradleImportOptions(runtime.gradleHomeOwnership) +
                 SDK_OPTIONS +
+                VENDOR_DOWNLOAD_OPTIONS +
                 linuxHeadlessOptions(runtime.launch.layout)
 
         /**
@@ -238,6 +239,22 @@ private constructor(
          * would otherwise bind that name to whichever JDK on this machine matches first, and index it.
          */
         private val SDK_OPTIONS = listOf("-Dunknown.sdk.auto=false")
+
+        /**
+         * The IDE has two reasons to contact JetBrains while the Host works, and Kast needs neither.
+         *
+         * Once a day, at a project start, it refreshes the list of compatible Gradle and Java versions. Zero turns that
+         * refresh off, so the Host uses the list in its runtime.
+         *
+         * When the IDE logs an error in a plugin that JetBrains did not make, which the Kast Host plugin is, it asks
+         * Marketplace whether it lists that plugin. It asks only while Marketplace is the plugin repository, so a
+         * different repository stops the question. `.invalid` never resolves (RFC 6761).
+         */
+        private val VENDOR_DOWNLOAD_OPTIONS =
+            listOf(
+                "-Dgradle.compatibility.update.interval=0",
+                "-Didea.plugins.host=https://plugins.invalid",
+            )
 
         private fun linuxHeadlessOptions(layout: SelectedIdeLayout): List<String> =
             if (layout == SelectedIdeLayout.LINUX_DIRECTORY) {

@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -1246,6 +1247,23 @@ class HostLogRetentionTest(unittest.TestCase):
         second = probe.retain_host_logs(self.home, self.evidence)
         self.assertEqual(first, second)
         self.assertEqual([b"before uninstall\n"], [path.read_bytes() for path in second.iterdir()])
+
+    def test_a_host_log_that_names_a_jetbrains_download_is_rejected(self) -> None:
+        self.write("a/log/idea.log", b"plugin host https://plugins.invalid/pluginManager\n")
+        probe.require_no_vendor_download(self.home)
+        for address in (
+            "https://download.jetbrains.com/resources/intellij/plugins/gradle/v1/compatibility.json",
+            "https://plugins.jetbrains.com/files/pluginsXMLIds.json",
+        ):
+            with self.subTest(address=address):
+                self.write("b/log/idea.log", f"SSL to connect to {address}\n".encode())
+                with self.assertRaisesRegex(ValueError, re.escape(address)):
+                    probe.require_no_vendor_download(self.home)
+
+    def test_a_missing_host_log_does_not_show_the_absence_of_downloads(self) -> None:
+        self.write("log/launcher.log", b"launch\n")
+        with self.assertRaisesRegex(ValueError, "no Host log"):
+            probe.require_no_vendor_download(self.home)
 
 
 class StderrTimelineTest(unittest.TestCase):
