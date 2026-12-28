@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "unit": "One step is the work of one RELATION_SCOPE_CALLBACK_ADMISSION. A price is the own time of one operation divided by the own time of that call, on a warm Host: the affected-small ruler on Kast 0.0.6208 and 0.0.6217, two significant digits.",
+  "prices": {
+    "CALLBACK_FACT_PREPARATION": 430,
+    "DEFINITION_SEARCH": 8000,
+    "DISCOVERY_SCOPE_COMPILE": 1200,
+    "DISCOVERY_SCOPE_DETACHED_ADMISSION": 24,
+    "DISCOVERY_SCOPE_DIRECTORY_MEMBERSHIP": 12,
+    "DISCOVERY_SCOPE_FILE_MEMBERSHIP": 76,
+    "DISCOVERY_SCOPE_PATH_OWNERSHIP": 25,
+    "DISCOVERY_SCOPE_ROOT_ADMISSION": 210,
+    "DISCOVERY_SCOPE_SOURCE_MEMBERSHIP": 13,
+    "K2_ANALYSIS": 5900,
+    "KOTLIN_FACET": 170,
+    "MODULE_DEPENDENCIES": 280,
+    "MODULE_FOR_ELEMENT": 360,
+    "MODULE_INVENTORY": 290,
+    "NAMED_DECLARATION_INDEX": 990,
+    "PSI_FIND_ELEMENT": 860,
+    "PSI_FIND_FILE": 83,
+    "PSI_REFERENCES": 29,
+    "REFERENCE_CALLBACK": 220,
+    "REFERENCE_SEARCH": 500000,
+    "RELATION_FILE_ENUMERATION_PREPARATION": 230,
+    "RELATION_SCOPE_CALLBACK_ADMISSION": 1,
+    "RELATION_SCOPE_COMPILE": 5000,
+    "RELATION_SCOPE_FILE_MEMBERSHIP": 35,
+    "RELATION_SCOPE_SOURCE_MEMBERSHIP": 3,
+    "RELATION_SUBJECT_RESTORE": 1900,
+    "SCOPED_FILE_INDEX": 41000,
+    "SYMBOL_EXACT_RESOLUTION": 420,
+    "SYMBOL_EXACT_REVALIDATION": 5100,
+    "VFS_CHILDREN": 30,
+    "VFS_FIND_FILE": 74
+  },
+  "uncounted": [
+    {
+      "operation": "RELATION_READ_ATTEMPT",
+      "reason": "It holds a complete relation read. Its own time is the parse and the walk of candidate files, which no operation counts."
+    }
+  ]
+}

@@ -26,6 +26,11 @@ Before you add a case or start an agent run, read [the evaluation corpus](answer
 For real repairs, read the [natural-task design](natural-tasks/README.md) and [protocol](natural-tasks/protocol.json). Check the episode runner against its [tests](natural-tasks/test_episode_runner.py).
 Keep smoke results separate from analysis data.
 
+## Measure the Host
+
+[Host work](host-work/README.md) counts the work of a Host for a fixed command, and compares it with kept records.
+Use `mise run host-work measure` for a performance change. It starts no agent, and it measures your checkout, so the next rule does not apply to it.
+
 ## Run on the latest main
 
 Before every evaluation run, update to the latest `main` and install Kast from it. A result from an older

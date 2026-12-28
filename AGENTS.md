@@ -64,6 +64,7 @@ The [Slopsentral](https://github.com/amichne/slopsentral) plugins supply the gen
 | The IntelliJ platform version | [Platform upgrade procedure](docs/development.md#upgrade-the-intellij-platform) |
 | Product fixtures or agent evaluations | [Product fixtures](fixtures/AGENTS.md) and [evaluations](experiments/AGENTS.md) |
 | Tests | [Testing](guidance/testing.md) |
+| The speed of a query, or any performance claim | [Host work](experiments/host-work/README.md) |
 | Enumeration, candidate collection or compiler refinement | [Search planning](guidance/search-planning.md) |
 | A fixed JSON request, response, record or fixture | [JSON contracts](guidance/json-contracts.md) |
 | Repository prose or terminology | [Documentation and terminology](guidance/documentation.md) and [docs](docs/AGENTS.md) |

@@ -30,3 +30,6 @@ Read this guide before you write, change or run tests.
 - Verify identities, qualifications, typed failures and protected state on rejection. Allow legitimate observation records. Distinguish product rejection from fixture failure.
 - Retain focused tests and unique adapter coverage. Split coupled scenarios when touched. Move outcome assertions down. Prefer local helpers until consumers share an ownership rule. Avoid product test flags and new frameworks for dependency seams.
 - Run focused selectors before affected consumers and required contract, architecture and documentation checks. Require assembly or native acceptance only where needed. Report commands, evidence, skips and unverified claims. Record unrelated findings separately.
+- Run the cheapest check that can fail first: rebase, `mise run fast` and `mise run closed-flow`, focused tests, then a measurement. Leave the full suites to CI unless the change is in them. A late change then repeats only cheap checks.
+- On a machine with 16 GB, run native fixture suites with at most `--max-workers=2`. Each worker starts an IDE, and a machine without free memory gives false failures.
+- For a performance claim, measure counted work with [`mise run host-work measure`](../experiments/host-work/README.md). Give the reference steps before and after, and state whether the answer stayed the same.

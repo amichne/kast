@@ -66,6 +66,7 @@ Choose a [Kotlin responsibility](../kotlin/AGENTS.md#scope) first. A domain guid
 | Change a build convention | [Build logic](../build-logic/AGENTS.md#scope), [build classpath](../buildSrc/AGENTS.md#scope) and [Gradle dependencies](../gradle/AGENTS.md#scope) |
 | Reproduce a failing check | [Workflows](../.github/AGENTS.md#scope), [CI tasks](../config/ci/AGENTS.md#scope), [verification inputs](../config/AGENTS.md#scope) and [Git hooks](../.githooks/AGENTS.md#scope) |
 | Choose a test workspace or measure agent performance | [Product fixtures](../fixtures/AGENTS.md#scope) and [agent evaluations](../experiments/AGENTS.md#scope) |
+| Measure the speed of a query | [Host work](../experiments/host-work/README.md) |
 | Change what a contributor can discover | [Checkout setup](../.agents/AGENTS.md#scope), [repository commands](../bin/AGENTS.md#scope) and [navigation](internal/AGENTS.md#repository-navigation) |
 | Update a guide or the public site | [Documentation](AGENTS.md#entry-points) and [documentation policy](internal/documentation-structure.md) |
 
