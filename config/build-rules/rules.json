@@ -10,7 +10,8 @@
     "no-type-escape": "Source cannot cast around a type or silence a check.",
     "named-arguments": "A call with more than three arguments names each one, so that a swap is visible.",
     "reachable-code": "Source has no code that cannot run.",
-    "closed-flow": "A function, a lambda and an expression are each one closed value."
+    "closed-flow": "A function, a lambda and an expression are each one closed value.",
+    "no-claimed-certainty": "A fallback never gives a definite answer that no evidence supports."
   },
   "languages": {
     "kotlin": [
@@ -113,6 +114,16 @@
         "file": "ExplicitDiscard.kt",
         "rule": "no-dropped-outcome",
         "reason": "DROPS_OUTCOME"
+      },
+      {
+        "file": "ClaimsCertainty.kt",
+        "rule": "no-claimed-certainty",
+        "reason": "CLAIMS_CERTAINTY"
+      },
+      {
+        "file": "ClaimsCertaintyFromNull.kt",
+        "rule": "no-claimed-certainty",
+        "reason": "CLAIMS_CERTAINTY"
       }
     ]
   }

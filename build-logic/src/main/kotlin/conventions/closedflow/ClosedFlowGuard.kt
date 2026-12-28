@@ -70,11 +70,9 @@ class ClosedFlowGuard {
         allowed: Map<ClosedFlowKey, Int>,
     ): List<ClosedFlowViolation> {
         val malformed = scans.filterIsInstance<ClosedFlowScanner.Scan.Rejected>().map { it.violation }
-        val observed =
-            scans
-                .filterIsInstance<ClosedFlowScanner.Scan.Accepted>()
-                .flatMap { it.findings }
-                .groupBy { ClosedFlowKey(it.path, it.form) }
+        val accepted = scans.filterIsInstance<ClosedFlowScanner.Scan.Accepted>()
+        val claims = OutcomeFamilies(accepted.flatMap { it.states }).claims(accepted.flatMap { it.fallbacks })
+        val observed = (accepted.flatMap { it.findings } + claims).groupBy { ClosedFlowKey(it.path, it.form) }
         val added =
             observed.mapNotNull { (key, found) ->
                 val limit = allowed[key] ?: 0
