@@ -38,7 +38,14 @@ internal class HostedApplicationSettlement(
             HostedApplicationAdmission.Settlement.Idle ->
                 when (inspect()) {
                     HostNativeSettlement.Busy -> pending(command)
-                    HostNativeSettlement.UnresolvedMutation -> blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
+                    // Only a request can end the edit, so a fence that stays would block the repair as well.
+                    HostNativeSettlement.UnresolvedMutation ->
+                        when (admission.resume(command.transaction)) {
+                            HostedApplicationAdmission.Resumption.Resumed ->
+                                blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED)
+                            HostedApplicationAdmission.Resumption.Conflict ->
+                                blocked(IdeLifecycleFailure.REQUEST_CONFLICT)
+                        }
                     HostNativeSettlement.Settled -> {
                         acknowledgment.set(Acknowledgment.Admitted(command.transaction))
                         IdeLifecycleResult.HostSettled(command.host, command.transaction, identity)

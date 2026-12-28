@@ -39,11 +39,28 @@ internal fun retireAdmittedProduct(
     store: ContainerStore,
     fence: () -> Refinement<Unit, ContainerFailure>,
     retireCoordinator: () -> LifecycleEffect,
+    keepsHost: (AdmittedContainer) -> Boolean = ::unfinishedEditKeepsHost,
     retireHost: (AdmittedContainer, OwnedChildOutput.Diagnostics) -> Refinement<Unit, ContainerFailure>,
 ): Refinement<Unit, ManagedRetirementRejection> {
     var rejectedHost: ManagedRetirementRejection.Host? = null
     val outcome =
-        retireManagedWorkspaces(store, fence) { container ->
+        retireManagedWorkspaces(
+            store,
+            { containers ->
+                // The fence refuses every request, and so the restore that ends the edit. This check comes first.
+                val kept = containers.firstOrNull(keepsHost)
+                if (kept == null) fence()
+                else {
+                    rejectedHost =
+                        ManagedRetirementRejection.Host(
+                            workspace = kept.workspace.toString(),
+                            failure = ContainerFailure.EDIT_UNFINISHED,
+                            reported = null,
+                        )
+                    Refinement.Rejected(ContainerFailure.EDIT_UNFINISHED)
+                }
+            },
+        ) { container ->
             val diagnostics = OwnedChildOutput.Diagnostics()
             settleWorkspaceHost(container, retireHost(container, diagnostics)).also { retired ->
                 if (retired is Refinement.Rejected) {
@@ -72,14 +89,14 @@ internal fun retireAdmittedProduct(
 /** No fence or Host effect is allowed until every known workspace has an exclusive lease. */
 internal fun retireManagedWorkspaces(
     store: ContainerStore,
-    fence: () -> Refinement<Unit, ContainerFailure>,
+    fence: (List<AdmittedContainer>) -> Refinement<Unit, ContainerFailure>,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): Refinement<Unit, ContainerFailure> = retireSelectedWorkspaces(store, store::enumerate, fence, retire)
 
 internal fun retireSelectedWorkspaces(
     store: ContainerStore,
     select: () -> Refinement<List<ContainerStoreEntry>, ContainerFailure>,
-    fence: () -> Refinement<Unit, ContainerFailure>,
+    fence: (List<AdmittedContainer>) -> Refinement<Unit, ContainerFailure>,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): Refinement<Unit, ContainerFailure> {
     val entries =
@@ -103,7 +120,7 @@ internal fun retireSelectedWorkspaces(
                 is Refinement.Refined -> admitted.value
             }
         ContainerQueryLease.whileAllIdle(containers) {
-            when (val fenced = fence()) {
+            when (val fenced = fence(containers)) {
                 is Refinement.Rejected -> fenced
                 is Refinement.Refined -> retireGenerations(store, containers, retire)
             }

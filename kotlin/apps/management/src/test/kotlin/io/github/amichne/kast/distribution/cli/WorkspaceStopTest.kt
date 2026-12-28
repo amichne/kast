@@ -104,6 +104,22 @@ class WorkspaceStopTest {
     }
 
     @Test
+    fun `a stop that an unfinished edit prevents names the command that ends the edit`() {
+        val hosts = listOf(WorkspaceHostStop.Rejected("/work/two words", ContainerFailure.EDIT_UNFINISHED))
+        assertEquals(
+            "Stopped 0 of 1 attempted workspace Hosts.\n" +
+                "  EDIT_UNFINISHED  /work/two words\n" +
+                "    An edit did not finish. Run: kast edit restore --workspace '/work/two words'",
+            workspaceStopReport(WorkspaceStopOutcome.Incomplete(ContainerFailure.EDIT_UNFINISHED, hosts)),
+        )
+        assertEquals(
+            "kast: stop: EDIT_UNFINISHED; an edit of that workspace did not finish, so its Host still runs. " +
+                "Run kast edit restore --workspace PATH, then stop that workspace again",
+            workspaceStopFailure(ContainerFailure.EDIT_UNFINISHED, WorkspaceScope.All),
+        )
+    }
+
+    @Test
     fun `complete and unattempted stops keep their documents`() {
         val stopped =
             managementJson

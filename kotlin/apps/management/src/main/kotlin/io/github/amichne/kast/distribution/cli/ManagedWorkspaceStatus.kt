@@ -24,6 +24,7 @@ internal sealed interface ManagedWorkspaceStatus {
         val seed: Observation<WorkspaceSeedRecord>,
         val hostStages: PassiveHostStages,
         val progress: Observation<HostProgressRecord>,
+        val unfinishedEdits: Observation<List<UnfinishedEditStatus>>,
     ) : ManagedWorkspaceStatus
 
     @Serializable
@@ -76,30 +77,32 @@ private fun workspaceStatus(
             when (val generation = store.admitGeneration(entry.workspace)) {
                 is Refinement.Rejected ->
                     ManagedWorkspaceStatus.Recorded(
-                        entry.workspace.id.text,
-                        entry.workspace.workspace.toString(),
-                        Observation.unavailable(generation.failure.name),
-                        Observation.unavailable(generation.failure.name),
-                        entry.workspace.dependencySharing,
-                        entry.workspace.gradleHome.toString(),
-                        savedDependencyMatch(store, entry.workspace, installation),
-                        Observation.unavailable(generation.failure.name),
-                        PassiveHostStages.at(PassiveHostStep.GENERATION),
-                        Observation.unavailable(generation.failure.name),
+                        id = entry.workspace.id.text,
+                        workspace = entry.workspace.workspace.toString(),
+                        runtimeArchiveSha256 = Observation.unavailable(generation.failure.name),
+                        host = Observation.unavailable(generation.failure.name),
+                        dependencySharing = entry.workspace.dependencySharing,
+                        gradleHome = entry.workspace.gradleHome.toString(),
+                        savedDependencyConfiguration = savedDependencyMatch(store, entry.workspace, installation),
+                        seed = Observation.unavailable(generation.failure.name),
+                        hostStages = PassiveHostStages.at(PassiveHostStep.GENERATION),
+                        progress = Observation.unavailable(generation.failure.name),
+                        unfinishedEdits = Observation.unavailable(generation.failure.name),
                     )
                 is Refinement.Refined -> {
                     val host = readWorkspaceApplicationHost(generation.value)
                     ManagedWorkspaceStatus.Recorded(
-                        entry.workspace.id.text,
-                        entry.workspace.workspace.toString(),
-                        Observation.verified(generation.value.runtime.archiveSha256),
-                        host.observation,
-                        entry.workspace.dependencySharing,
-                        entry.workspace.gradleHome.toString(),
-                        savedDependencyMatch(store, entry.workspace, installation),
-                        workspaceSeedStatus(generation.value),
-                        PassiveHostStages.at(host.stage),
-                        workspaceProgress(generation.value.state, host.observation),
+                        id = entry.workspace.id.text,
+                        workspace = entry.workspace.workspace.toString(),
+                        runtimeArchiveSha256 = Observation.verified(generation.value.runtime.archiveSha256),
+                        host = host.observation,
+                        dependencySharing = entry.workspace.dependencySharing,
+                        gradleHome = entry.workspace.gradleHome.toString(),
+                        savedDependencyConfiguration = savedDependencyMatch(store, entry.workspace, installation),
+                        seed = workspaceSeedStatus(generation.value),
+                        hostStages = PassiveHostStages.at(host.stage),
+                        progress = workspaceProgress(generation.value.state, host.observation),
+                        unfinishedEdits = unfinishedEdits(generation.value.home, entry.workspace.workspace),
                     )
                 }
             }

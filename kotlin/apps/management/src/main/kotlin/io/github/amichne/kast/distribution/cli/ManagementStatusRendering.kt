@@ -28,7 +28,7 @@ internal fun InstallationStatus.asText(): String = buildList {
 
 private fun <T> Observation<T>.text(render: (T) -> String): String = value?.let(render) ?: couldNotTell(reason)
 
-private fun couldNotTell(reason: String?): String = "could not tell (${words(reason.orEmpty())})"
+internal fun couldNotTell(reason: String?): String = "could not tell (${words(reason.orEmpty())})"
 
 private fun words(code: String): String = code.lowercase().replace('_', ' ')
 
@@ -108,7 +108,7 @@ private fun workspaceStatusLines(workspace: ManagedWorkspaceStatus): List<String
                 "Workspace dependencies: ${workspace.dependencySharing}; Gradle home: ${workspace.gradleHome}",
                 "Saved dependency configuration: ${workspace.savedDependencyConfiguration.text { words(it.name) }}",
                 "Workspace seed: ${workspace.seed.text { seedText(it.result) }}",
-            )
+            ) + unfinishedEditLines(workspace)
     }
 
 private fun workspaceHostText(host: Observation<LoadedApplicationHost>): String =

@@ -132,17 +132,17 @@ internal fun shutdownContainerHost(
     }
 }
 
-/** Only a rejected initial inspection can be reconsidered with the workspace's own retirement evidence. */
+/**
+ * Only a rejected initial inspection can be reconsidered with the workspace's own retirement evidence. An unfinished
+ * edit has its own next step, so it also keeps its name.
+ */
 internal fun shutdownFailure(exit: Int, report: String?): ContainerFailure {
     val rejection = admitServiceRejection(report)
-    return if (
-        exit == SERVICE_REJECTED_EXIT &&
-            rejection is ServiceRejection.Host &&
-            rejection.failure.code == ContainerFailure.PROFILE_LOCK_UNPROVEN.name
-    )
-        ContainerFailure.PROFILE_LOCK_UNPROVEN
-    else ContainerFailure.SHUTDOWN_FAILED
+    if (exit != SERVICE_REJECTED_EXIT || rejection !is ServiceRejection.Host) return ContainerFailure.SHUTDOWN_FAILED
+    return EXPLAINED_HOST_FAILURES.firstOrNull { it.name == rejection.failure.code } ?: ContainerFailure.SHUTDOWN_FAILED
 }
+
+private val EXPLAINED_HOST_FAILURES = listOf(ContainerFailure.PROFILE_LOCK_UNPROVEN, ContainerFailure.EDIT_UNFINISHED)
 
 // KastServiceMain's exit for an admitted service rejection. A lost child is never a clean stop.
 private const val SERVICE_REJECTED_EXIT = 64
