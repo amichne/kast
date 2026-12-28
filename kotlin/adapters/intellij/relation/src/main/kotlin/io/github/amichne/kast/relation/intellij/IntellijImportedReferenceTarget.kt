@@ -1,6 +1,5 @@
 package io.github.amichne.kast.relation.intellij
 
-import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiImportStaticReferenceElement
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiPolyVariantReference
@@ -33,7 +32,9 @@ internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult =
     confirmCandidates(
-        observation.observedAnalyze(reference.element) { reference.resolveToSymbols().map { it.psi } },
+        observation.observedAnalyze(reference.element) {
+            reference.resolveToSymbols().map { IntellijNamedTarget.of(it.psi) }
+        },
         subject,
     )
 
@@ -50,7 +51,8 @@ internal fun IntellijK2RelationProjection.confirmJavaDeclarationSetTarget(
     if (reference !is PsiPolyVariantReference || !reference.namesJavaDeclarationSet()) {
         return IntellijReferenceTargetResult.Unresolved
     }
-    return confirmCandidates(reference.multiResolve(false).map { it.element?.navigationElement }, subject)
+    val candidates = reference.multiResolve(false).map { it.element?.javaTarget() ?: IntellijNamedTarget.Unknown }
+    return confirmCandidates(candidates, subject)
 }
 
 /**
@@ -65,21 +67,21 @@ private fun PsiReference.namesJavaDeclarationSet(): Boolean =
         element is PsiImportStaticReferenceElement
 
 internal fun IntellijK2RelationProjection.confirmCandidates(
-    candidates: List<PsiElement?>,
+    candidates: List<IntellijNamedTarget>,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
     if (candidates.isEmpty()) return IntellijReferenceTargetResult.Unresolved
     var unresolved = false
     for (candidate in candidates) {
         when (candidate) {
-            null -> Unit
-            is PsiNamedElement ->
-                when (val result = confirmDeclaration(candidate, subject)) {
+            IntellijNamedTarget.WithoutDeclaration -> Unit
+            is IntellijNamedTarget.Declared ->
+                when (val result = confirmDeclaration(candidate.declaration, subject)) {
                     is IntellijReferenceTargetResult.Confirmed -> return result
                     IntellijReferenceTargetResult.Different -> Unit
                     IntellijReferenceTargetResult.Unresolved -> unresolved = true
                 }
-            else -> unresolved = true
+            IntellijNamedTarget.Unknown -> unresolved = true
         }
     }
     return if (unresolved) IntellijReferenceTargetResult.Unresolved else IntellijReferenceTargetResult.Different

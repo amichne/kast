@@ -95,7 +95,7 @@ internal fun IntellijK2RelationProjection.confirmMergedMember(
         MergedUse.Unproven -> IntellijReferenceTargetResult.Unresolved
         is MergedUse.Proven ->
             if (use.declarations.isEmpty()) IntellijReferenceTargetResult.Different
-            else confirmCandidates(use.declarations, subject)
+            else confirmCandidates(use.declarations.map(IntellijNamedTarget::Declared), subject)
     }
 
 /** Syntax alone: a type can inherit this member beside another one only if its class can have a subtype. */

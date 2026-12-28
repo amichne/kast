@@ -40,9 +40,16 @@ internal fun PsiReference.javaConstruction(): IntellijJavaConstruction {
     }
     if (!resolution.isValidResult || call.hasOpenConstructor(constructor.containingClass))
         return IntellijJavaConstruction.Unresolved
-    return (constructor.navigationElement as? PsiNamedElement)?.let(IntellijJavaConstruction::Called)
-        ?: IntellijJavaConstruction.Unresolved
+    return constructor.called()
 }
+
+/** The construction that calls this constructor. */
+internal fun PsiMethod.called(): IntellijJavaConstruction =
+    when (val target = javaTarget()) {
+        is IntellijNamedTarget.Declared -> IntellijJavaConstruction.Called(target.declaration)
+        IntellijNamedTarget.WithoutDeclaration,
+        IntellijNamedTarget.Unknown -> IntellijJavaConstruction.Unresolved
+    }
 
 /** `LOW(1)` calls a constructor of its enum, and the name of the constant is the only text of the call. */
 private fun PsiEnumConstant.construction(): IntellijJavaConstruction {
@@ -50,9 +57,7 @@ private fun PsiEnumConstant.construction(): IntellijJavaConstruction {
     return when (val constructor = resolution.element) {
         is PsiMethod ->
             if (!resolution.isValidResult || hasOpenConstructor(containingClass)) IntellijJavaConstruction.Unresolved
-            else
-                (constructor.navigationElement as? PsiNamedElement)?.let(IntellijJavaConstruction::Called)
-                    ?: IntellijJavaConstruction.Unresolved
+            else constructor.called()
         else ->
             if (containingClass?.constructors.isNullOrEmpty()) IntellijJavaConstruction.NotConstruction
             else IntellijJavaConstruction.Unresolved

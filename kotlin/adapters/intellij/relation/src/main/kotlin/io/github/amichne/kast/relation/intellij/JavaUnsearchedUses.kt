@@ -15,13 +15,15 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.search
+import org.jetbrains.kotlin.asJava.elements.KtLightMethod
+import org.jetbrains.kotlin.psi.KtCallableDeclaration
 
 /**
  * Native reference search drops a Java name that does not resolve, such as `describe` in `holder.getLeaf().describe()`
  * when an annotation processor generates `getLeaf`. It also gives `Level.MID.weight()` to the body of `MID`, not to
  * `Level`, and a method that a class inherits twice to one of the two. This search visits each Java occurrence of the
  * subject's names. It admits those that [leavesOpen] reports, which confirmation names as unresolved and never as a
- * use, and those that name the subject through a constant or beside another method.
+ * use, and those that name the subject through a constant, beside another method or through a compiled Kotlin facade.
  */
 internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning: RelationMeaning) {
     private val members: List<PsiMember> =
@@ -62,7 +64,8 @@ internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning:
                             val candidate =
                                 named.leavesOpen(site) ||
                                     named.holdsMethodThroughConstant(site) ||
-                                    named.holdsMergedMethod(site)
+                                    named.holdsMergedMethod(site) ||
+                                    named.holdsPartMethod(site)
                             !candidate || process(site)
                         }
                 }
@@ -115,6 +118,13 @@ private fun List<PsiMember>.holdsMergedMethod(site: PsiReference): Boolean =
         JavaMergedMethods.Unproven -> true
         is JavaMergedMethods.Proven -> merged.methods.any { it in this }
     }
+
+/** Native search starts at the light methods of the subject, and the platform gives none to a multi-file facade. */
+private fun List<PsiMember>.holdsPartMethod(site: PsiJavaCodeReferenceElement): Boolean =
+    site
+        .multiResolve(false)
+        .mapNotNull { it.element as? KtLightMethod }
+        .any { it in this && (it.kotlinOrigin as? KtCallableDeclaration)?.isInCompiledFacade() == true }
 
 private class JavaNameSites(val found: Set<PsiJavaCodeReferenceElement>, val exhausted: Boolean) {
     companion object {

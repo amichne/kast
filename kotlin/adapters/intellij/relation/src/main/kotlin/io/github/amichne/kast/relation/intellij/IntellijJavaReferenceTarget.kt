@@ -15,8 +15,12 @@ internal fun IntellijK2RelationProjection.confirmJavaReferenceTarget(
     if (reference.element is PsiEnumConstant)
         return confirmJavaConstruction(reference, subject) ?: IntellijReferenceTargetResult.Different
     val declaration =
-        (reference.methodThroughConstant() ?: reference.resolve())?.navigationElement as? PsiNamedElement
-            ?: return confirmJavaDeclarationSetTarget(reference, subject)
+        when (val target = (reference.methodThroughConstant() ?: reference.resolve())?.javaTarget()) {
+            is IntellijNamedTarget.Declared -> target.declaration
+            null,
+            IntellijNamedTarget.WithoutDeclaration,
+            IntellijNamedTarget.Unknown -> return confirmJavaDeclarationSetTarget(reference, subject)
+        }
     return when (val direct = confirmJavaDeclaration(declaration, subject)) {
         IntellijReferenceTargetResult.Different ->
             if (subject.kind == CompilerSymbolKind.CONSTRUCTOR) confirmJavaConstruction(reference, subject) ?: direct
