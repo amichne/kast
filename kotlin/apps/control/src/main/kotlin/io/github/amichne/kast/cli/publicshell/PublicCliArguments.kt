@@ -47,6 +47,13 @@ internal sealed interface PublicCliCommand {
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
+    /** Shows what one recipe does to each use of a function, and writes no file. */
+    data class PlanCallReplacement(
+        val workspace: PublicCliWorkspace,
+        val recipe: PublicCliInput.Document,
+        override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
+    ) : PublicCliCommand
+
     /** Lists the reference sites of one declaration from every page of one retained references query. */
     data class Sites(
         val workspace: PublicCliWorkspace,
@@ -85,7 +92,14 @@ internal enum class PublicCliNamespace(val word: String, val commands: List<Publ
     RESULT("result", listOf(PublicCliCommandId.RESULT_READ, PublicCliCommandId.RESULT_RESUME)),
     DIAGNOSTIC("diagnostic", listOf(PublicCliCommandId.DIAGNOSTIC_CHECK)),
     DECLARED_EFFECTS("declared-effects", listOf(PublicCliCommandId.DECLARED_EFFECTS_CHECK)),
-    EDIT("edit", listOf(PublicCliCommandId.EDIT_ADD_DECLARATION, PublicCliCommandId.EDIT_REPLACE_BODY)),
+    EDIT(
+        "edit",
+        listOf(
+            PublicCliCommandId.EDIT_ADD_DECLARATION,
+            PublicCliCommandId.EDIT_REPLACE_BODY,
+            PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
+        ),
+    ),
 }
 
 @Serializable
@@ -100,6 +114,8 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     DECLARED_EFFECTS_CHECK(listOf("declared-effects", "check"), "declared-effects.check"),
     @SerialName("edit.add-declaration") EDIT_ADD_DECLARATION(listOf("edit", "add-declaration"), "edit.add-declaration"),
     @SerialName("edit.replace-body") EDIT_REPLACE_BODY(listOf("edit", "replace-body"), "edit.replace-body"),
+    @SerialName("edit.plan-call-replacement")
+    EDIT_PLAN_CALL_REPLACEMENT(listOf("edit", "plan-call-replacement"), "edit.plan-call-replacement"),
     @SerialName("describe") DESCRIBE(listOf("describe"), "describe"),
 }
 
@@ -135,6 +151,7 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
         is PublicCliCommand.Describe -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.DescribeAgent -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.DeclaredEffectsCheck -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.PlanCallReplacement -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Sites -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Affected -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Impact -> Refinement.Refined(command.copy(projection = projection))
@@ -198,6 +215,7 @@ private fun executionCommand(
     if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
         return Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(workspace))
     }
+    if (command == PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT) return callReplacementCommand(workspace, arguments)
     val input =
         when (val parsed = commandInput(command, arguments)) {
             is Refinement.Rejected -> return parsed
@@ -220,10 +238,28 @@ internal fun PublicCliCommandId.toolIdentity(): PublicToolIdentity =
         PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
         PublicCliCommandId.DESCRIBE -> PublicToolIdentity.QUERY_SYMBOLS
     }
 
-/** The controlled edits that a public command makes; each takes only a request document. */
+private fun callReplacementCommand(
+    workspace: PublicCliWorkspace,
+    arguments: LexicalArguments,
+): Refinement<PublicCliCommand, PublicCliArgumentFailure> =
+    when (val request = arguments[PublicCliFlag.REQUEST]) {
+        null -> PublicCliFlag.REQUEST.missingValue()
+        "" -> PublicCliFlag.REQUEST.invalidValue()
+        else -> Refinement.Refined(PublicCliCommand.PlanCallReplacement(workspace, requestDocument(request)))
+    }
+
+private fun requestDocument(request: String): PublicCliInput.Document =
+    if (request == "-") PublicCliInput.Stdin else PublicCliInput.File(request)
+
+/** The commands whose only input is a request document. */
+internal val PublicCliCommandId.takesOnlyRequest: Boolean
+    get() = edits || this == PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT
+
+/** The controlled edits that a public command makes. */
 internal val PublicCliCommandId.edits: Boolean
     get() = this == PublicCliCommandId.EDIT_ADD_DECLARATION || this == PublicCliCommandId.EDIT_REPLACE_BODY
 
@@ -243,7 +279,7 @@ private fun commandInput(
     if (arguments.options.keys.any { it !in processFlags + setOf(PublicCliFlag.REQUEST, PublicCliFlag.BIND) })
         return Refinement.Rejected(PublicCliInvocationFailure.MIXED_INPUT_MODES)
     if (request.isEmpty()) return PublicCliFlag.REQUEST.invalidValue()
-    val document = if (request == "-") PublicCliInput.Stdin else PublicCliInput.File(request)
+    val document = requestDocument(request)
     if (!arguments.has(PublicCliFlag.BIND)) return Refinement.Refined(document)
     return when (val bindings = QueryParameterBindings.parse(arguments.values(PublicCliFlag.BIND))) {
         is Refinement.Refined -> Refinement.Refined(PublicCliInput.Bound(document, bindings.value))

@@ -112,6 +112,24 @@ object CanonicalOperationWireBindings {
                     .create(io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection.serializer()),
             ),
         )
+    val callReplacementPlan =
+        OperationWireBinding(
+            CanonicalOperationDefinitions.callReplacementPlan,
+            GeneratedOperationSerializers(
+                request =
+                    GeneratedWireCodecFactory(wireJson)
+                        .create(io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest.serializer()),
+                result =
+                    GeneratedWireCodecFactory(wireJson)
+                        .create(io.github.amichne.kast.protocol.contract.CallReplacementPlanResult.serializer()),
+                qualification =
+                    GeneratedWireCodecFactory(wireJson)
+                        .create(io.github.amichne.kast.protocol.contract.CallReplacementPlanQualification.serializer()),
+                rejection =
+                    GeneratedWireCodecFactory(wireJson)
+                        .create(io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection.serializer()),
+            ),
+        )
     val changePlan =
         OperationWireBinding(
             CanonicalOperationDefinitions.changePlan,
@@ -167,6 +185,7 @@ object CanonicalOperationWireBindings {
                         sourceRead,
                         diagnosticCheck,
                         declaredEffectsCheck,
+                        callReplacementPlan,
                         change,
                         changePlan,
                         changeApply,

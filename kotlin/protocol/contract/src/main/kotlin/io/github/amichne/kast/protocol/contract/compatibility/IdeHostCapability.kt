@@ -26,6 +26,7 @@ data class IdeHostCapability private constructor(val operation: CanonicalOperati
         val SOURCE_READ = byOperation.getValue(CanonicalOperation.SOURCE_READ)
         val DIAGNOSTIC_CHECK = byOperation.getValue(CanonicalOperation.DIAGNOSTIC_CHECK)
         val DECLARED_EFFECTS_CHECK = byOperation.getValue(CanonicalOperation.DECLARED_EFFECTS_CHECK)
+        val CALL_REPLACEMENT_PLAN = byOperation.getValue(CanonicalOperation.CALL_REPLACEMENT_PLAN)
         val CHANGE_PLAN = byOperation.getValue(CanonicalOperation.CHANGE_PLAN)
         val CHANGE_APPLY = byOperation.getValue(CanonicalOperation.CHANGE_APPLY)
         val CHANGE_RECOVER = byOperation.getValue(CanonicalOperation.CHANGE_RECOVER)

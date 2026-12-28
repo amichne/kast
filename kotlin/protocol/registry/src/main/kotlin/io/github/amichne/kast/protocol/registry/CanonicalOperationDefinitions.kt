@@ -1,5 +1,10 @@
 package io.github.amichne.kast.protocol.registry
 
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanCapability
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanQualification
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanResult
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyCapability
 import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
@@ -123,6 +128,24 @@ object CanonicalOperationDefinitions {
             schema = schema("kast.declared-effects.check.v3"),
         )
 
+    /** The dry run reads the compiler and writes nothing, so a change of the workspace is never its effect. */
+    val callReplacementPlan =
+        definition(
+            operation = CanonicalOperation.CALL_REPLACEMENT_PLAN,
+            requestType = CallReplacementPlanRequest::class,
+            resultType = CallReplacementPlanResult::class,
+            qualificationType = CallReplacementPlanQualification::class,
+            rejectionType = CallReplacementPlanRejection::class,
+            capabilityType = CallReplacementPlanCapability::class,
+            lane = OperationLane.SCOPED_SEMANTIC_READ,
+            effect = OperationEffect.INTELLIJ_READ,
+            cost = OperationCost.BOUNDED_READ,
+            scope = OperationScope.WORKSPACE,
+            completeness = CompletenessPolicy.COMPLETE_REQUIRED,
+            hostedExposure = HostedExposure.PUBLIC,
+            schema = schema("kast.call-replacement.plan.v1"),
+        )
+
     val change =
         definition(
             CanonicalOperation.CHANGE,
@@ -200,6 +223,7 @@ object CanonicalOperationDefinitions {
             sourceRead,
             diagnosticCheck,
             declaredEffectsCheck,
+            callReplacementPlan,
             change,
             changePlan,
             changeApply,

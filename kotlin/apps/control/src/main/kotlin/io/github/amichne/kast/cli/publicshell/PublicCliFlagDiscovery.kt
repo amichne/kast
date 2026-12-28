@@ -10,7 +10,7 @@ internal fun flagDescriptor(
 ): PublicCliFlagDescriptor {
     if (command == PublicCliCommandId.DESCRIBE) return describeFlag(flag)
     if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) return diagnosticFlagDescriptor(flag, input)
-    if (command.edits) return describeFlag(flag)
+    if (command.takesOnlyRequest) return describeFlag(flag)
     val schema = QueryFlagSchemas(input).schema(flag)
     return PublicCliFlagDescriptor(
         flag.spelling,

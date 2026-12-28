@@ -4,7 +4,6 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.AdmittedExecutionBudget
 import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence
@@ -12,27 +11,18 @@ import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
-import io.github.amichne.kast.query.contract.QueryBudget
-import io.github.amichne.kast.query.contract.QueryByteLimit
 import io.github.amichne.kast.query.contract.QueryPresentationExecution
 import io.github.amichne.kast.query.protocol.CanonicalDiagnosticCheckProtocol
 import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
-import io.github.amichne.kast.query.protocol.SourceProtocolBudget
 import io.github.amichne.kast.query.protocol.peerRejection
 import io.github.amichne.kast.query.protocol.selectPeerSites
 import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
-import io.github.amichne.kast.relation.contract.RelationBudget
-import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.runtime.hosted.effects.HostedCallbackEffectAdmission
 import io.github.amichne.kast.runtime.hosted.effects.admitDeclaredEffectSets
 import io.github.amichne.kast.runtime.hosted.effects.bind
 import io.github.amichne.kast.runtime.hosted.effects.checkHostedDeclaredEffectSets
-import io.github.amichne.kast.source.contract.SourceTextByteLimit
-import io.github.amichne.kast.traversal.contract.TraversalBudget
-import io.github.amichne.kast.traversal.contract.TraversalByteLimit
-import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
-import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
+import io.github.amichne.kast.runtime.hosted.replacement.planHostedCallReplacement
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedReadDeadline
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedReadReplayPolicy
@@ -106,6 +96,15 @@ internal suspend fun evaluateHostedCanonicalQuery(
                 evaluateHostedDiagnostic(project, services, context, request)
             }
         is HostedRequest.DeclaredEffectsCheck -> return checkHostedDeclaredEffectSets(project, context)
+        is HostedRequest.PlanCallReplacement ->
+            return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
+                planHostedCallReplacement(
+                    project = project,
+                    services = services,
+                    context = context,
+                    request = request.request,
+                )
+            }
     }
 }
 
@@ -330,62 +329,6 @@ private suspend fun evaluateHostedDiagnostic(
         }
     }
 }
-
-/** Budgets are projected only from an admitted, immutable policy. */
-internal class HostedSemanticBudgets(
-    private val limits: ReadLimits,
-    grant: io.github.amichne.kast.kernel.AdmittedExecutionBudget,
-) {
-    val hostedQueryBudget =
-        QueryBudget(
-            grant.resources,
-            fixed(QueryByteLimit.parse(grant.returnedBytes.effective.value)),
-            fixed(QueryByteLimit.parse(limits[ReadLimitParameter.QUERY_CHECKPOINT_BYTES].value.toLong())),
-            grant.results.effective,
-        )
-
-    val hostedRelationBudget =
-        RelationBudget(
-            hostedQueryBudget.resources,
-            fixed(RelationByteLimit.parse(grant.returnedBytes.effective.value)),
-            grant.results.effective,
-        )
-    val hostedSourceBudget =
-        SourceProtocolBudget(
-            grant.resources,
-            fixed(SourceTextByteLimit.parse(grant.returnedBytes.effective.value)),
-            grant.results.effective,
-        )
-    val hostedTraversalBudget =
-        when (grant) {
-            is AdmittedExecutionBudget.Bounded ->
-                TraversalBudget(
-                    grant.results.effective,
-                    fixed(TraversalByteLimit.parse(grant.returnedBytes.effective.value)),
-                    grant.work.effective,
-                    grant.elapsed.effective,
-                    fixed(TraversalDepthLimit.parse(limits[ReadLimitParameter.TRAVERSAL_DEPTH].value)),
-                    fixed(TraversalFrontierLimit.parse(limits[ReadLimitParameter.TRAVERSAL_FRONTIER].value)),
-                    hostedRelationBudget,
-                )
-            is AdmittedExecutionBudget.RunnerControlled ->
-                TraversalBudget.RunnerControlled(
-                    grant.results.effective,
-                    fixed(TraversalByteLimit.parse(grant.returnedBytes.effective.value)),
-                    io.github.amichne.kast.traversal.contract.TraversalExtent.Exhaustive,
-                    io.github.amichne.kast.relation.contract.RunnerControlledRelationBudget.create(
-                        hostedRelationBudget.returnedBytes,
-                        grant.results.effective,
-                    ),
-                )
-        }
-}
-
-private fun <Value> fixed(value: Refinement<Value, *>): Value =
-    when (value) {
-        is Refinement.Refined -> value.value
-        is Refinement.Rejected -> error("Admitted hosted limit lost its positive bound")
-    }
 
 internal fun rejectedHostedEpoch(
     failure: io.github.amichne.kast.workspace.contract.LiveSemanticReadFailure

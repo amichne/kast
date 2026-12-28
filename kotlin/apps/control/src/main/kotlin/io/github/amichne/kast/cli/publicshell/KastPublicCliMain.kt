@@ -120,6 +120,14 @@ internal fun preparePublicCli(
                         is PublicCliCommand.DescribeAgent -> describeAgentCommand(command)
                         is PublicCliCommand.DeclaredEffectsCheck ->
                             prepareDeclaredEffectsCheck(command, directory, session)
+                        is PublicCliCommand.PlanCallReplacement ->
+                            prepareCallReplacementPlan(
+                                command = command,
+                                stdin = input,
+                                directory = directory,
+                                diagnostic = diagnostic,
+                                session = session,
+                            )
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
                         is PublicCliCommand.Impact -> prepareImpact(command, directory, session)
@@ -219,7 +227,7 @@ private fun prepareQuery(
     }
 }
 
-private fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) -> Unit): PublicPreparedOutput {
+internal fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) -> Unit): PublicPreparedOutput {
     diagnostic(publicCliInputDiagnostic(failure))
     return when (failure) {
         PublicInputReadFailure.IO ->

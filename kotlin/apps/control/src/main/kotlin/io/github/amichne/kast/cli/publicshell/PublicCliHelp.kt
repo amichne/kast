@@ -14,8 +14,17 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             flagsFor(selected).joinToString(" ") { it.optionalUsage() } +
             "\n" +
             when (selected) {
-                PublicCliCommandId.DECLARED_EFFECTS_CHECK -> publicCliDescription(selected)
-                else -> selected.toolIdentity().description
+                PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+                PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> publicCliDescription(selected)
+                PublicCliCommandId.QUERY,
+                PublicCliCommandId.QUERY_PLAN,
+                PublicCliCommandId.RESULT_READ,
+                PublicCliCommandId.RESULT_RESUME,
+                PublicCliCommandId.SOURCE_READ,
+                PublicCliCommandId.DIAGNOSTIC_CHECK,
+                PublicCliCommandId.EDIT_ADD_DECLARATION,
+                PublicCliCommandId.EDIT_REPLACE_BODY,
+                PublicCliCommandId.DESCRIBE -> selected.toolIdentity().description
             } +
             "\nContract: kast describe ${selected.id}" +
             "\nSchema page: kast describe ${selected.id} --section input --pointer '' --json"
@@ -90,13 +99,22 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "kast query --name target --relation callers --json\n" +
                 "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +
                 "Check .document.question.proof_model and .document.items[].connections[].attribution."
-        commands.all { it.edits } -> commands.joinToString("\n") { editNotes(it) }
+        commands.all { it.takesOnlyRequest } ->
+            commands.joinToString("\n") { if (it.edits) editNotes(it) else CALL_REPLACEMENT_NOTES }
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
                 "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +
                 "Omit --pointer to export the full section: kast describe query --section input --json > input-schema.json"
         else -> "Use an issued source reference. Bound source text with --max-returned-bytes."
     }
+
+private const val CALL_REPLACEMENT_NOTES =
+    "--request FILE reads the recipe from a file; --request - reads it from stdin.\n" +
+        "Name each declaration by its key: kast query --name NAME --fields key --json\n" +
+        "Example: kast edit plan-call-replacement --request recipe.json --json\n" +
+        "The answer is complete also when calls stay, and .document.plan.reasons counts them. " +
+        "Without proof of each use, Kast gives no plan.\n" +
+        "Use kast describe edit.plan-call-replacement --section examples --json for a recipe."
 
 /** A controlled edit reads one request document and answers with its change receipt or its recovery evidence. */
 private fun editNotes(command: PublicCliCommandId): String =

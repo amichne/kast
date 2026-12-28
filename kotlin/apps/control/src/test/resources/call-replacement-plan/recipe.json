@@ -1,0 +1,25 @@
+{
+  "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+  "new": "v1:function:api.fetch:(api.FetchKey)",
+  "when": [
+    {
+      "type": "ARGUMENT_IS_NULL_LITERAL",
+      "parameter": "fallback"
+    }
+  ],
+  "arguments": [
+    {
+      "parameter": "key",
+      "value": {
+        "type": "CONSTRUCT",
+        "constructor": "v1:constructor:api.FetchKey:(kotlin.String)",
+        "arguments": [
+          {
+            "parameter": "value",
+            "of": "id"
+          }
+        ]
+      }
+    }
+  ]
+}

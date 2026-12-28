@@ -20,6 +20,8 @@ internal fun HostReadOperation.admitResponse(
             HostReadOperation.DIAGNOSTIC_CHECK -> CanonicalOperationWireBindings.diagnosticCheck.decodeOutcome(raw)
             HostReadOperation.DECLARED_EFFECTS_CHECK ->
                 CanonicalOperationWireBindings.declaredEffectsCheck.decodeOutcome(raw)
+            HostReadOperation.CALL_REPLACEMENT_PLAN ->
+                CanonicalOperationWireBindings.callReplacementPlan.decodeOutcome(raw)
         }
     return when (decoded) {
         is WireDecoding.Rejected -> Refinement.Rejected(HostResponseDecodeFailure.Wire(decoded.failure))

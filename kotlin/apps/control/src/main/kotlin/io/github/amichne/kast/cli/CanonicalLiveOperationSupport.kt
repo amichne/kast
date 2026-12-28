@@ -9,6 +9,7 @@ internal fun CanonicalOperation.supportsLiveEvidence(): Boolean =
         CanonicalOperation.SOURCE_READ,
         CanonicalOperation.DIAGNOSTIC_CHECK,
         CanonicalOperation.DECLARED_EFFECTS_CHECK,
+        CanonicalOperation.CALL_REPLACEMENT_PLAN,
         CanonicalOperation.CHANGE_PLAN,
         CanonicalOperation.CHANGE_APPLY,
         CanonicalOperation.CHANGE_RECOVER -> true

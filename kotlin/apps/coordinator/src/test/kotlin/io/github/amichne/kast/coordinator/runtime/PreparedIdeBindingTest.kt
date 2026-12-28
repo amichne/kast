@@ -124,6 +124,7 @@ private data class PreparedEndpointDocument(
             "SOURCE_READ",
             "DIAGNOSTIC_CHECK",
             "DECLARED_EFFECTS_CHECK",
+            "CALL_REPLACEMENT_PLAN",
             "CHANGE_PLAN",
             "CHANGE_APPLY",
             "CHANGE_RECOVER",

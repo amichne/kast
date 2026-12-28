@@ -360,6 +360,7 @@ private val HOSTED_APPLICATION_CAPABILITIES =
         "source.read",
         "diagnostic.check",
         "declared-effects.check",
+        "call-replacement.plan",
         "change.plan",
         "change.apply",
         "change.recover",

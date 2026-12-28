@@ -116,7 +116,8 @@ enum class HostReadOperation(val canonical: CanonicalOperation) {
     QUERY_RUN(CanonicalOperation.QUERY_RUN),
     SOURCE_READ(CanonicalOperation.SOURCE_READ),
     DIAGNOSTIC_CHECK(CanonicalOperation.DIAGNOSTIC_CHECK),
-    DECLARED_EFFECTS_CHECK(CanonicalOperation.DECLARED_EFFECTS_CHECK);
+    DECLARED_EFFECTS_CHECK(CanonicalOperation.DECLARED_EFFECTS_CHECK),
+    CALL_REPLACEMENT_PLAN(CanonicalOperation.CALL_REPLACEMENT_PLAN);
 
     companion object {
         fun admit(operation: CanonicalOperation): Refinement<HostReadOperation, HostFailure> =
