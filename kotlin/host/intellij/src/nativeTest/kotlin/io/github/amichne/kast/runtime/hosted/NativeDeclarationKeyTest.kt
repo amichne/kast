@@ -1,7 +1,5 @@
 package io.github.amichne.kast.runtime.hosted
 
-import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.command.WriteCommandAction
 import io.github.amichne.kast.protocol.contract.DeclarationKeyAbsenceDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
@@ -16,11 +14,7 @@ internal class NativeDeclarationKeyTest : NativeDeclarationKeyCase() {
         val first = checkout("first", sdk, SOURCES)
         val keys = first.rows(run(everything)).mapNotNull { it.key as? QuerySymbolKeyDocument.Available }
         assertEquals(EXPECTED_KEYS, keys.map(::text).toSet())
-        ApplicationManager.getApplication().invokeAndWait {
-            WriteCommandAction.writeCommandAction(project).run<RuntimeException> {
-                checkNotNull(getOrCreateProjectBaseDir().findChild("first")).delete(this)
-            }
-        }
+        removeCheckout("first")
         val second = checkout("second", sdk, MOVED_SOURCES)
         for (key in EXPECTED_KEYS) {
             val row = second.rows(run(source(key))).single()

@@ -1,0 +1,10 @@
+{
+  "type": "RULE_BASELINE",
+  "format": 1,
+  "rule": "no-direct-save",
+  "target": "v1:function:shop.save:(kotlin.String)",
+  "entries": [
+    { "declaration_key": "v1:function:app.once:()", "calls": 1 },
+    { "declaration_key": "v1:function:app.twice:()", "calls": 2 }
+  ]
+}

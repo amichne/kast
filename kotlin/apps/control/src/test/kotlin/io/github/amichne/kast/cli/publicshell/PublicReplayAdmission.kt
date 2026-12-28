@@ -43,31 +43,16 @@ internal enum class ReplayAdmissionType {
 }
 
 /** A command that opens its own session is admitted with no query input to replay. */
-private fun PublicCliCommand.RuleCheck.replay(
-    argv: List<String>,
-    stdin: String,
-    directory: Path,
-): ReplayAdmissionReceipt =
-    replaySession(
-        argv = argv,
-        stdin = stdin,
-        operation = ReplayOperation.RULE_CHECK,
-        workspace = workspace,
-        directory = directory,
-    )
-
 private fun replaySession(
     argv: List<String>,
     stdin: String,
-    operation: ReplayOperation,
-    workspace: PublicCliWorkspace,
-    directory: Path,
+    invocation: ReplayInvocation,
 ): ReplayAdmissionReceipt =
     ReplayAdmissionReceipt(
-        ReplayAdmissionType.ADMITTED,
-        argv,
-        stdin,
-        invocation = ReplayInvocation(operation, replayWorkspace(workspace, directory)),
+        type = ReplayAdmissionType.ADMITTED,
+        argv = argv,
+        stdin = stdin,
+        invocation = invocation,
     )
 
 internal fun replayAdmission(
@@ -96,8 +81,10 @@ private fun replayCommand(
     argv: List<String>,
     stdin: String,
     directory: Path,
-): ReplayAdmissionReceipt =
-    when (command) {
+): ReplayAdmissionReceipt {
+    fun session(operation: ReplayOperation, workspace: PublicCliWorkspace) =
+        replaySession(argv, stdin, ReplayInvocation(operation, replayWorkspace(workspace, directory)))
+    return when (command) {
         is PublicCliCommand.Query ->
             replayQueryAdmission(
                 argv,
@@ -114,35 +101,21 @@ private fun replayCommand(
                 command.input,
                 ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)),
             )
-        is PublicCliCommand.DeclaredEffectsCheck ->
-            replaySession(argv, stdin, ReplayOperation.DECLARED_EFFECTS_CHECK, command.workspace, directory)
-        is PublicCliCommand.RuleCheck -> command.replay(argv, stdin, directory)
-        is PublicCliCommand.PlanCallReplacement ->
-            replaySession(
-                argv = argv,
-                stdin = stdin,
-                operation = ReplayOperation.CALL_REPLACEMENT_PLAN,
-                workspace = command.workspace,
-                directory = directory,
-            )
-        is PublicCliCommand.RestoreEdit ->
-            replaySession(
-                argv = argv,
-                stdin = stdin,
-                operation = ReplayOperation.EDIT_RESTORE,
-                workspace = command.workspace,
-                directory = directory,
-            )
-        is PublicCliCommand.Sites -> replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
-        is PublicCliCommand.Affected ->
-            replaySession(argv, stdin, ReplayOperation.AFFECTED, command.workspace, directory)
-        is PublicCliCommand.Impact -> replaySession(argv, stdin, ReplayOperation.IMPACT, command.workspace, directory)
-        is PublicCliCommand.Callers -> replaySession(argv, stdin, ReplayOperation.CALLERS, command.workspace, directory)
+        is PublicCliCommand.DeclaredEffectsCheck -> session(ReplayOperation.DECLARED_EFFECTS_CHECK, command.workspace)
+        is PublicCliCommand.RuleCheck -> session(ReplayOperation.RULE_CHECK, command.workspace)
+        is PublicCliCommand.RuleBaseline -> session(ReplayOperation.RULE_BASELINE, command.workspace)
+        is PublicCliCommand.PlanCallReplacement -> session(ReplayOperation.CALL_REPLACEMENT_PLAN, command.workspace)
+        is PublicCliCommand.RestoreEdit -> session(ReplayOperation.EDIT_RESTORE, command.workspace)
+        is PublicCliCommand.Sites -> session(ReplayOperation.SITES, command.workspace)
+        is PublicCliCommand.Affected -> session(ReplayOperation.AFFECTED, command.workspace)
+        is PublicCliCommand.Impact -> session(ReplayOperation.IMPACT, command.workspace)
+        is PublicCliCommand.Callers -> session(ReplayOperation.CALLERS, command.workspace)
         is PublicCliCommand.Help,
         is PublicCliCommand.NamespaceHelp,
         is PublicCliCommand.Describe,
         is PublicCliCommand.DescribeAgent -> replayMetadata(argv, stdin, directory)
     }
+}
 
 /** Every published reply is one JSON document; a replay that is not one is a fixture failure. */
 private fun presentReplayReceipt(receipt: ReplayAdmissionReceipt): ReplayAdmissionReceipt =
@@ -253,6 +226,7 @@ private fun replayInputReadFailure(failure: PublicCliInputFailure): PublicPrepar
             )
         PublicInputReadFailure.INVALID,
         is RuleFileFailure,
+        is RuleBaselineFailure,
         is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
     }

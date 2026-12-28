@@ -131,7 +131,7 @@ class PublicRuleCheckTest {
         val cursor = QueryResultCursor.parse(1).fixtureValue()
         val tool = ScriptedSites(action to first, rowsAction(recipeResult.value, cursor) to last)
 
-        val report = (RuleChecker(tool, files).check(rule) as Refinement.Refined).value
+        val report = (RuleChecker(tool, files).check(rule, RuleCheckBaseline.None) as Refinement.Refined).value
 
         tool.assertConsumed()
         assertEquals(RuleResult.VIOLATED, report.result)
@@ -254,7 +254,8 @@ class PublicRuleCheckTest {
 
     @Test
     fun `the command takes one file and no flag of a query`() {
-        val command = PublicCliCommand.RuleCheck(PublicCliWorkspace.Selected("shop"), "rules/save.json")
+        val command =
+            PublicCliCommand.RuleCheck(PublicCliWorkspace.Selected("shop"), "rules/save.json", PublicCliBaseline.None)
         assertEquals(
             Refinement.Refined(command),
             parsePublicCliArguments(listOf("rule", "check", "rules/save.json", "--workspace", "shop", "--json")),
@@ -283,7 +284,7 @@ class PublicRuleCheckTest {
 
     private fun run(reply: ToolRpcReply): Refinement<RuleCheckReport, SitesStop> {
         val tool = ScriptedSites(action to reply)
-        return RuleChecker(tool, files).check(rule).also { tool.assertConsumed() }
+        return RuleChecker(tool, files).check(rule, RuleCheckBaseline.None).also { tool.assertConsumed() }
     }
 
     private fun page(vararg rows: QueryResultItemDocument) = SitesReplyFixtures.page(*rows)

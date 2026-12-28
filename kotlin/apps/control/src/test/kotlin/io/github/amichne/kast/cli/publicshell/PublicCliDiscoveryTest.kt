@@ -105,6 +105,7 @@ class PublicCliDiscoveryTest {
                 "diagnostic.check",
                 "declared-effects.check",
                 "rule.check",
+                "rule.baseline",
                 "edit.add-declaration",
                 "edit.replace-body",
                 "edit.plan-call-replacement",
@@ -201,7 +202,8 @@ class PublicCliDiscoveryTest {
                     val decoded = Json.decodeFromJsonElement(CallReplacementPlanRequest.serializer(), recipe)
                     assertEquals(recipe, Json.encodeToJsonElement(CallReplacementPlanRequest.serializer(), decoded))
                 }
-                PublicCliCommandId.RULE_CHECK -> {
+                PublicCliCommandId.RULE_CHECK,
+                PublicCliCommandId.RULE_BASELINE -> {
                     val rule = examples.single().jsonObject.getValue("value").jsonObject
                     assertTrue(admitRuleFile(rule) is Refinement.Refined)
                 }

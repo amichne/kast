@@ -7,26 +7,58 @@ import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
 import java.io.InputStream
 import java.nio.file.Path
 
-/** `kast rule check FILE`: the rule is admitted before Kast opens a session, so a wrong file never waits for one. */
+/** `kast rule check FILE`: both files are admitted before Kast opens a session, so a wrong file never waits for one. */
 internal fun prepareRuleCheck(
     command: PublicCliCommand.RuleCheck,
     directory: Path,
     session: (Path) -> KastDirectToolSession?,
-    reject: (RuleFileFailure) -> PublicPreparedOutput,
-): PublicPreparedOutput =
-    when (val rule = readRule(command.file, directory)) {
-        is Refinement.Rejected -> reject(rule.failure)
-        is Refinement.Refined ->
-            prepareComposite(command.workspace, directory, session) { installed, root ->
-                presentRuleCheck(RuleChecker(sessionSitesTool(installed), workspaceFiles(root)).check(rule.value))
-            }
+    reject: (PublicCliInputFailure) -> PublicPreparedOutput,
+): PublicPreparedOutput {
+    val rule =
+        when (val read = readRule(command.file, directory)) {
+            is Refinement.Rejected -> return reject(read.failure)
+            is Refinement.Refined -> read.value
+        }
+    val baseline =
+        when (val read = readBaseline(command.baseline, rule, directory)) {
+            is Refinement.Rejected -> return reject(read.failure)
+            is Refinement.Refined -> read.value
+        }
+    return prepareComposite(command.workspace, directory, session) { installed, root ->
+        presentRuleCheck(RuleChecker(sessionSitesTool(installed), workspaceFiles(root)).check(rule, baseline))
     }
+}
 
-private fun readRule(file: String, directory: Path): Refinement<Rule, RuleFileFailure> =
+internal fun readRule(file: String, directory: Path): Refinement<Rule, RuleFileFailure> =
     when (val read = readDocument(PublicCliInput.File(file), InputStream.nullInputStream(), directory)) {
         is Refinement.Rejected -> Refinement.Rejected(RuleFileFailure.Unread(read.failure))
         is Refinement.Refined -> admitRuleFile(read.value)
     }
+
+private fun readBaseline(
+    file: PublicCliBaseline,
+    rule: Rule,
+    directory: Path,
+): Refinement<RuleCheckBaseline, RuleBaselineFailure> =
+    when (file) {
+        PublicCliBaseline.None -> Refinement.Refined(RuleCheckBaseline.None)
+        is PublicCliBaseline.File ->
+            when (val read = readDocument(PublicCliInput.File(file.path), InputStream.nullInputStream(), directory)) {
+                is Refinement.Rejected -> Refinement.Rejected(RuleBaselineFailure.Unread(read.failure))
+                is Refinement.Refined ->
+                    when (val admitted = RuleBaseline.admit(read.value, rule)) {
+                        is Refinement.Rejected -> admitted
+                        is Refinement.Refined -> Refinement.Refined(RuleCheckBaseline.Accepted(admitted.value))
+                    }
+            }
+    }
+
+/** The calls that a check accepts. */
+internal sealed interface RuleCheckBaseline {
+    data object None : RuleCheckBaseline
+
+    data class Accepted(val baseline: RuleBaseline) : RuleCheckBaseline
+}
 
 /** What one occurrence of the target means for a rule against direct calls. */
 internal enum class RuleOccurrence {
@@ -58,68 +90,162 @@ internal fun RuleReferenceDocument.ruleOccurrence(): RuleOccurrence =
             }
     }
 
+/** What one retained references query says about the target of a rule, before any baseline. */
+internal class RuleEvidence(
+    val completeness: SitesCompleteness,
+    private val occurrences: Map<RuleOccurrence, List<RuleReferenceDocument>>,
+) {
+    operator fun get(occurrence: RuleOccurrence): List<RuleReferenceDocument> = occurrences[occurrence].orEmpty()
+
+    /** An occurrence that Kast did not classify can be a call, so it leaves the number of calls open. */
+    val callsRead: RuleCallsRead
+        get() =
+            when (completeness.state) {
+                CompletenessState.PARTIAL -> RuleCallsRead.CONFIRMED_ONLY
+                CompletenessState.COMPLETE ->
+                    if (this[RuleOccurrence.UNCLASSIFIED].isEmpty()) RuleCallsRead.ALL else RuleCallsRead.CONFIRMED_ONLY
+            }
+}
+
 /** Decides one rule from every page of one retained references query, so from one snapshot of the source. */
-internal class RuleChecker(tool: SitesTool, private val files: SitesFiles) {
+internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
     private val pager = RetainedPager(tool)
+    private val placement = SitesPlacement(files, pager::line)
 
-    fun check(rule: Rule): Refinement<RuleCheckReport, SitesStop> =
-        when (val constraint = rule.constraint) {
-            is RuleConstraint.NoDirectCalls -> noDirectCalls(rule.id, constraint)
-        }
-
-    private fun noDirectCalls(
-        id: RuleId,
-        constraint: RuleConstraint.NoDirectCalls,
-    ): Refinement<RuleCheckReport, SitesStop> {
-        val listing =
-            when (val read = pager.callersListing(directCallsAction(constraint), RuleRowDocument.serializer())) {
+    fun check(rule: Rule, baseline: RuleCheckBaseline): Refinement<RuleCheckReport, SitesStop> {
+        val evidence =
+            when (val read = evidence(rule.constraint)) {
                 is Refinement.Rejected -> return read
                 is Refinement.Refined -> read.value
             }
-        val occurrences =
-            listing.read.rows
-                .map { row ->
-                    when (row) {
-                        is RuleRowDocument.Reference -> row.occurrence
+        val calls = evidence[RuleOccurrence.DIRECT_CALL]
+        return when (baseline) {
+            RuleCheckBaseline.None -> report(rule, evidence, violations = calls, baseline = RuleBaselineUse.None)
+            is RuleCheckBaseline.Accepted ->
+                when (val read = pager.ruleCalls(calls)) {
+                    is Refinement.Rejected -> read
+                    is Refinement.Refined -> {
+                        val compared = baseline.baseline.compare(read.value, evidence.callsRead)
+                        report(
+                            rule,
+                            evidence,
+                            violations = compared.violations,
+                            baseline = RuleBaselineUse.Compared(compared.report),
+                        )
                     }
                 }
-                .groupBy { it.ruleOccurrence() }
+        }
+    }
+
+    /** The baseline with which a check of the same source answers PROVEN_ABSENT, or why no baseline can do that. */
+    fun baseline(rule: Rule): Refinement<RuleBaselineOutcome, SitesStop> {
+        val evidence =
+            when (val read = evidence(rule.constraint)) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        val calls = evidence[RuleOccurrence.DIRECT_CALL]
+        val open = evidence.openReasons()
+        val callers =
+            if (open.isNotEmpty()) emptyList()
+            else
+                when (val read = pager.ruleCalls(calls)) {
+                    is Refinement.Rejected -> return read
+                    is Refinement.Refined -> read.value
+                }
+        val unnamed =
+            when (val placed = unnamedCalls(callers)) {
+                is Refinement.Rejected -> return placed
+                is Refinement.Refined -> placed.value
+            }
+        val document = ruleBaselineDocument(rule, callers)
+        val reasons = open + document.sizeReasons()
+        if (reasons.isEmpty() && unnamed.isEmpty()) return Refinement.Refined(RuleBaselineOutcome.Written(document))
+        return when (val report = report(rule, evidence, violations = calls, baseline = RuleBaselineUse.None)) {
+            is Refinement.Rejected -> report
+            is Refinement.Refined ->
+                Refinement.Refined(RuleBaselineOutcome.Refused(RuleBaselineRefusal.of(reasons, unnamed, report.value)))
+        }
+    }
+
+    private fun evidence(constraint: RuleConstraint): Refinement<RuleEvidence, SitesStop> =
+        when (constraint) {
+            is RuleConstraint.NoDirectCalls ->
+                when (val read = pager.callersListing(directCallsAction(constraint), RuleRowDocument.serializer())) {
+                    is Refinement.Rejected -> read
+                    is Refinement.Refined -> Refinement.Refined(read.value.evidence())
+                }
+        }
+
+    private fun CallersListing<RuleRowDocument>.evidence(): RuleEvidence =
+        RuleEvidence(
+            completeness = read.first.completeness(read.evidenceComplete, listingGaps()),
+            occurrences =
+                read.rows
+                    .map { row ->
+                        when (row) {
+                            is RuleRowDocument.Reference -> row.occurrence
+                        }
+                    }
+                    .groupBy { it.ruleOccurrence() },
+        )
+
+    private fun unnamedCalls(calls: List<RuleCall>): Refinement<List<RuleUnnamedCall>, SitesStop> {
+        val unnamed = mutableListOf<RuleUnnamedCall>()
+        for (call in calls) when (val caller = call.caller) {
+            is RuleCaller.Keyed -> Unit
+            is RuleCaller.Unnamed ->
+                when (val placed = placement.placeEach(listOf(call.reference))) {
+                    is Refinement.Rejected -> return placed
+                    is Refinement.Refined -> unnamed += placed.value.map { RuleUnnamedCall(it, caller.reason) }
+                }
+        }
+        return Refinement.Refined(unnamed)
+    }
+
+    private fun report(
+        rule: Rule,
+        evidence: RuleEvidence,
+        violations: List<RuleReferenceDocument>,
+        baseline: RuleBaselineUse,
+    ): Refinement<RuleCheckReport, SitesStop> {
         val sites =
-            when (val placed = SitesPlacement(files, pager::line).sites(occurrences)) {
+            when (val placed = placement.sites(evidence, violations)) {
                 is Refinement.Rejected -> return placed
                 is Refinement.Refined -> placed.value
             }
         return Refinement.Refined(
             RuleCheckReport.of(
-                rule = id,
-                constraint = constraint.document,
-                completeness = listing.read.first.completeness(listing.read.evidenceComplete, listing.listingGaps()),
+                rule = rule,
+                completeness = evidence.completeness,
                 sites = sites,
                 others =
                     RuleOtherOccurrences(
-                        documentationLinks = occurrences[RuleOccurrence.DOCUMENTATION].orEmpty().size,
-                        imports = occurrences[RuleOccurrence.IMPORT].orEmpty().size,
-                        labels = occurrences[RuleOccurrence.LABEL].orEmpty().size,
+                        documentationLinks = evidence[RuleOccurrence.DOCUMENTATION].size,
+                        imports = evidence[RuleOccurrence.IMPORT].size,
+                        labels = evidence[RuleOccurrence.LABEL].size,
                     ),
+                baseline = baseline,
             )
         )
     }
 }
 
 private fun SitesPlacement.sites(
-    occurrences: Map<RuleOccurrence, List<RuleReferenceDocument>>
+    evidence: RuleEvidence,
+    violations: List<RuleReferenceDocument>,
 ): Refinement<RuleSites, SitesStop> {
     val calls =
-        when (val placed = placeEach(occurrences[RuleOccurrence.DIRECT_CALL].orEmpty())) {
+        when (val placed = placeEach(violations)) {
             is Refinement.Rejected -> return placed
             is Refinement.Refined -> placed.value
         }
     val functionValues =
-        when (val placed = placeEach(occurrences[RuleOccurrence.FUNCTION_VALUE].orEmpty())) {
+        when (val placed = placeEach(evidence[RuleOccurrence.FUNCTION_VALUE])) {
             is Refinement.Rejected -> return placed
             is Refinement.Refined -> placed.value
         }
-    return when (val unclassified = placeEach(occurrences[RuleOccurrence.UNCLASSIFIED].orEmpty())) {
+    return when (val unclassified = placeEach(evidence[RuleOccurrence.UNCLASSIFIED])) {
         is Refinement.Rejected -> unclassified
         is Refinement.Refined -> Refinement.Refined(RuleSites(calls, functionValues, unclassified.value))
     }

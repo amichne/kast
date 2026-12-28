@@ -27,6 +27,10 @@ internal fun publicCliDescription(command: PublicCliCommandId): String =
             "Decide one committed rule on the current source. The result is VIOLATED with the location of each " +
                 "violation (exit 12), PROVEN_ABSENT (exit 0) or NOT_PROVEN with the gaps (exit 10). The input " +
                 "section contains the schema of the rule file."
+        PublicCliCommandId.RULE_BASELINE ->
+            "Print a baseline file that accepts each direct call that a committed rule finds on the current source, " +
+                "with the declaration key of each caller and its number of calls. Kast refuses (exit 10) when its " +
+                "read is partial or a check with the baseline could not pass. Writes no file."
         PublicCliCommandId.EDIT_ADD_DECLARATION -> PublicToolIdentity.ADD_DECLARATION.description
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolIdentity.REPLACE_BODY.description
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->

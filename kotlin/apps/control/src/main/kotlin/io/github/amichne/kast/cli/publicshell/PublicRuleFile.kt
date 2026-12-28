@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.coordinator.query.PublicToolExample
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.DirectCallTarget
 import io.github.amichne.kast.protocol.contract.DirectCallTargetFailure
 import io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint
@@ -99,10 +100,16 @@ internal data class Rule(val id: RuleId, val constraint: RuleConstraint)
 internal sealed interface RuleConstraint {
     val document: RuleConstraintDocument
 
+    /** The key of the declaration that the constraint is about. */
+    val targetKey: DeclarationKeyDocument
+
     data class NoDirectCalls(
         val target: DirectCallTarget,
         override val document: RuleConstraintDocument.NoDirectCalls,
-    ) : RuleConstraint
+    ) : RuleConstraint {
+        override val targetKey: DeclarationKeyDocument
+            get() = target.key
+    }
 }
 
 /** Read before the whole file, so that a later format is named as such and not as a malformed file. */
@@ -141,7 +148,7 @@ private fun admitConstraint(document: RuleConstraintDocument): Refinement<RuleCo
             }
     }
 
-private fun <Document> decodeRule(
+internal fun <Document> decodeRule(
     json: Json,
     serializer: DeserializationStrategy<Document>,
     file: JsonObject,
@@ -152,9 +159,10 @@ private fun <Document> decodeRule(
         Refinement.Rejected(RuleFileFailure.Malformed)
     }
 
-private val headerJson = Json { ignoreUnknownKeys = true }
+/** Reads the type and the format of a file before its other fields. */
+internal val headerJson = Json { ignoreUnknownKeys = true }
 
-private const val RULE_ID_PATTERN = "^[a-z][a-z0-9-]{0,99}$"
+internal const val RULE_ID_PATTERN = "^[a-z][a-z0-9-]{0,99}$"
 
 /** The example that `kast describe rule.check --section examples` prints. */
 internal fun ruleFileExample(): PublicToolExample =

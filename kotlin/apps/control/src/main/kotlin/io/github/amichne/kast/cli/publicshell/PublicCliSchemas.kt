@@ -31,7 +31,8 @@ internal fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> generatedRequestSchema(CallReplacementPlanRequest.serializer())
         PublicCliCommandId.EDIT_RESTORE -> generatedRequestSchema(EditRestoreInput.serializer())
-        PublicCliCommandId.RULE_CHECK -> generatedRequestSchema(RuleFileDocument.serializer())
+        PublicCliCommandId.RULE_CHECK,
+        PublicCliCommandId.RULE_BASELINE -> generatedRequestSchema(RuleFileDocument.serializer())
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolContract.parameters(command.toolIdentity())
     }
@@ -75,7 +76,12 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
         PublicCliCommandId.EDIT_RESTORE ->
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CHANGE_RESTORE))
-        PublicCliCommandId.RULE_CHECK -> ruleCheckOutputSchema()
+        PublicCliCommandId.RULE_CHECK -> ruleOutputSchema(generatedRequestSchema(RuleCheckReport.serializer()))
+        PublicCliCommandId.RULE_BASELINE ->
+            ruleOutputSchema(
+                generatedRequestSchema(RuleBaselineDocument.serializer()),
+                generatedRequestSchema(RuleBaselineRefusal.serializer()),
+            )
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.SOURCE_READ,
@@ -85,17 +91,13 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
             semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
     }
 
-/** A report, a refusal of the collector, or the reply of the query that Kast rejected. */
-private fun ruleCheckOutputSchema(): JsonObject {
+/** One of [answers], a refusal of the collector, or the reply of the query that Kast rejected. */
+private fun ruleOutputSchema(vararg answers: JsonObject): JsonObject {
     val reply = semanticReplySchema(ToolResults.semanticSchemaFor(PublicToolIdentity.QUERY_SYMBOLS))
     return discoveryJson
         .encodeToJsonElement(
-            RuleCheckOutputSchema(
-                listOf(
-                    generatedRequestSchema(RuleCheckReport.serializer()),
-                    generatedRequestSchema(SitesRefusal.serializer()),
-                    reply,
-                ),
+            RuleOutputSchema(
+                answers.toList() + generatedRequestSchema(SitesRefusal.serializer()) + reply,
                 reply["\$defs"] as? JsonObject,
             )
         )
@@ -144,7 +146,7 @@ private data class PublicCliReplySchema(
 )
 
 @Serializable
-private data class RuleCheckOutputSchema(
+private data class RuleOutputSchema(
     val anyOf: List<JsonObject>,
     @SerialName("\$defs") val definitions: JsonObject?,
 )

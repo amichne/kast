@@ -119,6 +119,7 @@ internal fun preparePublicCli(
                             prepareDeclaredEffectsCheck(command, directory, session)
                         is PublicCliCommand.RuleCheck ->
                             prepareRuleCheck(command, directory, session) { rejectInput(it, diagnostic) }
+                        is PublicCliCommand.RuleBaseline -> prepareRuleBaseline(command, directory, session, diagnostic)
                         is PublicCliCommand.PlanCallReplacement ->
                             prepareCallReplacementPlan(
                                 command = command,
@@ -241,7 +242,9 @@ internal fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) ->
     return when (failure) {
         is PublicInputReadFailure -> rejectUnread(failure)
         is RuleFileFailure.Unread -> rejectUnread(failure.reason)
+        is RuleBaselineFailure.Unread -> rejectUnread(failure.reason)
         is RuleFileFailure,
+        is RuleBaselineFailure,
         is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
     }
 }
