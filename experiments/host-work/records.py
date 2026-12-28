@@ -53,17 +53,13 @@ class SourceState(Enum):
 
 @dataclass(frozen=True, slots=True)
 class Source:
-    """The code that ran in the Host. The two trees stay equal through a rebase or a squash that keeps the code."""
+    """The code that ran in the Host. The build inputs stay equal through a rebase or a squash that keeps the code."""
 
     state: SourceState
     commit: str
-    kotlin_tree: str
-    gradle_tree: str
+    # The Git object of each path that the Host build reads.
+    build_inputs: Mapping[str, str]
     installed_version: str
-
-    @property
-    def trees(self) -> tuple[str, str]:
-        return (self.kotlin_tree, self.gradle_tree)
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,8 +159,7 @@ def encode_record(record: Record) -> str:
         "source": {
             "state": record.source.state.value,
             "commit": record.source.commit,
-            "kotlinTree": record.source.kotlin_tree,
-            "gradleTree": record.source.gradle_tree,
+            "buildInputs": dict(sorted(record.source.build_inputs.items())),
             "installedVersion": record.source.installed_version,
         },
         "machine": {
@@ -211,8 +206,9 @@ def decode_record(body: str, location: str) -> Record:
     root = closed_object(decode(body, location), keys, location)
     if natural(root, "schemaVersion", location) != RECORD_VERSION:
         raise ContractError(f"{location}.schemaVersion: {RECORD_VERSION} is supported")
-    source_keys = frozenset({"state", "commit", "kotlinTree", "gradleTree", "installedVersion"})
+    source_keys = frozenset({"state", "commit", "buildInputs", "installedVersion"})
     source = closed_object(root["source"], source_keys, f"{location}.source")
+    inputs = as_object(source["buildInputs"], f"{location}.source.buildInputs")
     machine = closed_object(root["machine"], frozenset({"system", "architecture", "processor", "cores"}), f"{location}.machine")
     state = text(source, "state", f"{location}.source")
     if state not in SourceState.__members__:
@@ -225,8 +221,7 @@ def decode_record(body: str, location: str) -> Record:
         source=Source(
             state=SourceState[state],
             commit=text(source, "commit", location),
-            kotlin_tree=text(source, "kotlinTree", location),
-            gradle_tree=text(source, "gradleTree", location),
+            build_inputs={path: text(inputs, path, f"{location}.source.buildInputs") for path in inputs},
             installed_version=text(source, "installedVersion", location),
         ),
         machine=Machine(

@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import host
@@ -51,7 +52,7 @@ def record(operations: dict[str, int], vocabulary: frozenset[str] = frozenset(SC
            machine: Machine = MACHINE, ruler: str = RULER.digest, state: SourceState = SourceState.CHECKOUT, wall: int = 5000) -> Record:
     counts = {name: OperationCount(entered, entered * 10) for name, entered in operations.items()}
     work = Work(4, 1_000_000_000, vocabulary, counts, {"PAGES": 5})
-    source = Source(state, "c" * 40, "k" * 40, "g" * 40, "0.0.1")
+    source = Source(state, "c" * 40, {"kotlin": "k" * 40, "build-logic": "b" * 40}, "0.0.1")
     return Record("small", ruler, "2026-12-28T22:00:00Z", source, machine, answer, Pass(wall, work), Pass(wall, work))
 
 
@@ -157,12 +158,44 @@ class RecordTest(unittest.TestCase):
 
     def test_a_kept_record_serves_the_same_code_and_never_uncommitted_code(self) -> None:
         kept = (record({"SCOPE": 3}),)
-        self.assertEqual(kept, already_measured(kept, RULER, Source(SourceState.CHECKOUT, "d" * 40, "k" * 40, "g" * 40, "0.0.2")))
-        self.assertEqual((), already_measured(kept, RULER, Source(SourceState.CHECKOUT, "c" * 40, "n" * 40, "g" * 40, "0.0.1")))
-        self.assertEqual((), already_measured(kept, RULER, Source(SourceState.UNCOMMITTED, "c" * 40, "k" * 40, "g" * 40, "0.0.1")))
+        self.assertEqual(kept, already_measured(kept, RULER, Source(SourceState.CHECKOUT, "d" * 40, {"kotlin": "k" * 40, "build-logic": "b" * 40}, "0.0.2")))
+        self.assertEqual((), already_measured(kept, RULER, Source(SourceState.CHECKOUT, "c" * 40, {"kotlin": "k" * 40, "build-logic": "n" * 40}, "0.0.1")))
+        self.assertEqual((), already_measured(kept, RULER, Source(SourceState.UNCOMMITTED, "c" * 40, {"kotlin": "k" * 40, "build-logic": "b" * 40}, "0.0.1")))
 
 
 class HostTest(unittest.TestCase):
+    def test_a_change_of_each_build_input_needs_a_new_measurement(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory)
+            installation = Installation("0.0.1", "c" * 40, "runtime", {}, checkout)
+
+            def git(*arguments: str) -> None:
+                identity = ("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false")
+                host.run(["git", *identity, *arguments], checkout, "TEST_GIT")
+
+            def write(path: str, content: str) -> None:
+                target = checkout / path if "." in path else checkout / path / "file"
+                target.parent.mkdir(exist_ok=True)
+                target.write_text(content)
+
+            git("init", "--quiet")
+            for path in (*host.BUILD_INPUTS, "docs"):
+                write(path, "first")
+            git("add", "-A")
+            git("commit", "--quiet", "-m", "first")
+            kept = (replace(record({"SCOPE": 3}), source=host.checkout_source(checkout, installation)),)
+            write("docs", "second")
+            self.assertEqual(kept, already_measured(kept, RULER, host.checkout_source(checkout, installation)))
+            for path in host.BUILD_INPUTS:
+                with self.subTest(path=path):
+                    write(path, f"changed {path}")
+                    self.assertIs(SourceState.UNCOMMITTED, host.checkout_source(checkout, installation).state)
+                    git("commit", "--quiet", "-m", path, "--", path)
+                    changed = host.checkout_source(checkout, installation)
+                    self.assertIs(SourceState.CHECKOUT, changed.state)
+                    self.assertEqual((), already_measured(kept, RULER, changed))
+                    kept = (replace(kept[0], source=changed),)
+
     def test_the_answer_digest_ignores_only_the_tokens(self) -> None:
         def answer(token: str, line: int, state: str = "COMPLETE") -> str:
             return json.dumps({"completeness": {"state": state, "gaps": []}, "changed": [{"ref": token, "line": line}], "changed_set": {"result": token}})

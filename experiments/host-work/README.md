@@ -9,7 +9,7 @@ mise run host-work history                 # each kept record of the ruler
 ```
 
 The kept records in [`records/`](records/) hold the numbers of old code, and `measure` compares with the newest one.
-When a kept record has the same Kotlin sources and dependencies, `measure` prints that record and starts no Host.
+When a kept record has the same Host build inputs (Kotlin sources, dependencies and Gradle build files), `measure` prints that record and starts no Host.
 
 ## Terms
 

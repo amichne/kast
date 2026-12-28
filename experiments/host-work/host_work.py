@@ -131,7 +131,7 @@ def shown(path: Path) -> str:
 def already_measured(kept: Sequence[Record], ruler: Ruler, source: Source) -> tuple[Record, ...]:
     if source.state is SourceState.UNCOMMITTED:
         return ()
-    return tuple(record for record in kept if record.ruler_digest == ruler.digest and record.source.trees == source.trees)
+    return tuple(record for record in kept if record.ruler_digest == ruler.digest and record.source.build_inputs == source.build_inputs)
 
 
 def command_measure(scale: Scale, ruler: Ruler, checkout: Path, installed: bool, again: bool) -> int:
@@ -144,7 +144,7 @@ def command_measure(scale: Scale, ruler: Ruler, checkout: Path, installed: bool,
         )
         known = already_measured(kept, ruler, source)
         if known and not again:
-            print("ALREADY MEASURED: a kept record has the same Kotlin sources and dependencies; --again measures anyway")
+            print("ALREADY MEASURED: a kept record has the same Host build inputs; --again measures anyway")
             print("\n".join(summary(scale, known[-1])))
             return 0
         plugin = installation.plugin if installed else host.build_plugin(checkout, Path(scratch))

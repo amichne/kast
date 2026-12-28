@@ -28,6 +28,8 @@ PLUGIN = "kast-ide-hosted"
 CONTRACT_FIELDS = ("runtimeProtocolIdentity", "operationRegistryDigest", "wireSchemaDigest", "capabilities")
 # Tokens that name one saved answer or one generation. They differ between two equal answers.
 TOKEN_FIELDS = frozenset({"ref", "result"})
+# Every path that can change the built Host. A record serves other code only when all of them are equal.
+BUILD_INPUTS = ("build-logic", "build.gradle.kts", "buildSrc", "gradle", "gradle.properties", "kotlin", "settings.gradle.kts")
 # The Host writes a receipt after it sends the answer.
 RECEIPT_SETTLE_SECONDS = 2.0
 
@@ -154,9 +156,9 @@ def require_same_contract(installation: Installation, plugin: Path) -> None:
         )
 
 
-def _trees(repository: Path, commit: str) -> tuple[str, str]:
-    ids = run(["git", "rev-parse", f"{commit}:kotlin", f"{commit}:gradle"], repository, "UNKNOWN_COMMIT").split()
-    return (ids[0], ids[1])
+def build_inputs(repository: Path, commit: str) -> Mapping[str, str]:
+    ids = run(["git", "rev-parse", *(f"{commit}:{path}" for path in BUILD_INPUTS)], repository, "UNKNOWN_COMMIT").split()
+    return dict(zip(BUILD_INPUTS, ids, strict=True))
 
 
 def fetch_commit(repository: Path, origin: str, commit: str, history: int) -> None:
@@ -167,14 +169,14 @@ def installed_source(installation: Installation, workspace: Path, origin: str) -
     known = subprocess.run(["git", "cat-file", "-e", f"{installation.commit}^{{commit}}"], cwd=workspace, capture_output=True, check=False)
     if known.returncode != 0:
         fetch_commit(workspace, origin, installation.commit, 1)
-    return Source(SourceState.PUBLISHED, installation.commit, *_trees(workspace, installation.commit), installation.version)
+    return Source(SourceState.PUBLISHED, installation.commit, build_inputs(workspace, installation.commit), installation.version)
 
 
 def checkout_source(checkout: Path, installation: Installation) -> Source:
     commit = run(["git", "rev-parse", "HEAD"], checkout, "UNKNOWN_CHECKOUT").strip()
-    changed = run(["git", "status", "--porcelain", "--", "kotlin", "gradle", "build-logic", "buildSrc"], checkout, "UNKNOWN_CHECKOUT")
+    changed = run(["git", "status", "--porcelain", "--", *BUILD_INPUTS], checkout, "UNKNOWN_CHECKOUT")
     state = SourceState.UNCOMMITTED if changed.strip() else SourceState.CHECKOUT
-    return Source(state, commit, *_trees(checkout, commit), installation.version)
+    return Source(state, commit, build_inputs(checkout, commit), installation.version)
 
 
 def build_plugin(checkout: Path, destination: Path) -> Path:

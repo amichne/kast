@@ -6,8 +6,15 @@
  "source": {
   "state": "PUBLISHED",
   "commit": "f6805146598623070b22ab355c4c10c7d1687a5d",
-  "kotlinTree": "aa5edd0e819db5485786df0d3a70483a6e387442",
-  "gradleTree": "f4f098f435a0ed4d4444023ccfd57fbd3e304ea5",
+  "buildInputs": {
+   "build-logic": "1c380004df7c831b15ead270680c9c19af34cc29",
+   "build.gradle.kts": "c96edee94a068afc2f73156e2769fba7b48285b6",
+   "buildSrc": "492f049d0ac21e00befda03747c637615923a24f",
+   "gradle": "f4f098f435a0ed4d4444023ccfd57fbd3e304ea5",
+   "gradle.properties": "2c10e4dcb6c83020e71cc97c46ec1cd7a8798957",
+   "kotlin": "aa5edd0e819db5485786df0d3a70483a6e387442",
+   "settings.gradle.kts": "add44d6045d37ffa316abb325f382d48def3ed4c"
+  },
   "installedVersion": "0.0.6217"
  },
  "machine": {
