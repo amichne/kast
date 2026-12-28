@@ -90,6 +90,8 @@ kast query --request untested.json --bind module=services/orders
 
 The CLI rejects a parameter that is undeclared, unused, or unbound, and a parameter in a field of another type.
 It rejects a query file that holds a ref, a retained result, or an impact seed, because a later run cannot use them.
+It also rejects an `AT_LOCATION` source, because an edit can put another declaration at that offset.
+A plain `RUN` accepts each of them.
 
 The CLI reads stdin only for an explicit `--request -`.
 

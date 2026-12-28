@@ -1,0 +1,9 @@
+{
+  "type": "QUERY_FILE",
+  "request": {
+    "type": "RUN",
+    "source": { "type": "ALL_DECLARATIONS", "declaration_kinds": ["FUNCTION"] },
+    "steps": [{ "type": "DIFFERENCE", "right": { "type": "QUERY", "source": { "type": "ALL_DECLARATIONS", "declaration_kinds": ["FUNCTION"] }, "steps": [{ "type": "UNION", "right": { "type": "QUERY", "source": { "type": "AT_LOCATION", "file": "src/Orders.kt", "offset": 12 }, "steps": [] } }] } }],
+    "terminal_step": { "type": "EMIT" }
+  }
+}

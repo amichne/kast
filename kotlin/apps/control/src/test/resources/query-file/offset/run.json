@@ -1,0 +1,6 @@
+{
+  "type": "RUN",
+  "source": { "type": "AT_LOCATION", "file": "src/Orders.kt", "offset": 12 },
+  "steps": [{ "type": "EXPAND_RELATION", "relation": "CALLERS" }],
+  "terminal_step": { "type": "EMIT" }
+}

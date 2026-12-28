@@ -90,6 +90,9 @@ private fun queryFileDiagnostic(failure: QueryFileFailure): String =
             "QUERY_FILE_HOLDS_ISSUED_REFERENCE. A ref, a retained result and an impact seed expire, " +
                 "so a query file cannot hold one. " +
                 "Start from DECLARATION_KEY for a declaration, and use QUERY as the right input of a step."
+        QueryFileFailure.FileOffset ->
+            "QUERY_FILE_HOLDS_FILE_OFFSET. An edit moves another declaration to the offset of AT_LOCATION, " +
+                "so a query file cannot hold one. Start from DECLARATION_KEY."
         is QueryFileFailure.Parameter ->
             "PARAMETER_${failure.problem}. " + parameterDiagnostic(failure.name.value, failure.problem)
     }

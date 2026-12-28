@@ -71,6 +71,7 @@ class PublicQueryFileTest {
                 changed("\"PACKAGE\" }", "\"MODULE\" }"),
                 changed("\"PACKAGE\" }", "\"PACKAGE\", \"default\": \"x\" }"),
                 changed("\"parameter\": \"helpers\"", "\"parameter\": \"two words\""),
+                changed("\"parameter\": \"helpers\"", "\"parameter\": \"helpers\", \"note\": \"x\""),
             )) {
             assertTrue("MALFORMED_QUERY_FILE" in rejected(directory, malformed, *target, *tests, *helpers), malformed)
         }
@@ -83,6 +84,15 @@ class PublicQueryFileTest {
             assertTrue("QUERY_FILE_HOLDS_ISSUED_REFERENCE" in diagnostic, "$name: $diagnostic")
         }
         assertTrue("QUERY_FILE_RUN_REQUIRED" in rejected(directory, fixture("read-result")))
+    }
+
+    @Test
+    fun `a query file starts at no file offset, and a plain run can`(@TempDir directory: Path) {
+        for (name in listOf("source-location", "nested-location")) {
+            val diagnostic = rejected(directory, fixture("offset/$name"))
+            assertTrue("QUERY_FILE_HOLDS_FILE_OFFSET" in diagnostic, "$name: $diagnostic")
+        }
+        assertEquals(PublicShellExit.COMPLETE, plan(directory, fixture("offset/run")).output.exit)
     }
 
     @Test

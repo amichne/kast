@@ -338,7 +338,7 @@ kast recipe collect --request callers.json --bind 'target=v1:function:demo.publi
 ```
 
 A parameter has the type `DECLARATION_KEY`, `DIRECTORY` or `PACKAGE`. Bind each one once with `--bind NAME=VALUE`.
-Kast rejects an unused or unbound parameter, and a file that holds a ref, a result or an impact seed.
+Kast rejects an unused or unbound parameter, and a file that holds a ref, a result, an impact seed or a file offset.
 `kast query` and `kast query plan` take the same two flags.
 
 ### Example — Select an installed request

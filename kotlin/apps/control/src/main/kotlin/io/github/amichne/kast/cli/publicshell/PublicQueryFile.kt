@@ -41,6 +41,9 @@ internal sealed interface QueryFileFailure : PublicCliInputFailure {
     /** The request takes a ref or a retained result, which a Host issues and later forgets. */
     data object IssuedReference : QueryFileFailure
 
+    /** The request takes the declaration at an offset, which an edit above it gives to another declaration. */
+    data object FileOffset : QueryFileFailure
+
     data class Parameter(val name: QueryParameterName, val problem: QueryParameterProblem) : QueryFileFailure
 }
 
@@ -108,16 +111,16 @@ internal fun bindQueryFile(
     return Refinement.Refined(Json.encodeToJsonElement(QueryFileArguments.serializer(), arguments).jsonObject)
 }
 
-/** A committed request must mean the same tomorrow, so it names declarations by key and never by an issued value. */
+/**
+ * A committed request must mean the same tomorrow, so it names a declaration by key and never by an issued value or an
+ * offset.
+ */
 internal fun admitQueryFileRun(admitted: AdmittedPublicTool): Refinement<AdmittedPublicTool, QueryFileFailure> {
     val canonical = admitted.canonical
     val request = if (canonical is PublicToolCanonical.Query) canonical.request else null
-    return when {
-        request !is QueryRunRequest.Run -> Refinement.Rejected(QueryFileFailure.RunRequired)
-        request.from.isIssued() || request.steps.values.any(QueryStepDocument::takesIssuedInput) ->
-            Refinement.Rejected(QueryFileFailure.IssuedReference)
-        else -> Refinement.Refined(admitted)
-    }
+    if (request !is QueryRunRequest.Run) return Refinement.Rejected(QueryFileFailure.RunRequired)
+    val drifting = driftingInputs(request.from, request.steps.values)
+    return if (drifting.isEmpty()) Refinement.Refined(admitted) else Refinement.Rejected(drifting.first())
 }
 
 private data class BoundParameter(val type: QueryParameterType, val value: String)
@@ -164,7 +167,7 @@ private class QueryFileValues(private val parameters: Map<QueryParameterName, Bo
         accepts: (QueryParameterType) -> Boolean,
     ): Refinement<FilledElement, QueryFileFailure> =
         when (element) {
-            is JsonObject -> if (element.keys == setOf(USE_FIELD)) fillUse(element, accepts) else fillMembers(element)
+            is JsonObject -> if (USE_FIELD in element) fillUse(element, accepts) else fillMembers(element)
             is JsonArray -> fillItems(element)
             is JsonPrimitive -> Refinement.Refined(FilledElement(element, emptySet()))
         }
@@ -202,9 +205,9 @@ private class QueryFileValues(private val parameters: Map<QueryParameterName, Bo
     }
 }
 
-private fun QueryStepDocument.takesIssuedInput(): Boolean =
+private fun QueryStepDocument.driftingInputs(): List<QueryFileFailure> =
     when (this) {
-        is QueryStepDocument.Concat -> true
+        is QueryStepDocument.Concat -> listOf(QueryFileFailure.IssuedReference)
         is QueryStepDocument.Join,
         is QueryStepDocument.Intersect,
         is QueryStepDocument.Union,
@@ -216,22 +219,24 @@ private fun QueryStepDocument.takesIssuedInput(): Boolean =
         QueryStepDocument.Distinct,
         is QueryStepDocument.ProjectBinding ->
             when (val right = setOperand()) {
-                is QuerySetOperandDocument.Query ->
-                    right.query.from.isIssued() || right.query.steps.values.any(QueryStepDocument::takesIssuedInput)
-                is QueryFromDocument.Result -> true
-                null -> false
+                is QuerySetOperandDocument.Query -> driftingInputs(right.query.from, right.query.steps.values)
+                is QueryFromDocument.Result -> listOf(QueryFileFailure.IssuedReference)
+                null -> emptyList()
             }
     }
 
+private fun driftingInputs(from: QueryFromDocument, steps: List<QueryStepDocument>): List<QueryFileFailure> =
+    from.driftingInputs() + steps.flatMap(QueryStepDocument::driftingInputs)
+
 /** An impact run starts at a producer seed, which one retained row issues. */
-private fun QueryFromDocument.isIssued(): Boolean =
+private fun QueryFromDocument.driftingInputs(): List<QueryFileFailure> =
     when (this) {
         is QueryFromDocument.References,
         is QueryFromDocument.Result,
-        is QueryFromDocument.Impact -> true
+        is QueryFromDocument.Impact -> listOf(QueryFileFailure.IssuedReference)
+        is QueryFromDocument.Location -> listOf(QueryFileFailure.FileOffset)
         is QueryFromDocument.TextWord,
         is QueryFromDocument.Library,
         is QueryFromDocument.DeclarationKey,
-        is QueryFromDocument.Location,
-        is QueryFromDocument.Symbols -> false
+        is QueryFromDocument.Symbols -> emptyList()
     }
