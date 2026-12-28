@@ -12,7 +12,6 @@ import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.kdoc.psi.api.KDoc
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
-import org.jetbrains.kotlin.psi.KtCallElement
 
 /**
  * Proof transition: `(PsiReference, RelationConfirmedReferenceTarget) -> RelationReferenceUsage`.
@@ -27,8 +26,25 @@ internal fun PsiReference.usage(
 ): RelationReferenceUsage =
     when {
         element.isInDocumentation() -> RelationReferenceUsage.DOCUMENTATION
-        target.resolved.kind.isCallable() && context.admitsCall() && calls(subject) -> RelationReferenceUsage.CALL
+        target.resolved.kind.isCallable() -> usageOfCallable(context, subject)
         else -> RelationReferenceUsage.MENTION
+    }
+
+/** A supertype entry such as `: Base(1)` names a type and calls its constructor. */
+private fun PsiReference.usageOfCallable(
+    context: RelationReferenceContext,
+    subject: PsiNamedElement,
+): RelationReferenceUsage =
+    when (context) {
+        RelationReferenceContext.CODE,
+        RelationReferenceContext.TYPE ->
+            if (calls(subject)) RelationReferenceUsage.CALL else RelationReferenceUsage.MENTION
+        RelationReferenceContext.CALLABLE_REFERENCE -> RelationReferenceUsage.FUNCTION_VALUE
+        RelationReferenceContext.IMPORT,
+        RelationReferenceContext.ALIASED_IMPORT,
+        RelationReferenceContext.LABEL,
+        RelationReferenceContext.COMPANION,
+        RelationReferenceContext.FILE_ANNOTATION -> RelationReferenceUsage.MENTION
     }
 
 /** A site calls through the name of a class, a property or an object, but the call selects another declaration. */
@@ -42,26 +58,15 @@ private fun CompilerSymbolKind.isCallable(): Boolean =
         CompilerSymbolKind.TYPE_ALIAS -> false
     }
 
-/** A supertype entry such as `: Base(1)` names a type and calls its constructor. */
-private fun RelationReferenceContext.admitsCall(): Boolean =
-    when (this) {
-        RelationReferenceContext.CODE,
-        RelationReferenceContext.TYPE -> true
-        RelationReferenceContext.IMPORT,
-        RelationReferenceContext.ALIASED_IMPORT,
-        RelationReferenceContext.CALLABLE_REFERENCE,
-        RelationReferenceContext.LABEL,
-        RelationReferenceContext.COMPANION,
-        RelationReferenceContext.FILE_ANNOTATION -> false
-    }
-
 private fun PsiReference.calls(subject: PsiNamedElement): Boolean =
-    if (this is KtReference) hasCallShape() && !element.isAnnotationName() || usesAccessorOf(subject)
-    else isJavaCall() && !element.isJavaMethodReference()
+    if (this is KtReference) hasCallShape() && !element.isInAnnotation() || usesAccessorOf(subject) else isJavaCall()
 
-/** An annotation has the shape of a constructor call, but no code runs the constructor there. */
-private fun PsiElement.isAnnotationName(): Boolean =
-    PsiTreeUtil.getParentOfType(this, KtCallElement::class.java, false) is KtAnnotationEntry
+/**
+ * `@Outer(Inner("x"))` has the shape of constructor calls, but no code runs a constructor there. An annotation holds
+ * only constants and other annotations, so nothing in it is a call.
+ */
+private fun PsiElement.isInAnnotation(): Boolean =
+    PsiTreeUtil.getParentOfType(this, KtAnnotationEntry::class.java, false) != null
 
 private fun PsiElement.isInDocumentation(): Boolean =
     PsiTreeUtil.getParentOfType(this, KDoc::class.java, false) != null ||

@@ -154,6 +154,7 @@ private fun RelationReferenceContext.protocolDocument(): RelationReferenceContex
 private fun RelationReferenceUsage.protocolDocument(): RelationReferenceUsageDocument =
     when (this) {
         RelationReferenceUsage.CALL -> RelationReferenceUsageDocument.CALL
+        RelationReferenceUsage.FUNCTION_VALUE -> RelationReferenceUsageDocument.FUNCTION_VALUE
         RelationReferenceUsage.DOCUMENTATION -> RelationReferenceUsageDocument.DOCUMENTATION
         RelationReferenceUsage.MENTION -> RelationReferenceUsageDocument.MENTION
     }

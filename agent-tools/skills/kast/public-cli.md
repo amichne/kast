@@ -42,8 +42,9 @@ It is a use of the class, and the call binds to the companion.
 
 Each occurrence also has a `usage`, which says what the occurrence does with its target.
 `CALL` calls the function, constructor or Java method, also through an operator, a loop or a Java property name.
+`FUNCTION_VALUE` passes the target as a value, as `::save` does. An inline function such as `map` calls it there, and other code can call it later.
 `DOCUMENTATION` is a KDoc or Javadoc link.
-`MENTION` names the target without a call, as in an import, a type or `::save`.
+`MENTION` names the target and runs nothing, as in an import, a type or an annotation.
 A class, a property or an object is never the target of a `CALL`. Select its constructor or its `invoke`.
 
 ### Details — Set expansion scope

@@ -15,6 +15,7 @@ enum class RelationReferenceContextDocument {
 @kotlinx.serialization.Serializable
 enum class RelationReferenceUsageDocument {
     CALL,
+    FUNCTION_VALUE,
     DOCUMENTATION,
     MENTION,
 }

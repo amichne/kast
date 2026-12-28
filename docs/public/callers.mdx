@@ -70,9 +70,10 @@ Each row also states its `usage`, which the compiler tree of the file decides:
 | `usage` | The occurrence |
 | --- | --- |
 | `CALL` | Calls the function, constructor or Java method you selected. An operator, a loop, a delegate and a Kotlin property name that calls a Java accessor count too. |
+| `FUNCTION_VALUE` | Passes the target as a value, such as `::submitOrder`. An inline function such as `map` calls it at this place, and `kast callers` lists it as a call. Other code that gets the value can call it later. |
 | `DOCUMENTATION` | Is a KDoc or Javadoc link, so no code runs it. |
-| `MENTION` | Names the target without calling it, such as an import, a type, an annotation or `::submitOrder`. |
+| `MENTION` | Names the target and runs nothing, such as an import, a type or an annotation. |
 
-If you select a class, a property or an object, no row is a `CALL`, because `Price(1)` calls a constructor of `Price` and `handler(x)` calls the value of `handler`. Select the constructor to find its calls.
+If you select a class, a property or an object, no row is a `CALL`, because `Price(1)` calls a constructor of `Price` and `handler(x)` calls the value of `handler`. Select the constructor to find its calls. `kast callers` for the constructor of an annotation also lists the functions with that annotation, although no code calls the constructor there.
 
 To compare two functions, [find their shared callers](/shared-callers). To go beyond a direct call, [follow several relationships](/queries#follow-several-relationships).

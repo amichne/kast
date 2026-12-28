@@ -237,6 +237,7 @@ class QueryRetainedOccurrencePresentationTest {
     private val usages =
         listOf(
             RelationReferenceUsageDocument.CALL,
+            RelationReferenceUsageDocument.FUNCTION_VALUE,
             RelationReferenceUsageDocument.DOCUMENTATION,
             RelationReferenceUsageDocument.MENTION,
         )

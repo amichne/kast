@@ -17,6 +17,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationReferenceUsage.CALL
 import io.github.amichne.kast.relation.contract.RelationReferenceUsage.DOCUMENTATION
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage.FUNCTION_VALUE
 import io.github.amichne.kast.relation.contract.RelationReferenceUsage.MENTION
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import java.nio.file.Path
@@ -41,11 +42,12 @@ class NativeReferenceUsageTest : NativeConventionFixture() {
             "save(\"after a comment\")" to CALL,
             "save(\"continued\"))" to CALL,
             "save(it) }" to CALL,
-            "save)" to MENTION,
+            "save)" to FUNCTION_VALUE,
+            "save)" to FUNCTION_VALUE,
             "save(\"java\");" to CALL,
             "save(\"value\");" to CALL,
             "save(\"other\"); }" to CALL,
-            "save; }" to MENTION,
+            "save; }" to FUNCTION_VALUE,
             "save(String)} is documentation. */" to DOCUMENTATION,
         )
 
@@ -61,13 +63,19 @@ class NativeReferenceUsageTest : NativeConventionFixture() {
             "Price(amount + step)" to CALL,
             "Price(0) {" to CALL,
             "Price(1)" to CALL,
-            "Price)" to MENTION,
+            "Price)" to FUNCTION_VALUE,
             "Price(6); }" to CALL,
-            "new; }" to MENTION,
+            "new; }" to FUNCTION_VALUE,
         )
 
+    /** No code runs an annotation constructor, also not one inside another annotation. */
     fun testAnAnnotationMentionsItsConstructor() =
-        assertUsages({ kotlinFile().constructorOf("Audited") }, "Audited(\"x\")" to MENTION)
+        assertUsages(
+            { kotlinFile().constructorOf("Audited") },
+            "Audited(\"x\")" to MENTION,
+            "Audited(\"nested\"), Audited(\"list\")])" to MENTION,
+            "Audited(\"list\")])" to MENTION,
+        )
 
     /** A class, a property and an object are not functions. A call through their names calls another declaration. */
     fun testOnlyAFunctionAConstructorOrAMethodIsCalled() {
@@ -80,7 +88,7 @@ class NativeReferenceUsageTest : NativeConventionFixture() {
             { javaMethod("getLabel") },
             "label" to CALL,
             "label += \"!\" }" to CALL,
-            "label" to MENTION,
+            "getLabel; }" to FUNCTION_VALUE,
         )
         assertUsages(
             { javaMethod("setLabel") },
@@ -168,6 +176,8 @@ private val KOTLIN =
     fun other() = save(1)
     fun nested() = apply { save(it) }
     fun reference() = apply(::save)
+    inline fun inlined(action: (String) -> Int): Int = action("x")
+    fun inlinedReference() = inlined(::save)
     val handler: (String) -> Int = { 1 }
     fun stored() = handler("stored")
     open class Price(val amount: Int) {
@@ -190,12 +200,14 @@ private val KOTLIN =
     annotation class Audited(val by: String)
     @Audited("x")
     fun annotated() = 1
+    annotation class Reviews(val all: Array<Audited>)
+    @Reviews([Audited("nested"), Audited("list")])
+    fun annotatedTwice() = 1
     object Registry { operator fun invoke(key: Int) = key }
     fun lookup() = Registry(7)
     fun readsLabel(bean: Bean) = bean.label
     fun writesLabel(bean: Bean) { bean.label = "new" }
     fun appendsLabel(bean: Bean) { bean.label += "!" }
-    fun refersToLabel(bean: Bean) = bean::label
     """
         .trimIndent()
 
@@ -221,6 +233,7 @@ private val JAVA_USES =
         Object price() { return new Price(6); }
         int both() { return CallerKt.save(1) + CallerKt.save("other"); }
         Function<String, Integer> reference() { return CallerKt::save; }
+        Function<Bean, String> getter() { return Bean::getLabel; }
         Function<Integer, Object> constructor() { return Price::new; }
         /** {@link CallerKt#save(String)} is documentation. */
         void linked() {}
