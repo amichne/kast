@@ -78,18 +78,57 @@ private fun Connection.readResolutions(
                 is Refinement.Refined -> parsed.value
                 is Refinement.Rejected -> return parsed
             }
-        val resolution =
-            EditResolution.entries.singleOrNull { it.name == rows.getString("resolution") }
-                ?: return Refinement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
-        val checkpoint =
-            when (val observed = editCheckpoint(binding)) {
-                is Refinement.Refined -> observed.value
-                is Refinement.Rejected -> return observed
-            }
-        if (rows.getString("checkpoint_sha256") == resolutionDigest(binding, checkpoint, resolution))
-            resolved += binding
+        when (val stored = readResolution(binding, rows)) {
+            is Refinement.Refined ->
+                when (stored.value) {
+                    is StoredResolution.Current -> resolved += binding
+                    StoredResolution.None -> Unit
+                }
+            is Refinement.Rejected -> return stored
+        }
     }
     return Refinement.Refined(resolved)
+}
+
+internal sealed interface StoredResolution {
+    /** No resolution, or one of an earlier journal state. */
+    data object None : StoredResolution
+
+    data class Current(val resolution: EditResolution) : StoredResolution
+}
+
+/** Reads the resolution of one edit, so a damaged record of another edit does not matter. */
+internal fun Connection.storedResolution(
+    binding: MutationPlanBinding
+): Refinement<StoredResolution, MutationRecoveryEvidenceFailure> {
+    if (!hasMutationTable(EDIT_RESOLUTION_TABLE_NAME)) return Refinement.Refined(StoredResolution.None)
+    return prepareStatement(
+            "SELECT resolution, checkpoint_sha256 FROM mutation_recovery_resolution WHERE identity = ?"
+        )
+        .use { statement ->
+            statement.setString(1, planSpelling(binding))
+            statement.executeQuery().use { rows ->
+                if (rows.next()) readResolution(binding, rows) else Refinement.Refined(StoredResolution.None)
+            }
+        }
+}
+
+private fun Connection.readResolution(
+    binding: MutationPlanBinding,
+    row: ResultSet,
+): Refinement<StoredResolution, MutationRecoveryEvidenceFailure> {
+    val resolution =
+        EditResolution.entries.singleOrNull { it.name == row.getString("resolution") }
+            ?: return Refinement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
+    return when (val observed = editCheckpoint(binding)) {
+        is Refinement.Refined ->
+            Refinement.Refined(
+                if (row.getString("checkpoint_sha256") == resolutionDigest(binding, observed.value, resolution))
+                    StoredResolution.Current(resolution)
+                else StoredResolution.None
+            )
+        is Refinement.Rejected -> observed
+    }
 }
 
 private fun Connection.editCheckpoint(

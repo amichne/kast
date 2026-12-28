@@ -11,10 +11,12 @@ import io.github.amichne.kast.evidence.contract.EditResolution
 import io.github.amichne.kast.evidence.contract.EditResolutionStore
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
+import io.github.amichne.kast.evidence.contract.StartedEditState
 import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRecordFailure
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
+import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
 import io.github.amichne.kast.protocol.contract.ChangeRestoreTargetDocument
 import io.github.amichne.kast.runtime.hosted.HostedApprovalFixture
 import io.github.amichne.kast.runtime.hosted.hostedProtocolText
@@ -34,14 +36,14 @@ class RestoreTargetsTest {
 
     @Test
     fun `the only unfinished edit needs no name`() {
-        assertEquals(Refinement.Refined(RestoreTarget.NothingUnfinished), targets(edits = 0).find(unfinished))
-        assertEquals(Refinement.Refined(RestoreTarget.Started(plan)), targets(edits = 1).find(unfinished))
+        assertEquals(ended(ChangeRestoreResult.NothingUnfinished), targets(listed(0)).find(unfinished))
+        assertEquals(Refinement.Refined(RestoreTarget.Unfinished(plan)), targets(listed(1)).find(unfinished))
     }
 
     @Test
     fun `several unfinished edits are listed up to the limit with their number`() {
         val several =
-            assertInstanceOf<ChangeRestoreRejection.SeveralUnfinished>(targets(edits = 21).refusal(unfinished))
+            assertInstanceOf<ChangeRestoreRejection.SeveralUnfinished>(targets(listed(21)).refusal(unfinished))
         assertEquals(20, several.edits.values.size)
         assertEquals(21, several.total)
         assertEquals(plan.restoreEdit(), several.edits.values.first())
@@ -51,8 +53,11 @@ class RestoreTargetsTest {
     fun `the history of a named edit decides what is left to do`() {
         fun found(history: LiveChangeApplicationHistory) = targets(history = history).find(named)
         val absent = Refinement.Rejected(ChangeRestoreRejection.EditNotFound(named.planIdentity))
-        assertEquals(Refinement.Refined(RestoreTarget.Started(plan)), found(LiveChangeApplicationHistory.Attempted))
-        assertEquals(Refinement.Refined(RestoreTarget.NotWritten(plan)), found(LiveChangeApplicationHistory.Withheld))
+        assertEquals(Refinement.Refined(RestoreTarget.Unfinished(plan)), found(LiveChangeApplicationHistory.Attempted))
+        assertEquals(
+            ended(ChangeRestoreResult.NotWritten(plan.restoreEdit())),
+            found(LiveChangeApplicationHistory.Withheld),
+        )
         assertEquals(
             Refinement.Rejected(ChangeRestoreRejection.EditNotStarted(plan.restoreEdit())),
             found(LiveChangeApplicationHistory.NeverAttempted),
@@ -64,6 +69,28 @@ class RestoreTargetsTest {
         assertEquals(
             Refinement.Rejected(ChangeRestoreRejection.EditNotFound(text)),
             targets().find(ChangeRestoreTargetDocument.Edit(text)),
+        )
+    }
+
+    /** The file of an ended edit can hold later work, so no target leads to it, whatever the user decides. */
+    @Test
+    fun `an edit that ended is no target for a restore`() {
+        fun found(state: StartedEditState) = targets(state = state).find(named)
+        val edit = plan.restoreEdit()
+        val restored = ended(ChangeRestoreResult.AlreadyRestored(edit))
+        assertEquals(
+            Refinement.Rejected(ChangeRestoreRejection.EditCompleted(edit)),
+            found(StartedEditState.Completed),
+        )
+        assertEquals(restored, found(StartedEditState.RolledBack))
+        assertEquals(
+            listOf(
+                EditResolution.NOT_WRITTEN to ended(ChangeRestoreResult.NotWritten(edit)),
+                EditResolution.ORIGINAL_PRESENT to restored,
+                EditResolution.ORIGINAL_WRITTEN to restored,
+                EditResolution.CONTENT_KEPT to ended(ChangeRestoreResult.Kept(edit)),
+            ),
+            EditResolution.entries.map { it to found(StartedEditState.Resolved(it)) },
         )
     }
 
@@ -79,17 +106,23 @@ class RestoreTargetsTest {
         assertEquals(storage, targets(lookup = unreadable).refusal(named))
         val damaged = LiveChangeApplicationHistory.Rejected(LiveChangePlanStoreFailure.CORRUPT_RECORD)
         assertEquals(corrupt, targets(history = damaged).refusal(named))
+        val state = StartedEditState.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
+        assertEquals(corrupt, targets(state = state).refusal(named))
         val listing = UnfinishedEdits.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
         assertEquals(corrupt, targets(listed = listing).refusal(unfinished))
     }
 
+    private fun ended(result: ChangeRestoreResult) = Refinement.Refined(RestoreTarget.Ended(result))
+
     private fun RestoreTargets.refusal(requested: ChangeRestoreTargetDocument): ChangeRestoreRejection =
         assertInstanceOf<Refinement.Rejected<ChangeRestoreRejection>>(find(requested)).failure
 
+    private fun listed(edits: Int) = UnfinishedEdits.Listed(List(edits) { binding })
+
     private fun targets(
-        edits: Int = 1,
-        listed: UnfinishedEdits = UnfinishedEdits.Listed(List(edits) { binding }),
+        listed: UnfinishedEdits = listed(1),
         history: LiveChangeApplicationHistory = LiveChangeApplicationHistory.Attempted,
+        state: StartedEditState = StartedEditState.Unfinished,
         lookup: LiveChangePlanLookup = LiveChangePlanLookup.Found(plan),
         root: CanonicalWorkspaceRoot = this.root,
     ) =
@@ -105,6 +138,8 @@ class RestoreTargetsTest {
             resolutions =
                 object : EditResolutionStore {
                     override fun unfinished() = listed
+
+                    override fun stateOf(binding: MutationPlanBinding) = state
 
                     override fun resolve(
                         binding: MutationPlanBinding,

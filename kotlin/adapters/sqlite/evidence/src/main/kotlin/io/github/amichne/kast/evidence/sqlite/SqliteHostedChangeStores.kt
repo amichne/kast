@@ -25,12 +25,12 @@ private constructor(
     planStore: SqliteLiveChangePlanStore,
     recovery: SqliteMutationRecoveryJournal,
     val receipts: LiveChangeReceiptStore,
+    val resolutions: EditResolutionStore,
 ) {
     val plans: LiveChangePlanStore = planStore
     val attempts: LiveMutationAttemptStore = planStore
     val journal: MutationRecoveryEvidenceStore = recovery
     val inspection: MutationRecoveryInspection = MutationRecoveryInspection(recovery::settlement)
-    val resolutions: EditResolutionStore = recovery
 
     companion object {
         fun open(
@@ -71,7 +71,12 @@ private constructor(
                         return Refinement.Rejected(SqliteHostedChangeStoresFailure.Receipts(result.failure))
                 }
             return Refinement.Refined(
-                SqliteHostedChangeStores(plans, SqliteMutationRecoveryJournal.retain(connections), receipts)
+                SqliteHostedChangeStores(
+                    planStore = plans,
+                    recovery = SqliteMutationRecoveryJournal.retain(connections),
+                    receipts = receipts,
+                    resolutions = SqliteEditResolutionStore(connections),
+                )
             )
         }
     }

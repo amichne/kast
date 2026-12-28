@@ -1,8 +1,5 @@
 package io.github.amichne.kast.evidence.sqlite
 
-import io.github.amichne.kast.evidence.contract.EditCheckpoint
-import io.github.amichne.kast.evidence.contract.EditResolution
-import io.github.amichne.kast.evidence.contract.EditResolutionStore
 import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
@@ -12,7 +9,6 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 import io.github.amichne.kast.evidence.contract.RecoveryRequirement
-import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import java.sql.Connection
@@ -30,7 +26,7 @@ private constructor(
     private val connections: InitializedSqliteMutationRecoveryConnections,
     private val faults: MutationRecoveryFaultInjector,
     ownership: MutationRecoveryOwnership,
-) : MutationRecoveryEvidenceStore, EditResolutionStore {
+) : MutationRecoveryEvidenceStore {
     private val reservations = SqliteRollbackReservations(faults, ownership)
 
     /** Settlement reconstructs durable records instead of inferring success from an idle process. */
@@ -42,27 +38,6 @@ private constructor(
             }
         } catch (_: SQLException) {
             MutationRecoverySettlement.Rejected(MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE)
-        }
-
-    override fun unfinished(): UnfinishedEdits =
-        try {
-            connections.use { connection ->
-                connection.autoCommit = false
-                connection.unfinishedEdits(connections.paths)
-            }
-        } catch (_: SQLException) {
-            UnfinishedEdits.Rejected(MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE)
-        }
-
-    override fun resolve(
-        binding: MutationPlanBinding,
-        checkpoint: EditCheckpoint,
-        resolution: EditResolution,
-    ): Refinement<Unit, MutationRecoveryEvidenceFailure> =
-        try {
-            connections.use { it.persistResolution(binding, checkpoint, resolution) }
-        } catch (_: SQLException) {
-            Refinement.Rejected(MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE)
         }
 
     override fun prepare(

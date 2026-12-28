@@ -2,6 +2,7 @@ package io.github.amichne.kast.evidence.sqlite
 
 import io.github.amichne.kast.change.apply.LiveMutationPreparation
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
+import io.github.amichne.kast.change.verify.LiveChangeReceiptIssuance
 import io.github.amichne.kast.evidence.contract.AppliedRecoveryWriteSet
 import io.github.amichne.kast.evidence.contract.EditCheckpoint
 import io.github.amichne.kast.evidence.contract.EditResolution
@@ -10,6 +11,7 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
+import io.github.amichne.kast.evidence.contract.StartedEditState
 import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
@@ -34,7 +36,7 @@ class SqliteEditResolutionTest {
             Refinement.Refined(Unit),
             edit.stores.resolutions.resolve(edit.binding, EditCheckpoint.Claimed, EditResolution.NOT_WRITTEN),
         )
-        assertEnded(edit)
+        assertEnded(edit, EditResolution.NOT_WRITTEN)
     }
 
     @Test
@@ -46,7 +48,7 @@ class SqliteEditResolutionTest {
                 Refinement.Refined(Unit),
                 edit.stores.resolutions.resolve(edit.binding, edit.recorded(), resolution),
             )
-            assertEnded(edit)
+            assertEnded(edit, resolution)
         }
     }
 
@@ -79,7 +81,24 @@ class SqliteEditResolutionTest {
             Refinement.Refined(Unit),
             edit.stores.resolutions.resolve(edit.binding, edit.recorded(), EditResolution.ORIGINAL_WRITTEN),
         )
-        assertEnded(edit)
+        assertEnded(edit, EditResolution.ORIGINAL_WRITTEN)
+    }
+
+    /** The answer of an edit names its plan, so a user can also ask to restore an edit that did not stop. */
+    @Test
+    fun `an edit with a receipt or a rollback is not unfinished`() {
+        val (_, stores) = openMutationFixture(temporary)
+        val verified = ReplaceReceiptFixture(stores).verified()
+        val binding = MutationPlanBinding.parse(verified.historical.plan.planId.value).refined()
+        assertEquals(StartedEditState.Unfinished, stores.resolutions.stateOf(binding))
+        assertInstanceOf(LiveChangeReceiptIssuance.Issued::class.java, stores.receipts.issueReceipt(verified))
+        assertEquals(StartedEditState.Completed, stores.resolutions.stateOf(binding))
+        val found = assertInstanceOf(MutationRecoveryLoadResult.Found::class.java, stores.journal.load(binding))
+        val _ =
+            stores.journal.recordRollback(
+                assertInstanceOf(MutationRecoveryRecord.AppliedWritesDurable::class.java, found.record)
+            )
+        assertEquals(StartedEditState.RolledBack, stores.resolutions.stateOf(binding))
     }
 
     @Test
@@ -129,6 +148,7 @@ class SqliteEditResolutionTest {
 
     private fun assertUnfinished(edit: InterruptedEdit) {
         assertEquals(UnfinishedEdits.Listed(listOf(edit.binding)), edit.stores.resolutions.unfinished())
+        assertEquals(StartedEditState.Unfinished, edit.stores.resolutions.stateOf(edit.binding))
         assertEquals(MutationRecoverySettlement.Unresolved, edit.stores.inspection.settlement())
         assertEquals(
             SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.UNSETTLED_MUTATION),
@@ -137,8 +157,9 @@ class SqliteEditResolutionTest {
         assertEquals(edit.unfinished(), unchanged(edit.database) { inspectUnfinishedEdits(edit.database) })
     }
 
-    private fun assertEnded(edit: InterruptedEdit) {
+    private fun assertEnded(edit: InterruptedEdit, resolution: EditResolution) {
         assertEquals(UnfinishedEdits.Listed(emptyList()), edit.stores.resolutions.unfinished())
+        assertEquals(StartedEditState.Resolved(resolution), edit.stores.resolutions.stateOf(edit.binding))
         assertEquals(MutationRecoverySettlement.Settled, edit.stores.inspection.settlement())
         assertInstanceOf(
             SqliteMutationStateInspectionResult.Settled::class.java,

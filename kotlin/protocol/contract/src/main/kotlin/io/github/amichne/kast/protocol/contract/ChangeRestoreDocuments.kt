@@ -106,6 +106,11 @@ sealed interface ChangeRestoreRejection : OperationRejection {
     @SerialName("EDIT_NOT_STARTED")
     data class EditNotStarted(val edit: ChangeRestoreEdit) : ChangeRestoreRejection
 
+    /** The edit did not stop, so its new text is what the user asked for. */
+    @Serializable
+    @SerialName("EDIT_COMPLETED")
+    data class EditCompleted(val edit: ChangeRestoreEdit) : ChangeRestoreRejection
+
     /** [edits] holds at most [MAX_LISTED_EDITS] of the [total] edits. */
     @Serializable
     @SerialName("SEVERAL_UNFINISHED")

@@ -168,7 +168,7 @@ Kast kept the content from before the edit, and compares the file with it:
 
 When Kast asks, `document.cause.original` shows the original and `document.commands` gives the next commands. `--keep FILE` keeps the content of the file and closes the edit. `--overwrite FILE` replaces that content with the original. Kast keeps no copy of the content that `--overwrite` replaces.
 
-If the workspace has more than one unfinished edit, the answer lists a command for each one, with its identity in `--edit`. You can run the same command again: an edit that ended stays ended, and Kast does not read or change its file again.
+If the workspace has more than one unfinished edit, the answer lists a command for each one, with its identity in `--edit`. You can run the same command again: an edit that ended stays ended, and Kast does not read or change its file again. `--edit` also refuses an edit that completed, with the reason `EDIT_COMPLETED`. Use your version control system to undo such an edit.
 
 Know these limits:
 

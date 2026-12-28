@@ -252,6 +252,8 @@ class EditRestoreServiceTest {
 
         override fun unfinished(): UnfinishedEdits = error("A restore of one edit reads no other edit")
 
+        override fun stateOf(binding: MutationPlanBinding) = error("The caller knows that the edit is unfinished")
+
         override fun resolve(
             binding: MutationPlanBinding,
             checkpoint: EditCheckpoint,

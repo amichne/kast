@@ -12,6 +12,7 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
+import io.github.amichne.kast.evidence.contract.StartedEditState
 import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.Refinement
 import java.sql.Connection
@@ -85,6 +86,37 @@ internal fun Connection.endedEdits(): Refinement<Set<MutationPlanBinding>, Mutat
             }
     }
 
+/** The same rule as [unfinishedEdits] for one edit, with the way it ended. */
+internal fun Connection.startedEditState(binding: MutationPlanBinding, paths: MutationPathSyntax): StartedEditState =
+    when (val stored = storedResolution(binding)) {
+        is Refinement.Rejected -> StartedEditState.Rejected(stored.failure)
+        is Refinement.Refined ->
+            when (val resolution = stored.value) {
+                is StoredResolution.Current -> StartedEditState.Resolved(resolution.resolution)
+                StoredResolution.None ->
+                    when (val settled = editSettlement(binding, paths)) {
+                        MutationRecoverySettlement.Unresolved -> StartedEditState.Unfinished
+                        MutationRecoverySettlement.Settled -> settledEditState(binding)
+                        is MutationRecoverySettlement.Rejected -> StartedEditState.Rejected(settled.failure)
+                    }
+            }
+    }
+
+/** A settled edit without a rollback record has a receipt of its new text. */
+private fun Connection.settledEditState(binding: MutationPlanBinding): StartedEditState =
+    when (val loaded = loadMutationRecovery(binding)) {
+        is MutationRecoveryLoadResult.Found ->
+            when (loaded.record) {
+                is MutationRecoveryRecord.RolledBack -> StartedEditState.RolledBack
+                is MutationRecoveryRecord.AppliedWritesDurable -> StartedEditState.Completed
+                is MutationRecoveryRecord.PreWriteDurable,
+                is MutationRecoveryRecord.RollbackIntentDurable,
+                is MutationRecoveryRecord.RecoveryRequired -> corruptEditState()
+            }
+        is MutationRecoveryLoadResult.Absent -> corruptEditState()
+        is MutationRecoveryLoadResult.Rejected -> StartedEditState.Rejected(loaded.failure)
+    }
+
 private fun Connection.startedEdits(): Refinement<List<MutationPlanBinding>, MutationRecoveryEvidenceFailure> {
     val attempts =
         if (hasMutationTable("live_change_attempt")) "SELECT identity FROM live_change_attempt UNION " else ""
@@ -145,5 +177,7 @@ internal fun Connection.hasMutationTable(name: String): Boolean =
         statement.setString(1, name)
         statement.executeQuery().use { it.next() }
     }
+
+private fun corruptEditState() = StartedEditState.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
 
 private fun corruptSettlement() = MutationRecoverySettlement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)

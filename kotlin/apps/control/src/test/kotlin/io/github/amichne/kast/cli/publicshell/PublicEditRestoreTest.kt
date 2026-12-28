@@ -133,6 +133,7 @@ class PublicEditRestoreTest {
         listOf(
             ChangeRestoreRejection.EditNotFound(text(identity)) to PublicShellExit.INPUT,
             ChangeRestoreRejection.EditNotStarted(edit) to PublicShellExit.INPUT,
+            ChangeRestoreRejection.EditCompleted(edit) to PublicShellExit.INPUT,
             ChangeRestoreRejection.FileNotInEdit(edit, text("/work/Other.kt")) to PublicShellExit.INPUT,
             ChangeRestoreRejection.DecisionRequired(
                 workspace = text("/work"),

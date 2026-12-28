@@ -77,9 +77,8 @@ internal class HostedChangeRestore(
         guard: HostedPreWriteObservation,
     ): Refinement<ChangeRestoreResult, ChangeRestoreRejection> =
         when (target) {
-            RestoreTarget.NothingUnfinished -> Refinement.Refined(ChangeRestoreResult.NothingUnfinished)
-            is RestoreTarget.NotWritten -> Refinement.Refined(ChangeRestoreResult.NotWritten(target.plan.restoreEdit()))
-            is RestoreTarget.Started -> restore(target.plan, request, guard)
+            is RestoreTarget.Ended -> Refinement.Refined(target.result)
+            is RestoreTarget.Unfinished -> restore(target.plan, request, guard)
         }
 
     private fun restore(

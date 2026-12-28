@@ -6,13 +6,17 @@ import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.LiveChangePlanLookup
 import io.github.amichne.kast.change.contract.LiveChangePlanStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
+import io.github.amichne.kast.evidence.contract.EditResolution
 import io.github.amichne.kast.evidence.contract.EditResolutionStore
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
+import io.github.amichne.kast.evidence.contract.StartedEditState
 import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ChangeRestoreEdit
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRecordFailure
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
+import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
 import io.github.amichne.kast.protocol.contract.ChangeRestoreTargetDocument
 import io.github.amichne.kast.protocol.contract.MAX_LISTED_EDITS
 import io.github.amichne.kast.protocol.contract.ProtocolText
@@ -20,12 +24,10 @@ import io.github.amichne.kast.runtime.hosted.hostedProtocolText
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 
 internal sealed interface RestoreTarget {
-    data object NothingUnfinished : RestoreTarget
+    /** No edit is left to end, so nothing reads or writes a file. */
+    data class Ended(val result: ChangeRestoreResult) : RestoreTarget
 
-    /** The attempt stopped before it could write. No record of the file exists. */
-    data class NotWritten(val plan: LiveChangePlan) : RestoreTarget
-
-    data class Started(val plan: LiveChangePlan) : RestoreTarget
+    data class Unfinished(val plan: LiveChangePlan) : RestoreTarget
 }
 
 /** Finds the edit that a restore is about in the durable records of one workspace. */
@@ -52,12 +54,40 @@ internal class RestoreTargets(
         return when (val attempted = history(identity)) {
             LiveChangeApplicationHistory.NeverAttempted ->
                 Refinement.Rejected(ChangeRestoreRejection.EditNotStarted(plan.restoreEdit()))
-            LiveChangeApplicationHistory.Attempted -> Refinement.Refined(RestoreTarget.Started(plan))
-            LiveChangeApplicationHistory.Withheld -> Refinement.Refined(RestoreTarget.NotWritten(plan))
+            LiveChangeApplicationHistory.Attempted -> started(plan)
+            LiveChangeApplicationHistory.Withheld -> ended(ChangeRestoreResult.NotWritten(plan.restoreEdit()))
             LiveChangeApplicationHistory.Missing -> absent
             is LiveChangeApplicationHistory.Rejected -> attempted.failure.rejected()
         }
     }
+
+    /** An edit that ended keeps its end, because its file can hold later work. */
+    private fun started(plan: LiveChangePlan): Refinement<RestoreTarget, ChangeRestoreRejection> {
+        val edit = plan.restoreEdit()
+        val binding =
+            when (val parsed = MutationPlanBinding.parse(plan.planId.value)) {
+                is Refinement.Refined -> parsed.value
+                is Refinement.Rejected -> return LiveChangePlanStoreFailure.CORRUPT_RECORD.rejected()
+            }
+        return when (val state = resolutions.stateOf(binding)) {
+            StartedEditState.Unfinished -> Refinement.Refined(RestoreTarget.Unfinished(plan))
+            StartedEditState.Completed -> Refinement.Rejected(ChangeRestoreRejection.EditCompleted(edit))
+            StartedEditState.RolledBack -> ended(ChangeRestoreResult.AlreadyRestored(edit))
+            is StartedEditState.Resolved -> ended(state.resolution.result(edit))
+            is StartedEditState.Rejected -> Refinement.Rejected(state.failure.restoreRejection())
+        }
+    }
+
+    private fun ended(result: ChangeRestoreResult): Refinement<RestoreTarget, ChangeRestoreRejection> =
+        Refinement.Refined(RestoreTarget.Ended(result))
+
+    private fun EditResolution.result(edit: ChangeRestoreEdit): ChangeRestoreResult =
+        when (this) {
+            EditResolution.NOT_WRITTEN -> ChangeRestoreResult.NotWritten(edit)
+            EditResolution.ORIGINAL_PRESENT,
+            EditResolution.ORIGINAL_WRITTEN -> ChangeRestoreResult.AlreadyRestored(edit)
+            EditResolution.CONTENT_KEPT -> ChangeRestoreResult.Kept(edit)
+        }
 
     private fun unfinished(): Refinement<RestoreTarget, ChangeRestoreRejection> {
         val edits =
@@ -73,8 +103,8 @@ internal class RestoreTargets(
             }
         }
         return when (listed.size) {
-            0 -> Refinement.Refined(RestoreTarget.NothingUnfinished)
-            1 -> Refinement.Refined(RestoreTarget.Started(listed.single()))
+            0 -> ended(ChangeRestoreResult.NothingUnfinished)
+            1 -> Refinement.Refined(RestoreTarget.Unfinished(listed.single()))
             else -> Refinement.Rejected(several(listed, edits.size))
         }
     }

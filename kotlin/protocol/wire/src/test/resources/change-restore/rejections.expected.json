@@ -23,6 +23,18 @@
   {
     "operation": "change.restore",
     "status": "REJECTED",
+    "message": "The edit of /two words/src/Main.kt completed, so there is nothing to restore. To undo it, use your version control system.",
+    "cause": {
+      "type": "EDIT_COMPLETED",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      }
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
     "message": "The workspace has 2 unfinished edits. Name one of them with --edit.",
     "cause": {
       "type": "SEVERAL_UNFINISHED",

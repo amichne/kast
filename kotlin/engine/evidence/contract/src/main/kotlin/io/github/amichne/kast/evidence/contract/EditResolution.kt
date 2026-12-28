@@ -28,8 +28,26 @@ sealed interface UnfinishedEdits {
     data class Rejected(val failure: MutationRecoveryEvidenceFailure) : UnfinishedEdits
 }
 
+/** What the records say about one edit that started. */
+sealed interface StartedEditState {
+    /** Nothing ended the edit. [EditResolutionStore.unfinished] lists exactly these edits. */
+    data object Unfinished : StartedEditState
+
+    /** A receipt proves the new text that the edit left in its file. */
+    data object Completed : StartedEditState
+
+    data object RolledBack : StartedEditState
+
+    data class Resolved(val resolution: EditResolution) : StartedEditState
+
+    data class Rejected(val failure: MutationRecoveryEvidenceFailure) : StartedEditState
+}
+
 interface EditResolutionStore {
     fun unfinished(): UnfinishedEdits
+
+    /** The caller knows that the edit [binding] started, and that its grant was not withheld. */
+    fun stateOf(binding: MutationPlanBinding): StartedEditState
 
     /**
      * Ends the edit [binding] if its journal still has the state [checkpoint]. Another state is a

@@ -35,6 +35,9 @@ fun ChangeRestoreRejection.explanation(): String =
         is ChangeRestoreRejection.EditNotFound -> "This workspace has no edit with the identity ${planIdentity.value}."
         is ChangeRestoreRejection.EditNotStarted ->
             "The edit has a plan, but no command applied it. There is nothing to restore."
+        is ChangeRestoreRejection.EditCompleted ->
+            "The edit of ${edit.file.value} completed, so there is nothing to restore. " +
+                "To undo it, use your version control system."
         is ChangeRestoreRejection.SeveralUnfinished ->
             "The workspace has $total unfinished edits. Name one of them with --edit."
         is ChangeRestoreRejection.FileNotInEdit -> "The edit changed ${edit.file.value}, not ${named.value}."
@@ -72,6 +75,7 @@ fun ChangeRestoreRejection.commands(): List<ChangeRestoreCommandDocument> =
         }
         is ChangeRestoreRejection.EditNotFound,
         is ChangeRestoreRejection.EditNotStarted,
+        is ChangeRestoreRejection.EditCompleted,
         is ChangeRestoreRejection.FileNotInEdit,
         is ChangeRestoreRejection.FileUnavailable,
         is ChangeRestoreRejection.WriteUnconfirmed,

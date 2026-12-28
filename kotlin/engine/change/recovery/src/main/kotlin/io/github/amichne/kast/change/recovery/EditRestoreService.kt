@@ -23,7 +23,7 @@ class EditRestoreService(
     private val journal: MutationRecoveryEvidenceStore,
     private val resolutions: EditResolutionStore,
 ) {
-    /** The caller has proved that [plan] was started and holds the only right to change its file. */
+    /** The caller has found that the edit of [plan] is unfinished, and holds the only right to change its file. */
     fun restore(plan: LiveChangePlan, decision: ChangedFileDecision, file: EditFilePort): EditRestoreOutcome {
         when (decision) {
             ChangedFileDecision.None -> Unit

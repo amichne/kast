@@ -77,6 +77,7 @@ class ChangeRestoreCliDocumentTest {
         listOf(
             ChangeRestoreRejection.EditNotFound(edit.planIdentity),
             ChangeRestoreRejection.EditNotStarted(edit),
+            ChangeRestoreRejection.EditCompleted(edit),
             ChangeRestoreRejection.SeveralUnfinished(
                 workspace = text("/two words"),
                 edits = BoundedProtocolList.create(listOf(edit, edit('b'))).refined(),
