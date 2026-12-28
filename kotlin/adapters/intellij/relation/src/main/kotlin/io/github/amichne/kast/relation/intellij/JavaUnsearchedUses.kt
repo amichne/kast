@@ -19,8 +19,9 @@ import io.github.amichne.kast.workspace.intellij.read.search
 /**
  * Native reference search drops a Java name that does not resolve, such as `describe` in `holder.getLeaf().describe()`
  * when an annotation processor generates `getLeaf`. It also gives `Level.MID.weight()` to the body of `MID`, not to
- * `Level`. This search visits each Java occurrence of the subject's names. It admits those that [leavesOpen] reports,
- * which confirmation names as unresolved and never as a use, and those that name the subject through a constant.
+ * `Level`, and a method that a class inherits twice to one of the two. This search visits each Java occurrence of the
+ * subject's names. It admits those that [leavesOpen] reports, which confirmation names as unresolved and never as a
+ * use, and those that name the subject through a constant or beside another method.
  */
 internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning: RelationMeaning) {
     private val members: List<PsiMember> =
@@ -58,7 +59,11 @@ internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning:
                         sites.found.sortedWith(SITE_ORDER).all { site ->
                             ProgressManager.checkCanceled()
                             admission.check()
-                            !(named.leavesOpen(site) || named.holdsMethodThroughConstant(site)) || process(site)
+                            val candidate =
+                                named.leavesOpen(site) ||
+                                    named.holdsMethodThroughConstant(site) ||
+                                    site.javaMergedMethods().any { it in named }
+                            !candidate || process(site)
                         }
                 }
         } catch (_: NativeRelationScopeStopped) {

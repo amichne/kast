@@ -19,8 +19,8 @@ internal fun IntellijK2RelationProjection.confirmJavaReferenceTarget(
             ?: return confirmJavaDeclarationSetTarget(reference, subject)
     return when (val direct = confirmJavaDeclaration(declaration, subject)) {
         IntellijReferenceTargetResult.Different ->
-            if (subject.kind != CompilerSymbolKind.CONSTRUCTOR) direct
-            else confirmJavaConstruction(reference, subject) ?: direct
+            if (subject.kind == CompilerSymbolKind.CONSTRUCTOR) confirmJavaConstruction(reference, subject) ?: direct
+            else confirmJavaMergedMethod(reference, subject)
         is IntellijReferenceTargetResult.Confirmed,
         IntellijReferenceTargetResult.Unresolved -> direct
     }

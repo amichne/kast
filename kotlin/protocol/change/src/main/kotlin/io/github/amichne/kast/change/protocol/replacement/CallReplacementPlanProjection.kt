@@ -12,7 +12,10 @@ import io.github.amichne.kast.protocol.contract.CallReplacementResidueDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementSiteDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
+import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.relation.contract.RelationOccurrence
+import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
 
 /** The selection holds at most the number of references that one answer can list. */
 internal fun CallReplacementPlan.document(): CallReplacementPlanResult =
@@ -67,6 +70,22 @@ private fun site(occurrence: RelationOccurrence, use: UseText) =
         line = use.line,
         start = ProtocolOffset.parse(use.range.startInclusive).admitted(),
         end = ProtocolOffset.parse(use.range.endExclusive).admitted(),
+    )
+
+internal fun List<RelationOmissionEvidence>.samples(): QueryOmissionSamplesDocument =
+    QueryOmissionSamplesDocument.of(
+        samples =
+            flatMap { omission ->
+                omission.samples.locations.map { place ->
+                    QueryOmissionSampleDocument(
+                        file = place.file.stableValue.text(),
+                        start = ProtocolOffset.parse(place.range.startInclusive).admitted(),
+                        end = ProtocolOffset.parse(place.range.endExclusive).admitted(),
+                        reason = omission.reason.document(),
+                    )
+                }
+            },
+        unsampled = sumOf { it.unsampled },
     )
 
 private fun String.text(): ProtocolText = ProtocolText.parse(this).admitted()

@@ -108,10 +108,10 @@ The residue is the uses that stay. `plan.changes` gives the old and the new text
 | `PRECONDITION_FALSE` | It does not meet a condition of the recipe. | `ARGUMENT_NOT_NULL_LITERAL`, `CALLABLE_REFERENCE` for `::legacyFetch`, `EVALUATION_ORDER`, `JAVA_SOURCE` |
 | `PRECONDITION_UNKNOWN` | Kast cannot show whether it meets each condition. | `ARGUMENT_OMITTED` when the call uses a default value |
 | `CONFLICT` | The new text would mean something else there, or a comment would be lost. | `NAME_CAPTURED`, `COMMENT_LOST`, `INSIDE_REPLACEMENT` |
-| `GENERATED_SOURCE` | A tool writes the file, so an edit does not last. | `GENERATED_SOURCE_ROOT` |
+| `GENERATED_SOURCE` | A tool writes the file, so an edit does not last. This includes each source directory in a Gradle build directory. | `GENERATED_SOURCE_ROOT` |
 | `POSTCONDITION_FAILED` | The compiler read the new call and found a difference. | `RESULT_TYPE_DIFFERS`, `COMPILER_ERROR`, `BINDING_MOVED`, `NEARBY_TYPE_DIFFERS` |
 
-A plan with residue is a complete answer and exits with `0`. If Kast cannot prove that it found each use, it gives no plan, exits with `10` and names the gap. A recipe that Kast cannot use exits with `2`.
+A plan with residue is a complete answer and exits with `0`. If Kast cannot prove that it found each use, it gives no plan, exits with `10` and names the gap. For `UNRESOLVED_TARGET`, `document.cause.omission_samples` gives places that Kast cannot resolve, such as a call that does not compile, and `remaining` counts the others. Correct them and run the command again. A recipe that Kast cannot use exits with `2`.
 
 The compiler also compares the code around each new call. If only the old function has a contract such as `returns(true) implies (value is List<*>)`, code after the call can lose that knowledge. Then a name, a `for` loop or a declaration can change its meaning without an error, and Kast keeps the call.
 
@@ -119,7 +119,9 @@ Know these limits before you apply a plan with your own tool:
 
 - A plan describes your workspace at the time of the run. Run it again just before you apply it.
 - `site.start` and `site.end` count each line end as one character, also in a file with Windows line ends.
+- A plan covers up to 1,000 references, and each import counts as one. With more, Kast gives no plan and answers `RESULT_LIMIT_REACHED`.
 - The old and the new function must be top-level Kotlin functions in your source, without a receiver, context parameters or `vararg`.
+- If a task writes source outside a Gradle build directory, Kast treats that source as yours unless the build names the directory in `idea.module.generatedSourceDirs`.
 - New calls use full names such as `shop.api.fetch`. Kast lists each import of the old function in `plan.name_only`, but does not change it.
 - An argument that holds another changed call contains that change already. Its own entry has the `placement` `INSIDE_CHANGED_CALL`, so apply only the `OUTER` entries.
 - The compiler proves types and names, not behavior. Run your tests after you apply the plan.

@@ -490,6 +490,8 @@ Apply `changes` only when the user asked for the edit, with your own edit tool. 
 `placement` `OUTER`, from the end of each file to its start. Then remove the imports in `name_only` that no use needs,
 and run `kast check` and the tests.
 `SELECTION_INCOMPLETE` means that a use can be missing. Do not write a partial plan yourself: report `limitations`.
+For `UNRESOLVED_TARGET`, run `kast check` on each file in `omission_samples`. `RESULT_LIMIT_REACHED` means more than
+1,000 references, imports included: no smaller scope exists, so tell the user.
 
 ## Fresh sessions
 #topic/session/update

@@ -42,9 +42,39 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
     fun testACallThatDoesNotCompileGivesNoPlan() = runBlocking {
         val broken =
             "package app\nval good = legacy.legacyFetch(\"a\", null)\nval wrong = legacy.legacyFetch(\"b\", null, 3)\n"
+        when (val rejection = fixture(LIBRARY + ("app/Broken.kt" to broken)).rejection(fetchRecipe)) {
+            is CallReplacementPlanRejection.SelectionIncomplete ->
+                assertEquals(
+                    listOf("app/Broken.kt legacyFetch UNRESOLVED_TARGET"),
+                    rejection.omissionSamples.listed.values.map { sample ->
+                        val name = broken.substring(sample.start.value, sample.end.value)
+                        "${sample.file.value.substringAfter("/replacement/src/")} $name ${sample.reason}"
+                    },
+                )
+            is CallReplacementPlanRejection.Recipe,
+            is CallReplacementPlanRejection.DeclarationKey,
+            is CallReplacementPlanRejection.DeclarationUnsupported,
+            is CallReplacementPlanRejection.SourceRootsNotImported,
+            is CallReplacementPlanRejection.Read -> fail("$rejection")
+        }
+    }
+
+    fun testBuildOutputThatNoModelMarksKeepsItsCalls() = runBlocking {
+        val output = "build/generated/plain"
+        val call = "val plain = legacy.legacyFetch(\"p\", null)\n"
+        val fixture = fixture(LIBRARY + ("$output/Plain.kt" to call) + ("app/Written.kt" to call))
+        importBuildOutput(output)
+        val plan = fixture.plan(fetchRecipe)
         assertEquals(
-            incomplete(RelationLimitationDocument.UNRESOLVED_TARGET),
-            fixture(LIBRARY + ("app/Broken.kt" to broken)).rejection(fetchRecipe),
+            listOf("app/Written.kt:1"),
+            plan.changes.values.map { it.site.place() }.filterNot { it.startsWith("legacy/") },
+        )
+        assertEquals(
+            listOf(
+                "$output/Plain.kt:1 GENERATED_SOURCE GENERATED_SOURCE_ROOT",
+                "gen/Generated.kt:2 GENERATED_SOURCE GENERATED_SOURCE_ROOT",
+            ),
+            plan.unchanged.values.map { "${it.site.place()} ${it.reason} ${it.detail}" }.filterNot { "api/" in it },
         )
     }
 

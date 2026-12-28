@@ -108,6 +108,7 @@
   },
   {
     "defect": "no conditions field",
+    "absent": "when",
     "recipe": {
       "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
       "new": "v1:function:api.fetch:(api.FetchKey)",
@@ -130,6 +131,7 @@
   },
   {
     "defect": "an argument without a value",
+    "absent": "value",
     "recipe": {
       "old": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
       "new": "v1:function:api.fetch:(api.FetchKey)",

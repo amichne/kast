@@ -189,6 +189,12 @@ internal fun KtNameReferenceExpression.canUsePropertySyntax(): Boolean =
 private fun KaSession.javaProperty(reference: KtReference): KaSyntheticJavaPropertySymbol? =
     reference.resolveToSymbol() as? KaSyntheticJavaPropertySymbol
 
+/** The accessors of [property] that the use at [site] runs. */
+internal fun KaSession.calledAccessors(
+    property: KaSyntheticJavaPropertySymbol,
+    site: KtNameReferenceExpression,
+): List<KaNamedFunctionSymbol> = accessorUse(site).roles.mapNotNull { accessor(property, it) }
+
 private fun accessor(property: KaSyntheticJavaPropertySymbol, role: ConventionCallRole): KaNamedFunctionSymbol? =
     if (role == ConventionCallRole.JAVA_SETTER) property.javaSetterSymbol else property.javaGetterSymbol
 

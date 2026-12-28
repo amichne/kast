@@ -38,6 +38,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.provenanceOf
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceMembership
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.jetbrains.kotlin.analysis.api.analyze
@@ -154,7 +155,8 @@ private class HostedCallReplacementCompiler(
             uses: List<Pair<RelationOccurrence, UseSyntax>>,
             functions: Map<DeclarationKey, KtFunction>,
         ): List<PlannedReference> {
-            val decisions = uses.map { (occurrence, syntax) -> decide(occurrence, syntax, functions) }
+            val root = rootDetail(file)
+            val decisions = uses.map { (occurrence, syntax) -> decide(occurrence, syntax, root, functions) }
             val open = decisions.filterIsInstance<UseDecision.Open>()
             val rewritten = if (file is KtFile && open.isNotEmpty()) rewrite(file, open, functions) else emptyList()
             return decisions.filterIsInstance<UseDecision.Decided>().map { it.reference } + rewritten
@@ -163,15 +165,15 @@ private class HostedCallReplacementCompiler(
         private fun decide(
             occurrence: RelationOccurrence,
             syntax: UseSyntax,
+            root: ResidueDetail?,
             functions: Map<DeclarationKey, KtFunction>,
         ): UseDecision =
             when (syntax) {
                 is UseSyntax.NameOnly -> UseDecision.Decided(PlannedReference.NameOnly(occurrence, syntax.kind))
-                is UseSyntax.Other -> stays(occurrence, syntax.expression, rootDetail() ?: syntax.detail)
+                is UseSyntax.Other -> stays(occurrence, syntax.expression, root ?: syntax.detail)
                 is UseSyntax.Call -> {
                     val fixed =
-                        rootDetail()
-                            ?: ResidueDetail.INSIDE_REPLACEMENT.takeIf { functions.holdInReplacement(syntax.call) }
+                        root ?: ResidueDetail.INSIDE_REPLACEMENT.takeIf { functions.holdInReplacement(syntax.call) }
                     if (fixed == null) decide(occurrence, syntax, functions.getValue(recipe.old.key))
                     else stays(occurrence, syntax.expression, fixed)
                 }
@@ -195,10 +197,16 @@ private class HostedCallReplacementCompiler(
         private fun stays(occurrence: RelationOccurrence, expression: PsiElement, detail: ResidueDetail) =
             UseDecision.Decided(PlannedReference.Stays(occurrence, expression.useText(), detail))
 
-        /** What the source root of the file says about each use in it. */
-        private fun rootDetail(): ResidueDetail? =
+        /**
+         * What the source root of the file says about each use in it. A build that adds the output of a task with
+         * `srcDir` leaves the root authored in the model, because only the build script knows that a task writes it.
+         */
+        private fun rootDetail(file: PsiFile): ResidueDetail? =
             when (model.provenanceOf(identity)) {
-                WorkspaceSourceRootProvenance.AUTHORED -> null
+                WorkspaceSourceRootProvenance.AUTHORED ->
+                    ResidueDetail.GENERATED_SOURCE_ROOT.takeIf {
+                        IntellijProjectSourceMembership.isInExcludedDirectory(project, file.virtualFile)
+                    }
                 WorkspaceSourceRootProvenance.GENERATED -> ResidueDetail.GENERATED_SOURCE_ROOT
                 WorkspaceSourceRootProvenance.UNKNOWN -> ResidueDetail.SOURCE_ROOT_UNKNOWN
             }
