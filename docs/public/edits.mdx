@@ -180,7 +180,7 @@ To undo an edit that completed, give the `plan_identity` from its receipt:
 kast edit restore --edit PLAN_IDENTITY
 ```
 
-The rules of the table above also apply here. Kast writes the original if the file holds the text of the edit, and asks you if the file has later changes.
+The rules of the table above also apply here. Kast writes the original if the file holds the text of the edit, and asks you if the file has later changes. There is one exception. If the only later change removed text from the end of the file, or all of its text, Kast treats the file as an interrupted save. Then it writes the original without a question.
 
 Know these limits:
 
