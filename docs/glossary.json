@@ -1461,7 +1461,7 @@
       "localSources": [
         {
           "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallReplacementPlanDocuments.kt",
-          "locator": "CallReplacementPlanRequest"
+          "locator": "CallReplacementRecipeDocument"
         }
       ],
       "related": [

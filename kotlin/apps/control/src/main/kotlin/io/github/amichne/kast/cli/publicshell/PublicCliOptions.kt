@@ -17,6 +17,8 @@ internal enum class PublicCliFlag(
     JQ_BYTES("--jq-max-bytes"),
     HELP("--help", false),
     REQUEST("--request"),
+    /** The committed rule whose baseline has the waivers of a call replacement plan. */
+    RULE("--rule"),
     /** A committed file with the calls that a rule accepts. */
     BASELINE("--baseline"),
     /** `json` (the default) or `sarif`: the form of the report of a rule. */
@@ -250,8 +252,9 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.RULE_BASELINE -> processFlags
         PublicCliCommandId.RULE_CHECK -> processFlags + PublicCliFlag.BASELINE + PublicCliFlag.FORMAT
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY,
-        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> processFlags + PublicCliFlag.REQUEST
+        PublicCliCommandId.EDIT_REPLACE_BODY -> processFlags + PublicCliFlag.REQUEST
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
+            processFlags + setOf(PublicCliFlag.REQUEST, PublicCliFlag.RULE, PublicCliFlag.BASELINE)
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

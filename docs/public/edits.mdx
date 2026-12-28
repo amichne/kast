@@ -110,12 +110,46 @@ The residue is the uses that stay. `plan.changes` gives the old and the new text
 | `CONFLICT` | The new text would mean something else there, or a comment would be lost. | `NAME_CAPTURED`, `COMMENT_LOST`, `INSIDE_REPLACEMENT` |
 | `GENERATED_SOURCE` | A tool writes the file, so an edit does not last. This includes each source directory in a Gradle build directory. | `GENERATED_SOURCE_ROOT` |
 | `POSTCONDITION_FAILED` | The compiler read the new call and found a difference. | `RESULT_TYPE_DIFFERS`, `COMPILER_ERROR`, `BINDING_MOVED`, `NEARBY_TYPE_DIFFERS` |
+| `WAIVED` | A person accepts the call until a date. See [Keep the calls that a person accepts](#keep-the-calls-that-a-person-accepts). | `RULE_WAIVER` |
 
 A plan with residue is a complete answer and exits with `0`. If Kast cannot prove that it found each use, it gives no plan, exits with `10` and names the gap. For `UNRESOLVED_TARGET`, `document.cause.omission_samples` gives places that Kast cannot resolve, such as a call that does not compile, and `remaining` counts the others. Correct them and run the command again. A recipe that Kast cannot use exits with `2`.
 
 The compiler also compares the code around each new call. If only the old function has a contract such as `returns(true) implies (value is List<*>)`, code after the call can lose that knowledge. Then a name, a `for` loop or a declaration can change its meaning without an error, and Kast keeps the call.
 
-Know these limits before you apply a plan with your own tool:
+### Keep the calls that a person accepts
+
+A team can need the old function for a limited time. If a [rule forbids the function](/forbid-calls), its baseline can hold a [waiver](/forbid-calls#accept-a-call-until-a-date) for such a call. Give the plan the rule and the baseline:
+
+```bash
+kast edit plan-call-replacement --request fetch.json --rule rules/no-direct-fetch.json --baseline rules/no-direct-fetch.baseline.json --json
+```
+
+The calls that `kast rule check` reports as waived with the same two files stay, and the plan names who accepts each one:
+
+```json
+{
+  "site": { "file": "app/src/main/kotlin/shop/Batch.kt", "line": 12, "start": 310, "end": 334 },
+  "text": "legacyFetch(order, null)",
+  "reason": "WAIVED",
+  "detail": "RULE_WAIVER",
+  "waiver": {
+    "owner": "team-orders",
+    "reason": "The batch needs the old function until the new format ships.",
+    "expires": "2027-03-31"
+  }
+}
+```
+
+- `WAIVED` comes before each other reason, so it also applies to a call that the recipe would not change.
+- A waiver keeps nothing after its last day, or when its function has more calls than the waiver accepts. The plan then treats these calls as all others. Run `kast rule check` with the same files to see the state of each waiver.
+- A plain entry of the baseline keeps nothing, because it names no person who needs the call. The plan can change it.
+- The rule must forbid the function in `old`. A waiver covers only calls in the scope of the rule.
+
+After you apply the plan, remove the entries of the changed calls from the baseline and run `kast rule check` again. Each call that is left without a waiver or an entry is then a violation.
+
+### Know the limits of a plan
+
+Before you apply a plan with your own tool, check these points:
 
 - A plan describes your workspace at the time of the run. Run it again just before you apply it.
 - `site.start` and `site.end` count each line end as one character, also in a file with Windows line ends.

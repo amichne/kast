@@ -3,8 +3,8 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.protocol.contract.CallArgumentDocument
 import io.github.amichne.kast.protocol.contract.CallArgumentValueDocument
-import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanResult
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -128,7 +128,7 @@ private val checkRecipe =
     recipe(old = "old.legacyCheck:(kotlin.Any?,kotlin.String?)", new = "now.check:(kotlin.Any?)", parameter = "value")
 
 private fun recipe(old: String, new: String, parameter: String) =
-    CallReplacementPlanRequest(
+    CallReplacementRecipeDocument(
         old = declarationKey("v1:function:$old"),
         new = declarationKey("v1:function:$new"),
         conditions = nullLiteral("tag"),

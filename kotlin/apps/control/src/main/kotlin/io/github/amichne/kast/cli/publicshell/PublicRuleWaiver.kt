@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerialName
@@ -63,9 +64,6 @@ private constructor(
                 }
     }
 }
-
-/** What a report says about a waiver, so that a reader knows whom to ask. */
-@Serializable internal data class RuleWaiverTerms(val owner: String, val reason: String, val expires: String)
 
 /** One call that a waiver accepts. */
 @Serializable

@@ -14,11 +14,17 @@ import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
 import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
 
-/** The selection holds at most the number of references that one answer can list. */
-internal fun CallReplacementPlan.document(): CallReplacementPlanResult =
+/**
+ * The selection holds at most the number of references that one answer can list. [waivers] has the terms of each use
+ * that stays for a waiver.
+ */
+internal fun CallReplacementPlan.document(
+    waivers: Map<RelationOccurrence, RuleWaiverTerms>
+): CallReplacementPlanResult =
     CallReplacementPlanResult.of(
         summary = summary.text(),
         changes =
@@ -40,6 +46,7 @@ internal fun CallReplacementPlan.document(): CallReplacementPlanResult =
                         text = use.source.text.text(),
                         reason = use.detail.reason.document(),
                         detail = use.detail.document(),
+                        waiver = waivers[use.occurrence],
                     )
                 }
                 .bounded(),

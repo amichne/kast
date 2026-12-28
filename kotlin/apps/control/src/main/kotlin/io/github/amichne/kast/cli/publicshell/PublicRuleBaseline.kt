@@ -5,6 +5,7 @@ import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyDocumentFailure
 import io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
 import java.time.LocalDate
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi

@@ -46,7 +46,8 @@ internal fun prepareCanonicalRead(
         ?: publicFailure(ToolRpcFailure.OBSERVATION_UNAVAILABLE)
 }
 
-private fun invokeCanonicalRead(read: DaemonCanonicalRead, session: KastDirectToolSession): PublicPreparedOutput =
+/** The one call of an invocation that is already open. */
+internal fun invokeCanonicalRead(read: DaemonCanonicalRead, session: KastDirectToolSession): PublicPreparedOutput =
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
         else ->

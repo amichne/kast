@@ -80,11 +80,13 @@ private class HostedCallReplacementCompiler(
         replacement: BoundCallReplacement,
         recipe: SelectedRecipe,
         selection: Set<RelationOccurrence>,
+        waived: Set<RelationOccurrence>,
     ): Refinement<List<PlannedReference>, CallReplacementCompilerFailure> {
         val planned = mutableListOf<PlannedReference>()
         for ((file, occurrences) in selection.groupBy { it.file }) {
             currentCoroutineContext().ensureActive()
-            when (val read = read({ it }) { FilePlanning(replacement, recipe, file).plan(occurrences) }) {
+            val planning = FilePlanning(replacement = replacement, recipe = recipe, identity = file, waived = waived)
+            when (val read = read({ it }) { planning.plan(occurrences) }) {
                 is Refinement.Refined -> planned += read.value
                 is Refinement.Rejected -> return read
             }
@@ -126,6 +128,7 @@ private class HostedCallReplacementCompiler(
         private val replacement: BoundCallReplacement,
         private val recipe: SelectedRecipe,
         private val identity: SymbolDiscoveryFileIdentity,
+        private val waived: Set<RelationOccurrence>,
     ) {
         fun plan(
             occurrences: List<RelationOccurrence>
@@ -170,14 +173,20 @@ private class HostedCallReplacementCompiler(
         ): UseDecision =
             when (syntax) {
                 is UseSyntax.NameOnly -> UseDecision.Decided(PlannedReference.NameOnly(occurrence, syntax.kind))
-                is UseSyntax.Other -> stays(occurrence, syntax.expression, root ?: syntax.detail)
+                is UseSyntax.Other -> stays(occurrence, syntax.expression, waiver(occurrence) ?: root ?: syntax.detail)
                 is UseSyntax.Call -> {
                     val fixed =
-                        root ?: ResidueDetail.INSIDE_REPLACEMENT.takeIf { functions.holdInReplacement(syntax.call) }
+                        waiver(occurrence)
+                            ?: root
+                            ?: ResidueDetail.INSIDE_REPLACEMENT.takeIf { functions.holdInReplacement(syntax.call) }
                     if (fixed == null) decide(occurrence, syntax, functions.getValue(recipe.old.key))
                     else stays(occurrence, syntax.expression, fixed)
                 }
             }
+
+        /** The first reason of a use, because the person who accepted the call decided it before the recipe. */
+        private fun waiver(occurrence: RelationOccurrence): ResidueDetail? =
+            ResidueDetail.RULE_WAIVER.takeIf { occurrence in waived }
 
         private fun decide(occurrence: RelationOccurrence, syntax: UseSyntax.Call, old: KtFunction): UseDecision {
             val use = analyze(syntax.call) { observe(syntax, old) }

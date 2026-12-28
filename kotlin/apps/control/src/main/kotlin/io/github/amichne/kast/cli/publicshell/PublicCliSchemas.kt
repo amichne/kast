@@ -9,13 +9,14 @@ import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.coordinator.query.PublicToolExample
-import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -29,7 +30,8 @@ internal fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE")
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
-        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> generatedRequestSchema(CallReplacementPlanRequest.serializer())
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
+            generatedRequestSchema(CallReplacementRecipeDocument.serializer())
         PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.RULE_BASELINE -> generatedRequestSchema(RuleFileDocument.serializer())
         PublicCliCommandId.EDIT_ADD_DECLARATION,
@@ -72,7 +74,9 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.DECLARED_EFFECTS_CHECK))
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
-            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
+            ruleOutputSchema(
+                semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
+            )
         PublicCliCommandId.RULE_CHECK ->
             ruleOutputSchema(
                 generatedRequestSchema(RuleCheckReport.serializer()),
@@ -95,11 +99,12 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
 /** One of [answers], a refusal of the collector, or the reply of the query that Kast rejected. */
 private fun ruleOutputSchema(vararg answers: JsonObject): JsonObject {
     val reply = semanticReplySchema(ToolResults.semanticSchemaFor(PublicToolIdentity.QUERY_SYMBOLS))
+    val definitions = (answers.toList() + reply).mapNotNull { it["\$defs"] as? JsonObject }
     return discoveryJson
         .encodeToJsonElement(
             RuleOutputSchema(
                 answers.toList() + generatedRequestSchema(SitesRefusal.serializer()) + reply,
-                reply["\$defs"] as? JsonObject,
+                definitions.fold(emptyMap<String, JsonElement>()) { all, some -> all + some },
             )
         )
         .jsonObject
@@ -149,7 +154,7 @@ private data class PublicCliReplySchema(
 @Serializable
 private data class RuleOutputSchema(
     val anyOf: List<JsonObject>,
-    @SerialName("\$defs") val definitions: JsonObject?,
+    @SerialName("\$defs") val definitions: Map<String, JsonElement>,
 )
 
 @Serializable internal data class SchemaUnion(val anyOf: List<JsonObject>)

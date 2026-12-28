@@ -16,7 +16,7 @@ import io.github.amichne.kast.coordinator.ide.HostFailure
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.encodeToString
@@ -197,8 +197,8 @@ class PublicCliDiscoveryTest {
                     )
                 PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> {
                     val recipe = examples.single().jsonObject.getValue("value")
-                    val decoded = Json.decodeFromJsonElement(CallReplacementPlanRequest.serializer(), recipe)
-                    assertEquals(recipe, Json.encodeToJsonElement(CallReplacementPlanRequest.serializer(), decoded))
+                    val decoded = Json.decodeFromJsonElement(CallReplacementRecipeDocument.serializer(), recipe)
+                    assertEquals(recipe, Json.encodeToJsonElement(CallReplacementRecipeDocument.serializer(), decoded))
                 }
                 PublicCliCommandId.RULE_CHECK,
                 PublicCliCommandId.RULE_BASELINE -> {

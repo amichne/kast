@@ -20,8 +20,10 @@ import io.github.amichne.kast.protocol.contract.CallReplacementReadFailureDocume
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -40,14 +42,18 @@ import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
-/** Selects the one declaration in the source of the workspace that has a key. */
-fun interface RecipeDeclarationLookup {
-    suspend fun select(key: DeclarationKey): Refinement<SymbolSelector, CallReplacementPlanRejection>
+/** Finds what a request names in the source of the workspace. */
+interface CallReplacementLookup {
+    /** The one declaration that has [key]. */
+    suspend fun declaration(key: DeclarationKey): Refinement<SymbolSelector, CallReplacementPlanRejection>
+
+    /** The occurrence that Kast issued as [call] in this snapshot. After a change of the source it names nothing. */
+    fun occurrence(call: ProtocolText): Refinement<RelationOccurrence, CallReplacementPlanRejection>
 }
 
 /** The reads of one snapshot that a dry run needs. */
 class CallReplacementReads(
-    val declarations: RecipeDeclarationLookup,
+    val lookup: CallReplacementLookup,
     val relations: RelationOperations,
     val budget: RelationBudget,
     val compiler: CallReplacementCompiler,
@@ -69,7 +75,7 @@ class CanonicalCallReplacementProtocol(private val reads: CallReplacementReads) 
         when (val plan = plan(request, authority)) {
             is Refinement.Refined ->
                 OperationOutcome.Complete(
-                    EvidenceEnvelope(CanonicalOperation.CALL_REPLACEMENT_PLAN.id, basis, plan.value.document())
+                    EvidenceEnvelope(CanonicalOperation.CALL_REPLACEMENT_PLAN.id, basis, plan.value)
                 )
             is Refinement.Rejected -> OperationOutcome.Rejected(plan.failure)
         }
@@ -77,9 +83,9 @@ class CanonicalCallReplacementProtocol(private val reads: CallReplacementReads) 
     private suspend fun plan(
         request: CallReplacementPlanRequest,
         authority: SemanticReadAuthority,
-    ): Refinement<CallReplacementPlan, CallReplacementPlanRejection> {
+    ): Refinement<CallReplacementPlanResult, CallReplacementPlanRejection> {
         val recipe =
-            when (val admitted = request.recipe()) {
+            when (val admitted = request.recipe.recipe()) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return Refinement.Rejected(admitted.failure.rejection())
             }
@@ -98,14 +104,27 @@ class CanonicalCallReplacementProtocol(private val reads: CallReplacementReads) 
                 is Refinement.Refined -> uses.value
                 is Refinement.Rejected -> return uses
             }
+        val waivers =
+            when (val waived = waivers(request, selection)) {
+                is Refinement.Refined -> waived.value
+                is Refinement.Rejected -> return waived
+            }
         val references =
-            when (val planned = reads.compiler.plan(replacement, selected, selection)) {
+            when (
+                val planned =
+                    reads.compiler.plan(
+                        replacement = replacement,
+                        recipe = selected,
+                        selection = selection,
+                        waived = waivers.keys,
+                    )
+            ) {
                 is Refinement.Refined -> planned.value
                 is Refinement.Rejected -> return Refinement.Rejected(planned.failure.rejection())
             }
         return if (reads.validation.validate(authority) != SemanticReadValidation.CURRENT)
             readRejected(CallReplacementReadFailureDocument.WORKSPACE_CHANGED)
-        else Refinement.Refined(CallReplacementPlan.partition(selection, references).admitted())
+        else Refinement.Refined(CallReplacementPlan.partition(selection, references).admitted().document(waivers))
     }
 
     private suspend fun select(
@@ -113,7 +132,7 @@ class CanonicalCallReplacementProtocol(private val reads: CallReplacementReads) 
     ): Refinement<SelectedRecipe, CallReplacementPlanRejection> {
         val selected = mutableListOf<SelectedDeclaration>()
         for (key in listOf(recipe.old, recipe.new) + recipe.constructors) {
-            when (val declaration = reads.declarations.select(key)) {
+            when (val declaration = reads.lookup.declaration(key)) {
                 is Refinement.Refined -> selected += SelectedDeclaration(key, declaration.value)
                 is Refinement.Rejected -> return declaration
             }
@@ -134,6 +153,22 @@ class CanonicalCallReplacementProtocol(private val reads: CallReplacementReads) 
             is Refinement.Refined -> bound
             is Refinement.Rejected -> Refinement.Rejected(bound.failure.rejection())
         }
+    }
+
+    /** The terms for each waived call. A call that [selection] does not hold comes from another source. */
+    private fun waivers(
+        request: CallReplacementPlanRequest,
+        selection: Set<RelationOccurrence>,
+    ): Refinement<Map<RelationOccurrence, RuleWaiverTerms>, CallReplacementPlanRejection> {
+        val waivers = mutableMapOf<RelationOccurrence, RuleWaiverTerms>()
+        for (waived in request.waived.values) {
+            when (val call = reads.lookup.occurrence(waived.call)) {
+                is Refinement.Refined -> waivers[call.value] = waived.waiver
+                is Refinement.Rejected -> return call
+            }
+        }
+        return if (selection.containsAll(waivers.keys)) Refinement.Refined(waivers)
+        else readRejected(CallReplacementReadFailureDocument.WORKSPACE_CHANGED)
     }
 
     /**

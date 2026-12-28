@@ -13,8 +13,10 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.query.contract.QueryBranchObservation
+import io.github.amichne.kast.query.protocol.CandidateSelectorTokenIssuance
 import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import io.github.amichne.kast.query.protocol.CanonicalQueryReferences
 import io.github.amichne.kast.query.protocol.CanonicalSelectorDecoding
@@ -31,7 +33,7 @@ import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.intellij.ProjectBoundIntellijRelationPort
 import io.github.amichne.kast.relation.service.RelationService
-import io.github.amichne.kast.runtime.hosted.replacement.QueriedRecipeDeclarations
+import io.github.amichne.kast.runtime.hosted.replacement.QueriedCallReplacementLookup
 import io.github.amichne.kast.runtime.hosted.replacement.RecipeDeclarationQueries
 import io.github.amichne.kast.source.contract.SourceReadContext
 import io.github.amichne.kast.source.contract.SourceReadContextPort
@@ -41,6 +43,7 @@ import io.github.amichne.kast.source.intellij.ProjectBoundIntellijSourceReadPort
 import io.github.amichne.kast.source.service.SourceReadService
 import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.symbol.contract.ExactRevalidationResult
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.intellij.IntellijExactRevalidationCapture
 import io.github.amichne.kast.symbol.intellij.ProjectBoundExactRevalidationPort
@@ -129,6 +132,26 @@ internal class NativeScopedTraceFixture(
 
     fun sourceProtocol() = CanonicalSourceReadProtocol(source(), references)
 
+    /** The reference that a row of this snapshot has for the text [name] at the first place of [place] in [file]. */
+    fun issuedOccurrence(file: String, place: String, name: String): ProtocolText {
+        val source = files.single { it.path.endsWith("/$file") }
+        val text = String(source.contentsToByteArray(), Charsets.UTF_8)
+        val start = text.indexOf(name, text.indexOf(place))
+        val issued =
+            references.issueRangeCandidate(
+                lease = lease,
+                file =
+                    SymbolDiscoveryFileIdentity.fromBoundary(lease.workspaceRoot, Path.of(source.path), source.url)
+                        .traceRefined(),
+                rawStartInclusive = start,
+                rawEndExclusive = start + name.length,
+            )
+        return when (issued) {
+            is CandidateSelectorTokenIssuance.Issued -> issued.selector
+            is CandidateSelectorTokenIssuance.Rejected -> error("No reference: ${issued.failure}")
+        }
+    }
+
     /**
      * The read `kast declared-effects check` gives each rule: this fixture's lease and model with its one-hop budget.
      */
@@ -143,8 +166,8 @@ internal class NativeScopedTraceFixture(
     /** The reads that the Host gives a call replacement plan, on this fixture's lease and model. */
     fun callReplacementReads(policy: QueryInvocationPolicy): CallReplacementReads =
         CallReplacementReads(
-            declarations =
-                QueriedRecipeDeclarations(
+            lookup =
+                QueriedCallReplacementLookup(
                     protocol = protocol(),
                     references = references,
                     authority = lease,

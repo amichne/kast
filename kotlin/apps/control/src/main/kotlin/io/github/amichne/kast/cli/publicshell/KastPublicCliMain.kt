@@ -124,13 +124,13 @@ internal fun preparePublicCli(
                             prepareRuleCheck(command, directory, session, today) { rejectInput(it, diagnostic) }
                         is PublicCliCommand.RuleBaseline -> prepareRuleBaseline(command, directory, session, diagnostic)
                         is PublicCliCommand.PlanCallReplacement ->
-                            prepareCallReplacementPlan(
-                                command = command,
-                                stdin = input,
-                                directory = directory,
-                                diagnostic = diagnostic,
-                                session = session,
-                            )
+                            PublicCallReplacementPlan(
+                                    directory = directory,
+                                    session = session,
+                                    today = today,
+                                    diagnostic = diagnostic,
+                                )
+                                .prepare(command, input)
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
                         is PublicCliCommand.Impact -> prepareImpact(command, directory, session)

@@ -24,6 +24,7 @@ import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanResult
 import io.github.amichne.kast.protocol.contract.CallReplacementReadFailureDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementReasonDocument
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementRecipeProblemDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementResidueDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementSiteDocument
@@ -250,8 +251,10 @@ class PublicCallReplacementPlanTest {
         )
 
     /** The same recipe as `call-replacement-plan/recipe.json`. */
-    private fun request() =
-        CallReplacementPlanRequest(
+    private fun request() = CallReplacementPlanRequest(recipe(), waived = list())
+
+    private fun recipe() =
+        CallReplacementRecipeDocument(
             old = old,
             new = key("v1:function:api.fetch:(api.FetchKey)"),
             conditions = list(CallArgumentConditionDocument.ArgumentIsNullLiteral(text("fallback"))),

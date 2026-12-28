@@ -8,9 +8,12 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallArgumentDocument
 import io.github.amichne.kast.protocol.contract.CallArgumentValueDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
+import io.github.amichne.kast.protocol.contract.CallReplacementRecipeDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.RuleWaiverTerms
+import io.github.amichne.kast.protocol.contract.WaivedCallDocument
 import io.github.amichne.kast.protocol.wire.CanonicalHostedContract
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
@@ -29,10 +32,21 @@ class HostedCallReplacementExchangeTest {
     fun `a recipe reaches the Host under the name of the plan operation`() {
         val request =
             CallReplacementPlanRequest(
-                old = key("v1:function:legacy.legacyFetch:(kotlin.String)"),
-                new = key("v1:function:api.fetch:(kotlin.String)"),
-                conditions = list(),
-                arguments = list(CallArgumentDocument(text("key"), CallArgumentValueDocument.Argument(text("id")))),
+                recipe =
+                    CallReplacementRecipeDocument(
+                        old = key("v1:function:legacy.legacyFetch:(kotlin.String)"),
+                        new = key("v1:function:api.fetch:(kotlin.String)"),
+                        conditions = list(),
+                        arguments =
+                            list(CallArgumentDocument(text("key"), CallArgumentValueDocument.Argument(text("id")))),
+                    ),
+                waived =
+                    list(
+                        WaivedCallDocument(
+                            text("candidate:v5:A"),
+                            RuleWaiverTerms("team-orders", "Needs a batch.", "2027-03-31"),
+                        )
+                    ),
             )
         val operation =
             directOperation(DaemonOperationCall.Canonical(DaemonCanonicalRead.CallReplacementPlan(request))).proven()

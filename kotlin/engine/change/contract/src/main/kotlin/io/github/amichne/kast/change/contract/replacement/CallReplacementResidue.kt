@@ -12,6 +12,8 @@ enum class ResidueReason {
     GENERATED_SOURCE,
     /** The compiler reads the changed file, and the result is not the one that the recipe promises. */
     POSTCONDITION_FAILED,
+    /** A person accepts the call until a date, so the recipe does not decide it. */
+    WAIVED,
 }
 
 /** The one cause behind the [reason] of a use that stays. */
@@ -56,4 +58,6 @@ enum class ResidueDetail(val reason: ResidueReason) {
     NEARBY_TYPE_DIFFERS(ResidueReason.POSTCONDITION_FAILED),
     /** The changes of the file did not reach a combination that passes each check. */
     NOT_SETTLED(ResidueReason.POSTCONDITION_FAILED),
+    /** A waiver in the baseline of a rule accepts the call. */
+    RULE_WAIVER(ResidueReason.WAIVED),
 }

@@ -66,6 +66,7 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
         PublicCliFlag.WORKSPACE,
         PublicCliFlag.DIRECTORY,
         PublicCliFlag.RELATION_IN -> PublicCliFlagValues.Open("DIR")
+        PublicCliFlag.RULE,
         PublicCliFlag.BASELINE -> PublicCliFlagValues.Open("FILE")
         PublicCliFlag.REQUEST -> PublicCliFlagValues.Open("FILE|-")
         PublicCliFlag.BIND -> PublicCliFlagValues.Open("NAME=VALUE")

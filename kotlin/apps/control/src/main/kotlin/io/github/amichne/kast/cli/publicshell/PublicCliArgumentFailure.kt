@@ -56,6 +56,8 @@ internal enum class PublicCliCombination(val guidance: String) {
     KEY_WITH_SCOPE("A key states the kind and the name. Use it with --in or --source-set."),
     FIELDS_WITH_SYMBOLS("Use it with --output symbols."),
     TRACE_WITH_SYMBOLS("--then=trace accepts only --output symbols."),
+    RULE_WITH_BASELINE("Use it with --baseline."),
+    BASELINE_WITH_RULE("Use it with --rule."),
     RELATION_SCOPE_WITH_RELATION("Use it with --relation or --then=trace."),
 }
 
