@@ -3,6 +3,7 @@ package io.github.amichne.kast.runtime.hosted
 import io.github.amichne.kast.change.apply.LiveMutationAttemptStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStore
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
+import io.github.amichne.kast.evidence.contract.EditResolutionStore
 import io.github.amichne.kast.evidence.contract.HostedWorkspaceStateLocation
 import io.github.amichne.kast.evidence.contract.KastUserStateRoot
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
@@ -19,6 +20,7 @@ internal data class HostedChangeResources(
     val journal: MutationRecoveryEvidenceStore,
     val inspection: MutationRecoveryInspection,
     val receipts: LiveChangeReceiptStore,
+    val resolutions: EditResolutionStore,
 ) {
     companion object {
         fun open(
@@ -56,6 +58,7 @@ internal data class HostedChangeResources(
                     journal = stores.journal,
                     inspection = stores.inspection,
                     receipts = stores.receipts,
+                    resolutions = stores.resolutions,
                 )
             )
         }

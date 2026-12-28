@@ -33,6 +33,10 @@ internal fun publicCliDescription(command: PublicCliCommandId): String =
             "Show what one recipe does to each use of a top-level Kotlin function, as a dry run that writes no file. " +
                 "The compiler reads each changed file in memory. The answer is a partition: each use has a new text, " +
                 "or a reason that it stays."
+        PublicCliCommandId.EDIT_RESTORE ->
+            "End an edit that stopped before Kast could confirm it. The file gets the content from before the edit, " +
+                "also after a stop of the IDE process. Kast never overwrites content that it does not know, " +
+                "unless --overwrite names the file."
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

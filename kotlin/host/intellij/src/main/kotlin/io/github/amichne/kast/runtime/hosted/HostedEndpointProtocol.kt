@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -72,6 +73,11 @@ internal sealed interface HostedRequest {
     data class RecoverChange(
         override val root: CanonicalWorkspaceRoot,
         val request: ChangeRecoverRequest,
+    ) : Change
+
+    data class RestoreChange(
+        override val root: CanonicalWorkspaceRoot,
+        val request: ChangeRestoreRequest,
     ) : Change
 
     sealed interface Read : HostedRequest
@@ -137,7 +143,8 @@ internal object HostedRequests {
                     Refinement.Refined(HostedRequest.Refresh(root, command))
                 }
                 "CHANGE_APPLY",
-                "CHANGE_RECOVER" -> {
+                "CHANGE_RECOVER",
+                "CHANGE_RESTORE" -> {
                     val effect = Json.decodeFromString<HostedChangeRequestDocument>(raw)
                     if (effect.root != root.value) return rejected
                     val envelope =
@@ -145,14 +152,20 @@ internal object HostedRequests {
                             is WireRequestAdmission.Admitted -> admitted.request
                             is WireRequestAdmission.Rejected -> return rejected
                         }
-                    if (text("type") == "CHANGE_APPLY")
-                        decode(CanonicalOperationWireBindings.changeApply.decodeRequest(envelope)) {
-                            HostedRequest.ApplyChange(root, it)
-                        }
-                    else
-                        decode(CanonicalOperationWireBindings.changeRecover.decodeRequest(envelope)) {
-                            HostedRequest.RecoverChange(root, it)
-                        }
+                    when (effect.type) {
+                        HostedChangeRequestType.CHANGE_APPLY ->
+                            decode(CanonicalOperationWireBindings.changeApply.decodeRequest(envelope)) {
+                                HostedRequest.ApplyChange(root, it)
+                            }
+                        HostedChangeRequestType.CHANGE_RECOVER ->
+                            decode(CanonicalOperationWireBindings.changeRecover.decodeRequest(envelope)) {
+                                HostedRequest.RecoverChange(root, it)
+                            }
+                        HostedChangeRequestType.CHANGE_RESTORE ->
+                            decode(CanonicalOperationWireBindings.changeRestore.decodeRequest(envelope)) {
+                                HostedRequest.RestoreChange(root, it)
+                            }
+                    }
                 }
                 "QUERY_RUN",
                 "SOURCE_READ",
@@ -313,4 +326,5 @@ private data class HostedChangeRequestDocument(
 private enum class HostedChangeRequestType {
     CHANGE_APPLY,
     CHANGE_RECOVER,
+    CHANGE_RESTORE,
 }

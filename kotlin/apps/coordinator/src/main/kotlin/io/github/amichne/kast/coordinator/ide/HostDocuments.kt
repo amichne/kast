@@ -226,6 +226,7 @@ object HostDocuments {
         val decoded =
             when (operation) {
                 is HostOperation.Plan -> CanonicalOperationWireBindings.changePlan.decodeOutcome(document)
+                is HostOperation.Restore -> CanonicalOperationWireBindings.changeRestore.decodeOutcome(document)
                 is HostOperation.Mutation ->
                     when (operation.kind) {
                         HostedMutationOperation.CHANGE_APPLY ->

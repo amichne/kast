@@ -4,6 +4,7 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
 import io.github.amichne.kast.protocol.contract.ChangeBindingScope
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import kotlinx.serialization.json.JsonObject
 
 /** Schema projection preserves every write-effect state and its finite failure vocabulary. */
@@ -110,3 +111,18 @@ private fun recoveryApplicationProperties(): List<ServerSchemaProperty> =
             ),
         ),
     )
+
+internal fun changeFilePreviewsSchema(): JsonObject =
+    nonEmptyArraySchema(
+        objectSchema(
+            ServerSchemaProperty("path", workspaceFileSchema()),
+            ServerSchemaProperty(
+                "kind",
+                enumSchema(listOf("ADD", "DELETE", "UPDATE"), "Closed file-change kind."),
+            ),
+            ServerSchemaProperty("diff", textSchema("Bounded semantic change preview.")),
+        )
+    )
+
+internal fun compilerErrorsSchema(): JsonObject =
+    nonEmptyArraySchema(generatedOutputSchema(ChangeCompilerErrorDocument.serializer()))

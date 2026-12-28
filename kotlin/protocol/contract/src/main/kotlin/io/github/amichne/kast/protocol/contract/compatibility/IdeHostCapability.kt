@@ -30,6 +30,7 @@ data class IdeHostCapability private constructor(val operation: CanonicalOperati
         val CHANGE_PLAN = byOperation.getValue(CanonicalOperation.CHANGE_PLAN)
         val CHANGE_APPLY = byOperation.getValue(CanonicalOperation.CHANGE_APPLY)
         val CHANGE_RECOVER = byOperation.getValue(CanonicalOperation.CHANGE_RECOVER)
+        val CHANGE_RESTORE = byOperation.getValue(CanonicalOperation.CHANGE_RESTORE)
 
         /** Exact compatibility projection of the canonical public operation set. */
         val entries: List<IdeHostCapability> = CanonicalOperation.entries.map(byOperation::getValue)

@@ -125,6 +125,14 @@ private fun replayCommand(
                 workspace = command.workspace,
                 directory = directory,
             )
+        is PublicCliCommand.RestoreEdit ->
+            replaySession(
+                argv = argv,
+                stdin = stdin,
+                operation = ReplayOperation.EDIT_RESTORE,
+                workspace = command.workspace,
+                directory = directory,
+            )
         is PublicCliCommand.Sites -> replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
         is PublicCliCommand.Affected ->
             replaySession(argv, stdin, ReplayOperation.AFFECTED, command.workspace, directory)

@@ -245,6 +245,7 @@ internal class HostedSocketExchangeFixture {
                 "CHANGE_PLAN",
                 "CHANGE_APPLY",
                 "CHANGE_RECOVER",
+                "CHANGE_RESTORE",
             )
     }
 }

@@ -17,7 +17,8 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             when (selected) {
                 PublicCliCommandId.DECLARED_EFFECTS_CHECK,
                 PublicCliCommandId.RULE_CHECK,
-                PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> publicCliDescription(selected)
+                PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
+                PublicCliCommandId.EDIT_RESTORE -> publicCliDescription(selected)
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.QUERY_PLAN,
                 PublicCliCommandId.RESULT_READ,
@@ -111,6 +112,10 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "names another declaration, and a callable reference is listed apart."
         commands.all { it.takesOnlyRequest } ->
             commands.joinToString("\n") { if (it.edits) editNotes(it) else CALL_REPLACEMENT_NOTES }
+        commands.singleOrNull() == PublicCliCommandId.EDIT_RESTORE -> EDIT_RESTORE_NOTES
+        // `kast edit --help`: each edit command, so each note.
+        commands.all { it in PublicCliNamespace.EDIT.commands } ->
+            commands.joinToString("\n") { commandNotes(listOf(it)) }
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
                 "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +
@@ -125,6 +130,15 @@ private const val CALL_REPLACEMENT_NOTES =
         "The answer is complete also when calls stay, and .document.plan.reasons counts them. " +
         "Without proof of each use, Kast gives no plan.\n" +
         "Use kast describe edit.plan-call-replacement --section examples --json for a recipe."
+
+private const val EDIT_RESTORE_NOTES =
+    "Use it when an edit answer has \"source\": \"UNCONFIRMED\", or when kast status shows an unfinished edit.\n" +
+        "Example: kast edit restore --json\n" +
+        "Without --edit, Kast takes the one unfinished edit of the workspace. " +
+        "Kast writes the original when the file holds the text of the edit, a part of a text or nothing.\n" +
+        "When the file holds other content, Kast writes nothing, exits 10 and prints the original and the next " +
+        "commands: --keep FILE leaves the content, and --overwrite FILE replaces it with the original.\n" +
+        "A relative FILE resolves against the current directory. A second run of the same command is safe."
 
 /** A controlled edit reads one request document and answers with its change receipt or its recovery evidence. */
 private fun editNotes(command: PublicCliCommandId): String =

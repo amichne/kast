@@ -68,6 +68,12 @@ internal enum class PublicCliFlag(
     RELATION_SOURCES("--relation-sources"),
     /** `exclude` or `include`: whether a relation destination may sit in generated sources. */
     RELATION_GENERATED("--relation-generated"),
+    /** The identity of the edit that `edit restore` ends, from an edit answer or from `kast status`. */
+    EDIT("--edit"),
+    /** `edit restore` leaves this file as it is, although its content changed after the edit. */
+    KEEP("--keep"),
+    /** `edit restore` writes the original over the changed content of this file. */
+    OVERWRITE("--overwrite"),
     /** `report sites` also reports each resolved position, so a text search can leave it out. */
     ACCOUNTED("--accounted", false),
     /** `report sites` lists a callable reference such as `::f` as a site instead of only counting it. */
@@ -247,6 +253,8 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> processFlags + PublicCliFlag.REQUEST
+        PublicCliCommandId.EDIT_RESTORE ->
+            processFlags + setOf(PublicCliFlag.EDIT, PublicCliFlag.KEEP, PublicCliFlag.OVERWRITE)
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

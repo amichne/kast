@@ -27,7 +27,8 @@ enum class OperationExecutionBudget(operationMillis: Long) {
                 CanonicalOperation.CHANGE,
                 CanonicalOperation.CHANGE_PLAN,
                 CanonicalOperation.CHANGE_APPLY,
-                CanonicalOperation.CHANGE_RECOVER -> SEMANTIC_READ
+                CanonicalOperation.CHANGE_RECOVER,
+                CanonicalOperation.CHANGE_RESTORE -> SEMANTIC_READ
             }
     }
 }

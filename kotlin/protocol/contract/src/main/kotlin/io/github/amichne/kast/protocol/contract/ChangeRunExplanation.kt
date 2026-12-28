@@ -190,7 +190,7 @@ private fun explain(reason: String, source: ChangeSourceState): String =
         ChangeSourceState.RESTORED -> "$reason The source holds its content from before the edit."
         ChangeSourceState.UNCONFIRMED ->
             "$reason Kast could not confirm that the original source is back. " +
-                "Look at the file and the diff before you edit again."
+                "Look at the file and the diff, then run `$EDIT_RESTORE_COMMAND` before you edit again."
     }
 
 private const val NAMED_ROOTS = 5

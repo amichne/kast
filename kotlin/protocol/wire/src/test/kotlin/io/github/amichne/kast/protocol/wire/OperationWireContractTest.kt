@@ -37,7 +37,7 @@ class OperationWireContractTest {
         assertEquals(CanonicalOperation.entries, table.bindings.map { it.operation })
         assertEquals(
             OperationWireTableConstruction.Rejected(
-                setOf(OperationWireTableFailure.MissingSerializerBinding(CanonicalOperation.CHANGE_RECOVER))
+                setOf(OperationWireTableFailure.MissingSerializerBinding(CanonicalOperation.CHANGE_RESTORE))
             ),
             OperationWireTable.create(bindings.dropLast(1)),
         )

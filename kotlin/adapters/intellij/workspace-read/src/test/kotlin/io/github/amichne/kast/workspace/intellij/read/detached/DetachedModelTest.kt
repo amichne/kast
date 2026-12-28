@@ -331,6 +331,7 @@ class DetachedModelTest {
                                 "change.plan",
                                 "change.apply",
                                 "change.recover",
+                                "change.restore",
                             ),
                     ),
                 modules =

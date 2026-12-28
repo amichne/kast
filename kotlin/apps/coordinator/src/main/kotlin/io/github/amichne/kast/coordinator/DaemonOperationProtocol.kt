@@ -11,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
+import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.SourceReadAnchorDocumentFailure
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -77,14 +78,19 @@ internal sealed interface DaemonOperationSelection {
     @Serializable @SerialName("prepare_workspace") data object PrepareWorkspace : DaemonOperationSelection
 }
 
-/** A change call retains its exact typed plan, application or recovery request. */
+/** A change call retains its exact typed plan, application, recovery or restore request. */
 @Serializable
 sealed interface DaemonChangeAction {
-    @Serializable @SerialName("plan") data class Plan(val request: ChangePlanRequest) : DaemonChangeAction
+    /** The steps of one controlled edit. A restore is a command of its own, so no controlled edit can start it. */
+    @Serializable sealed interface EditStep : DaemonChangeAction
 
-    @Serializable @SerialName("apply") data class Apply(val request: ChangeApplyRequest) : DaemonChangeAction
+    @Serializable @SerialName("plan") data class Plan(val request: ChangePlanRequest) : EditStep
 
-    @Serializable @SerialName("recover") data class Recover(val request: ChangeRecoverRequest) : DaemonChangeAction
+    @Serializable @SerialName("apply") data class Apply(val request: ChangeApplyRequest) : EditStep
+
+    @Serializable @SerialName("recover") data class Recover(val request: ChangeRecoverRequest) : EditStep
+
+    @Serializable @SerialName("restore") data class Restore(val request: ChangeRestoreRequest) : DaemonChangeAction
 }
 
 /** The canonical request keeps its concrete type across the RPC boundary. */

@@ -20,6 +20,7 @@ internal enum class HostResponseOperation {
     CHANGE_PLAN,
     CHANGE_APPLY,
     CHANGE_RECOVER,
+    CHANGE_RESTORE,
 }
 
 internal fun HostOperation.responseOperation(): HostResponseOperation =
@@ -36,6 +37,7 @@ internal fun HostOperation.responseOperation(): HostResponseOperation =
                 HostReadOperation.CALL_REPLACEMENT_PLAN -> HostResponseOperation.CALL_REPLACEMENT_PLAN
             }
         is HostOperation.Plan -> HostResponseOperation.CHANGE_PLAN
+        is HostOperation.Restore -> HostResponseOperation.CHANGE_RESTORE
         is HostOperation.Mutation ->
             when (kind) {
                 HostedMutationOperation.CHANGE_APPLY -> HostResponseOperation.CHANGE_APPLY

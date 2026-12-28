@@ -103,6 +103,7 @@ private fun admitHostedConnectionDispatch(request: HostedRequest): HostedConnect
         is HostedRequest.PlanChange,
         is HostedRequest.ApplyChange,
         is HostedRequest.RecoverChange,
+        is HostedRequest.RestoreChange,
         is HostedRequest.Source,
         is HostedRequest.Diagnostic,
         is HostedRequest.DeclaredEffectsCheck -> HostedConnectionRequest.Bounded

@@ -10,7 +10,7 @@ internal fun flagDescriptor(
 ): PublicCliFlagDescriptor {
     if (command == PublicCliCommandId.DESCRIBE) return describeFlag(flag)
     if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) return diagnosticFlagDescriptor(flag, input)
-    if (command.takesOnlyRequest) return describeFlag(flag)
+    if (command.takesOnlyRequest || command == PublicCliCommandId.EDIT_RESTORE) return describeFlag(flag)
     val schema = QueryFlagSchemas(input).schema(flag)
     return PublicCliFlagDescriptor(
         flag.spelling,
@@ -103,6 +103,10 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.OMIT_LINE_TEXT -> null
             // A binding fills a parameter of a query file; the request that Kast admits has the value in its place.
             PublicCliFlag.BIND -> null
+            // A restore names a stored edit and its file; no query field carries them.
+            PublicCliFlag.EDIT,
+            PublicCliFlag.KEEP,
+            PublicCliFlag.OVERWRITE -> null
             // The affected command reads its base revision with git; no query field carries it.
             PublicCliFlag.BASE -> null
             // The impact command selects one of its callers rows by position; no query field carries it.

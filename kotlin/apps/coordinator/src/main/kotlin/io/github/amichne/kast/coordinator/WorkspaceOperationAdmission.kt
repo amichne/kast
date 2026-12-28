@@ -19,7 +19,14 @@ fun DaemonOperationCall.workspaceAdmission(): WorkspaceOperationAdmission =
                 DaemonCanonicalRead.DeclaredEffectsCheck,
                 is DaemonCanonicalRead.CallReplacementPlan -> WorkspaceOperationAdmission.PREPARE
             }
-        is DaemonOperationCall.Change -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
+        is DaemonOperationCall.Change ->
+            when (action) {
+                is DaemonChangeAction.Plan,
+                is DaemonChangeAction.Apply,
+                is DaemonChangeAction.Recover -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
+                // The Host that started the edit is usually gone. The durable record authorizes the restore.
+                is DaemonChangeAction.Restore -> WorkspaceOperationAdmission.PREPARE
+            }
         DaemonOperationCall.WorkspaceStatus,
         DaemonOperationCall.PrepareWorkspace -> WorkspaceOperationAdmission.PREPARE
         is DaemonOperationCall.PublicTool -> tool.canonical.workspaceAdmission()

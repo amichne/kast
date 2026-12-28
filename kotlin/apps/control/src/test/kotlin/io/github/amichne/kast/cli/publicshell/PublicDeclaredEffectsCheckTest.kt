@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.CliExit
+import io.github.amichne.kast.cli.direct.CommandOperation
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.coordinator.DaemonCanonicalRead
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
@@ -186,8 +187,8 @@ class PublicDeclaredEffectsCheckTest {
             { CanonicalRootDiscovery.Discovered(canonicalRootFixture(directory)) },
             { error("sets check runs no public tool") },
             beginInvocation = { AutoCloseable {} },
-            invokeCanonical = { read ->
-                reads += read
+            invokeCommand = { operation ->
+                reads += (operation as CommandOperation.Read).read
                 exit
             },
         )

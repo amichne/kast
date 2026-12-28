@@ -108,6 +108,20 @@ fun CallReplacementPlanRejection.rejectionOrigin(): ReadRejectionOrigin =
         is CallReplacementPlanRejection.Read -> ReadRejectionOrigin.PROOF
     }
 
+/** A file whose content only the user can judge is no fault of the request, and neither is an unreadable record. */
+fun ChangeRestoreRejection.rejectionOrigin(): ReadRejectionOrigin =
+    when (this) {
+        is ChangeRestoreRejection.EditNotFound,
+        is ChangeRestoreRejection.EditNotStarted,
+        is ChangeRestoreRejection.FileNotInEdit -> ReadRejectionOrigin.REQUEST
+        is ChangeRestoreRejection.SeveralUnfinished,
+        is ChangeRestoreRejection.DecisionRequired,
+        is ChangeRestoreRejection.FileUnavailable,
+        is ChangeRestoreRejection.WriteUnconfirmed,
+        is ChangeRestoreRejection.RecordUnavailable,
+        ChangeRestoreRejection.WorkspaceUnavailable -> ReadRejectionOrigin.PROOF
+    }
+
 /** An analysis that starts from an admitted source and then stops has no proof. Only the source itself is input. */
 fun QueryImpactSourceFailureDocument.rejectionOrigin(): ReadRejectionOrigin =
     when (this) {

@@ -1,0 +1,160 @@
+[
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "This workspace has no edit with the identity plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+    "cause": {
+      "type": "EDIT_NOT_FOUND",
+      "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "The edit has a plan, but no command applied it. There is nothing to restore.",
+    "cause": {
+      "type": "EDIT_NOT_STARTED",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      }
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "The workspace has 2 unfinished edits. Name one of them with --edit.",
+    "cause": {
+      "type": "SEVERAL_UNFINISHED",
+      "workspace": "/two words",
+      "edits": [
+        {
+          "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "file": "src/Main.kt"
+        },
+        {
+          "plan_identity": "plan:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "file": "src/Main.kt"
+        }
+      ],
+      "total": 2
+    },
+    "commands": [
+      {
+        "step": "RESTORE",
+        "command": "kast edit restore --workspace '/two words' --edit plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "step": "RESTORE",
+        "command": "kast edit restore --workspace '/two words' --edit plan:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ]
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "The edit changed /two words/src/Main.kt, not /two words/src/Other.kt.",
+    "cause": {
+      "type": "FILE_NOT_IN_EDIT",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      },
+      "named": "src/Other.kt"
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "/two words/src/Main.kt changed after the edit. Use --keep to keep its content, or --overwrite to lose it and get the original. Kast wrote nothing.",
+    "cause": {
+      "type": "DECISION_REQUIRED",
+      "workspace": "/two words",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      },
+      "found": "OTHER",
+      "original": {
+        "type": "TEXT",
+        "text": "fun main() = Unit\n"
+      }
+    },
+    "commands": [
+      {
+        "step": "KEEP",
+        "command": "kast edit restore --workspace '/two words' --edit plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --keep '/two words/src/Main.kt'"
+      },
+      {
+        "step": "OVERWRITE",
+        "command": "kast edit restore --workspace '/two words' --edit plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --overwrite '/two words/src/Main.kt'"
+      }
+    ]
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "/two words/src/Main.kt is not there. Use --keep to accept that. To get the original, make an empty file there and run the command again. Kast wrote nothing.",
+    "cause": {
+      "type": "DECISION_REQUIRED",
+      "workspace": "/two words",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      },
+      "found": "MISSING",
+      "original": {
+        "type": "TOO_LARGE",
+        "bytes": 70000
+      }
+    },
+    "commands": [
+      {
+        "step": "KEEP",
+        "command": "kast edit restore --workspace '/two words' --edit plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --keep '/two words/src/Main.kt'"
+      }
+    ]
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "/two words/src/Main.kt is read-only. Make it writable, then run the command again. Kast wrote nothing.",
+    "cause": {
+      "type": "FILE_UNAVAILABLE",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      },
+      "reason": "READ_ONLY"
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "Kast could not confirm that /two words/src/Main.kt holds the original. Run the command again.",
+    "cause": {
+      "type": "WRITE_UNCONFIRMED",
+      "edit": {
+        "plan_identity": "plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "src/Main.kt"
+      }
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "Another process restores this edit now.",
+    "cause": {
+      "type": "RECORD_UNAVAILABLE",
+      "reason": "RESTORE_IN_PROGRESS"
+    }
+  },
+  {
+    "operation": "change.restore",
+    "status": "REJECTED",
+    "message": "The IDE did not give a stable view of the workspace, or the workspace changed during the run. Run the command again.",
+    "cause": {
+      "type": "WORKSPACE_UNAVAILABLE"
+    }
+  }
+]

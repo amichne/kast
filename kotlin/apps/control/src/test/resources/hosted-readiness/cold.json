@@ -16,7 +16,8 @@
     "CALL_REPLACEMENT_PLAN",
     "CHANGE_PLAN",
     "CHANGE_APPLY",
-    "CHANGE_RECOVER"
+    "CHANGE_RECOVER",
+    "CHANGE_RESTORE"
   ],
   "indexAuthority": "existing_ide_kotlin_stub_index",
   "readiness": {
@@ -53,7 +54,8 @@
         "call-replacement.plan",
         "change.plan",
         "change.apply",
-        "change.recover"
+        "change.recover",
+        "change.restore"
       ]
     }
   }

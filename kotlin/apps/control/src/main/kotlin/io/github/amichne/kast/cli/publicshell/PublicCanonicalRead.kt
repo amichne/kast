@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.cli.direct.CommandOperation
 import io.github.amichne.kast.cli.direct.InstalledToolAdmission
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.cli.rpc.InvocationRecordKind
@@ -31,6 +32,20 @@ internal fun prepareCanonicalRead(
     workspace: PublicCliWorkspace,
     directory: Path,
     session: (Path) -> KastDirectToolSession?,
+): PublicPreparedOutput =
+    prepareCommandOperation(
+        operation = CommandOperation.Read(read),
+        workspace = workspace,
+        directory = directory,
+        session = session,
+    )
+
+/** The operation runs only for an available installation and a known root. */
+internal fun prepareCommandOperation(
+    operation: CommandOperation,
+    workspace: PublicCliWorkspace,
+    directory: Path,
+    session: (Path) -> KastDirectToolSession?,
 ): PublicPreparedOutput {
     val root =
         try {
@@ -42,27 +57,37 @@ internal fun prepareCanonicalRead(
             return publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         }
     val installed = session(root) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
-    return installed.beginInvocation(InvocationRecordKind.RPC)?.use { invokeCanonicalRead(read, installed) }
-        ?: publicFailure(ToolRpcFailure.OBSERVATION_UNAVAILABLE)
+    return installed.beginInvocation(InvocationRecordKind.RPC)?.use {
+        invokeCommandOperation(operation, installed)
+    } ?: publicFailure(ToolRpcFailure.OBSERVATION_UNAVAILABLE)
 }
 
-private fun invokeCanonicalRead(read: DaemonCanonicalRead, session: KastDirectToolSession): PublicPreparedOutput =
+private fun invokeCommandOperation(
+    operation: CommandOperation,
+    session: KastDirectToolSession,
+): PublicPreparedOutput =
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
         else ->
             when (val root = session.root()) {
                 is CanonicalRootDiscovery.Rejected -> preparePublicReply(ToolRpcReply.Rejected.outOfScope(root.failure))
                 is CanonicalRootDiscovery.Discovered -> {
-                    val exit = session.invokeCanonical(read)
+                    val exit = session.invokeCommand(operation)
                     preparePublicReply(
-                            presentToolRpcExit(exit) { ToolResults.validatesOperation(read.operation(), it) }
+                            presentToolRpcExit(exit) { ToolResults.validatesOperation(operation.canonical(), it) }
                         )
                         .withRuntimeExit(exit)
                 }
             }
     }
 
-private fun DaemonCanonicalRead.operation(): CanonicalOperation =
+private fun CommandOperation.canonical(): CanonicalOperation =
+    when (this) {
+        is CommandOperation.Read -> read.canonical()
+        is CommandOperation.Restore -> CanonicalOperation.CHANGE_RESTORE
+    }
+
+private fun DaemonCanonicalRead.canonical(): CanonicalOperation =
     when (this) {
         is DaemonCanonicalRead.SourceRead -> CanonicalOperation.SOURCE_READ
         DaemonCanonicalRead.DeclaredEffectsCheck -> CanonicalOperation.DECLARED_EFFECTS_CHECK

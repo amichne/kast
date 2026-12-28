@@ -17,4 +17,7 @@ sealed interface HostedRequestEffect {
 
     data class ChangeRecover(val planIdentity: io.github.amichne.kast.protocol.contract.ProtocolText) :
         HostedRequestEffect
+
+    /** The Host finds the edit, so the request can have no plan identity. */
+    data object ChangeRestore : HostedRequestEffect
 }

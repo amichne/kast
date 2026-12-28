@@ -65,6 +65,21 @@ sealed interface HostOperation {
         }
     }
 
+    /** The Host finds the edit in its records, so no plan identity correlates the call. */
+    class Restore private constructor(override val request: PreparedOperationRequest) : Change {
+        companion object {
+            fun admit(request: PreparedOperationRequest): Refinement<Restore, HostFailure> =
+                when (request.hostedEffect) {
+                    HostedRequestEffect.ChangeRestore -> Refinement.Refined(Restore(request))
+                    is HostedRequestEffect.ChangePlan,
+                    is HostedRequestEffect.ChangeApply,
+                    is HostedRequestEffect.ChangeRecover,
+                    is HostedRequestEffect.QueryRun,
+                    is HostedRequestEffect.Operation -> Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)
+                }
+        }
+    }
+
     class Mutation
     private constructor(
         override val request: PreparedOperationRequest,
@@ -85,6 +100,7 @@ sealed interface HostOperation {
                         is HostedRequestEffect.ChangeRecover ->
                             kind == HostedMutationOperation.CHANGE_RECOVER &&
                                 effect.planIdentity.value == identity.value
+                        HostedRequestEffect.ChangeRestore,
                         is HostedRequestEffect.ChangePlan,
                         is HostedRequestEffect.QueryRun,
                         is HostedRequestEffect.Operation -> false

@@ -127,6 +127,7 @@ internal fun preparePublicCli(
                                 diagnostic = diagnostic,
                                 session = session,
                             )
+                        is PublicCliCommand.RestoreEdit -> prepareEditRestore(command, directory, session)
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
                         is PublicCliCommand.Impact -> prepareImpact(command, directory, session)
