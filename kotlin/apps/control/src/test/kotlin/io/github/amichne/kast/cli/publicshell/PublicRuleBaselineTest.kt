@@ -186,7 +186,7 @@ internal class PublicRuleBaselineTest : RuleBaselineCase() {
 
         assertEquals(listOf(RuleBaselineRefusalReason.UNNAMED_CALLERS), refusal.reasons)
         assertEquals(
-            listOf(5 to RuleCallerAbsence.NOT_AUTHORED_SOURCE, 3 to RuleCallerAbsence.NO_DECLARATION),
+            listOf(3 to RuleCallerAbsence.NO_DECLARATION, 5 to RuleCallerAbsence.NOT_AUTHORED_SOURCE),
             refusal.unnamedCalls.map { it.site.line to it.reason },
         )
     }

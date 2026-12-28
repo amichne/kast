@@ -364,6 +364,7 @@ In `baseline.differences`, `STALE` means that an entry has too many calls, and `
 `EXPIRED` means that the date of a waiver is over. Remove its calls, or ask its `owner`. Do not move the date.
 `NOT_CONFIRMED` means that Kast could not read or name each caller. Keep that entry.
 Do not add an entry or a waiver for a new call unless asked. When `kast rule baseline` exits 10, its output is a refusal and not a baseline.
+`--format sarif` prints the report for code scanning. Read the JSON report yourself, because it has more facts.
 
 ### Example — Select an installed request
 

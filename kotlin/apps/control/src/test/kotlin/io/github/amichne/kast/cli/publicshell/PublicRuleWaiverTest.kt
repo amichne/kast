@@ -2,7 +2,6 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.kernel.Refinement
-import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,11 +11,10 @@ import org.junit.jupiter.api.Test
 /** A waiver accepts calls like an entry does, but for a person and until a date. */
 internal class PublicRuleWaiverTest : RuleBaselineCase() {
     private val terms = RuleWaiverTerms("team-orders", "The new writer has no batch call yet.", "2027-03-31")
-    private val lastDay = LocalDate.of(2027, 3, 31)
 
     @Test
     fun `a waiver accepts its calls until the end of its last day and the report names them`() {
-        for (today in listOf(TODAY, lastDay)) {
+        for (today in listOf(TODAY, LAST_DAY)) {
             val report = check(accepted(WAIVED, today), page(*old), ONCE, TWICE)
 
             assertEquals(RuleResult.PROVEN_ABSENT, report.result)
@@ -29,8 +27,15 @@ internal class PublicRuleWaiverTest : RuleBaselineCase() {
     }
 
     @Test
+    fun `the waived calls have the order of the source`() {
+        val report = check(accepted(WAIVED), page(old[2], old[1], old[0]), TWICE, ONCE)
+
+        assertEquals(listOf(3, 4), report.baseline?.waived?.calls?.map { it.site.line })
+    }
+
+    @Test
     fun `each call of an expired waiver is a violation and the report names the owner`() {
-        val report = check(accepted(WAIVED, lastDay.plusDays(1)), page(*old), ONCE, TWICE)
+        val report = check(accepted(WAIVED, LAST_DAY.plusDays(1)), page(*old), ONCE, TWICE)
 
         assertEquals(RuleResult.VIOLATED, report.result)
         assertEquals(listOf(3, 4), report.violations.map { it.line })
@@ -47,7 +52,7 @@ internal class PublicRuleWaiverTest : RuleBaselineCase() {
         assertEquals(listOf(3, 4, 5), more.violations.map { it.line })
         assertEquals(listOf(RuleBaselineState.EXCEEDED), more.baseline?.differences?.map { it.state })
 
-        for (today in listOf(TODAY, lastDay.plusDays(1))) {
+        for (today in listOf(TODAY, LAST_DAY.plusDays(1))) {
             val gone = check(accepted(WAIVED, today), page(old[0]), ONCE)
             assertEquals(RuleResult.VIOLATED, gone.result)
             assertEquals(listOf(RuleBaselineState.STALE), gone.baseline?.differences?.map { it.state })
@@ -57,7 +62,7 @@ internal class PublicRuleWaiverTest : RuleBaselineCase() {
     @Test
     fun `an expired waiver violates the rule on a partial read`() {
         val report =
-            check(accepted(WAIVED, lastDay.plusDays(1)), SitesReplyFixtures.partialAnswer(old[0], old[1]), ONCE, TWICE)
+            check(accepted(WAIVED, LAST_DAY.plusDays(1)), SitesReplyFixtures.partialAnswer(old[0], old[1]), ONCE, TWICE)
         assertEquals(RuleResult.VIOLATED, report.result)
         assertEquals(listOf(3), report.violations.map { it.line })
     }
@@ -65,7 +70,7 @@ internal class PublicRuleWaiverTest : RuleBaselineCase() {
     @Test
     fun `the published schemas admit a baseline with a waiver and both reports about it`() {
         assertPublished("rule.baseline", WAIVED)
-        for ((today, status) in listOf(TODAY to 0, lastDay.plusDays(1) to 12)) {
+        for ((today, status) in listOf(TODAY to 0, LAST_DAY.plusDays(1) to 12)) {
             val shown = presentRuleCheck(Refinement.Refined(check(accepted(WAIVED, today), page(*old), ONCE, TWICE)))
             assertEquals(status, shown.exit.code)
             assertPublished("rule.check", shown.text)

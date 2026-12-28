@@ -105,6 +105,8 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.BIND -> null
             // The rule check command reads the calls that it accepts from this file; no query field carries it.
             PublicCliFlag.BASELINE -> null
+            // A presentation choice of the rule check command; no query field carries it.
+            PublicCliFlag.FORMAT -> null
             // The affected command reads its base revision with git; no query field carries it.
             PublicCliFlag.BASE -> null
             // The impact command selects one of its callers rows by position; no query field carries it.

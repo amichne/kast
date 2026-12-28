@@ -19,6 +19,8 @@ internal enum class PublicCliFlag(
     REQUEST("--request"),
     /** A committed file with the calls that a rule accepts. */
     BASELINE("--baseline"),
+    /** `json` (the default) or `sarif`: the form of the report of a rule. */
+    FORMAT("--format"),
     /** `NAME=VALUE` for one parameter of the query file that `--request` reads. */
     BIND("--bind", repeated = true),
     NAME("--name"),
@@ -246,7 +248,7 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.RULE_BASELINE -> processFlags
-        PublicCliCommandId.RULE_CHECK -> processFlags + PublicCliFlag.BASELINE
+        PublicCliCommandId.RULE_CHECK -> processFlags + PublicCliFlag.BASELINE + PublicCliFlag.FORMAT
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> processFlags + PublicCliFlag.REQUEST

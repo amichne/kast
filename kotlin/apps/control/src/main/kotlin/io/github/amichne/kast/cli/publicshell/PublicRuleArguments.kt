@@ -14,7 +14,21 @@ internal fun ruleCheckCommand(arguments: LexicalArguments): Refinement<PublicCli
             "" -> return PublicCliFlag.BASELINE.invalidValue()
             else -> PublicCliBaseline.File(path)
         }
-    return Refinement.Refined(PublicCliCommand.RuleCheck(selectedWorkspace(arguments), file, baseline))
+    val format =
+        when (val spelling = arguments[PublicCliFlag.FORMAT]) {
+            null -> RuleReportFormat.JSON
+            else ->
+                RuleReportFormat.entries.singleOrNull { it.spelling == spelling }
+                    ?: return PublicCliFlag.FORMAT.invalidValue()
+        }
+    return Refinement.Refined(
+        PublicCliCommand.RuleCheck(
+            workspace = selectedWorkspace(arguments),
+            file = file,
+            baseline = baseline,
+            format = format,
+        )
+    )
 }
 
 internal fun ruleBaselineCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> =

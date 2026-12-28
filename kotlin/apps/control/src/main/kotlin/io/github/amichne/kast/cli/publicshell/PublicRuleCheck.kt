@@ -27,7 +27,14 @@ internal fun prepareRuleCheck(
             is Refinement.Refined -> read.value
         }
     return prepareComposite(command.workspace, directory, session) { installed, root ->
-        presentRuleCheck(RuleChecker(sessionSitesTool(installed), workspaceFiles(root)).check(rule, baseline))
+        when (val render = command.renderer(directory, root)) {
+            is Refinement.Rejected -> reject(render.failure)
+            is Refinement.Refined ->
+                presentRuleCheck(
+                    RuleChecker(sessionSitesTool(installed), workspaceFiles(root)).check(rule, baseline),
+                    render.value,
+                )
+        }
     }
 }
 
@@ -214,7 +221,7 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
             is Refinement.Refined ->
                 waived += placed.value.map { RuleWaivedCall(it, call.key.value, call.waiver.terms()) }
         }
-        return Refinement.Refined(waived)
+        return Refinement.Refined(waived.sortedWith(compareBy(bySite, RuleWaivedCall::site)))
     }
 
     private fun unnamedCalls(calls: List<RuleCall>): Refinement<List<RuleUnnamedCall>, SitesStop> {
@@ -227,7 +234,7 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
                     is Refinement.Refined -> unnamed += placed.value.map { RuleUnnamedCall(it, caller.reason) }
                 }
         }
-        return Refinement.Refined(unnamed)
+        return Refinement.Refined(unnamed.sortedWith(compareBy(bySite, RuleUnnamedCall::site)))
     }
 
     private fun report(
@@ -295,9 +302,7 @@ private fun SitesPlacement.placeEach(occurrences: List<RuleReferenceDocument>): 
                 text = placed.text,
             )
     }
-    return Refinement.Refined(
-        sites.sortedWith(compareBy(byCodePoint, SitesSite::file).thenBy(SitesSite::line).thenBy { it.column ?: 0 })
-    )
+    return Refinement.Refined(sites.sortedWith(bySite))
 }
 
 /**
@@ -334,13 +339,21 @@ internal fun directCallsAction(constraint: RuleConstraint.NoDirectCalls): CliAct
 private fun targetDirectory(scope: RuleTargetScopeDocument): CliDirectory =
     CliDirectory(scope.directory, scope.sourceSet?.let(::listOf))
 
-internal fun presentRuleCheck(outcome: Refinement<RuleCheckReport, SitesStop>): PublicPreparedOutput =
+internal fun RuleCheckReport.json(): String = sitesReportJson.encodeToString(RuleCheckReport.serializer(), this)
+
+internal fun SarifLog.json(): String = sitesReportJson.encodeToString(SarifLog.serializer(), this)
+
+/** A check that stops prints its refusal in each format, because a report without results reads as a pass. */
+internal fun presentRuleCheck(
+    outcome: Refinement<RuleCheckReport, SitesStop>,
+    render: (RuleCheckReport) -> String = RuleCheckReport::json,
+): PublicPreparedOutput =
     when (outcome) {
         is Refinement.Rejected -> presentSites(outcome.failure)
         is Refinement.Refined -> {
             val report = outcome.value
             PublicPreparedOutput(
-                sitesReportJson.encodeToString(RuleCheckReport.serializer(), report),
+                render(report),
                 report.result.exit,
                 answer = report.answer(),
             )
@@ -358,3 +371,7 @@ private fun RuleCheckReport.answer(): PublicSemanticAnswer =
                 RuleResult.NOT_PROVEN -> PublicSemanticAnswer.FINDING
             }
     }
+
+/** The order of the source: by file, then by line and column. */
+private val bySite: Comparator<SitesSite> =
+    compareBy(byCodePoint, SitesSite::file).thenBy(SitesSite::line).thenBy { it.column ?: 0 }
