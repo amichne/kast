@@ -40,6 +40,7 @@ internal fun reviewIteration(
     val archive =
         VfsUtilCore.getVirtualFileForJar(file)
             ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_BINARY_UNAVAILABLE)
+    if (!ReviewedIteration.mayCover(archive.length)) return Refinement.Refined(IterationReview.Unreviewed)
     return when (val read = reviewedArtifactDigest(archive, context)) {
         is Refinement.Refined ->
             Refinement.Refined(

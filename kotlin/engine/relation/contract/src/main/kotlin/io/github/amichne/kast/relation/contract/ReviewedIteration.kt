@@ -19,6 +19,10 @@ private constructor(
 ) {
     companion object {
         private const val BINARY = "4ec0293bc3751423b203f1d8493251c57c42e73eb6377a6b8560d0974ff0a6df"
+        private const val BINARY_BYTES = 1_841_933L
+
+        /** A different length proves a different binary, so a caller can skip the read that [admit] needs. */
+        fun mayCover(archiveBytes: Long): Boolean = archiveBytes == BINARY_BYTES
 
         fun admit(
             target: CompilerGroundedSymbolEvidence,
