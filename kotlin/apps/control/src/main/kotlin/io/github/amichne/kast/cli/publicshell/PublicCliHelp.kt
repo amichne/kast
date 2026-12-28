@@ -110,8 +110,8 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "Exit 12 means that the rule is violated, 0 that no violation exists in the scope, and 10 that Kast " +
                 "cannot say so. A rejected file or an unknown declaration exits 2 and has no result.\n" +
                 "--baseline FILE accepts the calls that a baseline lists by declaration key and number of calls. " +
-                "A new call, and an entry with fewer calls than it says, violate the rule. Print the first baseline " +
-                "with kast rule baseline.\n" +
+                "More calls or fewer calls in a declaration than its entry says violate the rule. Print the first " +
+                "baseline with kast rule baseline.\n" +
                 "The rule covers direct calls of the exact declaration. A call through an override or an interface " +
                 "names another declaration, and a callable reference is listed apart."
         commands.singleOrNull() == PublicCliCommandId.RULE_BASELINE ->

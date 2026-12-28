@@ -360,7 +360,8 @@ kast rule check rules/no-direct-refund.json
 read `completeness.gaps`, `unclassified` and `function_values`, which lists places such as `::refund` that can run the function.
 
 `kast rule baseline FILE` prints the calls that exist today. Commit the output, and pass it to the check with `--baseline`.
-In `baseline.differences`, `STALE` means that an entry has too many calls, and `EXCEEDED` means that a listed declaration has a new call.
+In `baseline.differences`, `STALE` means that an entry has too many calls, and `EXCEEDED` means that a listed declaration has more calls than its entry.
+`NOT_CONFIRMED` means that Kast could not read or name each caller. Keep that entry.
 Do not add an entry for a new call unless asked. When `kast rule baseline` exits 10, its output is a refusal and not a baseline.
 
 ### Example — Select an installed request

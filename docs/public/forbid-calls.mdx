@@ -72,7 +72,7 @@ In CI, fail on each status except `0`. If you accept `10`, a source that Kast ca
 
 ## Accept the calls that exist today
 
-If `app` already calls `refund(order)` in many places, the rule fails until you change each one. A baseline accepts these calls, so the rule can fail on each new call now. Print the first baseline and commit it next to the rule:
+If `app` already calls `refund(order)` in many places, the rule fails until you change each one. A baseline accepts these calls, so the rule can fail now when a function gets one more call. Print the first baseline and commit it next to the rule:
 
 ```shell
 kast rule baseline rules/no-direct-refund.json --json > rules/no-direct-refund.baseline.json
@@ -93,6 +93,11 @@ kast rule check rules/no-direct-refund.json --baseline rules/no-direct-refund.ba
 
 An entry names the declaration that holds the calls, not a file or a line. It stays valid when you move the declaration to another file of its package or edit the lines around it. A call in a local function counts for the declaration around that function.
 
+An entry counts calls and does not identify them. The number of calls cannot grow, but one call can replace another without a violation:
+
+- You remove one call from a listed declaration and add a different one to it.
+- Two declarations have the same key, such as `private fun helper()` in two files of one package, or equal functions in two source sets. They share one entry. A call that moves from one of them to the other stays accepted.
+
 With `--baseline`, the check compares the number of calls in each declaration with its entry, and the report has a `baseline` field:
 
 | What changed | Result | What the report shows |
@@ -102,6 +107,7 @@ With `--baseline`, the check compares the number of calls in each declaration wi
 | A declaration has more calls than its entry. | `VIOLATED` | `violations` lists each call of that declaration, and `baseline.differences` has the state `EXCEEDED`. Kast cannot say which call is new. |
 | A declaration has fewer calls than its entry, or was renamed. | `VIOLATED` | `baseline.differences` has the state `STALE`. Lower `calls` or remove the entry, so that the old call cannot come back. |
 | Kast found fewer calls, but did not prove that it found all of them. | `NOT_PROVEN` | `baseline.differences` has the state `NOT_CONFIRMED`. |
+| A declaration has fewer calls than its entry, and another call is in a declaration that has no key now. | `VIOLATED` | `violations` lists the call without a key, and `baseline.differences` has the state `NOT_CONFIRMED`. Keep the entry, because this call can belong to it. |
 
 The baseline is only for the rule and the function that it names. A baseline for another rule or another `declaration_key` exits `2`.
 

@@ -546,7 +546,7 @@ Source evidence:
 
 A committed JSON file of type `RULE_BASELINE` that accepts the calls that a rule file already finds. Each entry holds the declaration key of a caller and its exact number of calls.
 
-Example: `kast rule check rules/no-direct-refund.json --baseline rules/no-direct-refund.baseline.json` fails for a new call and for an entry with too many calls.
+Example: `kast rule check rules/no-direct-refund.json --baseline rules/no-direct-refund.baseline.json` fails when a declaration has more or fewer calls than its entry.
 Keep distinct: A rule file states what source must not do. A baseline lists the places that did it before the rule existed.
 
 Source evidence:

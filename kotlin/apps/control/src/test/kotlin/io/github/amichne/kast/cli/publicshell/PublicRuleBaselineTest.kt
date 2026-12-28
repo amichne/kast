@@ -202,6 +202,19 @@ class PublicRuleBaselineTest {
     }
 
     @Test
+    fun `an entry is not stale when a call has no caller that a key can name`() {
+        val unnamed = reference("save(\"3\")", CALL)
+        val report = check(page(old[0], old[1], unnamed), ONCE, TWICE)
+
+        assertEquals(RuleResult.VIOLATED, report.result)
+        assertEquals(listOf(4), report.violations.map { it.line })
+        assertEquals(
+            listOf(TWICE.difference(RuleBaselineState.NOT_CONFIRMED, calls = 2, found = 1)),
+            report.baseline?.differences,
+        )
+    }
+
+    @Test
     fun `a query for keys that stops for another reason stops the check`() {
         val stale = QueryExactFailureDocument.STALE_LOCATION
         for (answer in listOf(keysWithout(NEW, stale), keysWithout(NEW, OUTSIDE_SCOPE, stale))) {

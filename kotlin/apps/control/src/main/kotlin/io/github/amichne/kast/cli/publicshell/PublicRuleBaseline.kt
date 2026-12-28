@@ -121,7 +121,7 @@ internal enum class RuleBaselineState {
     EXCEEDED,
     /** Kast read the whole scope, and the declaration has fewer calls than its entry says. */
     STALE,
-    /** Kast found fewer calls than the entry says, and did not prove that it found them all. */
+    /** Kast found fewer calls than the entry says, and did not prove that it found and named them all. */
     NOT_CONFIRMED,
 }
 
@@ -145,7 +145,10 @@ internal data class RuleBaselineReport(
     val differences: List<RuleBaselineDifference>,
 )
 
-/** Whether every call in scope is among the calls that Kast found. Only then can an entry be stale. */
+/**
+ * Whether every call in scope is among the calls that Kast found. An entry is stale only then, and only if each call
+ * has a caller with a key: a call without one can belong to the entry.
+ */
 internal enum class RuleCallsRead {
     ALL,
     CONFIRMED_ONLY,
@@ -157,12 +160,13 @@ internal data class RuleBaselineComparison(
     val report: RuleBaselineReport,
 )
 
-/** Compares exact counts, so that a new call in a listed declaration fails and a removed one leaves no room behind. */
+/** Compares exact counts, so one more call in a listed declaration fails and a removed one leaves no room behind. */
 internal fun RuleBaseline.compare(found: List<RuleCall>, read: RuleCallsRead): RuleBaselineComparison {
+    val named = if (found.any { it.caller.key() == null }) RuleCallsRead.CONFIRMED_ONLY else read
     val counts = found.mapNotNull { it.caller.key() }.groupingBy { it }.eachCount()
     val differences = calls.flatMap { (key, accepted) ->
         val present = counts[key] ?: 0
-        when (val use = entryUse(accepted, present, read)) {
+        when (val use = entryUse(accepted, present, named)) {
             RuleEntryUse.Exact -> emptyList()
             is RuleEntryUse.Different ->
                 listOf(
