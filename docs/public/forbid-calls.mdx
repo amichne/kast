@@ -87,6 +87,8 @@ An operator, a loop, a delegate or a Kotlin property name can call a function wi
 - The rule covers calls that the compiler binds to this exact function. A call through an interface binds to the function of the interface. Write a second rule for that one.
 - A function that calls `refund` for its caller does not violate the rule in the caller. To follow those paths, use [`kast walk`](/queries#follow-several-relationships).
 - Reflection and dependency injection can run a function that no source calls.
+- The compiler writes some calls that the source does not contain. A class that implements an interface with `by` forwards to the functions of its delegate, and a data class calls `equals` and `hashCode` of its properties. The report does not list them. A call through such a class, as in `wrapper.save()`, is in the source, and the report lists it.
+- When a type inherits the same function from two interfaces and does not override it, the compiler merges the two. Kast finds a call through that type for only one of the interfaces. Before you trust `PROVEN_ABSENT` in this case, write a second rule for the other interface.
 - Kast rejects the key of a constructor and of `toString()`. Its search does not find the constructor call of an enum constant without arguments, or the `toString()` call in a string template, so it cannot prove that there is none.
 
 ## Check it yourself
