@@ -110,8 +110,10 @@ internal fun ruleBaselineDocument(rule: Rule, calls: List<RuleCall>): RuleBaseli
 internal fun RuleBaselineDocument.text(): String =
     schemaDisplayJson.encodeToString(RuleBaselineDocument.serializer(), this)
 
+/** The frontend writes the text and one newline, so the file is one byte longer than the text. */
 internal fun RuleBaselineDocument.sizeReasons(): List<RuleBaselineRefusalReason> =
-    if (text().encodeToByteArray().size > MAXIMUM_PROTOCOL_TEXT_LENGTH) listOf(RuleBaselineRefusalReason.FILE_TOO_LARGE)
+    if (text().encodeToByteArray().size + 1 > MAXIMUM_PROTOCOL_TEXT_LENGTH)
+        listOf(RuleBaselineRefusalReason.FILE_TOO_LARGE)
     else emptyList()
 
 internal fun presentRuleBaseline(

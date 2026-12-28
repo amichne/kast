@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.cli.MAXIMUM_PROTOCOL_TEXT_LENGTH
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures.heldBy
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
@@ -167,11 +168,12 @@ internal class PublicRuleBaselineTest : RuleBaselineCase() {
     @Test
     fun `a baseline has no file that the check could not read`() {
         val document = Json.decodeFromString(RuleBaselineDocument.serializer(), RuleFixtures.baseline)
-        fun sized(entries: Int) =
-            document.copy(entries = List(entries) { RuleBaselineEntryDocument("f".repeat(1_000) + it, calls = 1) })
+        fun keyOf(length: Int) =
+            document.copy(entries = listOf(RuleBaselineEntryDocument("f".repeat(length), calls = 1)))
+        val longestKey = MAXIMUM_PROTOCOL_TEXT_LENGTH - "\n".length - keyOf(length = 0).text().length
 
-        assertEquals(emptyList<RuleBaselineRefusalReason>(), sized(entries = 900).sizeReasons())
-        assertEquals(listOf(RuleBaselineRefusalReason.FILE_TOO_LARGE), sized(entries = 1_100).sizeReasons())
+        assertEquals(emptyList<RuleBaselineRefusalReason>(), keyOf(longestKey).sizeReasons())
+        assertEquals(listOf(RuleBaselineRefusalReason.FILE_TOO_LARGE), keyOf(longestKey + 1).sizeReasons())
     }
 
     @Test
