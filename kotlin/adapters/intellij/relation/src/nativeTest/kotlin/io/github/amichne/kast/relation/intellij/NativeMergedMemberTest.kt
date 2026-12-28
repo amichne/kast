@@ -79,14 +79,25 @@ class NativeMergedMemberTest : NativeConventionFixture() {
         )
         for ((owner, users) in
             mapOf(
-                "KeptLeft" to listOf("parameterValue", "parameterUnbound", "argument"),
-                "KeptRight" to listOf("parameterValue", "parameterUnbound", "argument"),
+                "KeptLeft" to listOf("parameterValue", "parameterUnbound", "constant", "argument"),
+                "KeptRight" to listOf("parameterValue", "parameterUnbound", "constant", "argument"),
                 "KeptOwn" to emptyList(),
             )) assertEquals(
             owner,
             users,
             fixture.users(RelationMeaning.References) { java(owner, "kept") },
         )
+    }
+
+    /** The copy of an array selects the method of `Object`, and the answer for another `clone()` stays complete. */
+    fun testACopyOfAnArrayLeavesTheAnswerComplete() {
+        val fixture = mergedFixture()
+        for (meaning in listOf(RelationMeaning.References, RelationMeaning.Callers)) assertEquals(
+            "$meaning",
+            listOf("copy"),
+            fixture.users(meaning) { java("Copied", "clone") },
+        )
+        assertEquals(emptyList<String>(), fixture.users(RelationMeaning.References) { java("Copied", "hashCode") })
     }
 
     /** A class that implements a type with `by` has members that no source declares. */
@@ -363,6 +374,7 @@ private val JAVA =
     interface KeptLeft { int kept(); }
     interface KeptRight { int kept(); }
     interface KeptBoth extends KeptLeft, KeptRight { }
+    class Copied { public Object clone() { return this; } public int hashCode() { return 1; } }
     interface JavaSingle { int lonely(); }
     interface JavaFirst { int bound(); }
     interface JavaSecond { int bound(); }
@@ -403,10 +415,16 @@ private val JAVA =
         int wildcard(List<? extends BoundBoth> all) { return all.get(0).tied(); }
         int cast(Object any) { return ((Runnable & BoundBoth) any).tied(); }
         int unbounded(Holder<?> holder) { return holder.held.tied(); }
+        Object copy(Copied copied) { return copied.clone(); }
+        int copies(int[] numbers, Copied[] all) { return numbers.clone().length + all.clone().length; }
+        int hashes(int[] numbers, Copied[] all) { return numbers.hashCode() + all.hashCode(); }
+        Copied[] copied(List<? extends Copied[]> all) { return all.get(0).clone(); }
+        int constant() { return Kept.OWN.kept(); }
         String titles(JavaBoth both) { return both.getTitle(); }
         <T extends JavaFirst & JavaSecond> int bounded(T both) { return both.bound(); }
     }
     class Holder<T extends BoundBoth> { T held; int field() { return held.tied(); } }
+    enum Kept implements KeptBoth { OWN { public int kept() { return 1; } } }
     class KeptOwn implements KeptLeft { KeptOwn(int value) { } public int kept() { return 1; } }
     abstract class Passing implements KeptBoth { Object argument() { return new KeptOwn(kept()) { }; } }
     abstract class Inside implements Joined { int javaInside() { return shared(); } }

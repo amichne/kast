@@ -22,7 +22,6 @@ import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.PsiWildcardType
 import com.intellij.psi.util.InheritanceUtil
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.psi.util.PsiUtil
 
 /** What Java proves about the value or the class that supplies a name. */
 internal sealed interface JavaReceiver {
@@ -102,27 +101,27 @@ private fun PsiType.classTypes(): List<PsiClassType> =
     }
 
 /**
- * The classes that supply the methods of a value of this type. A type parameter, a wildcard and a cast to two types
- * have those of each upper bound. The class that Java gives to an array has none that a source declares.
+ * The classes that supply the methods of a value of this type at [site]. A type parameter, a wildcard and a cast to two
+ * types have those of each upper bound. An array has the methods of `Object`.
  */
-internal fun PsiType.memberClasses(): List<PsiClass> = memberClasses(emptySet()).distinct()
+internal fun PsiType.memberClasses(site: PsiElement): List<PsiClass> = memberClasses(site, emptySet()).distinct()
 
 /** Source that does not compile can have a type parameter that is its own bound, so [open] stops the second visit. */
-private fun PsiType.memberClasses(open: Set<PsiTypeParameter>): List<PsiClass> =
+private fun PsiType.memberClasses(site: PsiElement, open: Set<PsiTypeParameter>): List<PsiClass> =
     when (this) {
-        is PsiClassType -> resolve()?.memberClasses(open).orEmpty()
-        is PsiIntersectionType -> conjuncts.flatMap { it.memberClasses(open) }
-        is PsiDisjunctionType -> leastUpperBound.memberClasses(open)
-        is PsiCapturedWildcardType -> upperBound.memberClasses(open)
-        is PsiWildcardType -> extendsBound.memberClasses(open)
-        is PsiArrayType -> listOfNotNull(PsiUtil.resolveClassInType(this))
+        is PsiClassType -> resolve()?.memberClasses(site, open).orEmpty()
+        is PsiIntersectionType -> conjuncts.flatMap { it.memberClasses(site, open) }
+        is PsiDisjunctionType -> leastUpperBound.memberClasses(site, open)
+        is PsiCapturedWildcardType -> upperBound.memberClasses(site, open)
+        is PsiWildcardType -> extendsBound.memberClasses(site, open)
+        is PsiArrayType -> listOfNotNull(PsiType.getJavaLangObject(site.manager, site.resolveScope).resolve())
         else -> emptyList()
     }
 
-private fun PsiClass.memberClasses(open: Set<PsiTypeParameter>): List<PsiClass> =
+private fun PsiClass.memberClasses(site: PsiElement, open: Set<PsiTypeParameter>): List<PsiClass> =
     when (this) {
         in open -> emptyList()
-        is PsiTypeParameter -> superTypes.flatMap { it.memberClasses(open + this) }
+        is PsiTypeParameter -> superTypes.flatMap { it.memberClasses(site, open + this) }
         else -> listOf(this)
     }
 

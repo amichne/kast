@@ -12,6 +12,7 @@ import com.intellij.psi.PsiSubstitutor
 import com.intellij.psi.util.InheritanceUtil
 import com.intellij.psi.util.MethodSignature
 import com.intellij.psi.util.MethodSignatureUtil
+import com.intellij.psi.util.PsiUtil
 import com.intellij.psi.util.TypeConversionUtil
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import org.jetbrains.kotlin.asJava.elements.KtLightMethod
@@ -25,9 +26,11 @@ import org.jetbrains.kotlin.resolve.jvm.diagnostics.JvmDeclarationOriginKind
  */
 internal fun PsiReference.javaMergedMethods(): JavaMergedMethods {
     val single = JavaMergedMethods.Proven(emptyList())
-    val selected = resolve() as? PsiMethod
+    val selected = methodThroughConstant() ?: resolve() as? PsiMethod
     val owner = selected?.containingClass
     if (selected == null || owner == null || !selected.canBeInheritedTwice()) return single
+    // Java gives an array a class of its own for `clone()`, and nothing inherits from it.
+    if (PsiUtil.isArrayClass(owner)) return single
     val site = element
     val classes =
         if (this is JavaImplicitCallReference.Member) receivingClasses
@@ -82,7 +85,7 @@ private fun PsiMethod.signatureIn(receiver: PsiClass): MethodSignature =
 private fun PsiReferenceExpression.receivingClasses(owner: PsiClass): List<PsiClass> {
     val qualifier = qualifierExpression
     val type = (this as? PsiMethodReferenceExpression)?.qualifierType?.type ?: qualifier?.type
-    return if (type != null) type.memberClasses()
+    return if (type != null) type.memberClasses(this)
     else if (this is PsiMethodReferenceExpression) namedClasses()
     else if (qualifier != null) emptyList()
     else
@@ -98,5 +101,5 @@ private fun PsiMethodReferenceExpression.namedClasses(): List<PsiClass> =
     PsiMethodReferenceUtil.getQualifierResolveResult(this)
         .containingClass
         ?.let { JavaPsiFacade.getElementFactory(project).createType(it) }
-        ?.memberClasses()
+        ?.memberClasses(this)
         .orEmpty()

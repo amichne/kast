@@ -31,7 +31,7 @@ internal sealed class JavaImplicitCallReference(site: PsiElement, range: TextRan
         JavaImplicitCallReference(site, text.textRange.shiftLeft(site.textRange.startOffset)) {
         /** The classes of the value that the statement calls. Empty when its type does not resolve. */
         val receivingClasses: List<PsiClass>
-            get() = call.receiver()?.memberClasses().orEmpty()
+            get() = call.receiver()?.memberClasses(element).orEmpty()
 
         /** A type parameter goes before its bounds, because it knows which of them overrides the method of another. */
         override fun resolve(): PsiElement? =
