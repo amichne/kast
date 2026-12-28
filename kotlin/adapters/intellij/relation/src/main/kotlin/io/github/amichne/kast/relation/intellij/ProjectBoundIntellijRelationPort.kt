@@ -27,10 +27,12 @@ object ProjectBoundIntellijRelationPort {
             io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort.Disabled,
         effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
             io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
+        componentCalls: RetainedComponentCalls = RetainedComponentCalls(),
     ): RelationCompilerPort {
         val compiledModel = WorkspaceSearchScopeModelCompilation.Compiled(model)
         val inventories = IntellijReferenceInventoryReuse.Recent(limits)
         val scopes = IntellijRelationScopeReuse.Retained(observation, CompiledRelationScope::rebound)
+        val retainedCalls = componentCalls.under(authority, limits)
         return RelationCompilerPort { request, _ ->
             if (request.unsupportedByBoundHost()) {
                 return@RelationCompilerPort RelationCompilation.Rejected(RelationCompilerRejection.SCOPE_REJECTED)
@@ -42,6 +44,7 @@ object ProjectBoundIntellijRelationPort {
                     limits = limits,
                     summaries = summaries,
                     inventories = inventories,
+                    componentCalls = retainedCalls,
                     scopes = scopes,
                     effects = effects,
                     unread = fileAdmission.unread(),

@@ -11,6 +11,7 @@ import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -21,10 +22,13 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
     override fun runInDispatchThread() = false
 
-    protected fun conventionFixture(source: String): NativeReferenceFixture {
+    protected fun conventionFixture(
+        source: String,
+        targetSource: String = "package proof\nfun target() = 1\n",
+    ): NativeReferenceFixture {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareReferenceFixture(callerSource = source)
+            fixture = prepareReferenceFixture(targetSource = targetSource, callerSource = source)
             val errors = PsiTreeUtil.collectElementsOfType(fixture.source(), PsiErrorElement::class.java)
             assertEmpty("The fixture must parse", errors.toList())
         }
@@ -52,15 +56,25 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
         meaning: RelationMeaning,
         budget: RelationBudget,
         subject: () -> PsiNamedElement,
+    ): RelationCompilation =
+        relation(meaning = meaning, budget = budget, query = IntellijRelationCompilerQuery(), subject = subject)
+
+    internal fun NativeReferenceFixture.relation(
+        meaning: RelationMeaning,
+        budget: RelationBudget,
+        query: IntellijRelationCompilerQuery,
+        lease: SemanticReadAuthority = request.subject.lease,
+        subject: () -> PsiNamedElement,
     ): RelationCompilation = runBlocking {
-        val selected = readAction { relationRequest(subject(), meaning, budget) }
-        IntellijRelationCompilerQuery()
-            .read(
-                project = project,
-                currentLease = selected.subject.lease,
-                request = selected,
-                modelCompilation = model,
-            )
+        val selected = readAction {
+            relationRequest(declaration = subject(), meaning = meaning, budget = budget, lease = lease)
+        }
+        query.read(
+            project = project,
+            currentLease = selected.subject.lease,
+            request = selected,
+            modelCompilation = model,
+        )
     }
 
     protected fun NativeReferenceFixture.complete(name: String, meaning: RelationMeaning): RelationBatch {
@@ -73,12 +87,13 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
         declaration: PsiNamedElement,
         meaning: RelationMeaning,
         budget: RelationBudget,
+        lease: SemanticReadAuthority,
     ): RelationRequest {
-        val projection = defaultLimitProjection(project, request.subject.lease.workspaceRoot)
+        val projection = defaultLimitProjection(project, lease.workspaceRoot)
         val evidence = (projection.project(declaration) as IntellijRelationDeclarationProjection.Projected).evidence
         val subject =
             RelationEndpoint.resolve(
-                lease = request.subject.lease,
+                lease = lease,
                 scope = request.searchScope,
                 evidence = evidence,
                 constraints = request.searchConstraints,

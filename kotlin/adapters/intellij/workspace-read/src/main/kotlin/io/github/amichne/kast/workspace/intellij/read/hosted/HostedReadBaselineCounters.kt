@@ -122,4 +122,5 @@ private fun relationScopeCounters(): List<IntellijReadCounter> =
         IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_ADMITTED,
         IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_EXCLUDED,
         IntellijReadCounter.RELATION_SCOPES_REUSED,
+        IntellijReadCounter.COMPONENT_CALL_FILES_READ,
     )
