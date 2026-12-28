@@ -103,6 +103,7 @@ class PublicCliDiscoveryTest {
                 "source.read",
                 "diagnostic.check",
                 "declared-effects.check",
+                "rule.check",
                 "edit.add-declaration",
                 "edit.replace-body",
                 "edit.plan-call-replacement",
@@ -183,7 +184,7 @@ class PublicCliDiscoveryTest {
 
     @Test
     fun `packaged examples admit and misspelled examples reject`() {
-        for (command in PublicCliCommandId.entries.filter { it != PublicCliCommandId.DESCRIBE }) {
+        for (command in PublicCliCommandId.entries - PublicCliCommandId.DESCRIBE) {
             val examples = document(command, PublicCliDescribeSection.EXAMPLES).getValue("content").jsonArray
             when (command) {
                 PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
@@ -197,6 +198,10 @@ class PublicCliDiscoveryTest {
                     val recipe = examples.single().jsonObject.getValue("value")
                     val decoded = Json.decodeFromJsonElement(CallReplacementPlanRequest.serializer(), recipe)
                     assertEquals(recipe, Json.encodeToJsonElement(CallReplacementPlanRequest.serializer(), decoded))
+                }
+                PublicCliCommandId.RULE_CHECK -> {
+                    val rule = examples.single().jsonObject.getValue("value").jsonObject
+                    assertTrue(admitRuleFile(rule) is Refinement.Refined)
                 }
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.QUERY_PLAN,

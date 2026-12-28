@@ -13,7 +13,7 @@ import kotlinx.serialization.encodeToString
 import sun.misc.Signal
 
 internal val publicQueryNamespaces =
-    setOf("query", "result", "source", "diagnostic", "declared-effects", "edit", "describe")
+    setOf("query", "result", "source", "diagnostic", "declared-effects", "rule", "edit", "describe")
 
 fun isPublicQueryNamespace(name: String?): Boolean = name in publicQueryNamespaces
 
@@ -29,6 +29,7 @@ internal class PublicQueryNamespace(private val namespace: String) : ManagementN
             "diagnostic" -> "Read compiler diagnostics for a selected path."
             "declared-effects" ->
                 "List each declared effect set and what a --declared-effects query does with each rule."
+            "rule" -> "Decide one committed rule on the current source."
             "edit" -> "Add one declaration or replace one function body, and print the change receipt."
             "describe" -> "Discover installed commands, schemas, and examples."
             else -> error("Unknown public query namespace: $namespace")

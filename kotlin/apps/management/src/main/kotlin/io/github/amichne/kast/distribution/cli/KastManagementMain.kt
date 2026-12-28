@@ -71,6 +71,7 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
                 PublicQueryNamespace("source"),
                 PublicQueryNamespace("diagnostic"),
                 PublicQueryNamespace("declared-effects"),
+                PublicQueryNamespace("rule"),
                 PublicQueryNamespace("edit"),
                 PublicQueryNamespace("describe"),
             )

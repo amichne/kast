@@ -76,4 +76,6 @@ Each row also states its `usage`, which the compiler tree of the file decides:
 
 If you select a class, a property or an object, no row is a `CALL`, because `Price(1)` calls a constructor of `Price` and `handler(x)` calls the value of `handler`. Select the constructor to find its calls. `kast callers` for the constructor of an annotation also lists the functions with that annotation, although no code calls the constructor there.
 
+To fail a build on each direct call of one function, [commit a rule](/forbid-calls).
+
 To compare two functions, [find their shared callers](/shared-callers). To go beyond a direct call, [follow several relationships](/queries#follow-several-relationships).

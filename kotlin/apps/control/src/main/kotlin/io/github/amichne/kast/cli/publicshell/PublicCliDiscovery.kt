@@ -1,27 +1,17 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.cli.direct.managedRejectionSerializers
 import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.generatedRequestSchema
-import io.github.amichne.kast.cli.installedSemanticResultSchema
-import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
-import io.github.amichne.kast.cli.queryPlanOutputSchema
-import io.github.amichne.kast.cli.rpc.ToolResults
-import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.coordinator.query.PublicToolExample
-import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
-import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -170,6 +160,7 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> PublicCliEffect.READ
     }
 
@@ -178,6 +169,7 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN,
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicCliInputMode.entries
+        PublicCliCommandId.RULE_CHECK -> listOf(PublicCliInputMode.FILE)
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
@@ -190,115 +182,32 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
 private fun commandDescriptor(command: PublicCliCommandId): PublicCliCommandDescriptor {
     val input = PublicToolContract.parameters(command.toolIdentity())
     return PublicCliCommandDescriptor(
-        command,
-        listOf("kast") + command.argv,
-        effect(command),
-        inputModes(command),
-        flagsFor(command).map { flag -> flagDescriptor(flag, input, command) },
-        "kast.cli.${command.id}.input.v1",
-        when (command) {
-            PublicCliCommandId.QUERY_PLAN -> "kast.query.plan.v2"
-            PublicCliCommandId.DESCRIBE -> "kast.cli.describe.v1"
-            else -> "kast.cli.query.reply.v1"
-        },
-        PublicCliProjectionContract(generatedRequestSchema(PublicJqRejection.serializer())),
-        publicCliDescription(command),
+        command = command,
+        argv = listOf("kast") + command.argv,
+        effect = effect(command),
+        inputModes = inputModes(command),
+        flags = flagsFor(command).map { flag -> flagDescriptor(flag, input, command) },
+        inputSchema = "kast.cli.${command.id}.input.v1",
+        outputSchema = outputContract(command),
+        projection = PublicCliProjectionContract(generatedRequestSchema(PublicJqRejection.serializer())),
+        description = publicCliDescription(command),
     )
 }
 
-private fun inputSchema(command: PublicCliCommandId): JsonObject =
+private fun outputContract(command: PublicCliCommandId): String =
     when (command) {
-        PublicCliCommandId.DESCRIBE -> generatedRequestSchema(DescribeInput.serializer())
-        PublicCliCommandId.QUERY -> PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS)
-        PublicCliCommandId.QUERY_PLAN -> actionInputSchema("RUN")
-        PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT")
-        PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE")
-        PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
-        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
-        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> generatedRequestSchema(CallReplacementPlanRequest.serializer())
-        PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolContract.parameters(command.toolIdentity())
-    }
-
-private fun actionInputSchema(action: String): JsonObject {
-    val input = PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS)
-    val tag = ReplyTypeSchema(ReplyTypeProperty(SchemaTag(listOf(action))))
-    val constraint = discoveryJson.encodeToJsonElement(ActionInputConstraint(ActionInputProperties(tag))).jsonObject
-    return discoveryJson
-        .encodeToJsonElement(PublicCliReplySchema(listOf(input, constraint), input["\$defs"] as? JsonObject))
-        .jsonObject
-}
-
-private fun outputSchema(command: PublicCliCommandId): JsonObject =
-    when (command) {
-        PublicCliCommandId.QUERY_PLAN -> queryPlanOutputSchema()
-        PublicCliCommandId.DESCRIBE ->
-            discoveryJson
-                .encodeToJsonElement(
-                    SchemaUnion(
-                        listOf(
-                            generatedRequestSchema(
-                                DescribeDocument.serializer(PublicCliCommandDescriptor.serializer())
-                            ),
-                            generatedRequestSchema(
-                                DescribeDocument.serializer(ListSerializer(PublicCliInventoryEntry.serializer()))
-                            ),
-                            generatedRequestSchema(DescribeDocument.serializer(JsonObject.serializer())),
-                            generatedRequestSchema(DescribeDocument.serializer(PublicSchemaPageReply.serializer())),
-                            generatedRequestSchema(
-                                DescribeDocument.serializer(ListSerializer(PublicToolExample.serializer()))
-                            ),
-                            generatedRequestSchema(AgentDescribeDocument.serializer()),
-                        )
-                    )
-                )
-                .jsonObject
-        PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
-            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.DECLARED_EFFECTS_CHECK))
-        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
-            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
+        PublicCliCommandId.QUERY_PLAN -> "kast.query.plan.v2"
+        PublicCliCommandId.DESCRIBE -> "kast.cli.describe.v1"
+        PublicCliCommandId.RULE_CHECK -> "kast.rule.check.v1"
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY ->
-            semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
+        PublicCliCommandId.EDIT_REPLACE_BODY -> "kast.cli.query.reply.v1"
     }
-
-internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
-    val variants =
-        listOf("COMPLETE", "PARTIAL", "REJECTED_DOCUMENT").map { outcome ->
-            val payload =
-                if (outcome == "REJECTED_DOCUMENT")
-                    discoveryJson
-                        .encodeToJsonElement(
-                            SchemaUnion(
-                                listOf(semantic, generatedRequestSchema(CliBoundaryDocuments.boundarySerializer)) +
-                                    managedRejectionSerializers.map(::generatedRequestSchema)
-                            )
-                        )
-                        .jsonObject
-                else semantic
-            discoveryJson
-                .encodeToJsonElement(ReplyDocumentSchema(ReplyDocumentProperties(SchemaTag(listOf(outcome)), payload)))
-                .jsonObject
-        } +
-            discoveryJson
-                .encodeToJsonElement(ReplyTypeSchema(ReplyTypeProperty(SchemaTag(listOf("REJECTED")))))
-                .jsonObject
-    return discoveryJson
-        .encodeToJsonElement(
-            PublicCliReplySchema(
-                listOf(
-                    generatedRequestSchema(ToolRpcReply.serializer()),
-                    discoveryJson.encodeToJsonElement(SchemaUnion(variants)).jsonObject,
-                ),
-                semantic["\$defs"] as? JsonObject,
-            )
-        )
-        .jsonObject
-}
 
 private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
     val action =
@@ -313,6 +222,7 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
                 return PublicToolContract.examples(command.toolIdentity()).examples.values.toList()
             PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> return listOf(callReplacementExample)
             PublicCliCommandId.DESCRIBE -> return emptyList()
+            PublicCliCommandId.RULE_CHECK -> return listOf(ruleFileExample())
             PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
                 return DeclaredEffectSetSchemas.Published.entries.map { file ->
@@ -330,55 +240,6 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
         action == null ||
             (example.value.jsonObject["request"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == action
     }
-}
-
-@Serializable
-private data class PublicCliReplySchema(
-    val allOf: List<JsonObject>,
-    @SerialName("\$defs") val definitions: JsonObject?,
-    @Required val type: String = "object",
-)
-
-@Serializable internal data class SchemaUnion(val anyOf: List<JsonObject>)
-
-@Serializable
-private data class ReplyDocumentSchema(
-    val properties: ReplyDocumentProperties,
-    @Required val type: String = "object",
-    @Required val required: List<String> = listOf("type", "document"),
-    @Required val additionalProperties: Boolean = false,
-)
-
-@Serializable private data class ReplyDocumentProperties(val type: SchemaTag, val document: JsonObject)
-
-@Serializable private data class ReplyTypeSchema(val properties: ReplyTypeProperty)
-
-@Serializable private data class ReplyTypeProperty(val type: SchemaTag)
-
-@Serializable private data class SchemaTag(val enum: List<String>, @Required val type: String = "string")
-
-@Serializable private data class ActionInputConstraint(val properties: ActionInputProperties)
-
-@Serializable private data class ActionInputProperties(val request: ReplyTypeSchema)
-
-/** The check reads only the workspace; it has no request document of its own. */
-@Serializable private data object DeclaredEffectsCheckInput
-
-@Serializable
-private data class DescribeInput(
-    val command: PublicCliCommandId? = null,
-    val section: DescribeInputSection? = null,
-    val pointer: String? = null,
-    val cursor: Int? = null,
-    @SerialName("max_results") val maxResults: Int? = null,
-    @SerialName("max_returned_bytes") val maxReturnedBytes: Int? = null,
-)
-
-@Serializable
-private enum class DescribeInputSection {
-    @SerialName("input") INPUT,
-    @SerialName("output") OUTPUT,
-    @SerialName("examples") EXAMPLES,
 }
 
 internal val discoveryJson = Json {

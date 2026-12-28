@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A repository can forbid direct calls of one function. `kast rule check FILE` reads a committed rule file that names one overload by its declaration key, and the scope that must not call it. The result is `VIOLATED` with the file and line of each call (exit `12`), `PROVEN_ABSENT` (exit `0`) or `NOT_PROVEN` (exit `10`). A partial read or a callable reference such as `::refund` never proves absence, and one confirmed call violates the rule also on a partial read. A constructor, `toString()`, `equals(Any?)` and `hashCode()` cannot be the target. [Forbid a direct call](docs/public/forbid-calls.mdx) shows the file.
 - `kast result resume` is gone. No call of it could succeed, because Kast never gave a token that the command accepts. Read the rest of a long answer with `kast result read --ref RESULT` and its cursors. The [stability policy](docs/public/stability.mdx#how-a-break-is-announced) names this exception.
 - `kast callers` proves its answer for a call in `forEach { }` on an `Iterable` or an `IntArray` with every version of the Kotlin standard library. Before, the answer was partial unless the project used Kotlin 2.4.10.
 - `kast uses` and `--relation references` or `callers` find each declaration that a use names when a type inherits one member from two supertypes, also through a class that delegates with `by`. With `interface Joined : Left, Right`, a call of `joined.shared()` was a use of `Left.shared` only, and the answer for `Right.shared` was complete without it. This applies to calls in Kotlin and in Java.

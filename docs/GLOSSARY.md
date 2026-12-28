@@ -529,6 +529,19 @@ Source evidence:
 - [`ImpactSource`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
 - `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json`: `ImpactSource`.
 
+### rule file
+
+A committed JSON file of type `RULE_FILE` that holds one rule: an id and one constraint on source code. `kast rule check` decides it as `VIOLATED`, `PROVEN_ABSENT` or `NOT_PROVEN`.
+
+Example: A rule file with the constraint `NO_DIRECT_CALLS` names one overload by its declaration key and the scope that must not call it.
+Keep distinct: A rule file states what source must not do. A rule of a declared effect set states how a function uses its lambda, and Kast uses it as evidence.
+
+Source evidence:
+
+- [`Done when`](https://github.com/amichne/kast/issues/1870), checked 2026-12-28.
+- `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleFile.kt`: `RuleFileDocument`.
+- `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleDocuments.kt`: `RuleResult`.
+
 ### call replacement recipe
 
 A JSON document that states how a call of one function becomes a call of another. It names the declarations by key, the conditions on a call, and the value of each new argument.

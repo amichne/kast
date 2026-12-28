@@ -1,0 +1,18 @@
+{
+  "type": "RULE_FILE",
+  "format": 1,
+  "id": "no-direct-save",
+  "constraint": {
+    "type": "NO_DIRECT_CALLS",
+    "target": {
+      "declaration_key": "v1:function:shop.save:(kotlin.String)",
+      "scope": { "directory": "shop", "source_set": "main" }
+    },
+    "scope": {
+      "directory": "app",
+      "source_policy": "PRODUCTION_ONLY",
+      "generated_sources": "INCLUDE",
+      "source_set": "main"
+    }
+  }
+}

@@ -109,13 +109,13 @@ internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
 }
 
 /** The gaps that kept a listing from being complete, named as completeness gaps. */
-private fun CallersListing<*>.listingGaps(): List<CompletenessGap> =
+internal fun CallersListing<*>.listingGaps(): List<CompletenessGap> =
     when (this) {
         is CallersListing.Complete -> emptyList()
         is CallersListing.Incomplete -> gap.completenessGaps()
     }
 
-private fun SitesPageDocument<*>.completeness(
+internal fun SitesPageDocument<*>.completeness(
     evidenceComplete: Boolean,
     listing: List<CompletenessGap>,
 ): SitesCompleteness =

@@ -75,6 +75,22 @@ class PublicJqAnswerTest {
     }
 
     @Test
+    fun `a finding is projected without a note and keeps its exit status`() {
+        val original =
+            PublicPreparedOutput(
+                document("rule.check", "VIOLATED").toString(),
+                PublicShellExit.RULE_VIOLATED,
+                answer = PublicSemanticAnswer.FINDING,
+            )
+
+        val diagnostics = mutableListOf<String>()
+        val prepared = query(original, program = ".status", stdout = "\"VIOLATED\"\n", diagnostics = diagnostics)
+        assertEquals("\"VIOLATED\"", prepared.text)
+        assertEquals(12, prepared.exit.code)
+        assertEquals(emptyList<String>(), diagnostics)
+    }
+
+    @Test
     fun `a partial answer is projected and keeps its exit status`() {
         val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "PARTIAL")))
         assertEquals(PublicShellExit.SEMANTIC, original.exit)

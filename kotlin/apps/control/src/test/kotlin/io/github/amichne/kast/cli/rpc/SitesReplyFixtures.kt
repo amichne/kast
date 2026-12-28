@@ -69,6 +69,7 @@ internal object SitesReplyFixtures {
         start: Int,
         context: RelationReferenceContextDocument = RelationReferenceContextDocument.CODE,
         candidate: String = "candidate:v5:$start",
+        usage: RelationReferenceUsageDocument = RelationReferenceUsageDocument.MENTION,
     ) =
         QueryResultItemDocument.ReferenceOccurrence(
             QueryReferenceDocument.ExactSymbol(target.selector),
@@ -82,7 +83,7 @@ internal object SitesReplyFixtures {
                         SourceRangeDocument.create(offset(start), offset(start + 6)).fixtureValue(),
                     ),
                 context = context,
-                usage = RelationReferenceUsageDocument.MENTION,
+                usage = usage,
                 ownership =
                     RelationReferenceOwnershipDocument.Unavailable(
                         RelationOwnershipUnavailableCauseDocument.UNRESOLVED_DECLARATION

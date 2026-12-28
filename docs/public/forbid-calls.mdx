@@ -1,0 +1,99 @@
+---
+title: "Does any code call this function directly?"
+sidebarTitle: "Forbid a direct call"
+description: "Commit a rule that forbids direct calls of one Kotlin function, and let a script read whether the rule is violated, proven or not proven."
+keywords:
+  - "rule file"
+  - "forbidden call"
+  - "architecture rule"
+  - "overload"
+  - "exit status"
+icon: "shield-check"
+---
+
+You added `refund(order, reason)` and want `app` to stop calling the old `refund(order)`. A text search finds both overloads. A rule file names one of them, and `kast rule check` reads each reference that the compiler binds to it.
+
+## Write the rule
+
+Get the declaration key of the old overload. The key names the parameter types, so it selects one overload:
+
+```shell
+kast query --name refund --in shop --source-set main --fields key,signature
+```
+
+Save the rule as `rules/no-direct-refund.json` in your repository:
+
+```json
+{
+  "type": "RULE_FILE",
+  "format": 1,
+  "id": "no-direct-refund",
+  "constraint": {
+    "type": "NO_DIRECT_CALLS",
+    "target": {
+      "declaration_key": "v1:function:shop.orders.refund:(shop.orders.Order)",
+      "scope": { "directory": "shop", "source_set": "main" }
+    },
+    "scope": {
+      "directory": "app",
+      "source_policy": "PRODUCTION_ONLY",
+      "generated_sources": "INCLUDE",
+      "source_set": "main"
+    }
+  }
+}
+```
+
+- `target.scope` says where the function is declared. Leave it out to search the whole workspace for the key.
+- `constraint.scope` says which code must not call the function. Use the directory `.` for the whole workspace.
+- `source_policy` and `generated_sources` have no default, so a reader of the file sees whether tests and generated code count.
+- `source_set` is optional and takes one name.
+
+The key stays the same after a restart, in another checkout and when the function moves to another file of its package. A renamed or removed function gives an error, not a pass.
+
+## Check the rule
+
+```shell
+kast rule check rules/no-direct-refund.json
+```
+
+The exit status and `result` say the same thing:
+
+| Exit status | `result` | Meaning |
+| --- | --- | --- |
+| `12` | `VIOLATED` | `violations` lists each direct call that Kast confirmed, with its file, line and column. |
+| `0` | `PROVEN_ABSENT` | Kast read the whole scope, and nothing in it calls the function or passes it as a value. |
+| `10` | `NOT_PROVEN` | Kast found no call, but cannot say that there is none. Read `completeness.gaps`, `function_values` and `unclassified`. A `constraint.scope` that selects no source, such as a directory that does not exist, also gives this result. |
+| `2` | None | The file is not a valid rule, or its key matches no function or more than one. The message names the reason. |
+
+A partial read with one confirmed call is `VIOLATED`. `completeness` then says `PARTIAL`, because more calls can exist. Every other status is a [setup or runtime failure](/reference#exit-status) and says nothing about the rule.
+
+In CI, fail on each status except `0`. If you accept `10`, a source that Kast cannot read turns the rule off without a message.
+
+## Read what is not a call
+
+A complete report accounts for every reference to the function:
+
+| Field | What it holds |
+| --- | --- |
+| `function_values` | Each place that passes the function as a value, such as `orders.map(::refund)`. It is not a direct call, but the code that gets the value can call the function. One such place gives `NOT_PROVEN`. |
+| `import_lines`, `documentation_links`, `labels` | The number of imports, KDoc or Javadoc links and labels such as `return@refund`. |
+| `unclassified` | Each reference that Kast could not prove to be a call or one of the forms above. One such reference gives `NOT_PROVEN`. |
+
+An operator, a loop, a delegate or a Kotlin property name can call a function without writing its name. These are calls, too.
+
+## Know what the rule leaves open
+
+- The rule covers calls that the compiler binds to this exact function. A call through an interface binds to the function of the interface. Write a second rule for that one. A function of a library, such as `Runnable.run`, has no key, so no rule can cover a call through it.
+- A function that calls `refund` for its caller does not violate the rule in the caller. To follow those paths, use [`kast walk`](/queries#follow-several-relationships).
+- Reflection and dependency injection can run a function that no source calls.
+- The compiler writes some calls that the source does not contain. A class that implements an interface with `by` forwards to the functions of its delegate, and the report does not list these calls. A call through such a class, as in `wrapper.save()`, is in the source, and the report lists it. There is one exception: when the interface is a Java interface and Java code calls such a class, the report does not list the call yet. Before you trust `PROVEN_ABSENT` in this case, search the Java source for calls through that class.
+- When a value has two unrelated types, as after `x is Left && x is Right`, the compiler binds a call to the function of one of them. The report lists the call for that function only.
+- Java calls `close()` in a `try` with resources and `iterator()` in a `for` loop without writing the name. When a type inherits this function from two interfaces, the report lists such a call for only one of them. Before you trust `PROVEN_ABSENT` in this case, write a second rule for the other interface.
+- Kast rejects the key of a constructor, `toString()`, `equals(Any?)` and `hashCode()`, because it cannot prove that nothing calls them. Its search does not find the constructor call of an enum constant without arguments or the `toString()` call in a string template. A data class calls `equals` and `hashCode` of its properties without a call in the source.
+
+## Check it yourself
+
+In a disposable branch, start with a rule that gives `PROVEN_ABSENT`. Add two calls of `refund(order)` on one line of a production file in `app`, and one call of `refund(order, reason)`. Run the check again. It exits `12` and lists two violations on that line. Undo the change.
+
+`kast describe rule.check --section input` prints the JSON schema of the file, and `--section output` prints the schema of the report.

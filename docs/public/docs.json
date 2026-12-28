@@ -59,6 +59,7 @@
             "expanded": false,
             "pages": [
               "module-boundaries",
+              "forbid-calls",
               "edits",
               "diagnostics",
               "test-calls",

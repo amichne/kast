@@ -30,7 +30,8 @@ internal enum class PublicCliInvocationFailure : PublicCliArgumentFailure {
     MIXED_INPUT_MODES,
     INVALID_SOURCE,
     INVALID_SCHEMA_SELECTION,
-    INVALID_JQ_OPTIONS;
+    INVALID_JQ_OPTIONS,
+    RULE_FILE_REQUIRED;
 
     override val token: String
         get() = name

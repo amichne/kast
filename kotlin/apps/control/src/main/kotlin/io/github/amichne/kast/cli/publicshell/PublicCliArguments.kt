@@ -47,6 +47,13 @@ internal sealed interface PublicCliCommand {
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
+    /** Decides the rule of one committed file. [file] resolves against the caller's directory. */
+    data class RuleCheck(
+        val workspace: PublicCliWorkspace,
+        val file: String,
+        override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
+    ) : PublicCliCommand
+
     /** Shows what one recipe does to each use of a function, and writes no file. */
     data class PlanCallReplacement(
         val workspace: PublicCliWorkspace,
@@ -92,6 +99,7 @@ internal enum class PublicCliNamespace(val word: String, val commands: List<Publ
     RESULT("result", listOf(PublicCliCommandId.RESULT_READ)),
     DIAGNOSTIC("diagnostic", listOf(PublicCliCommandId.DIAGNOSTIC_CHECK)),
     DECLARED_EFFECTS("declared-effects", listOf(PublicCliCommandId.DECLARED_EFFECTS_CHECK)),
+    RULE("rule", listOf(PublicCliCommandId.RULE_CHECK)),
     EDIT(
         "edit",
         listOf(
@@ -111,6 +119,8 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("diagnostic.check") DIAGNOSTIC_CHECK(listOf("diagnostic", "check"), "diagnostic.check"),
     @SerialName("declared-effects.check")
     DECLARED_EFFECTS_CHECK(listOf("declared-effects", "check"), "declared-effects.check"),
+    /** The name of the command. `PublicShellExit.RULE_VIOLATED` is its own exit status. */
+    @SerialName("rule.check") RULE_CHECK(listOf("rule", "check"), "rule.check"),
     @SerialName("edit.add-declaration") EDIT_ADD_DECLARATION(listOf("edit", "add-declaration"), "edit.add-declaration"),
     @SerialName("edit.replace-body") EDIT_REPLACE_BODY(listOf("edit", "replace-body"), "edit.replace-body"),
     @SerialName("edit.plan-call-replacement")
@@ -150,6 +160,7 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
         is PublicCliCommand.Describe -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.DescribeAgent -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.DeclaredEffectsCheck -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.RuleCheck -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.PlanCallReplacement -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Sites -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Affected -> Refinement.Refined(command.copy(projection = projection))
@@ -178,6 +189,7 @@ private fun lowerPublicCommand(arguments: LexicalArguments): Refinement<PublicCl
         }
     if (arguments.has(PublicCliFlag.HELP)) return Refinement.Refined(PublicCliCommand.Help(command))
     if (command == PublicCliCommandId.DESCRIBE) return describeCommand(arguments)
+    if (command == PublicCliCommandId.RULE_CHECK) return ruleCheckCommand(arguments)
     if (arguments.words != command.argv) return Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
     if (
         command !in setOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN) &&
@@ -204,6 +216,13 @@ private fun missingCommand(arguments: LexicalArguments): Refinement<PublicCliCom
             Refinement.Refined(PublicCliCommand.NamespaceHelp(namespace))
         else -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
     }
+}
+
+/** The only command that takes a file as a word: `kast rule check FILE`. */
+private fun ruleCheckCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
+    val file = arguments.words.drop(PublicCliCommandId.RULE_CHECK.argv.size).singleOrNull()
+    return if (file.isNullOrEmpty()) Refinement.Rejected(PublicCliInvocationFailure.RULE_FILE_REQUIRED)
+    else Refinement.Refined(PublicCliCommand.RuleCheck(selectedWorkspace(arguments), file))
 }
 
 private fun executionCommand(
@@ -236,6 +255,7 @@ internal fun PublicCliCommandId.toolIdentity(): PublicToolIdentity =
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
         PublicCliCommandId.DESCRIBE -> PublicToolIdentity.QUERY_SYMBOLS
     }

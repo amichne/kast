@@ -63,10 +63,10 @@ private sealed interface SitesLocated {
  */
 internal class SitesClassification(
     private val request: SitesRequest,
-    private val files: SitesFiles,
-    private val kastLine: (String) -> Refinement<Int, SitesStop>,
+    files: SitesFiles,
+    kastLine: (String) -> Refinement<Int, SitesStop>,
 ) {
-    private val sources = mutableMapOf<String, SitesSourceLines?>()
+    private val placement = SitesPlacement(files, kastLine)
 
     fun classify(rows: List<SitesRowDocument>): Refinement<SitesClassified, SitesStop> {
         val located = mutableListOf<SitesLocated>()
@@ -105,23 +105,22 @@ internal class SitesClassification(
 
     private fun locate(index: Int, row: SitesRowDocument, counted: SitesCounted?): Refinement<SitesLocated, SitesStop> {
         val site = row.site
-        if (counted == null && !site.candidateSelector.startsWith(CANDIDATE_PREFIX))
-            return refused(SitesRefusalReason.CANDIDATE_MISSING)
-        val lines = sources.getOrPut(site.file) { files.read(site.file)?.let(SitesSourceLines::of) }
-        val placed = lines?.place(site.range.startInclusive)
-        if (placed != null)
-            return Refinement.Refined(
-                if (counted != null) SitesLocated.Counted(index, site.file, placed.line, placed.column, counted)
-                else SitesLocated.Listed(index, site.file, placed.line, placed.column, row.context, placed.text)
-            )
-        val line =
-            when (val read = kastLine(site.candidateSelector)) {
+        if (counted != null) {
+            val placed =
+                when (val read = placement.place(site)) {
+                    is Refinement.Rejected -> return read
+                    is Refinement.Refined -> read.value
+                }
+            return Refinement.Refined(SitesLocated.Counted(index, site.file, placed.line, placed.column, counted))
+        }
+        val placed =
+            when (val read = placement.placeWithText(site)) {
                 is Refinement.Rejected -> return read
                 is Refinement.Refined -> read.value
             }
-        if (counted != null) return Refinement.Refined(SitesLocated.Counted(index, site.file, line, null, counted))
-        val text = lines?.text(line) ?: return refused(SitesRefusalReason.SOURCE_LINE_UNREADABLE)
-        return Refinement.Refined(SitesLocated.Listed(index, site.file, line, null, row.context, text))
+        return Refinement.Refined(
+            SitesLocated.Listed(index, site.file, placed.line, placed.column, row.context, placed.text)
+        )
     }
 
     private fun fold(located: List<SitesLocated>, counts: SitesCounts): SitesClassified {
@@ -169,13 +168,11 @@ private class SitesCounts {
     }
 }
 
-private const val CANDIDATE_PREFIX = "candidate:"
-
 /** A comment line, such as a KDoc link, is documentation rather than a use. */
 private val documentationPrefixes = listOf("*", "/*", "//")
 
 /** Files compare by Unicode code point, which is the byte order of their UTF-8 names. */
-private val byCodePoint =
+internal val byCodePoint =
     Comparator<String> { left, right ->
         var at = 0
         while (at < left.length && at < right.length) {

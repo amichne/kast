@@ -65,6 +65,7 @@ private fun PublicPreparedOutput.afterProjectionFailure(
                 failure.copy(answer = Json.parseToJsonElement(text)).prepared()
             } else failure.prepared()
         PublicSemanticAnswer.PARTIAL,
+        PublicSemanticAnswer.FINDING,
         PublicSemanticAnswer.REJECTED -> {
             diagnostic(
                 "kast: the projection failed, so the original ${answer.name.lowercase()} document follows " +
@@ -87,6 +88,7 @@ private fun PublicPreparedOutput.alsoNoteAnswer(diagnostic: (String) -> Unit): P
                 "kast: the projection reads a rejected answer. It proves no result; " +
                     "the exit status keeps the rejection."
             )
+        PublicSemanticAnswer.FINDING,
         PublicSemanticAnswer.ABSENT -> Unit
     }
     return this
