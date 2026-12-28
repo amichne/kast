@@ -1,14 +1,13 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.LambdaUtil
 import com.intellij.psi.PsiCall
-import com.intellij.psi.PsiCaseLabelElementList
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiEllipsisType
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiField
-import com.intellij.psi.PsiImportStaticStatement
 import com.intellij.psi.PsiJavaCodeReferenceElement
-import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiLambdaExpression
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
@@ -16,14 +15,12 @@ import com.intellij.psi.PsiMethodCallExpression
 import com.intellij.psi.PsiMethodReferenceExpression
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
-import com.intellij.psi.PsiPackage
 import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.PsiReferenceExpression
-import com.intellij.psi.PsiSwitchBlock
+import com.intellij.psi.PsiType
 import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.util.InheritanceUtil
 import com.intellij.psi.util.JavaPsiRecordUtil
-import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.PsiTypesUtil
 import com.intellij.psi.util.PsiUtil
 import com.intellij.psi.util.TypeConversionUtil
@@ -65,8 +62,9 @@ internal val PsiMember.usedName: String?
 
 /**
  * Whether [site] can use one of these members although Java resolution does not prove it. That is so when the name does
- * not resolve, and when an argument or a receiver without a proven type can change the member that Java selects. A site
- * whose receiver is proven and cannot hold the member is no candidate, even if its name does not resolve.
+ * not resolve, when an argument or a receiver without a proven type can change the member that Java selects, and when a
+ * call fits no overload. A site whose receiver is proven and cannot hold the member is no candidate, even if its name
+ * does not resolve.
  */
 internal fun List<PsiMember>.leavesOpen(site: PsiElement): Boolean {
     val reference = site as? PsiJavaCodeReferenceElement
@@ -92,9 +90,12 @@ private fun PsiMethod.leavesConstructionOpen(site: PsiJavaCodeReferenceElement):
         else -> site.javaConstruction() == IntellijJavaConstruction.Unresolved
     }
 
-private fun PsiMethod.leavesCallOpen(site: PsiJavaCodeReferenceElement): Boolean {
+private fun PsiMethod.leavesCallOpen(site: PsiJavaCodeReferenceElement): Boolean =
+    site.names(this) && (isOverloadThatFails(site) || isUndecidedOverload(site))
+
+/** Whether this method fits [site], and Java cannot prove that it selects this method or another one. */
+private fun PsiMethod.isUndecidedOverload(site: PsiJavaCodeReferenceElement): Boolean {
     val call = site.parent as? PsiMethodCallExpression
-    if (!site.names(this)) return false
     if (site !is PsiMethodReferenceExpression) {
         if (call == null || !site.isCallee() || !takes(call.argumentList.expressionCount)) return false
     }
@@ -105,6 +106,51 @@ private fun PsiMethod.leavesCallOpen(site: PsiJavaCodeReferenceElement): Boolean
                 site.receiver() == JavaReceiver.Unproven && overrides(selected)
         else -> false
     }
+}
+
+/**
+ * Whether [site] is a call that Java rejects, and the author can mean this method. That is so when no overload fits the
+ * arguments, and when this one fits and the one that Java selects does not. The receiver certainly holds this method,
+ * because a call of a class that Java cannot read can compile.
+ */
+private fun PsiMethod.isOverloadThatFails(site: PsiJavaCodeReferenceElement): Boolean {
+    val call = site.parent as? PsiMethodCallExpression
+    if (call == null || !site.isCallee() || !site.certainlyReaches(this)) return false
+    val selected = call.resolveMethodGenerics()
+    if (selected.isValidResult || selected.element?.navigationElement == navigationElement) return false
+    val candidates = overloads() + site.multiResolve(true).mapNotNull { it.element as? PsiMethod }
+    val fitting = candidates.filter { it.fits(call) }.map { it.navigationElement }
+    return fitting.isEmpty() || navigationElement in fitting && selected.element?.navigationElement !in fitting
+}
+
+/** Whether the argument count and the erased types fit. A type that Java cannot read excludes no overload. */
+private fun PsiMethod.fits(call: PsiMethodCallExpression): Boolean {
+    val arguments = call.argumentList.expressions
+    return takes(arguments.size) &&
+        arguments.indices.all { index ->
+            JavaExpressionProof().isUnproven(arguments[index]) ||
+                erasedTypesAt(index, arguments.size).any { it.takesValueOf(arguments[index]) }
+        }
+}
+
+/** The last parameter of a vararg method takes each element, or one array in place of all elements. */
+private fun PsiMethod.erasedTypesAt(index: Int, count: Int): List<PsiType> {
+    val parameters = parameterList.parameters
+    val declared = (parameters.getOrNull(index) ?: parameters.lastOrNull())?.type
+    val taken =
+        if (declared is PsiEllipsisType)
+            listOf(declared.componentType, declared).take(if (count == parameters.size) 2 else 1)
+        else listOfNotNull(declared)
+    return taken.map(TypeConversionUtil::erasure)
+}
+
+private fun PsiType.takesValueOf(argument: PsiExpression): Boolean {
+    if (isUnresolved()) return true
+    if (argument is PsiLambdaExpression || argument is PsiMethodReferenceExpression)
+        return LambdaUtil.isFunctionalType(this)
+    val type = argument.type
+    if (type == null || PsiUtil.resolveClassInType(type)?.hasUnresolvedSupertype() == true) return true
+    return TypeConversionUtil.isAssignable(this, type)
 }
 
 private fun PsiJavaCodeReferenceElement.names(member: PsiMember): Boolean =
@@ -163,68 +209,6 @@ private fun PsiMethod.accepts(index: Int, argument: PsiExpression): Boolean {
     val type = argument.type
     if (type == null) return true
     return TypeConversionUtil.isAssignable(TypeConversionUtil.erasure(parameter.type), TypeConversionUtil.erasure(type))
-}
-
-/** What Java proves about the value or the class that supplies a name. */
-private sealed interface JavaReceiver {
-    /** Classes that can hold the name: the class of the qualifier, or each class around an unqualified name. */
-    data class Classes(val classes: List<PsiClass>) : JavaReceiver
-
-    /** The qualifier is a package, a primitive value or another item without members. */
-    data object NoMembers : JavaReceiver
-
-    data object Unproven : JavaReceiver
-}
-
-/** A name that does not resolve can be [member] only through a receiver that can hold it. */
-private fun PsiJavaCodeReferenceElement.canReach(member: PsiMember): Boolean =
-    when (val receiver = receiver()) {
-        JavaReceiver.Unproven -> true
-        JavaReceiver.NoMembers -> false
-        is JavaReceiver.Classes -> {
-            val owner = member.containingClass
-            owner == null ||
-                receiver.classes.any {
-                    InheritanceUtil.isInheritorOrSelf(it, owner, true) || it.hasUnresolvedSupertype()
-                }
-        }
-    }
-
-private fun PsiJavaCodeReferenceElement.receiver(): JavaReceiver =
-    when (val source = (this as? PsiReferenceExpression)?.qualifierExpression ?: caseSelector()) {
-        null -> if (qualifier == null) unqualifiedReceiver() else JavaReceiver.Unproven
-        else -> source.receiver()
-    }
-
-/** An enum constant in a `case` label takes its class from the value of the `switch`. */
-private fun PsiJavaCodeReferenceElement.caseSelector(): PsiExpression? =
-    if (parent is PsiCaseLabelElementList) PsiTreeUtil.getParentOfType(this, PsiSwitchBlock::class.java)?.expression
-    else null
-
-private fun PsiExpression.receiver(): JavaReceiver {
-    val named = (this as? PsiReferenceExpression)?.resolve()
-    return when {
-        named is PsiClass -> JavaReceiver.Classes(listOf(named))
-        named is PsiPackage -> JavaReceiver.NoMembers
-        JavaExpressionProof().isUnproven(this) -> JavaReceiver.Unproven
-        else -> PsiUtil.resolveClassInType(type)?.let { JavaReceiver.Classes(listOf(it)) } ?: JavaReceiver.NoMembers
-    }
-}
-
-/** An unqualified name comes from a class around it, from a supertype of such a class, or from a static import. */
-private fun PsiElement.unqualifiedReceiver(): JavaReceiver {
-    val imports =
-        (containingFile as? PsiJavaFile)
-            ?.importList
-            ?.importStaticStatements
-            .orEmpty()
-            .map(PsiImportStaticStatement::resolveTargetClass)
-    if (imports.any { it == null }) return JavaReceiver.Unproven
-    val around =
-        generateSequence(PsiTreeUtil.getParentOfType(this, PsiClass::class.java)) {
-            PsiTreeUtil.getParentOfType(it, PsiClass::class.java)
-        }
-    return JavaReceiver.Classes(around.toList() + imports.filterNotNull())
 }
 
 /**
