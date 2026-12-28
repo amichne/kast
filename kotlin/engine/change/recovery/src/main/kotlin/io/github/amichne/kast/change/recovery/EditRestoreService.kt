@@ -91,7 +91,7 @@ class EditRestoreService(
             }
             EditContent.EDITED -> RestoreWrite(record, images, file, observed).replace(ReplacedContent.EDITED)
             EditContent.PARTIAL -> RestoreWrite(record, images, file, observed).replace(ReplacedContent.PARTIAL)
-            EditContent.OTHER ->
+            EditContent.UNKNOWN ->
                 when (decision) {
                     ChangedFileDecision.OVERWRITE ->
                         RestoreWrite(record, images, file, observed).replace(ReplacedContent.OTHER)

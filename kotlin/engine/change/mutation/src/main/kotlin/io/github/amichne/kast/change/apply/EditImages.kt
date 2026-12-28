@@ -14,7 +14,7 @@ enum class EditContent {
     PARTIAL,
 
     /** Content that Kast does not have, so nothing may replace it without a decision of the user. */
-    OTHER,
+    UNKNOWN,
 }
 
 /** The exact original and new bytes of the one file that an edit changes. */
@@ -29,7 +29,7 @@ private constructor(
             bytes.contentEquals(original) -> EditContent.ORIGINAL
             bytes.contentEquals(edited) -> EditContent.EDITED
             bytes.isStartOf(original) || bytes.isStartOf(edited) -> EditContent.PARTIAL
-            else -> EditContent.OTHER
+            else -> EditContent.UNKNOWN
         }
 
     /** Raw bytes are released only to an admitted source-recovery adapter. */
