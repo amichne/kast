@@ -45,6 +45,34 @@
           "type": "PARAMETERS",
           "list": "(kotlin.String, vararg kotlin.Int?)"
         }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "ANNOTATION"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "MODIFIER"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "RECEIVER"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "CONTEXT_PARAMETER"
+        }
       }
     ],
     "terminal_step": {

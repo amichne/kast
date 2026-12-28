@@ -128,7 +128,8 @@ private fun QueryStepDocument.hasCanonicalSyntax(): Boolean =
                 // The engine owns the grammar of a class name and of a parameter list.
                 is QueryPredicateDocument.Annotation,
                 is QueryPredicateDocument.DeclaredType,
-                is QueryPredicateDocument.Parameters -> true
+                is QueryPredicateDocument.Parameters,
+                is QueryPredicateDocument.None -> true
             }
     }
 

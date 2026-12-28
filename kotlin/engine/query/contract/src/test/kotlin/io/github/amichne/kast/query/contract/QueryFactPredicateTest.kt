@@ -90,6 +90,34 @@ class QueryFactPredicateTest {
     }
 
     @Test
+    fun `a declaration has none of a part only when the compiler gives no such part`() {
+        val plain = facts()
+        val rich =
+            facts(
+                annotations = annotations(DeclarationAnnotationResolution.COMPLETE, "a.Marker"),
+                modifiers = setOf(DeclarationModifier.SUSPEND),
+                types =
+                    function()
+                        .copy(
+                            context = listOf(ofClass("a.Scope")),
+                            receiver = DeclarationReceiver.Present(DeclarationType.Unresolved),
+                        ),
+            )
+        val unresolved = facts(annotations = annotations(DeclarationAnnotationResolution.INCOMPLETE))
+        val type = facts(types = DeclarationTypes.NotCallable)
+        for (fact in QueryAbsentFact.entries) {
+            val none = QueryFactPredicate.Without(fact)
+            assertEquals(QueryFactEvaluation.Matches, none.evaluate(plain), "$fact of plain")
+            assertEquals(QueryFactEvaluation.Matches, none.evaluate(type), "$fact of a class")
+            assertEquals(QueryFactEvaluation.Differs, none.evaluate(rich), "$fact of rich")
+        }
+        assertEquals(
+            QueryFactEvaluation.Differs,
+            QueryFactPredicate.Without(QueryAbsentFact.ANNOTATION).evaluate(unresolved),
+        )
+    }
+
+    @Test
     fun `alternatives match one modifier and only an effective modality`() {
         val modifiers =
             QueryFactPredicate.Modifier(

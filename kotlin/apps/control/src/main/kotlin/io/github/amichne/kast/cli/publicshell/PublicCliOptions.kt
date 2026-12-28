@@ -53,6 +53,8 @@ internal enum class PublicCliFlag(
     PARAMETER_TYPE("--parameter-type", repeated = true),
     RETURN_TYPE("--return-type", repeated = true),
     PARAMETERS("--parameters", repeated = true),
+    /** One part that the declaration has none of. */
+    NONE("--none", repeated = true),
     INTERSECT("--intersect", repeated = true),
     UNION("--union", repeated = true),
     MINUS("--minus", repeated = true),
@@ -119,6 +121,7 @@ private val queryFlags =
         PublicCliFlag.PARAMETER_TYPE,
         PublicCliFlag.RETURN_TYPE,
         PublicCliFlag.PARAMETERS,
+        PublicCliFlag.NONE,
         PublicCliFlag.INTERSECT,
         PublicCliFlag.UNION,
         PublicCliFlag.MINUS,

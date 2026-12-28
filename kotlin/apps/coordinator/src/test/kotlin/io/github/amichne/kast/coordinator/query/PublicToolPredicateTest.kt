@@ -3,6 +3,7 @@ package io.github.amichne.kast.coordinator.query
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryAbsentFactDocument
 import io.github.amichne.kast.protocol.contract.QueryModalityDocument
 import io.github.amichne.kast.protocol.contract.QueryModifierDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
@@ -27,7 +28,7 @@ class PublicToolPredicateTest {
                 QueryPredicateDocument.Modality(list(QueryModalityDocument.OPEN)),
                 QueryPredicateDocument.DeclaredType(QueryTypePositionDocument.RETURN, text("kotlin.Int")),
                 QueryPredicateDocument.Parameters(text("(kotlin.String, vararg kotlin.Int?)")),
-            )
+            ) + QueryAbsentFactDocument.entries.map(QueryPredicateDocument::None)
 
         val request = assertInstanceOf(QueryRunRequest.Run::class.java, admittedRequest())
         assertEquals(expected.map(QueryStepDocument::Where), request.steps.values)

@@ -158,6 +158,7 @@ private fun QueryFactGap.document(): QueryFactsFailureDocument =
     when (this) {
         QueryFactGap.ANNOTATION_UNRESOLVED -> QueryFactsFailureDocument.ANNOTATION_UNRESOLVED
         QueryFactGap.TYPE_UNRESOLVED -> QueryFactsFailureDocument.TYPE_UNRESOLVED
+        QueryFactGap.TYPE_PARAMETERS_UNDECIDED -> QueryFactsFailureDocument.TYPE_PARAMETERS_UNDECIDED
         QueryFactGap.MODALITY_PLUGIN_NOT_APPLIED -> QueryFactsFailureDocument.MODALITY_PLUGIN_NOT_APPLIED
     }
 

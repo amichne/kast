@@ -291,13 +291,13 @@ kast query --all --kind function --in services/orders --source-set main --visibi
   --without "$tested" --fields name,signature,location
 ```
 
-### Example — Find the callers of one overload
+### Example — Find the callers of the overloads with one parameter list
 
 ```sh
 kast query --name find --kind function --in services/orders --parameters '(kotlin.String)' --relation callers
 ```
 
-[Filter flags](recipes.md#find-declarations-by-annotation-modifier-or-type) also select by annotation, modifier, modality and type.
+[Filter flags](recipes.md#find-declarations-by-annotation-modifier-or-type) also select by annotation, modifier, modality and type. `--none annotation` keeps the declarations without one.
 
 ### Details — Limit relation destinations
 

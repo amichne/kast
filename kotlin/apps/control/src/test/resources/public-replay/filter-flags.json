@@ -72,5 +72,21 @@
         "OPERATOR"
       ]
     }
+  },
+  {
+    "flag": "--none",
+    "value": "annotation",
+    "predicate": {
+      "type": "NONE",
+      "fact": "ANNOTATION"
+    }
+  },
+  {
+    "flag": "--none",
+    "value": "context-parameter",
+    "predicate": {
+      "type": "NONE",
+      "fact": "CONTEXT_PARAMETER"
+    }
   }
 ]

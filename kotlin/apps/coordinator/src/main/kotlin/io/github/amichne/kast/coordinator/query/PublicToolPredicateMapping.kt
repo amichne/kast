@@ -1,5 +1,6 @@
 package io.github.amichne.kast.coordinator.query
 
+import io.github.amichne.kast.protocol.contract.QueryAbsentFactDocument
 import io.github.amichne.kast.protocol.contract.QueryModalityDocument
 import io.github.amichne.kast.protocol.contract.QueryModifierDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
@@ -18,6 +19,7 @@ internal fun PublicToolPredicate.lower(): QueryPredicateDocument =
         is PublicToolModalityPredicate -> QueryPredicateDocument.Modality(bounded(values.values.map { it.lower() }))
         is PublicToolDeclaredTypePredicate -> QueryPredicateDocument.DeclaredType(position.lower(), className)
         is PublicToolParametersPredicate -> QueryPredicateDocument.Parameters(list)
+        is PublicToolNonePredicate -> QueryPredicateDocument.None(fact.lower())
     }
 
 private fun PublicToolValues.lower(): QueryVisibilityDocument =
@@ -68,6 +70,14 @@ private fun PublicToolModality.lower(): QueryModalityDocument =
         PublicToolModality.FINAL -> QueryModalityDocument.FINAL
         PublicToolModality.OPEN -> QueryModalityDocument.OPEN
         PublicToolModality.SEALED -> QueryModalityDocument.SEALED
+    }
+
+private fun PublicToolAbsentFact.lower(): QueryAbsentFactDocument =
+    when (this) {
+        PublicToolAbsentFact.ANNOTATION -> QueryAbsentFactDocument.ANNOTATION
+        PublicToolAbsentFact.MODIFIER -> QueryAbsentFactDocument.MODIFIER
+        PublicToolAbsentFact.RECEIVER -> QueryAbsentFactDocument.RECEIVER
+        PublicToolAbsentFact.CONTEXT_PARAMETER -> QueryAbsentFactDocument.CONTEXT_PARAMETER
     }
 
 private fun PublicToolTypePosition.lower(): QueryTypePositionDocument =

@@ -143,33 +143,37 @@ internal class DeclarationTypeParser(private val tokens: List<TypeToken>) {
             parameters().then { Parsed.Value(DeclarationParameterListPattern(declared, it)) }
         }
 
-    private fun declarations(): Parsed<List<DeclarationTypeParameterPattern>> =
-        if (!accept(TypeToken.Mark.LESS)) Parsed.Value(emptyList())
-        else
-            separated { declaration() }
-                .then { entries ->
-                    if (!accept(TypeToken.Mark.GREATER)) Parsed.Invalid
-                    else
-                        Parsed.Value(
-                            entries.groupBy({ it.name }, { it.bounds }).map { (name, bounds) ->
-                                DeclarationTypeParameterPattern(name, bounds.flatten())
-                            }
-                        )
-                }
+    private fun declarations(): Parsed<DeclarationTypeParametersPattern> =
+        when {
+            !accept(TypeToken.Mark.LESS) -> Parsed.Value(DeclarationTypeParametersPattern.Unstated)
+            accept(TypeToken.Mark.GREATER) -> Parsed.Value(DeclarationTypeParametersPattern.Stated(emptyList()))
+            else ->
+                separated { declaration() }
+                    .then { entries -> if (accept(TypeToken.Mark.GREATER)) stated(entries) else Parsed.Invalid }
+        }
 
-    /** One name with at most one bound. Another bound of the same parameter repeats the name. */
+    /** A repeated name adds a bound, so `<T, T>` is not Kotlin. */
+    private fun stated(entries: List<DeclarationTypeParameterPattern>): Parsed<DeclarationTypeParametersPattern> {
+        val sameName = entries.groupBy({ it.name }, { it.bounds })
+        return if (sameName.values.any { bounds -> bounds.size > 1 && bounds.any { it.isEmpty() } }) Parsed.Invalid
+        else
+            Parsed.Value(
+                DeclarationTypeParametersPattern.Stated(
+                    sameName.map { (name, bounds) ->
+                        DeclarationTypeParameterPattern(name, bounds.flatten().filterNot { it.isNoBound() })
+                    }
+                )
+            )
+    }
+
+    /** One name with at most one bound, as the text writes it. Another bound of the same parameter repeats the name. */
     private fun declaration(): Parsed<DeclarationTypeParameterPattern> {
         val token = peek() as? TypeToken.Name ?: return Parsed.Invalid
         position += 1
         return when {
             '.' in token.text || '/' in token.text -> Parsed.Invalid
             !accept(TypeToken.Mark.COLON) -> Parsed.Value(DeclarationTypeParameterPattern(token.text, emptyList()))
-            else ->
-                type().then { bound ->
-                    Parsed.Value(
-                        DeclarationTypeParameterPattern(token.text, listOf(bound).filterNot { it.isNoBound() })
-                    )
-                }
+            else -> type().then { Parsed.Value(DeclarationTypeParameterPattern(token.text, listOf(it))) }
         }
     }
 

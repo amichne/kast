@@ -22,6 +22,16 @@ internal sealed interface CliPredicate {
         CliPredicate
 
     @Serializable @SerialName("PARAMETERS") data class Parameters(val list: String) : CliPredicate
+
+    @Serializable @SerialName("NONE") data class None(val fact: CliAbsentFact) : CliPredicate
+}
+
+@Serializable
+internal enum class CliAbsentFact(val spelling: String) {
+    ANNOTATION("annotation"),
+    MODIFIER("modifier"),
+    RECEIVER("receiver"),
+    CONTEXT_PARAMETER("context-parameter"),
 }
 
 @Serializable
