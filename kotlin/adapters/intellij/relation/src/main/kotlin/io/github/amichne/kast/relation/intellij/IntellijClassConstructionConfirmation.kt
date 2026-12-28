@@ -120,7 +120,7 @@ private fun KaSession.constructorEvidence(
                     declaration = declaration,
                     detached = detached,
                     projection = compiler,
-                    overload = declarationOverload(declaration),
+                    overload = declarationOverload(declaration, detached),
                 )
         ) {
             is IntellijRelationDeclarationProjection.Projected -> result.evidence

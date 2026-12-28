@@ -20,6 +20,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationReceiver
 import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypeParameter
 import io.github.amichne.kast.symbol.contract.DeclarationVisibilityToCallers
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.containingSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.asKaType
@@ -39,8 +40,20 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
 /**
  * What tells [declaration] from another callable with its kind and name. Every adapter reads it here, so they give one
  * declaration the same overload. A declaration without a qualified name has none, because its position identifies it.
+ *
+ * A declaration outside the workspace has none either. It has no key, and the session of a workspace file cannot read
+ * the source that a library attaches.
  */
-fun KaSession.declarationOverload(declaration: PsiNamedElement): DeclarationOverload =
+fun KaSession.declarationOverload(
+    declaration: PsiNamedElement,
+    file: SymbolDiscoveryFileIdentity,
+): DeclarationOverload =
+    when (file) {
+        is SymbolDiscoveryFileIdentity.Workspace -> workspaceOverload(declaration)
+        is SymbolDiscoveryFileIdentity.External -> DeclarationOverload.Unstated
+    }
+
+private fun KaSession.workspaceOverload(declaration: PsiNamedElement): DeclarationOverload =
     when (declaration) {
         is KtNamedDeclaration -> overloadOf(declaration.symbol, emptyList())
         is PsiClass,

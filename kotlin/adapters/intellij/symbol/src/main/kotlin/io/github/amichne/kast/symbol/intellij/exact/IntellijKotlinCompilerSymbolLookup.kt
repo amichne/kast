@@ -128,7 +128,7 @@ internal class IntellijKotlinCompilerSymbolLookup(
         file: SymbolDiscoveryFileIdentity,
     ): Pair<IntellijCompilerSymbolProjectionResult, DeclarationOverload> =
         observation.observedAnalyze(declaration.kaModule(null)) {
-            symbolProjection(declaration, file) to declarationOverload(declaration)
+            symbolProjection(declaration, file) to declarationOverload(declaration, file)
         }
 
     private fun KaSession.symbolProjection(

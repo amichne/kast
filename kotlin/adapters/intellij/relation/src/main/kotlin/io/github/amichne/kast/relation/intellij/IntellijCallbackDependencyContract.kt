@@ -343,7 +343,7 @@ internal fun org.jetbrains.kotlin.analysis.api.KaSession.contractTarget(
                 declaration = declaration,
                 detached = detached,
                 projection = projection,
-                overload = declarationOverload(declaration),
+                overload = declarationOverload(declaration, detached),
             )
     ) {
         is IntellijRelationDeclarationProjection.Projected -> value.evidence

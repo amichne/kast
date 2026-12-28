@@ -103,7 +103,7 @@ private fun PsiNamedElement.sourceCompilerProjection(
             analyze(this) {
                 val projected =
                     symbol.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
-                projected to declarationOverload(this@sourceCompilerProjection)
+                projected to declarationOverload(this@sourceCompilerProjection, file)
             }
         is PsiClass ->
             analyze(kaModule(null)) {
@@ -133,7 +133,7 @@ private fun PsiNamedElement.sourceCompilerProjection(
                                 workAllowance = workAllowance,
                             ) ?: SourceCompilerProjectionResult.Rejected
                     }
-                projected to declarationOverload(this@sourceCompilerProjection)
+                projected to declarationOverload(this@sourceCompilerProjection, file)
             }
         else -> SourceCompilerProjectionResult.Rejected to DeclarationOverload.Unstated
     }

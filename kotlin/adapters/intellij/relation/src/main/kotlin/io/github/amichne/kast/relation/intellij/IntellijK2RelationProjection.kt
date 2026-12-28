@@ -156,7 +156,7 @@ internal class IntellijK2RelationProjection(
                                     workAllowance = workAllowance,
                                 ) ?: IntellijCompilerProjectionResult.Unsupported
                     }
-                projected to declarationOverload(declaration)
+                projected to declarationOverload(declaration, detached)
             }
         val projection =
             when (result) {

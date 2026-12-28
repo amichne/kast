@@ -258,7 +258,7 @@ private fun KtNamedDeclaration.aliasUses(): AddedAliasUses {
 
 internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdentity): CompilerGroundedSymbolEvidence? {
     val (projected, overload) =
-        analyze(this) { symbol.compilerProjection() to declarationOverload(this@compilerEvidence) }
+        analyze(this) { symbol.compilerProjection() to declarationOverload(this@compilerEvidence, file) }
     val projection = projected ?: return null
     return CompilerGroundedSymbolEvidence.fromBoundary(
             file = file,
