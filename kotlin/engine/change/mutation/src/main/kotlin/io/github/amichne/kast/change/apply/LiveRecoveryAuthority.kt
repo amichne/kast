@@ -74,29 +74,30 @@ private constructor(
             )
         }
 
-        private fun observePreimage(
-            plan: LiveChangePlan,
-            record: MutationRecoveryRecord,
-        ): Refinement<ObservedMutationSource, LiveRecoveryAdmissionFailure> {
-            if (!record.matchesLivePlan(plan)) return rejected(LiveRecoveryAdmissionFailure.RECORD_MISMATCH)
-            val write = record.preparation.plannedWrites.single()
-            val preimage =
-                when (
-                    val captured =
-                        ObservedMutationSource.capture(
-                            plan.target.file,
-                            write.preimage.decodeAtRecoveryBoundary(),
-                            SourceWriteAccess.Writable,
-                        )
-                ) {
-                    is Refinement.Refined -> captured.value
-                    is Refinement.Rejected -> return rejected(LiveRecoveryAdmissionFailure.PREIMAGE_INVALID)
-                }
-            return Refinement.Refined(preimage)
-        }
-
         private fun rejected(failure: LiveRecoveryAdmissionFailure) = Refinement.Rejected(failure)
     }
+}
+
+/** The stored original of the one file that [plan] changes. */
+internal fun observePreimage(
+    plan: LiveChangePlan,
+    record: MutationRecoveryRecord,
+): Refinement<ObservedMutationSource, LiveRecoveryAdmissionFailure> {
+    if (!record.matchesLivePlan(plan)) return Refinement.Rejected(LiveRecoveryAdmissionFailure.RECORD_MISMATCH)
+    val write = record.preparation.plannedWrites.single()
+    val preimage =
+        when (
+            val captured =
+                ObservedMutationSource.capture(
+                    plan.target.file,
+                    write.preimage.decodeAtRecoveryBoundary(),
+                    SourceWriteAccess.Writable,
+                )
+        ) {
+            is Refinement.Refined -> captured.value
+            is Refinement.Rejected -> return Refinement.Rejected(LiveRecoveryAdmissionFailure.PREIMAGE_INVALID)
+        }
+    return Refinement.Refined(preimage)
 }
 
 /** Live plans apply to one target and its byte-exact source image, including when inspected offline. */
