@@ -170,6 +170,7 @@ internal enum class QueryRelationGraphSymbolFieldCliDocument {
     LOCATION,
     SIGNATURE,
     SOURCE,
+    KEY,
 }
 
 internal sealed interface QueryRelationGraphProjection {

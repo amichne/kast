@@ -54,6 +54,13 @@ internal data class PublicToolLibrarySource(
 ) : PublicToolSource
 
 @Serializable
+@SerialName("DECLARATION_KEY")
+internal data class PublicToolDeclarationKeySource(
+    @SerialName("declaration_key") val declarationKey: ProtocolText,
+    val scope: PublicToolScope? = null,
+) : PublicToolSource
+
+@Serializable
 @SerialName("SEARCH_TEXT")
 internal data class PublicToolTextSource(
     val word: ProtocolText,

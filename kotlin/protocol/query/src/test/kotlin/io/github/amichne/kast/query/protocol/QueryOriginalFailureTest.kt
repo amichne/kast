@@ -1,6 +1,10 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.DeclarationKeyCandidateDocument
+import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
+import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.ImpactExecutionFailureDocument
 import io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
@@ -49,6 +53,15 @@ class QueryOriginalFailureTest {
                 QueryDeclarationKindDocument.CLASS,
                 QuerySourceRejectionReason.UNSUPPORTED_DECLARATION_KIND,
             )
+        val key =
+            QueryRunRejection.DeclarationKeyRejected(
+                key = (DeclarationKeyDocument.parse("v1:class:demo.Order") as Refinement.Refined).value,
+                reason = DeclarationKeyRejectionReason.SEARCH_INCOMPLETE,
+                candidates =
+                    (BoundedProtocolList.create(emptyList<DeclarationKeyCandidateDocument>()) as Refinement.Refined)
+                        .value,
+                omittedCandidates = 0,
+            )
         val leaves =
             listOf(
                 execution to execution,
@@ -57,6 +70,7 @@ class QueryOriginalFailureTest {
                 reference to reference,
                 step to step,
                 declaration to declaration,
+                key to key,
             )
         leaves.forEach { (original, expected) ->
             assertEquals(Refinement.Refined(expected), original.originalFailure())

@@ -93,6 +93,12 @@ internal sealed interface CliSource {
         @SerialName("package_name") val packageName: String,
     ) : CliSource
 
+    /** The key of a source declaration. Its scope only selects one of several declarations with the same key. */
+    @Serializable
+    @SerialName("DECLARATION_KEY")
+    data class DeclarationKey(@SerialName("declaration_key") val declarationKey: String, val scope: CliDirectory?) :
+        CliSource
+
     @Serializable
     @SerialName("SYMBOL_REFS")
     data class References(@SerialName("symbol_refs") val symbolRefs: List<String>) : CliSource
@@ -296,6 +302,7 @@ internal enum class CliField(val spelling: String) {
     LOCATION("location"),
     SIGNATURE("signature"),
     SOURCE("source"),
+    KEY("key"),
 }
 
 @Serializable

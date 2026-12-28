@@ -1,7 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.*
-import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.protocol.contract.*
 import io.github.amichne.kast.query.contract.*
 import io.github.amichne.kast.query.protocol.QueryInitialReservation.PRESENTATION
@@ -38,26 +37,45 @@ class CanonicalQueryProtocol(
             return rejected(QueryExecutionRejectionDocument.REQUEST_REJECTED)
         if (request !is QueryRunRequest.Run) return executePage(request, lease, budget)
         val run = request.withRetainedCompletionBases(state, lease)
+        return when (val resolved = resolveDeclarationKey(run, lease, budget, policy)) {
+            is Refinement.Refined -> executeRun(run, resolved.value, QueryRunInvocation(lease, policy))
+            is Refinement.Rejected -> OperationOutcome.Rejected(resolved.failure)
+        }
+    }
+
+    /** Reads the pages of [resolution], and answers in the terms of the [run] that the caller wrote. */
+    private suspend fun executeRun(
+        run: QueryRunRequest.Run,
+        resolution: ResolvedQuerySource,
+        invocation: QueryRunInvocation,
+    ): QueryPublishedPage {
+        val lease = invocation.lease
         val semanticRequest =
-            if (run.output is QueryOutputDocument.ImpactWitness) run.copy(output = QueryOutputDocument.ValuePaths)
-            else run
-        val invocation = QueryInvocationPublication()
+            if (run.output is QueryOutputDocument.ImpactWitness)
+                run.copy(from = resolution.source, output = QueryOutputDocument.ValuePaths)
+            else run.copy(from = resolution.source)
         return try {
             val accumulated =
-                when (val execution = accumulate(semanticRequest, lease, budget, policy, invocation)) {
+                when (val execution = accumulate(semanticRequest, resolution.budget, invocation)) {
                     is Refinement.Refined -> execution.value
                     is Refinement.Rejected -> return OperationOutcome.Rejected(execution.failure)
                 }
             when (val acquired = state.acquireInitial(lease, executionMode = run.executionMode)) {
                 is QueryInitialAcquisition.Acquired -> {
                     state.finishInvocation(
-                        invocation,
+                        invocation.publication,
                         accumulated.issuedProgress?.continuationToken as? QueryExecutionContinuation.Pipeline,
                         acquired.claim,
                     )
                     pagePublication.execute(acquired.claim) {
                         QueryInvocationProjection(authority, state, retentionObservation)
-                            .project(run, lease, accumulated, policy, acquired.claim)
+                            .project(
+                                request = run,
+                                lease = lease,
+                                accumulated = accumulated,
+                                policy = invocation.policy,
+                                owner = acquired.claim,
+                            )
                     }
                 }
                 QueryInitialAcquisition.Unavailable ->
@@ -66,29 +84,46 @@ class CanonicalQueryProtocol(
                     rejected(QueryExecutionRejectionDocument.CONTINUATION_CAPACITY_EXCEEDED)
             }
         } finally {
-            state.finishInvocation(invocation, null)
+            state.finishInvocation(invocation.publication, null)
         }
     }
 
-    private suspend fun accumulate(
-        request: QueryRunRequest.Run,
+    /** Each search is its own invocation. It publishes nothing and leaves no checkpoint. */
+    private suspend fun resolveDeclarationKey(
+        run: QueryRunRequest.Run,
         lease: SemanticReadAuthority,
         budget: QueryBudget,
         policy: QueryInvocationPolicy,
-        invocation: QueryInvocationPublication,
+    ): Refinement<ResolvedQuerySource, QueryRunRejection> =
+        DeclarationKeyResolution(run = run, authority = authority, allowance = budget, nanoTime = policy.nanoTime) {
+                search,
+                remaining ->
+                val invocation = QueryRunInvocation(lease, policy)
+                try {
+                    accumulate(search, remaining, invocation)
+                } finally {
+                    state.finishInvocation(invocation.publication, null)
+                }
+            }
+            .resolve()
+
+    private suspend fun accumulate(
+        request: QueryRunRequest.Run,
+        budget: QueryBudget,
+        invocation: QueryRunInvocation,
     ): Refinement<AccumulatedSymbolQuery, QueryRunRejection> {
         val recording = QueryInvocationExecution(operations)
         val pages =
             CanonicalQueryProtocol(
-                recording,
-                authority,
-                state,
-                invocation,
-                producerSeeds,
+                operations = recording,
+                authority = authority,
+                state = state,
+                publication = invocation.publication,
+                producerSeeds = producerSeeds,
                 peerSiteAdmissions = peerSiteAdmissions,
             )
-        return AutomaticSymbolQueryRunner(state, lease, policy) { action, remaining ->
-                recording.page(remaining) { pages.executePage(action, lease, remaining) }
+        return AutomaticSymbolQueryRunner(state, invocation.lease, invocation.policy) { action, remaining ->
+                recording.page(remaining) { pages.executePage(action, invocation.lease, remaining) }
             }
             .run(request, budget)
     }
@@ -200,7 +235,7 @@ class CanonicalQueryProtocol(
                 is Refinement.Rejected -> return OperationOutcome.Rejected(admission.failure)
             }
         val resources =
-            when (val remaining = remainingResources(budget, acquired.examinedWork)) {
+            when (val remaining = authority.remainingResources(budget, acquired.examinedWork)) {
                 is Refinement.Refined -> remaining.value
                 is Refinement.Rejected -> return OperationOutcome.Rejected(remaining.failure)
             }
@@ -280,42 +315,15 @@ class CanonicalQueryProtocol(
         if (source is QueryFromDocument.Impact)
             source.investigation.admitImpact(lease, admissionAuthority, producerSeeds, budget, peerSiteAdmissions)
         else Refinement.Refined(null)
-
-    private fun remainingResources(
-        budget: QueryBudget,
-        examinedWork: Long = 0L,
-    ): Refinement<ResourceBudget, QueryRunRejection> =
-        when (val remaining = authority.remainingReadBudget(budget.resources)) {
-            is Refinement.Refined ->
-                when (val work = budget.resources.intersect(remaining.value).remainingAfter(examinedWork, 0L)) {
-                    is Refinement.Refined -> Refinement.Refined(work.value)
-                    is Refinement.Rejected ->
-                        Refinement.Rejected(
-                            QueryRunRejection.ImpactSourceRejected(
-                                QueryImpactSourceFailureDocument.Admission(
-                                    QueryImpactSourceFailureCode.WORK_LIMIT_REACHED,
-                                    queryPosition(0),
-                                )
-                            )
-                        )
-                }
-            is Refinement.Rejected ->
-                Refinement.Rejected(
-                    QueryRunRejection.ReferenceRejected(
-                        queryPosition(0),
-                        when (remaining.failure) {
-                            ReadReacquisitionBudgetFailure.WORK_LIMIT_REACHED ->
-                                QueryReferenceRejectionReason.REVALIDATION_WORK_LIMIT_REACHED
-                            ReadReacquisitionBudgetFailure.TIME_LIMIT_REACHED ->
-                                QueryReferenceRejectionReason.REVALIDATION_TIME_LIMIT_REACHED
-                        },
-                    )
-                )
-        }
-
-    private fun rejected(reason: QueryExecutionRejectionDocument): OperationOutcome.Rejected<QueryRunRejection> =
-        OperationOutcome.Rejected(QueryRunRejection.ExecutionRejected(reason))
 }
+
+/** The authority, the policy and the one publication of the pages that answer a run. */
+private class QueryRunInvocation(val lease: SemanticReadAuthority, val policy: QueryInvocationPolicy) {
+    val publication = QueryInvocationPublication()
+}
+
+private fun rejected(reason: QueryExecutionRejectionDocument): OperationOutcome.Rejected<QueryRunRejection> =
+    OperationOutcome.Rejected(QueryRunRejection.ExecutionRejected(reason))
 
 private data class QueryPlanAcquisition(val plan: AdmittedQueryPlan, val examinedWork: Long)
 

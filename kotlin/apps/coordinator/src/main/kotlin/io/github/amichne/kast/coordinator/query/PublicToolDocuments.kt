@@ -33,6 +33,7 @@ internal enum class PublicToolFields {
     @SerialName("LOCATION") LOCATION,
     @SerialName("SIGNATURE") SIGNATURE,
     @SerialName("SOURCE") SOURCE,
+    @SerialName("KEY") KEY,
 }
 
 @Serializable

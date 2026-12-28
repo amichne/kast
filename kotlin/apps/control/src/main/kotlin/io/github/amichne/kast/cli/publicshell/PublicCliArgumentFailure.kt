@@ -50,6 +50,7 @@ internal enum class PublicCliCombination(val guidance: String) {
     SCOPE_WITH_SEARCH("Use it with --name or --all, and without --library."),
     SEARCH_WITH_NAME("Use it with --name, and without --library."),
     LIBRARY_WITH_NAME("Use it with --name."),
+    KEY_WITH_SCOPE("A key states the kind and the name. Use it with --in or --source-set."),
     FIELDS_WITH_SYMBOLS("Use it with --output symbols."),
     TRACE_WITH_SYMBOLS("--then=trace accepts only --output symbols."),
     RELATION_SCOPE_WITH_RELATION("Use it with --relation or --then=trace."),

@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
 import io.github.amichne.kast.protocol.contract.QueryBindingCellDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
+import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
 import io.github.amichne.kast.protocol.contract.RelationFactDocument
 import io.github.amichne.kast.protocol.wire.QueryTextMatchWireDocument
 import io.github.amichne.kast.protocol.wire.RelationReferenceOccurrenceWireDocument
@@ -46,6 +47,8 @@ internal sealed interface QueryResultItemCliDocument {
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
         val matches: List<QueryTextMatchWireDocument>? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val key: QuerySymbolKeyDocument? = null,
     ) : QueryResultItemCliDocument
 
     @Serializable
@@ -90,6 +93,8 @@ internal sealed interface QueryResultItemCliDocument {
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
         val matches: List<QueryTextMatchWireDocument>? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val key: QuerySymbolKeyDocument? = null,
     ) : QueryResultItemCliDocument
 
     @Serializable
@@ -211,27 +216,30 @@ internal fun QueryResultItemDocument.toCliDocument(): QueryResultItemCliDocument
 
 private fun QueryResultItemDocument.ExactSymbol.toExactCliDocument(): QueryResultItemCliDocument.ExactSymbol =
     QueryResultItemCliDocument.ExactSymbol(
-        ref.toCliDocument(),
-        kind.toWireDocument(),
-        name?.value,
-        location?.let {
-            QueryExactLocationCliDocument(
-                it.file.value,
-                SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value),
-                it.nameOffset,
-            )
-        },
-        signature?.toCliDocument(),
-        connections.values.map(RelationFactDocument::toCliDocument),
-        source?.let {
-            QuerySourceWindowCliDocument(
-                it.text.value,
-                it.lines.startInclusive.value,
-                it.lines.endInclusive.value,
-            )
-        },
-        rowId?.value,
-        matches?.values?.map { it.toWireDocument() },
+        ref = ref.toCliDocument(),
+        kind = kind.toWireDocument(),
+        name = name?.value,
+        location =
+            location?.let {
+                QueryExactLocationCliDocument(
+                    it.file.value,
+                    SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value),
+                    it.nameOffset,
+                )
+            },
+        signature = signature?.toCliDocument(),
+        connections = connections.values.map(RelationFactDocument::toCliDocument),
+        source =
+            source?.let {
+                QuerySourceWindowCliDocument(
+                    it.text.value,
+                    it.lines.startInclusive.value,
+                    it.lines.endInclusive.value,
+                )
+            },
+        rowId = rowId?.value,
+        matches = matches?.values?.map { it.toWireDocument() },
+        key = key,
     )
 
 private fun QueryBindingCellDocument.toCliDocument(): QueryBindingCellCliDocument =

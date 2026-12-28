@@ -13,6 +13,7 @@ import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
+import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
 import io.github.amichne.kast.protocol.contract.QueryTextMatchDocument
 import io.github.amichne.kast.protocol.contract.RelationFactDocument
 import kotlinx.serialization.SerialName
@@ -61,6 +62,8 @@ internal sealed interface QueryResultItemWireDocument {
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
         val matches: List<QueryTextMatchWireDocument>? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val key: QuerySymbolKeyDocument? = null,
     ) : QueryResultItemWireDocument
 
     @Serializable
@@ -170,21 +173,24 @@ internal fun QueryResultItemDocument.toWire(): QueryResultItemWireDocument =
 
 private fun QueryResultItemDocument.ExactSymbol.toExactWire(): QueryResultItemWireDocument.ExactSymbol =
     QueryResultItemWireDocument.ExactSymbol(
-        QueryReferenceWireDocument.ExactSymbol(ref.token.value),
-        kind.toWireDocument(),
-        name?.value,
-        location?.let { QueryExactLocationWireDocument(it.file.value, it.range.toWireDocument(), it.nameOffset) },
-        signature?.toWireDocument(),
-        connections.values.map(RelationFactDocument::toWireDocument),
-        symbolId.value,
-        source?.let {
-            QuerySourceWindowWireDocument(
-                it.text.value,
-                SourceLineRangeWireDocument(it.lines.startInclusive.value, it.lines.endInclusive.value),
-            )
-        },
-        rowId?.value,
-        matches?.values?.map { it.toWireDocument() },
+        ref = QueryReferenceWireDocument.ExactSymbol(ref.token.value),
+        kind = kind.toWireDocument(),
+        name = name?.value,
+        location =
+            location?.let { QueryExactLocationWireDocument(it.file.value, it.range.toWireDocument(), it.nameOffset) },
+        signature = signature?.toWireDocument(),
+        connections = connections.values.map(RelationFactDocument::toWireDocument),
+        symbolId = symbolId.value,
+        source =
+            source?.let {
+                QuerySourceWindowWireDocument(
+                    it.text.value,
+                    SourceLineRangeWireDocument(it.lines.startInclusive.value, it.lines.endInclusive.value),
+                )
+            },
+        rowId = rowId?.value,
+        matches = matches?.values?.map { it.toWireDocument() },
+        key = key,
     )
 
 private fun QueryBindingCellDocument.toWire(): QueryBindingCellWireDocument =
@@ -278,16 +284,17 @@ private fun QueryResultItemWireDocument.ExactSymbol.toExactContract():
                                                 } else
                                                     WireDocumentConversion.Converted(
                                                         QueryResultItemDocument.ExactSymbol(
-                                                            QueryReferenceDocument.ExactSymbol(token),
-                                                            kind.toContract(),
-                                                            projectedName,
-                                                            projectedLocation,
-                                                            projectedSignature,
-                                                            boundedFacts,
-                                                            identity,
-                                                            projectedSource,
-                                                            projectedRowId,
-                                                            projectedMatches,
+                                                            ref = QueryReferenceDocument.ExactSymbol(token),
+                                                            kind = kind.toContract(),
+                                                            name = projectedName,
+                                                            location = projectedLocation,
+                                                            signature = projectedSignature,
+                                                            connections = boundedFacts,
+                                                            symbolId = identity,
+                                                            source = projectedSource,
+                                                            rowId = projectedRowId,
+                                                            matches = projectedMatches,
+                                                            key = key,
                                                         )
                                                     )
                                             }

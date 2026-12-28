@@ -322,12 +322,13 @@
               "NAME",
               "LOCATION",
               "SIGNATURE",
-              "SOURCE"
+              "SOURCE",
+              "KEY"
             ]
           },
           "minItems": 0,
-          "maxItems": 4,
-          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window."
+          "maxItems": 5,
+          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window. Key adds the declaration key that a DECLARATION_KEY source accepts."
         }
       },
       "required": [
@@ -1274,6 +1275,39 @@
       "additionalProperties": false,
       "description": "Dependency declarations by exact name and package, one row per overload."
     },
+    "DeclarationKeySource": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "DECLARATION_KEY"
+          ]
+        },
+        "declaration_key": {
+          "type": "string",
+          "description": "The value of a KEY field, copied unchanged, such as v1:function:com.example.Orders.find:(kotlin/String)."
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scope",
+              "description": "Selects one declaration when several source sets declare the same key."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "declaration_key",
+        "scope"
+      ],
+      "additionalProperties": false,
+      "description": "The one source declaration that has this key. A key holds no location and never expires."
+    },
     "Scope": {
       "anyOf": [
         {
@@ -1313,6 +1347,9 @@
         },
         {
           "$ref": "#/$defs/LibrarySource"
+        },
+        {
+          "$ref": "#/$defs/DeclarationKeySource"
         },
         {
           "$ref": "#/$defs/ReferenceSource"

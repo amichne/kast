@@ -17,6 +17,14 @@ fun SourceReadCause.rejectionOrigin(): ReadRejectionOrigin = recoveryAction().or
 
 fun QueryReferenceRejectionReason.rejectionOrigin(): ReadRejectionOrigin = recoveryAction().origin()
 
+/** A search that did not read every declaration is not a fault of the key. */
+fun DeclarationKeyRejectionReason.rejectionOrigin(): ReadRejectionOrigin =
+    when (this) {
+        DeclarationKeyRejectionReason.NOT_FOUND,
+        DeclarationKeyRejectionReason.AMBIGUOUS -> ReadRejectionOrigin.REQUEST
+        DeclarationKeyRejectionReason.SEARCH_INCOMPLETE -> ReadRejectionOrigin.PROOF
+    }
+
 fun QueryExecutionRejectionDocument.rejectionOrigin(): ReadRejectionOrigin =
     when (this) {
         QueryExecutionRejectionDocument.RESULT_UNAVAILABLE,

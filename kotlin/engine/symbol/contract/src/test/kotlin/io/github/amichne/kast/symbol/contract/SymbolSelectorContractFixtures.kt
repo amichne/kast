@@ -37,21 +37,25 @@ internal fun evidence(
         .refined()
 }
 
-internal fun selection(): SymbolDiscoverySelection {
+internal fun selection(
+    root: Path = Path.of("/workspace"),
+    file: Path = root.resolve("src/Service.kt"),
+    offset: Int = 7,
+): SymbolDiscoverySelection {
     val lease =
         SemanticReadLease(
-            CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
+            CanonicalWorkspaceRoot.fromCanonicalPath(root).refined(),
             readTestGeneration(7L).refined(),
         )
     val request = selectionRequest(lease)
     val candidate =
         SymbolDiscoveryCandidate.fromBoundary(
-                SymbolDiscoveryKind.SYMBOL,
-                "call",
-                lease,
-                Path.of("/workspace/src/Service.kt"),
-                "file:///workspace/src/Service.kt",
-                7,
+                kind = SymbolDiscoveryKind.SYMBOL,
+                rawName = "call",
+                lease = lease,
+                nativePath = file,
+                virtualFileUrl = "file://$file",
+                rawOffset = offset,
             )
             .refined()
     val batch =

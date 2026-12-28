@@ -79,6 +79,7 @@ private fun QueryRejectionCliDocument.origin(): ReadRejectionOrigin =
         is QueryRejectionCliDocument.DeclaredEffectSetRejected -> cause.rejectionOrigin()
         is QueryRejectionCliDocument.CompletionUnsupported,
         is QueryRejectionCliDocument.SourceRejected -> ReadRejectionOrigin.REQUEST
+        is QueryRejectionCliDocument.DeclarationKeyRejected -> reason.rejectionOrigin()
         is QueryRejectionCliDocument.CompletionUnproven,
         is QueryRejectionCliDocument.ImpactExecutionRejected,
         is QueryRejectionCliDocument.ImpactPresentationRejected,
@@ -92,6 +93,7 @@ private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
         is QueryRejectionCliDocument.CompletionUnsupported,
         is QueryRejectionCliDocument.ReferenceRejected,
         is QueryRejectionCliDocument.SourceRejected,
+        is QueryRejectionCliDocument.DeclarationKeyRejected,
         is QueryRejectionCliDocument.ImpactExecutionRejected,
         is QueryRejectionCliDocument.ImpactSourceRejected,
         is QueryRejectionCliDocument.DeclaredEffectSetRejected,

@@ -50,6 +50,7 @@ sealed interface QueryResultItemDocument {
         val source: QuerySourceWindowDocument? = null,
         override val rowId: QueryResultRowReference? = null,
         val matches: BoundedProtocolList<QueryTextMatchDocument>? = null,
+        val key: QuerySymbolKeyDocument? = null,
     ) : QueryResultItemDocument
 
     data class Occurrence(

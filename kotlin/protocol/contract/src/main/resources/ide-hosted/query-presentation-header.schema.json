@@ -729,13 +729,14 @@
               "NAME",
               "LOCATION",
               "SIGNATURE",
-              "SOURCE"
+              "SOURCE",
+              "KEY"
             ]
           },
           "minItems": 0,
-          "maxItems": 4,
+          "maxItems": 5,
           "uniqueItems": true,
-          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window."
+          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window. Key adds the declaration key that a DECLARATION_KEY source accepts."
         }
       },
       "required": [

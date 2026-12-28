@@ -29,6 +29,8 @@ internal enum class PublicCliFlag(
     NAME_MATCH("--name-match"),
     LOCALS("--locals", false),
     LIBRARY("--library"),
+    /** The value of a `key` field: one source declaration without a location. */
+    KEY("--key"),
     RELATION("--relation", repeated = true),
     /** `--then=trace` ends the query with a trace; without it, the query emits its rows. */
     THEN("--then"),
@@ -95,6 +97,7 @@ private val queryFlags =
         PublicCliFlag.NAME_MATCH,
         PublicCliFlag.LOCALS,
         PublicCliFlag.LIBRARY,
+        PublicCliFlag.KEY,
         PublicCliFlag.RELATION,
         PublicCliFlag.THEN,
         PublicCliFlag.ALL,

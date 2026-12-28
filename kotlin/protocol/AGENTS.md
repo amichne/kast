@@ -13,6 +13,7 @@ code_sources:
   - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt
   - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedEndpointFailure.kt
   - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
+  - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryFromDocument.kt
   - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultDocuments.kt
   - path: kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionContractTest.kt
   - path: kotlin/protocol/registry/build.gradle.kts
@@ -52,6 +53,7 @@ Defines canonical operations, public tool identities, compatibility evidence, an
 - [ReadOutcomeClassificationFacts.kt](wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt) - typed facts from schema-admitted query and source-read outcomes.
 - [CanonicalOperation.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt) - the canonical operation domain.
 - [CanonicalQueryOperationModels.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt) - query requests and outputs.
+- [QueryFromDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryFromDocument.kt) - the sources of a query.
 - [QueryCompletionDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt) - the `proof_model` of an admitted question, the compiler-static model, and finite completion failures.
 - [QueryResultDocuments.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultDocuments.kt) - query rows, omissions, and item failures.
 - [HostedContract.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt) - hosted contract identities and compatibility policy.

@@ -20,6 +20,7 @@ internal fun QueryRunRejection.originalFailure():
         is QueryRunRejection.ReferenceRejected -> Refinement.Refined(this)
         is QueryRunRejection.StepReferenceRejected -> Refinement.Refined(this)
         is QueryRunRejection.SourceRejected -> Refinement.Refined(this)
+        is QueryRunRejection.DeclarationKeyRejected -> Refinement.Refined(this)
         is QueryRunRejection.ExecutionRejected -> Refinement.Refined(this)
         is QueryRunRejection.CompletionUnsupported,
         is QueryRunRejection.CompletionUnproven ->

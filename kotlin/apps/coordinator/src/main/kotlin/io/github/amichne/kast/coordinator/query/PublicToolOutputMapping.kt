@@ -40,6 +40,7 @@ private fun PublicToolSymbolsOutput.symbolsOutput(): QueryOutputDocument.Symbols
                         PublicToolFields.LOCATION -> QuerySymbolFieldDocument.LOCATION
                         PublicToolFields.SIGNATURE -> QuerySymbolFieldDocument.SIGNATURE
                         PublicToolFields.SOURCE -> QuerySymbolFieldDocument.SOURCE
+                        PublicToolFields.KEY -> QuerySymbolFieldDocument.KEY
                     }
                 }
             )

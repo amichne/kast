@@ -47,5 +47,6 @@ private fun QueryFromDocument.workspaceAdmission(): WorkspaceOperationAdmission 
         is QueryFromDocument.Symbols,
         is QueryFromDocument.TextWord,
         is QueryFromDocument.Library,
+        is QueryFromDocument.DeclarationKey,
         is QueryFromDocument.Location -> WorkspaceOperationAdmission.PREPARE
     }

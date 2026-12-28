@@ -7,7 +7,6 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactExecutionFailureDocument
 import io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
-import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDeferredDetailDocument
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
@@ -44,16 +43,6 @@ internal sealed interface QueryReferenceWireDocument {
     @Serializable
     @SerialName("EXACT_SYMBOL")
     data class ExactSymbol(override val token: String) : QueryReferenceWireDocument
-}
-
-@Serializable
-internal enum class QueryDeclarationKindWireDocument {
-    CLASS,
-    CONSTRUCTOR,
-    ENUM_ENTRY,
-    FUNCTION,
-    PROPERTY,
-    TYPE_ALIAS,
 }
 
 @Serializable
@@ -165,6 +154,11 @@ internal sealed interface QueryRunRejectionWireDocument {
         val kind: QueryDeclarationKindWireDocument,
         val reason: QuerySourceRejectionReasonWireDocument,
     ) : QueryRunRejectionWireDocument
+
+    @Serializable
+    @SerialName("DECLARATION_KEY_REJECTED")
+    data class DeclarationKeyRejected(val detail: QueryRunRejection.DeclarationKeyRejected) :
+        QueryRunRejectionWireDocument
 
     @Serializable
     @SerialName("EXECUTION_REJECTED")
@@ -453,6 +447,7 @@ private fun QueryRunRejection.toQueryWireDocument(): QueryRunRejectionWireDocume
                 kind.toWire(),
                 QuerySourceRejectionReasonWireDocument.valueOf(reason.name),
             )
+        is QueryRunRejection.DeclarationKeyRejected -> QueryRunRejectionWireDocument.DeclarationKeyRejected(this)
         is QueryRunRejection.ExecutionRejected ->
             QueryRunRejectionWireDocument.ExecutionRejected(
                 QueryExecutionRejectionWireDocument.valueOf(reason.name),
@@ -494,16 +489,13 @@ private fun QueryRunRejectionWireDocument.toContract(): WireDocumentConversion<Q
                     QuerySourceRejectionReason.valueOf(reason.name),
                 )
             )
+        is QueryRunRejectionWireDocument.DeclarationKeyRejected -> WireDocumentConversion.Converted(detail)
         is QueryRunRejectionWireDocument.ExecutionRejected ->
             unimportedSourceRoots.toNamedRoots().flatMapConverted { roots ->
                 QueryRunRejection.ExecutionRejected.admit(QueryExecutionRejectionDocument.valueOf(reason.name), roots)
                     .toWireDocumentConversion()
             }
     }
-
-private fun QueryDeclarationKindDocument.toWire() = QueryDeclarationKindWireDocument.valueOf(name)
-
-private fun QueryDeclarationKindWireDocument.toContract() = QueryDeclarationKindDocument.valueOf(name)
 
 private fun QueryLimitationDocument.toWire() = QueryLimitationWireDocument.valueOf(name)
 

@@ -86,6 +86,7 @@ class PublicCliArgumentDiagnosticTest {
             mapOf(
                 listOf("--name", "A", "--flow", "kotlin-forward-v1") to "--flow" to "--impact-seed",
                 listOf("--ref", "exact:v5:A", "--kind", "class") to "--kind" to "--all",
+                listOf("--key", "v1:class:demo.Order", "--kind", "class") to "--kind" to "--source-set",
                 listOf("--all", "--locals") to "--locals" to "--name",
                 listOf("--all", "--library", "a.b") to "--library" to "--name",
                 listOf("--name", "A", "--relation-in", "src") to "--relation-in" to "--relation ",

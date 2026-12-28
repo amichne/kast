@@ -192,6 +192,15 @@ class PublicQueryGenerationTest(unittest.TestCase):
         references = [branch.get("$ref") for branch in self.authority["$defs"]["Source"]["anyOf"]]
         self.assertIn("#/$defs/LibrarySource", references)
 
+    def test_a_declaration_key_source_admits_a_key_and_a_scope(self):
+        source = self.authority["$defs"]["DeclarationKeySource"]
+        self.assertEqual(["DECLARATION_KEY"], source["properties"]["type"]["enum"])
+        self.assertEqual(["type", "declaration_key"], source["required"])
+        self.assertFalse(source["additionalProperties"])
+        self.assertEqual("#/$defs/Scope", source["properties"]["scope"]["$ref"])
+        references = [branch.get("$ref") for branch in self.authority["$defs"]["Source"]["anyOf"]]
+        self.assertIn("#/$defs/DeclarationKeySource", references)
+
     def test_generated_description_lines_bound_escaped_literal_width(self):
         description = '"\\' * 100
         self.authority["tools"][0]["description"] = description
@@ -210,6 +219,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         ingress = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDocuments.kt"]
         for name in (
             "DirectoryScope", "PackageScope", "LocationSource", "SearchSource", "TextSource", "AllSource", "LibrarySource",
+            "DeclarationKeySource",
         ):
             declaration = f"internal data class PublicTool{name}("
             self.assertEqual(1, discovery.count(declaration))

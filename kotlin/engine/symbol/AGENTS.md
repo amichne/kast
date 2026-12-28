@@ -9,6 +9,7 @@ source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/symbol/contract/build.gradle.kts
   - path: kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/CanonicalCompilerSignature.kt
+  - path: kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/DeclarationKey.kt
   - path: kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/LocalDeclarationAddress.kt
   - path: kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt
   - path: kotlin/adapters/intellij/symbol/build.gradle.kts
@@ -44,6 +45,7 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 - [SymbolDiscoveryRequest.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt) - discovery scope and constraints.
 - [SourceRootCoverage.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/SourceRootCoverage.kt) - the evidence sources of a read and the coverage check that proves them imported.
 - [CanonicalCompilerSignature.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/CanonicalCompilerSignature.kt) - compiler-grounded declaration identity.
+- [DeclarationKey.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/DeclarationKey.kt) - the key of a source declaration, without a location or a snapshot. A committed file can hold it, so an incompatible format needs a new version prefix.
 - [LocalDeclarationAddress.kt](contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/LocalDeclarationAddress.kt) - qualified and local declaration addresses.
 - [SymbolDiscoveryService.kt](service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolDiscoveryService.kt) - current-authority discovery admission.
 - [SymbolExactService.kt](service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolExactService.kt) - exact lookup admission.

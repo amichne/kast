@@ -34,6 +34,7 @@ private fun QueryRunRequest.Run.hasCanonicalRequestSyntax(): Boolean {
         when (val source = from) {
             is QueryFromDocument.Impact -> true
             is QueryFromDocument.Location -> source.file.value.isCanonicalQueryFile()
+            is QueryFromDocument.DeclarationKey -> source.scope.isCanonical()
             is QueryFromDocument.Library ->
                 source.name.value.length <= MAX_QUERY_NAME_LENGTH &&
                     QUERY_PACKAGE_NAME.matches(source.packageName.value)
@@ -71,15 +72,18 @@ internal fun String.isCanonicalQueryFile(): Boolean =
         split('/').none { it.isBlank() || it == "." || it == ".." }
 
 private fun QueryDiscoveryDocument.isCanonical(): Boolean {
-    if (scope.sourceSets?.values?.isUniqueNonEmpty() == false) return false
     if (!declarationKinds.values.isUniqueNonEmpty()) return false
     // A constructor has no name of its own, so only an enumeration lists constructors.
     if (QueryDeclarationKindDocument.CONSTRUCTOR in declarationKinds.values && match != QueryMatchDocument.All)
         return false
-    if (!match.hasCanonicalMatch()) return false
-    val packageName = scope.packageName?.name?.value
+    return match.hasCanonicalMatch() && scope.isCanonical()
+}
+
+private fun QueryScopeDocument.isCanonical(): Boolean {
+    if (sourceSets?.values?.isUniqueNonEmpty() == false) return false
+    val packageName = packageName?.name?.value
     if (packageName != null && !QUERY_PACKAGE_NAME.matches(packageName)) return false
-    val directory = scope.directory?.path?.value
+    val directory = directory?.path?.value
     if (directory != null && !directory.isCanonicalQueryDirectory()) return false
     return true
 }

@@ -240,6 +240,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                 is SourceProjection.Projected -> projected.source
                 SourceProjection.Rejected -> return null
             }
+        val key = if (QuerySymbolFieldDocument.KEY in output.fields.values) symbol.selector.keyDocument() else null
         val matches =
             when (val projected = projectTextMatches(symbol)) {
                 is QueryProjection.Projected ->
@@ -258,6 +259,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                     QuerySymbolFieldDocument.SIGNATURE in output.fields.values
                 },
             connections = boundedConnections,
+            key = key,
             symbolId =
                 io.github.amichne.kast.protocol.contract.SymbolIdDocument.parse(
                         io.github.amichne.kast.symbol.contract.CanonicalSymbolId.from(symbol.selector).value

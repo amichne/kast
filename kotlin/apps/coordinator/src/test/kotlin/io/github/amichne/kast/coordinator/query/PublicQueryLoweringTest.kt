@@ -2,6 +2,7 @@ package io.github.amichne.kast.coordinator.query
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
@@ -96,6 +97,44 @@ class PublicQueryLoweringTest {
                 QueryStepDocument.Trace(QueryExpansionScopeDocument.Workspace),
             ),
             run.steps.values,
+        )
+    }
+
+    @Test
+    fun `a declaration key lowers with its scope and a malformed key names its own field`() {
+        val key = "v1:function:demo.Order.add:(kotlin/String)"
+        val scope = PublicToolPackageScope(text("demo"), false, bounded(listOf(text("main"))))
+        val output = PublicToolEmit(PublicToolSymbolsOutput(bounded(listOf(PublicToolFields.KEY))))
+        val input =
+            PublicToolQuerySymbols(
+                PublicToolRunAction(PublicToolDeclarationKeySource(text(key), scope), terminalStep = output)
+            )
+        val run = (admit(input).canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
+        assertEquals(
+            QueryFromDocument.DeclarationKey(
+                (DeclarationKeyDocument.parse(key) as Refinement.Refined).value,
+                QueryScopeDocument(
+                    bounded(listOf(text("main"))),
+                    null,
+                    QueryPackageScopeDocument(text("demo"), QueryContainmentDocument.DIRECT),
+                ),
+            ),
+            run.from,
+        )
+        assertEquals(listOf(QuerySymbolFieldDocument.KEY), (run.output as QueryOutputDocument.Symbols).fields.values)
+
+        val malformed =
+            PublicToolQuerySymbols(
+                PublicToolRunAction(PublicToolDeclarationKeySource(text("v1:function:demo.add")), terminalStep = output)
+            )
+        assertEquals(
+            Refinement.Rejected(
+                PublicToolInputFailure.Parameter(
+                    PublicToolParameter.SOURCE_DECLARATION_KEY,
+                    PublicToolRule.DECLARATION_KEY,
+                )
+            ),
+            PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, Json.encodeToJsonElement(malformed)),
         )
     }
 

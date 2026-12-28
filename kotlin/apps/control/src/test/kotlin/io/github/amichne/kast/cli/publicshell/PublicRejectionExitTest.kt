@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.CliExit
+import io.github.amichne.kast.cli.declarationKeyRejection
 import io.github.amichne.kast.cli.direct.managedPreparationRejected
 import io.github.amichne.kast.cli.direct.managedWorkspaceRejected
 import io.github.amichne.kast.cli.rpc.ToolResults
@@ -12,6 +13,7 @@ import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
@@ -55,6 +57,8 @@ class PublicRejectionExitTest {
                     QueryDeclarationKindDocument.CONSTRUCTOR,
                     QuerySourceRejectionReason.UNSUPPORTED_DECLARATION_KIND,
                 ),
+                declarationKeyRejection(DeclarationKeyRejectionReason.NOT_FOUND),
+                declarationKeyRejection(DeclarationKeyRejectionReason.AMBIGUOUS),
             )
         for (rejection in rejections) assertEquals(2, query(rejection), rejection.toString())
     }
@@ -69,6 +73,7 @@ class PublicRejectionExitTest {
                 execution(QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE),
                 execution(QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION),
                 QueryRunRejection.WorkspaceNotReady,
+                declarationKeyRejection(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE),
             )
         for (rejection in rejections) assertEquals(10, query(rejection), rejection.toString())
         val expired = execution(QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT)

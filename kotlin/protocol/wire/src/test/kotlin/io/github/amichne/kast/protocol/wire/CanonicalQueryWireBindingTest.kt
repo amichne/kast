@@ -89,6 +89,58 @@ class CanonicalQueryWireBindingTest {
     }
 
     @Test
+    fun `a key source round trips and a malformed key does not decode`() {
+        val request =
+            QueryRunRequest.Run(
+                from =
+                    QueryFromDocument.DeclarationKey(
+                        DeclarationKeyDocument.parse("v1:function:demo.Order.add:(kotlin/String)").refinedValue(),
+                        QueryScopeDocument(sourceSets = null, directory = null, packageName = null),
+                    ),
+                steps = bounded(emptyList()),
+                output = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.KEY))),
+                execution =
+                    QueryExecutionDocument(
+                        QueryExecutionKindDocument.EXHAUSTIVE,
+                        QueryExecutionBudgetDocument.INTERACTIVE,
+                    ),
+            )
+        val document = (CanonicalOperationWireBindings.queryRun.encodeRequest(request) as WireEncoding.Encoded).document
+        val decode = { text: String ->
+            CanonicalOperationWireBindings.queryRun.decodeRequest(WireRequestEnvelope.admit(text).admittedRequest())
+        }
+        assertEquals(request, (decode(document) as WireDecoding.Decoded).value)
+        assertTrue(decode(document.replace("v1:function:", "v1:function;")) is WireDecoding.Rejected)
+    }
+
+    @Test
+    fun `every key rejection round trips with its candidates`() {
+        val candidate =
+            DeclarationKeyCandidateDocument(
+                DeclarationKeyDocument.parse("v1:function:demo.run:(kotlin/Int)").refinedValue(),
+                text("/workspace/src/Run.kt"),
+                ProtocolOffset.parse(17).refinedValue(),
+            )
+        for (reason in DeclarationKeyRejectionReason.entries) {
+            val outcome =
+                OperationOutcome.Rejected(
+                    QueryRunRejection.DeclarationKeyRejected(
+                        key = DeclarationKeyDocument.parse("v1:function:demo.run:()").refinedValue(),
+                        reason = reason,
+                        candidates = bounded(listOf(candidate)),
+                        omittedCandidates = 3,
+                    )
+                )
+            val encoded = CanonicalOperationWireBindings.queryRun.encodeOutcome(outcome) as WireEncoding.Encoded
+            assertTrue(encoded.document.contains("\"type\":\"DECLARATION_KEY_REJECTED\""))
+            assertEquals(
+                outcome,
+                (CanonicalOperationWireBindings.queryRun.decodeOutcome(encoded.document) as WireDecoding.Decoded).value,
+            )
+        }
+    }
+
+    @Test
     fun `live complete evidence round trips without a published generation`() {
         val live =
             ReadRootSyntax(FileSystems.getDefault())
@@ -120,7 +172,6 @@ class CanonicalQueryWireBindingTest {
 
     @Test
     fun `exact query source window and row identity retain bounded wire evidence`() {
-        val live = queryLiveEvidence()
         val source =
             QuerySourceWindowDocument(
                 ProtocolSourceText.parse("fun payment() = 1\n").refinedValue(),
@@ -128,26 +179,34 @@ class CanonicalQueryWireBindingTest {
             )
         val item =
             QueryResultItemDocument.ExactSymbol(
-                QueryReferenceDocument.ExactSymbol(text("exact:v2:opaque")),
-                SymbolKindDocument.FUNCTION,
-                null,
-                null,
-                null,
-                bounded(emptyList()),
-                SymbolIdDocument.parse("sym:" + "A".repeat(43)).refinedValue(),
-                source,
-                QueryResultRowReference.parse("result-row:v1:00000000-0000-0000-0000-000000000002").refinedValue(),
+                ref = QueryReferenceDocument.ExactSymbol(text("exact:v2:opaque")),
+                kind = SymbolKindDocument.FUNCTION,
+                name = null,
+                location = null,
+                signature = null,
+                connections = bounded(emptyList()),
+                symbolId = SymbolIdDocument.parse("sym:" + "A".repeat(43)).refinedValue(),
+                source = source,
+                rowId =
+                    QueryResultRowReference.parse("result-row:v1:00000000-0000-0000-0000-000000000002").refinedValue(),
+                key =
+                    QuerySymbolKeyDocument.Available(
+                        DeclarationKeyDocument.parse("v1:function:demo.payment:()").refinedValue()
+                    ),
             )
         val outcome =
             OperationOutcome.Complete(
                 EvidenceEnvelope(
                     CanonicalOperation.QUERY_RUN.id,
-                    EvidenceBasis.Live(live),
+                    EvidenceBasis.Live(queryLiveEvidence()),
                     QueryRunResult(fixtureQueryQuestion(), bounded(listOf(item)), bounded(emptyList())),
                 )
             )
         val encoded = CanonicalOperationWireBindings.queryRun.encodeOutcome(outcome) as WireEncoding.Encoded
         assertTrue(encoded.document.contains("\"source\":{\"text\":\"fun payment() = 1\\n\""))
+        assertTrue(
+            encoded.document.contains("\"key\":{\"type\":\"AVAILABLE\",\"value\":\"v1:function:demo.payment:()\"}")
+        )
         assertTrue(encoded.document.contains("\"row_id\":\"result-row:v1:00000000-0000-0000-0000-000000000002\""))
         assertEquals(
             outcome,

@@ -70,15 +70,12 @@
     <ID>NamedArguments:CanonicalDiagnosticCheckProtocol.kt:CanonicalDiagnosticCheckProtocol$project(stored, current, report, request.path)</ID>
     <ID>NamedArguments:CanonicalDiagnosticCheckProtocol.kt:DiagnosticProgressDocument( stage, inventory, analyzed, report, if (next == DiagnosticNextPage.RetentionUnavailable) io.github.amichne.kast.protocol.contract.DiagnosticProgressStop.RETENTION_CAPACITY_EXCEEDED else result.progressStop(), known, requestedPath, )</ID>
     <ID>NamedArguments:CanonicalDiagnosticCheckProtocol.kt:issueRangeCandidate( scope.lease, workspaceFile, location.range.start.value, location.range.endExclusive.value, )</ID>
-    <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$CanonicalQueryProtocol( recording, authority, state, invocation, producerSeeds, peerSiteAdmissions = peerSiteAdmissions, )</ID>
-    <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$accumulate(semanticRequest, lease, budget, policy, invocation)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$admissionAuthority(authority, request, lease, peerSelections)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$admitImpact(lease, admissionAuthority, producerSeeds, budget, peerSiteAdmissions)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$admitSyntax( lease, admissionAuthority, retained, if (source is QueryFromDocument.Impact &amp;&amp; impact != null) mapOf(source to impact.source) else emptyMap(), )</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$executeAdmitted(request, lease, budget, checkpoint, claim)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$executeOwned(acquired.request, acquired.checkpoint, acquired.claim, lease, budget)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$executeOwned(request, null, acquired.claim, lease, budget)</ID>
-    <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$project(run, lease, accumulated, policy, acquired.claim)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$projectExecution(request, lease, operations.run(execution), publicationOwner)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$readRetained(request, lease, acquired.claim, budget.outputResults)</ID>
     <ID>NamedArguments:CanonicalQueryReferences.kt:CanonicalQueryReferences$restoreRange( lease, workspaceFile, rawStartInclusive, rawEndExclusive, )</ID>

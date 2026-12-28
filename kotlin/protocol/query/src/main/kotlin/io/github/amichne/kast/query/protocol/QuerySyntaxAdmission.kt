@@ -88,6 +88,8 @@ private fun QueryFromDocument.admitSource(
                     QueryReferenceSourceAdmission.Admitted(QuerySourceSyntax.Location(admitted.value))
                 is Refinement.Rejected -> QueryReferenceSourceAdmission.RequestRejected
             }
+        // The key resolves to an exact reference before a page runs, so a page never admits one.
+        is QueryFromDocument.DeclarationKey -> QueryReferenceSourceAdmission.RequestRejected
         is QueryFromDocument.Symbols -> discovery.syntax().admitted()
         is QueryFromDocument.Library -> syntax().admitted()
         is QueryFromDocument.TextWord ->
