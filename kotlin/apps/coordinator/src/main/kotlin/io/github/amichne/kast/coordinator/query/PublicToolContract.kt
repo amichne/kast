@@ -42,7 +42,10 @@ enum class PublicToolParameter(val path: String) {
 
 @Serializable
 enum class PublicToolRule(val correction: String) {
-    SIMPLE_NAME("Supply an unqualified declaration name without backticks; put its package in scope.package_name."),
+    SIMPLE_NAME(
+        "Supply an unqualified declaration name; put its package in scope.package_name. " +
+            "Keep the backticks of a name that can read as a signature or a pattern."
+    ),
     INDEXED_WORD(
         "Supply one ASCII identifier word of at most 256 characters; matching is case-sensitive and whole-word."
     ),

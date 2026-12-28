@@ -93,6 +93,26 @@ class ExactNameCandidateFilesNativeTest : HeavyPlatformTestCase() {
         }
     }
 
+    fun testNamesOfSeveralWordsIgnoreUnrelatedBodies() {
+        val names = listOf("two words", "404 is returned", "it's blank, so parse(x) → nothing", "plainBacktick")
+        val source =
+            names.joinToString("\n", "package proof.caching\nfun container() {\n", "\n}") { "    val `$it` = 1" }
+        val fixture = prepare(targetSource = source, largeBodies = true)
+        for (name in names) {
+            val result =
+                discover(fixture = fixture, grant = INDEXED_GRANT, name = name, kind = CompilerSymbolKind.PROPERTY)
+            assertAuthoredDeclaration(
+                fixture = fixture,
+                batch = complete(result.outcome),
+                source = source,
+                name = name,
+                declaration = "val `$name`",
+            )
+            assertEquals(1, result.observation.calls[IntellijReadCall.PSI_FIND_FILE])
+            result.observation.assertFinished()
+        }
+    }
+
     fun testAbsentExactNameAvoidsAllUnrelatedBodies() {
         val fixture = prepare(largeBodies = true)
         val result =
@@ -112,14 +132,16 @@ class ExactNameCandidateFilesNativeTest : HeavyPlatformTestCase() {
 
     fun testExactNamesOutsideTheWordIndexGrammarKeepFullCoverage() {
         val longName = "n".repeat(101)
+        val longWord = "a $longName"
         val source =
             """
             package proof.caching
             fun container() {
                 val café = 1
-                val `two words` = 2
+                val `le café` = 2
                 val `$longName` = 3
-                val `plainBacktick` = 4
+                val `$longWord` = 4
+                val `costs ${'$'}5` = 5
             }
             """
                 .trimIndent()
@@ -127,9 +149,10 @@ class ExactNameCandidateFilesNativeTest : HeavyPlatformTestCase() {
         for ((name, declaration) in
             listOf(
                 "café" to "val café",
-                "two words" to "val `two words`",
+                "le café" to "val `le café`",
                 longName to "val `$longName`",
-                "plainBacktick" to "val `plainBacktick`",
+                longWord to "val `$longWord`",
+                "costs \$5" to "val `costs \$5`",
             )) {
             val result =
                 discover(fixture = fixture, grant = FALLBACK_GRANT, name = name, kind = CompilerSymbolKind.PROPERTY)
