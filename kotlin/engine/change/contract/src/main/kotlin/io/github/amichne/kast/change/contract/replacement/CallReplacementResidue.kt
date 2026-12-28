@@ -52,6 +52,8 @@ enum class ResidueDetail(val reason: ResidueReason) {
     COMPILER_ERROR(ResidueReason.POSTCONDITION_FAILED),
     /** The change moves a name in or near the call to another declaration. */
     BINDING_MOVED(ResidueReason.POSTCONDITION_FAILED),
+    /** The change gives an expression or a declaration near the call another type. */
+    NEARBY_TYPE_DIFFERS(ResidueReason.POSTCONDITION_FAILED),
     /** The changes of the file did not reach a combination that passes each check. */
     NOT_SETTLED(ResidueReason.POSTCONDITION_FAILED),
 }

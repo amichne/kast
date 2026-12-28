@@ -114,7 +114,10 @@ data class CallReplacementReasonCountDocument(
     @ProtocolIntegerConstraint(minimum = 1) val count: Int,
 )
 
-/** The place of one use. [line] starts at one, and the offsets count characters from the start of the file. */
+/**
+ * The place of one use. [line] starts at one. The offsets count characters from the start of the file, and each line
+ * end counts as one character, also when the file writes it as two.
+ */
 @Serializable
 data class CallReplacementSiteDocument(
     @Serializable(with = WorkspaceFileTextSerializer::class) val file: ProtocolText,
@@ -215,6 +218,8 @@ enum class CallReplacementDetailDocument {
     COMPILER_ERROR,
     /** The change moves a name in or near the call to another declaration. */
     BINDING_MOVED,
+    /** The change gives an expression or a declaration near the call another type. */
+    NEARBY_TYPE_DIFFERS,
     /** The changes of the file did not reach a combination that passes each check. */
     NOT_SETTLED,
 }

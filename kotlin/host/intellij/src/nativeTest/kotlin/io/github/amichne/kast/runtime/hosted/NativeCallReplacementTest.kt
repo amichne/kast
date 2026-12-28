@@ -1,35 +1,21 @@
 package io.github.amichne.kast.runtime.hosted
 
-import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.module.JavaModuleType
-import com.intellij.openapi.projectRoots.JavaSdk
-import com.intellij.openapi.projectRoots.Sdk
-import com.intellij.openapi.vfs.VirtualFile
-import io.github.amichne.kast.change.protocol.replacement.CanonicalCallReplacementProtocol
-import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.protocol.contract.CallArgumentConditionDocument
 import io.github.amichne.kast.protocol.contract.CallArgumentDocument
 import io.github.amichne.kast.protocol.contract.CallArgumentValueDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementDetailDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementNameKindDocument
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
-import io.github.amichne.kast.protocol.contract.CallReplacementPlanResult
 import io.github.amichne.kast.protocol.contract.CallReplacementReasonDocument
-import io.github.amichne.kast.protocol.contract.CallReplacementSiteDocument
 import io.github.amichne.kast.protocol.contract.ConstructorArgumentDocument
-import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.UnsupportedDeclarationShapeDocument
-import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
-import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
-import io.github.amichne.kast.query.protocol.evidenceBasis
 import kotlinx.coroutines.runBlocking
 
 /** One recipe over real source: the compiler decides each use, and no file changes. */
-class NativeCallReplacementTest : NativeSmartModeFixtureTest() {
+class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
     fun testEachUseIsAChangeOrAReason() = runBlocking {
@@ -65,8 +51,8 @@ class NativeCallReplacementTest : NativeSmartModeFixtureTest() {
     fun testALambdaThatNeedsTheOldFunctionKeepsItsCall() = runBlocking {
         val recipe =
             CallReplacementPlanRequest(
-                old = keyDocument("v1:function:old.legacyRun:(kotlin.String?,kotlin.Function0<kotlin.String>)"),
-                new = keyDocument("v1:function:now.run:(kotlin.Function0<kotlin.String>)"),
+                old = declarationKey("v1:function:old.legacyRun:(kotlin.String?,kotlin.Function0<kotlin.String>)"),
+                new = declarationKey("v1:function:now.run:(kotlin.Function0<kotlin.String>)"),
                 conditions = nullLiteral("tag"),
                 arguments =
                     packetQueryList(
@@ -92,7 +78,7 @@ class NativeCallReplacementTest : NativeSmartModeFixtureTest() {
     fun testAnotherResultTypeKeepsEachCall() = runBlocking {
         val calls =
             "package app\nval text = legacy.legacyFetch(\"a\", null)\nfun unused() { legacy.legacyFetch(\"b\", null) }\n"
-        val count = keyDocument("v1:function:api.count:(api.FetchKey)")
+        val count = declarationKey("v1:function:api.count:(api.FetchKey)")
         val plan = fixture(LIBRARY + ("app/Calls.kt" to calls)).plan(fetchRecipe.copy(new = count))
         assertEquals(0, plan.changed)
         assertEquals(
@@ -108,12 +94,12 @@ class NativeCallReplacementTest : NativeSmartModeFixtureTest() {
         val member = "v1:function:api.Client.fetch:(api.FetchKey)"
         assertEquals(
             CallReplacementPlanRejection.DeclarationUnsupported(
-                keyDocument(member),
+                declarationKey(member),
                 UnsupportedDeclarationShapeDocument.NOT_TOP_LEVEL,
             ),
-            fixture.rejection(fetchRecipe.copy(new = keyDocument(member))),
+            fixture.rejection(fetchRecipe.copy(new = declarationKey(member))),
         )
-        val absent = keyDocument("v1:function:api.absent:(api.FetchKey)")
+        val absent = declarationKey("v1:function:api.absent:(api.FetchKey)")
         when (val missing = fixture.rejection(fetchRecipe.copy(new = absent))) {
             is CallReplacementPlanRejection.DeclarationKey ->
                 assertEquals(absent to DeclarationKeyRejectionReason.NOT_FOUND, missing.key to missing.reason)
@@ -123,47 +109,6 @@ class NativeCallReplacementTest : NativeSmartModeFixtureTest() {
             is CallReplacementPlanRejection.SourceRootsNotImported,
             is CallReplacementPlanRejection.Read -> fail("$missing")
         }
-    }
-
-    private fun CallReplacementSiteDocument.place() = "${file.value.substringAfter("/replacement/src/")}:$line"
-
-    private suspend fun NativeScopedTraceFixture.plan(request: CallReplacementPlanRequest): CallReplacementPlanResult =
-        when (val outcome = execute(request)) {
-            is OperationOutcome.Complete -> outcome.evidence.payload
-            is OperationOutcome.Qualified -> error("Partial plan: ${outcome.qualification}")
-            is OperationOutcome.Rejected -> error("Rejected: ${outcome.reason}")
-        }
-
-    private suspend fun NativeScopedTraceFixture.rejection(request: CallReplacementPlanRequest) =
-        when (val outcome = execute(request)) {
-            is OperationOutcome.Complete -> error("Plan: ${outcome.evidence.payload.summary.value}")
-            is OperationOutcome.Qualified -> error("Partial plan: ${outcome.qualification}")
-            is OperationOutcome.Rejected -> outcome.reason
-        }
-
-    private suspend fun NativeScopedTraceFixture.execute(request: CallReplacementPlanRequest) =
-        CanonicalCallReplacementProtocol(callReplacementReads(policy)).execute(request, lease, lease.evidenceBasis())
-
-    private fun fixture(sources: Map<String, String>): NativeScopedTraceFixture {
-        lateinit var sdk: Sdk
-        lateinit var base: VirtualFile
-        ApplicationManager.getApplication().invokeAndWait {
-            sdk = JavaSdk.getInstance().createJdk("replacement-jdk", System.getProperty("java.home"), false)
-            registerTestProjectJdk(sdk)
-            base =
-                WriteCommandAction.writeCommandAction(project).compute<VirtualFile, RuntimeException> {
-                    getOrCreateProjectBaseDir().createChildDirectory(this, "replacement")
-                }
-        }
-        val (fixture, files) =
-            NativeSourceContextFixture(project = project, base = base, module = module, sdk = sdk)
-                .prepare(
-                    sources = sources + ("gen/Generated.kt" to GENERATED),
-                    sourceSets = mapOf("" to "main", "gen" to "generated"),
-                    generated = setOf("gen"),
-                )
-        check(files.isNotEmpty())
-        return fixture
     }
 }
 
@@ -202,13 +147,6 @@ private val LAMBDAS =
                 .trimIndent(),
     )
 
-private val GENERATED =
-    """
-    package gen
-    fun generated() = legacy.legacyFetch("g", null)
-    """
-        .trimIndent()
-
 private val USES =
     mapOf(
         "app/Calls.kt" to
@@ -242,6 +180,7 @@ private val USES =
             package app
             import legacy.legacyFetch as old
             val aliased = old("a", null)
+            val joined = listOf("b", "c").joinToString(separator = "-") { it }
             """
                 .trimIndent(),
         "app/Shadow.kt" to
@@ -339,12 +278,10 @@ private val RESIDUE =
         .trimIndent()
         .lines()
 
-private fun keyDocument(raw: String): DeclarationKeyDocument = DeclarationKeyDocument.parse(raw).packetQueryRefined()
-
 private val fetchRecipe =
     CallReplacementPlanRequest(
-        old = keyDocument("v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)"),
-        new = keyDocument("v1:function:api.fetch:(api.FetchKey)"),
+        old = declarationKey("v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)"),
+        new = declarationKey("v1:function:api.fetch:(api.FetchKey)"),
         conditions = nullLiteral("fallback"),
         arguments =
             packetQueryList(
@@ -352,7 +289,7 @@ private val fetchRecipe =
                     CallArgumentDocument(
                         packetQueryText("key"),
                         CallArgumentValueDocument.Construct(
-                            keyDocument("v1:constructor:api.FetchKey:(kotlin.String)"),
+                            declarationKey("v1:constructor:api.FetchKey:(kotlin.String)"),
                             packetQueryList(
                                 listOf(ConstructorArgumentDocument(packetQueryText("value"), packetQueryText("id")))
                             ),
@@ -362,20 +299,5 @@ private val fetchRecipe =
             ),
     )
 
-private fun nullLiteral(parameter: String) =
-    packetQueryList(
-        listOf<CallArgumentConditionDocument>(
-            CallArgumentConditionDocument.ArgumentIsNullLiteral(packetQueryText(parameter))
-        )
-    )
-
 private fun incomplete(limitation: RelationLimitationDocument) =
     CallReplacementPlanRejection.SelectionIncomplete(packetQueryList(listOf(limitation)))
-
-private val policy =
-    QueryInvocationPolicy(
-        previewRows = NativeScopedTraceFixture.resources.resultLimit,
-        previewBytesLimit = NativePacketQueryServices.budget.returnedBytes,
-        retainedBytes = NativePacketQueryServices.budget.returnedBytes,
-        previewBytes = CanonicalQueryCliDocuments::previewBytes,
-    )

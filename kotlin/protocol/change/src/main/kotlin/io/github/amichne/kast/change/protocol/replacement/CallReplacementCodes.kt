@@ -42,6 +42,7 @@ internal fun ResidueDetail.document(): CallReplacementDetailDocument =
         ResidueDetail.ARGUMENT_TYPE_DIFFERS -> CallReplacementDetailDocument.ARGUMENT_TYPE_DIFFERS
         ResidueDetail.COMPILER_ERROR -> CallReplacementDetailDocument.COMPILER_ERROR
         ResidueDetail.BINDING_MOVED -> CallReplacementDetailDocument.BINDING_MOVED
+        ResidueDetail.NEARBY_TYPE_DIFFERS -> CallReplacementDetailDocument.NEARBY_TYPE_DIFFERS
         ResidueDetail.NOT_SETTLED -> CallReplacementDetailDocument.NOT_SETTLED
     }
 

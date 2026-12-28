@@ -18,6 +18,9 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaReceiverParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSyntheticJavaPropertySymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.markers.KaNamedSymbol
 import org.jetbrains.kotlin.psi.KtFile
 
 /** The declaration that a name selects, in a form that both texts of a file share. */
@@ -32,6 +35,8 @@ internal sealed interface BindingTarget {
         val receiver: List<DeclarationType>,
         val parameters: List<DeclarationType>,
     ) : BindingTarget
+
+    data class Parameter(val owner: BindingTarget, val name: String) : BindingTarget
 
     /** Kast has no identity for the declaration, so two of them prove nothing. */
     class Unidentified : BindingTarget
@@ -75,8 +80,17 @@ private fun KaSession.compiledTarget(symbol: KaSymbol, text: BindingText): Bindi
         is KaReceiverParameterSymbol -> bindingTarget(symbol.owningCallableSymbol, text)
         is KaSyntheticJavaPropertySymbol -> bindingTarget(symbol.javaGetterSymbol, text)
         is KaConstructorSymbol -> callable(symbol.containingClassId?.asString(), symbol)
+        is KaValueParameterSymbol -> parameter(symbol, text)
+        is KaTypeParameterSymbol -> parameter(symbol, text)
         is KaCallableSymbol -> callable(symbol.callableId?.toString(), symbol)
         else -> BindingTarget.Unidentified()
+    }
+
+/** A parameter in compiled code has no name of its own, so its declaration and its name identify it. */
+private fun KaSession.parameter(symbol: KaNamedSymbol, text: BindingText): BindingTarget =
+    when (val owner = symbol.containingSymbol) {
+        null -> BindingTarget.Unidentified()
+        else -> BindingTarget.Parameter(bindingTarget(owner, text), symbol.name.asString())
     }
 
 private fun named(name: String?): BindingTarget =

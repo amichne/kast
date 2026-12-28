@@ -26,19 +26,34 @@ class RewrittenSourceTest {
     }
 
     @Test
-    fun `each kept character has its place in both texts, and a written one has none`() {
-        val rewrite = rewrite(source.legacyCall("legacyFetch(a, null)", "a"), NameSpelling.QUALIFIED)
-        val rewritten = RewrittenSource.compose(source, listOf(rewrite))
-        assertEquals("val value = legacyFetch(api.fetch(api.FetchKey(a)), null) // end", rewritten.text)
-        for (text in listOf("val value", "a)", "null) //", "end")) {
-            val original = if (text == "a)") source.indexOf("(a,") + 1 else source.lastIndexOf(text)
-            val new = if (text == "a)") rewritten.text.indexOf("(a)") + 1 else rewritten.text.lastIndexOf(text)
-            assertEquals(CounterpartOffset.At(new), rewritten.rewrittenOffset(original), text)
-            assertEquals(CounterpartOffset.At(original), rewritten.originalOffset(new), text)
-        }
+    fun `each kept part has its place in both texts, and a written one has none`() {
+        val call = "legacyFetch(a, null)"
+        val rewritten =
+            RewrittenSource.compose(source, listOf(rewrite(source.legacyCall(call, "a"), NameSpelling.QUALIFIED)))
+        val changed = "api.fetch(api.FetchKey(a))"
+        assertEquals("val value = legacyFetch($changed, null) // end", rewritten.text)
+        val outer = "legacyFetch($changed, null)"
+        val inArgument = source.indexOf("(a,") + 1 to rewritten.text.indexOf("(a)") + 1
+        assertEquals(place(rewritten.text, "val value"), rewritten.rewrittenRange(source, "val value"))
+        assertEquals(place(rewritten.text, outer), rewritten.rewrittenRange(source, "legacyFetch($call, null)"))
+        assertEquals(place(rewritten.text, "$changed, null"), rewritten.rewrittenRange(source, "$call, null"))
+        assertEquals(place(rewritten.text, "($changed"), rewritten.rewrittenRange(source, "($call"))
+        assertEquals(
+            CounterpartRange.At(inArgument.second, inArgument.second + 1),
+            rewritten.rewrittenRange(inArgument.first, inArgument.first + 1),
+        )
+        assertEquals(CounterpartOffset.At(inArgument.first), rewritten.originalOffset(inArgument.second))
+        assertEquals(CounterpartRange.Absent, rewritten.rewrittenRange(source, call))
+        assertEquals(CounterpartRange.Absent, rewritten.rewrittenRange(source, "legacyFetch(a"))
+        assertEquals(CounterpartRange.Absent, rewritten.rewrittenRange(3, 3))
         assertEquals(CounterpartOffset.Absent, rewritten.originalOffset(rewritten.text.indexOf("api.fetch")))
-        assertEquals(CounterpartOffset.Absent, rewritten.rewrittenOffset(source.indexOf("legacyFetch(a")))
     }
+
+    private fun RewrittenSource.rewrittenRange(source: String, text: String): CounterpartRange =
+        rewrittenRange(source.indexOf(text), source.indexOf(text) + text.length)
+
+    private fun place(source: String, text: String): CounterpartRange =
+        CounterpartRange.At(source.indexOf(text), source.indexOf(text) + text.length)
 
     private fun rewrite(call: ObservedCall, spelling: NameSpelling) =
         CallRewrite(

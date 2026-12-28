@@ -2,10 +2,10 @@
 
 package io.github.amichne.kast.change.intellij.replacement
 
-import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.change.contract.replacement.AttemptObservation
 import io.github.amichne.kast.change.contract.replacement.BoundCallReplacement
 import io.github.amichne.kast.change.contract.replacement.CounterpartOffset
+import io.github.amichne.kast.change.contract.replacement.CounterpartRange
 import io.github.amichne.kast.change.contract.replacement.NameBinding
 import io.github.amichne.kast.change.contract.replacement.PassedValue
 import io.github.amichne.kast.change.contract.replacement.ReplacementAttempt
@@ -21,18 +21,14 @@ import org.jetbrains.kotlin.analysis.api.projectStructure.KaDanglingFileResoluti
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.session.analyzeCopy
 import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
-import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
-import org.jetbrains.kotlin.psi.KtArrayAccessExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
-import org.jetbrains.kotlin.psi.KtImportList
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
-import org.jetbrains.kotlin.psi.KtPackageDirective
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtReferenceExpression
 
@@ -53,7 +49,7 @@ internal class ReplacementFileCheck(
     private val originalTypes: Map<ExactDeclarationTextRange, ExpressionType>,
 ) : ReplacementCheck {
     private val original: OriginalFacts =
-        analyze(file) { OriginalFacts(errors(file), bindings(BindingText.Original(file))) }
+        analyze(file) { OriginalFacts(errors(file), fileFacts(BindingText.Original(file))) }
 
     override fun observe(attempts: List<ReplacementAttempt>): List<AttemptObservation> =
         if (attempts.isEmpty()) emptyList()
@@ -66,7 +62,7 @@ internal class ReplacementFileCheck(
             }
         }
 
-    private data class OriginalFacts(val errors: Set<CompilerError>, val bindings: Map<NamePlace, Set<BindingTarget>>)
+    private data class OriginalFacts(val errors: Set<CompilerError>, val facts: FileFacts)
 
     private inner class RewrittenFile(
         private val text: BindingText.Rewritten,
@@ -82,12 +78,27 @@ internal class ReplacementFileCheck(
             val calls = attempts.map { newCall(it) }
             val names = calls.map { call -> call?.let { names(it) } }
             val own = attempts.indices.map { ownFacts(attempts[it], calls[it], names[it]) }
-            return if (own.any { it != AttemptObservation.Verified }) own
-            else {
-                val errors = attributed(newErrors(), ResidueDetail.COMPILER_ERROR)
-                if (errors.any { it != AttemptObservation.Verified }) errors
-                else attributed(movedNames(), ResidueDetail.BINDING_MOVED)
-            }
+            return if (own.any { it != AttemptObservation.Verified }) own else surroundings()
+        }
+
+        /** A signature comes first, because another signature is the cause of each fact that differs at its uses. */
+        private fun KaSession.surroundings(): List<AttemptObservation> {
+            val current = fileFacts(text)
+            val before = original.facts
+            return sequenceOf(
+                    {
+                        attributed(
+                            differences(before.signatures, current.signatures),
+                            ResidueDetail.NEARBY_TYPE_DIFFERS,
+                        )
+                    },
+                    { attributed(newErrors(), ResidueDetail.COMPILER_ERROR) },
+                    { attributed(differences(before.selections, current.selections), ResidueDetail.BINDING_MOVED) },
+                    { attributed(differences(before.types, current.types), ResidueDetail.NEARBY_TYPE_DIFFERS) },
+                )
+                .map { observe -> observe() }
+                .firstOrNull { round -> round.any { it != AttemptObservation.Verified } }
+                ?: attempts.map { AttemptObservation.Verified }
         }
 
         private fun newCall(attempt: ReplacementAttempt): KtCallExpression? =
@@ -183,17 +194,15 @@ internal class ReplacementFileCheck(
                 error.offset.takeUnless { known }
             }
 
-        /** Each place whose name exists in both texts and selects another declaration in the new one. */
-        private fun KaSession.movedNames(): List<Int> {
-            val current = bindings(text)
-            return original.bindings.mapNotNull { (place, before) ->
-                when (val offset = text.source.rewrittenOffset(place.offset)) {
-                    is CounterpartOffset.At ->
-                        offset.offset.takeUnless { current[place.copy(offset = offset.offset)] == before }
-                    CounterpartOffset.Absent -> null
+        /** Each element that exists in both texts and has another fact, or none, in the new one. */
+        private fun <Fact> differences(before: Map<ElementPlace, Fact>, after: Map<ElementPlace, Fact>): List<Int> =
+            before.mapNotNull { (place, fact) ->
+                when (val range = text.source.rewrittenRange(place.start, place.end)) {
+                    is CounterpartRange.At ->
+                        range.start.takeUnless { after[place.copy(start = range.start, end = range.end)] == fact }
+                    CounterpartRange.Absent -> null
                 }
             }
-        }
 
         /**
          * Gives each problem to the calls that can cause it: the innermost changed call around it, else the changed
@@ -204,7 +213,11 @@ internal class ReplacementFileCheck(
             val direct = problems.mapNotNull { problem ->
                 calls.filter { problem in it }.minByOrNull { it.last - it.first }
             }
-            val causes = direct.ifEmpty { problems.flatMap { callsNear(it, calls) } }.toSet()
+            val causes =
+                direct
+                    .ifEmpty { problems.flatMap { callsNear(it, calls) } }
+                    .ifEmpty { if (problems.isEmpty()) emptyList() else calls }
+                    .toSet()
             return calls.map { if (it in causes) AttemptObservation.Failed(detail) else AttemptObservation.Verified }
         }
 
@@ -214,7 +227,7 @@ internal class ReplacementFileCheck(
                     .takeWhile { it !is KtFile }
                     .lastOrNull { it is KtDeclaration && it !is KtClassOrObject }
                     ?.textRange
-            return calls.filter { region?.contains(it.first) == true }.ifEmpty { calls }
+            return calls.filter { region?.contains(it.first) == true }
         }
     }
 
@@ -226,8 +239,6 @@ private val intendedNames = AttemptObservation.Names(NameBinding.INTENDED, NameB
 
 private data class CompilerError(val factory: String, val offset: Int)
 
-private data class NamePlace(val syntax: Class<out KtReferenceExpression>, val offset: Int)
-
 private fun KaSession.errors(file: KtFile): Set<CompilerError> =
     file
         .collectDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
@@ -236,29 +247,6 @@ private fun KaSession.errors(file: KtFile): Set<CompilerError> =
             CompilerError(error.factoryName, (error.textRanges.firstOrNull() ?: error.psi.textRange).startOffset)
         }
         .toSet()
-
-/** What each name, call and index of the text selects, except in the package and import lines. */
-private fun KaSession.bindings(text: BindingText): Map<NamePlace, Set<BindingTarget>> =
-    PsiTreeUtil.collectElementsOfType(text.file, KtReferenceExpression::class.java)
-        .filter { PsiTreeUtil.getParentOfType(it, KtImportList::class.java, KtPackageDirective::class.java) == null }
-        .associate { name ->
-            NamePlace(name.javaClass, name.placeOffset()) to
-                name.references
-                    .filterIsInstance<KtReference>()
-                    .flatMap { it.resolveToSymbols() }
-                    .map { bindingTarget(it, text) }
-                    .toSet()
-        }
-
-/** A call and an index expression can start with a changed call, so their arguments give their place. */
-private fun KtReferenceExpression.placeOffset(): Int =
-    when (this) {
-            is KtCallExpression -> valueArgumentList ?: lambdaArguments.firstOrNull() ?: this
-            is KtArrayAccessExpression -> indicesNode
-            else -> this
-        }
-        .textRange
-        .startOffset
 
 /** The call that this expression is, with or without a package qualifier. */
 internal fun KtExpression.calledExpression(): KtCallExpression? =

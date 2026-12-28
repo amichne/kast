@@ -13,6 +13,14 @@ sealed interface CounterpartOffset {
     data object Absent : CounterpartOffset
 }
 
+/** Where a part of the original text is in the new one. */
+sealed interface CounterpartRange {
+    data class At(val start: Int, val end: Int) : CounterpartRange
+
+    /** The new text does not hold this part. */
+    data object Absent : CounterpartRange
+}
+
 /** The text of one file with a set of changes, and the place of each kept character in both texts. */
 class RewrittenSource
 private constructor(
@@ -25,7 +33,34 @@ private constructor(
             .firstOrNull { rewritten in it.rewrittenStart until it.rewrittenStart + it.length }
             ?.let { CounterpartOffset.At(it.originalStart + rewritten - it.rewrittenStart) } ?: CounterpartOffset.Absent
 
-    fun rewrittenOffset(original: Int): CounterpartOffset =
+    /**
+     * Where the text between [start] and [end] is in the new text. It can hold changed calls, and also start or end
+     * with one. A changed call itself has no counterpart, because the change writes it.
+     */
+    fun rewrittenRange(start: Int, end: Int): CounterpartRange =
+        if (start >= end || calls.keys.any { it.startInclusive == start && it.endExclusive == end })
+            CounterpartRange.Absent
+        else
+            when (val first = rewrittenStart(start, end)) {
+                CounterpartOffset.Absent -> CounterpartRange.Absent
+                is CounterpartOffset.At ->
+                    when (val last = rewrittenLast(start, end)) {
+                        CounterpartOffset.Absent -> CounterpartRange.Absent
+                        is CounterpartOffset.At -> CounterpartRange.At(first.offset, last.offset + 1)
+                    }
+            }
+
+    private fun rewrittenStart(start: Int, end: Int): CounterpartOffset =
+        calls.entries
+            .firstOrNull { it.key.startInclusive == start && it.key.endExclusive <= end }
+            ?.let { CounterpartOffset.At(it.value.first) } ?: rewrittenOffset(start)
+
+    private fun rewrittenLast(start: Int, end: Int): CounterpartOffset =
+        calls.entries
+            .firstOrNull { it.key.endExclusive == end && start <= it.key.startInclusive }
+            ?.let { CounterpartOffset.At(it.value.last) } ?: rewrittenOffset(end - 1)
+
+    private fun rewrittenOffset(original: Int): CounterpartOffset =
         kept
             .firstOrNull { original in it.originalStart until it.originalStart + it.length }
             ?.let { CounterpartOffset.At(it.rewrittenStart + original - it.originalStart) } ?: CounterpartOffset.Absent

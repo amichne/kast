@@ -5,7 +5,6 @@ import io.github.amichne.kast.symbol.contract.DeclarationTypeArgument
 import io.github.amichne.kast.workspace.intellij.read.declarationType
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
-import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.psi.KtExpression
 
@@ -37,11 +36,7 @@ private fun KaSession.functionForms(type: KaType, depth: Int): List<FunctionType
         is KaClassType ->
             if (depth > MAX_TYPE_DEPTH) emptyList()
             else {
-                val own =
-                    if (expanded is KaFunctionType)
-                        listOf(FunctionTypeForm(expanded.hasReceiver, expanded.contextParameterTypes.size))
-                    else emptyList()
-                own +
+                functionForm(expanded) +
                     expanded.qualifiers
                         .flatMap { it.typeArguments }
                         .mapNotNull { it.type }
