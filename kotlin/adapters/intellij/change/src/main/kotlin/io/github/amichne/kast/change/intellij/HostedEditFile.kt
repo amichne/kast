@@ -3,7 +3,9 @@ package io.github.amichne.kast.change.intellij
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.impl.LoadTextUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
@@ -103,7 +105,7 @@ internal class HostedEditFile(
 
     private fun checkedAfterWrite(file: VirtualFile, original: ByteArray): AddDeclarationRollbackResult {
         VfsUtil.markDirtyAndRefresh(false, false, false, file)
-        val sameText = onEdt { reloadedDocument(file) }
+        val sameText = onEdt { documentFollows(file) }
         return try {
             if (sameText && holds(path, original)) AddDeclarationRollbackResult.RolledBack
             else rejected(AddDeclarationRollbackFailure.WRITE_REJECTED)
@@ -113,16 +115,23 @@ internal class HostedEditFile(
         }
     }
 
-    /** The user can type between the write and this reload, and a reload would lose that text. */
-    private fun reloadedDocument(file: VirtualFile): Boolean {
-        val documents = FileDocumentManager.getInstance()
-        val loaded = documents.getCachedDocument(file)
-        val reloads = loaded != null && !documents.isDocumentUnsaved(loaded)
-        if (reloads) {
-            documents.reloadFromDisk(loaded, project)
-            PsiDocumentManager.getInstance(project).commitDocument(loaded)
+    /** Without a loaded document, the next read takes the text from the file. */
+    private fun documentFollows(file: VirtualFile): Boolean =
+        when (val loaded = FileDocumentManager.getInstance().getCachedDocument(file)) {
+            null -> true
+            else -> reloaded(loaded, file)
         }
-        return loaded == null || reloads
+
+    /**
+     * The user can type between the write and this reload, and a reload would lose that text. An extension of the IDE
+     * can also refuse a reload without a failure, so only the text of the document shows that it came from the file.
+     */
+    private fun reloaded(loaded: Document, file: VirtualFile): Boolean {
+        val documents = FileDocumentManager.getInstance()
+        if (documents.isDocumentUnsaved(loaded)) return false
+        documents.reloadFromDisk(loaded, project)
+        PsiDocumentManager.getInstance(project).commitDocument(loaded)
+        return !hasOtherText(file) && loaded.immutableCharSequence.contentEquals(LoadTextUtil.loadText(file))
     }
 
     /** The IDE writes `FILE~` before it empties `FILE`, and an interrupted save leaves it. */
