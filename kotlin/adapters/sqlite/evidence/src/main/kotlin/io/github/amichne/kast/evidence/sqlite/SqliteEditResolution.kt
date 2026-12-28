@@ -102,9 +102,7 @@ internal fun Connection.storedResolution(
     binding: MutationPlanBinding
 ): Refinement<StoredResolution, MutationRecoveryEvidenceFailure> {
     if (!hasMutationTable(EDIT_RESOLUTION_TABLE_NAME)) return Refinement.Refined(StoredResolution.None)
-    return prepareStatement(
-            "SELECT resolution, checkpoint_sha256 FROM mutation_recovery_resolution WHERE identity = ?"
-        )
+    return prepareStatement("SELECT resolution, checkpoint_sha256 FROM mutation_recovery_resolution WHERE identity = ?")
         .use { statement ->
             statement.setString(1, planSpelling(binding))
             statement.executeQuery().use { rows ->
