@@ -31,10 +31,13 @@ internal class ResolvedQueryInputs(
 /** The reads that the inputs of a run need. Each one is its own invocation and publishes nothing. */
 internal interface QueryInputReads {
     /** Admits the plan of the run without a semantic read. */
-    suspend fun admit(run: QueryRunRequest.Run, subqueries: QuerySubqueryAnswers): Refinement<Unit, QueryRunRejection>
+    suspend fun admit(
+        request: QueryRunRequest.Run,
+        subqueries: QuerySubqueryAnswers,
+    ): Refinement<QueryPlanAcquisition, QueryRunRejection>
 
     suspend fun read(
-        run: QueryRunRequest.Run,
+        request: QueryRunRequest.Run,
         subqueries: QuerySubqueryAnswers,
         budget: QueryBudget,
     ): Refinement<AccumulatedSymbolQuery, QueryRunRejection>
@@ -51,11 +54,12 @@ internal class QueryInputResolution(
     private val state: QueryStateStore,
     private val authority: QueryReferenceAuthority,
     private val lease: SemanticReadAuthority,
+    private val owner: QueryInputOwner,
     private val meter: QueryInvocationMeter,
     private val reads: QueryInputReads,
 ) {
     suspend fun resolve(request: QueryRunRequest.Run): Refinement<ResolvedQueryInputs, QueryRunRejection> {
-        val run = request.withRetainedCompletionBases(state, lease)
+        val run = request.withRetainedCompletionBases(state, lease, owner)
         val source =
             when (val resolved = declarationKey(run).resolve()) {
                 is Refinement.Refined -> resolved.value

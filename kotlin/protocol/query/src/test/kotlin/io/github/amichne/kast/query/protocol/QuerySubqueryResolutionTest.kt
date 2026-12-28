@@ -3,6 +3,7 @@ package io.github.amichne.kast.query.protocol
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
@@ -27,9 +28,11 @@ import io.github.amichne.kast.query.contract.QueryExecutionResult
 import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryOperations
 import io.github.amichne.kast.query.contract.QueryResult
+import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.query.contract.QueryWorkCount
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -51,6 +54,11 @@ internal class QuerySubqueryResolutionTest : AutomaticSymbolQueryCase() {
             QueryMatchDocument.All,
             QueryScopeDocument(sourceSets = null, directory = null, packageName = null),
             bounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
+        )
+    private val keyed =
+        QueryFromDocument.DeclarationKey(
+            DeclarationKeyDocument.parse("v1:function:sample.subject:()").refined(),
+            everything.scope,
         )
     private val operand = operand()
     private val absenceSteps =
@@ -153,7 +161,49 @@ internal class QuerySubqueryResolutionTest : AutomaticSymbolQueryCase() {
         assertEquals(1, reads.executions.size)
     }
 
-    private inner class Reads(answer: () -> QueryExecutionResult) {
+    @Test
+    fun `a retained result that expires while another input reads still answers the run that named it`() = runTest {
+        val union = QueryStepDocument.Union(operand)
+        val shapes =
+            mapOf<String, (QueryFromDocument.Result) -> QueryRunRequest.Run>(
+                "source" to { input -> request.copy(from = input, steps = bounded(listOf(union))) },
+                "right input" to
+                    { input ->
+                        request.copy(steps = bounded(listOf(union, QueryStepDocument.Difference(input))))
+                    },
+                "right input beside a declaration key" to
+                    { input ->
+                        request.copy(from = keyed, steps = bounded(listOf(QueryStepDocument.Difference(input))))
+                    },
+                "input of the next sub-query" to
+                    { input ->
+                        val next = operand(QueryStepDocument.Difference(input))
+                        request.copy(steps = bounded(listOf(union, QueryStepDocument.Difference(next))))
+                    },
+            )
+        for ((place, ask) in shapes) {
+            var now = 0L
+            val store = QueryStateStore(clock = { TimeUnit.MILLISECONDS.toNanos(now) }, ttlMillis = 10)
+            val retained = QueryRetainedResult.capture(fixture.authority, complete).refined()
+            val issued = assertInstanceOf(QueryResultIssuance.Issued::class.java, store.issueResult(request, retained))
+            val reads =
+                Reads(store) {
+                    if (now < 12) now += 6
+                    complete
+                }
+            now = 6
+            val asked = ask(QueryFromDocument.Result(issued.reference))
+
+            assertInstanceOf(OperationOutcome.Complete::class.java, reads.answer(asked), place)
+            assertEquals(
+                rejected(QueryExecutionRejectionDocument.RESULT_UNAVAILABLE),
+                reads.answer(asked),
+                "$place after the run released it",
+            )
+        }
+    }
+
+    private inner class Reads(store: QueryStateStore = QueryStateStore(), answer: () -> QueryExecutionResult) {
         val executions = mutableListOf<QueryExecutionRequest>()
         val protocol =
             CanonicalQueryProtocol(
@@ -162,6 +212,7 @@ internal class QuerySubqueryResolutionTest : AutomaticSymbolQueryCase() {
                     answer().observedWork(QueryWorkCount.parse(7).refined())
                 },
                 fixture.references,
+                store,
             )
 
         suspend fun answer(run: QueryRunRequest.Run) =

@@ -26,7 +26,7 @@ internal class QueryRunPlanAdmission(
         request: QueryRunRequest.Run,
         subqueries: QuerySubqueryAnswers,
         lease: SemanticReadAuthority,
-        owner: QueryExecutionClaim?,
+        owner: QueryInputOwner,
         budget: QueryBudget,
     ): Refinement<QueryPlanAcquisition, QueryRunRejection> {
         val retained =

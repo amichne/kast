@@ -48,17 +48,21 @@ internal fun QueryResultRestoration.Restored.selectRows(
     }
 }
 
+/** The retained results that this run and every sub-query in it read. */
+internal fun QueryRunRequest.Run.resultInputsWithSubqueries(): List<QueryFromDocument.Result> =
+    resultInputs() + subqueries().flatMap { copy(from = it.from, steps = it.steps).resultInputsWithSubqueries() }
+
 /** Restores exactly the retained inputs protected by the active execution claim. */
 internal class QueryRetainedInputAdmission(private val state: QueryStateStore) {
     fun restore(
         request: QueryRunRequest.Run,
         lease: SemanticReadAuthority,
-        publicationOwner: QueryExecutionClaim?,
+        owner: QueryInputOwner,
     ): Refinement<Map<QueryFromDocument.Result, QueryRetainedResult>, QueryRunRejection> {
         val retained = linkedMapOf<QueryFromDocument.Result, QueryRetainedResult>()
         for (source in request.resultInputs()) {
             if (source in retained) continue
-            when (val restored = state.restoreResult(source.reference, lease, publicationOwner)) {
+            when (val restored = owner.restore(state, source.reference, lease)) {
                 is QueryResultRestoration.Restored -> {
                     if (source in request.completeRightInputs() && !restored.completionProven())
                         return rejectedResultInput(QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE)
