@@ -42,10 +42,21 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
     fun testACallThatDoesNotCompileGivesNoPlan() = runBlocking {
         val broken =
             "package app\nval good = legacy.legacyFetch(\"a\", null)\nval wrong = legacy.legacyFetch(\"b\", null, 3)\n"
-        assertEquals(
-            incomplete(RelationLimitationDocument.UNRESOLVED_TARGET),
-            fixture(LIBRARY + ("app/Broken.kt" to broken)).rejection(fetchRecipe),
-        )
+        when (val rejection = fixture(LIBRARY + ("app/Broken.kt" to broken)).rejection(fetchRecipe)) {
+            is CallReplacementPlanRejection.SelectionIncomplete ->
+                assertEquals(
+                    listOf("app/Broken.kt legacyFetch UNRESOLVED_TARGET"),
+                    rejection.omissionSamples.listed.values.map { sample ->
+                        val name = broken.substring(sample.start.value, sample.end.value)
+                        "${sample.file.value.substringAfter("/replacement/src/")} $name ${sample.reason}"
+                    },
+                )
+            is CallReplacementPlanRejection.Recipe,
+            is CallReplacementPlanRejection.DeclarationKey,
+            is CallReplacementPlanRejection.DeclarationUnsupported,
+            is CallReplacementPlanRejection.SourceRootsNotImported,
+            is CallReplacementPlanRejection.Read -> fail("$rejection")
+        }
     }
 
     fun testBuildOutputThatNoModelMarksKeepsItsCalls() = runBlocking {

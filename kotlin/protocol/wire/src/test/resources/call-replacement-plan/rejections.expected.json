@@ -28,7 +28,16 @@
     "declaration": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
     "shape": "EXTENSION"
   },
-  { "type": "SELECTION_INCOMPLETE", "limitations": ["UNRESOLVED_TARGET"] },
+  { "type": "SELECTION_INCOMPLETE", "limitations": ["RESULT_LIMIT_REACHED"] },
+  {
+    "type": "SELECTION_INCOMPLETE",
+    "limitations": ["UNRESOLVED_TARGET"],
+    "omission_samples": {
+      "limit": 5,
+      "listed": [{ "file": "src/App.kt", "start": 90, "end": 103, "reason": "UNRESOLVED_TARGET" }],
+      "remaining": 0
+    }
+  },
   {
     "type": "SOURCE_ROOTS_NOT_IMPORTED",
     "unimported_source_roots": { "workspace": "/workspace", "roots": ["app/src/main/kotlin"] }

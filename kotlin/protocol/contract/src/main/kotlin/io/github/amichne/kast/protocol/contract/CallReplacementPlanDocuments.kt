@@ -268,7 +268,11 @@ sealed interface CallReplacementPlanRejection : OperationRejection {
     @SerialName("SELECTION_INCOMPLETE")
     data class SelectionIncomplete(
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-        val limitations: BoundedProtocolList<RelationLimitationDocument>
+        val limitations: BoundedProtocolList<RelationLimitationDocument>,
+        /** Where the search left something out. A limit of the whole search, such as a full answer, has no place. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("omission_samples")
+        val omissionSamples: QueryOmissionSamplesDocument = QueryOmissionSamplesDocument.None,
     ) : CallReplacementPlanRejection
 
     /** Source that the IDE did not import can hold a use. */

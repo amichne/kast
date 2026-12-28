@@ -16,6 +16,8 @@ import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import java.io.InputStream
 import java.nio.file.Path
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -35,9 +37,9 @@ internal fun prepareCallReplacementPlan(
     val request =
         try {
             recipeJson.decodeFromJsonElement(CallReplacementPlanRequest.serializer(), document)
-        } catch (_: SerializationException) {
+        } catch (failure: SerializationException) {
             diagnostic(
-                "kast: The document is not a call replacement recipe. " +
+                "kast: The document is not a call replacement recipe. ${failure.absentFields()}" +
                     "Compare it with kast describe edit.plan-call-replacement --section examples --json."
             )
             return preparePublicReply(ToolRpcReply.Rejected.publicInput(PublicToolInputFailure.SyntaxRejected))
@@ -49,6 +51,13 @@ internal fun prepareCallReplacementPlan(
         session = session,
     )
 }
+
+@OptIn(ExperimentalSerializationApi::class)
+private fun SerializationException.absentFields(): String =
+    when (this) {
+        is MissingFieldException -> "It has no field ${missingFields.joinToString { "\"$it\"" }}. "
+        else -> ""
+    }
 
 /** An unknown field is a rule that Kast cannot honor, so it rejects the recipe. */
 private val recipeJson = Json { ignoreUnknownKeys = false }
