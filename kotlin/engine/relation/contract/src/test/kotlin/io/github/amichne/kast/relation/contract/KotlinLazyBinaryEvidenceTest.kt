@@ -128,6 +128,7 @@ class KotlinLazyBinaryEvidenceTest {
                     )
                     .lazyValue()
             assertEquals(emptyList<CallbackParameterInvocation>(), flow.invocations)
+            assertEquals(CallbackEvidence.ReviewedStandardLibrary, flow.evidence)
             assertEquals(
                 CallbackInvocationFlowFailure.INVALID_SCAN_PROOF,
                 CallbackInvocationFlow.fromCompiler(

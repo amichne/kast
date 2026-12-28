@@ -34,14 +34,18 @@ class CallbackEvidenceTest {
                     CallbackEvidenceClass.INLINE_PARAMETER,
                 binary(CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT) to
                     CallbackEvidenceClass.INLINE_PARAMETER,
+                reviewedIteration() to CallbackEvidenceClass.INLINE_PARAMETER,
                 CallbackBindingEvidence.Bound(fixture.binding) to CallbackEvidenceClass.SCANNED_BODY,
-                reviewed() to CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT,
                 binary(CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT) to
                     CallbackEvidenceClass.ASSERTED_CONTRACT,
                 declared() to CallbackEvidenceClass.DECLARED_RULE,
             )
         for ((binding, expected) in cases) assertEquals(expected, rowEvidence(flow(binding)), binding.toString())
-        assertEquals(CallbackEvidenceClass.entries, cases.map { it.second }.distinct())
+        // Only a `lazy` binding has the reviewed class. Its row is deferred: see KotlinLazyBinaryEvidenceTest.
+        assertEquals(
+            CallbackEvidenceClass.entries - CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT,
+            cases.map { it.second }.distinct(),
+        )
     }
 
     /** `target` runs its parameter from inside a lambda that it gives to another function. */
@@ -265,7 +269,7 @@ class CallbackEvidenceTest {
         )
 
     /** The digests are the ones that Kast reviewed for `IntArray.forEach` in Kotlin 2.4.10. */
-    private fun reviewed(): CallbackBindingEvidence {
+    private fun reviewedIteration(): CallbackBindingEvidence {
         val signature =
             CanonicalCompilerSignature.function(
                     rawQualifiedIdentity = "kotlin.collections.forEach",

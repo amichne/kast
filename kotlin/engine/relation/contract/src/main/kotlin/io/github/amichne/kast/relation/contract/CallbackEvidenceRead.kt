@@ -112,9 +112,10 @@ private fun CallbackDependencyContract.evidence(): CallbackEvidence =
 private fun CallbackDependencyContractProvenance.evidence(): CallbackEvidence =
     when (this) {
         CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT,
-        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER -> CallbackEvidence.InlineParameter
+        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
+        // `forEach` is inline in each library version. The review adds only how often the lambda runs.
         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
-            CallbackEvidence.ReviewedStandardLibrary
+            CallbackEvidence.InlineParameter
         CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT -> CallbackEvidence.AssertedContract
     }
