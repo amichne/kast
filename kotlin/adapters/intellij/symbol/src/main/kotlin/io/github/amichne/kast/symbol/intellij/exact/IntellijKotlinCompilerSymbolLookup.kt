@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
+import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
@@ -139,15 +140,16 @@ internal class IntellijKotlinCompilerSymbolLookup(
                         ) ?: compilerProjectionRejected()
             }
         }
-
-    private fun KaSession.symbolOf(declaration: PsiNamedElement): KaSymbol? =
-        when (declaration) {
-            is KtNamedDeclaration -> declaration.symbol
-            is PsiClass -> declaration.namedClassSymbol
-            is PsiMember -> declaration.callableSymbol
-            else -> null
-        }
 }
+
+/** The compiler symbol of one Kotlin or Java declaration. */
+internal fun KaSession.symbolOf(declaration: PsiNamedElement): KaDeclarationSymbol? =
+    when (declaration) {
+        is KtNamedDeclaration -> declaration.symbol
+        is PsiClass -> declaration.namedClassSymbol
+        is PsiMember -> declaration.callableSymbol
+        else -> null
+    }
 
 /** Only the PSI name token places a declaration name. An implicit name has no source occurrence. */
 internal fun PsiNamedElement.sourceNameOffset(range: ExactDeclarationTextRange): SymbolDiscoverySourceOffset? {
@@ -240,7 +242,7 @@ private fun KaSymbol.localCompilerProjection(
 private fun rejected(reason: IntellijSymbolSelectorRejection): IntellijCompilerSymbolLookupResult.Rejected =
     IntellijCompilerSymbolLookupResult.Rejected(reason)
 
-private fun IntellijExactDeclarationLookupRejection.toSymbolSelectorRejection(): IntellijSymbolSelectorRejection =
+internal fun IntellijExactDeclarationLookupRejection.toSymbolSelectorRejection(): IntellijSymbolSelectorRejection =
     when (this) {
         IntellijExactDeclarationLookupRejection.STALE_LOCATION -> IntellijSymbolSelectorRejection.STALE_LOCATION
         IntellijExactDeclarationLookupRejection.OUTSIDE_SCOPE -> IntellijSymbolSelectorRejection.OUTSIDE_SCOPE

@@ -99,7 +99,7 @@ abstract class DeclarationSelectionNativeFixture : HeavyPlatformTestCase() {
         }
     }
 
-    private fun request(
+    protected fun request(
         kinds: Set<CompilerSymbolKind>,
         target: ConstrainedSymbolDiscoveryTarget,
         directory: String?,
@@ -139,7 +139,7 @@ abstract class DeclarationSelectionNativeFixture : HeavyPlatformTestCase() {
         )
     }
 
-    private fun model(request: SymbolDiscoveryRequest) =
+    protected fun model(request: SymbolDiscoveryRequest) =
         WorkspaceSearchScopeModel.compile(
             request.scope.lease.workspaceRoot,
             ImportedWorkspaceModelState.COMPLETE,
@@ -156,7 +156,7 @@ abstract class DeclarationSelectionNativeFixture : HeavyPlatformTestCase() {
             ),
         )
 
-    private fun <V, F> Refinement<V, F>.refined(): V =
+    protected fun <V, F> Refinement<V, F>.refined(): V =
         when (this) {
             is Refinement.Refined -> value
             is Refinement.Rejected -> error("Fixture rejected: $failure")
