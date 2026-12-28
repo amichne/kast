@@ -18,49 +18,63 @@ You want better tests for `orders` and need somewhere to start. Take its public 
 
 ## Keep the question in one file
 
-Save this request as `untested.json` in your repository:
+Save this query as `untested.json` in your repository:
 
 ```json
 {
-  "type": "RUN",
-  "source": {
-    "type": "ALL_DECLARATIONS",
-    "declaration_kinds": ["FUNCTION"],
-    "scope": { "type": "DIRECTORY", "relative_directory_path": "orders", "source_set_names": ["main"] }
-  },
-  "steps": [
-    { "type": "WHERE", "predicate": { "type": "VISIBILITY", "values": ["PUBLIC"] } },
-    {
-      "type": "JOIN",
-      "mode": { "type": "ANTI" },
-      "right": {
-        "type": "QUERY",
-        "source": {
-          "type": "ALL_DECLARATIONS",
-          "declaration_kinds": ["FUNCTION"],
-          "scope": { "type": "DIRECTORY", "relative_directory_path": "orders", "source_set_names": ["test"] }
-        },
-        "steps": [{ "type": "EXPAND_RELATION", "relation": "CALLEES" }]
+  "type": "QUERY_FILE",
+  "parameters": { "module": { "type": "DIRECTORY" } },
+  "request": {
+    "type": "RUN",
+    "source": {
+      "type": "ALL_DECLARATIONS",
+      "declaration_kinds": ["FUNCTION"],
+      "scope": {
+        "type": "DIRECTORY",
+        "relative_directory_path": { "parameter": "module" },
+        "source_set_names": ["main"]
       }
+    },
+    "steps": [
+      { "type": "WHERE", "predicate": { "type": "VISIBILITY", "values": ["PUBLIC"] } },
+      {
+        "type": "JOIN",
+        "mode": { "type": "ANTI" },
+        "right": {
+          "type": "QUERY",
+          "source": {
+            "type": "ALL_DECLARATIONS",
+            "declaration_kinds": ["FUNCTION"],
+            "scope": {
+              "type": "DIRECTORY",
+              "relative_directory_path": { "parameter": "module" },
+              "source_set_names": ["test"]
+            }
+          },
+          "steps": [{ "type": "EXPAND_RELATION", "relation": "CALLEES" }]
+        }
+      }
+    ],
+    "retention": "RETAIN",
+    "terminal_step": {
+      "type": "EMIT",
+      "output": { "type": "SYMBOLS", "fields": ["NAME", "SIGNATURE", "LOCATION"] }
     }
-  ],
-  "retention": "RETAIN",
-  "terminal_step": {
-    "type": "EMIT",
-    "output": { "type": "SYMBOLS", "fields": ["NAME", "SIGNATURE", "LOCATION"] }
   }
 }
 ```
 
 The query in `right` starts with the functions in the `test` source set and follows their outgoing calls. Kast runs it first. The outer query selects the public functions in `main`, and its `ANTI` join removes the ones that the tests call.
 
+The file leaves the module open. `parameters` declares `module` as a directory, and `{ "parameter": "module" }` takes its value in both places.
+
 ## Run the file
 
 ```shell
-kast recipe collect --request untested.json
+kast recipe collect --request untested.json --bind module=orders
 ```
 
-The file has no reference that can expire. You can run it again after an edit, on another computer or in CI.
+Bind another directory to ask the same question about another module. The file has no reference that can expire, so you can run it again after an edit, on another computer or in CI.
 
 Kast compares exact declarations, so a call to one overload cannot remove another. Check that `Completeness:` says [`complete`](/answers). A complete, empty answer means every selected public function has a direct call from the selected test functions.
 

@@ -286,7 +286,7 @@ refuse() {
             exit 2 ;;
         REQUEST_TAKES_ONE_FILE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"REQUEST_TAKES_ONE_FILE","recovery":"Pass --request once, as --request FILE or --request - for stdin, without other query flags."}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"REQUEST_TAKES_ONE_FILE","recovery":"Pass --request once, as --request FILE or --request - for stdin, with no other query flag than --bind NAME=VALUE."}'
             exit 2 ;;
         SCOPE_PATH_ABSENT)
             [ "$#" -eq 3 ] || rejection_misuse

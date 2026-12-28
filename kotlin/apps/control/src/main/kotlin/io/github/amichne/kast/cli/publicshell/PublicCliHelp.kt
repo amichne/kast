@@ -35,13 +35,18 @@ private const val DIAGNOSTIC_NOTES =
         "Reads Kotlin files only. Java files are not checked, and a path without a Kotlin file is rejected.\n" +
         "--request FILE or --request - accepts the packaged diagnostic input. Preserve incomplete coverage."
 
+private const val REQUEST_NOTES =
+    "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
+        "Supply a RUN action directly or a full public argument document.\n" +
+        "Example: kast query --request - --json < query.json\n" +
+        "A query file has type QUERY_FILE, a RUN request and typed parameters; " +
+        "--bind NAME=VALUE gives each parameter its value.\n"
+
 private fun commandNotes(commands: List<PublicCliCommandId>): String =
     when {
         commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK -> DIAGNOSTIC_NOTES
         commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } ->
-            "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
-                "Supply a RUN action directly or a full public argument document.\n" +
-                "Example: kast query --request - --json < query.json\n" +
+            REQUEST_NOTES +
                 "--fields accepts unique values: ${CliField.entries.joinToString(",") { it.spelling }}; " +
                 "use with --output symbols.\n" +
                 "Bound presentation with --max-results and --max-returned-bytes; preserve qualifications.\n" +

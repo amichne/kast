@@ -103,7 +103,31 @@ References expire, so a script that combines sets must collect them again. A req
 }
 ```
 
-Kast runs that query first, in the same command. The file has no reference in it, so you can commit it. [Find functions without direct test calls](/test-calls) shows a complete file.
+Kast runs that query first, in the same command. [Find functions without direct test calls](/test-calls) shows a complete file.
+
+### Commit the file
+
+Give the file the type `QUERY_FILE`, and put the run in `request`. In `parameters`, name each value that you want to choose when you run the file. `{ "parameter": "NAME" }` takes the value inside the request:
+
+```json
+{
+  "type": "QUERY_FILE",
+  "parameters": { "target": { "type": "DECLARATION_KEY" } },
+  "request": {
+    "type": "RUN",
+    "source": { "type": "DECLARATION_KEY", "declaration_key": { "parameter": "target" } },
+    "steps": [{ "type": "EXPAND_RELATION", "relation": "CALLERS" }],
+    "retention": "RETAIN",
+    "terminal_step": { "type": "EMIT" }
+  }
+}
+```
+
+```shell
+kast recipe collect --request callers.json --bind 'target=v1:function:shop.orders.refund:(shop/orders/Order)'
+```
+
+A parameter is a `DECLARATION_KEY`, a `DIRECTORY` or a `PACKAGE`, and Kast accepts it only in a field of that kind. Every declared parameter needs a use and a value. Kast rejects a query file that holds a reference, a retained result or an impact seed, because each of them expires.
 
 ## Read a retained result
 

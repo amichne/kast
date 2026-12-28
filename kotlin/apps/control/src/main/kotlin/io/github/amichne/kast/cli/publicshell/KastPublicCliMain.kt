@@ -199,27 +199,39 @@ private fun prepareQuery(
     identity: PublicToolIdentity = PublicToolIdentity.QUERY_SYMBOLS,
     use: (AdmittedPublicTool) -> PublicPreparedOutput,
 ): PublicPreparedOutput {
-    val arguments =
+    val request =
         when (val loaded = readPublicCliInput(input, stdin, identity, directory)) {
             is Refinement.Refined -> loaded.value
-            is Refinement.Rejected -> {
-                diagnostic(publicCliInputDiagnostic(loaded.failure))
-                return when (loaded.failure) {
-                    PublicInputReadFailure.IO ->
-                        preparePublicReply(
-                            presentToolRpcExit(
-                                PublicToolIdentity.QUERY_SYMBOLS,
-                                boundaryExit(CliBoundaryExitStatus.TRANSPORT, "request-input-io"),
-                            )
-                        )
-                    PublicInputReadFailure.INVALID -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
-                    PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
-                }
-            }
+            is Refinement.Rejected -> return rejectInput(loaded.failure, diagnostic)
         }
-    return when (val admitted = PublicToolContract.admit(identity, arguments)) {
-        is Refinement.Refined -> use(admitted.value)
-        is Refinement.Rejected -> preparePublicReply(ToolRpcReply.Rejected.publicInput(admitted.failure))
+    val admitted =
+        when (val admission = PublicToolContract.admit(identity, request.arguments)) {
+            is Refinement.Refined -> admission.value
+            is Refinement.Rejected -> return preparePublicReply(ToolRpcReply.Rejected.publicInput(admission.failure))
+        }
+    return when (request) {
+        is PublicCliRequest.Single -> use(admitted)
+        is PublicCliRequest.QueryFile ->
+            when (val run = admitQueryFileRun(admitted)) {
+                is Refinement.Refined -> use(run.value)
+                is Refinement.Rejected -> rejectInput(run.failure, diagnostic)
+            }
+    }
+}
+
+private fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) -> Unit): PublicPreparedOutput {
+    diagnostic(publicCliInputDiagnostic(failure))
+    return when (failure) {
+        PublicInputReadFailure.IO ->
+            preparePublicReply(
+                presentToolRpcExit(
+                    PublicToolIdentity.QUERY_SYMBOLS,
+                    boundaryExit(CliBoundaryExitStatus.TRANSPORT, "request-input-io"),
+                )
+            )
+        PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
+        PublicInputReadFailure.INVALID,
+        is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
     }
 }
 

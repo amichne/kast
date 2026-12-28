@@ -17,6 +17,8 @@ internal enum class PublicCliFlag(
     JQ_BYTES("--jq-max-bytes"),
     HELP("--help", false),
     REQUEST("--request"),
+    /** `NAME=VALUE` for one parameter of the query file that `--request` reads. */
+    BIND("--bind", repeated = true),
     NAME("--name"),
     REF("--ref", repeated = true),
     FILE("--file"),
@@ -87,6 +89,7 @@ internal val processFlags = setOf(PublicCliFlag.WORKSPACE, PublicCliFlag.JSON, P
 private val queryFlags =
     setOf(
         PublicCliFlag.REQUEST,
+        PublicCliFlag.BIND,
         PublicCliFlag.NAME,
         PublicCliFlag.REF,
         PublicCliFlag.FILE,

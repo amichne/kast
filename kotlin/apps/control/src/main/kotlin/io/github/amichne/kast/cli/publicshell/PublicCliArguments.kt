@@ -232,15 +232,23 @@ private fun commandInput(
     arguments: LexicalArguments,
 ): Refinement<PublicCliInput, PublicCliArgumentFailure> {
     val request = arguments[PublicCliFlag.REQUEST]
-    if (request == null)
+    if (request == null) {
+        if (arguments.has(PublicCliFlag.BIND))
+            return PublicCliFlag.BIND.conflicts(PublicCliCombination.BIND_WITH_REQUEST)
         return when (val lowered = lowerFlags(command, arguments)) {
             is Refinement.Rejected -> lowered
             is Refinement.Refined -> Refinement.Refined(PublicCliInput.Lowered(lowered.value))
         }
-    if (arguments.options.keys.any { it !in processFlags && it != PublicCliFlag.REQUEST })
+    }
+    if (arguments.options.keys.any { it !in processFlags + setOf(PublicCliFlag.REQUEST, PublicCliFlag.BIND) })
         return Refinement.Rejected(PublicCliInvocationFailure.MIXED_INPUT_MODES)
     if (request.isEmpty()) return PublicCliFlag.REQUEST.invalidValue()
-    return Refinement.Refined(if (request == "-") PublicCliInput.Stdin else PublicCliInput.File(request))
+    val document = if (request == "-") PublicCliInput.Stdin else PublicCliInput.File(request)
+    if (!arguments.has(PublicCliFlag.BIND)) return Refinement.Refined(document)
+    return when (val bindings = QueryParameterBindings.parse(arguments.values(PublicCliFlag.BIND))) {
+        is Refinement.Refined -> Refinement.Refined(PublicCliInput.Bound(document, bindings.value))
+        is Refinement.Rejected -> bindings
+    }
 }
 
 private fun describeCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {

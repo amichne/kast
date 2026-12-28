@@ -1347,7 +1347,7 @@
           "const": "REQUEST_TAKES_ONE_FILE"
         },
         "recovery": {
-          "const": "Pass --request once, as --request FILE or --request - for stdin, without other query flags."
+          "const": "Pass --request once, as --request FILE or --request - for stdin, with no other query flag than --bind NAME=VALUE."
         }
       }
     },

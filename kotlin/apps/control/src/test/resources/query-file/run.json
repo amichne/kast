@@ -1,0 +1,5 @@
+{
+  "type": "RUN",
+  "source": { "type": "ALL_DECLARATIONS", "declaration_kinds": ["FUNCTION"] },
+  "terminal_step": { "type": "EMIT" }
+}

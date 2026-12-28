@@ -1,0 +1,9 @@
+{
+  "type": "QUERY_FILE",
+  "request": {
+    "type": "RUN",
+    "source": { "type": "RESULT", "result": "result:v1:00000000-0000-0000-0000-000000000001" },
+    "steps": [],
+    "terminal_step": { "type": "EMIT" }
+  }
+}
