@@ -48,6 +48,25 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
         )
     }
 
+    fun testBuildOutputThatNoModelMarksKeepsItsCalls() = runBlocking {
+        val output = "build/generated/plain"
+        val call = "val plain = legacy.legacyFetch(\"p\", null)\n"
+        val fixture = fixture(LIBRARY + ("$output/Plain.kt" to call) + ("app/Written.kt" to call))
+        importBuildOutput(output)
+        val plan = fixture.plan(fetchRecipe)
+        assertEquals(
+            listOf("app/Written.kt:1"),
+            plan.changes.values.map { it.site.place() }.filterNot { it.startsWith("legacy/") },
+        )
+        assertEquals(
+            listOf(
+                "$output/Plain.kt:1 GENERATED_SOURCE GENERATED_SOURCE_ROOT",
+                "gen/Generated.kt:2 GENERATED_SOURCE GENERATED_SOURCE_ROOT",
+            ),
+            plan.unchanged.values.map { "${it.site.place()} ${it.reason} ${it.detail}" }.filterNot { "api/" in it },
+        )
+    }
+
     fun testALambdaThatNeedsTheOldFunctionKeepsItsCall() = runBlocking {
         val recipe =
             CallReplacementPlanRequest(

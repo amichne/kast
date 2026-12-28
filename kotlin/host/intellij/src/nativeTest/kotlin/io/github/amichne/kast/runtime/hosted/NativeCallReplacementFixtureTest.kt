@@ -5,7 +5,9 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.module.ModuleType
 import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.projectRoots.Sdk
+import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.change.protocol.replacement.CanonicalCallReplacementProtocol
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CallArgumentConditionDocument
@@ -60,6 +62,19 @@ abstract class NativeCallReplacementFixtureTest : NativeSmartModeFixtureTest() {
                 )
         check(files.isNotEmpty())
         return fixture
+    }
+
+    /** The roots that the Gradle import gives for `kotlin.srcDir(task)`: a source root in an excluded `build`. */
+    internal fun importBuildOutput(output: String) {
+        ApplicationManager.getApplication().invokeAndWait {
+            val sources = checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath("replacement/src"))
+            ModuleRootModificationUtil.updateModel(module) { native ->
+                native.contentEntries.first().addExcludeFolder(checkNotNull(sources.findChild("build")))
+                val root = checkNotNull(sources.findFileByRelativePath(output))
+                native.addContentEntry(root).addSourceFolder(root, false)
+            }
+            IndexingTestUtil.waitUntilIndexesAreReady(project)
+        }
     }
 }
 
