@@ -19,7 +19,7 @@ If a script works with the public interface of a stable Kast 1.x release, it sho
 | [Commands and flags](/reference) | Documented public commands, option names, accepted values and their meanings stay available. |
 | [Exit statuses](/reference#exit-status) | The status for each documented outcome keeps its meaning. For example, an agent command returns `0` for a complete answer and `10` for a partial answer. |
 | [Requests and answers](/answers) | Public contract 24 keeps the names, casing, types and meanings of existing JSON fields and enumerated values. Requests that use the published schema stay valid. This includes agent command JSON. |
-| [Rule files](/forbid-calls) | A valid file with `"format": 1` stays valid and keeps its meaning. The three results keep their names and exit statuses. The same applies to a [baseline](/forbid-calls#accept-the-calls-that-exist-today) with `"format": 1`. |
+| [Rule files](/forbid-calls) | A valid file with `"format": 1` stays valid and keeps its meaning. The three results keep their names and exit statuses. The same applies to a [baseline](/forbid-calls#accept-the-calls-that-exist-today) with `"format": 1` and to its waivers. A waiver ends on its date. |
 | [Declared effects](/callbacks) | Both the manifest and each set file keep `"format": 2`. A valid file stays readable. Whether its rule applies depends on the code Kast examines. |
 
 `kast install` from Homebrew and the Linux installer on `main` continue to accept `--version` for each published 1.x release. The published [declared effect schemas](/reference#declared-effect-sets) keep accepting format 2. They can describe additions that an older installation does not yet support. Run `kast declared-effects check` with the build that will use the files.

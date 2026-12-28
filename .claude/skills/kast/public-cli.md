@@ -361,8 +361,9 @@ read `completeness.gaps`, `unclassified` and `function_values`, which lists plac
 
 `kast rule baseline FILE` prints the calls that exist today. Commit the output, and pass it to the check with `--baseline`.
 In `baseline.differences`, `STALE` means that an entry has too many calls, and `EXCEEDED` means that a listed declaration has more calls than its entry.
+`EXPIRED` means that the date of a waiver is over. Remove its calls, or ask its `owner`. Do not move the date.
 `NOT_CONFIRMED` means that Kast could not read or name each caller. Keep that entry.
-Do not add an entry for a new call unless asked. When `kast rule baseline` exits 10, its output is a refusal and not a baseline.
+Do not add an entry or a waiver for a new call unless asked. When `kast rule baseline` exits 10, its output is a refusal and not a baseline.
 
 ### Example — Select an installed request
 
