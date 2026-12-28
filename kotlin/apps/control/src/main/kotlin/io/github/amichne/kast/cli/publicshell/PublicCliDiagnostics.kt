@@ -112,8 +112,9 @@ private fun ruleBaselineDiagnostic(failure: RuleBaselineFailure): String =
                 PublicInputReadFailure.TOO_LARGE -> "The baseline exceeds the protocol size limit."
             }
         RuleBaselineFailure.Malformed ->
-            "MALFORMED_RULE_BASELINE. A baseline has the fields type, format, rule, target and entries, and no other " +
-                "field. Use kast rule baseline FILE to print one."
+            "MALFORMED_RULE_BASELINE. A baseline has the fields type, format, rule, target and entries, and it can " +
+                "have waivers. A waiver has the fields declaration_key, calls, owner, reason and expires. " +
+                "Use kast rule baseline FILE to print a baseline."
         is RuleBaselineFailure.UnsupportedFormat ->
             "UNSUPPORTED_RULE_BASELINE_FORMAT. The baseline has format ${failure.format}, and this Kast reads format " +
                 "$RULE_BASELINE_FORMAT."
@@ -125,8 +126,15 @@ private fun ruleBaselineDiagnostic(failure: RuleBaselineFailure): String =
             "INVALID_DECLARATION_KEY (${failure.reason}). Correct the declaration_key of ${failure.at.pointer}."
         is RuleBaselineFailure.InvalidCount ->
             "INVALID_CALL_COUNT. ${failure.at.pointer} needs calls of 1 or more. Remove an entry without a call."
+        is RuleBaselineFailure.InvalidWaiver ->
+            "INVALID_RULE_WAIVER (${failure.problem}). ${failure.at.pointer} " +
+                when (failure.problem) {
+                    RuleWaiverProblem.OWNER_BLANK -> "needs an owner who answers for the calls."
+                    RuleWaiverProblem.REASON_BLANK -> "needs a reason."
+                    RuleWaiverProblem.EXPIRES_NOT_A_DATE -> "needs expires as a date, such as 2027-03-31."
+                }
         is RuleBaselineFailure.RepeatedKey ->
-            "REPEATED_DECLARATION_KEY. ${failure.at.pointer} has the key of an earlier entry. Keep one."
+            "REPEATED_DECLARATION_KEY. ${failure.at.pointer} has the key of an earlier entry or waiver. Keep one."
     }
 
 private fun ruleTargetDiagnostic(failure: DirectCallTargetFailure): String =

@@ -1418,6 +1418,31 @@
       "rejectedForms": []
     },
     {
+      "id": "rule-waiver",
+      "term": "waiver",
+      "definition": "A part of a baseline that accepts an exact number of calls in one declaration until a date. It names an owner and a reason.",
+      "scope": "Current Kast documentation and agent instructions. Literal identifiers keep their original terms.",
+      "example": "A waiver with `expires` `2027-03-31` accepts its calls on that day in UTC. From the next day, each of its calls is a violation.",
+      "distinction": "An entry of a baseline accepts calls that are older than the rule and has no end. A waiver accepts calls for a limited time.",
+      "justification": "The cited Kast source defines the fields and refuses a waiver without an owner, a reason or a date.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/issues/1871",
+          "locator": "Design",
+          "examined": "2026-12-28",
+          "meaning": "The request for exceptions with an owner, a reason and an expiry date."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleWaiver.kt",
+          "locator": "RuleWaiverDocument"
+        }
+      ],
+      "related": ["rule-baseline", "rule-file"],
+      "rejectedForms": []
+    },
+    {
       "id": "call-replacement-recipe",
       "term": "call replacement recipe",
       "definition": "A JSON document that states how a call of one function becomes a call of another. It names the declarations by key, the conditions on a call, and the value of each new argument.",

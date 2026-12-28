@@ -6,12 +6,14 @@ import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
 import java.io.InputStream
 import java.nio.file.Path
+import java.time.LocalDate
 
 /** `kast rule check FILE`: both files are admitted before Kast opens a session, so a wrong file never waits for one. */
 internal fun prepareRuleCheck(
     command: PublicCliCommand.RuleCheck,
     directory: Path,
     session: (Path) -> KastDirectToolSession?,
+    today: () -> LocalDate,
     reject: (PublicCliInputFailure) -> PublicPreparedOutput,
 ): PublicPreparedOutput {
     val rule =
@@ -20,7 +22,7 @@ internal fun prepareRuleCheck(
             is Refinement.Refined -> read.value
         }
     val baseline =
-        when (val read = readBaseline(command.baseline, rule, directory)) {
+        when (val read = readBaseline(file = command.baseline, rule = rule, directory = directory, today = today)) {
             is Refinement.Rejected -> return reject(read.failure)
             is Refinement.Refined -> read.value
         }
@@ -39,6 +41,7 @@ private fun readBaseline(
     file: PublicCliBaseline,
     rule: Rule,
     directory: Path,
+    today: () -> LocalDate,
 ): Refinement<RuleCheckBaseline, RuleBaselineFailure> =
     when (file) {
         PublicCliBaseline.None -> Refinement.Refined(RuleCheckBaseline.None)
@@ -48,7 +51,7 @@ private fun readBaseline(
                 is Refinement.Refined ->
                     when (val admitted = RuleBaseline.admit(read.value, rule)) {
                         is Refinement.Rejected -> admitted
-                        is Refinement.Refined -> Refinement.Refined(RuleCheckBaseline.Accepted(admitted.value))
+                        is Refinement.Refined -> Refinement.Refined(RuleCheckBaseline.Accepted(admitted.value, today()))
                     }
             }
     }
@@ -57,7 +60,8 @@ private fun readBaseline(
 internal sealed interface RuleCheckBaseline {
     data object None : RuleCheckBaseline
 
-    data class Accepted(val baseline: RuleBaseline) : RuleCheckBaseline
+    /** [today] is the date in UTC, so each machine gives the same answer at one time. */
+    data class Accepted(val baseline: RuleBaseline, val today: LocalDate) : RuleCheckBaseline
 }
 
 /** What one occurrence of the target means for a rule against direct calls. */
@@ -124,17 +128,30 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
             is RuleCheckBaseline.Accepted ->
                 when (val read = pager.ruleCalls(calls)) {
                     is Refinement.Rejected -> read
-                    is Refinement.Refined -> {
-                        val compared = baseline.baseline.compare(read.value, evidence.callsRead)
-                        report(
-                            rule,
-                            evidence,
-                            violations = compared.violations,
-                            baseline = RuleBaselineUse.Compared(compared.report),
-                        )
-                    }
+                    is Refinement.Refined -> compared(rule, evidence, calls = read.value, accepted = baseline)
                 }
         }
+    }
+
+    private fun compared(
+        rule: Rule,
+        evidence: RuleEvidence,
+        calls: List<RuleCall>,
+        accepted: RuleCheckBaseline.Accepted,
+    ): Refinement<RuleCheckReport, SitesStop> {
+        val comparison = accepted.baseline.compare(calls, evidence.callsRead, accepted.today)
+        val waived =
+            when (val placed = waivedCalls(comparison.waived)) {
+                is Refinement.Rejected -> return placed
+                is Refinement.Refined -> placed.value
+            }
+        val report = accepted.baseline.report(comparison, waived, accepted.today)
+        return report(
+            rule,
+            evidence,
+            violations = comparison.violations,
+            baseline = RuleBaselineUse.Compared(report),
+        )
     }
 
     /** The baseline with which a check of the same source answers PROVEN_ABSENT, or why no baseline can do that. */
@@ -189,6 +206,16 @@ internal class RuleChecker(tool: SitesTool, files: SitesFiles) {
                     }
                     .groupBy { it.ruleOccurrence() },
         )
+
+    private fun waivedCalls(calls: List<RuleWaivedReference>): Refinement<List<RuleWaivedCall>, SitesStop> {
+        val waived = mutableListOf<RuleWaivedCall>()
+        for (call in calls) when (val placed = placement.placeEach(listOf(call.reference))) {
+            is Refinement.Rejected -> return placed
+            is Refinement.Refined ->
+                waived += placed.value.map { RuleWaivedCall(it, call.key.value, call.waiver.terms()) }
+        }
+        return Refinement.Refined(waived)
+    }
 
     private fun unnamedCalls(calls: List<RuleCall>): Refinement<List<RuleUnnamedCall>, SitesStop> {
         val unnamed = mutableListOf<RuleUnnamedCall>()

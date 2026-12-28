@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir
 /** Which files and arguments the baseline commands admit, before Kast opens a session. */
 class PublicRuleBaselineFileTest {
     private val diagnostics = StringBuilder()
+    private val waived = RuleFixtures.text("rule-baseline", "waived")
 
     @Test
     fun `a file that is not a baseline of the rule names its problem and opens no session`(@TempDir directory: Path) {
@@ -53,6 +54,10 @@ class PublicRuleBaselineFileTest {
                     "/entries/0",
                 RuleFixtures.baseline.replace("app.twice", "private.text").replace("app.once", "private.text") to
                     "/entries/1",
+                waived.replace("app.once", "app.twice").replace("team-orders", "private-text") to "/waivers/0",
+                waived.replace("team-orders", "").replace("The new writer", "private-text") to
+                    "INVALID_RULE_WAIVER (OWNER_BLANK). /waivers/0",
+                waived.replace("2027-03-31", "private-text") to "INVALID_RULE_WAIVER (EXPIRES_NOT_A_DATE). /waivers/0",
             )
         Files.writeString(directory.resolve("rule.json"), RuleFixtures.rule)
         for ((content, place) in cases) {

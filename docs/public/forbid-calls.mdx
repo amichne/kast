@@ -121,6 +121,39 @@ The baseline is only for the rule and the function that it names. A baseline for
 | `UNNAMED_CALLERS` | `unnamed_calls` lists each call in a declaration that has no key. For a generated source, set `generated_sources` to `EXCLUDE` if the rule can leave this code out. |
 | `FILE_TOO_LARGE` | The baseline would be larger than 1 MiB, and Kast reads no larger file. Write one rule for each part of the source, with its own `constraint.scope`. |
 
+## Accept a call until a date
+
+A baseline is for calls that are older than the rule. When new code must call the function for a limited time, add a waiver to the baseline file. A waiver names a person or team, a reason and a last day:
+
+```json
+{
+  "type": "RULE_BASELINE",
+  "format": 1,
+  "rule": "no-direct-refund",
+  "target": "v1:function:shop.orders.refund:(shop.orders.Order)",
+  "entries": [
+    { "declaration_key": "v1:function:app.Checkout.cancel:(shop.orders.Order)", "calls": 2 }
+  ],
+  "waivers": [
+    {
+      "declaration_key": "v1:function:app.Import.undo:(shop.orders.Order)",
+      "calls": 1,
+      "owner": "team-orders",
+      "reason": "The import has no reason to pass until the new format ships.",
+      "expires": "2027-03-31"
+    }
+  ]
+}
+```
+
+A waiver counts calls like an entry. More calls give `EXCEEDED`, and fewer calls give `STALE`. A declaration has one entry or one waiver, not both.
+
+- The waiver accepts its calls through the end of `expires`, as a date in UTC. After that day, each of its calls is a violation, and `baseline.differences` has the state `EXPIRED` with the owner and the reason.
+- Until then, `baseline.waived.calls` lists each call with its owner, reason and last day. A check never hides a waived call.
+- A check of the same source can thus pass today and fail tomorrow. `baseline.waived.checked_on` holds the date that Kast used.
+
+`kast rule baseline` prints no waivers. If you print a baseline again, copy your waivers into the new file and remove the entries of the same declarations.
+
 ## Read what is not a call
 
 A complete report accounts for every reference to the function:

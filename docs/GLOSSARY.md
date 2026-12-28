@@ -554,6 +554,18 @@ Source evidence:
 - [`Design`](https://github.com/amichne/kast/issues/1871), checked 2026-12-28.
 - `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleBaseline.kt`: `RuleBaselineDocument`.
 
+### waiver
+
+A part of a baseline that accepts an exact number of calls in one declaration until a date. It names an owner and a reason.
+
+Example: A waiver with `expires` `2027-03-31` accepts its calls on that day in UTC. From the next day, each of its calls is a violation.
+Keep distinct: An entry of a baseline accepts calls that are older than the rule and has no end. A waiver accepts calls for a limited time.
+
+Source evidence:
+
+- [`Design`](https://github.com/amichne/kast/issues/1871), checked 2026-12-28.
+- `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleWaiver.kt`: `RuleWaiverDocument`.
+
 ### call replacement recipe
 
 A JSON document that states how a call of one function becomes a call of another. It names the declarations by key, the conditions on a call, and the value of each new argument.
