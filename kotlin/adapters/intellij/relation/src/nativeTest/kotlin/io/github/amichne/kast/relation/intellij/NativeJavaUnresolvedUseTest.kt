@@ -53,6 +53,22 @@ class NativeJavaUnresolvedUseTest : NativeConventionFixture() {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    fun testACallThatFitsNoOverloadKeepsTheReadOfEachOtherOverloadOpen() {
+        val fixture = fixture()
+        // Java selects `closest(int)` for `closest("text")`, because no other overload takes one argument.
+        for (name in listOf("failed(int)", "failed(String,String)", "closest(String,String)")) {
+            for (meaning in listOf(RelationMeaning.References, RelationMeaning.Callers)) {
+                val read = fixture.read(meaning) { fixture.java(name) }
+                assertEquals("$name: $read", 1, (read as? RelationCompilation.Qualified)?.openSites())
+            }
+        }
+        for ((name, uses) in mapOf("closest(int)" to 1, "alone" to 1, "wide(int)" to 0)) {
+            val read = fixture.read(RelationMeaning.References) { fixture.java(name) }
+            val seen = (read as? RelationCompilation.Complete)?.batch?.referenceOccurrences?.size
+            assertEquals("$name: $read", uses, seen)
+        }
+    }
+
     fun testAConstructionThatDependsOnAnUnresolvedArgumentKeepsTheReadOpen() {
         val fixture = fixture()
         for (signature in listOf("Box(int)", "Box(String)")) {
@@ -176,6 +192,12 @@ private val LEAF =
         void decided(String text, Object value) { }
         static void imported(int count) { }
         static void imported(String text) { }
+        void failed(int count) { }
+        void failed(String text, String other) { }
+        void closest(int count) { }
+        void closest(String text, String other) { }
+        void alone(int count) { }
+        void wide(int count) { }
         void single(Object value) { }
         void unused() { }
         int size() { return 1; }
@@ -217,7 +239,16 @@ private val USE =
     class Special extends Box {
         Special(Holder holder) { super(holder.getCount()); }
     }
+    class Shoot extends Leaf {
+        void wide(int count, int other) { }
+    }
     class Use {
+        void fails(Leaf leaf, Shoot shoot) {
+            leaf.failed(1, 2, 3);
+            leaf.closest("text");
+            leaf.alone(1, 2);
+            shoot.wide(1, 2);
+        }
         void uses(Holder holder, Leaf leaf, Other other, Branch branch) {
             holder.getLeaf().byCall();
             var kept = holder.getLeaf();

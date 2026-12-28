@@ -42,13 +42,17 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
     fun testACallThatDoesNotCompileGivesNoPlan() = runBlocking {
         val broken =
             "package app\nval good = legacy.legacyFetch(\"a\", null)\nval wrong = legacy.legacyFetch(\"b\", null, 3)\n"
-        when (val rejection = fixture(LIBRARY + ("app/Broken.kt" to broken)).rejection(fetchRecipe)) {
+        val java =
+            "package app;\nclass Broken { String use() { return legacy.LegacyKt.legacyFetch(\"j\", null, 3); } }\n"
+        val sources = mapOf("app/Broken.java" to java, "app/Broken.kt" to broken)
+        when (val rejection = fixture(LIBRARY + sources).rejection(fetchRecipe)) {
             is CallReplacementPlanRejection.SelectionIncomplete ->
                 assertEquals(
-                    listOf("app/Broken.kt legacyFetch UNRESOLVED_TARGET"),
+                    sources.keys.map { "$it legacyFetch UNRESOLVED_TARGET" },
                     rejection.omissionSamples.listed.values.map { sample ->
-                        val name = broken.substring(sample.start.value, sample.end.value)
-                        "${sample.file.value.substringAfter("/replacement/src/")} $name ${sample.reason}"
+                        val file = sample.file.value.substringAfter("/replacement/src/")
+                        val name = sources.getValue(file).substring(sample.start.value, sample.end.value)
+                        "$file $name ${sample.reason}"
                     },
                 )
             is CallReplacementPlanRejection.Recipe,

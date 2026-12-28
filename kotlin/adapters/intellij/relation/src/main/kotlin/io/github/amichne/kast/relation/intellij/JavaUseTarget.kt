@@ -65,8 +65,9 @@ internal val PsiMember.usedName: String?
 
 /**
  * Whether [site] can use one of these members although Java resolution does not prove it. That is so when the name does
- * not resolve, and when an argument or a receiver without a proven type can change the member that Java selects. A site
- * whose receiver is proven and cannot hold the member is no candidate, even if its name does not resolve.
+ * not resolve, when an argument or a receiver without a proven type can change the member that Java selects, and when a
+ * call fits no overload. A site whose receiver is proven and cannot hold the member is no candidate, even if its name
+ * does not resolve.
  */
 internal fun List<PsiMember>.leavesOpen(site: PsiElement): Boolean {
     val reference = site as? PsiJavaCodeReferenceElement
@@ -92,9 +93,12 @@ private fun PsiMethod.leavesConstructionOpen(site: PsiJavaCodeReferenceElement):
         else -> site.javaConstruction() == IntellijJavaConstruction.Unresolved
     }
 
-private fun PsiMethod.leavesCallOpen(site: PsiJavaCodeReferenceElement): Boolean {
+private fun PsiMethod.leavesCallOpen(site: PsiJavaCodeReferenceElement): Boolean =
+    site.names(this) && (isOverloadThatFails(site) || isUndecidedOverload(site))
+
+/** Whether this method fits [site], and Java cannot prove that it selects this method or another one. */
+private fun PsiMethod.isUndecidedOverload(site: PsiJavaCodeReferenceElement): Boolean {
     val call = site.parent as? PsiMethodCallExpression
-    if (!site.names(this)) return false
     if (site !is PsiMethodReferenceExpression) {
         if (call == null || !site.isCallee() || !takes(call.argumentList.expressionCount)) return false
     }
@@ -106,6 +110,23 @@ private fun PsiMethod.leavesCallOpen(site: PsiJavaCodeReferenceElement): Boolean
         else -> false
     }
 }
+
+/**
+ * Whether [site] is a call that does not compile because it fits no overload, and Java selects another one or none. The
+ * author can mean this one. An overload that Java selects in spite of the error is a use of that overload.
+ */
+private fun PsiMethod.isOverloadThatFails(site: PsiJavaCodeReferenceElement): Boolean {
+    val call = site.parent as? PsiMethodCallExpression
+    if (call == null || !site.isCallee()) return false
+    if (overloads().any { it.fits(call) } || !site.canReach(this)) return false
+    val selected = call.resolveMethodGenerics()
+    return !selected.isValidResult &&
+        selected.element?.navigationElement != navigationElement &&
+        site.multiResolve(true).mapNotNull { it.element as? PsiMethod }.none { it.fits(call) }
+}
+
+private fun PsiMethod.fits(call: PsiMethodCallExpression): Boolean =
+    takes(call.argumentList.expressionCount) && acceptsProvenArguments(call)
 
 private fun PsiJavaCodeReferenceElement.names(member: PsiMember): Boolean =
     this is PsiReferenceExpression && referenceName == member.name
