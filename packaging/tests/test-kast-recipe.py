@@ -1753,6 +1753,37 @@ class FindTest(KastRecipeCase):
         self.assertEqual(["demo.does a thing"], [listed["declaration"] for listed in answer["declarations"]])
         self.assertEqual({"a.kt": 1}, answer["text_only"])
 
+    def test_a_name_in_backticks_is_copied_from_source(self) -> None:
+        # Backticks reach Kast, so a name that can read as a signature or a pattern stays a name. The text search and
+        # the answer use the name between them.
+        for name in ("does a thing", "run(Int)", "(edge) keeps the *", "-1 is rejected"):
+            (self.directory / "a.kt").write_text(f"fun `{name}`() = 1\nval used = `{name}`()\n// {name}, twice\n")
+            row = f"exact:v5:A|demo.{name}|a.kt|0|{len(name) + 12}|5|FUNCTION"
+            found = {"prefix": ["query", "--name", f"`{name}`", *FIND_FIELDS],
+                     "stdout": f'["null {RESULT}",{COMPLETENESS},["{row}"]]'}
+            uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text",
+                               sites=[site("a.kt", 2, f"val used = `{name}`()", 11)],
+                               accounted=[at("a.kt", 2, 11)])
+            result, _ = self.run_recipe([found, uses], "find", f"`{name}`")
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            answer = json.loads(result.stdout)
+            self.assertEqual(name, answer["name"])
+            self.assertEqual({"a.kt": 1}, answer["text_only"])
+
+    def test_find_cannot_carry_a_quote_or_a_bar_in_a_name(self) -> None:
+        for name in ('`a "quoted" word`', "`a | b`"):
+            result, _ = self.run_recipe([], "find", name)
+            self.assertEqual((64, "NAME_NOT_REPRESENTABLE"),
+                             (result.returncode, json.loads(result.stdout)["failure"]))
+
+    def test_a_name_that_starts_like_a_call_is_one_name(self) -> None:
+        # Only a name that ends at the closing parenthesis can be a signature.
+        empty = {"prefix": ["query", "--name", "run(Int) gives one", *FIND_FIELDS],
+                 "stdout": f'["null {RESULT}",{COMPLETENESS},[]]'}
+        result, _ = self.run_recipe([empty], "find", "run(Int) gives one")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertEqual("run(Int) gives one", json.loads(result.stdout)["name"])
+
     def test_names_with_spaces_stay_apart_from_the_other_names(self) -> None:
         # The names run concurrently; each one reaches Kast whole and the answers keep the order given.
         (self.directory / "b.kt").write_text("// other\n")
@@ -2041,7 +2072,13 @@ class FindTest(KastRecipeCase):
                                   (("a.does a thing",), "NAME_INVALID"),
                                   (("run(Int, String)",), "NAME_INVALID"),
                                   (("value*",), "NAME_INVALID"),
-                                  (("`does a thing`",), "NAME_INVALID"),
+                                  (("`does a thing",), "NAME_INVALID"),
+                                  (("``",), "NAME_INVALID"),
+                                  (("` `",), "NAME_INVALID"),
+                                  (("`a`.`b`",), "NAME_INVALID"),
+                                  (("`a.b`",), "NAME_INVALID"),
+                                  (("(edge) is empty",), "NAME_INVALID"),
+                                  (("a|b",), "NAME_INVALID"),
                                   ((" does a thing",), "NAME_INVALID"),
                                   (("does a\tthing",), "NAME_INVALID"),
                                   (("",), "NAME_INVALID"),
@@ -2460,7 +2497,9 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(2, result.returncode, result.stderr)
         self.assertEqual(
             "Refused a.b: NAME_INVALID.\n"
-            "Pass each NAME as one declaration name, without a package, an owner, parameters or backticks. Quote a name that has spaces.\n"
+            "Pass each NAME as one declaration name, without a package, an owner or parameters. Put a name that has spaces "
+            "in single quotes. Keep its backticks when it ends with a parenthesis, starts with a symbol or has an "
+            "asterisk.\n"
             "other: not complete: not exhaustive. No declaration has this name. Locals not searched.\n"
             "Text matches, 1:\n"
             "  - b.kt:\n"
@@ -2938,7 +2977,8 @@ class RelationVerbTest(KastRecipeCase):
         kotlin = "class Slot(size: Int) {\n    constructor() : this(1)\n}\n"
         (self.directory / "Box.java").write_bytes(java.encode())
         (self.directory / "Slot.kt").write_text(kotlin)
-        for file, name, line, offset in (("Box.java", "Box", 3, 33), ("Slot.kt", "Slot", 2, 28)):
+        for file, name, line, offset in (("Box.java", "Box", 3, 33), ("Slot.kt", "Slot", 2, 28),
+                                         ("Slot.kt", "`Slot`", 2, 28)):
             with self.subTest(file=file):
                 plan = [{"prefix": ["query", "--file", file, "--offset", str(offset)],
                          "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A@0@4"]]'},
