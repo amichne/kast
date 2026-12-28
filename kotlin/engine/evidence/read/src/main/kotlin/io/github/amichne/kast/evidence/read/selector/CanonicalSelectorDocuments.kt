@@ -78,6 +78,7 @@ data class ExactSelectorDocument(
     val kind: String,
     val compilerSignature: String,
     val compilerIdentity: String,
+    val overload: String? = null,
     val fingerprint: String,
 ) : SelectorScopeDocumentFields {
     @EvidenceCodec fun readBasis(): DecodedBasis<LiveSelectorAuthorityDocument> = decodeBasis(generation, live)

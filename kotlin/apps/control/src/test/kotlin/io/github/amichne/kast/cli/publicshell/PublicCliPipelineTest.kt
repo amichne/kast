@@ -110,7 +110,7 @@ class PublicCliPipelineTest {
 
     @Test
     fun `a key lowers to one declaration with an optional place`() {
-        val key = "v1:function:demo.Order.add:(kotlin/String)"
+        val key = "v1:function:demo.Order.add:(kotlin.String)"
         val lowered = arguments(query("query", "--key", key, "--fields", "key", "--output", "symbols"))
         val source = lowered.getValue("request").jsonObject.getValue("source").jsonObject
         assertEquals("DECLARATION_KEY", source.getValue("type").jsonPrimitive.content)

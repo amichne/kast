@@ -94,7 +94,7 @@ class CanonicalQueryWireBindingTest {
             QueryRunRequest.Run(
                 from =
                     QueryFromDocument.DeclarationKey(
-                        DeclarationKeyDocument.parse("v1:function:demo.Order.add:(kotlin/String)").refinedValue(),
+                        DeclarationKeyDocument.parse("v1:function:demo.Order.add:(kotlin.String)").refinedValue(),
                         QueryScopeDocument(sourceSets = null, directory = null, packageName = null),
                     ),
                 steps = bounded(emptyList()),
@@ -117,7 +117,7 @@ class CanonicalQueryWireBindingTest {
     fun `every key rejection round trips with its candidates`() {
         val candidate =
             DeclarationKeyCandidateDocument(
-                DeclarationKeyDocument.parse("v1:function:demo.run:(kotlin/Int)").refinedValue(),
+                DeclarationKeyDocument.parse("v1:function:demo.run:(kotlin.Int)").refinedValue(),
                 text("/workspace/src/Run.kt"),
                 ProtocolOffset.parse(17).refinedValue(),
             )

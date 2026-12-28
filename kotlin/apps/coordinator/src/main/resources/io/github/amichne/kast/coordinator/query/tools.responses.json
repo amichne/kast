@@ -1291,7 +1291,7 @@
             },
             "declaration_key": {
               "type": "string",
-              "description": "The value of a KEY field, copied unchanged, such as v1:function:com.example.Orders.find:(kotlin/String)."
+              "description": "The value of a KEY field, copied unchanged, such as v1:function:com.example.Orders.find:(kotlin.String)."
             },
             "scope": {
               "anyOf": [

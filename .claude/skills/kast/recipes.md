@@ -226,7 +226,7 @@ A `ref` expires. A key does not. Copy the `value` of the right row once, then us
 
 ```sh
 kast query --name publish --kind function --fields key --json --jq '.document.items[].key'
-kast query --key 'v1:function:demo.publish:(kotlin/Int)' --relation callers --json
+kast query --key 'v1:function:demo.publish:(kotlin.Int)' --relation callers --json
 ```
 
 A renamed declaration, a renamed package or a new parameter type gives another key. Kast then rejects the old one with

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A committed script can name a declaration. `kast query --fields key` returns a declaration key, such as `v1:function:shop.orders.refund:(shop/orders/Order)`, and `kast query --key KEY` starts from that declaration. The key stays the same across Host restarts, moves within the package and checkouts of the repository. A key that no declaration or more than one declaration has is rejected with the candidates. Local and library declarations say that they have no key.
+- A committed script can name a declaration. `kast query --fields key` returns a declaration key, such as `v1:function:shop.orders.refund:(shop.orders.Order)`, and `kast query --key KEY` starts from that declaration. The key stays the same across Host restarts, moves within the package and checkouts of the repository. A key that no declaration or more than one declaration has is rejected with the candidates. Local, library and generated declarations say that they have no key.
 - `kast affected` keeps the declarations that a diff changes as one result and prints its `Result:` reference. A later query can take it, as in `kast recipe collect --all --kind function --source-set main --intersect "$changed" --without "$tested"`, which lists the changed functions that no test calls directly. When a changed declaration can be missing, the report keeps no result and says why. JSON gives it in `changed_set`.
 - Each `changed` entry of `kast affected --json` has the exact reference of its declaration in `ref`.
 - `kast affected` counts the production uses and the test uses inside the diff apart, in `production_in_diff` and `tests_in_diff`. `uses_in_diff` stays their sum.

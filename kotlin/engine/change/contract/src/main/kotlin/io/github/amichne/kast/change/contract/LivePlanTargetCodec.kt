@@ -5,6 +5,7 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDeclarationKinds
@@ -53,6 +54,8 @@ internal fun restoreLivePlanTarget(
     val signature =
         CanonicalCompilerSignature.restoreCanonicalEncoding(target.signature).valueOrNull() ?: return rejected()
     val compilerIdentity = CompilerSymbolIdentity.parse(target.compilerIdentity).valueOrNull() ?: return rejected()
+    val kind = target.kind.enumOrNull<CompilerSymbolKind>() ?: return rejected()
+    val overload = DeclarationOverload.restore(kind, target.overload).valueOrNull() ?: return rejected()
     val compiler =
         CompilerGroundedSymbolEvidence.restoreBoundary(
                 file = file,
@@ -60,9 +63,10 @@ internal fun restoreLivePlanTarget(
                 rawEndExclusive = target.end,
                 rawName = target.name,
                 rawQualifiedIdentity = target.qualifiedIdentity,
-                kind = target.kind.enumOrNull<CompilerSymbolKind>() ?: return rejected(),
+                kind = kind,
                 signature = signature,
                 compilerIdentity = compilerIdentity,
+                overload = overload,
             )
             .valueOrNull() ?: return rejected(LiveAddDeclarationPlanDecodeFailure.TARGET_MISMATCH)
     val fingerprint = SymbolSelectorFingerprint.parse(target.fingerprint).valueOrNull() ?: return rejected()

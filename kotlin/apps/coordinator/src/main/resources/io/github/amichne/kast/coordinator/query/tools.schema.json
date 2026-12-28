@@ -1234,9 +1234,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1048576,
-          "description": "The value of a KEY field, copied unchanged, such as v1:function:com.example.Orders.find:(kotlin/String).",
+          "description": "The value of a KEY field, copied unchanged, such as v1:function:com.example.Orders.find:(kotlin.String).",
           "examples": [
-            "v1:function:com.example.Orders.find:(kotlin/String)"
+            "v1:function:com.example.Orders.find:(kotlin.String)"
           ]
         },
         "scope": {
@@ -3887,7 +3887,7 @@
               "type": "RUN",
               "source": {
                 "type": "DECLARATION_KEY",
-                "declaration_key": "v1:function:com.example.Orders.find:(kotlin/String)"
+                "declaration_key": "v1:function:com.example.Orders.find:(kotlin.String)"
               },
               "steps": [
                 {

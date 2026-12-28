@@ -14,6 +14,7 @@ import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -23,6 +24,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.LocalCompilerDeclaration
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import io.github.amichne.kast.workspace.intellij.read.hasLocalIdentity
 import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
@@ -87,8 +89,9 @@ internal class IntellijKotlinCompilerSymbolLookup(
         val declaration = live.declaration
         if (!declaration.isValid) return rejected(IntellijSymbolSelectorRejection.STALE_LOCATION)
         observation.count(IntellijReadCounter.COMPILER_REFINEMENTS)
+        val (result, overload) = compilerProjection(declaration, key.file)
         val projection =
-            when (val result = compilerProjection(declaration, key.file)) {
+            when (result) {
                 is IntellijCompilerSymbolProjectionResult.Projected -> result.projection
                 is IntellijCompilerSymbolProjectionResult.Rejected -> {
                     observation.count(IntellijReadCounter.COMPILER_REFINEMENTS_REJECTED)
@@ -105,6 +108,7 @@ internal class IntellijKotlinCompilerSymbolLookup(
                     rawQualifiedIdentity = projection.qualifiedIdentity,
                     kind = projection.kind,
                     signature = projection.signature,
+                    overload = overload,
                 )
         ) {
             is Refinement.Refined -> {
@@ -121,23 +125,29 @@ internal class IntellijKotlinCompilerSymbolLookup(
     private fun compilerProjection(
         declaration: PsiNamedElement,
         file: SymbolDiscoveryFileIdentity,
-    ): IntellijCompilerSymbolProjectionResult =
+    ): Pair<IntellijCompilerSymbolProjectionResult, DeclarationOverload> =
         observation.observedAnalyze(declaration.kaModule(null)) {
-            when (val member = javaMemberIdentity(declaration)) {
-                is JavaMemberIdentity.Proven ->
-                    IntellijCompilerSymbolProjectionResult.Projected(
-                        IntellijCompilerSymbolProjection(member.kind, member.qualifiedIdentity, member.signature)
-                    )
-                JavaMemberIdentity.Unavailable -> compilerProjectionRejected()
-                JavaMemberIdentity.OfSymbol ->
-                    symbolOf(declaration)
-                        ?.toCompilerProjection(
-                            session = this,
-                            observation = observation,
-                            file = file,
-                            workAllowance = capture?.executionWorkAllowance ?: defaultLocalCompilerTypeAllowance(),
-                        ) ?: compilerProjectionRejected()
-            }
+            symbolProjection(declaration, file) to declarationOverload(declaration)
+        }
+
+    private fun KaSession.symbolProjection(
+        declaration: PsiNamedElement,
+        file: SymbolDiscoveryFileIdentity,
+    ): IntellijCompilerSymbolProjectionResult =
+        when (val member = javaMemberIdentity(declaration)) {
+            is JavaMemberIdentity.Proven ->
+                IntellijCompilerSymbolProjectionResult.Projected(
+                    IntellijCompilerSymbolProjection(member.kind, member.qualifiedIdentity, member.signature)
+                )
+            JavaMemberIdentity.Unavailable -> compilerProjectionRejected()
+            JavaMemberIdentity.OfSymbol ->
+                symbolOf(declaration)
+                    ?.toCompilerProjection(
+                        session = this,
+                        observation = observation,
+                        file = file,
+                        workAllowance = capture?.executionWorkAllowance ?: defaultLocalCompilerTypeAllowance(),
+                    ) ?: compilerProjectionRejected()
         }
 
     private fun KaSession.symbolOf(declaration: PsiNamedElement): KaSymbol? =

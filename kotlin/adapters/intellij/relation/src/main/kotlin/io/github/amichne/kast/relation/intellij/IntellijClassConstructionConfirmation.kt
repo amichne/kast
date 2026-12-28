@@ -13,6 +13,7 @@ import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.containingSymbol
@@ -131,7 +132,7 @@ private fun KaSession.constructorEvidence(
                 return ConstructorEvidence.Unresolved(IntellijReadTermination.EXACT_REFINEMENT_UNAVAILABLE)
         }
     val evidence =
-        when (val result = groundedProjection(declaration, detached, compiler)) {
+        when (val result = groundedProjection(declaration, detached, compiler, declarationOverload(declaration))) {
             is IntellijRelationDeclarationProjection.Projected -> result.evidence
             IntellijRelationDeclarationProjection.Unsupported ->
                 return ConstructorEvidence.Unresolved(IntellijReadTermination.EXACT_REFINEMENT_UNAVAILABLE)

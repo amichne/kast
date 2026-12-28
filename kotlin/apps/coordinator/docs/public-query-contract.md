@@ -63,30 +63,45 @@ A `DECLARATION_KEY` source takes that value unchanged in `declaration_key`, with
 `DeclarationKey` in the symbol contract owns the format:
 
 ```text
-v1:<kind>:<qualified name>[:<signature>]
+v1:<kind>:<qualified name>[:<overload>]
 ```
 
 `<kind>` is `class`, `constructor`, `enum_entry`, `function`, `property` or `type_alias`.
-Functions and constructors always have a signature. Its parts have one order, and each part except the last is absent when it is empty:
+Functions and constructors always have an overload. Its parts have one order, and each part except the value parameters is absent when it is empty:
 
 | Part | Example |
 |---|---|
-| Type parameter count | `<1>` |
-| Context parameter types | `context[demo/Log;demo/Clock]` |
-| Extension receiver type | `[kotlin/String]` |
-| Value parameter types | `(kotlin/Int;kotlin/String?)` |
+| Type parameters with their bounds | `<T:kotlin.Number&kotlin.Comparable<T>,R>` |
+| Context parameter types | `context[demo.Log,demo.Clock]` |
+| Extension receiver type | `[kotlin.String]` |
+| Value parameter types | `(kotlin.Int,vararg kotlin.String?)` |
+| Type of a hidden declaration | `:kotlin.Int` |
+
+Kast writes each type itself, so an update of the compiler does not change a key:
+
+| Type | Text |
+|---|---|
+| Class | Its qualified name. A name that needs backticks in source has them: ``demo.`Some Test` ``. |
+| Function type | Its class: `kotlin.Function1<kotlin.Int,kotlin.Unit>`. |
+| Nullable, and definitely not null | `T?`, `T&Any` |
+| Projection | `out kotlin.Number`, `in kotlin.Int`, `*` |
+| Java type with unknown nullability | `kotlin.String!`, or `(LOWER..UPPER)` when the two ends differ in more than null |
 
 | Declaration | Key |
 |---|---|
-| Overload | Its parameter types make it different: `v1:function:demo.add:(kotlin/Int)`. |
-| Extension function or property | It states its receiver: `v1:property:demo.size:[kotlin/String]`. A property never states its own type. |
-| Constructor | It states its class: `v1:constructor:demo.Order:(kotlin/String)`. |
+| Overload | Its overload part makes it different: `v1:function:demo.add:(kotlin.Int)` and `v1:function:demo.add:(vararg kotlin.Int)`. |
+| Extension function or property | It states its receiver: `v1:property:demo.size:[kotlin.String]`. |
+| Constructor | It states its class: `v1:constructor:demo.Order:(kotlin.String)`. |
+| `@Deprecated` with the level `HIDDEN` | It also states its own type, because Kotlin permits a second declaration that differs only there: `v1:function:demo.total:():kotlin.Int`. No other key states a return or property type. |
+| Private top-level declaration | Two files of one package can each declare it with the same key. `scope` separates them only when their directories or source sets differ. |
 | Generated member, such as `copy` | It has no source declaration, so no row and no key. Use the class or the constructor property. |
 | Local declaration, or a member of a local class | `UNAVAILABLE` with `LOCAL_DECLARATION`. |
 | Library declaration | `UNAVAILABLE` with `LIBRARY_DECLARATION`. The key does not name an artifact. |
+| Declaration in a generated source root | `UNAVAILABLE` with `NOT_AUTHORED_SOURCE`. The search for a key reads authored source only. |
+| Declaration with a type that does not resolve, or with a name that the JVM does not permit | `UNAVAILABLE` with `UNSUPPORTED_SIGNATURE`. |
 
-These changes keep the key: a move within a file, a move to another file of the package, a new return type, a different alias for the same type, and a new name for a parameter.
-These changes give another key: a new name for the declaration, its class, its package or a type parameter in its signature, and a different receiver, context or parameter type.
+These changes keep the key: a move within a file, a move to another file of the package, a different alias for the same type, a new name for a parameter, and a new return type of a declaration that is not hidden.
+These changes give another key: a new name for the declaration, its class, its package or a type parameter in its overload, and a different bound, receiver, context or parameter type.
 A key holds no file, snapshot or workspace, so another checkout of the repository gives the same one.
 
 Kast searches the scope for the name and compares the compiler identity of each match. A match runs the rest of the query on that declaration.

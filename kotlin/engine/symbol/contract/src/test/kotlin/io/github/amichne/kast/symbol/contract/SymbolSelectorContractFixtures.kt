@@ -14,6 +14,7 @@ import java.nio.file.Path
 internal fun evidence(
     selection: SymbolDiscoverySelection,
     parameterType: String,
+    overload: DeclarationOverload = DeclarationOverload.Unstated,
 ): CompilerGroundedSymbolEvidence {
     val location = selection.candidate.location as SymbolDiscoveryCandidateLocation.Declaration
     val signature =
@@ -33,6 +34,7 @@ internal fun evidence(
             "sample.Service.call",
             CompilerSymbolKind.FUNCTION,
             signature,
+            overload,
         )
         .refined()
 }

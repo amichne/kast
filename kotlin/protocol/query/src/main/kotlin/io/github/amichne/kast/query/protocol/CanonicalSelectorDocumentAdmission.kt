@@ -20,6 +20,7 @@ import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -255,6 +256,11 @@ internal fun ExactSelectorDocument.admitExactSelector(
             is Refinement.Refined -> refined.value
             is Refinement.Rejected -> return SelectorDocumentAdmission.Rejected
         }
+    val admittedOverload =
+        when (val refined = DeclarationOverload.restore(symbolKind, overload)) {
+            is Refinement.Refined -> refined.value
+            is Refinement.Rejected -> return SelectorDocumentAdmission.Rejected
+        }
     val evidence =
         when (
             val refined =
@@ -267,6 +273,7 @@ internal fun ExactSelectorDocument.admitExactSelector(
                     symbolKind,
                     signature,
                     compiler,
+                    admittedOverload,
                 )
         ) {
             is Refinement.Refined -> refined.value

@@ -16,6 +16,7 @@ import io.github.amichne.kast.relation.contract.KotlinLazyBinaryEvidence
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.io.InputStream
 import java.security.MessageDigest
@@ -336,7 +337,7 @@ internal fun org.jetbrains.kotlin.analysis.api.KaSession.contractTarget(
             is IntellijCompilerProjectionResult.LocalRejected,
             IntellijCompilerProjectionResult.Unsupported -> return null
         }
-    return when (val value = groundedProjection(declaration, detached, projection)) {
+    return when (val value = groundedProjection(declaration, detached, projection, declarationOverload(declaration))) {
         is IntellijRelationDeclarationProjection.Projected -> value.evidence
         IntellijRelationDeclarationProjection.Unsupported -> null
     }

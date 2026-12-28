@@ -240,7 +240,8 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                 is SourceProjection.Projected -> projected.source
                 SourceProjection.Rejected -> return null
             }
-        val key = if (QuerySymbolFieldDocument.KEY in output.fields.values) symbol.selector.keyDocument() else null
+        val key =
+            if (QuerySymbolFieldDocument.KEY in output.fields.values) authority.keyDocument(symbol.selector) else null
         val matches =
             when (val projected = projectTextMatches(symbol)) {
                 is QueryProjection.Projected ->

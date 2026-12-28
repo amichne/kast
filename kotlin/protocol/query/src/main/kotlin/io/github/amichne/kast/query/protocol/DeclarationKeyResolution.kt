@@ -190,7 +190,9 @@ internal class DeclarationKeyResolution(
         val rows = (execution as? QueryExecutionResult.Complete)?.result?.rows
         val callbacks = QueryCallbackCompletion.from(QueryQuestionDocument.from(request))
         return if (rows is QueryRows.Symbols && completionProof(execution, callbacks) is Refinement.Refined)
-            Refinement.Refined(rows.values.mapNotNull { it.keyed() }.distinctBy { it.symbol.selector.fingerprint })
+            Refinement.Refined(
+                rows.values.mapNotNull { it.keyed(authority) }.distinctBy { it.symbol.selector.fingerprint }
+            )
         else Refinement.Rejected(source.rejection(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, emptyList()))
     }
 
@@ -213,8 +215,8 @@ internal class DeclarationKeyResolution(
 /** A source declaration with the key that its compiler identity gives. */
 private data class KeyedDeclaration(val key: DeclarationKey, val symbol: QuerySymbol)
 
-private fun QuerySymbol.keyed(): KeyedDeclaration? =
-    when (val availability = DeclarationKey.of(selector)) {
+private fun QuerySymbol.keyed(authority: QueryReferenceAuthority): KeyedDeclaration? =
+    when (val availability = authority.declarationKey(selector)) {
         is DeclarationKeyAvailability.Available -> KeyedDeclaration(availability.key, this)
         is DeclarationKeyAvailability.Unavailable -> null
     }

@@ -61,6 +61,8 @@ private fun DeclarationKeyFailure.document(): DeclarationKeyDocumentFailure =
 enum class DeclarationKeyAbsenceDocument {
     LOCAL_DECLARATION,
     LIBRARY_DECLARATION,
+    NOT_AUTHORED_SOURCE,
+    UNSUPPORTED_SIGNATURE,
 }
 
 /** The answer to a selected `KEY` field. A declaration without a key says so. */

@@ -35,6 +35,7 @@ internal class NativeSourceContextFixture(
     fun prepare(
         sources: Map<String, String>,
         sourceSets: Map<String, String> = mapOf("" to "main"),
+        generated: Set<String> = emptySet(),
     ): Pair<NativeScopedTraceFixture, List<VirtualFile>> {
         lateinit var result: Pair<NativeScopedTraceFixture, List<VirtualFile>>
         ApplicationManager.getApplication().invokeAndWait {
@@ -75,7 +76,9 @@ internal class NativeSourceContextFixture(
                             sourceSetName = sourceSet,
                             sourceRoot = sourceRoot.toNioPath(),
                             sourceKind = WorkspaceSourceRootKind.PRODUCTION,
-                            provenance = WorkspaceSourceRootProvenance.AUTHORED,
+                            provenance =
+                                if (relativeRoot in generated) WorkspaceSourceRootProvenance.GENERATED
+                                else WorkspaceSourceRootProvenance.AUTHORED,
                         )
                     },
                 ) as WorkspaceSearchScopeModelCompilation.Compiled

@@ -7,6 +7,7 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.workspace.contract.IdeReadContentView
 import io.github.amichne.kast.workspace.contract.IdeReadEpochRevision
 import io.github.amichne.kast.workspace.contract.IdeReadHostLifetime
@@ -71,6 +72,11 @@ internal fun decodeReceiptAnchor(
     val kind =
         CompilerSymbolKind.entries.singleOrNull { it.name == body.kind }
             ?: return Refinement.Rejected(LiveReceiptFailure.COMPILER_EVIDENCE_MISMATCH)
+    val overload =
+        when (val decoded = DeclarationOverload.restore(kind, body.overload)) {
+            is Refinement.Refined -> decoded.value
+            is Refinement.Rejected -> return Refinement.Rejected(LiveReceiptFailure.COMPILER_EVIDENCE_MISMATCH)
+        }
     return when (
         val decoded =
             CompilerGroundedSymbolEvidence.restoreBoundary(
@@ -82,6 +88,7 @@ internal fun decodeReceiptAnchor(
                 kind = kind,
                 signature = signature,
                 compilerIdentity = identity,
+                overload = overload,
             )
     ) {
         is Refinement.Refined -> decoded

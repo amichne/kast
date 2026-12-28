@@ -44,6 +44,7 @@ internal data class LiveReceiptAnchor(
     val kind: String,
     val signature: String,
     val compilerIdentity: String,
+    val overload: String? = null,
 )
 
 @Serializable internal data class LiveReceiptDelta(val packageName: String, val name: String, val kind: String)
