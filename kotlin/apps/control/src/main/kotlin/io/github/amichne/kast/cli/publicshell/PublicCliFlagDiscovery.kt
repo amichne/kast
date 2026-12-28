@@ -65,6 +65,14 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.IMPACT_SEED -> definitions["ImpactProducer"] as? JsonObject
             PublicCliFlag.FLOW -> definitions["ImpactFlow"] as? JsonObject
             PublicCliFlag.VISIBILITY -> property("VisibilityPredicate", "values")
+            PublicCliFlag.ANNOTATION -> property("AnnotationPredicate", "class_name")
+            PublicCliFlag.MODIFIER -> property("ModifierPredicate", "values")
+            PublicCliFlag.MODALITY -> property("ModalityPredicate", "values")
+            PublicCliFlag.RECEIVER_TYPE,
+            PublicCliFlag.PARAMETER_TYPE,
+            PublicCliFlag.RETURN_TYPE -> property("DeclaredTypePredicate", "class_name")
+            PublicCliFlag.PARAMETERS -> property("ParametersPredicate", "list")
+            PublicCliFlag.NONE -> property("NonePredicate", "fact")
             PublicCliFlag.INTERSECT -> definitions["Intersect"] as? JsonObject
             PublicCliFlag.UNION -> definitions["Union"] as? JsonObject
             PublicCliFlag.MINUS -> definitions["Difference"] as? JsonObject

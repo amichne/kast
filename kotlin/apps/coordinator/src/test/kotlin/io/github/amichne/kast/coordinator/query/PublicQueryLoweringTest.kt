@@ -102,7 +102,7 @@ class PublicQueryLoweringTest {
 
     @Test
     fun `a declaration key lowers with its scope and a malformed key names its own field`() {
-        val key = "v1:function:demo.Order.add:(kotlin/String)"
+        val key = "v1:function:demo.Order.add:(kotlin.String)"
         val scope = PublicToolPackageScope(text("demo"), false, bounded(listOf(text("main"))))
         val output = PublicToolEmit(PublicToolSymbolsOutput(bounded(listOf(PublicToolFields.KEY))))
         val input =

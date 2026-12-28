@@ -8,6 +8,7 @@ package io.github.amichne.kast.protocol.wire.presentation
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
+import io.github.amichne.kast.protocol.contract.QueryFactsFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceRejectionReason
@@ -89,6 +90,9 @@ internal object QueryPredicateFailureCliSerializer :
         "QueryPredicateFailureDocumentCli",
         QueryPredicateFailureDocument.entries,
     )
+
+internal object QueryFactsFailureCliSerializer :
+    QueryCliEnumSerializer<QueryFactsFailureDocument>("QueryFactsFailureDocumentCli", QueryFactsFailureDocument.entries)
 
 internal object QuerySourceFailureCliSerializer :
     QueryCliEnumSerializer<QuerySourceFailureDocument>(

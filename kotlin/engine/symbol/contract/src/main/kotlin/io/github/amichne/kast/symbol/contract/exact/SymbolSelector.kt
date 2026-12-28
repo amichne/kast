@@ -65,6 +65,7 @@ private constructor(
     val kind: CompilerSymbolKind,
     val signature: CanonicalCompilerSignature,
     val compilerIdentity: CompilerSymbolIdentity,
+    val overload: DeclarationOverload,
 ) {
     companion object {
         /** Preserves already compiler-grounded facts while dropping the request-local read capability. */
@@ -77,11 +78,12 @@ private constructor(
                 kind = selector.kind,
                 signature = selector.signature,
                 compilerIdentity = selector.compilerIdentity,
+                overload = selector.overload,
             )
 
         /**
          * Proof transition: `(SymbolDiscoveryFileIdentity, Int, Int, String, String?, CompilerSymbolKind,
-         * CanonicalCompilerSignature) -> Refinement< CompilerGroundedSymbolEvidence,
+         * CanonicalCompilerSignature, DeclarationOverload) -> Refinement< CompilerGroundedSymbolEvidence,
          * CompilerGroundedSymbolEvidenceFailure>`.
          *
          * Establishes a detached exact file, non-empty range, bounded name, explicit qualified identity state, closed
@@ -97,6 +99,7 @@ private constructor(
             rawQualifiedIdentity: String?,
             kind: CompilerSymbolKind,
             signature: CanonicalCompilerSignature,
+            overload: DeclarationOverload = DeclarationOverload.Unstated,
         ): Refinement<CompilerGroundedSymbolEvidence, CompilerGroundedSymbolEvidenceFailure> {
             val range =
                 when (
@@ -138,13 +141,14 @@ private constructor(
                     kind = kind,
                     signature = signature,
                     compilerIdentity = CompilerSymbolIdentity.fromCanonicalSignature(signature),
+                    overload = overload,
                 )
             )
         }
 
         /**
          * Restores persisted compiler evidence only when the stored identity is the exact projection of the retained
-         * canonical signature.
+         * canonical signature. [overload] has its own admission, because the signature does not state it.
          */
         fun restoreBoundary(
             file: SymbolDiscoveryFileIdentity,
@@ -155,6 +159,7 @@ private constructor(
             kind: CompilerSymbolKind,
             signature: CanonicalCompilerSignature,
             compilerIdentity: CompilerSymbolIdentity,
+            overload: DeclarationOverload = DeclarationOverload.Unstated,
         ): Refinement<CompilerGroundedSymbolEvidence, CompilerGroundedSymbolEvidenceFailure> =
             when (
                 val evidence =
@@ -166,6 +171,7 @@ private constructor(
                         rawQualifiedIdentity = rawQualifiedIdentity,
                         kind = kind,
                         signature = signature,
+                        overload = overload,
                     )
             ) {
                 is Refinement.Rejected -> evidence
@@ -226,6 +232,7 @@ private constructor(
     val kind: CompilerSymbolKind,
     val signature: CanonicalCompilerSignature,
     val compilerIdentity: CompilerSymbolIdentity,
+    val overload: DeclarationOverload,
     val fingerprint: SymbolSelectorFingerprint,
 ) {
     companion object {
@@ -283,6 +290,7 @@ private constructor(
                 kind = evidence.kind,
                 signature = evidence.signature,
                 compilerIdentity = evidence.compilerIdentity,
+                overload = evidence.overload,
                 fingerprint =
                     symbolSelectorFingerprint(
                         identity = lease.identity,

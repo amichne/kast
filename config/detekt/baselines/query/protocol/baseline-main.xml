@@ -80,7 +80,6 @@
     <ID>NamedArguments:CanonicalSelectorDocumentAdmission.kt:fromBoundary( candidateKind, name, lease, nativePath, url, offset, )</ID>
     <ID>NamedArguments:CanonicalSelectorDocumentAdmission.kt:restore( lease, admittedScope, candidate, constraints = when (val admitted = constraints.admitConstraints()) { is SelectorDocumentAdmission.Admitted -> admitted.value SelectorDocumentAdmission.Rejected -> return SelectorDocumentAdmission.Rejected }, )</ID>
     <ID>NamedArguments:CanonicalSelectorDocumentAdmission.kt:restore( lease, admittedScope, evidence, admittedFingerprint, constraints = when (val admitted = constraints.admitConstraints()) { is SelectorDocumentAdmission.Admitted -> admitted.value SelectorDocumentAdmission.Rejected -> return SelectorDocumentAdmission.Rejected }, )</ID>
-    <ID>NamedArguments:CanonicalSelectorDocumentAdmission.kt:restoreBoundary( fileIdentity, start, end, name, qualifiedIdentity, symbolKind, signature, compiler, )</ID>
     <ID>NamedArguments:CanonicalSelectorDocumentAdmission.kt:restoreRange( lease, workspaceFile, startInclusive, endExclusive, admittedScope.scope, admittedScope.constraints, )</ID>
     <ID>NamedArguments:CanonicalSourceReadProtocol.kt:Call( depth, parent, selectionDocument, calleeSelector.protocolSelection() ?: return null, target.protocol(authority) ?: return null, )</ID>
     <ID>NamedArguments:CanonicalSourceReadProtocol.kt:Declaration( kind.protocol(), selector.presentName() ?: return null, visibility.protocol(), depth, parent, selectionDocument, semanticIdentity.protocol(authority) ?: return null, )</ID>
@@ -235,8 +234,6 @@
     <ID>NamedArguments:QueryInvocationPreview.kt:create( issued.reference, QueryResultCursor.Start, QueryResultCursor.parse(end).required(), QueryResultCursor.parse(count).required(), )</ID>
     <ID>NamedArguments:QueryInvocationPreview.kt:fittedRow(row, ordinal, issuance, prefixBytes + separator)</ID>
     <ID>NamedArguments:QueryInvocationProjection.kt:QueryInvocationProjection$Projection(request, lease, recovered.value, policy, owner)</ID>
-    <ID>NamedArguments:QueryInvocationProjection.kt:QueryInvocationProjection.Projection$completionQueryEvidence( retain(), QueryQuestionDocument.from(request), originalEvidenceSummary, ProtocolOffset.parse(count).required(), ) { issued -> when (val selected = preview(issued)) { is Refinement.Refined -> Refinement.Refined(selected.value.items) is Refinement.Rejected -> selected } }</ID>
-    <ID>NamedArguments:QueryInvocationProjection.kt:QueryInvocationProjection.Projection$completionQueryEvidence( retained, QueryQuestionDocument.from(request), originalEvidenceSummary, ProtocolOffset.parse(count).required(), ) { issued -> when (val selected = preview(issued)) { is Refinement.Refined -> Refinement.Refined(selected.value.items) is Refinement.Rejected -> selected } }</ID>
     <ID>NamedArguments:QueryInvocationProjection.kt:QueryInvocationProjection.Projection$invocationWitnessPreview( executionResultRows(execution), witnessOutput, retained, minOf(policy.previewRows.value, MAX_PROTOCOL_ITEMS, count), )</ID>
     <ID>NamedArguments:QueryInvocationProjection.kt:QueryInvocationProjection.Projection$page(present(projectedEvidence, null, evidence.window), execution, progress, model, count)</ID>
     <ID>NamedArguments:QueryInvocationProjection.kt:QueryInvocationProjection.Projection$page(presentRetained(projectedEvidence, evidence.window), execution, progress, model, count)</ID>
@@ -246,7 +243,6 @@
     <ID>NamedArguments:QueryNamedCallbackReferenceProjection.kt:QueryNamedCallbackReferenceDocument( projection.callable(target) ?: return null, receivers.dispatch.projectReceiver(projection) ?: return null, receivers.extension.projectReceiver(projection) ?: return null, projectedFlow, )</ID>
     <ID>NamedArguments:QueryOutcomeProjection.kt:QueryOutcomeProjection$RetainedReadSelection(selectedRequest, presentation, evidence, summary)</ID>
     <ID>NamedArguments:QueryOutcomeProjection.kt:QueryOutcomeProjection$completionEvidenceRead( withEvidenceWindow(outcome, selected.evidence.window), restored.request, restored.result, state, )</ID>
-    <ID>NamedArguments:QueryOutcomeProjection.kt:QueryOutcomeProjection$finishProjection( lease, io.github.amichne.kast.protocol.contract.QueryQuestionDocument.from(request).withRuleUses(ruleUses), evidence, presented, qualification, presentationWindow, presentationOrigin, output, )</ID>
     <ID>NamedArguments:QueryOutcomeProjection.kt:QueryOutcomeProjection$from(result, output, authority, rowIds, originalPathRowIds)</ID>
     <ID>NamedArguments:QueryOutcomeProjection.kt:QueryOutcomeProjection$projectEvidence(result, output, presentedRowIds, originalPathRowIds)</ID>
     <ID>NamedArguments:QueryOutcomeProjection.kt:QueryOutcomeProjection$projectQualification( request, coverage, continuationState, protectedResult, progressOrigin, publicationOwner, )</ID>

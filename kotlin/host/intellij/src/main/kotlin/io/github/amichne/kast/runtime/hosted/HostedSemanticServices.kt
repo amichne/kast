@@ -39,6 +39,7 @@ import io.github.amichne.kast.symbol.intellij.IntellijExactRevalidationCapture
 import io.github.amichne.kast.symbol.intellij.ProjectBoundExactRevalidationPort
 import io.github.amichne.kast.symbol.intellij.ProjectBoundIntellijSymbolPorts
 import io.github.amichne.kast.symbol.intellij.ProjectBoundSourceRootCoverage
+import io.github.amichne.kast.symbol.service.DeclarationFactsService
 import io.github.amichne.kast.symbol.service.ExactRevalidationService
 import io.github.amichne.kast.symbol.service.SymbolDiscoveryService
 import io.github.amichne.kast.symbol.service.SymbolExactService
@@ -96,6 +97,7 @@ internal class HostedSemanticServices(
     }
     val discovery = SymbolDiscoveryService(context.validation, symbols.discovery)
     val exact = SymbolExactService(context.validation, symbols.exact)
+    val facts = DeclarationFactsService(context.validation, symbols.facts)
     val relations =
         RelationService(
             context.validation,

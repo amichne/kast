@@ -489,7 +489,7 @@ private fun String.protocolText(): WireDocumentConversion<ProtocolText> =
 private fun String.protocolSourceText(): WireDocumentConversion<ProtocolSourceText> =
     ProtocolSourceText.parse(this).toWireDocumentConversion()
 
-private fun Int.protocolOffset(): WireDocumentConversion<ProtocolOffset> =
+internal fun Int.protocolOffset(): WireDocumentConversion<ProtocolOffset> =
     ProtocolOffset.parse(this).toWireDocumentConversion()
 
 private fun Int.sourceLength(): WireDocumentConversion<SourceLengthDocument> =

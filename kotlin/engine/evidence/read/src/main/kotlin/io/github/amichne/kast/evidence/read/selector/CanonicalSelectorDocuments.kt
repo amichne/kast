@@ -1,9 +1,12 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package io.github.amichne.kast.evidence.read.selector
 
 import io.github.amichne.kast.evidence.read.DecodedBasis
 import io.github.amichne.kast.evidence.read.EvidenceCodec
 import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.evidence.read.decodeBasis
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -78,6 +81,7 @@ data class ExactSelectorDocument(
     val kind: String,
     val compilerSignature: String,
     val compilerIdentity: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val overload: String? = null,
     val fingerprint: String,
 ) : SelectorScopeDocumentFields {
     @EvidenceCodec fun readBasis(): DecodedBasis<LiveSelectorAuthorityDocument> = decodeBasis(generation, live)

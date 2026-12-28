@@ -698,9 +698,9 @@
     {
       "id": "proof-model",
       "term": "proof model",
-      "definition": "The model that an admitted question is answered under, with the declared effect sets that the answer applied. Every admitted question is answered under the complete-only policy, so the proof model names only its model id and its sets.",
+      "definition": "The model that an admitted question is answered under, with the declared effect sets that the answer applied and its weakest callback evidence. Every admitted question is answered under the complete-only policy, so the proof model does not repeat that policy.",
       "scope": "Current Kast documentation and agent instructions. Literal identifiers keep their original terms.",
-      "example": "`\"proof_model\":{\"id\":\"COMPILER_RESOLVED_STATIC_V1\"}` tells an agent that the answer applied no declared effect set.",
+      "example": "`\"proof_model\":{\"id\":\"COMPILER_RESOLVED_STATIC_V1\"}` tells an agent that the answer applied no declared effect set and rests on no callback evidence.",
       "distinction": "The proof model says what an answer is complete under. Completeness says whether the collected answer is complete. The semantic header keeps its own completion summary of one reply.",
       "justification": "The cited Kast source defines the retained proof basis of every admitted question.",
       "usage": [
@@ -842,6 +842,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "callback-evidence-class",
+      "term": "callback evidence class",
+      "definition": "How Kast knows which declaration runs a lambda: `INLINE_PARAMETER`, `SCANNED_BODY`, `REVIEWED_STANDARD_LIBRARY_CONTRACT`, `ASSERTED_CONTRACT` or `DECLARED_RULE`, from the strongest to the weakest. A callback row states its class in `evidence_class`. An answer states the weakest class that it used in `weakest_callback_evidence`.",
+      "scope": "Current Kast documentation and agent instructions. Literal identifiers keep their original terms.",
+      "example": "A complete answer with `ASSERTED_CONTRACT` relies on a `callsInPlace` contract that Kotlin does not verify.",
+      "distinction": "A proof kind names the mechanism that proved one step. The class ranks that mechanism, separates a verified proof from a claim, and covers each lambda around the call. It says which declaration runs the lambda, not how often.",
+      "justification": "The cited Kast source defines the ordered classes and how an answer combines them.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/blob/24af03e41672f0f108771fa6446679e3b8b4d2f8/kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackDependencyContract.kt",
+          "locator": "CallbackDependencyContractProvenance",
+          "examined": "2026-12-28",
+          "meaning": "The sources of one library callback effect that the classes rank: an inline parameter, a binary contract or a reviewed model."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackEvidence.kt",
+          "locator": "CallbackEvidenceClass"
+        }
+      ],
+      "related": ["caller-attribution", "declared-effect-set", "proof-model"],
+      "rejectedForms": []
     },
     {
       "id": "caller-attribution",

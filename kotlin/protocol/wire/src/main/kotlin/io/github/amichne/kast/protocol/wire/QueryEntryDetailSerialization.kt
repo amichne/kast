@@ -131,6 +131,7 @@ private fun QueryItemFailureDocument.detailMeaning(): String =
         is QueryItemFailureDocument.ExactReference -> "EXACT_REFERENCE " + reason.name
         is QueryItemFailureDocument.Predicate -> "PREDICATE " + reason.name
         is QueryItemFailureDocument.Source -> "SOURCE " + reason.name
+        is QueryItemFailureDocument.Facts -> "FACTS " + reason.name
         is QueryItemFailureDocument.SourceEnumerationIncomplete -> "SOURCE_ENUMERATION_INCOMPLETE"
         is QueryItemFailureDocument.Relation -> relation.name + " " + reason.name
         is QueryItemFailureDocument.Walk ->

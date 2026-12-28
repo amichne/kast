@@ -24,9 +24,10 @@ enum class QueryStaticModelDocument {
 }
 
 /**
- * The proof model retained with every admitted question: the model its answer is complete under, and the declared
- * effect sets it applied. A declared-effects model always names its sets, and a static model never does, so a set basis
- * cannot be dropped from an answer that used one.
+ * The proof model retained with every admitted question: the model its answer is complete under, the declared effect
+ * sets it applied, and the weakest callback evidence it used. A declared-effects model always names its sets, and a
+ * static model never does, so a set basis cannot be dropped from an answer that used one. For the same reason, a model
+ * that names an applied rule always states [CallbackEvidenceClassDocument.DECLARED_RULE], and no other model does.
  */
 @Serializable
 data class QueryProofModelDocument(
@@ -37,35 +38,51 @@ data class QueryProofModelDocument(
     @ProtocolCollectionConstraint(maximumItems = MAX_DECLARED_EFFECT_SETS, uniqueItems = true)
     @SerialName("declared_effect_sets")
     val declaredEffectSets: BoundedProtocolList<QueryAppliedDeclaredEffectSetDocument> = NO_APPLIED_SETS,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("weakest_callback_evidence")
+    val weakestCallbackEvidence: WeakestCallbackEvidenceDocument = WeakestCallbackEvidenceDocument.Unused,
 ) {
     init {
         val declaresEffects = id == QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1
         require(declaresEffects == declaredEffectSets.values.isNotEmpty()) {
             "A declared-effects proof model names its sets, and a static proof model names none"
         }
+        require(
+            (weakestCallbackEvidence == DECLARED_RULE_EVIDENCE) ==
+                declaredEffectSets.values.any { it.rules.values.isNotEmpty() }
+        ) {
+            "A proof model states declared-rule evidence exactly when it names an applied rule"
+        }
     }
 
     /** The union of two proof models, as a stage that consumes both answers inherits it. */
     fun union(other: QueryProofModelDocument): QueryProofModelDocument =
-        declaredEffects(declaredEffectSets.values + other.declaredEffectSets.values)
+        declaredEffects(
+            declaredEffectSets.values + other.declaredEffectSets.values,
+            weakestCallbackEvidence.and(other.weakestCallbackEvidence),
+        )
 
-    /** The basis an answer reports: each applied set also names the rules its evidence used. */
-    fun withRuleUses(uses: Collection<QueryCallbackEffectRuleUseDocument>): QueryProofModelDocument =
+    /** The basis an answer reports: its weakest callback evidence, and the rules that evidence used in each set. */
+    fun withCallbackEvidence(evidence: QueryCallbackEvidenceDocument): QueryProofModelDocument =
         declaredEffects(
             declaredEffectSets.values +
-                uses.map { use ->
+                evidence.ruleUses.map { use ->
                     QueryAppliedDeclaredEffectSetDocument(
                         use.rule.set,
                         use.rule.version,
                         use.rule.sha256,
                         BoundedProtocolList.create(listOf(use.applied)).refinedOrDefect(),
                     )
-                }
+                },
+            weakestCallbackEvidence.and(evidence.weakest),
         )
 
     companion object {
-        /** The proof model for [sets]; with no sets this is the static model. */
-        fun declaredEffects(sets: List<QueryAppliedDeclaredEffectSetDocument>): QueryProofModelDocument {
+        /** The proof model for [sets]; with no sets this is the static model. An applied rule is itself evidence. */
+        fun declaredEffects(
+            sets: List<QueryAppliedDeclaredEffectSetDocument>,
+            evidence: WeakestCallbackEvidenceDocument = WeakestCallbackEvidenceDocument.Unused,
+        ): QueryProofModelDocument {
             val merged =
                 sets
                     .groupBy { Triple(it.id, it.version, it.sha256) }
@@ -81,10 +98,12 @@ data class QueryProofModelDocument(
                             )
                     }
                     .sortedWith(compareBy({ it.id.value }, { it.version.value }, { it.sha256.value }))
-            if (merged.isEmpty()) return QueryProofModelDocument()
+            if (merged.isEmpty()) return QueryProofModelDocument(weakestCallbackEvidence = evidence)
             return QueryProofModelDocument(
                 id = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1,
                 declaredEffectSets = BoundedProtocolList.create(merged).refinedOrDefect(),
+                weakestCallbackEvidence =
+                    if (merged.any { it.rules.values.isNotEmpty() }) DECLARED_RULE_EVIDENCE else evidence,
             )
         }
     }
@@ -95,6 +114,15 @@ data class QueryCallbackEffectRuleUseDocument(
     val rule: QueryCallbackEffectRuleReferenceDocument,
     val applied: QueryAppliedCallbackEffectRuleDocument,
 )
+
+/** What the evidence of one answer adds to its proof model: the weakest class, and each rule use. */
+data class QueryCallbackEvidenceDocument(
+    val weakest: WeakestCallbackEvidenceDocument,
+    val ruleUses: List<QueryCallbackEffectRuleUseDocument>,
+)
+
+private val DECLARED_RULE_EVIDENCE =
+    WeakestCallbackEvidenceDocument.Weakest(CallbackEvidenceClassDocument.DECLARED_RULE)
 
 private val NO_APPLIED_SETS: BoundedProtocolList<QueryAppliedDeclaredEffectSetDocument> =
     BoundedProtocolList.create(emptyList<QueryAppliedDeclaredEffectSetDocument>()).refinedOrDefect()

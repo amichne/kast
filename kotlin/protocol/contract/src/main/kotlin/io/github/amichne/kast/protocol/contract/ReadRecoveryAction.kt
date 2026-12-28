@@ -130,6 +130,8 @@ private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction
         QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_ABSENT,
         QueryExecutionRejectionDocument.DISCOVERY_NAME_COMPILER_GENERATED,
         QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_ABSENT,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_NOT_CANONICAL,
         QueryExecutionRejectionDocument.BUDGET_REJECTED -> ReadRecoveryAction.CORRECT_REQUEST
         QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED -> ReadRecoveryAction.REIMPORT_WORKSPACE
         QueryExecutionRejectionDocument.CONTINUATION_IN_USE -> ReadRecoveryAction.WAIT_FOR_CHECKPOINT
@@ -141,6 +143,7 @@ private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction
         QueryExecutionRejectionDocument.REFERENCE_STALE -> ReadRecoveryAction.REACQUIRE_AUTHORITY
         QueryExecutionRejectionDocument.INVOCATION_CANCELLED,
         QueryExecutionRejectionDocument.DISCOVERY_REJECTED,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_UNPROVEN,
         QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH,
         QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION,
         QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION -> ReadRecoveryAction.REPORT_FAILURE

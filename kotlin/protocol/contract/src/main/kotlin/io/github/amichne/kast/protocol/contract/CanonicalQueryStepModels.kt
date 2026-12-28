@@ -30,6 +30,39 @@ sealed interface QueryPredicateDocument {
         val operator: QueryPrimitiveOperatorDocument,
         val value: ProtocolText,
     ) : QueryPredicateDocument
+
+    /** An annotation of the declaration, by the qualified name of its class. */
+    @Serializable @SerialName("ANNOTATION") data class Annotation(val name: ProtocolText) : QueryPredicateDocument
+
+    /** One of the modifiers. Use one step for each modifier that the declaration must have. */
+    @Serializable
+    @SerialName("MODIFIER")
+    data class Modifier(
+        @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
+        val values: BoundedProtocolList<QueryModifierDocument>
+    ) : QueryPredicateDocument
+
+    /** One of the modalities after compiler plugins. */
+    @Serializable
+    @SerialName("MODALITY")
+    data class Modality(
+        @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
+        val values: BoundedProtocolList<QueryModalityDocument>
+    ) : QueryPredicateDocument
+
+    /** The class of the type at one position. The type arguments and the null mark do not count. */
+    @Serializable
+    @SerialName("DECLARED_TYPE")
+    data class DeclaredType(val position: QueryTypePositionDocument, val name: ProtocolText) : QueryPredicateDocument
+
+    /**
+     * The whole parameter list of a function, such as `(kotlin.String, vararg kotlin.Int?)`. Overloads that differ only
+     * in the receiver, the context parameters or the result have the same list.
+     */
+    @Serializable @SerialName("PARAMETERS") data class Parameters(val list: ProtocolText) : QueryPredicateDocument
+
+    /** The declaration has none of one part. */
+    @Serializable @SerialName("NONE") data class None(val fact: QueryAbsentFactDocument) : QueryPredicateDocument
 }
 
 @Serializable

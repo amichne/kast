@@ -463,8 +463,9 @@ class CallerCollectTest(KastRecipeCase):
                 for key in ("meaning", "occurrence", "provenance", "coverage", "attribution"):
                     self.assertEqual(edge[key], proof[key])
         result, _ = self.run_recipe(plan, "collect", *self.FLAGS, text=True)
-        self.assertIn("Proof model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
-        self.assertIn("Selected declared effect set acme-steps v1", result.stdout)
+        self.assertIn("Proof model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1\n"
+                      "Weakest callback evidence: DECLARED_RULE\n"
+                      "Selected declared effect set acme-steps v1", result.stdout)
         self.assertIn("applied steps.step.", result.stdout)
         self.assertIn("- direct in Steps.kt, ref exact:v5:direct\n"
                       "  LEXICAL (compiler evidence) at Steps.kt, UTF-16 offset 100\n", result.stdout)
@@ -595,9 +596,9 @@ class CallerCollectTest(KastRecipeCase):
                          [item["relation"]["attribution"] for item in answer["items"]])
         result, _ = self.run_recipe(plan, *args, text=True)
         self.assertIn("CALLBACK_IN_PLACE (workspace rule acme-flow / flow.once)", result.stdout)
-        self.assertIn("CALLBACK_IN_PLACE (COMPILER_SCAN)", result.stdout)
-        self.assertIn("CALLBACK_IN_PLACE (BINARY_CONTRACT)", result.stdout)
-        self.assertIn("CALLBACK_DEFERRED (compiler evidence)", result.stdout)
+        self.assertIn("CALLBACK_IN_PLACE (COMPILER_SCAN, SCANNED_BODY)", result.stdout)
+        self.assertIn("CALLBACK_IN_PLACE (BINARY_CONTRACT, ASSERTED_CONTRACT)", result.stdout)
+        self.assertIn("CALLBACK_DEFERRED (REVIEWED_STANDARD_LIBRARY_CONTRACT)", result.stdout)
 
 
     def test_only_an_invoker_and_deferred_evidence_are_preserved_on_a_partial_occurrence(self) -> None:
@@ -695,6 +696,7 @@ class CallerCollectTest(KastRecipeCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assert_basis(json.loads(result.stdout), name)
                 result, _ = self.run_recipe(plan, "collect", *flags, text=True)
+                self.assertNotIn("Weakest callback evidence", result.stdout)
                 if name == "emptyEffectSet":
                     self.assertIn("Proof model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
                     self.assertIn("Selected declared effect set acme-steps v1", result.stdout)

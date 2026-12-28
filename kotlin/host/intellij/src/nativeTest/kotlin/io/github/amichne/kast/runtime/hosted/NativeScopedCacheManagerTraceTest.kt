@@ -13,6 +13,7 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
@@ -137,7 +138,7 @@ class NativeScopedCacheManagerTraceTest : NativeSmartModeFixtureTest() {
         // The `by lazy` delegate runs the constructor on the property's first read, so the property is its caller.
         assertEquals(setOf("scoped.InterestRatesModule.interestRatesClient"), names)
         assertEquals(
-            listOf(RelationCallerAttributionDocument.CallbackDeferred),
+            listOf(REVIEWED_LAZY),
             rows.flatMap { row -> row.connections.values.map { it.attribution } },
         )
         assertFalse(names.any { it.startsWith("unrelated.") })
@@ -486,3 +487,6 @@ private fun identity(signature: CompilerSignatureDocument): String =
 private fun text(value: String) = ProtocolText.parse(value).traceRefined()
 
 private fun <Value> bounded(values: List<Value>) = BoundedProtocolList.create(values).traceRefined()
+
+private val REVIEWED_LAZY =
+    RelationCallerAttributionDocument.CallbackDeferred(CallbackEvidenceClassDocument.REVIEWED_STANDARD_LIBRARY_CONTRACT)

@@ -43,6 +43,7 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
         PublicCliFlag.NAME_MATCH -> PublicCliFlagValues.OneOf(CliNameMatch.entries.map { it.name.lowercase() })
         PublicCliFlag.RELATION -> PublicCliFlagValues.OneOf(CliRelation.entries.map { it.spelling })
         PublicCliFlag.THEN -> PublicCliFlagValues.OneOf(CliThen.entries.map { it.spelling })
+        PublicCliFlag.NONE -> PublicCliFlagValues.OneOf(CliAbsentFact.entries.map { it.spelling })
         PublicCliFlag.OUTPUT -> PublicCliFlagValues.OneOf(listOf("symbols", "occurrences", "value-paths"))
         PublicCliFlag.ACCEPTED_COMPLETENESS ->
             PublicCliFlagValues.OneOf(CliAcceptedCompleteness.entries.map { it.spelling })
@@ -54,6 +55,13 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
         PublicCliFlag.SECTION -> PublicCliFlagValues.OneOf(listOf("input", "output", "examples"))
         PublicCliFlag.FIELDS -> PublicCliFlagValues.ListOf(CliField.entries.map { it.spelling })
         PublicCliFlag.VISIBILITY -> PublicCliFlagValues.ListOf(CliVisibility.entries.map { it.spelling })
+        PublicCliFlag.MODIFIER -> PublicCliFlagValues.ListOf(CliModifier.entries.map { it.spelling })
+        PublicCliFlag.MODALITY -> PublicCliFlagValues.ListOf(CliModality.entries.map { it.spelling })
+        PublicCliFlag.ANNOTATION,
+        PublicCliFlag.RECEIVER_TYPE,
+        PublicCliFlag.PARAMETER_TYPE,
+        PublicCliFlag.RETURN_TYPE -> PublicCliFlagValues.Open("CLASS")
+        PublicCliFlag.PARAMETERS -> PublicCliFlagValues.Open("(TYPE, ...)")
         PublicCliFlag.WORKSPACE,
         PublicCliFlag.DIRECTORY,
         PublicCliFlag.RELATION_IN -> PublicCliFlagValues.Open("DIR")

@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 /** The hosted tests prove the answers against the compiler. These cases own order, budget and completeness. */
-internal class QuerySubqueryResolutionTest : AutomaticSymbolQueryCase() {
+internal class QuerySubqueryResolutionTest : AutomaticSymbolQueryCase(WITHOUT_PARAMETERS) {
     private val one = QueryCount.parse(1).refined()
     private val result = QueryResult(QueryRows.Symbols.of(listOf(row)), emptyList())
     private val complete = QueryExecutionResult.Complete.create(result, QueryCoverage.Complete(one))

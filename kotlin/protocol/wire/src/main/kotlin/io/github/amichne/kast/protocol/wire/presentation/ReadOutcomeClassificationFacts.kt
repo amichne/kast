@@ -139,6 +139,9 @@ private fun QueryExecutionRejectionDocument.invocationStop(): QueryInvocationSto
         QueryExecutionRejectionDocument.DISCOVERY_NAME_COMPILER_GENERATED,
         QueryExecutionRejectionDocument.REFERENCE_STALE,
         QueryExecutionRejectionDocument.BUDGET_REJECTED,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_ABSENT,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_NOT_CANONICAL,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_UNPROVEN,
         QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
         QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION -> null
     }

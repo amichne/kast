@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 /** NativeDeclarationKeyTest proves the keys against the compiler. These cases own budget and completeness. */
-internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase() {
+internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_PARAMETERS) {
     private val source =
         QueryFromDocument.DeclarationKey(
             DeclarationKeyDocument.parse("v1:function:sample.subject:()").refined(),

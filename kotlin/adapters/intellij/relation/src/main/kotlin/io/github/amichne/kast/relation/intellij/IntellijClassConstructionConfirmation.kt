@@ -10,9 +10,11 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.containingSymbol
@@ -107,34 +109,38 @@ private fun KaSession.constructorEvidence(
         when (val projected = owner.compilerProjection(this, detached, workAllowance = workAllowance)) {
             is IntellijCompilerProjectionResult.Projected -> projected.projection
             is IntellijCompilerProjectionResult.LocalRejected ->
-                return ConstructorEvidence.Unresolved(
-                    when (projected.failure) {
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.WorkLimitReached,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.OwnerDepthExceeded ->
-                            IntellijReadTermination.WORK_LIMIT
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.CompilerTypeError,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
-                            .CompilerTypeUnsupported,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.UnsupportedDeclaration,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.SignatureUnavailable,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.SourceUnavailable,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.OwnerUnavailable,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
-                            .CompilerOwnerUnavailable,
-                        io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
-                            .LexicalAncestryUnavailable,
-                        is io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure.InvalidAddress ->
-                            IntellijReadTermination.EXACT_REFINEMENT_UNAVAILABLE
-                    }
-                )
+                return ConstructorEvidence.Unresolved(projected.failure.termination())
             IntellijCompilerProjectionResult.Unsupported ->
                 return ConstructorEvidence.Unresolved(IntellijReadTermination.EXACT_REFINEMENT_UNAVAILABLE)
         }
     val evidence =
-        when (val result = groundedProjection(declaration, detached, compiler)) {
+        when (
+            val result =
+                groundedProjection(
+                    declaration = declaration,
+                    detached = detached,
+                    projection = compiler,
+                    overload = declarationOverload(declaration, detached),
+                )
+        ) {
             is IntellijRelationDeclarationProjection.Projected -> result.evidence
             IntellijRelationDeclarationProjection.Unsupported ->
                 return ConstructorEvidence.Unresolved(IntellijReadTermination.EXACT_REFINEMENT_UNAVAILABLE)
         }
     return ConstructorEvidence.Proven(declaration, evidence)
 }
+
+private fun LocalDeclarationProjectionFailure.termination(): IntellijReadTermination =
+    when (this) {
+        LocalDeclarationProjectionFailure.WorkLimitReached,
+        LocalDeclarationProjectionFailure.OwnerDepthExceeded -> IntellijReadTermination.WORK_LIMIT
+        LocalDeclarationProjectionFailure.CompilerTypeError,
+        LocalDeclarationProjectionFailure.CompilerTypeUnsupported,
+        LocalDeclarationProjectionFailure.UnsupportedDeclaration,
+        LocalDeclarationProjectionFailure.SignatureUnavailable,
+        LocalDeclarationProjectionFailure.SourceUnavailable,
+        LocalDeclarationProjectionFailure.OwnerUnavailable,
+        LocalDeclarationProjectionFailure.CompilerOwnerUnavailable,
+        LocalDeclarationProjectionFailure.LexicalAncestryUnavailable,
+        is LocalDeclarationProjectionFailure.InvalidAddress -> IntellijReadTermination.EXACT_REFINEMENT_UNAVAILABLE
+    }

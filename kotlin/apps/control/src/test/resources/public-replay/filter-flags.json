@@ -1,0 +1,92 @@
+[
+  {
+    "flag": "--annotation",
+    "value": "sample.Marker",
+    "predicate": {
+      "type": "ANNOTATION",
+      "class_name": "sample.Marker"
+    }
+  },
+  {
+    "flag": "--modifier",
+    "value": "suspend,inline",
+    "predicate": {
+      "type": "MODIFIER",
+      "values": [
+        "SUSPEND",
+        "INLINE"
+      ]
+    }
+  },
+  {
+    "flag": "--modality",
+    "value": "open",
+    "predicate": {
+      "type": "MODALITY",
+      "values": [
+        "OPEN"
+      ]
+    }
+  },
+  {
+    "flag": "--receiver-type",
+    "value": "kotlin.String",
+    "predicate": {
+      "type": "DECLARED_TYPE",
+      "position": "RECEIVER",
+      "class_name": "kotlin.String"
+    }
+  },
+  {
+    "flag": "--parameter-type",
+    "value": "kotlin.String",
+    "predicate": {
+      "type": "DECLARED_TYPE",
+      "position": "PARAMETER",
+      "class_name": "kotlin.String"
+    }
+  },
+  {
+    "flag": "--return-type",
+    "value": "kotlin.String",
+    "predicate": {
+      "type": "DECLARED_TYPE",
+      "position": "RETURN",
+      "class_name": "kotlin.String"
+    }
+  },
+  {
+    "flag": "--parameters",
+    "value": "(kotlin.String, vararg kotlin.Int?)",
+    "predicate": {
+      "type": "PARAMETERS",
+      "list": "(kotlin.String, vararg kotlin.Int?)"
+    }
+  },
+  {
+    "flag": "--modifier",
+    "value": "operator",
+    "predicate": {
+      "type": "MODIFIER",
+      "values": [
+        "OPERATOR"
+      ]
+    }
+  },
+  {
+    "flag": "--none",
+    "value": "annotation",
+    "predicate": {
+      "type": "NONE",
+      "fact": "ANNOTATION"
+    }
+  },
+  {
+    "flag": "--none",
+    "value": "context-parameter",
+    "predicate": {
+      "type": "NONE",
+      "fact": "CONTEXT_PARAMETER"
+    }
+  }
+]

@@ -12,7 +12,6 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
-import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtCallElement
@@ -117,12 +116,7 @@ internal class IntellijCallbackCallerProjection(
                     ?: return@observedAnalyze false
             if (candidate.signature.symbol != callee) return@observedAnalyze false
             val parameter = candidate.valueArgumentMapping[argument]?.symbol ?: return@observedAnalyze false
-            classifyInlineCallback(
-                callee.isInline,
-                parameter.isNoinline,
-                parameter.isCrossinline,
-                parameter.returnType is KaFunctionType,
-            ) == InlineCallbackClassification.INLINE
+            inlinesCallback(callee, parameter)
         }
 
     companion object {

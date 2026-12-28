@@ -1,1 +1,7 @@
-{ "kind": "CALLBACK_IN_PLACE", "proof": { "kind": "BINARY_CONTRACT" } }
+{
+  "kind": "CALLBACK_IN_PLACE",
+  "proof": {
+    "kind": "BINARY_CONTRACT"
+  },
+  "evidence_class": "ASSERTED_CONTRACT"
+}

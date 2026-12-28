@@ -2,10 +2,15 @@
 
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.protocol.contract.CallbackDeclaredRuleEvidenceDocument
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationFactDocument
+import io.github.amichne.kast.protocol.contract.admits
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
@@ -29,14 +34,25 @@ internal sealed interface RelationCallerAttributionWireDocument {
 
     @Serializable
     @SerialName("CALLBACK_INVOKER")
-    data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) :
-        RelationCallerAttributionWireDocument
+    data class CallbackInvoker(
+        val rule: QueryCallbackEffectRuleReferenceDocument,
+        @Required
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        @SerialName("evidence_class")
+        val evidence: CallbackDeclaredRuleEvidenceDocument = CallbackDeclaredRuleEvidenceDocument.DECLARED_RULE,
+    ) : RelationCallerAttributionWireDocument
 
     @Serializable
     @SerialName("CALLBACK_IN_PLACE")
-    data class CallbackInPlace(val proof: CallbackInPlaceProofWireDocument) : RelationCallerAttributionWireDocument
+    data class CallbackInPlace(
+        val proof: CallbackInPlaceProofWireDocument,
+        @SerialName("evidence_class") val evidence: CallbackEvidenceClassDocument,
+    ) : RelationCallerAttributionWireDocument
 
-    @Serializable @SerialName("CALLBACK_DEFERRED") data object CallbackDeferred : RelationCallerAttributionWireDocument
+    @Serializable
+    @SerialName("CALLBACK_DEFERRED")
+    data class CallbackDeferred(@SerialName("evidence_class") val evidence: CallbackEvidenceClassDocument) :
+        RelationCallerAttributionWireDocument
 }
 
 @Serializable
@@ -85,10 +101,11 @@ internal fun RelationFactDocument.toWireDocument(): RelationFactWireDocument =
 
 internal fun RelationFactWireDocument.toContract(): WireDocumentConversion<RelationFactDocument> =
     combineConverted(
-        source.toContract(),
-        target.toContract(),
-        occurrence.toContract(),
-    ) { source, target, occurrence ->
+        first = source.toContract(),
+        second = target.toContract(),
+        third = occurrence.toContract(),
+        fourth = attribution.toContract(),
+    ) { source, target, occurrence, attribution ->
         RelationFactDocument(
             meaning = meaning.toRelationContract(),
             source = source,
@@ -96,7 +113,7 @@ internal fun RelationFactWireDocument.toContract(): WireDocumentConversion<Relat
             occurrence = occurrence,
             provenance = provenance.toContract(),
             coverage = coverage.toContract(),
-            attribution = attribution.toContract(),
+            attribution = attribution,
         )
     }
 
@@ -112,24 +129,34 @@ internal fun RelationCallerAttributionDocument.toWireDocument(): RelationCallerA
                     CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofWireDocument.BinaryContract
                     is CallbackInPlaceProofDocument.DeclaredEffect ->
                         CallbackInPlaceProofWireDocument.DeclaredEffect(proof.rule)
-                }
+                },
+                evidence,
             )
-        RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionWireDocument.CallbackDeferred
+        is RelationCallerAttributionDocument.CallbackDeferred ->
+            RelationCallerAttributionWireDocument.CallbackDeferred(evidence)
     }
 
-internal fun RelationCallerAttributionWireDocument.toContract(): RelationCallerAttributionDocument =
+/** A row that claims stronger evidence than its proof gives is not a row that Kast produces. */
+internal fun RelationCallerAttributionWireDocument.toContract():
+    WireDocumentConversion<RelationCallerAttributionDocument> =
     when (this) {
-        RelationCallerAttributionWireDocument.Lexical -> RelationCallerAttributionDocument.Lexical
+        RelationCallerAttributionWireDocument.Lexical ->
+            WireDocumentConversion.Converted(RelationCallerAttributionDocument.Lexical)
         is RelationCallerAttributionWireDocument.CallbackInvoker ->
-            RelationCallerAttributionDocument.CallbackInvoker(rule)
-        is RelationCallerAttributionWireDocument.CallbackInPlace ->
-            RelationCallerAttributionDocument.CallbackInPlace(
-                when (val proof = proof) {
-                    CallbackInPlaceProofWireDocument.CompilerScan -> CallbackInPlaceProofDocument.CompilerScan
-                    CallbackInPlaceProofWireDocument.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
-                    is CallbackInPlaceProofWireDocument.DeclaredEffect ->
-                        CallbackInPlaceProofDocument.DeclaredEffect(proof.rule)
-                }
-            )
-        RelationCallerAttributionWireDocument.CallbackDeferred -> RelationCallerAttributionDocument.CallbackDeferred
+            WireDocumentConversion.Converted(RelationCallerAttributionDocument.CallbackInvoker(rule))
+        is RelationCallerAttributionWireDocument.CallbackInPlace -> {
+            val proof = proof.toContract()
+            if (proof.admits(evidence))
+                WireDocumentConversion.Converted(RelationCallerAttributionDocument.CallbackInPlace(proof, evidence))
+            else WireDocumentConversion.Rejected
+        }
+        is RelationCallerAttributionWireDocument.CallbackDeferred ->
+            WireDocumentConversion.Converted(RelationCallerAttributionDocument.CallbackDeferred(evidence))
+    }
+
+private fun CallbackInPlaceProofWireDocument.toContract(): CallbackInPlaceProofDocument =
+    when (this) {
+        CallbackInPlaceProofWireDocument.CompilerScan -> CallbackInPlaceProofDocument.CompilerScan
+        CallbackInPlaceProofWireDocument.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
+        is CallbackInPlaceProofWireDocument.DeclaredEffect -> CallbackInPlaceProofDocument.DeclaredEffect(rule)
     }

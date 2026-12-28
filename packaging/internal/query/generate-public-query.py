@@ -289,11 +289,12 @@ def render_tools(authority: dict) -> dict[Path, str]:
     source_body = []
     # Closed values that only search sources declare live beside those sources.
     # The predicate vocabulary selects discovered declarations, so it belongs with their documents.
-    discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds', 'AllDeclarationKinds', 'Values', 'Field', 'Operator'}
+    discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds', 'AllDeclarationKinds', 'Values', 'Field', 'Operator',
+                       'Modifier', 'Modality', 'TypePosition', 'AbsentFact'}
     discovery_objects = {'DirectoryScope', 'PackageScope', 'LocationSource', 'SearchSource', 'TextSource', 'AllSource',
                          'LibrarySource', 'DeclarationKeySource'}
     for key, spec in objects.items():
-        object_body = source_body if key == 'ReadSourceAction' or key.startswith('SourceText') else trace_body if key in {'Trace', 'Emit'} else impact_body if key.startswith('Impact') else discovery_body if key in discovery_objects else body
+        object_body = source_body if key == 'ReadSourceAction' or key.startswith('SourceText') else trace_body if key in {'Trace', 'Emit'} else impact_body if key.startswith('Impact') else discovery_body if key in discovery_objects or 'Predicate' in parents.get(key, []) else body
         inherited = parents.get(key, [])
         discriminator = 'type'
         props = [(p,s) for p,s in spec['properties'].items() if p != discriminator]
@@ -374,7 +375,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
             enum_body.append(f'    @SerialName({json.dumps(value)}) {enum_entry(value)},\n')
         enum_body.append('}\n\n')
     for union in unions:
-        union_body = source_body if union == 'SourceText' else trace_body if union in {'TerminalStep', 'TraceOutput'} else lines
+        union_body = source_body if union == 'SourceText' else trace_body if union in {'TerminalStep', 'TraceOutput'} else discovery_body if union == 'Predicate' else lines
         annotation_separator = ' ' if union == 'SourceText' else '\n'
         union_body.append(f'@Serializable{annotation_separator}internal sealed interface PublicTool{union}\n\n')
     lines += body

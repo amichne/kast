@@ -64,7 +64,10 @@ class CallbackRowTest {
         assertEquals(
             named(
                 fixture.caller.evidence,
-                RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.BinaryContract),
+                RelationCallerAttribution.CallbackInPlace(
+                    CallbackInPlaceProof.BinaryContract,
+                    CallbackEvidenceClass.ASSERTED_CONTRACT,
+                ),
             ),
             row(CallbackInvocationFlowRead.Observed(binary)),
         )
@@ -139,7 +142,10 @@ class CallbackRowTest {
         assertEquals(
             named(
                 fixture.caller.evidence,
-                RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan),
+                RelationCallerAttribution.CallbackInPlace(
+                    CallbackInPlaceProof.CompilerScan,
+                    CallbackEvidenceClass.SCANNED_BODY,
+                ),
             ),
             row(scanned),
         )

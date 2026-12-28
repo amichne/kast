@@ -1,15 +1,12 @@
 package io.github.amichne.kast.symbol.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 
 private const val KEY_VERSION = "v1"
 private const val KEY_SEPARATOR = ':'
 private const val KEY_FIELDS = 4
-private const val TYPE_SEPARATOR = ";"
 private const val CONSTRUCTOR_SUFFIX = ".<init>"
-
-/** Characters that no Kotlin or Java name on the JVM contains, so they can delimit names and types. */
-private const val DELIMITERS = ":;[]<>/\\"
 
 enum class DeclarationKeyFailure {
     MALFORMED,
@@ -25,6 +22,10 @@ enum class DeclarationKeyAbsence {
     LOCAL_DECLARATION,
     /** The declaration comes from a dependency, and the key does not name the artifact. */
     LIBRARY_DECLARATION,
+    /** No authored source root of the build holds the file, and a search for a key reads only those roots. */
+    NOT_AUTHORED_SOURCE,
+    /** The compiler does not resolve a type of the declaration, or the JVM does not permit its name. */
+    UNSUPPORTED_SIGNATURE,
 }
 
 sealed interface DeclarationKeyAvailability {
@@ -45,10 +46,8 @@ sealed interface DeclarationKeySearch {
 /**
  * The identity of a source declaration without a location, a snapshot or a workspace.
  *
- * The text is `v1:<kind>:<qualified name>`, and a callable adds `:<signature>`. The signature is `<type parameter
- * count>`, `context[types]`, `[receiver type]` and `(parameter types)`, in that order. Each part but the parameter list
- * is left out when it is empty, and `;` separates types. A property has a signature only when it has a receiver or a
- * context, and never states its own type.
+ * The text is `v1:<kind>:<qualified name>`, and a callable adds `:<overload>` in the grammar of
+ * [DeclarationOverloadSyntax]. A property has an overload only when it has a receiver, a context or a hidden twin.
  *
  * The key is an equality token. [parse] admits its shape, and does not claim that a declaration has it.
  */
@@ -74,37 +73,44 @@ private constructor(
     override fun toString(): String = value
 
     companion object {
-        /** Projects the key from the compiler signature that the selector already proved. */
-        fun of(selector: SymbolSelector): DeclarationKeyAvailability =
+        /**
+         * Projects the key from the compiler facts that the selector already proved. [root] is the provenance of the
+         * source root that holds the declaration.
+         */
+        fun of(selector: SymbolSelector, root: WorkspaceSourceRootProvenance): DeclarationKeyAvailability =
             when (selector.file) {
-                is SymbolDiscoveryFileIdentity.External ->
-                    DeclarationKeyAvailability.Unavailable(DeclarationKeyAbsence.LIBRARY_DECLARATION)
-                is SymbolDiscoveryFileIdentity.Workspace -> of(selector.kind, selector.signature)
+                is SymbolDiscoveryFileIdentity.External -> unavailable(DeclarationKeyAbsence.LIBRARY_DECLARATION)
+                is SymbolDiscoveryFileIdentity.Workspace ->
+                    when (root) {
+                        WorkspaceSourceRootProvenance.AUTHORED -> ofAuthored(selector)
+                        WorkspaceSourceRootProvenance.GENERATED,
+                        WorkspaceSourceRootProvenance.UNKNOWN -> unavailable(DeclarationKeyAbsence.NOT_AUTHORED_SOURCE)
+                    }
             }
 
-        internal fun of(kind: CompilerSymbolKind, signature: CanonicalCompilerSignature): DeclarationKeyAvailability =
-            when (signature) {
-                is CanonicalCompilerSignature.Function ->
-                    available(
-                        kind,
-                        signature.qualifiedIdentity.value.removeSuffix(CONSTRUCTOR_SUFFIX),
-                        prefixText(signature.typeParameterCount, signature.contextReceivers, signature.receiver) +
-                            signature.valueParameters.joinToString(TYPE_SEPARATOR, "(", ")") { it.keyText() },
-                    )
-                is CanonicalCompilerSignature.Property ->
-                    available(
-                        kind,
-                        signature.qualifiedIdentity.value,
-                        prefixText(CanonicalTypeParameterCount(0), signature.contextReceivers, signature.receiver),
-                    )
-                is CanonicalCompilerSignature.TypeAlias -> available(kind, signature.qualifiedIdentity.value, "")
-                is CanonicalCompilerSignature.ClassLike -> available(kind, signature.qualifiedIdentity.value, "")
-                is CanonicalCompilerSignature.EnumEntry -> available(kind, signature.qualifiedIdentity.value, "")
-                is CanonicalCompilerSignature.LocalFunction,
-                is CanonicalCompilerSignature.LocalProperty,
-                is CanonicalCompilerSignature.AnonymousObject,
-                is CanonicalCompilerSignature.LocalClass ->
-                    DeclarationKeyAvailability.Unavailable(DeclarationKeyAbsence.LOCAL_DECLARATION)
+        private fun ofAuthored(selector: SymbolSelector): DeclarationKeyAvailability =
+            when (val address = selector.signature.declarationAddress) {
+                is CompilerDeclarationAddress.Local -> unavailable(DeclarationKeyAbsence.LOCAL_DECLARATION)
+                is CompilerDeclarationAddress.Qualified -> of(selector.kind, address.identity.value, selector.overload)
+            }
+
+        private fun of(
+            kind: CompilerSymbolKind,
+            identity: String,
+            overload: DeclarationOverload,
+        ): DeclarationKeyAvailability =
+            when (kind) {
+                CompilerSymbolKind.CLASSLIKE,
+                CompilerSymbolKind.ENUM_ENTRY,
+                CompilerSymbolKind.TYPE_ALIAS -> available(kind, identity, "")
+                CompilerSymbolKind.CONSTRUCTOR,
+                CompilerSymbolKind.FUNCTION,
+                CompilerSymbolKind.PROPERTY ->
+                    when (overload) {
+                        is DeclarationOverload.Stated ->
+                            available(kind, identity.removeSuffix(CONSTRUCTOR_SUFFIX), overload.text)
+                        DeclarationOverload.Unstated -> unavailable(DeclarationKeyAbsence.UNSUPPORTED_SIGNATURE)
+                    }
             }
 
         fun parse(raw: String): Refinement<DeclarationKey, DeclarationKeyFailure> {
@@ -116,33 +122,26 @@ private constructor(
                 CompilerSymbolKind.entries.singleOrNull { it.keySpelling() == fields[1] }
                     ?: return Refinement.Rejected(DeclarationKeyFailure.UNKNOWN_KIND)
             val name = fields[2]
-            if (name.split('.').any { segment -> segment.isBlank() || segment.any(DELIMITERS::contains) })
+            if (!name.split('.').all(::isDeclarationName))
                 return Refinement.Rejected(DeclarationKeyFailure.INVALID_QUALIFIED_NAME)
             val signature = fields.getOrNull(KEY_FIELDS - 1)
             return if (kind.admitsSignature(signature)) Refinement.Refined(DeclarationKey(raw, kind, name))
             else Refinement.Rejected(DeclarationKeyFailure.INVALID_SIGNATURE)
         }
 
-        private fun available(kind: CompilerSymbolKind, name: String, signature: String): DeclarationKeyAvailability =
-            DeclarationKeyAvailability.Available(create(kind, name, signature))
+        /** A key that leaves Kast always parses, so its text answers through [parse]. */
+        private fun available(kind: CompilerSymbolKind, name: String, overload: String): DeclarationKeyAvailability =
+            when (val parsed = parse(create(kind, name, overload).value)) {
+                is Refinement.Refined -> DeclarationKeyAvailability.Available(parsed.value)
+                is Refinement.Rejected -> unavailable(DeclarationKeyAbsence.UNSUPPORTED_SIGNATURE)
+            }
 
-        private fun create(kind: CompilerSymbolKind, name: String, signature: String): DeclarationKey {
-            val fields = listOf(KEY_VERSION, kind.keySpelling(), name) + listOf(signature).filter(String::isNotEmpty)
+        private fun unavailable(reason: DeclarationKeyAbsence) = DeclarationKeyAvailability.Unavailable(reason)
+
+        private fun create(kind: CompilerSymbolKind, name: String, overload: String): DeclarationKey {
+            val fields = listOf(KEY_VERSION, kind.keySpelling(), name) + listOf(overload).filter(String::isNotEmpty)
             return DeclarationKey(fields.joinToString(KEY_SEPARATOR.toString()), kind, name)
         }
-    }
-}
-
-private fun prefixText(
-    typeParameters: CanonicalTypeParameterCount,
-    contexts: List<CanonicalCompilerType>,
-    receiver: CanonicalCompilerReceiver,
-): String = buildString {
-    if (typeParameters.value > 0) append("<${typeParameters.value}>")
-    if (contexts.isNotEmpty()) append(contexts.joinToString(TYPE_SEPARATOR, "context[", "]") { it.keyText() })
-    when (receiver) {
-        CanonicalCompilerReceiver.Absent -> Unit
-        is CanonicalCompilerReceiver.Present -> append('[').append(receiver.type.keyText()).append(']')
     }
 }
 
@@ -161,12 +160,8 @@ private fun CompilerSymbolKind.admitsSignature(signature: String?): Boolean =
         CompilerSymbolKind.CLASSLIKE,
         CompilerSymbolKind.ENUM_ENTRY,
         CompilerSymbolKind.TYPE_ALIAS -> signature == null
-        CompilerSymbolKind.PROPERTY -> signature == null || PROPERTY_SIGNATURE.matches(signature)
+        CompilerSymbolKind.PROPERTY ->
+            signature == null || signature.isNotEmpty() && DeclarationOverloadSyntax(signature).isProperty()
         CompilerSymbolKind.CONSTRUCTOR,
-        CompilerSymbolKind.FUNCTION -> signature != null && CALLABLE_SIGNATURE.matches(signature)
+        CompilerSymbolKind.FUNCTION -> signature != null && DeclarationOverloadSyntax(signature).isFunction()
     }
-
-private const val TYPES = """[^\s;]+(?:;[^\s;]+)*"""
-private const val RECEIVERS = """(?:context\[$TYPES])?(?:\[[^\s;]+])?"""
-private val CALLABLE_SIGNATURE = Regex("""(?:<[1-9][0-9]*>)?$RECEIVERS\((?:$TYPES)?\)""")
-private val PROPERTY_SIGNATURE = Regex("""(?=.)$RECEIVERS""")

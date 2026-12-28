@@ -106,14 +106,50 @@ For an unresolved caller, Kast counts the excluded call in `excluded_callback_ca
   - `CALLBACK_INVOKER` identifies the member that runs a stored lambda. The `rule` field names the declared effect set and rule.
   - `CALLBACK_DEFERRED` identifies a property whose `by lazy` delegate runs the lambda on first read. The evidence comes from the `kotlin.lazy` binary.
 
+  Each callback row also has an `evidence_class`. [Read how strong each class is](#how-strong-is-the-evidence) before you cite the row.
+
   Look in `relation_observations[].callback_observations` for excluded calls. A non-inline argument can have `named_policy.type` set to `EXCLUDED` with reason `NON_INLINE_ARGUMENT`.
+</Accordion>
+
+## How strong is the evidence?
+
+A complete answer can still rest on a claim that nobody checked. Kast puts the evidence for each lambda in one of five classes, from the strongest to the weakest:
+
+| Class | Why Kast says that the lambda runs | Who checked it |
+| --- | --- | --- |
+| `INLINE_PARAMETER` | The parameter is inline, so the function cannot store the lambda. | The Kotlin compiler |
+| `SCANNED_BODY` | Kast read the source body and found each invocation of the parameter. | Kast |
+| `REVIEWED_STANDARD_LIBRARY_CONTRACT` | Kast has a reviewed model of this standard library function, and the class file matches the model. | A Kast release |
+| `ASSERTED_CONTRACT` | The dependency declares a `callsInPlace` contract for a parameter that is not inline. | Nobody. [Kotlin does not verify contracts](https://kotlinlang.org/docs/whatsnew13.html#contracts). |
+| `DECLARED_RULE` | A [declared effect set](/callbacks) in your workspace says so. | The author of the rule |
+
+The answer states the weakest class that it used:
+
+```json
+"proof_model": {
+  "id": "COMPILER_RESOLVED_STATIC_V1",
+  "weakest_callback_evidence": "ASSERTED_CONTRACT"
+}
+```
+
+`kast callers`, `kast callees` and `kast walk` print the same class after `Weakest callback evidence:`. If the field is absent, the answer used no lambda evidence.
+
+For `ASSERTED_CONTRACT`, read the implementation of the function before you rely on the answer. For `DECLARED_RULE`, cite the set and rule.
+
+<Accordion title="Which lambdas count towards the class of a row or an answer">
+  - A row in a nested lambda is as weak as the weakest lambda around it. So `proof.kind` can be `COMPILER_SCAN` when `evidence_class` is `ASSERTED_CONTRACT`: Kast read the function that runs the inner lambda, and an outer lambda relies on a contract.
+  - A row for a lambda that its function also passes to another function is as weak as the weakest of these functions. Thus a lambda that the function runs and also stores in `lazy` has the class `REVIEWED_STANDARD_LIBRARY_CONTRACT`.
+  - An answer counts each lambda whose use Kast settled, also when the lambda never runs and has no row. A lambda that Kast could not settle has no class. It keeps the answer partial instead.
+  - An answer that starts from a retained result, or combines it with `union`, `intersect`, `difference` or a join, is as weak as its weakest input.
+  - The class covers which declaration runs the lambda. It does not cover how often the lambda runs. An `invocation_kind` always comes from the author of the contract or the rule.
+  - [Value impact](/value-flow) does not state a class for its answer. Read the `provenance` of each callback binding in its path.
 </Accordion>
 
 <Accordion title="How Kast checks inline and nested lambdas">
   Kast can give a `CALLBACK_IN_PLACE` row without a declared effect in two cases.
 
   - `COMPILER_SCAN`: Kast reads the callee body and finds every invocation of the parameter before it returns.
-  - `BINARY_CONTRACT`: the dependency binary declares a `callsInPlace` contract for the parameter.
+  - `BINARY_CONTRACT`: the dependency binary declares a `callsInPlace` contract for the parameter. Kotlin does not verify the contract, so the `evidence_class` is `ASSERTED_CONTRACT` unless the parameter is inline or Kast has a reviewed model of the function.
 
   A compiler scan reads only the body of the declared member, so the callee must be final and have a body.
   A lambda passed to an interface, abstract or open member counts as a stored lambda, because an implementation or override can run or keep it.

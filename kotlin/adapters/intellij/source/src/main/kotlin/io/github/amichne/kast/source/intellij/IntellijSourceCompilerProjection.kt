@@ -15,6 +15,7 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignatureFailure
 import io.github.amichne.kast.symbol.contract.CompilerDeclarationAddress
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
@@ -22,6 +23,7 @@ import io.github.amichne.kast.symbol.contract.compilerKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.LocalCompilerDeclaration
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import io.github.amichne.kast.workspace.intellij.read.hasLocalIdentity
 import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
@@ -53,8 +55,9 @@ internal fun PsiNamedElement.compilerEvidence(
     observation: IntellijReadObservation,
     workAllowance: WorkAllowance = defaultLocalSourceCompilerTypeAllowance(),
 ): Refinement<CompilerGroundedSymbolEvidence, SourceCompilerEvidenceFailure> {
+    val (result, overload) = sourceCompilerProjection(selector.file, observation, workAllowance)
     val projection =
-        when (val result = sourceCompilerProjection(selector.file, observation, workAllowance)) {
+        when (result) {
             is SourceCompilerProjectionResult.Projected -> result.projection
             is SourceCompilerProjectionResult.LocalRejected -> {
                 observation.localIdentityRejected(result.failure)
@@ -73,6 +76,7 @@ internal fun PsiNamedElement.compilerEvidence(
                 rawQualifiedIdentity = projection.qualifiedIdentity,
                 kind = projection.kind,
                 signature = projection.signature,
+                overload = overload,
             )
     ) {
         is Refinement.Refined -> {
@@ -93,35 +97,45 @@ private fun PsiNamedElement.sourceCompilerProjection(
     file: SymbolDiscoveryFileIdentity,
     observation: IntellijReadObservation,
     workAllowance: WorkAllowance,
-): SourceCompilerProjectionResult =
+): Pair<SourceCompilerProjectionResult, DeclarationOverload> =
     when (this) {
         is KtNamedDeclaration ->
             analyze(this) {
-                symbol.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
+                val projected =
+                    symbol.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
+                projected to declarationOverload(this@sourceCompilerProjection, file)
             }
         is PsiClass ->
             analyze(kaModule(null)) {
-                namedClassSymbol?.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
-                    ?: SourceCompilerProjectionResult.Rejected
+                val projected =
+                    namedClassSymbol?.sourceProjection(
+                        session = this,
+                        file = file,
+                        observation = observation,
+                        workAllowance = workAllowance,
+                    ) ?: SourceCompilerProjectionResult.Rejected
+                projected to DeclarationOverload.Unstated
             }
         is PsiMember ->
             analyze(kaModule(null)) {
-                when (val member = javaMemberIdentity(this@sourceCompilerProjection)) {
-                    is JavaMemberIdentity.Proven ->
-                        SourceCompilerProjectionResult.Projected(
-                            SourceCompilerProjection(member.kind, member.qualifiedIdentity, member.signature)
-                        )
-                    JavaMemberIdentity.Unavailable -> SourceCompilerProjectionResult.Rejected
-                    JavaMemberIdentity.OfSymbol ->
-                        callableSymbol?.sourceProjection(
-                            session = this,
-                            file = file,
-                            observation = observation,
-                            workAllowance = workAllowance,
-                        ) ?: SourceCompilerProjectionResult.Rejected
-                }
+                val projected =
+                    when (val member = javaMemberIdentity(this@sourceCompilerProjection)) {
+                        is JavaMemberIdentity.Proven ->
+                            SourceCompilerProjectionResult.Projected(
+                                SourceCompilerProjection(member.kind, member.qualifiedIdentity, member.signature)
+                            )
+                        JavaMemberIdentity.Unavailable -> SourceCompilerProjectionResult.Rejected
+                        JavaMemberIdentity.OfSymbol ->
+                            callableSymbol?.sourceProjection(
+                                session = this,
+                                file = file,
+                                observation = observation,
+                                workAllowance = workAllowance,
+                            ) ?: SourceCompilerProjectionResult.Rejected
+                    }
+                projected to declarationOverload(this@sourceCompilerProjection, file)
             }
-        else -> SourceCompilerProjectionResult.Rejected
+        else -> SourceCompilerProjectionResult.Rejected to DeclarationOverload.Unstated
     }
 
 private data class SourceCompilerProjection(

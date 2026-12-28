@@ -123,7 +123,7 @@ class PublicSkillCommandDriftTest {
     /** Binds each parameter that the document declares to a value of its type. */
     private fun assertAdmittedAsRead(document: String) {
         val values =
-            mapOf("module" to "orders", "target" to "v1:function:shop.orders.refund:(shop/orders/Order)").filterKeys {
+            mapOf("module" to "orders", "target" to "v1:function:shop.orders.refund:(shop.orders.Order)").filterKeys {
                 "\"$it\"" in document
             }
         val argv = listOf("query", "plan", "--request", "-") + values.map { (name, value) -> "--bind=$name=$value" }

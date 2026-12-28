@@ -6,6 +6,7 @@ import io.github.amichne.kast.query.contract.QueryExecutionRejection
 import io.github.amichne.kast.query.contract.QueryGroupingEvidence
 import io.github.amichne.kast.query.contract.QuerySetOperator
 import io.github.amichne.kast.query.contract.QuerySymbol
+import io.github.amichne.kast.query.contract.QuerySymbolFacts
 import io.github.amichne.kast.query.contract.QuerySymbolSource
 import io.github.amichne.kast.query.contract.QueryTextMatchFailure
 import io.github.amichne.kast.query.contract.merge
@@ -25,13 +26,15 @@ internal sealed interface QueryIdentityRowKey {
 internal enum class QueryIdentityRowFailure {
     CONFLICTING_DESCRIPTION,
     CONFLICTING_SOURCE,
+    CONFLICTING_FACTS,
     TEXT_MATCH_LIMIT_EXCEEDED,
 }
 
 internal fun QueryIdentityRowFailure.executionRejection(): QueryExecutionRejection =
     when (this) {
         QueryIdentityRowFailure.CONFLICTING_DESCRIPTION,
-        QueryIdentityRowFailure.CONFLICTING_SOURCE -> QueryExecutionRejection.INTERNAL_CONTRACT_VIOLATION
+        QueryIdentityRowFailure.CONFLICTING_SOURCE,
+        QueryIdentityRowFailure.CONFLICTING_FACTS -> QueryExecutionRejection.INTERNAL_CONTRACT_VIOLATION
         QueryIdentityRowFailure.TEXT_MATCH_LIMIT_EXCEEDED -> QueryExecutionRejection.TEXT_MATCH_LIMIT_EXCEEDED
     }
 
@@ -178,6 +181,11 @@ internal fun mergeRows(
             first.source is QuerySymbolSource.Rejected && second.source is QuerySymbolSource.Returned -> second.source
             else -> return Refinement.Rejected(QueryIdentityRowFailure.CONFLICTING_SOURCE)
         }
+    val facts =
+        when (val merged = first.facts.merge(second.facts)) {
+            is Refinement.Refined -> merged.value
+            is Refinement.Rejected -> return merged
+        }
     val matches =
         when (val merged = first.textMatches.merge(second.textMatches)) {
             is Refinement.Refined -> merged.value
@@ -187,12 +195,24 @@ internal fun mergeRows(
         first.copy(
             connections = (first.connections + second.connections).distinct().sorted(),
             source = source,
+            facts = facts,
             arrival = first.arrival.merge(second.arrival),
             walkArrival = first.walkArrival.merge(second.walkArrival),
             textMatches = matches,
         )
     )
 }
+
+/** One declaration has one set of facts under one read authority. A successful read supersedes a rejected one. */
+private fun QuerySymbolFacts.merge(other: QuerySymbolFacts): Refinement<QuerySymbolFacts, QueryIdentityRowFailure> =
+    when (this) {
+        QuerySymbolFacts.Pending -> Refinement.Refined(other)
+        is QuerySymbolFacts.Rejected -> Refinement.Refined(if (other is QuerySymbolFacts.Returned) other else this)
+        is QuerySymbolFacts.Returned ->
+            if (other is QuerySymbolFacts.Returned && other != this)
+                Refinement.Rejected(QueryIdentityRowFailure.CONFLICTING_FACTS)
+            else Refinement.Refined(this)
+    }
 
 private fun sameDescription(first: SymbolDescription, second: SymbolDescription): Boolean {
     if (first.file != second.file) return false

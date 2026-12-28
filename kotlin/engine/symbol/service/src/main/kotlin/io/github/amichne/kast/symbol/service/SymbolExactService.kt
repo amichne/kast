@@ -35,7 +35,7 @@ class SymbolExactService(
     override suspend fun resolve(request: SymbolResolutionRequest): SymbolResolutionResult {
         when (
             val admission =
-                admitCurrentLease(
+                authorities.admitLease(
                     request.selection.lease,
                     SymbolExactRejection.WORKSPACE_NOT_READY,
                 )
@@ -51,7 +51,7 @@ class SymbolExactService(
             }
         when (
             val admission =
-                admitCurrentLease(
+                authorities.admitLease(
                     request.selection.lease,
                     SymbolExactRejection.STALE_GENERATION,
                 )
@@ -77,7 +77,7 @@ class SymbolExactService(
     override suspend fun describe(request: ExactSymbolRequest): SymbolDescriptionResult {
         when (
             val admission =
-                admitCurrentLease(
+                authorities.admitLease(
                     request.selector.lease,
                     SymbolExactRejection.WORKSPACE_NOT_READY,
                 )
@@ -93,7 +93,7 @@ class SymbolExactService(
             }
         when (
             val admission =
-                admitCurrentLease(
+                authorities.admitLease(
                     request.selector.lease,
                     SymbolExactRejection.STALE_GENERATION,
                 )
@@ -107,29 +107,28 @@ class SymbolExactService(
             SymbolDescriptionResult.Rejected(SymbolExactRejection.COMPILER_CONTRACT_VIOLATION)
         }
     }
-
-    /**
-     * Proof transition: `(SemanticReadValidation, SemanticReadLease, SymbolExactRejection) ->
-     * SymbolExactLeaseAdmission`.
-     *
-     * [SymbolExactLeaseAdmission.Admitted] establishes that a ready publication has the exact expected canonical root
-     * and generation. [SymbolExactLeaseAdmission.Rejected] preserves unavailable, root-mismatch, or stale-generation
-     * failure as closed data. Raw root and generation extraction remains inside workspace publication.
-     */
-    private suspend fun admitCurrentLease(
-        expected: SemanticReadAuthority,
-        unavailable: SymbolExactRejection,
-    ): SymbolExactLeaseAdmission =
-        when (authorities.validate(expected)) {
-            SemanticReadValidation.CURRENT -> SymbolExactLeaseAdmission.Admitted
-            SemanticReadValidation.UNAVAILABLE -> SymbolExactLeaseAdmission.Rejected(unavailable)
-            SemanticReadValidation.ROOT_MISMATCH ->
-                SymbolExactLeaseAdmission.Rejected(SymbolExactRejection.WORKSPACE_ROOT_MISMATCH)
-            SemanticReadValidation.MOVED -> SymbolExactLeaseAdmission.Rejected(SymbolExactRejection.STALE_GENERATION)
-        }
 }
 
-private sealed interface SymbolExactLeaseAdmission {
+/**
+ * Proof transition: `(SemanticReadValidation, SemanticReadLease, SymbolExactRejection) -> SymbolExactLeaseAdmission`.
+ *
+ * [SymbolExactLeaseAdmission.Admitted] establishes that a ready publication has the exact expected canonical root and
+ * generation. [SymbolExactLeaseAdmission.Rejected] preserves unavailable, root-mismatch, or stale-generation failure as
+ * closed data. Raw root and generation extraction remains inside workspace publication.
+ */
+internal suspend fun SemanticReadValidationPort.admitLease(
+    expected: SemanticReadAuthority,
+    unavailable: SymbolExactRejection,
+): SymbolExactLeaseAdmission =
+    when (validate(expected)) {
+        SemanticReadValidation.CURRENT -> SymbolExactLeaseAdmission.Admitted
+        SemanticReadValidation.UNAVAILABLE -> SymbolExactLeaseAdmission.Rejected(unavailable)
+        SemanticReadValidation.ROOT_MISMATCH ->
+            SymbolExactLeaseAdmission.Rejected(SymbolExactRejection.WORKSPACE_ROOT_MISMATCH)
+        SemanticReadValidation.MOVED -> SymbolExactLeaseAdmission.Rejected(SymbolExactRejection.STALE_GENERATION)
+    }
+
+internal sealed interface SymbolExactLeaseAdmission {
     data object Admitted : SymbolExactLeaseAdmission
 
     data class Rejected(val reason: SymbolExactRejection) : SymbolExactLeaseAdmission
@@ -166,7 +165,7 @@ private fun admitSelector(
     }
 }
 
-private fun SymbolExactCompilerRejection.toPublicRejection(): SymbolExactRejection =
+internal fun SymbolExactCompilerRejection.toPublicRejection(): SymbolExactRejection =
     when (this) {
         SymbolExactCompilerRejection.WORKSPACE_ROOT_MISMATCH -> SymbolExactRejection.WORKSPACE_ROOT_MISMATCH
         SymbolExactCompilerRejection.GENERATION_MOVED -> SymbolExactRejection.STALE_GENERATION

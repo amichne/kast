@@ -7,6 +7,7 @@ import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.IndexingTestUtil
+import io.github.amichne.kast.relation.contract.CallbackEvidenceClass
 import io.github.amichne.kast.relation.contract.CallbackInPlaceProof
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
@@ -32,7 +33,13 @@ class NativeCallbackRowTest : NativeReferenceFixtureTest() {
     fun testFormalThatRunsTheLambdaNamesTheLexicalOwner() {
         val batch = callers("fun invoke(block: () -> Int) = block()\nfun caller() { invoke { proof.target() } }")
         assertEquals(
-            listOf("caller" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)),
+            listOf(
+                "caller" to
+                    RelationCallerAttribution.CallbackInPlace(
+                        CallbackInPlaceProof.CompilerScan,
+                        CallbackEvidenceClass.SCANNED_BODY,
+                    )
+            ),
             batch.namedRows(),
         )
         assertTrue(batch.callbackObservations.single().policy is CallbackNamedCallPolicy.Excluded)
@@ -40,28 +47,58 @@ class NativeCallbackRowTest : NativeReferenceFixtureTest() {
 
     fun testLazyDelegateNamesTheProperty() {
         val batch = callers("val client by kotlin.lazy { proof.target() }")
-        assertEquals(listOf("client" to RelationCallerAttribution.CallbackDeferred), batch.namedRows())
+        assertEquals(
+            listOf(
+                "client" to
+                    RelationCallerAttribution.CallbackDeferred(CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT)
+            ),
+            batch.namedRows(),
+        )
     }
 
     fun testUnqualifiedLazyDelegateNamesTheProperty() {
         val batch = callers("val client by lazy { proof.target() }")
-        assertEquals(listOf("client" to RelationCallerAttribution.CallbackDeferred), batch.namedRows())
+        assertEquals(
+            listOf(
+                "client" to
+                    RelationCallerAttribution.CallbackDeferred(CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT)
+            ),
+            batch.namedRows(),
+        )
     }
 
     fun testRenamedLazyDelegateOfAMemberNamesTheProperty() {
         val batch =
             callers("import kotlin.lazy as deferred\nclass Holder { val client by deferred { proof.target() } }")
-        assertEquals(listOf("client" to RelationCallerAttribution.CallbackDeferred), batch.namedRows())
+        assertEquals(
+            listOf(
+                "client" to
+                    RelationCallerAttribution.CallbackDeferred(CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT)
+            ),
+            batch.namedRows(),
+        )
     }
 
     fun testLabeledLazyInitializerOfAMemberNamesTheProperty() {
         val batch = callers("class Holder { val client by lazy(initializer = saved@ { proof.target() }) }")
-        assertEquals(listOf("client" to RelationCallerAttribution.CallbackDeferred), batch.namedRows())
+        assertEquals(
+            listOf(
+                "client" to
+                    RelationCallerAttribution.CallbackDeferred(CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT)
+            ),
+            batch.namedRows(),
+        )
     }
 
     fun testLabeledLazyDelegateOfAMemberNamesTheProperty() {
         val batch = callers("class Holder { val client by saved@ lazy { proof.target() } }")
-        assertEquals(listOf("client" to RelationCallerAttribution.CallbackDeferred), batch.namedRows())
+        assertEquals(
+            listOf(
+                "client" to
+                    RelationCallerAttribution.CallbackDeferred(CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT)
+            ),
+            batch.namedRows(),
+        )
     }
 
     fun testLazyValueOutsideADelegateNamesNoCaller() {
@@ -138,7 +175,13 @@ class NativeCallbackRowTest : NativeReferenceFixtureTest() {
                     "class Child : Base() { override fun run(block: () -> Int): Int = super.run { proof.target() } }"
             )
         assertEquals(
-            listOf("run" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)),
+            listOf(
+                "run" to
+                    RelationCallerAttribution.CallbackInPlace(
+                        CallbackInPlaceProof.CompilerScan,
+                        CallbackEvidenceClass.SCANNED_BODY,
+                    )
+            ),
             batch.namedRows(),
         )
     }
@@ -153,7 +196,13 @@ class NativeCallbackRowTest : NativeReferenceFixtureTest() {
                     "}"
             )
         assertEquals(
-            listOf("caller" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)),
+            listOf(
+                "caller" to
+                    RelationCallerAttribution.CallbackInPlace(
+                        CallbackInPlaceProof.CompilerScan,
+                        CallbackEvidenceClass.SCANNED_BODY,
+                    )
+            ),
             batch.namedRows(),
         )
     }
@@ -166,7 +215,13 @@ class NativeCallbackRowTest : NativeReferenceFixtureTest() {
                     "fun caller() { Immediate().run { proof.target() } }"
             )
         assertEquals(
-            listOf("caller" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)),
+            listOf(
+                "caller" to
+                    RelationCallerAttribution.CallbackInPlace(
+                        CallbackInPlaceProof.CompilerScan,
+                        CallbackEvidenceClass.SCANNED_BODY,
+                    )
+            ),
             batch.namedRows(),
         )
     }

@@ -33,6 +33,7 @@ import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
+import io.github.amichne.kast.relation.contract.CallbackEvidenceClass
 import io.github.amichne.kast.relation.contract.CallbackExclusionReason
 import io.github.amichne.kast.relation.contract.CallbackInPlaceProof
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlow
@@ -238,18 +239,23 @@ internal class CallbackByteFixture(private val shape: CallbackByteFlow = Callbac
             CallbackByteFlow.DIRECT_PROVEN ->
                 listOf(
                     RelationFact.create(
-                            request,
-                            RelationEndpoint.resolve(
-                                    request.subject.lease,
-                                    request.searchScope,
-                                    read,
-                                    request.searchConstraints,
-                                )
-                                .callbackValue(),
-                            request.subject,
-                            occurrence(30, 42),
-                            RelationProvenance.K2_AUTHORED_SOURCE,
-                            attribution = RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan),
+                            request = request,
+                            source =
+                                RelationEndpoint.resolve(
+                                        lease = request.subject.lease,
+                                        scope = request.searchScope,
+                                        evidence = read,
+                                        constraints = request.searchConstraints,
+                                    )
+                                    .callbackValue(),
+                            target = request.subject,
+                            occurrence = occurrence(30, 42),
+                            provenance = RelationProvenance.K2_AUTHORED_SOURCE,
+                            attribution =
+                                RelationCallerAttribution.CallbackInPlace(
+                                    CallbackInPlaceProof.CompilerScan,
+                                    CallbackEvidenceClass.SCANNED_BODY,
+                                ),
                         )
                         .callbackValue()
                 )

@@ -1,0 +1,88 @@
+{
+  "request": {
+    "type": "RUN",
+    "source": {
+      "type": "ALL_DECLARATIONS"
+    },
+    "steps": [
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "ANNOTATION",
+          "class_name": "sample.Marker"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "MODIFIER",
+          "values": [
+            "SUSPEND",
+            "OPEN"
+          ]
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "MODALITY",
+          "values": [
+            "OPEN"
+          ]
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "DECLARED_TYPE",
+          "position": "RETURN",
+          "class_name": "kotlin.Int"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "PARAMETERS",
+          "list": "(kotlin.String, vararg kotlin.Int?)"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "ANNOTATION"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "MODIFIER"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "RECEIVER"
+        }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NONE",
+          "fact": "CONTEXT_PARAMETER"
+        }
+      }
+    ],
+    "terminal_step": {
+      "type": "EMIT",
+      "output": {
+        "type": "SYMBOLS",
+        "fields": [
+          "FACTS"
+        ]
+      }
+    }
+  }
+}

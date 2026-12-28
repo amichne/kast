@@ -143,6 +143,10 @@ internal class QueryInvocationProjection(
             return answer.page(presentRetained(projectedEvidence, evidence.window), execution, progress, model, count)
         }
 
+        /** Every answer states what its evidence used, also when a completion policy rejects the answer. */
+        private fun answeredQuestion() =
+            QueryQuestionDocument.from(request).withCallbackEvidence(execution.callbackEvidence())
+
         private fun rejectUnproven(failure: QueryCompletionFailure) =
             rejectCompletion(failure, accumulated, ::completionEvidence)
 
@@ -151,10 +155,10 @@ internal class QueryInvocationProjection(
                 is QueryReadExtent.Refused -> refusedCompletionEvidence(extent, authority, originalEvidenceSummary)
                 QueryReadExtent.Read ->
                     completionQueryEvidence(
-                        retain(),
-                        QueryQuestionDocument.from(request),
-                        originalEvidenceSummary,
-                        ProtocolOffset.parse(count).required(),
+                        retained = retain(),
+                        question = answeredQuestion(),
+                        originalEvidenceSummary = originalEvidenceSummary,
+                        confirmedRows = ProtocolOffset.parse(count).required(),
                     ) { issued ->
                         when (val selected = preview(issued)) {
                             is Refinement.Refined -> Refinement.Refined(selected.value.items)
@@ -198,10 +202,10 @@ internal class QueryInvocationProjection(
                                 accumulated.copy(stop = QueryInvocationStop.RETENTION_FAILED),
                             ) {
                                 completionQueryEvidence(
-                                    retained,
-                                    QueryQuestionDocument.from(request),
-                                    originalEvidenceSummary,
-                                    ProtocolOffset.parse(count).required(),
+                                    retained = retained,
+                                    question = answeredQuestion(),
+                                    originalEvidenceSummary = originalEvidenceSummary,
+                                    confirmedRows = ProtocolOffset.parse(count).required(),
                                 ) { issued ->
                                     when (val selected = preview(issued)) {
                                         is Refinement.Refined -> Refinement.Refined(selected.value.items)
@@ -235,7 +239,7 @@ internal class QueryInvocationProjection(
             val envelope =
                 authority.resultEnvelope(
                     lease = lease,
-                    question = QueryQuestionDocument.from(request).withRuleUses(execution.declaredRuleUses()),
+                    question = answeredQuestion(),
                     presented = PresentedQueryRows(preview.items, preview.retention),
                     evidence = presentationEvidence,
                     presentationWindow = preview.window,
@@ -365,13 +369,6 @@ internal class QueryInvocationProjection(
     private fun contractRejected(): OperationOutcome.Rejected<QueryRunRejection> =
         OperationOutcome.Rejected(contractFailure().failure)
 }
-
-private fun QueryExecutionResult.declaredRuleUses() =
-    when (this) {
-        is QueryExecutionResult.Complete -> result.declaredRuleUses()
-        is QueryExecutionResult.Qualified -> result.declaredRuleUses()
-        is QueryExecutionResult.Rejection -> emptyList()
-    }
 
 private fun executionResultRows(execution: QueryExecutionResult): QueryRows? =
     when (execution) {

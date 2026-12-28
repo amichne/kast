@@ -37,7 +37,7 @@ class PublicToolSchemaTest {
             requireNotNull(javaClass.getResourceAsStream("/public-tools/schema-cases.json")).bufferedReader().use {
                 Json.parseToJsonElement(it.readText()).jsonArray
             }
-        assertEquals(60, cases.size)
+        assertEquals(68, cases.size)
         cases.forEach { case ->
             val row = case.jsonObject
             val identity =

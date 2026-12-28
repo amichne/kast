@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QueryWalkDispatchDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.TraversalStrategyDocument
+import io.github.amichne.kast.query.contract.QueryFactPredicate
 import io.github.amichne.kast.query.contract.QueryOutputSyntax
 import io.github.amichne.kast.query.contract.QueryPredicate
 import io.github.amichne.kast.query.contract.QueryPrimitiveField
@@ -57,6 +58,12 @@ internal fun QueryStepDocument.syntax(): QueryStepSyntax? =
                             QueryPrimitiveValue.parse(value.value.value).refinedOrNull() ?: return null,
                         )
                     )
+                is QueryPredicateDocument.Annotation -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.Modifier -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.Modality -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.DeclaredType -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.Parameters -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.None -> QueryStepSyntax.Where(QueryFactPredicate.Without(value.fact.domain()))
             }
     }
 

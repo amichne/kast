@@ -178,7 +178,7 @@
           "type": "RUN",
           "source": {
             "type": "DECLARATION_KEY",
-            "declaration_key": "v1:function:com.example.Orders.find:(kotlin/String)"
+            "declaration_key": "v1:function:com.example.Orders.find:(kotlin.String)"
           },
           "steps": [
             {

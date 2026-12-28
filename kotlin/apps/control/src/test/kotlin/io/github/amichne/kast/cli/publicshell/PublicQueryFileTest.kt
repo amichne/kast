@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir
 
 class PublicQueryFileTest {
     private val file = fixture("callers-outside-tests")
-    private val key = "v1:function:shop.orders.refund:(shop/orders/Order)"
+    private val key = "v1:function:shop.orders.refund:(shop.orders.Order)"
     private val target = arrayOf("--bind", "target=$key")
     private val tests = arrayOf("--bind", "tests=src/test")
     private val helpers = arrayOf("--bind=helpers=shop.testing")

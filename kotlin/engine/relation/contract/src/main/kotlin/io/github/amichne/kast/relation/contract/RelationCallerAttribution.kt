@@ -9,14 +9,26 @@ sealed interface RelationCallerAttribution {
     /** The source lexically contains the occurrence, and the occurrence runs in its own body. */
     data object Lexical : RelationCallerAttribution
 
-    /** The set rule [rule] names the source as the member that later runs the stored callback. */
-    data class CallbackInvoker(val rule: DeclaredCallbackEffectRuleIdentity) : RelationCallerAttribution
+    /** The source runs a callback that contains the occurrence. */
+    sealed interface Callback : RelationCallerAttribution {
+        /** The weakest class in the evidence of the callback and of each lambda that encloses it. */
+        val evidence: CallbackEvidenceClass
+    }
 
-    /** The source lexically contains a callback that [proof] shows runs before its callee returns. */
-    data class CallbackInPlace(val proof: CallbackInPlaceProof) : RelationCallerAttribution
+    /** The set rule [rule] names the source as the member that later runs the stored callback. */
+    data class CallbackInvoker(val rule: DeclaredCallbackEffectRuleIdentity) : Callback {
+        override val evidence: CallbackEvidenceClass
+            get() = CallbackEvidenceClass.DECLARED_RULE
+    }
+
+    /**
+     * The source lexically contains a callback that [proof] shows runs before its callee returns. [proof] is the
+     * evidence of the callback alone, so [evidence] can be weaker.
+     */
+    data class CallbackInPlace(val proof: CallbackInPlaceProof, override val evidence: CallbackEvidenceClass) : Callback
 
     /** The source is the property whose `lazy` delegate runs the callback on first read. */
-    data object CallbackDeferred : RelationCallerAttribution
+    data class CallbackDeferred(override val evidence: CallbackEvidenceClass) : Callback
 }
 
 /** Who proves that a callback runs before its callee returns. */
@@ -24,12 +36,21 @@ sealed interface CallbackInPlaceProof {
     /** An exhaustive compiler scan of the callee body found every invocation of the parameter. */
     data object CompilerScan : CallbackInPlaceProof
 
-    /** The dependency binary declares an in-place contract for the parameter. */
+    /** The dependency binary declares the parameter in place: a contract, an inline parameter or a reviewed model. */
     data object BinaryContract : CallbackInPlaceProof
 
     /** The set rule [rule] declares that the callee runs the parameter in place. */
     data class DeclaredEffect(val rule: DeclaredCallbackEffectRuleIdentity) : CallbackInPlaceProof
 }
+
+/** The strongest class that a row with this proof can have. */
+internal val CallbackInPlaceProof.strongestEvidence: CallbackEvidenceClass
+    get() =
+        when (this) {
+            CallbackInPlaceProof.CompilerScan -> CallbackEvidenceClass.SCANNED_BODY
+            CallbackInPlaceProof.BinaryContract -> CallbackEvidenceClass.INLINE_PARAMETER
+            is CallbackInPlaceProof.DeclaredEffect -> CallbackEvidenceClass.DECLARED_RULE
+        }
 
 /**
  * A caller fact can name each declaration that runs a callback. A callee fact has the supplier as its source, so it can
@@ -40,7 +61,7 @@ internal fun RelationCallerAttribution.admittedBy(request: RelationRequest): Boo
         RelationCallerAttribution.Lexical -> true
         is RelationCallerAttribution.CallbackInPlace -> request.meaning is RelationMeaning.CallEdge
         is RelationCallerAttribution.CallbackInvoker,
-        RelationCallerAttribution.CallbackDeferred -> request.meaning == RelationMeaning.Callers
+        is RelationCallerAttribution.CallbackDeferred -> request.meaning == RelationMeaning.Callers
     }
 
 /** Lexical facts add no fields, so the identity of each fact that existed before callback rows does not change. */
@@ -54,8 +75,9 @@ internal fun RelationCallerAttribution.canonicalFields(): List<String> =
                     CallbackInPlaceProof.CompilerScan -> listOf("compiler-scan")
                     CallbackInPlaceProof.BinaryContract -> listOf("binary-contract")
                     is CallbackInPlaceProof.DeclaredEffect -> listOf("declared-effect") + proof.rule.canonicalFields()
-                }
-        RelationCallerAttribution.CallbackDeferred -> listOf("callback-deferred")
+                } +
+                evidence.name
+        is RelationCallerAttribution.CallbackDeferred -> listOf("callback-deferred", evidence.name)
     }
 
 private fun DeclaredCallbackEffectRuleIdentity.canonicalFields(): List<String> =

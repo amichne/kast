@@ -13,7 +13,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunRejection
 internal fun declarationKeyRejection(reason: DeclarationKeyRejectionReason): QueryRunRejection.DeclarationKeyRejected {
     val candidate =
         DeclarationKeyCandidateDocument(
-            DeclarationKeyDocument.parse("v1:function:demo.run:(kotlin/Int)").refined(),
+            DeclarationKeyDocument.parse("v1:function:demo.run:(kotlin.Int)").refined(),
             ProtocolText.parse("/workspace/src/Run.kt").refined(),
             ProtocolOffset.parse(17).refined(),
         )

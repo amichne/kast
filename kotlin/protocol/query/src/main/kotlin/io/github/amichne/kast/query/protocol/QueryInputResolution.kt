@@ -125,7 +125,7 @@ internal class QueryInputResolution(
             rejected(QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE)
         else
             Refinement.Refined(
-                QuerySubqueryAnswer(answer, inputs.run.completionBasis.withRuleUses(answer.declaredRuleUses()))
+                QuerySubqueryAnswer(answer, inputs.run.completionBasis.withCallbackEvidence(answer.callbackEvidence()))
             )
     }
 

@@ -223,28 +223,11 @@ private fun parseSteps(
 ): Refinement<List<CliStep>, PublicCliArgumentFailure> {
     val steps = mutableListOf<CliStep>()
     for ((flag, raw) in arguments.sequence) {
-        val step =
-            when (flag) {
-                PublicCliFlag.RELATION ->
-                    CliRelation.entries.singleOrNull { it.spelling == raw }?.let { CliExpandRelation(it, domain) }
-                PublicCliFlag.VISIBILITY -> parseVisibility(raw)?.let { CliWhere(CliVisibilityPredicate(it)) }
-                PublicCliFlag.INTERSECT -> CliIntersect(CliRetainedInput(raw))
-                PublicCliFlag.UNION -> CliUnion(CliRetainedInput(raw))
-                PublicCliFlag.MINUS -> CliDifference(CliRetainedInput(raw))
-                PublicCliFlag.WITH -> CliJoin(CliJoinMode.Semi, CliRetainedInput(raw))
-                PublicCliFlag.WITHOUT -> CliJoin(CliJoinMode.Anti, CliRetainedInput(raw))
-                else -> continue
-            } ?: return flag.invalidValue()
+        val stage = pipelineStages[flag] ?: continue
+        val step = stage(raw, domain) ?: return flag.invalidValue()
         steps.add(step)
     }
     return Refinement.Refined(steps)
-}
-
-/** One comma-separated list lowers to one WHERE stage; duplicate and unknown spellings reject here. */
-private fun parseVisibility(raw: String): List<CliVisibility>? {
-    val names = raw.split(',')
-    if (names.distinct().size != names.size) return null
-    return names.map { name -> CliVisibility.entries.singleOrNull { it.spelling == name } ?: return null }
 }
 
 private fun parseTerminal(

@@ -1,7 +1,6 @@
 package io.github.amichne.kast.coordinator.query
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
@@ -185,5 +184,3 @@ internal fun PublicToolSearchSource.lowerSearchSource():
 
 private fun rejected(parameter: PublicToolParameter, rule: PublicToolRule) =
     Refinement.Rejected(PublicToolInputFailure.Parameter(parameter, rule))
-
-private fun <T> bounded(values: List<T>): BoundedProtocolList<T> = proven(BoundedProtocolList.create(values))

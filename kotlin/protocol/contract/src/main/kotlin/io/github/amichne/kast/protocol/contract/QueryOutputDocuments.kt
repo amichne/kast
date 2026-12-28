@@ -9,6 +9,7 @@ enum class QuerySymbolFieldDocument {
     LOCATION,
     SIGNATURE,
     SOURCE,
+    FACTS,
     KEY,
 }
 

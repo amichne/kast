@@ -15,6 +15,7 @@ import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateLocation
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.symbol.contract.storedText
 import io.github.amichne.kast.workspace.contract.*
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.StandardCharsets
@@ -196,6 +197,7 @@ object CanonicalSelectorCodec {
                 kind = selector.kind.name,
                 compilerSignature = selector.signature.canonicalEncoding().value,
                 compilerIdentity = selector.compilerIdentity.value,
+                overload = selector.overload.storedText(),
                 fingerprint = selector.fingerprint.value,
             )
         return encodeToken(

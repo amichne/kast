@@ -5,13 +5,17 @@ import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.source.contract.*
 import io.github.amichne.kast.symbol.contract.CandidateSelector
+import io.github.amichne.kast.symbol.contract.DeclarationKey
+import io.github.amichne.kast.symbol.contract.DeclarationKeyAvailability
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.symbol.contract.provenanceOf
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 
 enum class CandidateSelectorTokenIssuanceFailure {
     CANDIDATE_REJECTED,
@@ -54,7 +58,9 @@ private constructor(
     private val exactIssued: (SymbolSelector, ProtocolText, ProtocolText) -> Unit,
     private val restoreSourceSelector:
         (SourceSelectorToken, SemanticReadAuthority) -> Refinement<SourceSelector, SourceSelectorTokenFailure>,
+    private val provenance: (SymbolDiscoveryFileIdentity) -> WorkspaceSourceRootProvenance,
 ) : QueryReferenceAuthority {
+    /** Without a model, each workspace file counts as authored source. */
     constructor(
         transport: QueryReferenceTransport = QueryReferenceTransport.Inline
     ) : this(
@@ -66,6 +72,7 @@ private constructor(
                 is SemanticReadLease -> SourceSelectorTokenCodec.decode(token)
             }
         },
+        { WorkspaceSourceRootProvenance.AUTHORED },
     )
 
     /** Retains the imported model supplied by the current read owner for modeled source scopes. */
@@ -82,7 +89,11 @@ private constructor(
                 is SemanticReadLease -> SourceSelectorTokenCodec.decode(token, model)
             }
         },
+        model::provenanceOf,
     )
+
+    override fun declarationKey(selector: SymbolSelector): DeclarationKeyAvailability =
+        DeclarationKey.of(selector, provenance(selector.file))
 
     override fun restoreSource(
         token: SourceSelectorToken,

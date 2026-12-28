@@ -2554,6 +2554,8 @@ function refused_argument(root,    words, names, count, i) {
 function proof_model(basis,    sets, i, set, rules, j, applied) {
     if (!present(basis, "id")) return
     print "Proof model: " str(basis, "id")
+    if (present(basis, "weakest_callback_evidence"))
+        print "Weakest callback evidence: " str(basis, "weakest_callback_evidence")
     sets = get(basis, "declared_effect_sets")
     for (i = 1; i <= C[sets]; i++) {
         set = E[sets, i]
@@ -2565,30 +2567,23 @@ function proof_model(basis,    sets, i, set, rules, j, applied) {
     }
 }
 
-function caller_edge(edge, endpoints,    a, kind, proof, rule, why, site) {
+function caller_edge(edge, endpoints,    site) {
     if (str(edge, "meaning") != "CALLERS") return
-    a = get(edge, "attribution")
-    kind = str(a, "kind")
-    proof = get(a, "proof")
-    if (kind == "CALLBACK_INVOKER") rule = get(a, "rule")
-    else if (kind == "CALLBACK_IN_PLACE" && str(proof, "kind") == "DECLARED_EFFECT") rule = get(proof, "rule")
-    if (rule) why = "workspace rule " str(rule, "set") " / " str(rule, "rule")
-    else if (kind == "LEXICAL" || kind == "CALLBACK_DEFERRED") why = "compiler evidence"
-    else if (kind == "CALLBACK_IN_PLACE") why = str(proof, "kind")
     site = get(edge, "occurrence")
-    print "  " endpoints kind (why == "" ? "" : " (" why ")") " at " str(site, "file") \
+    print "  " endpoints attribution_words(get(edge, "attribution")) " at " str(site, "file") \
         ", UTF-16 offset " str(get(site, "range"), "start_inclusive")
 }
 
-# Why Kast names a caller: its attribution kind and the proof or rule behind it.
+# Why Kast names a caller: its attribution kind, and the rule or the proof with its evidence class behind it.
 function attribution_words(a,    kind, proof, rule, why) {
     kind = str(a, "kind")
     proof = get(a, "proof")
     if (kind == "CALLBACK_INVOKER") rule = get(a, "rule")
     else if (kind == "CALLBACK_IN_PLACE" && str(proof, "kind") == "DECLARED_EFFECT") rule = get(proof, "rule")
     if (rule) why = "workspace rule " str(rule, "set") " / " str(rule, "rule")
-    else if (kind == "LEXICAL" || kind == "CALLBACK_DEFERRED") why = "compiler evidence"
-    else if (kind == "CALLBACK_IN_PLACE") why = str(proof, "kind")
+    else if (kind == "LEXICAL") why = "compiler evidence"
+    else if (kind == "CALLBACK_IN_PLACE") why = str(proof, "kind") ", " str(a, "evidence_class")
+    else if (kind == "CALLBACK_DEFERRED") why = str(a, "evidence_class")
     return kind (why == "" ? "" : " (" why ")")
 }
 

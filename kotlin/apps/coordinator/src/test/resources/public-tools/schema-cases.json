@@ -1415,7 +1415,235 @@
         "result": "result:v1:00000000-0000-0000-0000-000000000000",
         "output": {
           "type": "TRAVERSAL_RECORDS",
-          "fields": ["NAME"]
+          "fields": [
+            "NAME"
+          ]
+        }
+      }
+    },
+    "schema_valid": false
+  },
+  {
+    "id": "predicate-parameters-select-the-empty-list",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "PARAMETERS",
+              "list": "()"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": true
+  },
+  {
+    "id": "predicate-parameters-can-declare-type-parameters",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "PARAMETERS",
+              "list": "<T : kotlin.Number>(T)"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": true
+  },
+  {
+    "id": "predicate-parameters-need-the-parentheses",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "PARAMETERS",
+              "list": "kotlin.String"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": false
+  },
+  {
+    "id": "predicate-annotation-takes-one-class-name",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "ANNOTATION",
+              "class_name": "sample.Marker<A>"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": false
+  },
+  {
+    "id": "predicate-modifier-is-closed",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "MODIFIER",
+              "values": [
+                "LATEINIT"
+              ]
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": false
+  },
+  {
+    "id": "predicate-modality-is-nonempty",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "MODALITY",
+              "values": []
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": false
+  },
+  {
+    "id": "predicate-declared-type-needs-its-position",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "DECLARED_TYPE",
+              "class_name": "kotlin.Int"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": false
+  },
+  {
+    "id": "predicate-none-refuses-an-unknown-part",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "NONE",
+              "fact": "PARAMETER"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
         }
       }
     },

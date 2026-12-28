@@ -109,7 +109,7 @@ val order = orders[id]
 
 Searching for `get` misses this line. A parser recognizes an indexing expression. The Kotlin compiler uses the types of `orders` and `id` to determine **which `get` it calls**.
 
-We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, did the search find exactly the call sites the Kotlin compiler reported in that module? We excluded imports and callable references such as `::refund`. The Kast result is for Kast 1.0.1.
+We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, did the search find exactly the call sites the Kotlin compiler reported in that module? We excluded imports and callable references such as `::refund`. The Kast result is for Kast 1.0.2.
 
 | Method | Exact sets of call sites | Other results |
 | --- | ---: | --- |

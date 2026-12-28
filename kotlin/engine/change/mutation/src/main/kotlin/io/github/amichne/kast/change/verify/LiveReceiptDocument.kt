@@ -1,6 +1,9 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package io.github.amichne.kast.change.verify
 
 import io.github.amichne.kast.change.contract.DurableAddDeclarationPlanningEvidence
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -44,6 +47,7 @@ internal data class LiveReceiptAnchor(
     val kind: String,
     val signature: String,
     val compilerIdentity: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val overload: String? = null,
 )
 
 @Serializable internal data class LiveReceiptDelta(val packageName: String, val name: String, val kind: String)
