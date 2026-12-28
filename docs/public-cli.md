@@ -393,6 +393,23 @@ The order of the decisions is fixed:
 A plan is `COMPLETE` also with residue, so it exits `0`. A recipe or a key that the caller can correct exits `2`,
 and a selection without proof exits `10`.
 
+## Restore a file after an interrupted edit
+
+`kast edit restore` runs the operation `change.restore`. It ends an edit that has a journal record and no settlement.
+[Make an edit](public/edits.mdx#restore-the-file-after-an-interrupted-edit) explains the answer to users.
+The order of the decisions is fixed:
+
+1. Select the edit. Without `--edit`, the workspace must have at most one unfinished edit; `SEVERAL_UNFINISHED` lists them otherwise.
+2. Read the exact bytes of the file on disk. A document with other text in the Host gives `FILE_UNAVAILABLE` with `UNSAVED`.
+3. Compare the bytes with the stored original and the planned text. A part is the start of one of the two texts, also of length 0.
+4. Write the original for the planned text or a part. Other content or a missing file gives `DECISION_REQUIRED` without a write,
+   unless `--keep` or `--overwrite` names that file.
+5. Check inside the write action that the file still holds the bytes of step 2, write, then read the file back.
+6. Record how the edit ended, for exactly the journal state that step 1 read. A changed state gives `RECORD_UNAVAILABLE`.
+
+The record is an addition to the journal. Kast deletes neither the journal entry nor the stored original.
+A command that cannot name an edit or its file exits `2`. Each other rejection exits `10`.
+
 ## Read output and exit status
 
 Semantic commands emit the existing RPC outcome in JSON with a final newline by default.
