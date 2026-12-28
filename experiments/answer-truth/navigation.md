@@ -1,6 +1,6 @@
 # Paired navigation on http4k
 
-[The compiler oracle](compiler-oracle.md) grades Kast 1.0.0 on the same 676 declarations. The dated runs below compare
+[The compiler oracle](compiler-oracle.md) grades Kast 1.0.2 on the same 676 declarations. The dated runs below compare
 retrieval methods and agents, and each run names its build.
 
 ## Retrieval results on 12 December 2026
