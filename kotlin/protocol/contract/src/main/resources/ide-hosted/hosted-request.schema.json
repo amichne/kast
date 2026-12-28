@@ -126,6 +126,7 @@
             "SOURCE_READ",
             "DIAGNOSTIC_CHECK",
             "DECLARED_EFFECTS_CHECK",
+            "CALL_REPLACEMENT_PLAN",
             "CHANGE_PLAN",
             "WORKSPACE_REFRESH"
           ]

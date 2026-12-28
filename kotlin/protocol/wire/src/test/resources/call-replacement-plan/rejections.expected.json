@@ -1,0 +1,37 @@
+[
+  {
+    "type": "RECIPE",
+    "problem": "ARGUMENT_DROPPED",
+    "declaration": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+    "parameter": "fallback"
+  },
+  {
+    "type": "RECIPE",
+    "problem": "SAME_FUNCTION",
+    "declaration": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)"
+  },
+  {
+    "type": "DECLARATION_KEY",
+    "key": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+    "reason": "AMBIGUOUS",
+    "candidates": [
+      {
+        "key": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+        "file": "src/Legacy.kt",
+        "offset": 16
+      }
+    ],
+    "omitted_candidates": 1
+  },
+  {
+    "type": "DECLARATION_UNSUPPORTED",
+    "declaration": "v1:function:legacy.legacyFetch:(kotlin.String,kotlin.String?)",
+    "shape": "EXTENSION"
+  },
+  { "type": "SELECTION_INCOMPLETE", "limitations": ["UNRESOLVED_TARGET"] },
+  {
+    "type": "SOURCE_ROOTS_NOT_IMPORTED",
+    "unimported_source_roots": { "workspace": "/workspace", "roots": ["app/src/main/kotlin"] }
+  },
+  { "type": "READ", "reason": "WORKSPACE_CHANGED" }
+]

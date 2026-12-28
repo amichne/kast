@@ -1,12 +1,13 @@
 package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.cli.bootstrap.HostedRejectionSchemas
+import io.github.amichne.kast.cli.bootstrap.callReplacementPlanDocumentSchema
+import io.github.amichne.kast.cli.bootstrap.declaredEffectsCheckDocumentSchema
 import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
-import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -331,11 +332,8 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
                     required = false,
                 ),
             )
-        CanonicalOperation.DECLARED_EFFECTS_CHECK ->
-            unionSchema(
-                generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer),
-                generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer),
-            )
+        CanonicalOperation.DECLARED_EFFECTS_CHECK -> declaredEffectsCheckDocumentSchema()
+        CanonicalOperation.CALL_REPLACEMENT_PLAN -> callReplacementPlanDocumentSchema()
         CanonicalOperation.CHANGE_PLAN ->
             outcomeSchema(
                 operation,

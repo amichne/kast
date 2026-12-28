@@ -475,6 +475,22 @@ edit causes or that the file already had, at positions in the edited text.
 A cancelled command or a missing answer does not prove that no write occurred. Inspect the source and the diff, and
 never run the request again to find out.
 
+### Details — Preview a call replacement
+#topic/edit/call-replacement
+
+`kast edit plan-call-replacement --request FILE` shows what one rule does to each use of a top-level Kotlin function.
+It writes no file, so it needs no permission for a source change.
+Read a request document with `kast describe edit.plan-call-replacement --section examples --json`.
+`old`, `new` and `constructor` are declaration keys: read them with `kast query --name NAME --fields key --json`.
+A parameter of the old function that the new call does not take needs an `ARGUMENT_IS_NULL_LITERAL` condition in `when`.
+
+Status `0` means that `.document.plan` accounts for each use, also when calls stay. Report `summary` and each entry of
+`reasons`: a use in `unchanged` is work that the rule does not do, and `detail` names the cause.
+Apply `changes` only when the user asked for the edit, with your own edit tool. Apply only the entries with the
+`placement` `OUTER`, from the end of each file to its start. Then remove the imports in `name_only` that no use needs,
+and run `kast check` and the tests.
+`SELECTION_INCOMPLETE` means that a use can be missing. Do not write a partial plan yourself: report `limitations`.
+
 ## Fresh sessions
 #topic/session/update
 

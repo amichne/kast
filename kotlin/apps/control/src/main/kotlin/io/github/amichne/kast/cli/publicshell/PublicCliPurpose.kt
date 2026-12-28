@@ -32,6 +32,10 @@ internal fun publicCliDescription(command: PublicCliCommandId): String =
                 "section contains the schema of the rule file."
         PublicCliCommandId.EDIT_ADD_DECLARATION -> PublicToolIdentity.ADD_DECLARATION.description
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolIdentity.REPLACE_BODY.description
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
+            "Show what one recipe does to each use of a top-level Kotlin function, as a dry run that writes no file. " +
+                "The compiler reads each changed file in memory. The answer is a partition: each use has a new text, " +
+                "or a reason that it stays."
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

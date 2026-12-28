@@ -242,7 +242,7 @@ kast recipe collect --name OrderService --in services/orders --source-set main -
 A `ref` expires. A key does not. Copy the `value` of the right row once, then use it in a script or a request document.
 
 ```sh
-kast query --name publish --kind function --fields key --json --jq '.document.items[].key'
+kast query --name publish --kind function --fields key --json --jq '[.document.items[].key]'
 kast query --key 'v1:function:demo.publish:(kotlin.Int)' --relation callers --json
 ```
 
@@ -454,6 +454,9 @@ This proves direct test calls to functions only. Constructors and properties sta
 `--all --kind function` includes Java methods in `services/orders`. A fuzzy name in place of `--all` selects Kotlin
 functions only, so Java source there leaves either result unproven.
 `callees` cannot read a Java method, so a Java test leaves the first result unproven.
+The visibility filter cannot read a Java declaration, so a Java method in `main` rejects the query with
+`COMPLETION_UNPROVEN` and `VISIBILITY_INCOMPLETE`. The test callees alone do not show this gap. To keep the proven Kotlin
+rows, set `"accepted_completeness": "PARTIAL"` in `request`, and report them as a partial answer.
 Indirect calls, reflection, and framework entry points also stay outside it.
 
 ### Example — Exclude direct test callees

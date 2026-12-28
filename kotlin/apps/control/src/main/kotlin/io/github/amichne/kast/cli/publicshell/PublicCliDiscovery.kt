@@ -161,7 +161,8 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
-        PublicCliCommandId.RULE_CHECK -> PublicCliEffect.READ
+        PublicCliCommandId.RULE_CHECK,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> PublicCliEffect.READ
     }
 
 private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
@@ -171,7 +172,8 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicCliInputMode.entries
         PublicCliCommandId.RULE_CHECK -> listOf(PublicCliInputMode.FILE)
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
+        PublicCliCommandId.EDIT_REPLACE_BODY,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
@@ -205,6 +207,7 @@ private fun outputContract(command: PublicCliCommandId): String =
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> "kast.cli.query.reply.v1"
     }
@@ -221,6 +224,7 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
             PublicCliCommandId.EDIT_ADD_DECLARATION,
             PublicCliCommandId.EDIT_REPLACE_BODY ->
                 return PublicToolContract.examples(command.toolIdentity()).examples.values.toList()
+            PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> return listOf(callReplacementExample)
             PublicCliCommandId.DESCRIBE -> return emptyList()
             PublicCliCommandId.RULE_CHECK -> return listOf(ruleFileExample())
             PublicCliCommandId.DECLARED_EFFECTS_CHECK ->

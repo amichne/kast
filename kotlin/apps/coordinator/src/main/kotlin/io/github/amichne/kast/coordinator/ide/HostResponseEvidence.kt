@@ -16,6 +16,7 @@ internal enum class HostResponseOperation {
     SOURCE_READ,
     DIAGNOSTIC_CHECK,
     DECLARED_EFFECTS_CHECK,
+    CALL_REPLACEMENT_PLAN,
     CHANGE_PLAN,
     CHANGE_APPLY,
     CHANGE_RECOVER,
@@ -32,6 +33,7 @@ internal fun HostOperation.responseOperation(): HostResponseOperation =
                 HostReadOperation.SOURCE_READ -> HostResponseOperation.SOURCE_READ
                 HostReadOperation.DIAGNOSTIC_CHECK -> HostResponseOperation.DIAGNOSTIC_CHECK
                 HostReadOperation.DECLARED_EFFECTS_CHECK -> HostResponseOperation.DECLARED_EFFECTS_CHECK
+                HostReadOperation.CALL_REPLACEMENT_PLAN -> HostResponseOperation.CALL_REPLACEMENT_PLAN
             }
         is HostOperation.Plan -> HostResponseOperation.CHANGE_PLAN
         is HostOperation.Mutation ->

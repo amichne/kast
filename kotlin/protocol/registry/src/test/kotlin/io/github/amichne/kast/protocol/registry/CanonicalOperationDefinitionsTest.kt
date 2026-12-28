@@ -15,6 +15,7 @@ class CanonicalOperationDefinitionsTest {
                 "source.read",
                 "diagnostic.check",
                 "declared-effects.check",
+                "call-replacement.plan",
                 "change.run",
                 "change.plan",
                 "change.apply",
@@ -23,11 +24,11 @@ class CanonicalOperationDefinitionsTest {
 
         assertEquals(expectedIds, CanonicalOperation.entries.map { it.id.value })
         assertEquals(CanonicalOperation.entries, definitions.map { it.operation })
-        assertEquals(9, definitions.map { it.requestType }.toSet().size)
-        assertEquals(9, definitions.map { it.resultType }.toSet().size)
-        assertEquals(9, definitions.map { it.qualificationType }.toSet().size)
-        assertEquals(9, definitions.map { it.rejectionType }.toSet().size)
-        assertEquals(9, definitions.map { it.schema }.toSet().size)
+        assertEquals(10, definitions.map { it.requestType }.toSet().size)
+        assertEquals(10, definitions.map { it.resultType }.toSet().size)
+        assertEquals(10, definitions.map { it.qualificationType }.toSet().size)
+        assertEquals(10, definitions.map { it.rejectionType }.toSet().size)
+        assertEquals(10, definitions.map { it.schema }.toSet().size)
         assertEquals(definitions, CanonicalOperationDefinitions.registry.definitions)
     }
 
@@ -45,7 +46,8 @@ class CanonicalOperationDefinitionsTest {
                     CanonicalOperation.CHANGE_PLAN -> 4
                     CanonicalOperation.CHANGE_RECOVER,
                     CanonicalOperation.DECLARED_EFFECTS_CHECK -> 3
-                    else -> 2
+                    CanonicalOperation.CALL_REPLACEMENT_PLAN -> 1
+                    CanonicalOperation.WORKSPACE_LIFECYCLE -> 2
                 }
             assertEquals("kast.${definition.operation.id.value}.v$version", definition.schema.value)
         }

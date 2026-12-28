@@ -30,7 +30,6 @@
     <ID>InvalidPackageDeclaration:InstalledServerProjectionDocuments.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KotlinxRequestJsonSchema.kt:package io.github.amichne.kast.cli</ID>
-    <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun operationDocumentSchema: JsonObject</ID>
     <ID>LongParameterList:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$private fun limit</ID>
     <ID>LongParameterList:KastPublicCliMain.kt:internal fun preparePublicCli: PublicPreparedOutput</ID>
     <ID>LongParameterList:KastPublicCliMain.kt:private fun prepareQuery: PublicPreparedOutput</ID>

@@ -822,6 +822,7 @@ def parse_contract(value: object) -> HostedContract | Failure:
         "source.read",
         "diagnostic.check",
         "declared-effects.check",
+        "call-replacement.plan",
         "change.plan",
         "change.apply",
         "change.recover",

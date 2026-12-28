@@ -23,7 +23,8 @@ import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
  * declared-effects check` reads a library rule's parameter exactly as a query reads the parameter a call maps.
  *
  * A declared contract and a reviewed model keep precedence, because each states more than an inline parameter: an
- * inline parameter proves only that the lambda runs before the function returns, any number of times.
+ * inline parameter proves only that the lambda runs before the function returns, any number of times. A reviewed model
+ * covers one published binary, so an iteration also carries the inline parameter, which holds for every other binary.
  */
 internal fun KaSession.dependencyCandidate(
     symbol: KaNamedFunctionSymbol,
@@ -37,17 +38,7 @@ internal fun KaSession.dependencyCandidate(
             .filter { it.valueParameterReference.symbol == parameter }
             .map { it.invocationKind }
     return if (effects.isEmpty()) {
-        if (symbol.isLazyInitializer(parameter)) Refinement.Refined(NativeDependencyCandidate.LazyInitializer)
-        else if (symbol.isIterationAction(parameter)) Refinement.Refined(NativeDependencyCandidate.Iteration)
-        else if (inlinesCallback(symbol, parameter))
-            Refinement.Refined(
-                NativeDependencyCandidate.CallsInPlace(
-                    CallbackDependencyInvocationKind.UNKNOWN,
-                    DeclaredCallbackResultEffect.UNSPECIFIED,
-                    CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
-                )
-            )
-        else Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN)
+        undeclaredCandidate(symbol, parameter)
     } else {
         when (val admitted = admitDeclaredCallbackInvocationKind(effects)) {
             is Refinement.Refined ->
@@ -62,6 +53,25 @@ internal fun KaSession.dependencyCandidate(
         }
     }
 }
+
+/** A parameter without a `callsInPlace` effect: only a reviewed model or the inline parameter can prove its run. */
+private fun undeclaredCandidate(
+    symbol: KaNamedFunctionSymbol,
+    parameter: KaValueParameterSymbol,
+): Refinement<NativeDependencyCandidate, CallbackInvocationFlowCause> =
+    if (symbol.isLazyInitializer(parameter)) Refinement.Refined(NativeDependencyCandidate.LazyInitializer)
+    else if (!inlinesCallback(symbol, parameter))
+        Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN)
+    else if (symbol.isIterationAction(parameter))
+        Refinement.Refined(NativeDependencyCandidate.Iteration(inlineParameter))
+    else Refinement.Refined(inlineParameter)
+
+private val inlineParameter =
+    NativeDependencyCandidate.CallsInPlace(
+        CallbackDependencyInvocationKind.UNKNOWN,
+        DeclaredCallbackResultEffect.UNSPECIFIED,
+        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
+    )
 
 /** An inline parameter proves the in-place run by itself, so a contract on it is not the only evidence. */
 private fun contractProvenance(
@@ -102,7 +112,8 @@ internal sealed interface NativeDependencyCandidate {
         val provenance: CallbackDependencyContractProvenance,
     ) : NativeDependencyCandidate
 
-    data object Iteration : NativeDependencyCandidate
+    /** [unreviewed] is the evidence for a binary that the reviewed model does not cover. */
+    data class Iteration(val unreviewed: CallsInPlace) : NativeDependencyCandidate
 
     data object LazyInitializer : NativeDependencyCandidate
 }

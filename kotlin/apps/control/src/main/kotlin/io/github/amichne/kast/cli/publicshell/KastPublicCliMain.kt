@@ -107,10 +107,7 @@ internal fun preparePublicCli(
     if (argv.firstOrNull() in setOf("hook", "workspace")) preparePublicHook(argv, input, diagnostic)
     else
         when (val parsed = parsePublicCliArguments(argv)) {
-            is Refinement.Rejected -> {
-                diagnostic(publicCliArgumentDiagnostic(parsed.failure))
-                publicUsageRejection(argv)
-            }
+            is Refinement.Rejected -> rejectArguments(argv, parsed.failure, diagnostic)
             is Refinement.Refined ->
                 prepareProjectedPublicCli(parsed.value, jqExecutor, diagnostic) {
                     when (val command = parsed.value) {
@@ -122,6 +119,14 @@ internal fun preparePublicCli(
                             prepareDeclaredEffectsCheck(command, directory, session)
                         is PublicCliCommand.RuleCheck ->
                             prepareRuleCheck(command, directory, session) { rejectInput(it, diagnostic) }
+                        is PublicCliCommand.PlanCallReplacement ->
+                            prepareCallReplacementPlan(
+                                command = command,
+                                stdin = input,
+                                directory = directory,
+                                diagnostic = diagnostic,
+                                session = session,
+                            )
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
                         is PublicCliCommand.Impact -> prepareImpact(command, directory, session)
@@ -147,6 +152,15 @@ internal fun preparePublicCli(
                     }
                 }
         }
+
+private fun rejectArguments(
+    argv: List<String>,
+    failure: PublicCliArgumentFailure,
+    diagnostic: (String) -> Unit,
+): PublicPreparedOutput {
+    diagnostic(publicCliArgumentDiagnostic(failure))
+    return publicUsageRejection(argv)
+}
 
 private fun preparePublicDescriptor(command: PublicCliCommand.Describe): PublicPreparedOutput {
     val descriptor = describePublicCli(command)
@@ -221,7 +235,7 @@ private fun prepareQuery(
     }
 }
 
-private fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) -> Unit): PublicPreparedOutput {
+internal fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) -> Unit): PublicPreparedOutput {
     diagnostic(publicCliInputDiagnostic(failure))
     return when (failure) {
         is PublicInputReadFailure -> rejectUnread(failure)

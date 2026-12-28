@@ -44,6 +44,7 @@ class OperationRegistryContractTest {
                 "source.read",
                 "diagnostic.check",
                 "declared-effects.check",
+                "call-replacement.plan",
                 "change.run",
                 "change.plan",
                 "change.apply",

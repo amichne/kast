@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.isMovedPublicRead
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentCoverageType
@@ -163,6 +164,15 @@ private fun classifyOperation(document: JsonObject, grant: PublicElapsedGrant): 
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL,
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
             }
+        PublicSemanticOperation.CALL_REPLACEMENT -> {
+            val facts = classificationJson.decodeFromJsonElement<PublicCallReplacementFacts>(document)
+            when (facts.status) {
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL -> PublicShellExit.SEMANTIC
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED ->
+                    classifyRejection(facts.cause?.rejectionOrigin())
+            }
+        }
         null -> classifyReadRejection(document, grant)
     }
 
@@ -243,6 +253,12 @@ private data class PublicDeclaredEffectsFacts(
     val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus
 )
 
+@Serializable
+private data class PublicCallReplacementFacts(
+    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus,
+    val cause: CallReplacementPlanRejection? = null,
+)
+
 /** Recognizes the host's caller timeout before an operation document exists; other shapes fail closed. */
 @Serializable private data class PublicReadFailureFacts(val failure: PublicReadFailure)
 
@@ -267,6 +283,7 @@ private enum class PublicSemanticOperation {
     @SerialName("source.read") SOURCE,
     @SerialName("diagnostic.check") DIAGNOSTIC,
     @SerialName("declared-effects.check") DECLARED_EFFECTS,
+    @SerialName("call-replacement.plan") CALL_REPLACEMENT,
 }
 
 /** Narrow typed projections of schema-admitted results. They neither rewrite nor remove output fields. */

@@ -149,7 +149,7 @@ For `ASSERTED_CONTRACT`, read the implementation of the function before you rely
   Kast can give a `CALLBACK_IN_PLACE` row without a declared effect in two cases.
 
   - `COMPILER_SCAN`: Kast reads the callee body and finds every invocation of the parameter before it returns.
-  - `BINARY_CONTRACT`: the dependency binary declares a `callsInPlace` contract for the parameter. Kotlin does not verify the contract, so the `evidence_class` is `ASSERTED_CONTRACT` unless the parameter is inline or Kast has a reviewed model of the function.
+  - `BINARY_CONTRACT`: the dependency binary declares a `callsInPlace` contract for the parameter. Kotlin does not verify the contract, so the `evidence_class` is `ASSERTED_CONTRACT` unless the parameter is inline.
 
   A compiler scan reads only the body of the declared member, so the callee must be final and have a body.
   A lambda passed to an interface, abstract or open member counts as a stored lambda, because an implementation or override can run or keep it.

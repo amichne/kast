@@ -8,6 +8,7 @@ import com.google.gson.stream.JsonToken
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
@@ -85,6 +86,11 @@ internal sealed interface HostedRequest {
         override val root: CanonicalWorkspaceRoot,
         val request: DeclaredEffectsCheckRequest,
     ) : Read
+
+    data class PlanCallReplacement(
+        override val root: CanonicalWorkspaceRoot,
+        val request: CallReplacementPlanRequest,
+    ) : Read
 }
 
 internal object HostedRequests {
@@ -152,6 +158,7 @@ internal object HostedRequests {
                 "SOURCE_READ",
                 "DIAGNOSTIC_CHECK",
                 "DECLARED_EFFECTS_CHECK",
+                "CALL_REPLACEMENT_PLAN",
                 "CHANGE_PLAN" -> {
                     if (json.keySet() != setOf("type", "root", "document")) return rejected
                     val envelope =
@@ -179,6 +186,10 @@ internal object HostedRequests {
                         "DECLARED_EFFECTS_CHECK" ->
                             decode(CanonicalOperationWireBindings.declaredEffectsCheck.decodeRequest(envelope)) {
                                 HostedRequest.DeclaredEffectsCheck(root, it)
+                            }
+                        "CALL_REPLACEMENT_PLAN" ->
+                            decode(CanonicalOperationWireBindings.callReplacementPlan.decodeRequest(envelope)) {
+                                HostedRequest.PlanCallReplacement(root, it)
                             }
                         else -> rejected
                     }

@@ -541,3 +541,27 @@ Source evidence:
 - [`Done when`](https://github.com/amichne/kast/issues/1870), checked 2026-12-28.
 - `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleFile.kt`: `RuleFileDocument`.
 - `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleDocuments.kt`: `RuleResult`.
+
+### call replacement recipe
+
+A JSON document that states how a call of one function becomes a call of another. It names the declarations by key, the conditions on a call, and the value of each new argument.
+
+Example: One recipe replaces `legacyFetch(id, null)` with `fetch(FetchKey(id))`.
+Keep distinct: A call replacement recipe describes a change of source. `kast recipe` runs combined queries and changes nothing. Do not shorten the term to "recipe" before the full term is stated.
+
+Source evidence:
+
+- [`The lifted change as a dry run`](https://github.com/amichne/kast/issues/1877), checked 2026-12-28.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallReplacementPlanDocuments.kt`: `CallReplacementPlanRequest`.
+
+### residue
+
+The uses of a function that a call replacement plan does not change. Each one has a reason, and the changed calls plus the residue are all selected uses.
+
+Example: `412 selected = 397 changed + 15 residue` leaves 15 uses for other work.
+Keep distinct: Residue is part of a complete answer: Kast found the use and decided that it stays. A gap is a place that Kast could not read, and it prevents a plan.
+
+Source evidence:
+
+- [`The lifted change as a dry run`](https://github.com/amichne/kast/issues/1877), checked 2026-12-28.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallReplacementPlanDocuments.kt`: `CallReplacementPlanResult`.

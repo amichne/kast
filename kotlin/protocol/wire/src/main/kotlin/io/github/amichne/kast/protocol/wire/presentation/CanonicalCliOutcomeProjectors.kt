@@ -3,6 +3,9 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanQualification
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanResult
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
@@ -62,6 +65,15 @@ val declaredEffectsCheckCliProjector =
         io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection,
     > { outcome ->
         CanonicalDeclaredEffectsCheckCliDocuments.project(outcome)
+    }
+
+val callReplacementPlanCliProjector =
+    OperationOutcomeProjector<
+        CallReplacementPlanResult,
+        CallReplacementPlanQualification,
+        CallReplacementPlanRejection,
+    > { outcome ->
+        CanonicalCallReplacementPlanCliDocuments.project(outcome)
     }
 
 val changePlanCliProjector =

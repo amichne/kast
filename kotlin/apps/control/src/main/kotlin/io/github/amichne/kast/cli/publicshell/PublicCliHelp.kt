@@ -16,7 +16,8 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             "\n" +
             when (selected) {
                 PublicCliCommandId.DECLARED_EFFECTS_CHECK,
-                PublicCliCommandId.RULE_CHECK -> publicCliDescription(selected)
+                PublicCliCommandId.RULE_CHECK,
+                PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> publicCliDescription(selected)
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.QUERY_PLAN,
                 PublicCliCommandId.RESULT_READ,
@@ -109,13 +110,22 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "cannot say so. A rejected file or an unknown declaration exits 2 and has no result.\n" +
                 "The rule covers direct calls of the exact declaration. A call through an override or an interface " +
                 "names another declaration, and a callable reference is listed apart."
-        commands.all { it.edits } -> commands.joinToString("\n") { editNotes(it) }
+        commands.all { it.takesOnlyRequest } ->
+            commands.joinToString("\n") { if (it.edits) editNotes(it) else CALL_REPLACEMENT_NOTES }
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
                 "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +
                 "Omit --pointer to export the full section: kast describe query --section input --json > input-schema.json"
         else -> "Use an issued source reference. Bound source text with --max-returned-bytes."
     }
+
+private const val CALL_REPLACEMENT_NOTES =
+    "--request FILE reads the recipe from a file; --request - reads it from stdin.\n" +
+        "Name each declaration by its key: kast query --name NAME --fields key --json\n" +
+        "Example: kast edit plan-call-replacement --request recipe.json --json\n" +
+        "The answer is complete also when calls stay, and .document.plan.reasons counts them. " +
+        "Without proof of each use, Kast gives no plan.\n" +
+        "Use kast describe edit.plan-call-replacement --section examples --json for a recipe."
 
 /** A controlled edit reads one request document and answers with its change receipt or its recovery evidence. */
 private fun editNotes(command: PublicCliCommandId): String =

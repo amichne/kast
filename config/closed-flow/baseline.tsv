@@ -457,7 +457,6 @@ kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/Hoste
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointDescriptor.kt	ESCAPES_CLOSURE	1
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt	DISCARDS_REASON	5
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt	DROPS_OUTCOME	1
-kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedExecutionBudgetRequest.kt	ASSUMES_TYPE	1
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedNamedRelationFacts.kt	DISCARDS_REASON	2
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedNamedRelationFacts.kt	DROPS_OUTCOME	1
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedPeerCancellation.kt	ESCAPES_CLOSURE	2

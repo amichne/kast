@@ -2,12 +2,15 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.direct.managedRejectionSerializers
 import io.github.amichne.kast.cli.generatedRequestSchema
+import io.github.amichne.kast.cli.installedSemanticResultSchema
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.cli.queryPlanOutputSchema
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.coordinator.query.PublicToolExample
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
+import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -27,6 +30,7 @@ internal fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE")
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> generatedRequestSchema(CallReplacementPlanRequest.serializer())
         PublicCliCommandId.RULE_CHECK -> generatedRequestSchema(RuleFileDocument.serializer())
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolContract.parameters(command.toolIdentity())
@@ -66,11 +70,9 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
                 )
                 .jsonObject
         PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
-            semanticReplySchema(
-                io.github.amichne.kast.cli.installedSemanticResultSchema(
-                    io.github.amichne.kast.protocol.contract.CanonicalOperation.DECLARED_EFFECTS_CHECK
-                )
-            )
+            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.DECLARED_EFFECTS_CHECK))
+        PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
+            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
         PublicCliCommandId.RULE_CHECK -> ruleCheckOutputSchema()
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,

@@ -1,0 +1,37 @@
+{
+  "operation": "call-replacement.plan",
+  "status": "COMPLETE",
+  "plan": {
+    "summary": "3 selected = 1 changed + 2 residue",
+    "selected": 3,
+    "changed": 1,
+    "residue": 2,
+    "reasons": [
+      { "reason": "PRECONDITION_FALSE", "count": 1 },
+      { "reason": "GENERATED_SOURCE", "count": 1 }
+    ],
+    "changes": [
+      {
+        "site": { "file": "src/App.kt", "line": 4, "start": 60, "end": 83 },
+        "before": "legacyFetch(\"a\", null)",
+        "after": "api.fetch(api.FetchKey(\"a\"))",
+        "placement": "OUTER"
+      }
+    ],
+    "unchanged": [
+      {
+        "site": { "file": "src/App.kt", "line": 5, "start": 90, "end": 112 },
+        "text": "legacyFetch(\"b\", \"c\")",
+        "reason": "PRECONDITION_FALSE",
+        "detail": "ARGUMENT_NOT_NULL_LITERAL"
+      },
+      {
+        "site": { "file": "build/generated/Made.kt", "line": 1, "start": 10, "end": 33 },
+        "text": "legacyFetch(\"d\", null)",
+        "reason": "GENERATED_SOURCE",
+        "detail": "GENERATED_SOURCE_ROOT"
+      }
+    ],
+    "name_only": [{ "kind": "IMPORT", "file": "src/App.kt", "start": 7 }]
+  }
+}

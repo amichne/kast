@@ -97,6 +97,17 @@ fun QueryDeclaredEffectSetFailureDocument.rejectionOrigin(): ReadRejectionOrigin
         QueryDeclaredEffectSetFailureDocument.RuleBindingUnavailable -> ReadRejectionOrigin.PROOF
     }
 
+/** A recipe that no call can satisfy is a fault of the request. A selection without proof is not. */
+fun CallReplacementPlanRejection.rejectionOrigin(): ReadRejectionOrigin =
+    when (this) {
+        is CallReplacementPlanRejection.Recipe,
+        is CallReplacementPlanRejection.DeclarationUnsupported -> ReadRejectionOrigin.REQUEST
+        is CallReplacementPlanRejection.DeclarationKey -> reason.rejectionOrigin()
+        is CallReplacementPlanRejection.SelectionIncomplete,
+        is CallReplacementPlanRejection.SourceRootsNotImported,
+        is CallReplacementPlanRejection.Read -> ReadRejectionOrigin.PROOF
+    }
+
 /** An analysis that starts from an admitted source and then stops has no proof. Only the source itself is input. */
 fun QueryImpactSourceFailureDocument.rejectionOrigin(): ReadRejectionOrigin =
     when (this) {

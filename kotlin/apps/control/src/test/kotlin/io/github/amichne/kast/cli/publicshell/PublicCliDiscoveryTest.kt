@@ -16,6 +16,7 @@ import io.github.amichne.kast.coordinator.ide.HostFailure
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.encodeToString
@@ -71,7 +72,12 @@ class PublicCliDiscoveryTest {
 
     @Test
     fun `query and set descriptors advertise projection of unsuccessful semantic answers`() {
-        for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.DECLARED_EFFECTS_CHECK)) {
+        for (command in
+            listOf(
+                PublicCliCommandId.QUERY,
+                PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+                PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
+            )) {
             val summary = document(command, PublicCliDescribeSection.SUMMARY).getValue("content").jsonObject
             val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
             assertTrue(scope.contains("Complete, partial and rejected semantic answers keep their exit status"))
@@ -101,6 +107,7 @@ class PublicCliDiscoveryTest {
                 "rule.check",
                 "edit.add-declaration",
                 "edit.replace-body",
+                "edit.plan-call-replacement",
                 "describe",
             ),
             result.getValue("content").jsonArray.map { it.jsonObject.getValue("command").jsonPrimitive.content },
@@ -178,27 +185,41 @@ class PublicCliDiscoveryTest {
 
     @Test
     fun `packaged examples admit and misspelled examples reject`() {
-        for (command in PublicCliCommandId.entries - PublicCliCommandId.DESCRIBE - PublicCliCommandId.RULE_CHECK) {
+        for (command in PublicCliCommandId.entries - PublicCliCommandId.DESCRIBE) {
             val examples = document(command, PublicCliDescribeSection.EXAMPLES).getValue("content").jsonArray
-            if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
-                val expected =
-                    DeclaredEffectSetSchemas.Published.entries.map {
-                        Json.parseToJsonElement(DeclaredEffectSetSchemas.render(it))
-                    }
-                assertEquals(expected, examples.map { it.jsonObject.getValue("value") })
-                continue
-            }
-            for (example in examples) {
-                val value = example.jsonObject.getValue("value")
-                val identity = exampleIdentity(command)
-                assertTrue(
-                    PublicToolContract.admit(identity, value) is Refinement.Refined,
-                    "$command $example",
-                )
+            when (command) {
+                PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
+                    assertEquals(
+                        DeclaredEffectSetSchemas.Published.entries.map {
+                            Json.parseToJsonElement(DeclaredEffectSetSchemas.render(it))
+                        },
+                        examples.map { it.jsonObject.getValue("value") },
+                    )
+                PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> {
+                    val recipe = examples.single().jsonObject.getValue("value")
+                    val decoded = Json.decodeFromJsonElement(CallReplacementPlanRequest.serializer(), recipe)
+                    assertEquals(recipe, Json.encodeToJsonElement(CallReplacementPlanRequest.serializer(), decoded))
+                }
+                PublicCliCommandId.RULE_CHECK -> {
+                    val rule = examples.single().jsonObject.getValue("value").jsonObject
+                    assertTrue(admitRuleFile(rule) is Refinement.Refined)
+                }
+                PublicCliCommandId.QUERY,
+                PublicCliCommandId.QUERY_PLAN,
+                PublicCliCommandId.RESULT_READ,
+                PublicCliCommandId.RESULT_RESUME,
+                PublicCliCommandId.SOURCE_READ,
+                PublicCliCommandId.DIAGNOSTIC_CHECK,
+                PublicCliCommandId.EDIT_ADD_DECLARATION,
+                PublicCliCommandId.EDIT_REPLACE_BODY,
+                PublicCliCommandId.DESCRIBE ->
+                    for (example in examples) assertTrue(
+                        PublicToolContract.admit(exampleIdentity(command), example.jsonObject.getValue("value"))
+                            is Refinement.Refined,
+                        "$command $example",
+                    )
             }
         }
-        val rule = document(PublicCliCommandId.RULE_CHECK, PublicCliDescribeSection.EXAMPLES).getValue("content")
-        assertTrue(admitRuleFile(rule.jsonArray.single().jsonObject.getValue("value").jsonObject) is Refinement.Refined)
         val malformed =
             Json.parseToJsonElement(
                 PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS)

@@ -198,12 +198,11 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.loadBinaryContract(
             ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE)
     val effect =
         when (candidate) {
-            is NativeDependencyCandidate.CallsInPlace ->
-                NativeDependencyEffect.CallsInPlace(candidate.kind, candidate.resultEffect, candidate.provenance)
-            NativeDependencyCandidate.Iteration ->
+            is NativeDependencyCandidate.CallsInPlace -> candidate.effect()
+            is NativeDependencyCandidate.Iteration ->
                 when (
-                    val admitted =
-                        reviewedIteration(
+                    val read =
+                        reviewIteration(
                             context = context,
                             file = file,
                             target = evidence,
@@ -211,8 +210,12 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.loadBinaryContract(
                             classDigest = digest,
                         )
                 ) {
-                    is Refinement.Refined -> NativeDependencyEffect.Iteration(admitted.value)
-                    is Refinement.Rejected -> return admitted
+                    is Refinement.Refined ->
+                        when (val model = read.value) {
+                            is IterationReview.Reviewed -> NativeDependencyEffect.Iteration(model.operation)
+                            IterationReview.Unreviewed -> candidate.unreviewed.effect()
+                        }
+                    is Refinement.Rejected -> return read
                 }
             NativeDependencyCandidate.LazyInitializer ->
                 when (val read = readKotlinLazyBinaryEvidence(context, file, digest)) {
@@ -370,5 +373,8 @@ private sealed interface NativeDependencyEffect {
 
     data class DeferredLazy(val binary: KotlinLazyBinaryEvidence) : NativeDependencyEffect
 }
+
+private fun NativeDependencyCandidate.CallsInPlace.effect(): NativeDependencyEffect =
+    NativeDependencyEffect.CallsInPlace(kind, resultEffect, provenance)
 
 private const val MAX_CONTRACT_CLASS_BYTES = 1_048_576L

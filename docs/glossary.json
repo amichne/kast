@@ -1391,6 +1391,61 @@
       ],
       "related": ["declared-effect-set", "completeness"],
       "rejectedForms": []
+    },
+    {
+      "id": "call-replacement-recipe",
+      "term": "call replacement recipe",
+      "definition": "A JSON document that states how a call of one function becomes a call of another. It names the declarations by key, the conditions on a call, and the value of each new argument.",
+      "scope": "Current Kast documentation and agent instructions. Literal identifiers keep their original terms.",
+      "example": "One recipe replaces `legacyFetch(id, null)` with `fetch(FetchKey(id))`.",
+      "distinction": "A call replacement recipe describes a change of source. `kast recipe` runs combined queries and changes nothing. Do not shorten the term to \"recipe\" before the full term is stated.",
+      "justification": "The cited Kast source defines the request document of `kast edit plan-call-replacement`.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/issues/1877",
+          "locator": "The lifted change as a dry run",
+          "examined": "2026-12-28",
+          "meaning": "One rule that is lifted over each selected call."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallReplacementPlanDocuments.kt",
+          "locator": "CallReplacementPlanRequest"
+        }
+      ],
+      "related": [
+        "residue",
+        "declaration"
+      ],
+      "rejectedForms": []
+    },
+    {
+      "id": "residue",
+      "term": "residue",
+      "definition": "The uses of a function that a call replacement plan does not change. Each one has a reason, and the changed calls plus the residue are all selected uses.",
+      "scope": "Current Kast documentation and agent instructions. Literal identifiers keep their original terms.",
+      "example": "`412 selected = 397 changed + 15 residue` leaves 15 uses for other work.",
+      "distinction": "Residue is part of a complete answer: Kast found the use and decided that it stays. A gap is a place that Kast could not read, and it prevents a plan.",
+      "justification": "The cited Kast source holds the partition and its reasons in the plan document.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/issues/1877",
+          "locator": "The lifted change as a dry run",
+          "examined": "2026-12-28",
+          "meaning": "The sites that the lifted change does not edit, with a reason code for each."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallReplacementPlanDocuments.kt",
+          "locator": "CallReplacementPlanResult"
+        }
+      ],
+      "related": [
+        "call-replacement-recipe"
+      ],
+      "rejectedForms": []
     }
   ]
 }

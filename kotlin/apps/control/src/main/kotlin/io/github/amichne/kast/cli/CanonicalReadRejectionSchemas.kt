@@ -16,6 +16,7 @@ internal fun canonicalReadRejectionSchema(operation: CanonicalOperation): JsonOb
         CanonicalOperation.QUERY_RUN,
         CanonicalOperation.DIAGNOSTIC_CHECK,
         CanonicalOperation.DECLARED_EFFECTS_CHECK,
+        CanonicalOperation.CALL_REPLACEMENT_PLAN,
         CanonicalOperation.CHANGE,
         CanonicalOperation.CHANGE_PLAN,
         CanonicalOperation.CHANGE_APPLY,

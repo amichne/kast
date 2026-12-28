@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
+import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
@@ -15,6 +16,7 @@ class CanonicalCliRequestPreparers(
     val diagnosticCheck: OperationRequestPreparer<DiagnosticCheckRequest>,
     val declaredEffectsCheck:
         OperationRequestPreparer<io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest>,
+    val callReplacementPlan: OperationRequestPreparer<CallReplacementPlanRequest>,
     val changePlan: OperationRequestPreparer<ChangePlanRequest>,
     val changeApply: OperationRequestPreparer<ChangeApplyRequest>,
     val changeRecover: OperationRequestPreparer<ChangeRecoverRequest>,
@@ -31,6 +33,11 @@ fun canonicalCliRequestPreparers(): CanonicalCliRequestPreparers =
             TypedOperationProjection(
                 CanonicalOperationWireBindings.declaredEffectsCheck,
                 declaredEffectsCheckCliProjector,
+            ),
+        callReplacementPlan =
+            TypedOperationProjection(
+                CanonicalOperationWireBindings.callReplacementPlan,
+                callReplacementPlanCliProjector,
             ),
         changePlan = TypedOperationProjection(CanonicalOperationWireBindings.changePlan, changePlanCliProjector),
         changeApply = TypedOperationProjection(CanonicalOperationWireBindings.changeApply, changeApplyCliProjector),
