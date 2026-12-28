@@ -814,7 +814,7 @@
           ]
         },
         "right": {
-          "$ref": "#/$defs/RetainedInput"
+          "$ref": "#/$defs/SetOperand"
         }
       },
       "required": [
@@ -822,7 +822,7 @@
         "right"
       ],
       "additionalProperties": false,
-      "description": "Keep left rows whose canonical semantic identity occurs in the retained right result."
+      "description": "Keep left rows whose canonical semantic identity occurs in the right input."
     },
     "Union": {
       "type": "object",
@@ -834,7 +834,7 @@
           ]
         },
         "right": {
-          "$ref": "#/$defs/RetainedInput"
+          "$ref": "#/$defs/SetOperand"
         }
       },
       "required": [
@@ -854,7 +854,7 @@
           ]
         },
         "right": {
-          "$ref": "#/$defs/RetainedInput"
+          "$ref": "#/$defs/SetOperand"
         }
       },
       "required": [
@@ -862,7 +862,7 @@
         "right"
       ],
       "additionalProperties": false,
-      "description": "Exclude right-hand canonical identities only when retained right coverage establishes absence."
+      "description": "Exclude right-hand canonical identities only when complete right coverage establishes absence."
     },
     "ResultReference": {
       "type": "string",
@@ -948,7 +948,7 @@
           },
           "minItems": 0,
           "maxItems": 1000,
-          "description": "Ordered transformations executed left to right. null and [] mean no transformations. A join reads its right side from a retained symbol result. Inner join yields binding rows with named left and right cells; project_binding selects one named cell before symbol stages continue. Semi and anti joins retain symbol rows; anti requires complete right coverage."
+          "description": "Ordered transformations executed left to right. null and [] mean no transformations. A set or join step reads its right side from a retained result or from a sub-query that runs first in the same invocation. Inner join yields binding rows with named left and right cells; project_binding selects one named cell before symbol stages continue. Semi and anti joins retain symbol rows; anti requires complete right coverage."
         },
         "terminal_step": {
           "$ref": "#/$defs/TerminalStep"
@@ -1196,8 +1196,8 @@
           "$ref": "#/$defs/JoinMode"
         },
         "right": {
-          "$ref": "#/$defs/RetainedInput",
-          "description": "Immutable retained symbol rows. A retained binding-row result is not a symbol right input."
+          "$ref": "#/$defs/SetOperand",
+          "description": "The declarations of one retained result or of one sub-query. Binding rows are no right input."
         }
       },
       "required": [
@@ -1425,12 +1425,76 @@
         }
       ]
     },
-    "RetainedInput": {
+    "SetOperand": {
       "anyOf": [
+        {
+          "$ref": "#/$defs/ResultSource"
+        },
+        {
+          "$ref": "#/$defs/Subquery"
+        }
+      ]
+    },
+    "SubquerySource": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SearchSource"
+        },
+        {
+          "$ref": "#/$defs/TextSource"
+        },
+        {
+          "$ref": "#/$defs/AllSource"
+        },
+        {
+          "$ref": "#/$defs/LocationSource"
+        },
+        {
+          "$ref": "#/$defs/LibrarySource"
+        },
+        {
+          "$ref": "#/$defs/DeclarationKeySource"
+        },
+        {
+          "$ref": "#/$defs/ReferenceSource"
+        },
         {
           "$ref": "#/$defs/ResultSource"
         }
       ]
+    },
+    "Subquery": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "QUERY"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/SubquerySource"
+        },
+        "steps": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "minItems": 0,
+          "maxItems": 1000,
+          "description": "Ordered transformations of this sub-query. null and [] mean no transformations. An inner join needs a later PROJECT_BINDING, because the answer must be declarations."
+        }
+      },
+      "required": [
+        "type",
+        "source",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "A query that Kast runs first, in the same invocation. Its declarations are the right input. Sub-queries nest at most 8 levels."
     },
     "TextSource": {
       "type": "object",

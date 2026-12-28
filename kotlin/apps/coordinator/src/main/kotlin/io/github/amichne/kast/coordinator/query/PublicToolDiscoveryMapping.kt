@@ -12,10 +12,11 @@ import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
+import io.github.amichne.kast.protocol.contract.QuerySubquerySourceDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.contract.isIndexedQueryWord
 
-internal fun PublicToolTextSource.lowerTextSource(): Refinement<QueryFromDocument, PublicToolInputFailure> =
+internal fun PublicToolTextSource.lowerTextSource(): Refinement<QuerySubquerySourceDocument, PublicToolInputFailure> =
     if (!word.isIndexedQueryWord()) {
         rejected(PublicToolParameter.SOURCE_WORD, PublicToolRule.INDEXED_WORD)
     } else {
@@ -36,7 +37,8 @@ internal fun PublicToolTextSource.lowerTextSource(): Refinement<QueryFromDocumen
         }
     }
 
-internal fun PublicToolLibrarySource.lowerLibrarySource(): Refinement<QueryFromDocument, PublicToolInputFailure> {
+internal fun PublicToolLibrarySource.lowerLibrarySource():
+    Refinement<QuerySubquerySourceDocument, PublicToolInputFailure> {
     val name =
         when (val admitted = DeclarationName.admit(declarationName, PublicToolParameter.SOURCE_DECLARATION_NAME)) {
             is Refinement.Rejected -> return admitted
@@ -51,7 +53,7 @@ internal fun PublicToolLibrarySource.lowerLibrarySource(): Refinement<QueryFromD
 }
 
 internal fun PublicToolDeclarationKeySource.lowerDeclarationKeySource():
-    Refinement<QueryFromDocument, PublicToolInputFailure> =
+    Refinement<QuerySubquerySourceDocument, PublicToolInputFailure> =
     when (val key = DeclarationKeyDocument.parse(declarationKey.value)) {
         is Refinement.Rejected -> rejected(PublicToolParameter.SOURCE_DECLARATION_KEY, PublicToolRule.DECLARATION_KEY)
         is Refinement.Refined ->
@@ -148,21 +150,15 @@ internal value class DeclarationName private constructor(val text: ProtocolText)
     }
 }
 
-internal fun searchSource(
-    name: ProtocolText,
-    match: PublicToolNameMatch,
-    locals: PublicToolLocalDeclarations,
-    scope: PublicToolScope,
-    kinds: List<PublicToolDeclarationKinds>,
-    parameter: PublicToolParameter,
-): Refinement<QueryFromDocument, PublicToolInputFailure> {
+internal fun PublicToolSearchSource.lowerSearchSource():
+    Refinement<QuerySubquerySourceDocument, PublicToolInputFailure> {
     val admittedName =
-        when (val result = DeclarationName.admit(name, parameter)) {
+        when (val result = DeclarationName.admit(declarationName, PublicToolParameter.SOURCE_DECLARATION_NAME)) {
             is Refinement.Rejected -> return result
             is Refinement.Refined -> result.value
         }
     val admittedScope =
-        when (val result = scope.lowerDiscoveryScope()) {
+        when (val result = (scope ?: PublicToolDefaults.scope).lowerDiscoveryScope()) {
             is Refinement.Rejected -> return result
             is Refinement.Refined -> result.value
         }
@@ -171,18 +167,18 @@ internal fun searchSource(
             QueryMatchDocument.Name(
                 text = admittedName.text,
                 matching =
-                    when (match) {
+                    when (nameMatch ?: PublicToolDefaults.nameMatch) {
                         PublicToolNameMatch.EXACT -> SymbolDiscoveryMatchDocument.EXACT_NAME
                         PublicToolNameMatch.FUZZY -> SymbolDiscoveryMatchDocument.FUZZY
                     },
                 locals =
-                    when (locals) {
+                    when (localDeclarations ?: PublicToolDefaults.localDeclarations) {
                         PublicToolLocalDeclarations.EXCLUDE -> QueryLocalDeclarationsDocument.EXCLUDE
                         PublicToolLocalDeclarations.INCLUDE -> QueryLocalDeclarationsDocument.INCLUDE
                     },
             ),
             admittedScope,
-            bounded(kinds.map { it.lowerDiscoveryKind() }),
+            bounded((declarationKinds ?: PublicToolDefaults.declarationKinds).values.map { it.lowerDiscoveryKind() }),
         )
     )
 }

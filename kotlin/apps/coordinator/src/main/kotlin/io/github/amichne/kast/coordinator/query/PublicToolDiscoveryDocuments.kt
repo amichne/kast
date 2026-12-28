@@ -30,35 +30,35 @@ internal data class PublicToolSearchSource(
     @SerialName("local_declarations") val localDeclarations: PublicToolLocalDeclarations? = null,
     @SerialName("declaration_kinds") val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
-) : PublicToolSource
+) : PublicToolSource, PublicToolSubquerySource
 
 @Serializable
 @SerialName("ALL_DECLARATIONS")
 internal data class PublicToolAllSource(
     @SerialName("declaration_kinds") val declarationKinds: BoundedProtocolList<PublicToolAllDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
-) : PublicToolSource
+) : PublicToolSource, PublicToolSubquerySource
 
 @Serializable
 @SerialName("AT_LOCATION")
 internal data class PublicToolLocationSource(
     val file: ProtocolText,
     val offset: Int,
-) : PublicToolSource
+) : PublicToolSource, PublicToolSubquerySource
 
 @Serializable
 @SerialName("SEARCH_LIBRARY")
 internal data class PublicToolLibrarySource(
     @SerialName("declaration_name") val declarationName: ProtocolText,
     @SerialName("package_name") val packageName: ProtocolText,
-) : PublicToolSource
+) : PublicToolSource, PublicToolSubquerySource
 
 @Serializable
 @SerialName("DECLARATION_KEY")
 internal data class PublicToolDeclarationKeySource(
     @SerialName("declaration_key") val declarationKey: ProtocolText,
     val scope: PublicToolScope? = null,
-) : PublicToolSource
+) : PublicToolSource, PublicToolSubquerySource
 
 @Serializable
 @SerialName("SEARCH_TEXT")
@@ -66,7 +66,7 @@ internal data class PublicToolTextSource(
     val word: ProtocolText,
     @SerialName("declaration_kinds") val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
-) : PublicToolSource
+) : PublicToolSource, PublicToolSubquerySource
 
 @Serializable
 internal enum class PublicToolNameMatch {

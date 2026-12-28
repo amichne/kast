@@ -172,75 +172,13 @@ private fun PublicToolReadResultAction.lowerReadResultRequest(): QueryRunRequest
     }
 }
 
-private fun PublicToolSource.lower(): Refinement<QueryFromDocument, PublicToolInputFailure> =
-    when (this) {
-        is PublicToolImpactSource -> Refinement.Refined(lowerImpactSource())
-        is PublicToolLocationSource ->
-            when (WorkspaceRelativePath.parse(file.value)) {
-                is Refinement.Rejected ->
-                    rejected(PublicToolParameter.LOCATION_FILE, PublicToolRule.WORKSPACE_RELATIVE_PATH)
-                is Refinement.Refined ->
-                    if (file.value == "." || offset < 0) {
-                        rejected(PublicToolParameter.LOCATION_FILE, PublicToolRule.WORKSPACE_RELATIVE_PATH)
-                    } else {
-                        Refinement.Refined(QueryFromDocument.Location(file, proven(ProtocolOffset.parse(offset))))
-                    }
-            }
-        is PublicToolSearchSource ->
-            searchSource(
-                declarationName,
-                nameMatch ?: PublicToolDefaults.nameMatch,
-                localDeclarations ?: PublicToolDefaults.localDeclarations,
-                scope ?: PublicToolDefaults.scope,
-                (declarationKinds ?: PublicToolDefaults.declarationKinds).values,
-                PublicToolParameter.SOURCE_DECLARATION_NAME,
-            )
-        is PublicToolTextSource -> lowerTextSource()
-        is PublicToolLibrarySource -> lowerLibrarySource()
-        is PublicToolDeclarationKeySource -> lowerDeclarationKeySource()
-        is PublicToolAllSource ->
-            when (val scope = (scope ?: PublicToolDefaults.scope).lowerDiscoveryScope()) {
-                is Refinement.Rejected -> scope
-                is Refinement.Refined ->
-                    Refinement.Refined(
-                        QueryFromDocument.Symbols(
-                            QueryMatchDocument.All,
-                            scope.value,
-                            bounded(
-                                declarationKinds?.values?.map { it.lowerDiscoveryKind() }
-                                    ?: PublicToolDefaults.declarationKinds.values.map { it.lowerDiscoveryKind() }
-                            ),
-                        )
-                    )
-            }
-        is PublicToolReferenceSource -> Refinement.Refined(lowerReferences())
-        is PublicToolResultSource -> Refinement.Refined(lowerResult())
-    }
-
 private fun PublicToolCompositionInput.lowerCompositionInput(): QueryCompositionInputDocument =
     when (this) {
         is PublicToolReferenceSource -> lowerReferences()
         is PublicToolResultSource -> lowerResult()
     }
 
-private fun PublicToolReferenceSource.lowerReferences(): QueryFromDocument.References =
-    QueryFromDocument.References(
-        bounded(
-            symbolRefs.values.map {
-                // The exact-reference owner admits authenticity, generation and workspace at execution.
-                QueryReferenceDocument.ExactSymbol(it)
-            }
-        )
-    )
-
-private fun PublicToolResultSource.lowerResult(): QueryFromDocument.Result = QueryFromDocument.Result(result, rowIds)
-
-private fun PublicToolRetainedInput.lowerResult(): QueryFromDocument.Result =
-    when (this) {
-        is PublicToolResultSource -> lowerResult()
-    }
-
-private fun List<PublicToolStep>.lower(): Refinement<List<QueryStepDocument>, PublicToolInputFailure> {
+internal fun List<PublicToolStep>.lower(): Refinement<List<QueryStepDocument>, PublicToolInputFailure> {
     val result = mutableListOf<QueryStepDocument>()
     for (step in this) {
         when (val lowered = step.lower()) {
@@ -284,11 +222,11 @@ private fun PublicToolStep.lower(): Refinement<QueryStepDocument, PublicToolInpu
             )
         PublicToolDistinctSymbols -> Refinement.Refined(QueryStepDocument.Distinct)
         is PublicToolProjectBinding -> Refinement.Refined(QueryStepDocument.ProjectBinding(name))
-        is PublicToolJoin -> Refinement.Refined(QueryStepDocument.Join(mode.lower(), right.lowerResult()))
+        is PublicToolJoin -> right.lowerOperand { QueryStepDocument.Join(mode.lower(), it) }
         is PublicToolConcat -> Refinement.Refined(QueryStepDocument.Concat(input.lowerCompositionInput()))
-        is PublicToolIntersect -> Refinement.Refined(QueryStepDocument.Intersect(right.lowerResult()))
-        is PublicToolUnion -> Refinement.Refined(QueryStepDocument.Union(right.lowerResult()))
-        is PublicToolDifference -> Refinement.Refined(QueryStepDocument.Difference(right.lowerResult()))
+        is PublicToolIntersect -> right.lowerOperand(QueryStepDocument::Intersect)
+        is PublicToolUnion -> right.lowerOperand(QueryStepDocument::Union)
+        is PublicToolDifference -> right.lowerOperand(QueryStepDocument::Difference)
     }
 
 private fun PublicToolPredicate.lower(): QueryPredicateDocument =

@@ -262,7 +262,9 @@ Pipeline flags lower to `steps` in the order that they appear.
 
 `--minus` lowers to `DIFFERENCE`. `--with` and `--without` lower to semi and anti `JOIN` stages.
 `--minus` and `--without` reject a right side without complete coverage.
-Inner joins and binding rows still need a request document.
+Inner joins, binding rows and sub-queries need a request document.
+In a request document, the right side of a set or join stage can be a `QUERY` instead of a result.
+Kast runs that query first, in the same command. Use it for a question that you keep in a file.
 
 ### Example — Exclude tested functions
 

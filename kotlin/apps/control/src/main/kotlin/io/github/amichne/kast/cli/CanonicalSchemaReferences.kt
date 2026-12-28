@@ -20,6 +20,7 @@ import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueConditionOriginDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument
+import io.github.amichne.kast.protocol.contract.QuerySubqueryDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalCallbackSchemaDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.LocalDeclarationAddressCliDocument
@@ -36,11 +37,17 @@ private constructor(private val names: IdentityHashMap<SerialDescriptor, String>
 
     companion object {
         val None = from(emptyMap())
+
+        /** The shapes whose definition is the generated schema alone. A sub-query holds steps that hold sub-queries. */
+        val sharedSerializers: Map<String, KSerializer<*>> by lazy {
+            CanonicalCallbackSchemaDocuments.serializers +
+                CanonicalReviewedSchemaDocuments.serializers +
+                CanonicalNativeFailureSchemaDocuments.serializers +
+                mapOf("querySubquery" to QuerySubqueryDocument.serializer())
+        }
         val Installed by lazy {
             from(
-                CanonicalCallbackSchemaDocuments.serializers +
-                    CanonicalReviewedSchemaDocuments.serializers +
-                    CanonicalNativeFailureSchemaDocuments.serializers +
+                sharedSerializers +
                     mapOf(
                         "callbackObservation" to CanonicalQueryCliDocuments.callbackObservationSerializer,
                         "callableObservation" to CanonicalQueryCliDocuments.callableObservationSerializer,

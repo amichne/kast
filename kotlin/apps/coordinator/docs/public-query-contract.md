@@ -111,14 +111,14 @@ The full schema rejects unknown variants, fields, operators, and malformed value
 Typed lowering preserves the admitted field, operator, literal, and visibility values.
 
 `CONCAT` accepts exact-reference or retained-result inputs and preserves order and multiplicity.
-`INTERSECT`, `UNION`, and `DIFFERENCE` need a retained result as the right operand, optionally selected by its issued row IDs.
+`INTERSECT`, `UNION`, `DIFFERENCE`, and `JOIN` compare their rows with a [right operand](#right-operands).
 They compare canonical semantic identities and keep qualification. An incomplete right operand cannot establish absence for `DIFFERENCE`.
 `DISTINCT_SYMBOLS` removes duplicate identities only where explicitly placed.
 
 A retained result owns its row IDs.
 These IDs cannot substitute for result references, exact-symbol references, execution continuations, or presentation cursors.
 
-`JOIN` reads a retained symbol result as the right operand and compares canonical symbol identity.
+`JOIN` compares canonical symbol identity.
 An `INNER` join yields binding rows with two distinct column names.
 Each pair keeps both exact references, relation evidence, occurrence evidence, and multiplicity.
 `PROJECT_BINDING` selects one named cell and returns to symbol stages, including `DISTINCT_SYMBOLS` and `WALK`.
@@ -131,6 +131,26 @@ Incompatible stages and unknown column names reject during admission.
 An incomplete right operand rejects `ANTI` join.
 `READ_RESULT` presents retained binding rows with `BINDING_ROWS` output and preserves pairs and row IDs.
 Binding rows cannot serve as the right operand of a symbol join. The public grammar has no alternate join key.
+
+### Right operands
+
+A right operand is a retained result, optionally selected by its issued row IDs, or a sub-query:
+
+```json
+{"type":"QUERY","source":{"type":"ALL_DECLARATIONS","declaration_kinds":["FUNCTION"]},"steps":[{"type":"EXPAND_RELATION","relation":"CALLEES"}]}
+```
+
+Kast runs each sub-query before the query that holds it, in the same invocation and on the same read basis.
+The sub-queries and the outer query share one execution budget. Two equal sub-queries run once.
+The answer of a sub-query stays inside the invocation. Kast issues no result reference for it.
+
+A sub-query uses every source except `IMPACT` and has no `terminal_step`. Its last step must leave declarations.
+After an `INNER` join, add `PROJECT_BINDING`. Sub-queries nest at most 8 levels.
+Admission rejects any other shape and names the rule in `steps.right`.
+
+`DIFFERENCE` and `ANTI` join accept only a complete sub-query, also when the run accepts a partial answer.
+Otherwise the query rejects with `RIGHT_INPUT_INCOMPLETE`. The rejection does not name the step or the missing evidence.
+Run the sub-query alone to see them. For the other steps, the gaps of a sub-query reach the answer.
 
 The [generated row compatibility table](../../../../agent-tools/references/query-row-compatibility.md) records the existing `QueryRowAdmission` transitions.
 Terminal selection does not prove row compatibility. Impact witness output keeps its protocol route through value paths before presentation.

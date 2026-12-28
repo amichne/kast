@@ -32,10 +32,6 @@ import io.github.amichne.kast.symbol.contract.DeclarationKeyAvailability
 import io.github.amichne.kast.symbol.contract.DeclarationKeySearch
 
 private const val MAXIMUM_CANDIDATES = 20
-private const val NANOSECONDS_PER_MILLISECOND = 1_000_000L
-
-/** The source that the pages read, and the budget that its resolution left. */
-internal data class ResolvedQuerySource(val source: QueryFromDocument, val budget: QueryBudget)
 
 /**
  * Replaces a key source with an exact reference to the one declaration that has the key.
@@ -47,15 +43,11 @@ internal data class ResolvedQuerySource(val source: QueryFromDocument, val budge
 internal class DeclarationKeyResolution(
     private val run: QueryRunRequest.Run,
     private val authority: QueryReferenceAuthority,
-    private val allowance: QueryBudget,
-    private val nanoTime: () -> Long,
+    private val meter: QueryInvocationMeter,
     private val search:
         suspend (QueryRunRequest.Run, QueryBudget) -> Refinement<AccumulatedSymbolQuery, QueryRunRejection>,
 ) {
-    private val started = nanoTime()
-    private var consumedWork = 0L
-
-    suspend fun resolve(): Refinement<ResolvedQuerySource, QueryRunRejection> =
+    suspend fun resolve(): Refinement<QueryFromDocument, QueryRunRejection> =
         when (val source = run.from) {
             is QueryFromDocument.DeclarationKey -> resolve(source)
             is QueryFromDocument.Impact,
@@ -64,12 +56,12 @@ internal class DeclarationKeyResolution(
             is QueryFromDocument.Location,
             is QueryFromDocument.Symbols,
             is QueryFromDocument.References,
-            is QueryFromDocument.Result -> Refinement.Refined(ResolvedQuerySource(source, allowance))
+            is QueryFromDocument.Result -> Refinement.Refined(source)
         }
 
     private suspend fun resolve(
         source: QueryFromDocument.DeclarationKey
-    ): Refinement<ResolvedQuerySource, QueryRunRejection> {
+    ): Refinement<QueryFromDocument, QueryRunRejection> {
         val key = DeclarationKey.parse(source.key.value).required()
         val found =
             when (val declarations = declarations(source, key.search)) {
@@ -89,18 +81,9 @@ internal class DeclarationKeyResolution(
                 )
         return when (val issued = authority.issueExact(match.symbol.selector)) {
             is ExactSelectorIssuance.Issued ->
-                when (val remaining = remainingBudget()) {
-                    is Refinement.Refined ->
-                        Refinement.Refined(
-                            ResolvedQuerySource(
-                                QueryFromDocument.References(
-                                    bounded(listOf(QueryReferenceDocument.ExactSymbol(issued.selector)))
-                                ),
-                                remaining.value,
-                            )
-                        )
-                    is Refinement.Rejected -> remaining
-                }
+                Refinement.Refined(
+                    QueryFromDocument.References(bounded(listOf(QueryReferenceDocument.ExactSymbol(issued.selector))))
+                )
             is ExactSelectorIssuance.Rejected ->
                 Refinement.Rejected(
                     QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION)
@@ -176,7 +159,7 @@ internal class DeclarationKeyResolution(
                 acceptedCompleteness = QueryAcceptedCompletenessDocument.COMPLETE,
             )
         val budget =
-            when (val remaining = remainingBudget()) {
+            when (val remaining = meter.remaining()) {
                 is Refinement.Refined -> remaining.value
                 is Refinement.Rejected -> return remaining
             }
@@ -185,28 +168,13 @@ internal class DeclarationKeyResolution(
                 is Refinement.Refined -> searched.value
                 is Refinement.Rejected -> return searched
             }
-        consumedWork = consumedWork.saturatedAdd(accumulated.consumedWork)
+        meter.consume(accumulated.consumedWork)
         val execution = accumulated.execution
         val rows = (execution as? QueryExecutionResult.Complete)?.result?.rows
         val callbacks = QueryCallbackCompletion.from(QueryQuestionDocument.from(request))
         return if (rows is QueryRows.Symbols && completionProof(execution, callbacks) is Refinement.Refined)
             Refinement.Refined(rows.values.mapNotNull { it.keyed() }.distinctBy { it.symbol.selector.fingerprint })
         else Refinement.Rejected(source.rejection(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, emptyList()))
-    }
-
-    private fun remainingBudget(): Refinement<QueryBudget, QueryRunRejection> {
-        val elapsed = (nanoTime() - started).coerceAtLeast(0L) / NANOSECONDS_PER_MILLISECOND
-        val resources = allowance.resources
-        return when (val remaining = resources.remainingAfter(consumedWork, elapsed)) {
-            is Refinement.Refined -> Refinement.Refined(allowance.copy(resources = remaining.value))
-            is Refinement.Rejected ->
-                Refinement.Rejected(
-                    QueryRunRejection.ExecutionRejected(
-                        if (resources.hasTimeRemaining(elapsed)) QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT
-                        else QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT
-                    )
-                )
-        }
     }
 }
 

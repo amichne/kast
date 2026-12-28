@@ -86,7 +86,24 @@ Choose from `references`, `callers`, `callees`, `implementations`, `inheritors`,
 | `--with RESULT` | Left rows with a match in the other result. |
 | `--without RESULT` | Left rows with no match, such as [functions without direct test calls](/test-calls). |
 
-Use the retained reference in place of `RESULT`. Kast applies stages in order. `--minus` and `--without` require a complete right side: one omission there could put a spurious row in the answer.
+Use the retained reference in place of `RESULT`. Kast applies stages in order. To keep the question in a file, [put the other set in the same request](#keep-a-question-in-one-file). `--minus` and `--without` require a complete right side: one omission there could put a spurious row in the answer.
+
+## Keep a question in one file
+
+References expire, so a script that combines sets must collect them again. A request file can hold the other set as a query of its own. Put it in `right` of an `INTERSECT`, `UNION`, `DIFFERENCE` or `JOIN` step:
+
+```json
+{
+  "type": "INTERSECT",
+  "right": {
+    "type": "QUERY",
+    "source": { "type": "SEARCH_DECLARATIONS", "declaration_name": "refund" },
+    "steps": [{ "type": "EXPAND_RELATION", "relation": "CALLERS" }]
+  }
+}
+```
+
+Kast runs that query first, in the same command. The file has no reference in it, so you can commit it. [Find functions without direct test calls](/test-calls) shows a complete file.
 
 ## Read a retained result
 

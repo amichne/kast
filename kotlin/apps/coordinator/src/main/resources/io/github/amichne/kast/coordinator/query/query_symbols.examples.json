@@ -472,6 +472,78 @@
         }
       }
     },
+    "functionsWithoutTestCalls": {
+      "summary": "List the public functions that no test calls directly, in one document. The sub-query collects what the tests call and runs first.",
+      "value": {
+        "request": {
+          "type": "RUN",
+          "source": {
+            "type": "ALL_DECLARATIONS",
+            "declaration_kinds": [
+              "FUNCTION"
+            ],
+            "scope": {
+              "type": "DIRECTORY",
+              "relative_directory_path": "services/orders",
+              "source_set_names": [
+                "main"
+              ]
+            }
+          },
+          "steps": [
+            {
+              "type": "WHERE",
+              "predicate": {
+                "type": "VISIBILITY",
+                "values": [
+                  "PUBLIC"
+                ]
+              }
+            },
+            {
+              "type": "JOIN",
+              "mode": {
+                "type": "ANTI"
+              },
+              "right": {
+                "type": "QUERY",
+                "source": {
+                  "type": "ALL_DECLARATIONS",
+                  "declaration_kinds": [
+                    "FUNCTION"
+                  ],
+                  "scope": {
+                    "type": "DIRECTORY",
+                    "relative_directory_path": "services/orders",
+                    "source_set_names": [
+                      "test"
+                    ]
+                  }
+                },
+                "steps": [
+                  {
+                    "type": "EXPAND_RELATION",
+                    "relation": "CALLEES"
+                  }
+                ]
+              }
+            }
+          ],
+          "retention": "RETAIN",
+          "terminal_step": {
+            "type": "EMIT",
+            "output": {
+              "type": "SYMBOLS",
+              "fields": [
+                "NAME",
+                "LOCATION",
+                "SIGNATURE"
+              ]
+            }
+          }
+        }
+      }
+    },
     "resumeQuery": {
       "summary": "Deliver already-produced output without semantic execution. Replace the illustrative all-zero continuation with an issued output token.",
       "value": {
@@ -1292,6 +1364,50 @@
         "request": {
           "type": "READ_SOURCE",
           "candidate_ref": "exact:v5:truncated"
+        }
+      }
+    },
+    "subqueryBindingRows": {
+      "summary": "A sub-query cannot answer with binding rows. Project one named cell after an inner join.",
+      "value": {
+        "request": {
+          "type": "RUN",
+          "source": {
+            "type": "SEARCH_DECLARATIONS",
+            "declaration_name": "Order"
+          },
+          "steps": [
+            {
+              "type": "INTERSECT",
+              "right": {
+                "type": "QUERY",
+                "source": {
+                  "type": "SEARCH_DECLARATIONS",
+                  "declaration_name": "Order"
+                },
+                "steps": [
+                  {
+                    "type": "JOIN",
+                    "mode": {
+                      "type": "INNER",
+                      "left_name": "left",
+                      "right_name": "right"
+                    },
+                    "right": {
+                      "type": "QUERY",
+                      "source": {
+                        "type": "SEARCH_DECLARATIONS",
+                        "declaration_name": "Order"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "terminal_step": {
+            "type": "EMIT"
+          }
         }
       }
     }

@@ -6,9 +6,11 @@ import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
+import io.github.amichne.kast.protocol.contract.QuerySetOperandDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.contract.TraversalExtentDocument
+import io.github.amichne.kast.protocol.contract.setOperand
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -55,8 +57,18 @@ internal enum class QueryCostAdvice {
     LATE_FILTER_DOES_NOT_NARROW_DISCOVERY,
 }
 
-internal fun QueryRunRequest.Run.costAdvice(): List<QueryCostAdvice> =
-    (from.costAdvice() + steps.values.flatMap { it.costAdvice(from) }).distinct()
+internal fun QueryRunRequest.Run.costAdvice(): List<QueryCostAdvice> = costAdvice(from, steps.values).distinct()
+
+/** A sub-query reads the workspace in the same invocation, so its shape costs as much as the outer one. */
+private fun costAdvice(from: QueryFromDocument, steps: List<QueryStepDocument>): List<QueryCostAdvice> =
+    from.costAdvice() + steps.flatMap { it.costAdvice(from) + it.subqueryAdvice() }
+
+private fun QueryStepDocument.subqueryAdvice(): List<QueryCostAdvice> =
+    when (val operand = setOperand()) {
+        is QuerySetOperandDocument.Query -> costAdvice(operand.query.from, operand.query.steps.values)
+        is QueryFromDocument.Result,
+        null -> emptyList()
+    }
 
 private fun QueryFromDocument.costAdvice(): List<QueryCostAdvice> = buildList {
     when (val source = this@costAdvice) {

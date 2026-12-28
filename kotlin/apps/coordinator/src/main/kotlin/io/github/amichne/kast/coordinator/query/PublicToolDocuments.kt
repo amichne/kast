@@ -110,7 +110,10 @@ internal sealed interface PublicToolJoinMode
 internal sealed interface PublicToolAction
 
 @Serializable
-internal sealed interface PublicToolRetainedInput
+internal sealed interface PublicToolSetOperand
+
+@Serializable
+internal sealed interface PublicToolSubquerySource
 
 @Serializable
 internal sealed interface PublicToolExpansionScope
@@ -119,7 +122,7 @@ internal sealed interface PublicToolExpansionScope
 @SerialName("SYMBOL_REFS")
 internal data class PublicToolReferenceSource(
     @SerialName("symbol_refs") val symbolRefs: BoundedProtocolList<ProtocolText>,
-) : PublicToolCompositionInput, PublicToolSource
+) : PublicToolCompositionInput, PublicToolSource, PublicToolSubquerySource
 
 @Serializable
 @SerialName("SYMBOLS")
@@ -216,19 +219,19 @@ internal data class PublicToolConcat(
 @Serializable
 @SerialName("INTERSECT")
 internal data class PublicToolIntersect(
-    val right: PublicToolRetainedInput,
+    val right: PublicToolSetOperand,
 ) : PublicToolStep
 
 @Serializable
 @SerialName("UNION")
 internal data class PublicToolUnion(
-    val right: PublicToolRetainedInput,
+    val right: PublicToolSetOperand,
 ) : PublicToolStep
 
 @Serializable
 @SerialName("DIFFERENCE")
 internal data class PublicToolDifference(
-    val right: PublicToolRetainedInput,
+    val right: PublicToolSetOperand,
 ) : PublicToolStep
 
 @Serializable
@@ -236,7 +239,7 @@ internal data class PublicToolDifference(
 internal data class PublicToolResultSource(
     val result: QueryResultReference,
     @SerialName("row_ids") val rowIds: BoundedProtocolList<QueryResultRowReference>? = null,
-) : PublicToolCompositionInput, PublicToolSource, PublicToolRetainedInput
+) : PublicToolCompositionInput, PublicToolSource, PublicToolSetOperand, PublicToolSubquerySource
 
 @Serializable
 @SerialName("RUN")
@@ -290,12 +293,19 @@ internal data object PublicToolAntiJoinMode : PublicToolJoinMode
 @SerialName("JOIN")
 internal data class PublicToolJoin(
     val mode: PublicToolJoinMode,
-    val right: PublicToolRetainedInput,
+    val right: PublicToolSetOperand,
 ) : PublicToolStep
 
 @Serializable
 @SerialName("BINDING_ROWS")
 internal data object PublicToolBindingRowsOutput : PublicToolOutput, PublicToolReadResultOutput
+
+@Serializable
+@SerialName("QUERY")
+internal data class PublicToolSubquery(
+    val source: PublicToolSubquerySource,
+    val steps: BoundedProtocolList<PublicToolStep>? = null,
+) : PublicToolSetOperand
 
 @Serializable
 @SerialName("VALUE_PATHS")

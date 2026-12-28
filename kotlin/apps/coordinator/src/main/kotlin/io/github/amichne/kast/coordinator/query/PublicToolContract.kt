@@ -33,6 +33,7 @@ enum class PublicToolParameter(val path: String) {
     SOURCE_PACKAGE("source.package_name"),
     DIAGNOSTIC_PATH("relative_path"),
     TERMINAL_STEP("terminal_step"),
+    SUBQUERY("steps.right"),
     EXECUTION_BUDGET_MAX_RETURNED_BYTES("execution_budget.max_returned_bytes"),
     DETAIL_RESULT("detail.result"),
     DETAIL_KIND("detail.kind"),
@@ -49,6 +50,9 @@ enum class PublicToolRule(val correction: String) {
     WORKSPACE_RELATIVE_PATH("Use a canonical workspace-relative path, or '.' for the root."),
     PACKAGE_NAME("Supply a Kotlin package name such as com.example.orders."),
     CANONICAL_STEP_LIMIT("Use at most 1000 steps before EMIT or 999 before the canonical TRACE suffix."),
+    SUBQUERY_DECLARATIONS("End the sub-query with declarations. After an inner join, add PROJECT_BINDING."),
+    SUBQUERY_BINDING("Use PROJECT_BINDING only after an inner join, with one of the two names of the join."),
+    SUBQUERY_DEPTH("Nest sub-queries at most $MAX_SUBQUERY_DEPTH levels deep, or retain the result of an inner one."),
     OUTPUT_CONTROL_ALLOWANCE(
         "max_returned_bytes must be at least $PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES bytes. " +
             "Smaller requests use the protocol control allowance."

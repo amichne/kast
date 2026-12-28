@@ -111,6 +111,22 @@ class PublicSkillCommandDriftTest {
     }
 
     @Test
+    fun `the request file of the public recipe is admitted as the command reads it`() {
+        val page = Files.readString(Path.of("../../../docs/public/test-calls.mdx"))
+        val file = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(page).single().groupValues[1]
+        val read =
+            readPublicCliInput(
+                input = PublicCliInput.Stdin,
+                stdin = file.byteInputStream(),
+                identity = PublicToolIdentity.QUERY_SYMBOLS,
+                directory = Path.of("."),
+            )
+        assertTrue(read is Refinement.Refined, "$read")
+        val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, (read as Refinement.Refined).value)
+        assertTrue(admitted is Refinement.Refined, "$admitted")
+    }
+
+    @Test
     fun `documented exit statuses are published shell statuses`() {
         val published = PublicShellExit.entries.map { it.code }.toSet()
         val documented =
