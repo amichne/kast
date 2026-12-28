@@ -25,6 +25,9 @@ sealed interface DirectCallTargetFailure {
 @JvmInline
 value class DirectCallTarget private constructor(val key: DeclarationKeyDocument) {
     companion object {
+        /** A Java override has the parameter type `kotlin.Any!`, or `kotlin.Any` with a nullability annotation. */
+        private val equality = Regex("""\.(equals:\(kotlin\.Any[?!]?\)|hashCode:\(\))$""")
+
         fun parse(raw: String): Refinement<DirectCallTarget, DirectCallTargetFailure> =
             when (val key = DeclarationKey.parse(raw)) {
                 is Refinement.Refined -> admit(key.value)
@@ -38,8 +41,7 @@ value class DirectCallTarget private constructor(val key: DeclarationKeyDocument
                     when {
                         key.value.endsWith(".toString:()") ->
                             Refinement.Rejected(DirectCallTargetFailure.StringConversion)
-                        key.value.endsWith(".equals:(kotlin.Any?)") || key.value.endsWith(".hashCode:()") ->
-                            Refinement.Rejected(DirectCallTargetFailure.Equality)
+                        equality.containsMatchIn(key.value) -> Refinement.Rejected(DirectCallTargetFailure.Equality)
                         else -> Refinement.Refined(DirectCallTarget(DeclarationKeyDocument.from(key)))
                     }
                 CompilerSymbolKind.CONSTRUCTOR -> Refinement.Rejected(DirectCallTargetFailure.Constructor)

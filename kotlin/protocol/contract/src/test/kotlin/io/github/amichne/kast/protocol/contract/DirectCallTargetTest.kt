@@ -28,6 +28,8 @@ class DirectCallTargetTest {
             mapOf(
                 "v1:function:shop.Order.toString:()" to DirectCallTargetFailure.StringConversion,
                 "v1:function:shop.Order.equals:(kotlin.Any?)" to DirectCallTargetFailure.Equality,
+                "v1:function:shop.JavaOrder.equals:(kotlin.Any!)" to DirectCallTargetFailure.Equality,
+                "v1:function:shop.JavaOrder.equals:(kotlin.Any)" to DirectCallTargetFailure.Equality,
                 "v1:function:shop.Order.hashCode:()" to DirectCallTargetFailure.Equality,
                 "v1:constructor:shop.Order:()" to DirectCallTargetFailure.Constructor,
                 "v1:class:shop.Order" to DirectCallTargetFailure.NotAFunction,
