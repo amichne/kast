@@ -89,7 +89,7 @@ kast recipe collect --all --kind function --in orders \
 
 A Java test method leaves this result incomplete, because Kast cannot read its callees.
 
-A Java method in `main` does not reject the query, but the list is then `partial`: Kast cannot read the visibility of a Java declaration, so it cannot tell which Java methods are public.
+A Java method in `main` has another effect. Kast cannot read the visibility of a Java declaration, so it cannot tell which Java methods are public. It then rejects the query with `COMPLETION_UNPROVEN` and the limitation `VISIBILITY_INCOMPLETE`, and the query in `right` alone does not show the cause. To list the Kotlin functions that Kast can prove, add `"accepted_completeness": "PARTIAL"` to `request`. That answer is [not complete](/answers), and the command exits with `10`.
 
 A test can call production code in a lambda, such as `withOrder { cancel(it) }`. Kast lists `cancel` as a direct call when it proves that `withOrder` runs the lambda in place. If the lambda can run but Kast cannot establish that relationship, the result is incomplete. Read [what Kast proves about a lambda](/lambda-callers#what-kast-proves-without-a-declared-effect).
 
