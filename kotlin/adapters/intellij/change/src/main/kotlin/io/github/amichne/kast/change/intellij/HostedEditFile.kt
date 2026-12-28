@@ -38,7 +38,7 @@ internal class HostedEditFile(
         try {
             when {
                 Files.notExists(path, NOFOLLOW_LINKS) -> EditFileObservation.Missing
-                hasOtherText() -> EditFileObservation.Unavailable(EditFileUnavailability.UNSAVED)
+                !ideFollowsFile() -> EditFileObservation.Unavailable(EditFileUnavailability.UNSAVED)
                 else -> readContent()
             }
         } catch (_: java.io.IOException) {
@@ -55,10 +55,13 @@ internal class HostedEditFile(
             BoundedMutationSourceRead.LimitExceeded -> EditFileObservation.Unavailable(EditFileUnavailability.TOO_LARGE)
         }
 
-    private fun hasOtherText(): Boolean =
-        ReadAction.computeBlocking<Boolean, RuntimeException> {
-            val file = LocalFileSystem.getInstance().findFileByNioFile(path)
-            file != null && hasOtherText(file)
+    /** A refresh over unsaved text makes the IDE ask the user which text wins, so that text comes first. */
+    private fun ideFollowsFile(): Boolean =
+        when (val file = LocalFileSystem.getInstance().findFileByNioFile(path)) {
+            null -> true
+            else ->
+                !ReadAction.computeBlocking<Boolean, RuntimeException> { hasOtherText(file) } &&
+                    refreshedDocumentFollows(file)
         }
 
     /** The IDE keeps a text that is not on disk only in a loaded document. */
@@ -104,8 +107,7 @@ internal class HostedEditFile(
         }
 
     private fun checkedAfterWrite(file: VirtualFile, original: ByteArray): AddDeclarationRollbackResult {
-        VfsUtil.markDirtyAndRefresh(false, false, false, file)
-        val sameText = onEdt { documentFollows(file) }
+        val sameText = refreshedDocumentFollows(file)
         return try {
             if (sameText && holds(path, original)) AddDeclarationRollbackResult.RolledBack
             else rejected(AddDeclarationRollbackFailure.WRITE_REJECTED)
@@ -115,11 +117,16 @@ internal class HostedEditFile(
         }
     }
 
+    private fun refreshedDocumentFollows(file: VirtualFile): Boolean {
+        VfsUtil.markDirtyAndRefresh(false, false, false, file)
+        return onEdt { documentFollows(file) }
+    }
+
     /** Without a loaded document, the next read takes the text from the file. */
     private fun documentFollows(file: VirtualFile): Boolean =
         when (val loaded = FileDocumentManager.getInstance().getCachedDocument(file)) {
             null -> true
-            else -> reloaded(loaded, file)
+            else -> hasTextOf(file, loaded) || reloaded(loaded, file)
         }
 
     /**
@@ -131,8 +138,11 @@ internal class HostedEditFile(
         if (documents.isDocumentUnsaved(loaded)) return false
         documents.reloadFromDisk(loaded, project)
         PsiDocumentManager.getInstance(project).commitDocument(loaded)
-        return !hasOtherText(file) && loaded.immutableCharSequence.contentEquals(LoadTextUtil.loadText(file))
+        return hasTextOf(file, loaded)
     }
+
+    private fun hasTextOf(file: VirtualFile, loaded: Document): Boolean =
+        !hasOtherText(file) && loaded.immutableCharSequence.contentEquals(LoadTextUtil.loadText(file))
 
     /** The IDE writes `FILE~` before it empties `FILE`, and an interrupted save leaves it. */
     override fun discardCopy(original: ByteArray) {

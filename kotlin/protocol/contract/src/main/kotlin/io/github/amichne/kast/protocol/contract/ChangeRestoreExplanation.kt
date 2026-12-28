@@ -113,7 +113,8 @@ private fun ChangeRestoreFileFailure.sentence(file: String): String =
         ChangeRestoreFileFailure.UNREADABLE -> "Kast cannot read $file."
         ChangeRestoreFileFailure.TOO_LARGE -> "$file is larger than the limit for one source file."
         ChangeRestoreFileFailure.READ_ONLY -> "$file is read-only. Make it writable, then run the command again."
-        ChangeRestoreFileFailure.UNSAVED -> "The IDE has text for $file that is not on disk. Save the file first."
+        ChangeRestoreFileFailure.UNSAVED ->
+            "The IDE has text for $file that is not on disk. Save the file first, or reload it from disk."
     }
 
 private fun ChangeRestoreRecordFailure.sentence(): String =

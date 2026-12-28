@@ -70,7 +70,7 @@ class NativeEditFileTest : NativeSmartModeFixtureTest() {
         assertEquals("val later = 4\n", Files.readString(path))
     }
 
-    /** The open document would write its old text back later, so the edit must not end. */
+    /** The open document would write its old text back later, so neither this restore nor the next may end the edit. */
     fun testARefusedReloadIsNoConfirmation() {
         val path = source("Veto.kt", EDITED)
         val document = open(path)
@@ -84,7 +84,17 @@ class NativeEditFileTest : NativeSmartModeFixtureTest() {
             testRootDisposable,
         )
         assertRejected(AddDeclarationRollbackFailure.WRITE_REJECTED, restore(editFile(path)))
+        assertEquals(ORIGINAL, Files.readString(path))
         assertEquals("val é = 2\n", document.text)
+        assertEquals(EditFileObservation.Unavailable(EditFileUnavailability.UNSAVED), editFile(path).observe())
+    }
+
+    fun testAnOpenDocumentFollowsAChangeOutsideTheIde() {
+        val path = source("Outside.kt", EDITED)
+        val document = open(path)
+        Files.writeString(path, ORIGINAL)
+        assertEquals(ORIGINAL, content(editFile(path)).bytes.decodeToString())
+        assertEquals("val é = 1\n", document.text)
     }
 
     fun testOnlyACopyOfTheOriginalIsRemoved() {
