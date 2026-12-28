@@ -92,7 +92,7 @@ Kast writes each type itself, so an update of the compiler does not change a key
 | Overload | Its overload part makes it different: `v1:function:demo.add:(kotlin.Int)` and `v1:function:demo.add:(vararg kotlin.Int)`. |
 | Extension function or property | It states its receiver: `v1:property:demo.size:[kotlin.String]`. |
 | Constructor | It states its class: `v1:constructor:demo.Order:(kotlin.String)`. |
-| `@Deprecated` with the level `HIDDEN` | It also states its own type, because Kotlin permits a second declaration that differs only there: `v1:function:demo.total:():kotlin.Int`. No other key states a return or property type. |
+| `@Deprecated` with the level `HIDDEN` | It also states its own type, because Kotlin permits a second declaration that differs only there: `v1:function:demo.total:():kotlin.Int`. No other key states a return or property type. Two hidden declarations that differ only in `@JvmName` share a key, which answers `AMBIGUOUS`. |
 | Private top-level declaration | Two files of one package can each declare it with the same key. `scope` separates them only when their directories or source sets differ. |
 | Generated member, such as `copy` | It has no source declaration, so no row and no key. Use the class or the constructor property. |
 | Local declaration, or a member of a local class | `UNAVAILABLE` with `LOCAL_DECLARATION`. |
