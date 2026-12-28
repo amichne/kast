@@ -292,7 +292,7 @@ internal class IntellijK2RelationProjection(
             IntellijReferenceTargetResult.Different ->
                 confirmConstructedClassReference(reference, declaration, subject)
                     ?: confirmCompanionNameReference(reference, declaration, subject)
-                    ?: direct
+                    ?: confirmMergedMember(reference, subject)
             is IntellijReferenceTargetResult.Confirmed,
             IntellijReferenceTargetResult.Unresolved -> direct
         }

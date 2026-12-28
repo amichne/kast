@@ -57,10 +57,21 @@ internal sealed interface KotlinUnresolvedUses {
             val work = SelectorWork(collector)
             val exhausted =
                 observation.forEachKotlinName(subject.project, indexedNames(work), admission) { site ->
-                    !subject.isOpenAt(site, observation) || process(site.mainReference)
+                    val candidate = subject.isOpenAt(site, observation) || isMergedAt(site, observation)
+                    !candidate || process(site.mainReference)
                 }
             return work.finish(exhausted)
         }
+
+        /** The platform search gives such a site to one of the merged declarations only. */
+        private fun isMergedAt(site: KtSimpleNameExpression, observation: IntellijReadObservation): Boolean =
+            canBeMerged &&
+                when (val use = observation.mergedUse(site.mainReference)) {
+                    MergedUse.Unproven -> true
+                    is MergedUse.Proven -> subject.declaration in use.declarations
+                }
+
+        private val canBeMerged = subject.declaration.canBeMerged()
 
         private fun indexedNames(work: SelectorWork) =
             KotlinNameSearch(
