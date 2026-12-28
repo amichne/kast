@@ -37,7 +37,7 @@ Run `setup` only in a fresh container. The seed refuses a container that already
 | Check a change | `mise run fast`, then `mise run module :MODULE` |
 | Install the tools again after `mise.toml` changes | `config/cloud-session/kast-cloud-tools install` |
 | Move to a newer Kast build | `kast stop --all`, then `kast upgrade --channel preview` |
-| Land a change | `mise run ship --pull-request` |
+| Land a change | `mise run ship` |
 
 If a session starts without Kast or its index, read the setup output for the state of each step.
 
@@ -84,6 +84,6 @@ A cloud session reaches the network only through a proxy on loopback that interc
 
 ## Limits
 
-- A cloud session can push only its own branch. Ship with `mise run ship --pull-request`, which lands the checked commit through a pull request from that branch ([ship from a cloud session](../../.github/scripts/ci/README.md#ship-from-a-cloud-session)).
+- A cloud session can push only its own branch. Ship with `mise run ship`, which lands the checked commit through a pull request from that branch ([ship committed work](../../.github/scripts/ci/README.md#ship-committed-work-to-main)).
 - A session has about 15 GiB of memory, and the ship's Gradle daemon can use 8 GiB of heap. Run no other Gradle build during a ship. An earlier build can also leave a Kotlin compile daemon of about 2 GiB. With either one, the kernel stops the ship's daemon, and the log reports `Gradle build daemon disappeared unexpectedly`. Run `mise run gradle --stop`, stop any remaining `KotlinCompileDaemon` process, then ship again.
 - `ci:mac-reset` and the product chain need macOS.

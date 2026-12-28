@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Ship committed work straight to main once the pull-request checks pass on a clean checkout.
+"""Ship committed work to main through a pull request, once its checks pass here and in CI.
 
 `ci:scope` selects the checks from the rebased diff exactly as CI does for a pull request, and
 they are the checks `Source feedback` requires. They run in a dedicated detached worktree, so
 uncommitted, untracked, and ignored files in the caller's checkout cannot change the result.
-Product qualification stays on main: the push starts the complete CI run there, and while main's
+Product qualification stays on main: the merge starts the complete CI run there, and while main's
 latest completed run is not green, only a `--repair` ship may land.
 
-A cloud session can push only its own branch, so `--pull-request` lands the checked commit
-through a pull request from the current branch instead: the script pushes the branch, opens or
-reuses its pull request, and merges it with the REST API at that exact head.
+The ruleset on main refuses a commit without a green `Pull request checks`. So the script pushes
+the checked commit to the current branch, opens or reuses its pull request, waits for that check,
+and merges with the REST API at that exact head.
 
 Ships share one worktree, so a lock admits one at a time. Each step's output also goes to a log
 beside the worktree; a failed step is matched against the known failures below to name its fix.
@@ -40,17 +40,20 @@ REMOTE = "origin"
 TRUNK = "main"
 WORKFLOW = "ci.yml"
 ATTEMPTS = 3
-# .githooks/pre-push admits a push to main only for the commit named here.
-SHIP_COMMIT = "KAST_SHIP_COMMIT"
+# The `required` job in ci.yml reports this name on a pull request, and the ruleset on main requires it.
+REQUIRED_CHECK = "Pull request checks"
 # The same floor as `mise run ci:storage`; a Gradle build below it can fill the disk mid-check.
 MINIMUM_FREE_GIB = 8
-# A Claude cloud session sets this; its Git proxy refuses a push to any branch but the session's own.
-CLOUD_SESSION = "CLAUDE_CODE_REMOTE"
-# Rebase keeps each checked commit as its own commit on main, as a direct ship does.
+# Rebase keeps each checked commit as its own commit on main.
 MERGE_METHOD = "rebase"
 # GitHub computes a pull request's mergeability after each push; until then a merge answers 405.
 MERGEABILITY_POLLS = 30
 MERGEABILITY_INTERVAL_SECONDS = 2
+# A cold build cache takes CI about 35 minutes, and its longest job may run for 60.
+CI_DEADLINE_SECONDS = 90 * 60
+CI_INTERVAL_SECONDS = 30
+# One failed read must not end a long wait; this many in a row do.
+CI_FAILED_READS = 5
 
 
 class Health(str, Enum):
@@ -69,19 +72,18 @@ class Failure(str, Enum):
     SCOPE_FAILED = "SCOPE_FAILED"
     CONTAINER_UNAVAILABLE = "CONTAINER_UNAVAILABLE"
     CHECK_FAILED = "CHECK_FAILED"
-    PUSH_REJECTED = "PUSH_REJECTED"
     MAIN_KEPT_MOVING = "MAIN_KEPT_MOVING"
     GIT_FAILED = "GIT_FAILED"
     SHIP_RUNNING = "SHIP_RUNNING"
     LOW_DISK = "LOW_DISK"
-    CLOUD_SESSION = "CLOUD_SESSION"
     NO_BRANCH = "NO_BRANCH"
     BRANCH_PUSH_REJECTED = "BRANCH_PUSH_REJECTED"
     PULL_REQUEST_FAILED = "PULL_REQUEST_FAILED"
     MERGE_REFUSED = "MERGE_REFUSED"
     BRANCH_DIVERGED = "BRANCH_DIVERGED"
-    MERGED_ON_MOVED_BASE = "MERGED_ON_MOVED_BASE"
     NOT_MERGEABLE = "NOT_MERGEABLE"
+    REQUIRED_CHECK_FAILED = "REQUIRED_CHECK_FAILED"
+    REQUIRED_CHECK_PENDING = "REQUIRED_CHECK_PENDING"
 
 
 class KnownFailure(Enum):
@@ -183,18 +185,13 @@ class CheckOnly:
 
 
 @dataclass(frozen=True)
-class PushToTrunk:
-    """Push the checked commit straight to the trunk; the pre-push hook admits only it."""
-
-
-@dataclass(frozen=True)
 class ThroughPullRequest:
     """Push the checked commit to `branch`, then merge its pull request at that head."""
 
     branch: Branch
 
 
-Landing = CheckOnly | PushToTrunk | ThroughPullRequest
+Landing = CheckOnly | ThroughPullRequest
 
 
 @dataclass(frozen=True)
@@ -220,7 +217,7 @@ class LeasedPullRequest:
     lease: Lease
 
 
-Route = CheckOnly | PushToTrunk | LeasedPullRequest
+Route = CheckOnly | LeasedPullRequest
 
 
 @dataclass(frozen=True)
@@ -235,18 +232,25 @@ class Checked:
 
 
 @dataclass(frozen=True)
-class Pushed:
-    head: str
-
-
-@dataclass(frozen=True)
 class Merged:
+    """Main holds the checked tree on the checked base."""
+
     head: str
     merged: str
     request: PullRequest
 
 
-Outcome = Checked | Pushed | Merged
+@dataclass(frozen=True)
+class MergedOnMovedBase:
+    """Main moved after the checks began, so only its own CI run checks the integrated tree."""
+
+    head: str
+    merged: str
+    request: PullRequest
+
+
+Landed = Merged | MergedOnMovedBase
+Outcome = Checked | Landed
 
 
 def pull_request(row: object) -> PullRequest | None:
@@ -285,6 +289,37 @@ def mergeability(response: object, head: str) -> Mergeability | None:
     if value is False:
         return Mergeability.CONFLICTED
     return None
+
+
+class RequiredCheck(Enum):
+    PENDING = "PENDING"
+    PASSED = "PASSED"
+    FAILED = "FAILED"
+
+
+def required_check(response: object) -> RequiredCheck | None:
+    """Read the newest runs of the required check for one commit; no run yet means that CI has not reported."""
+    if not isinstance(response, dict):
+        return None
+    runs = cast(dict[str, object], response).get("check_runs")
+    if not isinstance(runs, list):
+        return None
+    states: set[RequiredCheck] = set()
+    for run in cast(list[object], runs):
+        if not isinstance(run, dict):
+            return None
+        fields = cast(dict[str, object], run)
+        if fields.get("name") != REQUIRED_CHECK:
+            return None
+        if fields.get("status") != "completed":
+            states.add(RequiredCheck.PENDING)
+        elif fields.get("conclusion") == "success":
+            states.add(RequiredCheck.PASSED)
+        else:
+            states.add(RequiredCheck.FAILED)
+    if not states or RequiredCheck.PENDING in states:
+        return RequiredCheck.PENDING
+    return RequiredCheck.FAILED if RequiredCheck.FAILED in states else RequiredCheck.PASSED
 
 
 def merged_sha(response: object) -> str | None:
@@ -356,11 +391,11 @@ class Git:
         self.directory = directory
         self.environment = dict(environment)
 
-    def run(self, *arguments: str, extra: Mapping[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    def run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ("git", *arguments),
             cwd=self.directory,
-            env={**self.environment, **(extra or {})},
+            env=dict(self.environment),
             capture_output=True,
             text=True,
             check=False,
@@ -452,11 +487,11 @@ def push_branch(worktree: Git, head: str, target: Branch, held: Lease) -> Reject
     return None
 
 
-def merged_onto(git: Git, base: str, head: str, merged: str) -> Rejected | None:
-    """Prove that main received the checked tree on the checked base, not a rebase onto a newer main.
+def merged_onto(git: Git, base: str, head: str, merged: str, request: PullRequest) -> Landed | Rejected:
+    """Tell whether main received the checked tree on the checked base, or a rebase onto a newer main.
 
-    The merge API guards only the head. No REST parameter guards the base, so a main that moves
-    between the last fetch and the merge is caught here, after the fact, and named.
+    The ruleset does not require a branch to be current, and the merge API guards only the head.
+    So a main that moved while CI ran is not a failure, but the caller must hear of it.
     """
     landed = fetch(git)
     if isinstance(landed, Rejected):
@@ -467,10 +502,8 @@ def merged_onto(git: Git, base: str, head: str, merged: str) -> Rejected | None:
     parent = git.value("rev-parse", f"{merged}~{count}^{{commit}}")
     trees = (git.value("rev-parse", f"{merged}^{{tree}}"), git.value("rev-parse", f"{head}^{{tree}}"))
     if parent == base and trees[0] == trees[1] and not isinstance(trees[0], Rejected):
-        return None
-    return Rejected(Failure.MERGED_ON_MOVED_BASE,
-                    f"GitHub merged {merged[:12]}, which is not the checked tree on {base[:12]}: main moved during "
-                    f"the merge. The integrated tree was not checked; watch its CI run on {TRUNK}")
+        return Merged(head, merged, request)
+    return MergedOnMovedBase(head, merged, request)
 
 
 def open_pull_request(root: Path, environment: Mapping[str, str], target: Branch, title: str,
@@ -521,11 +554,41 @@ def await_mergeable(root: Path, environment: Mapping[str, str], request: PullReq
                                            f"{MERGEABILITY_POLLS * MERGEABILITY_INTERVAL_SECONDS} s; ship again")
 
 
+def await_required_check(root: Path, environment: Mapping[str, str], request: PullRequest, head: str) -> Rejected | None:
+    """Wait, within a bound, until CI reports the required check for `head`."""
+    query = "check_name=" + REQUIRED_CHECK.replace(" ", "%20") + "&filter=latest&per_page=100"
+    deadline = time.monotonic() + CI_DEADLINE_SECONDS
+    failed_reads = 0
+    report(f"waiting for `{REQUIRED_CHECK}` on {request.url}")
+    while time.monotonic() < deadline:
+        response = github(root, environment, f"repos/{{owner}}/{{repo}}/commits/{head}/check-runs?{query}")
+        if isinstance(response, Rejected):
+            failed_reads += 1
+            if failed_reads == CI_FAILED_READS:
+                return response
+        else:
+            failed_reads = 0
+            match required_check(response):
+                case RequiredCheck.PASSED:
+                    return None
+                case RequiredCheck.FAILED:
+                    return Rejected(Failure.REQUIRED_CHECK_FAILED,
+                                    f"`{REQUIRED_CHECK}` did not pass for {head[:12]}; {request.url} stays open")
+                case RequiredCheck.PENDING:
+                    pass
+                case None:
+                    return Rejected(Failure.PULL_REQUEST_FAILED, f"the check runs of {head[:12]} are not readable")
+        time.sleep(CI_INTERVAL_SECONDS)
+    return Rejected(Failure.REQUIRED_CHECK_PENDING, f"`{REQUIRED_CHECK}` did not finish for {head[:12]} in "
+                                                    f"{CI_DEADLINE_SECONDS // 60} minutes; {request.url} stays open")
+
+
 def merge(root: Path, environment: Mapping[str, str], request: PullRequest, head: str) -> str | Rejected:
     """Merge at exactly `head`; GitHub refuses the merge when the branch holds another commit."""
-    ready = await_mergeable(root, environment, request, head)
-    if ready is not None:
-        return ready
+    for wait in (await_required_check, await_mergeable):
+        stopped = wait(root, environment, request, head)
+        if stopped is not None:
+            return stopped
     response = github(root, environment, "-X", "PUT", "-f", f"sha={head}", "-f", f"merge_method={MERGE_METHOD}",
                       f"repos/{{owner}}/{{repo}}/pulls/{request.number}/merge")
     if isinstance(response, Rejected):
@@ -542,7 +605,7 @@ def description(git: Git, base: str, head: str) -> tuple[str, str] | Rejected:
     if isinstance(subjects, Rejected):
         return subjects
     lines = subjects.splitlines()
-    body = "Shipped with `mise run ship --pull-request` after its checks passed on this head.\n\n"
+    body = "Shipped with `mise run ship` after its checks passed on this head.\n\n"
     return lines[-1], body + "".join(f"- {line}\n" for line in lines)
 
 
@@ -702,17 +765,6 @@ def land(git: Git, worktree: Git, landing: Route, start: str, base: str, head: s
     match landing:
         case CheckOnly():
             return Checked(head)
-        case PushToTrunk():
-            pushed = worktree.run("push", "-q", REMOTE, f"{head}:refs/heads/{TRUNK}", extra={SHIP_COMMIT: head})
-            if pushed.returncode == 0:
-                follow(git, start, head)
-                return Pushed(head)
-            moved = fetch(git)
-            if isinstance(moved, Rejected):
-                return moved
-            if moved == base:
-                return Rejected(Failure.PUSH_REJECTED, pushed.stderr.strip())
-            return None
         case LeasedPullRequest(branch=target, lease=held):
             moved = fetch(git)
             if isinstance(moved, Rejected):
@@ -732,15 +784,14 @@ def land(git: Git, worktree: Git, landing: Route, start: str, base: str, head: s
             merged = merge(git.directory, git.environment, request, head)
             if isinstance(merged, Rejected):
                 return merged
-            moved_base = merged_onto(git, base, head, merged)
-            return moved_base if moved_base is not None else Merged(head, merged, request)
+            return merged_onto(git, base, head, merged, request)
         case _:
             assert_never(landing)
 
 
 def resolve(git: Git, landing: Landing, start: str) -> Route | Rejected:
     match landing:
-        case CheckOnly() | PushToTrunk():
+        case CheckOnly():
             return landing
         case ThroughPullRequest(branch=target):
             held = lease(git, target, start)
@@ -763,9 +814,6 @@ def ship(root: Path, worktree_path: Path | None, repair: bool, landing: Landing,
 def ship_locked(git: Git, path: Path, repair: bool, landing: Landing,
                 environment: Mapping[str, str], minimum_free_gib: int) -> Outcome | Rejected:
     root = git.directory
-    if isinstance(landing, PushToTrunk) and environment.get(CLOUD_SESSION) == "true":
-        return Rejected(Failure.CLOUD_SESSION, "a cloud session can push only its own branch; "
-                                               "ship through a pull request with --pull-request")
     dirty = git.value("status", "--porcelain", "--untracked-files=no")
     if isinstance(dirty, Rejected):
         return dirty
@@ -833,11 +881,7 @@ def ship_locked(git: Git, path: Path, repair: bool, landing: Landing,
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repair", action="store_true", help="land a fix while main's latest completed CI run is not green")
-    route = parser.add_mutually_exclusive_group()
-    route.add_argument("--check-only", action="store_true", help="run the checks on the rebased commit without pushing")
-    route.add_argument("--pull-request", action="store_true",
-                        help="push the checked commit to the current branch and merge its pull request; "
-                             "the route for a cloud session, which can push only its own branch")
+    _ = parser.add_argument("--check-only", action="store_true", help="run the checks on the rebased commit without pushing")
     parser.add_argument("--worktree", type=Path, help="worktree for the checks; defaults to a per-repository cache path")
     parser.add_argument("--minimum-free-gib", type=int, default=MINIMUM_FREE_GIB,
                         help=f"free space the worktree's volume needs before the checks start; default {MINIMUM_FREE_GIB}")
@@ -848,7 +892,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         report(f"{Failure.GIT_FAILED.value}: not inside a Git checkout")
         return 1
     root = Path(top.stdout.strip())
-    landing = select_landing(Git(root, environment), args.check_only, args.pull_request)
+    landing = select_landing(Git(root, environment), args.check_only)
     if isinstance(landing, Rejected):
         report(f"{landing.failure.value}: {landing.detail}")
         return 1
@@ -859,21 +903,19 @@ def main(arguments: Sequence[str] | None = None) -> int:
             return 1
         case Checked(head=head):
             report(f"CHECKED {head}; nothing was pushed")
-        case Pushed(head=head):
-            report(f"SHIPPED {head} to {TRUNK}; its CI run qualifies the product")
         case Merged(head=head, merged=merged, request=request):
             report(f"SHIPPED {head} to {TRUNK} as {merged} through {request.url}; its CI run qualifies the product")
+        case MergedOnMovedBase(head=head, merged=merged, request=request):
+            report(f"SHIPPED {head} to {TRUNK} as {merged} through {request.url}; {TRUNK} moved after the checks began, "
+                   "so its CI run is the first check of the integrated tree")
         case _:
             assert_never(outcome)
     return 0
 
 
-def select_landing(git: Git, check_only: bool, through_pull_request: bool) -> Landing | Rejected:
-    """argparse admits at most one of the two options."""
+def select_landing(git: Git, check_only: bool) -> Landing | Rejected:
     if check_only:
         return CheckOnly()
-    if not through_pull_request:
-        return PushToTrunk()
     current = git.run("symbolic-ref", "-q", "--short", "HEAD")
     selected = branch(current.stdout.strip() if current.returncode == 0 else "")
     return selected if isinstance(selected, Rejected) else ThroughPullRequest(selected)
