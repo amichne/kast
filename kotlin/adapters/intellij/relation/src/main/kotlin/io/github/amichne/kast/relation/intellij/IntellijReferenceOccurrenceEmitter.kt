@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.util.PsiUtilCore
 import io.github.amichne.kast.kernel.Refinement
@@ -21,6 +22,7 @@ import io.github.amichne.kast.symbol.contract.CompilerDeclarationAddress
 /** Compiler target proof survives occurrence projection independently of declaration ownership. */
 internal class IntellijReferenceOccurrenceEmitter(
     private val request: RelationRequest,
+    private val subject: PsiNamedElement,
     private val projection: IntellijK2RelationProjection,
     private val collector: IntellijRelationCollector,
     private val provenance: (VirtualFile) -> OccurrenceProvenance,
@@ -75,12 +77,13 @@ internal class IntellijReferenceOccurrenceEmitter(
             when (
                 val result =
                     io.github.amichne.kast.relation.contract.RelationReferenceOccurrence.confirmed(
-                        request,
-                        target,
-                        occurrence,
-                        context,
-                        ownership,
-                        provenance,
+                        request = request,
+                        target = target,
+                        occurrence = occurrence,
+                        context = context,
+                        usage = reference.usage(target, context, subject),
+                        ownership = ownership,
+                        provenance = provenance,
                     )
             ) {
                 is Refinement.Refined -> result.value

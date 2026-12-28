@@ -38,6 +38,7 @@ import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationWorkCount
@@ -279,23 +280,27 @@ class QueryDenseReferenceRetentionTest {
 
     private fun reference(read: RelationRequest, locator: RelationProviderLocator): RelationReferenceOccurrence =
         RelationReferenceOccurrence.confirmed(
-                read,
-                RelationConfirmedReferenceTarget.fromCompiler(
-                        read.subject,
-                        io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromSelector(
-                            (read.subject as io.github.amichne.kast.relation.contract.RelationEndpoint.Subject).selector
-                        ),
-                    )
-                    .value(),
-                RelationOccurrence.fromBoundary(
-                        locator.file,
-                        locator.range.startInclusive,
-                        locator.range.endExclusive,
-                    )
-                    .value(),
-                RelationReferenceContext.TYPE,
-                RelationReferenceOwnership.DeclarationOwned.of(owner(read, locator)).value(),
-                RelationProvenance.K2_AUTHORED_SOURCE,
+                request = read,
+                target =
+                    RelationConfirmedReferenceTarget.fromCompiler(
+                            read.subject,
+                            io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromSelector(
+                                (read.subject as io.github.amichne.kast.relation.contract.RelationEndpoint.Subject)
+                                    .selector
+                            ),
+                        )
+                        .value(),
+                occurrence =
+                    RelationOccurrence.fromBoundary(
+                            locator.file,
+                            locator.range.startInclusive,
+                            locator.range.endExclusive,
+                        )
+                        .value(),
+                context = RelationReferenceContext.TYPE,
+                usage = RelationReferenceUsage.MENTION,
+                ownership = RelationReferenceOwnership.DeclarationOwned.of(owner(read, locator)).value(),
+                provenance = RelationProvenance.K2_AUTHORED_SOURCE,
             )
             .value()
 

@@ -247,15 +247,17 @@ private fun IntellijExactReferenceShape.admits(reference: KtReference): Boolean 
     !reference.element.isJumpLabel() &&
         when (this) {
             IntellijExactReferenceShape.ANY -> true
-            // An implicit invoke reference owns the entire call, including arguments, rather than its callee name.
-            // The native reference type proves the call shape; K2 confirmation still proves the selected target.
-            IntellijExactReferenceShape.CALL ->
-                reference is KtInvokeFunctionReference ||
-                    reference.element.isCallCallee() ||
-                    reference.element.isConventionCallSite()
+            IntellijExactReferenceShape.CALL -> reference.hasCallShape()
             IntellijExactReferenceShape.TYPE ->
                 PsiTreeUtil.getParentOfType(reference.element, KtTypeReference::class.java, false) != null
         }
+
+/**
+ * An implicit invoke reference owns the entire call, including arguments, rather than its callee name. The native
+ * reference type proves the call shape; K2 confirmation still proves the selected target.
+ */
+internal fun KtReference.hasCallShape(): Boolean =
+    this is KtInvokeFunctionReference || element.isCallCallee() || element.isConventionCallSite()
 
 /** A name calls a Java accessor through property syntax, or a Kotlin property whose access can run code. */
 private fun IntellijExactReferenceShape.admitsPropertyCall(
@@ -263,17 +265,16 @@ private fun IntellijExactReferenceShape.admitsPropertyCall(
     subject: PsiNamedElement,
     observation: IntellijReadObservation,
 ): Boolean =
-    admitsPropertyUse(reference, subject) ||
-        this == IntellijExactReferenceShape.CALL && observation.accessCallsProperty(reference, subject)
+    this == IntellijExactReferenceShape.CALL &&
+        (reference.usesAccessorOf(subject) || observation.accessCallsProperty(reference, subject))
 
 /**
  * Kotlin property syntax calls a Java accessor without a call expression. Only a name that the compiler's naming rule
  * derives from the subject's name can do so. K2 confirmation then proves that the name resolves to the Java property
  * and that the site calls the subject.
  */
-private fun IntellijExactReferenceShape.admitsPropertyUse(reference: KtReference, subject: PsiNamedElement): Boolean {
-    if (this != IntellijExactReferenceShape.CALL) return false
-    val site = reference.element as? KtNameReferenceExpression ?: return false
+internal fun KtReference.usesAccessorOf(subject: PsiNamedElement): Boolean {
+    val site = element as? KtNameReferenceExpression ?: return false
     return site.canUsePropertySyntax() && site.getReferencedNameAsName() in subject.accessorPropertyNames()
 }
 
@@ -337,7 +338,7 @@ internal fun IntellijRelationPlan.References.admitsJava(reference: com.intellij.
             }
     }
 
-private fun com.intellij.psi.PsiReference.isJavaCall(): Boolean =
+internal fun com.intellij.psi.PsiReference.isJavaCall(): Boolean =
     this is JavaImplicitCallReference || element is com.intellij.psi.PsiEnumConstant || element.isJavaCallCallee()
 
 /** The name that a Java call selects. Its qualifier and its type arguments are other names, which it does not call. */

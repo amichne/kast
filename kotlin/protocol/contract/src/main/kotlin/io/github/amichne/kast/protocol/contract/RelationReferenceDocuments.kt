@@ -13,6 +13,14 @@ enum class RelationReferenceContextDocument {
 }
 
 @kotlinx.serialization.Serializable
+enum class RelationReferenceUsageDocument {
+    CALL,
+    FUNCTION_VALUE,
+    DOCUMENTATION,
+    MENTION,
+}
+
+@kotlinx.serialization.Serializable
 enum class RelationOwnershipUnavailableCauseDocument {
     UNSUPPORTED_DECLARATION,
     UNRESOLVED_DECLARATION,
@@ -36,6 +44,7 @@ data class RelationReferenceOccurrenceDocument(
     val meaning: RelationKindDocument,
     val occurrence: RelationOccurrenceDocument,
     val context: RelationReferenceContextDocument,
+    val usage: RelationReferenceUsageDocument,
     val ownership: RelationReferenceOwnershipDocument,
     val provenance: RelationProvenanceDocument,
     val coverage: RelationFactCoverageDocument,

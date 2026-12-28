@@ -62,6 +62,7 @@ private constructor(
     val meaning: RelationMeaning,
     val occurrence: RelationOccurrence,
     val context: RelationReferenceContext,
+    val usage: RelationReferenceUsage,
     val ownership: RelationReferenceOwnership,
     val authority: SemanticReadIdentity,
     val provenance: RelationProvenance,
@@ -125,6 +126,7 @@ private constructor(
     override fun compareTo(other: RelationReferenceOccurrence): Int =
         canonicalProjection().compareTo(other.canonicalProjection())
 
+    /** The target and the exact site fix [usage], so it adds nothing to the identity of an occurrence. */
     fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
         append(target.fingerprint.value).append('\u0000')
         append(meaning.toString()).append('\u0000')
@@ -172,6 +174,7 @@ private constructor(
             target: RelationConfirmedReferenceTarget,
             occurrence: RelationOccurrence,
             context: RelationReferenceContext,
+            usage: RelationReferenceUsage,
             ownership: RelationReferenceOwnership,
             provenance: RelationProvenance,
         ): Refinement<RelationReferenceOccurrence, RelationReferenceOccurrenceFailure> {
@@ -189,13 +192,14 @@ private constructor(
             }
             return Refinement.Refined(
                 RelationReferenceOccurrence(
-                    request.subject,
-                    request.meaning,
-                    occurrence,
-                    context,
-                    ownership,
-                    request.subject.lease.identity,
-                    provenance,
+                    target = request.subject,
+                    meaning = request.meaning,
+                    occurrence = occurrence,
+                    context = context,
+                    usage = usage,
+                    ownership = ownership,
+                    authority = request.subject.lease.identity,
+                    provenance = provenance,
                 )
             )
         }

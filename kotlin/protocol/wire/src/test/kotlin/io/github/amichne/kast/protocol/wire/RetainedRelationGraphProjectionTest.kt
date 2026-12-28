@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.RelationOwnershipUnavailableCauseDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
+import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
 import io.github.amichne.kast.protocol.wire.presentation.QueryRelationGraphDirectionCliDocument
 import io.github.amichne.kast.protocol.wire.presentation.QueryRelationGraphIneligibility
 import io.github.amichne.kast.protocol.wire.presentation.QueryRelationGraphOwnershipCliDocument
@@ -41,6 +42,7 @@ class RetainedRelationGraphProjectionTest {
         val imported =
             base.copy(
                 context = RelationReferenceContextDocument.IMPORT,
+                usage = RelationReferenceUsageDocument.MENTION,
                 ownership = RelationReferenceOwnershipWireDocument.FileScoped(RelationReferenceContextDocument.IMPORT),
             )
         val unavailable =
@@ -61,6 +63,10 @@ class RetainedRelationGraphProjectionTest {
             graph.witnesses.last().ownership,
         )
         assertEquals(RelationReferenceContextDocument.IMPORT, graph.witnesses.first().context)
+        assertEquals(
+            listOf(RelationReferenceUsageDocument.MENTION, RelationReferenceUsageDocument.CALL),
+            graph.witnesses.map { it.usage },
+        )
     }
 
     @Test
@@ -165,6 +171,7 @@ class RetainedRelationGraphProjectionTest {
                     SourceRangeWireDocument(start, start + 8),
                 ),
             context = RelationReferenceContextDocument.CODE,
+            usage = RelationReferenceUsageDocument.CALL,
             ownership = RelationReferenceOwnershipWireDocument.DeclarationOwned(symbol(owner)),
             provenance = RelationProvenanceWireDocument.K2_AUTHORED_SOURCE,
             coverage = RelationFactCoverageWireDocument.EXACT_COMPILER_CONFIRMED,
