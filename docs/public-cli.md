@@ -39,6 +39,16 @@ Exact-name discovery can return several overloads.
 Examine the owner, signature, and location before you select an issued exact reference.
 The `--in` option restricts discovery, without a restriction on later relationship expansion.
 
+A script that you commit can name a declaration by its key instead:
+
+```sh
+kast query --name OrderService --kind class --fields key --json --jq '.document.items[].key'
+kast query --key v1:class:com.example.orders.OrderService --relation type-uses
+```
+
+`--key` accepts `--in` and `--source-set`, and rejects `--kind`, `--name-match`, and `--locals`.
+The [contract](../kotlin/apps/coordinator/docs/public-query-contract.md#declaration-keys) defines the key format.
+
 For the full grammar, submit one public argument document:
 
 ```json
@@ -90,7 +100,7 @@ JSON requests, stored records, and Host messages keep their existing JSON contra
 Omitted `--fields` preserves the default name and location fields.
 An explicit `--fields ''` requests no optional symbol fields.
 Identity, kind, outcome, qualifications, and recovery evidence remain part of the result.
-Valid fields are `name`, `location`, `signature`, and `source`.
+Valid fields are `name`, `location`, `signature`, `source`, and `key`.
 Occurrence output rejects `--fields`.
 
 `--max-results` limits the output page under runner-controlled execution.

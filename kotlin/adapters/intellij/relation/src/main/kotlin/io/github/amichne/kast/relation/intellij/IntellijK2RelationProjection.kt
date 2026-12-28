@@ -15,6 +15,7 @@ import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
@@ -23,6 +24,7 @@ import io.github.amichne.kast.workspace.intellij.read.JavaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.declarationLeafAt
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
@@ -138,25 +140,26 @@ internal class IntellijK2RelationProjection(
                 is IntellijDetachedRelationFile.Found -> result.identity
                 IntellijDetachedRelationFile.Unsupported -> return IntellijRelationDeclarationProjection.Unsupported
             }
-        val projection =
-            when (
-                val result =
-                    observation.observedAnalyze(declaration.kaModule(null)) {
-                        when (val member = javaMemberIdentity(declaration)) {
-                            is JavaMemberIdentity.Proven ->
-                                projected(member.kind, member.qualifiedIdentity, Refinement.Refined(member.signature))
-                            JavaMemberIdentity.Unavailable -> IntellijCompilerProjectionResult.Unsupported
-                            JavaMemberIdentity.OfSymbol ->
-                                nativeSymbol(declaration)
-                                    ?.compilerProjection(
-                                        this,
-                                        detached,
-                                        observation = observation,
-                                        workAllowance = workAllowance,
-                                    ) ?: IntellijCompilerProjectionResult.Unsupported
-                        }
+        val (result, overload) =
+            observation.observedAnalyze(declaration.kaModule(null)) {
+                val projected =
+                    when (val member = javaMemberIdentity(declaration)) {
+                        is JavaMemberIdentity.Proven ->
+                            projected(member.kind, member.qualifiedIdentity, Refinement.Refined(member.signature))
+                        JavaMemberIdentity.Unavailable -> IntellijCompilerProjectionResult.Unsupported
+                        JavaMemberIdentity.OfSymbol ->
+                            nativeSymbol(declaration)
+                                ?.compilerProjection(
+                                    this,
+                                    detached,
+                                    observation = observation,
+                                    workAllowance = workAllowance,
+                                ) ?: IntellijCompilerProjectionResult.Unsupported
                     }
-            ) {
+                projected to declarationOverload(declaration, detached)
+            }
+        val projection =
+            when (result) {
                 is IntellijCompilerProjectionResult.Projected -> result.projection
                 is IntellijCompilerProjectionResult.LocalRejected -> {
                     observation.localIdentityRejected(result.failure)
@@ -164,7 +167,7 @@ internal class IntellijK2RelationProjection(
                 }
                 IntellijCompilerProjectionResult.Unsupported -> return IntellijRelationDeclarationProjection.Unsupported
             }
-        val grounded = groundedProjection(declaration, detached, projection)
+        val grounded = groundedProjection(declaration, detached, projection, overload)
         if (
             projection.signature.declarationAddress
                 is io.github.amichne.kast.symbol.contract.CompilerDeclarationAddress.Local
@@ -359,19 +362,21 @@ internal fun groundedProjection(
     declaration: PsiNamedElement,
     detached: SymbolDiscoveryFileIdentity,
     projection: IntellijCompilerProjection,
+    overload: DeclarationOverload,
 ): IntellijRelationDeclarationProjection {
     val range = declaration.textRange ?: return IntellijRelationDeclarationProjection.Unsupported
     val evidence =
         when (
             val refined =
                 CompilerGroundedSymbolEvidence.fromBoundary(
-                    detached,
-                    range.startOffset,
-                    range.endOffset,
-                    declaration.compilerDeclarationName(),
-                    projection.qualifiedIdentity,
-                    projection.kind,
-                    projection.signature,
+                    file = detached,
+                    rawStartInclusive = range.startOffset,
+                    rawEndExclusive = range.endOffset,
+                    rawName = declaration.compilerDeclarationName(),
+                    rawQualifiedIdentity = projection.qualifiedIdentity,
+                    kind = projection.kind,
+                    signature = projection.signature,
+                    overload = overload,
                 )
         ) {
             is Refinement.Refined -> refined.value

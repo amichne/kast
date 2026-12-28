@@ -60,6 +60,7 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
         is QueryRunRejection.ReferenceRejected -> rejection.reason.recoveryAction()
         is QueryRunRejection.StepReferenceRejected -> rejection.reason.recoveryAction()
         is QueryRunRejection.SourceRejected -> ReadRecoveryAction.CORRECT_REQUEST
+        is QueryRunRejection.DeclarationKeyRejected -> rejection.reason.recoveryAction()
         is QueryRunRejection.ImpactSourceRejected -> rejection.cause.recoveryAction()
         is QueryRunRejection.ImpactExecutionRejected -> ReadRecoveryAction.REPORT_FAILURE
         is QueryRunRejection.ImpactPresentationRejected ->
@@ -68,6 +69,13 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
             else ReadRecoveryAction.REPORT_FAILURE
         is QueryRunRejection.ExecutionRejected -> rejection.reason.recoveryAction()
         is QueryRunRejection.DeclaredEffectSetRejected -> rejection.cause.recoveryAction()
+    }
+
+private fun DeclarationKeyRejectionReason.recoveryAction(): ReadRecoveryAction =
+    when (this) {
+        DeclarationKeyRejectionReason.NOT_FOUND,
+        DeclarationKeyRejectionReason.AMBIGUOUS -> ReadRecoveryAction.CORRECT_REQUEST
+        DeclarationKeyRejectionReason.SEARCH_INCOMPLETE -> ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
     }
 
 private fun QueryDeclaredEffectSetFailureDocument.recoveryAction(): ReadRecoveryAction =

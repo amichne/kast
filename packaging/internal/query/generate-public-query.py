@@ -292,7 +292,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
     discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds', 'AllDeclarationKinds', 'Values', 'Field', 'Operator',
                        'Modifier', 'Modality', 'TypePosition', 'AbsentFact'}
     discovery_objects = {'DirectoryScope', 'PackageScope', 'LocationSource', 'SearchSource', 'TextSource', 'AllSource',
-                         'LibrarySource'}
+                         'LibrarySource', 'DeclarationKeySource'}
     for key, spec in objects.items():
         object_body = source_body if key == 'ReadSourceAction' or key.startswith('SourceText') else trace_body if key in {'Trace', 'Emit'} else impact_body if key.startswith('Impact') else discovery_body if key in discovery_objects or 'Predicate' in parents.get(key, []) else body
         inherited = parents.get(key, [])

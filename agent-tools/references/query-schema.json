@@ -337,13 +337,14 @@
               "LOCATION",
               "SIGNATURE",
               "SOURCE",
-              "FACTS"
+              "FACTS",
+              "KEY"
             ]
           },
           "minItems": 0,
-          "maxItems": 5,
+          "maxItems": 6,
           "uniqueItems": true,
-          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window. Facts adds the annotations, modifiers, effective modality and types that the predicates select on."
+          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window. Facts adds the annotations, modifiers, effective modality and types that the predicates select on. Key adds the declaration key that a DECLARATION_KEY source accepts."
         }
       },
       "required": [
@@ -1515,6 +1516,42 @@
       "additionalProperties": false,
       "description": "Dependency declarations by exact name and package, one row per overload."
     },
+    "DeclarationKeySource": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "DECLARATION_KEY"
+          ],
+          "default": "DECLARATION_KEY"
+        },
+        "declaration_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1048576,
+          "description": "The value of a KEY field, copied unchanged, such as v1:function:com.example.Orders.find:(kotlin.String)."
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scope",
+              "default": null,
+              "description": "Selects one declaration when several source sets declare the same key."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "declaration_key"
+      ],
+      "additionalProperties": false,
+      "description": "The one source declaration that has this key. A key holds no location and never expires."
+    },
     "Scope": {
       "anyOf": [
         {
@@ -1554,6 +1591,9 @@
         },
         {
           "$ref": "#/$defs/LibrarySource"
+        },
+        {
+          "$ref": "#/$defs/DeclarationKeySource"
         },
         {
           "$ref": "#/$defs/ReferenceSource"

@@ -19,6 +19,7 @@ Advanced example addresses:
 - [`publicFunctionInventory`](query-topics/advanced/publicFunctionInventory.md)
 - [`fuzzyDeclarationDiscovery`](query-topics/advanced/fuzzyDeclarationDiscovery.md)
 - [`libraryFunctionUses`](query-topics/advanced/libraryFunctionUses.md)
+- [`declarationKeyUses`](query-topics/advanced/declarationKeyUses.md)
 - [`directCallers`](query-topics/advanced/directCallers.md)
 - [`directCallees`](query-topics/advanced/directCallees.md)
 - [`implementations`](query-topics/advanced/implementations.md)

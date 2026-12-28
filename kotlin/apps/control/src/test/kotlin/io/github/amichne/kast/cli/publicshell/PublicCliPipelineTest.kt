@@ -109,6 +109,20 @@ class PublicCliPipelineTest {
     }
 
     @Test
+    fun `a key lowers to one declaration with an optional place`() {
+        val key = "v1:function:demo.Order.add:(kotlin.String)"
+        val lowered = arguments(query("query", "--key", key, "--fields", "key", "--output", "symbols"))
+        val source = lowered.getValue("request").jsonObject.getValue("source").jsonObject
+        assertEquals("DECLARATION_KEY", source.getValue("type").jsonPrimitive.content)
+        assertEquals(key, source.getValue("declaration_key").jsonPrimitive.content)
+        assertTrue(admission(lowered) is Refinement.Refined)
+        val placed = arguments(query("query", "--key", key, "--in", "app", "--source-set", "main"))
+        assertTrue("app" in placed.toString())
+        assertTrue(admission(placed) is Refinement.Refined)
+        assertTrue(admission(arguments(query("query", "--key", "demo.Order"))) is Refinement.Rejected)
+    }
+
+    @Test
     fun `pipeline flags reject ambiguous sources and invalid values`() {
         listOf(
                 listOf("query", "--library", "kotlin"),
@@ -118,6 +132,7 @@ class PublicCliPipelineTest {
                 listOf("query", "--library", "kotlin", "--name", "to", "--name-match", "fuzzy"),
                 listOf("query", "--library", "kotlin", "--all"),
                 listOf("query", "--all", "--name", "A"),
+                listOf("query", "--key", "v1:class:demo.Order", "--name", "Order"),
                 listOf("query", "--from", RESULT_REFERENCE, "--ref", "R"),
                 listOf("query", "--from", RESULT_REFERENCE, "--in", "."),
                 listOf("query", "--all", "--name-match", "fuzzy"),

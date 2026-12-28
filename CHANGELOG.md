@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A committed script can name a declaration. `kast query --fields key` returns a declaration key, such as `v1:function:shop.orders.refund:(shop.orders.Order)`, and `kast query --key KEY` starts from that declaration. The key stays the same across Host restarts, moves within the package and checkouts of the repository. A key that no declaration or more than one declaration has is rejected with the candidates. Local, library and generated declarations say that they have no key.
 - `kast query` and `kast recipe collect` [filter declarations](docs/public/queries.mdx#filter-declarations) by compiler facts: `--annotation`, `--modifier`, `--modality`, `--receiver-type`, `--parameter-type`, `--return-type` and `--parameters`. `--parameters '(kotlin.String)'` compares the whole parameter list, with type arguments, null marks and the bounds of type parameters, so a relation after it follows only the overloads with that list. `--fields facts` returns the same facts for each declaration.
 - `--none annotation`, `--none modifier`, `--none receiver` and `--none context-parameter` keep the declarations that have no such part. `--parameters '<>(kotlin.String)'` keeps only the functions without type parameters.
 - `--modality` gives the modality after compiler plugins such as all-open. When a fact has no proof, the answer is partial with `FACTS_INCOMPLETE` and names each declaration and its reason.

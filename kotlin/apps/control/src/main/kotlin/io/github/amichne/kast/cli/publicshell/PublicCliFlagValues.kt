@@ -74,6 +74,7 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
         PublicCliFlag.RELATION_SOURCE_SET -> PublicCliFlagValues.Open("NAME")
         PublicCliFlag.REF -> PublicCliFlagValues.Open("REF")
         PublicCliFlag.LIBRARY -> PublicCliFlagValues.Open("PACKAGE")
+        PublicCliFlag.KEY -> PublicCliFlagValues.Open("KEY")
         PublicCliFlag.DECLARED_EFFECTS -> PublicCliFlagValues.Open("ID,...")
         PublicCliFlag.FROM,
         PublicCliFlag.INTERSECT,

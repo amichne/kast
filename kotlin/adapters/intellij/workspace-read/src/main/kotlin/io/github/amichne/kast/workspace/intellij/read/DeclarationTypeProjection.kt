@@ -1,7 +1,9 @@
 @file:OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class)
 
-package io.github.amichne.kast.symbol.intellij
+package io.github.amichne.kast.workspace.intellij.read
 
+import com.intellij.psi.PsiPrimitiveType
+import com.intellij.psi.PsiType
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.DeclarationClassName
 import io.github.amichne.kast.symbol.contract.DeclarationNullability
@@ -9,6 +11,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypeArgument
 import io.github.amichne.kast.symbol.contract.DeclarationTypeParameter
 import io.github.amichne.kast.symbol.contract.DeclarationVariance
+import io.github.amichne.kast.symbol.contract.asJavaObject
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaCapturedType
@@ -29,7 +32,7 @@ import org.jetbrains.kotlin.types.Variance
 private const val MAX_TYPE_DEPTH = 32
 
 /** Detaches one compiler type. A type below [MAX_TYPE_DEPTH] stays unresolved, so it proves no match. */
-internal fun KaSession.declarationType(type: KaType, depth: Int = 0): DeclarationType {
+fun KaSession.declarationType(type: KaType, depth: Int = 0): DeclarationType {
     if (depth > MAX_TYPE_DEPTH) return DeclarationType.Unresolved
     return when (val expanded = type.fullyExpandedType) {
         is KaErrorType -> DeclarationType.Unresolved
@@ -56,7 +59,7 @@ internal fun KaSession.declarationType(type: KaType, depth: Int = 0): Declaratio
 }
 
 /** The type parameters in [own], then each other one that [types] or a bound uses. The nearest one owns a name. */
-internal fun KaSession.typeParameters(
+fun KaSession.typeParameters(
     own: List<KaTypeParameterSymbol>,
     types: List<KaType>,
 ): List<DeclarationTypeParameter> {
@@ -134,8 +137,11 @@ private fun platformType(lower: DeclarationType, upper: DeclarationType): Declar
         DeclarationType.Unresolved -> null
     }
 
-internal fun ClassId.declarationClassName(): DeclarationClassName? =
-    when (val name = DeclarationClassName.parse(asFqNameString())) {
+fun ClassId.declarationClassName(): DeclarationClassName? =
+    when (val name = DeclarationClassName.fromCompiler(asString())) {
         is Refinement.Refined -> name.value
         is Refinement.Rejected -> null
     }
+
+/** The type of a parameter that Java declares as [java]. See [asJavaObject]. */
+fun DeclarationType.declaredAs(java: PsiType): DeclarationType = if (java is PsiPrimitiveType) this else asJavaObject()

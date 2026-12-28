@@ -14,6 +14,7 @@ import java.nio.file.Path
 internal fun evidence(
     selection: SymbolDiscoverySelection,
     parameterType: String,
+    overload: DeclarationOverload = DeclarationOverload.Unstated,
 ): CompilerGroundedSymbolEvidence {
     val location = selection.candidate.location as SymbolDiscoveryCandidateLocation.Declaration
     val signature =
@@ -26,32 +27,37 @@ internal fun evidence(
             )
             .refined()
     return CompilerGroundedSymbolEvidence.fromBoundary(
-            location.file,
-            location.offset.value,
-            location.offset.value + 10,
-            selection.candidate.name.value,
-            "sample.Service.call",
-            CompilerSymbolKind.FUNCTION,
-            signature,
+            file = location.file,
+            rawStartInclusive = location.offset.value,
+            rawEndExclusive = location.offset.value + 10,
+            rawName = selection.candidate.name.value,
+            rawQualifiedIdentity = "sample.Service.call",
+            kind = CompilerSymbolKind.FUNCTION,
+            signature = signature,
+            overload = overload,
         )
         .refined()
 }
 
-internal fun selection(): SymbolDiscoverySelection {
+internal fun selection(
+    root: Path = Path.of("/workspace"),
+    file: Path = root.resolve("src/Service.kt"),
+    offset: Int = 7,
+): SymbolDiscoverySelection {
     val lease =
         SemanticReadLease(
-            CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
+            CanonicalWorkspaceRoot.fromCanonicalPath(root).refined(),
             readTestGeneration(7L).refined(),
         )
     val request = selectionRequest(lease)
     val candidate =
         SymbolDiscoveryCandidate.fromBoundary(
-                SymbolDiscoveryKind.SYMBOL,
-                "call",
-                lease,
-                Path.of("/workspace/src/Service.kt"),
-                "file:///workspace/src/Service.kt",
-                7,
+                kind = SymbolDiscoveryKind.SYMBOL,
+                rawName = "call",
+                lease = lease,
+                nativePath = file,
+                virtualFileUrl = "file://$file",
+                rawOffset = offset,
             )
             .refined()
     val batch =

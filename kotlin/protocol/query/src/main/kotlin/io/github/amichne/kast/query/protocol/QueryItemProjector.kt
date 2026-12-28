@@ -270,6 +270,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
             source = source,
             matches = matches,
             facts = facts,
+            key = authority.selectedKey(output, symbol.selector),
         )
     }
 

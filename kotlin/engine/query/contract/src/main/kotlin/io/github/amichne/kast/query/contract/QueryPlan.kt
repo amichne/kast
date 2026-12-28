@@ -16,6 +16,7 @@ enum class QuerySymbolField {
     SIGNATURE,
     SOURCE,
     FACTS,
+    KEY,
 }
 
 /** Optional presentation fields. Exact identity remains present through the returned ref. */

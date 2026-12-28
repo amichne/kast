@@ -5,6 +5,7 @@ import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
+import io.github.amichne.kast.symbol.contract.storedText
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -142,5 +143,6 @@ internal fun receiptAnchorDocument(anchor: CompilerGroundedSymbolEvidence): Live
         kind = anchor.kind.name,
         signature = anchor.signature.canonicalEncoding().value,
         compilerIdentity = anchor.compilerIdentity.value,
+        overload = anchor.overload.storedText(),
     )
 }

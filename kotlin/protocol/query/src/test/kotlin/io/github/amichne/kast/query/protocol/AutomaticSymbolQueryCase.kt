@@ -35,12 +35,13 @@ import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.query.contract.QueryWorkCount
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 
-internal open class AutomaticSymbolQueryCase {
-    protected val fixture = RelationPagingFixture.published()
+internal open class AutomaticSymbolQueryCase(overload: DeclarationOverload = DeclarationOverload.Unstated) {
+    protected val fixture = RelationPagingFixture.published(overload)
     protected val output = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME)))
     protected val request =
         QueryRunRequest.Run(

@@ -197,6 +197,7 @@ private fun PublicToolSource.lower(): Refinement<QueryFromDocument, PublicToolIn
             )
         is PublicToolTextSource -> lowerTextSource()
         is PublicToolLibrarySource -> lowerLibrarySource()
+        is PublicToolDeclarationKeySource -> lowerDeclarationKeySource()
         is PublicToolAllSource ->
             when (val scope = (scope ?: PublicToolDefaults.scope).lowerDiscoveryScope()) {
                 is Refinement.Rejected -> scope

@@ -115,6 +115,20 @@ sealed interface QueryRunRejection : QueryRunFailure {
     ) : QueryOriginalFailureDocument
 
     /**
+     * A key source did not select exactly one declaration. For an ambiguous key, each candidate has the key. Otherwise
+     * the candidates are the declarations found with its kind and simple name, and those with its qualified name are
+     * first. [omittedCandidates] counts the ones that the list leaves out.
+     */
+    @Serializable
+    @SerialName("DECLARATION_KEY")
+    data class DeclarationKeyRejected(
+        val key: DeclarationKeyDocument,
+        val reason: DeclarationKeyRejectionReason,
+        val candidates: BoundedProtocolList<DeclarationKeyCandidateDocument>,
+        @ProtocolIntegerConstraint(minimum = 0) @SerialName("omitted_candidates") val omittedCandidates: Int,
+    ) : QueryOriginalFailureDocument
+
+    /**
      * [unimportedSourceRoots] names the roots of a [QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED]
      * rejection and is absent for every other reason; [sourceRootsNotImported] and [admit] keep the two together.
      */

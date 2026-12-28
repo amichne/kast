@@ -359,7 +359,7 @@ kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/cont
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt	NESTED_IN_EXPRESSION	5
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationVerificationScope.kt	ESCAPES_CLOSURE	2
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LivePlanTargetCodec.kt	ERASES_OUTCOME	1
-kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LivePlanTargetCodec.kt	NESTED_IN_EXPRESSION	5
+kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LivePlanTargetCodec.kt	NESTED_IN_EXPRESSION	4
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LivePlanTargetCodec.kt	ESCAPES_CLOSURE	9
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveRelationBoundaryCodec.kt	ESCAPES_CLOSURE	7
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveReplaceBodyPlanCodec.kt	ERASES_OUTCOME	1

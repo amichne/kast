@@ -730,13 +730,14 @@
               "LOCATION",
               "SIGNATURE",
               "SOURCE",
-              "FACTS"
+              "FACTS",
+              "KEY"
             ]
           },
           "minItems": 0,
-          "maxItems": 5,
+          "maxItems": 6,
           "uniqueItems": true,
-          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window. Facts adds the annotations, modifiers, effective modality and types that the predicates select on."
+          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window. Facts adds the annotations, modifiers, effective modality and types that the predicates select on. Key adds the declaration key that a DECLARATION_KEY source accepts."
         }
       },
       "required": [

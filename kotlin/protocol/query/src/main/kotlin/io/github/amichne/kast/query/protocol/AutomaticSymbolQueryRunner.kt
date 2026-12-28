@@ -56,6 +56,7 @@ internal data class AccumulatedSymbolQuery(
     val stop: QueryInvocationStop,
     val failure: QueryRunRejection?,
     val issuedProgress: QueryQualifiedProgressDocument.Resumable? = null,
+    val consumedWork: Long = 0L,
 )
 
 internal sealed interface QueryInvocationTransition {
@@ -108,7 +109,8 @@ internal class AutomaticSymbolQueryRunner(
                                 .finish(transition, progress)
                                 .copy(
                                     issuedProgress =
-                                        if (progress is QueryContinuationState.Resumable) pendingProgress else null
+                                        if (progress is QueryContinuationState.Resumable) pendingProgress else null,
+                                    consumedWork = consumedWork,
                                 )
                         )
                     }

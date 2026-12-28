@@ -34,6 +34,25 @@ kast query --name OrderService --kind class --fields name,signature,location
 
 To inspect the declaration itself, copy the [exact reference](/find-uses#select-an-overload) into `ref` and run `kast source read --ref "$ref"`.
 
+## Name a declaration in a file you commit
+
+An exact reference expires, so a committed script cannot hold one. A declaration key does not expire. Read it once:
+
+```shell
+kast query --name refund --kind function --in orders --fields key --json \
+  --jq '.document.items[].key'
+```
+
+Copy the `value` of the declaration you mean. Then start any query from it, today or after the next checkout:
+
+```shell
+kast query --key 'v1:function:shop.orders.refund:(shop.orders.Order)' --relation callers
+```
+
+The key holds the kind, the qualified name, and what tells overloads apart: type parameters with their bounds, the receiver, and the parameter types. It stays the same when the declaration moves within its file or to another file of the package, when the Host restarts, and in another checkout of the repository. It changes when you rename the declaration or its package, or change a parameter type. Kast then rejects the query and lists the declarations that have the same name, with the key of each one.
+
+Kast also rejects a key that more than one declaration has, such as a `main` function in two modules. Add `--in` or `--source-set` to choose one. Two private functions with the same signature in one directory cannot be told apart by a key, so select those by file and line. A declaration in a function body, in a library or in generated source has no key, and the `key` field says why.
+
 ## Filter declarations
 
 Add a filter to keep only the declarations that match it. For example, list every `suspend` function in a module:

@@ -18,6 +18,7 @@ internal enum class QueryCallbackCompletion(val interpretation: QueryResultInter
                 is QueryFromDocument.Symbols,
                 is QueryFromDocument.TextWord,
                 is QueryFromDocument.Library,
+                is QueryFromDocument.DeclarationKey,
                 is QueryFromDocument.Location,
                 is QueryFromDocument.References -> Unit
             }

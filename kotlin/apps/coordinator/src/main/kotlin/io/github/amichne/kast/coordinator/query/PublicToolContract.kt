@@ -26,6 +26,7 @@ sealed interface PublicToolInputFailure {
 enum class PublicToolParameter(val path: String) {
     SOURCE_DECLARATION_NAME("source.declaration_name"),
     SOURCE_WORD("source.word"),
+    SOURCE_DECLARATION_KEY("source.declaration_key"),
     LOCATION_FILE("source.file"),
     DIRECTORY("scope.relative_directory_path"),
     PACKAGE("scope.package_name"),
@@ -44,6 +45,7 @@ enum class PublicToolRule(val correction: String) {
     INDEXED_WORD(
         "Supply one ASCII identifier word of at most 256 characters; matching is case-sensitive and whole-word."
     ),
+    DECLARATION_KEY("Copy the value of a KEY field unchanged, or start with a search by name and select that field."),
     WORKSPACE_RELATIVE_PATH("Use a canonical workspace-relative path, or '.' for the root."),
     PACKAGE_NAME("Supply a Kotlin package name such as com.example.orders."),
     CANONICAL_STEP_LIMIT("Use at most 1000 steps before EMIT or 999 before the canonical TRACE suffix."),

@@ -14,7 +14,6 @@ import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiModifierListOwner
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiParameter
-import com.intellij.psi.PsiPrimitiveType
 import com.intellij.psi.PsiType
 import com.intellij.psi.PsiVariable
 import io.github.amichne.kast.kernel.Refinement
@@ -30,7 +29,10 @@ import io.github.amichne.kast.symbol.contract.DeclarationParameterArity
 import io.github.amichne.kast.symbol.contract.DeclarationReceiver
 import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypes
-import io.github.amichne.kast.symbol.contract.asJavaObject
+import io.github.amichne.kast.workspace.intellij.read.declarationClassName
+import io.github.amichne.kast.workspace.intellij.read.declarationType
+import io.github.amichne.kast.workspace.intellij.read.declaredAs
+import io.github.amichne.kast.workspace.intellij.read.typeParameters
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotated
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotation
@@ -148,9 +150,6 @@ private fun KaSession.valueType(symbol: KaValueParameterSymbol): DeclarationType
         is PsiParameter -> declarationType(symbol.returnType).declaredAs(source.type.element())
         else -> declarationType(symbol.returnType)
     }
-
-private fun DeclarationType.declaredAs(java: PsiType): DeclarationType =
-    if (java is PsiPrimitiveType) this else asJavaObject()
 
 private fun KaSession.context(symbol: KaCallableSymbol): List<DeclarationType> =
     symbol.contextParameters.map { declarationType(it.returnType) }

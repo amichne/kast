@@ -29,7 +29,7 @@ The schema entry names are internal. A user or an agent types the public command
 | `READ_RESULT` | Issued `result` | Present immutable retained rows with an optional `cursor` and matching typed `output`. No query stages run. |
 | `READ_SOURCE` | Issued `candidate_ref` | Read the exact source anchor through the source owner and preserve its authority and freshness failures. |
 
-A `RUN` source can select declarations, indexed text, a declaration at a file offset, exact-symbol references, or a retained result.
+A `RUN` source can select declarations, one declaration by its key, indexed text, a declaration at a file offset, exact-symbol references, or a retained result.
 It can also select an impact investigation.
 Exact case-sensitive name matching is the discovery default. Source scope restricts discovery only, and ordered steps stay ordered.
 Omitted, null, or empty `steps` means no transformations. A retained-result source accepts optional issued `row_ids`.
@@ -55,6 +55,66 @@ A selected result keeps its original qualification and omissions. A subset canno
 
 Example handles are illustrative. Schema admission proves syntax, not issued authority.
 Use unchanged handles from preceding responses in the current workspace.
+
+### Declaration keys
+
+The `KEY` field returns `{"type":"AVAILABLE","value":KEY}`, or `{"type":"UNAVAILABLE","reason":REASON}` for a declaration without a key.
+A `DECLARATION_KEY` source takes that value unchanged in `declaration_key`, with an optional `scope`.
+`DeclarationKey` in the symbol contract owns the format:
+
+```text
+v1:<kind>:<qualified name>[:<overload>]
+```
+
+`<kind>` is `class`, `constructor`, `enum_entry`, `function`, `property` or `type_alias`.
+Functions and constructors always have an overload. Its parts have one order, and each part except the value parameters is absent when it is empty:
+
+| Part | Example |
+|---|---|
+| Type parameters with their bounds | `<T:kotlin.Number&kotlin.Comparable<T>,R>` |
+| Context parameter types | `context[demo.Log,demo.Clock]` |
+| Extension receiver type | `[kotlin.String]` |
+| Value parameter types | `(kotlin.Int,vararg kotlin.String?)` |
+| Type of a hidden declaration | `:kotlin.Int` |
+
+Kast writes each type itself, so an update of the compiler does not change a key:
+
+| Type | Text |
+|---|---|
+| Class | Its qualified name. A name that needs backticks in source has them: ``demo.`Some Test` ``. |
+| Function type | Its class: `kotlin.Function1<kotlin.Int,kotlin.Unit>`. |
+| Nullable, and definitely not null | `T?`, `T&Any` |
+| Projection | `out kotlin.Number`, `in kotlin.Int`, `*` |
+| Java type with unknown nullability | `kotlin.String!`, or `(LOWER..UPPER)` when the two ends differ in more than null |
+
+| Declaration | Key |
+|---|---|
+| Overload | Its overload part makes it different: `v1:function:demo.add:(kotlin.Int)` and `v1:function:demo.add:(vararg kotlin.Int)`. |
+| Extension function or property | It states its receiver: `v1:property:demo.size:[kotlin.String]`. |
+| Constructor | It states its class: `v1:constructor:demo.Order:(kotlin.String)`. |
+| `@Deprecated` with the level `HIDDEN` | It also states its own type, because Kotlin permits a second declaration that differs only there: `v1:function:demo.total:():kotlin.Int`. No other key states a return or property type. |
+| Private top-level declaration | Two files of one package can each declare it with the same key. `scope` separates them only when their directories or source sets differ. |
+| Generated member, such as `copy` | It has no source declaration, so no row and no key. Use the class or the constructor property. |
+| Local declaration, or a member of a local class | `UNAVAILABLE` with `LOCAL_DECLARATION`. |
+| Library declaration | `UNAVAILABLE` with `LIBRARY_DECLARATION`. The key does not name an artifact. |
+| Declaration in a generated source root | `UNAVAILABLE` with `NOT_AUTHORED_SOURCE`. The search for a key reads authored source only. |
+| Declaration with a type that does not resolve, or with a name that the JVM does not permit | `UNAVAILABLE` with `UNSUPPORTED_SIGNATURE`. |
+
+These changes keep the key: a move within a file, a move to another file of the package, a different alias for the same type, a new name for a parameter, and a new return type of a declaration that is not hidden.
+These changes give another key: a new name for the declaration, its class, its package or a type parameter in its overload, and a different bound, receiver, context or parameter type.
+A key holds no file, snapshot or workspace, so another checkout of the repository gives the same one.
+
+Kast searches the scope for the name and compares the compiler identity of each match. A match runs the rest of the query on that declaration.
+The search always must be complete, also when `accepted_completeness` is `PARTIAL`. It uses the budget of the query.
+`DECLARATION_KEY_REJECTED` states the key and one reason:
+
+| Reason | Meaning | `next_action` |
+|---|---|---|
+| `NOT_FOUND` | No declaration has the key. `candidates` lists those with the same name and kind. | `CORRECT_REQUEST` |
+| `AMBIGUOUS` | More than one declaration has the key. `candidates` lists them. Narrow `scope`. | `CORRECT_REQUEST` |
+| `SEARCH_INCOMPLETE` | The search did not finish, so it proves neither. | `ADJUST_BUDGET_OR_SCOPE` |
+
+Each candidate has its key, file and offset. The list holds at most 20, and `omitted_candidates` counts the rest.
 
 ### Filters, sets, and joins
 

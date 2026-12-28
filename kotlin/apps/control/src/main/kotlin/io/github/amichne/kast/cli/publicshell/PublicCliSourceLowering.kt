@@ -16,13 +16,15 @@ internal fun parseSource(arguments: LexicalArguments): Refinement<CliSource, Pub
     if (library != null) return parseLibrarySource(arguments, name, library)
     if (name != null) return parseSearchSource(arguments, name)
     if (arguments.has(PublicCliFlag.ALL)) return parseAllSource(arguments)
+    val key = arguments[PublicCliFlag.KEY]
+    if (key != null) return parseKeySource(arguments, key)
     sourceScopeFlags.firstOrNull(arguments::has)?.let { scope ->
         return scope.conflicts(PublicCliCombination.SCOPE_WITH_SEARCH)
     }
     return parseIdentitySource(arguments)
 }
 
-/** Only declaration searches and enumerations take a source scope; every other source rejects one. */
+/** Only searches, enumerations and keys take a source scope; every other source rejects one. */
 private val sourceScopeFlags =
     setOf(
         PublicCliFlag.DIRECTORY,
@@ -39,6 +41,7 @@ private fun selectedSources(arguments: LexicalArguments): Int =
             arguments.has(PublicCliFlag.REF),
             arguments.has(PublicCliFlag.FILE) || arguments.has(PublicCliFlag.OFFSET),
             arguments.has(PublicCliFlag.ALL),
+            arguments.has(PublicCliFlag.KEY),
             arguments.has(PublicCliFlag.FROM),
             arguments.has(PublicCliFlag.IMPACT_SEED),
         )
@@ -129,6 +132,13 @@ private fun parseAllSource(arguments: LexicalArguments): Refinement<CliSource, P
         parseKinds(arguments, CliAllKind.entries, CliAllKind::spelling) ?: return PublicCliFlag.KIND.invalidValue()
     return Refinement.Refined(CliSource.All(kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments)))
 }
+
+/** A key states the kind and the name, so only a place can narrow it. */
+private fun parseKeySource(arguments: LexicalArguments, key: String): Refinement<CliSource, PublicCliArgumentFailure> =
+    listOf(PublicCliFlag.KIND, PublicCliFlag.NAME_MATCH, PublicCliFlag.LOCALS)
+        .firstOrNull(arguments::has)
+        ?.conflicts(PublicCliCombination.KEY_WITH_SCOPE)
+        ?: Refinement.Refined(CliSource.DeclarationKey(key, directoryScope(arguments)))
 
 private fun <K> parseKinds(arguments: LexicalArguments, kinds: List<K>, spelling: (K) -> String): List<K>? =
     arguments.values(PublicCliFlag.KIND).map { raw -> kinds.singleOrNull { spelling(it) == raw } ?: return null }

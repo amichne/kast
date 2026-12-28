@@ -101,5 +101,6 @@ private fun QuerySymbol.lacks(field: QuerySymbolFieldDocument): Boolean =
         QuerySymbolFieldDocument.FACTS -> facts == QuerySymbolFacts.Pending
         QuerySymbolFieldDocument.NAME,
         QuerySymbolFieldDocument.LOCATION,
-        QuerySymbolFieldDocument.SIGNATURE -> false
+        QuerySymbolFieldDocument.SIGNATURE,
+        QuerySymbolFieldDocument.KEY -> false
     }

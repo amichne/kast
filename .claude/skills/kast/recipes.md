@@ -237,6 +237,19 @@ kast recipe collect --name OrderService --in services/orders --source-set main -
   --fields name,signature,location
 ```
 
+### Example — Name a declaration in a committed file
+
+A `ref` expires. A key does not. Copy the `value` of the right row once, then use it in a script or a request document.
+
+```sh
+kast query --name publish --kind function --fields key --json --jq '.document.items[].key'
+kast query --key 'v1:function:demo.publish:(kotlin.Int)' --relation callers --json
+```
+
+A renamed declaration, a renamed package or a new parameter type gives another key. Kast then rejects the old one with
+`DECLARATION_KEY_REJECTED` and lists the declarations with the same name. Read `candidates`; do not guess a key.
+Local and library declarations have no key.
+
 ### Details — Select by file or position
 
 For `kast query`, narrow a name search with `--name NAME --in PATH`. Use the file or directory path.

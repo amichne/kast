@@ -50,8 +50,8 @@ sealed interface DeclarationType {
 }
 
 /**
- * Text of the type in the notation of [DeclarationTypePattern], except for an unnamed or unresolved part. A range gives
- * its wider type with `!`, which selects the range again.
+ * Text of the type in the notation of [DeclarationTypePattern], except for an unnamed or unresolved part, or a class
+ * name in backticks. A range gives its wider type with `!`, which selects the range again.
  */
 fun DeclarationType.render(): String =
     when (this) {

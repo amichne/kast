@@ -27,6 +27,10 @@ fun symbolSelectorFingerprint(
         utf8Field(evidence.name.value)
         utf8Field(evidence.kind.name)
         utf8Field(evidence.compilerIdentity.value)
+        when (val overload = evidence.overload) {
+            DeclarationOverload.Unstated -> Unit
+            is DeclarationOverload.Stated -> utf8Field(overload.text)
+        }
     }
     val digest = canonical.sha256()
     val raw =

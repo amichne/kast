@@ -1,6 +1,7 @@
 package io.github.amichne.kast.coordinator.query
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
@@ -47,6 +48,18 @@ internal fun PublicToolLibrarySource.lowerLibrarySource(): Refinement<QueryFromD
         }
     return Refinement.Refined(QueryFromDocument.Library(name.text, proven(ProtocolText.parse(owner.value))))
 }
+
+internal fun PublicToolDeclarationKeySource.lowerDeclarationKeySource():
+    Refinement<QueryFromDocument, PublicToolInputFailure> =
+    when (val key = DeclarationKeyDocument.parse(declarationKey.value)) {
+        is Refinement.Rejected -> rejected(PublicToolParameter.SOURCE_DECLARATION_KEY, PublicToolRule.DECLARATION_KEY)
+        is Refinement.Refined ->
+            when (val admittedScope = (scope ?: PublicToolDefaults.scope).lowerDiscoveryScope()) {
+                is Refinement.Rejected -> admittedScope
+                is Refinement.Refined ->
+                    Refinement.Refined(QueryFromDocument.DeclarationKey(key.value, admittedScope.value))
+            }
+    }
 
 internal fun PublicToolScope.lowerDiscoveryScope(): Refinement<QueryScopeDocument, PublicToolInputFailure> =
     when (this) {

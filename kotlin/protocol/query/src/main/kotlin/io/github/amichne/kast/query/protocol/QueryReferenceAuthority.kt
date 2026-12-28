@@ -7,6 +7,7 @@ import io.github.amichne.kast.source.contract.SourceSelector
 import io.github.amichne.kast.source.contract.SourceSelectorToken
 import io.github.amichne.kast.source.contract.SourceSelectorTokenFailure
 import io.github.amichne.kast.symbol.contract.*
+import io.github.amichne.kast.symbol.contract.DeclarationKeyAvailability
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 
 /** Host-supplied reference boundary; restoration consumes a current in-process admission. */
@@ -39,6 +40,9 @@ interface QueryReferenceAuthority {
     fun issueDeclarationCandidate(selection: SymbolDiscoverySelection): CandidateSelectorTokenIssuance
 
     fun issueExact(selector: SymbolSelector): ExactSelectorIssuance
+
+    /** The key of a declaration depends on the source root that holds it, which the owner of the model knows. */
+    fun declarationKey(selector: SymbolSelector): DeclarationKeyAvailability
 
     fun issueEndpoint(endpoint: RelationEndpoint): RelationEndpointIssuance
 

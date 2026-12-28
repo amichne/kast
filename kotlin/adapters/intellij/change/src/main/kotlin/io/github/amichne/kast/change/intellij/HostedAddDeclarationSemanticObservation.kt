@@ -36,6 +36,7 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
@@ -256,7 +257,9 @@ private fun KtNamedDeclaration.aliasUses(): AddedAliasUses {
 }
 
 internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdentity): CompilerGroundedSymbolEvidence? {
-    val projection = analyze(this) { symbol.compilerProjection() } ?: return null
+    val (projected, overload) =
+        analyze(this) { symbol.compilerProjection() to declarationOverload(this@compilerEvidence, file) }
+    val projection = projected ?: return null
     return CompilerGroundedSymbolEvidence.fromBoundary(
             file = file,
             rawStartInclusive = textRange.startOffset,
@@ -265,6 +268,7 @@ internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdenti
             rawQualifiedIdentity = projection.qualifiedIdentity,
             kind = projection.kind,
             signature = projection.signature,
+            overload = overload,
         )
         .valueOrNull()
 }

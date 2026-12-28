@@ -10,6 +10,7 @@ enum class QuerySymbolFieldDocument {
     SIGNATURE,
     SOURCE,
     FACTS,
+    KEY,
 }
 
 @Serializable

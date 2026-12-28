@@ -1,5 +1,8 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
+import io.github.amichne.kast.protocol.contract.DeclarationKeyCandidateDocument
+import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
+import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -61,6 +64,17 @@ internal sealed interface QueryRejectionCliDocument {
         val reason: io.github.amichne.kast.protocol.contract.QuerySourceRejectionReason,
     ) : QueryRejectionCliDocument
 
+    @Serializable
+    @SerialName("DECLARATION_KEY_REJECTED")
+    data class DeclarationKeyRejected(
+        val key: DeclarationKeyDocument,
+        val reason: DeclarationKeyRejectionReason,
+        val candidates: List<DeclarationKeyCandidateDocument>,
+        @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 0)
+        @SerialName("omitted_candidates")
+        val omittedCandidates: Int,
+    ) : QueryRejectionCliDocument
+
     /**
      * A `discovery-source-root-not-imported` rejection names each unimported root that holds source, relative to the
      * workspace, and the command after which the next query imports the workspace again.
@@ -117,6 +131,13 @@ internal fun QueryRunRejection.toCliDocument(): QueryRejectionCliDocument =
             QueryRejectionCliDocument.SourceRejected(
                 kind,
                 reason,
+            )
+        is QueryRunRejection.DeclarationKeyRejected ->
+            QueryRejectionCliDocument.DeclarationKeyRejected(
+                key = key,
+                reason = reason,
+                candidates = candidates.values,
+                omittedCandidates = omittedCandidates,
             )
         is QueryRunRejection.ExecutionRejected -> QueryRejectionCliDocument.ExecutionRejected.from(this)
     }

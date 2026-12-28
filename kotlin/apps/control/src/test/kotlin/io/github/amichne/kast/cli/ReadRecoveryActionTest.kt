@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedQueryRunRejection
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
@@ -206,6 +207,7 @@ class ReadRecoveryActionTest {
                 ),
             ) +
                 QueryReferenceRejectionReason.entries.map { QueryRunRejection.ReferenceRejected(offset, it) } +
+                DeclarationKeyRejectionReason.entries.map(::declarationKeyRejection) +
                 (QueryExecutionRejectionDocument.entries -
                         QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED)
                     .map { QueryRunRejection.ExecutionRejected(it) } +
