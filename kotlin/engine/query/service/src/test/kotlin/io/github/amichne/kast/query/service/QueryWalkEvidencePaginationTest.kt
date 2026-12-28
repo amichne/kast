@@ -20,6 +20,7 @@ import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.source.contract.SourceReadOperations
@@ -135,12 +136,13 @@ private class WalkEvidenceFixture {
         return expectedOffsets.map { offset ->
             val occurrence =
                 RelationReferenceOccurrence.confirmed(
-                        child,
-                        target,
-                        RelationOccurrence.fromBoundary(selected.file, offset, offset + 1).refinedWalk(),
-                        RelationReferenceContext.IMPORT,
-                        RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
-                        RelationProvenance.K2_AUTHORED_SOURCE,
+                        request = child,
+                        target = target,
+                        occurrence = RelationOccurrence.fromBoundary(selected.file, offset, offset + 1).refinedWalk(),
+                        context = RelationReferenceContext.IMPORT,
+                        usage = RelationReferenceUsage.MENTION,
+                        ownership = RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
+                        provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                     )
                     .refinedWalk()
             TraversalReferenceObservation.create(plan, entry, occurrence).refinedWalk()

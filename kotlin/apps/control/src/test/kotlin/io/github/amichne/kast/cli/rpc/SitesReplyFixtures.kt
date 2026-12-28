@@ -24,6 +24,7 @@ import io.github.amichne.kast.protocol.contract.RelationProvenanceDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceOccurrenceDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceOwnershipDocument
+import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
 import io.github.amichne.kast.protocol.contract.SourceLineRangeDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
 import io.github.amichne.kast.protocol.contract.SourceTextProjectionDocument
@@ -81,6 +82,7 @@ internal object SitesReplyFixtures {
                         SourceRangeDocument.create(offset(start), offset(start + 6)).fixtureValue(),
                     ),
                 context = context,
+                usage = RelationReferenceUsageDocument.MENTION,
                 ownership =
                     RelationReferenceOwnershipDocument.Unavailable(
                         RelationOwnershipUnavailableCauseDocument.UNRESOLVED_DECLARATION

@@ -70,7 +70,6 @@
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$projectExecution(request, lease, operations.run(execution), publicationOwner)</ID>
     <ID>NamedArguments:CanonicalQueryProtocol.kt:CanonicalQueryProtocol$readRetained(request, lease, acquired.claim, budget.outputResults)</ID>
     <ID>NamedArguments:CanonicalQueryReferences.kt:CanonicalQueryReferences$restoreRange( lease, workspaceFile, rawStartInclusive, rawEndExclusive, )</ID>
-    <ID>NamedArguments:CanonicalRelationDocuments.kt:RelationReferenceOccurrenceDocument( targetDocument, meaning.protocolDocument(), RelationOccurrenceDocument( occurrenceSelector, ProtocolText.parse(occurrence.file.stableValue).refinedOrNull() ?: return null, range, ), context.protocolDocument(), owner, provenance.protocolDocument(), coverage.protocolDocument(), )</ID>
     <ID>NamedArguments:CanonicalRelationDocuments.kt:issueRangeCandidate( subject.lease, occurrence.file, occurrence.range.startInclusive, occurrence.range.endExclusive, )</ID>
     <ID>NamedArguments:CanonicalRelationDocuments.kt:issueRangeCandidate( target.lease, occurrence.file, occurrence.range.startInclusive, occurrence.range.endExclusive, )</ID>
     <ID>NamedArguments:CanonicalSelectorCodec.kt:CanonicalSelectorCodec$SelectorReadScopeDocument( selector.scope.sourceKinds.name, selector.scope.generatedSources.name, projected.kind, projected.file, projected.libraries, selector.constraints.selectorDocument(), )</ID>

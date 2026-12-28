@@ -17,6 +17,7 @@ import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
@@ -194,16 +195,18 @@ class PreservedBindingsTest {
         val request = request(added)
         val imported =
             RelationReferenceOccurrence.confirmed(
-                    request,
-                    RelationConfirmedReferenceTarget.fromCompiler(
-                            request.subject,
-                            CompilerGroundedSymbolEvidence.fromSelector(added),
-                        )
-                        .refined(),
-                    directive,
-                    RelationReferenceContext.IMPORT,
-                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
-                    RelationProvenance.K2_AUTHORED_SOURCE,
+                    request = request,
+                    target =
+                        RelationConfirmedReferenceTarget.fromCompiler(
+                                request.subject,
+                                CompilerGroundedSymbolEvidence.fromSelector(added),
+                            )
+                            .refined(),
+                    occurrence = directive,
+                    context = RelationReferenceContext.IMPORT,
+                    usage = RelationReferenceUsage.MENTION,
+                    ownership = RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
+                    provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                 )
                 .refined()
         val batch =

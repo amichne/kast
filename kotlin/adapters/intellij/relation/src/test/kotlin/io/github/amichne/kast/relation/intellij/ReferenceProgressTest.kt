@@ -15,6 +15,7 @@ import io.github.amichne.kast.relation.contract.RelationProviderState
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
@@ -117,20 +118,27 @@ class ReferenceProgressTest {
 
     private fun occurrence(request: RelationRequest, locator: RelationProviderLocator): RelationReferenceOccurrence =
         RelationReferenceOccurrence.confirmed(
-                request,
-                RelationConfirmedReferenceTarget.fromCompiler(
-                        request.subject,
-                        io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromSelector(
-                            (request.subject as io.github.amichne.kast.relation.contract.RelationEndpoint.Subject)
-                                .selector
-                        ),
-                    )
-                    .value(),
-                RelationOccurrence.fromBoundary(locator.file, locator.range.startInclusive, locator.range.endExclusive)
-                    .value(),
-                RelationReferenceContext.IMPORT,
-                RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
-                RelationProvenance.K2_AUTHORED_SOURCE,
+                request = request,
+                target =
+                    RelationConfirmedReferenceTarget.fromCompiler(
+                            request.subject,
+                            io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromSelector(
+                                (request.subject as io.github.amichne.kast.relation.contract.RelationEndpoint.Subject)
+                                    .selector
+                            ),
+                        )
+                        .value(),
+                occurrence =
+                    RelationOccurrence.fromBoundary(
+                            locator.file,
+                            locator.range.startInclusive,
+                            locator.range.endExclusive,
+                        )
+                        .value(),
+                context = RelationReferenceContext.IMPORT,
+                usage = RelationReferenceUsage.MENTION,
+                ownership = RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
+                provenance = RelationProvenance.K2_AUTHORED_SOURCE,
             )
             .value()
 
@@ -172,12 +180,13 @@ class ReferenceProgressTest {
                 .value()
         val occurrence =
             RelationReferenceOccurrence.confirmed(
-                    request,
-                    target,
-                    RelationOccurrence.fromBoundary(request.subject.file, 0, 1).value(),
-                    RelationReferenceContext.IMPORT,
-                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
-                    RelationProvenance.K2_AUTHORED_SOURCE,
+                    request = request,
+                    target = target,
+                    occurrence = RelationOccurrence.fromBoundary(request.subject.file, 0, 1).value(),
+                    context = RelationReferenceContext.IMPORT,
+                    usage = RelationReferenceUsage.MENTION,
+                    ownership = RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
+                    provenance = RelationProvenance.K2_AUTHORED_SOURCE,
                 )
                 .value()
         now = request.budget.resources.bounded().elapsedTimeLimit.value * 1_000_000L

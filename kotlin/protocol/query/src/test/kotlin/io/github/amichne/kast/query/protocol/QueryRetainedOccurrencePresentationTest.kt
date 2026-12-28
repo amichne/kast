@@ -25,6 +25,7 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.RelationFactCoverageDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceOwnershipDocument
+import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireEncoding
 import io.github.amichne.kast.query.contract.QueryBudget
@@ -46,6 +47,7 @@ import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
+import io.github.amichne.kast.relation.contract.RelationReferenceUsage
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
@@ -232,12 +234,21 @@ class QueryRetainedOccurrencePresentationTest {
         )
     }
 
+    private val usages =
+        listOf(
+            RelationReferenceUsageDocument.CALL,
+            RelationReferenceUsageDocument.FUNCTION_VALUE,
+            RelationReferenceUsageDocument.DOCUMENTATION,
+            RelationReferenceUsageDocument.MENTION,
+        )
+
     private fun assertFileScopedEvidence(items: List<QueryResultItemDocument.ReferenceOccurrence>) {
         items.forEachIndexed { index, item ->
             val context =
                 if (index % 2 == 0) RelationReferenceContextDocument.IMPORT
                 else RelationReferenceContextDocument.ALIASED_IMPORT
             assertEquals(context, item.occurrence.context)
+            assertEquals(usages[index % usages.size], item.occurrence.usage)
             assertEquals(RelationReferenceOwnershipDocument.FileScoped(context), item.occurrence.ownership)
             assertEquals(RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED, item.occurrence.coverage)
         }
@@ -261,12 +272,14 @@ class QueryRetainedOccurrencePresentationTest {
                 .refined()
         val context = if (index % 2 == 0) RelationReferenceContext.IMPORT else RelationReferenceContext.ALIASED_IMPORT
         return RelationReferenceOccurrence.confirmed(
-                request,
-                target,
-                RelationOccurrence.fromBoundary(request.subject.file, 8 + index * 2, 9 + index * 2).refined(),
-                context,
-                RelationReferenceOwnership.FileScoped(context),
-                RelationProvenance.K2_AUTHORED_SOURCE,
+                request = request,
+                target = target,
+                occurrence =
+                    RelationOccurrence.fromBoundary(request.subject.file, 8 + index * 2, 9 + index * 2).refined(),
+                context = context,
+                usage = RelationReferenceUsage.entries[index % RelationReferenceUsage.entries.size],
+                ownership = RelationReferenceOwnership.FileScoped(context),
+                provenance = RelationProvenance.K2_AUTHORED_SOURCE,
             )
             .refined()
     }
@@ -343,12 +356,13 @@ private class ReferenceAdmissionBoundFixture(
                     is RelationReferenceOwnership.Unavailable -> RelationReferenceContext.CODE
                 }
             RelationReferenceOccurrence.confirmed(
-                    request,
-                    confirmed,
-                    RelationOccurrence.fromBoundary(file, Int.MAX_VALUE - 1, Int.MAX_VALUE).refined(),
-                    context,
-                    ownership,
-                    RelationProvenance.entries[index % RelationProvenance.entries.size],
+                    request = request,
+                    target = confirmed,
+                    occurrence = RelationOccurrence.fromBoundary(file, Int.MAX_VALUE - 1, Int.MAX_VALUE).refined(),
+                    context = context,
+                    usage = RelationReferenceUsage.DOCUMENTATION,
+                    ownership = ownership,
+                    provenance = RelationProvenance.entries[index % RelationProvenance.entries.size],
                 )
                 .refined()
         }

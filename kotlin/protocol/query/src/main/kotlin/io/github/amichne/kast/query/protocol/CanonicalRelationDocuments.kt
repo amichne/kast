@@ -123,17 +123,19 @@ fun RelationReferenceOccurrence.protocolDocument(
         }
     val owner = ownership.protocolDocument(authority) ?: return null
     return RelationReferenceOccurrenceDocument(
-        targetDocument,
-        meaning.protocolDocument(),
-        RelationOccurrenceDocument(
-            occurrenceSelector,
-            ProtocolText.parse(occurrence.file.stableValue).refinedOrNull() ?: return null,
-            range,
-        ),
-        context.protocolDocument(),
-        owner,
-        provenance.protocolDocument(),
-        coverage.protocolDocument(),
+        target = targetDocument,
+        meaning = meaning.protocolDocument(),
+        occurrence =
+            RelationOccurrenceDocument(
+                occurrenceSelector,
+                ProtocolText.parse(occurrence.file.stableValue).refinedOrNull() ?: return null,
+                range,
+            ),
+        context = context.protocolDocument(),
+        usage = usage.protocolDocument(),
+        ownership = owner,
+        provenance = provenance.protocolDocument(),
+        coverage = coverage.protocolDocument(),
     )
 }
 
@@ -147,6 +149,14 @@ private fun RelationReferenceContext.protocolDocument(): RelationReferenceContex
         RelationReferenceContext.LABEL -> RelationReferenceContextDocument.LABEL
         RelationReferenceContext.COMPANION -> RelationReferenceContextDocument.COMPANION
         RelationReferenceContext.FILE_ANNOTATION -> RelationReferenceContextDocument.FILE_ANNOTATION
+    }
+
+private fun RelationReferenceUsage.protocolDocument(): RelationReferenceUsageDocument =
+    when (this) {
+        RelationReferenceUsage.CALL -> RelationReferenceUsageDocument.CALL
+        RelationReferenceUsage.FUNCTION_VALUE -> RelationReferenceUsageDocument.FUNCTION_VALUE
+        RelationReferenceUsage.DOCUMENTATION -> RelationReferenceUsageDocument.DOCUMENTATION
+        RelationReferenceUsage.MENTION -> RelationReferenceUsageDocument.MENTION
     }
 
 private fun RelationReferenceOwnership.protocolDocument(

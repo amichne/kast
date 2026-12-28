@@ -4,6 +4,7 @@ import io.github.amichne.kast.protocol.contract.RelationOwnershipUnavailableCaus
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceOccurrenceDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceOwnershipDocument
+import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,6 +14,7 @@ internal data class RelationReferenceOccurrenceWireDocument(
     val meaning: RelationKindWireDocument,
     val occurrence: RelationOccurrenceWireDocument,
     val context: RelationReferenceContextDocument,
+    val usage: RelationReferenceUsageDocument,
     val ownership: RelationReferenceOwnershipWireDocument,
     val provenance: RelationProvenanceWireDocument,
     val coverage: RelationFactCoverageWireDocument,
@@ -41,42 +43,46 @@ internal sealed interface RelationReferenceOwnershipWireDocument {
 
 internal fun RelationReferenceOccurrenceDocument.toWireDocument() =
     RelationReferenceOccurrenceWireDocument(
-        target.toWireDocument(),
-        meaning.toRelationWireDocument(),
-        RelationOccurrenceWireDocument(
-            occurrence.candidateSelector.value,
-            occurrence.file.value,
-            occurrence.range.toWireDocument(),
-        ),
-        context,
-        when (val proof = ownership) {
-            is RelationReferenceOwnershipDocument.DeclarationOwned ->
-                RelationReferenceOwnershipWireDocument.DeclarationOwned(proof.declaration.toWireDocument())
-            is RelationReferenceOwnershipDocument.LocalDeclarationOwned ->
-                RelationReferenceOwnershipWireDocument.LocalDeclarationOwned(
-                    proof.local.toWireDocument(),
-                    proof.enclosing.toWireDocument(),
-                )
-            is RelationReferenceOwnershipDocument.FileScoped ->
-                RelationReferenceOwnershipWireDocument.FileScoped(proof.context)
-            is RelationReferenceOwnershipDocument.Unavailable ->
-                RelationReferenceOwnershipWireDocument.Unavailable(proof.cause)
-        },
-        provenance.toWireDocument(),
-        coverage.toWireDocument(),
+        target = target.toWireDocument(),
+        meaning = meaning.toRelationWireDocument(),
+        occurrence =
+            RelationOccurrenceWireDocument(
+                occurrence.candidateSelector.value,
+                occurrence.file.value,
+                occurrence.range.toWireDocument(),
+            ),
+        context = context,
+        usage = usage,
+        ownership =
+            when (val proof = ownership) {
+                is RelationReferenceOwnershipDocument.DeclarationOwned ->
+                    RelationReferenceOwnershipWireDocument.DeclarationOwned(proof.declaration.toWireDocument())
+                is RelationReferenceOwnershipDocument.LocalDeclarationOwned ->
+                    RelationReferenceOwnershipWireDocument.LocalDeclarationOwned(
+                        proof.local.toWireDocument(),
+                        proof.enclosing.toWireDocument(),
+                    )
+                is RelationReferenceOwnershipDocument.FileScoped ->
+                    RelationReferenceOwnershipWireDocument.FileScoped(proof.context)
+                is RelationReferenceOwnershipDocument.Unavailable ->
+                    RelationReferenceOwnershipWireDocument.Unavailable(proof.cause)
+            },
+        provenance = provenance.toWireDocument(),
+        coverage = coverage.toWireDocument(),
     )
 
 internal fun RelationReferenceOccurrenceWireDocument.toContract():
     WireDocumentConversion<RelationReferenceOccurrenceDocument> =
     combineConverted(target.toContract(), occurrence.toContract(), ownership.toContract()) { target, location, owner ->
         RelationReferenceOccurrenceDocument(
-            target,
-            meaning.toRelationContract(),
-            location,
-            context,
-            owner,
-            provenance.toContract(),
-            coverage.toContract(),
+            target = target,
+            meaning = meaning.toRelationContract(),
+            occurrence = location,
+            context = context,
+            usage = usage,
+            ownership = owner,
+            provenance = provenance.toContract(),
+            coverage = coverage.toContract(),
         )
     }
 
