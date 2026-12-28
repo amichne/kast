@@ -55,6 +55,7 @@ internal class IntellijRelationCompilerQuery(
     private val summaries: io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort.Disabled,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
+    private val componentCalls: ComponentCallReuse = ComponentCallReuse.Disabled,
     private val scopes: IntellijRelationScopeReuse<CompiledRelationScope> = IntellijRelationScopeReuse.Disabled(),
     private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
         io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
@@ -293,6 +294,7 @@ internal class IntellijRelationCompilerQuery(
                     limits = limits,
                     summaries = preparedSummaries,
                     inventories = inventories,
+                    componentCalls = componentCalls,
                     effects = effects,
                 )
                 .read(request, plan, collector)

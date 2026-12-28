@@ -33,6 +33,7 @@ internal class IntellijK2RelationSearch(
     private val summaries: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
+    private val componentCalls: ComponentCallReuse = ComponentCallReuse.Disabled,
     private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
         io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
 ) {
@@ -147,16 +148,15 @@ internal class IntellijK2RelationSearch(
         }
 
         private fun siteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
-            ConventionSiteSearch.All(
-                (listOf(subject) + counterparts.declarations).map { target ->
-                    observation.conventionSiteInventory(
-                        project = project,
-                        subject = target,
-                        syntax = syntax,
-                        searched = searchedScope(),
-                    )
-                }
-            )
+            ConventionSiteSearches(
+                    project = project,
+                    endpoint = request.subject,
+                    subject = subject,
+                    counterparts = counterparts,
+                    projection = projection,
+                    calls = componentCalls,
+                )
+                .inventory(syntax, searchedScope())
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
         private fun searchedScope(): CompiledRelationScope =
