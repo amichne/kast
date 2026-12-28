@@ -45,6 +45,7 @@ class PublicCliArgumentDiagnosticTest {
     fun `each listed value is accepted and any other value names its flag`() {
         val commands =
             mapOf(
+                PublicCliFlag.FORMAT to listOf("rule", "check", "r.json"),
                 PublicCliFlag.KIND to listOf("query", "--all"),
                 PublicCliFlag.NAME_MATCH to listOf("query", "--name", "A"),
                 PublicCliFlag.RELATION to listOf("query", "--name", "A"),

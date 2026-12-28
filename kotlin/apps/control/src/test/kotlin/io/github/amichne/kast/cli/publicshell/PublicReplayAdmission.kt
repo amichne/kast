@@ -227,6 +227,7 @@ private fun replayInputReadFailure(failure: PublicCliInputFailure): PublicPrepar
         PublicInputReadFailure.INVALID,
         is RuleFileFailure,
         is RuleBaselineFailure,
+        is RuleSarifFailure,
         is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
     }

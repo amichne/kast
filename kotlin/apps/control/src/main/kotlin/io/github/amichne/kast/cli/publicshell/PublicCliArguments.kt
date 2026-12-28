@@ -53,6 +53,7 @@ internal sealed interface PublicCliCommand {
         val workspace: PublicCliWorkspace,
         val file: String,
         val baseline: PublicCliBaseline,
+        val format: RuleReportFormat = RuleReportFormat.JSON,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 

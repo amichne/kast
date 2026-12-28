@@ -76,7 +76,11 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
         PublicCliCommandId.EDIT_RESTORE ->
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CHANGE_RESTORE))
-        PublicCliCommandId.RULE_CHECK -> ruleOutputSchema(generatedRequestSchema(RuleCheckReport.serializer()))
+        PublicCliCommandId.RULE_CHECK ->
+            ruleOutputSchema(
+                generatedRequestSchema(RuleCheckReport.serializer()),
+                generatedRequestSchema(SarifLog.serializer()),
+            )
         PublicCliCommandId.RULE_BASELINE ->
             ruleOutputSchema(
                 generatedRequestSchema(RuleBaselineDocument.serializer()),

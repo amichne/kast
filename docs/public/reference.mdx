@@ -43,7 +43,7 @@ Put a Kotlin name that has spaces in single quotes, as in `kast find 'does a thi
   | [`kast source read`](/find-uses#select-an-overload) | Read source from a reference that Kast issued. |
   | [`kast diagnostic check`](/diagnostics#inspect-the-result-in-a-script) | Read compiler diagnostics for a path. |
   | [`kast declared-effects check`](/callbacks#check-declared-effects) | Check which rules apply and read the reason for each result. |
-  | [`kast rule check FILE`](/forbid-calls) | Decide one committed rule: violated, proven or not proven. `--baseline FILE` accepts the calls that a baseline lists, and a [waiver](/forbid-calls#accept-a-call-until-a-date) accepts calls until a date. |
+  | [`kast rule check FILE`](/forbid-calls) | Decide one committed rule: violated, proven or not proven. `--baseline FILE` accepts the calls that a baseline lists, and a [waiver](/forbid-calls#accept-a-call-until-a-date) accepts calls until a date. `--format sarif` prints a [report for code scanning](/forbid-calls#show-the-result-in-code-scanning). |
   | [`kast rule baseline FILE`](/forbid-calls#accept-the-calls-that-exist-today) | Print a baseline with the calls that the rule finds today. Write no file. |
   | [`kast edit add-declaration`, `kast edit replace-body`](/edits) | Add one declaration or replace one function body. Print the change receipt. |
   | [`kast edit plan-call-replacement`](/edits#see-what-a-call-replacement-does-before-you-edit) | Show the new text of each call of a function, or the reason that the call stays. Write no file. |

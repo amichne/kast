@@ -99,6 +99,9 @@ internal open class RuleBaselineCase {
         val MENTION = RelationReferenceUsageDocument.MENTION
         const val MOVED = "app/src/main/kotlin/moved/Use.kt"
         val TODAY: LocalDate = LocalDate.of(2026, 12, 28)
+
+        /** The last day of the waiver in `waived.json`. */
+        val LAST_DAY: LocalDate = LocalDate.of(2027, 3, 31)
     }
 }
 

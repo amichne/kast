@@ -52,6 +52,7 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
         PublicCliFlag.RELATION_GENERATED -> PublicCliFlagValues.OneOf(CliRelationGenerated.entries.map { it.spelling })
         PublicCliFlag.REGION -> PublicCliFlagValues.OneOf(CliRegion.entries.map { it.spelling })
         PublicCliFlag.TEXT -> PublicCliFlagValues.OneOf(listOf("complete", "none"))
+        PublicCliFlag.FORMAT -> PublicCliFlagValues.OneOf(RuleReportFormat.entries.map { it.spelling })
         PublicCliFlag.SECTION -> PublicCliFlagValues.OneOf(listOf("input", "output", "examples"))
         PublicCliFlag.FIELDS -> PublicCliFlagValues.ListOf(CliField.entries.map { it.spelling })
         PublicCliFlag.VISIBILITY -> PublicCliFlagValues.ListOf(CliVisibility.entries.map { it.spelling })

@@ -248,6 +248,7 @@ internal fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) ->
         is RuleBaselineFailure.Unread -> rejectUnread(failure.reason)
         is RuleFileFailure,
         is RuleBaselineFailure,
+        is RuleSarifFailure,
         is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
     }
 }
