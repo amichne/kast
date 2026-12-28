@@ -1,7 +1,9 @@
 package io.github.amichne.kast.symbol.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
 
 /** Which overloads one parameter list selects. */
@@ -117,6 +119,60 @@ class DeclarationParameterListPatternTest {
         val broken = function(declared.drop(1) + typeParameter("D", DeclarationType.Unresolved))
         assertEquals(DeclarationMatch.UNPROVEN, pattern("<X : a.Second, Y : a.Third, Z : a.First>()").matches(broken))
         assertEquals(DeclarationMatch.DIFFERS, pattern("<X : a.Third, Y : a.Third, Z : a.First>()").matches(broken))
+    }
+
+    @Test
+    fun `many type parameters that the parameters do not use need no search of every order`() {
+        val names = (0 until 16).map { "P$it" }
+        val open = names.joinToString(", ")
+        val linked = names.joinToString(", ") { "$it : kotlin.Comparable<$it>" }
+        val unbounded = function(names.map { typeParameter(it) })
+        val recursive =
+            function(names.map { typeParameter(it, comparable(DeclarationType.OfTypeParameter(it, T.nullability))) })
+        val unresolved = function(names.map { typeParameter(it, DeclarationType.Unresolved) })
+        val numbers = function(names.mapIndexed { at, name -> typeParameter(name, type(if (at < 7) "a.A" else "a.B")) })
+        val moreOfA = names.withIndex().joinToString(", ") { (at, name) -> "$name : ${if (at < 8) "a.A" else "a.B"}" }
+        assertTimeoutPreemptively(Duration.ofSeconds(5)) {
+            assertEquals(DeclarationMatch.MATCHES, pattern("<$open>()").matches(unbounded))
+            assertEquals(DeclarationMatch.DIFFERS, pattern("<$open : kotlin.Number>()").matches(unbounded))
+            assertEquals(DeclarationMatch.MATCHES, pattern("<$linked>()").matches(recursive))
+            assertEquals(DeclarationMatch.DIFFERS, pattern("<$linked, P15 : a.A>()").matches(recursive))
+            assertEquals(DeclarationMatch.UNPROVEN, pattern("<$linked>()").matches(unresolved))
+            assertEquals(DeclarationMatch.DIFFERS, pattern("<$linked, P15 : a.A>()").matches(unresolved))
+            assertEquals(DeclarationMatch.DIFFERS, pattern("<$moreOfA>()").matches(numbers))
+        }
+    }
+
+    @Test
+    fun `type parameters that only the bound of another one tells apart are not interchangeable`() {
+        val first = DeclarationType.OfTypeParameter("A", DeclarationNullability.NOT_NULL)
+        val one = function(listOf(typeParameter("A"), typeParameter("B"), typeParameter("C", comparable(first))))
+        val both = function(one.typeParameters + typeParameter("D", comparable(first)))
+        for (named in listOf("P", "Q")) {
+            val text = "<P, Q, R : kotlin.Comparable<$named>, S : kotlin.Comparable<P>>()"
+            val expected = if (named == "P") DeclarationMatch.MATCHES else DeclarationMatch.DIFFERS
+            assertEquals(DeclarationMatch.MATCHES, pattern("<P, Q, R : kotlin.Comparable<$named>>()").matches(one))
+            assertEquals(expected, pattern(text).matches(both), text)
+        }
+    }
+
+    @Test
+    fun `a comparison that needs too many attempts ends without an answer`() {
+        val names = (0 until 12).map { "P$it" }
+        fun bounds(named: (String) -> String) = names.map { "B$it : kotlin.Comparable<${named(it)}>" }
+        val linked =
+            function(
+                names.flatMap { name ->
+                    val bound = DeclarationType.OfTypeParameter(name, DeclarationNullability.NOT_NULL)
+                    listOf(typeParameter(name), typeParameter("B$name", comparable(bound)))
+                }
+            )
+        val same = (names + bounds { it }).joinToString(", ")
+        val shared = (names + bounds { if (it == "P11") "P10" else it }).joinToString(", ")
+        assertTimeoutPreemptively(Duration.ofSeconds(5)) {
+            assertEquals(DeclarationMatch.MATCHES, pattern("<$same>()").matches(linked))
+            assertEquals(DeclarationMatch.UNDECIDED, pattern("<$shared>()").matches(linked))
+        }
     }
 
     @Test

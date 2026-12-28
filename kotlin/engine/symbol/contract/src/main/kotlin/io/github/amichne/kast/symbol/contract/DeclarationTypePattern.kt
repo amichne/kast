@@ -9,24 +9,31 @@ enum class DeclarationTypePatternFailure {
     INVALID_SYNTAX,
 }
 
-/** Three-valued answer: a part that the compiler does not resolve proves neither a match nor a difference. */
+/** An answer that proves neither a match nor a difference says why. */
 enum class DeclarationMatch {
     MATCHES,
     DIFFERS,
-    UNPROVEN;
+
+    /** The compiler does not resolve a part. */
+    UNPROVEN,
+
+    /** The comparison of the type parameters reached its limit. */
+    UNDECIDED;
 
     fun and(other: DeclarationMatch): DeclarationMatch =
         when (this) {
             MATCHES -> other
             DIFFERS -> DIFFERS
-            UNPROVEN -> if (other == DIFFERS) DIFFERS else UNPROVEN
+            UNPROVEN,
+            UNDECIDED -> if (other == DIFFERS) DIFFERS else this
         }
 
     fun or(other: DeclarationMatch): DeclarationMatch =
         when (this) {
             MATCHES -> MATCHES
             DIFFERS -> other
-            UNPROVEN -> if (other == MATCHES) MATCHES else UNPROVEN
+            UNPROVEN,
+            UNDECIDED -> if (other == MATCHES) MATCHES else this
         }
 
     companion object {

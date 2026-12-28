@@ -64,10 +64,13 @@ sealed interface QueryFactPredicate : QueryPredicate {
     data class Without(val fact: QueryAbsentFact) : QueryFactPredicate
 }
 
-/** The fact that the compiler could not state, so the declaration neither matches nor differs. */
+/** Why a declaration neither matches nor differs. */
 enum class QueryFactGap {
     ANNOTATION_UNRESOLVED,
     TYPE_UNRESOLVED,
+
+    /** The type parameters of the function are too similar to compare each possible pairing with the text. */
+    TYPE_PARAMETERS_UNDECIDED,
     MODALITY_PLUGIN_NOT_APPLIED,
 }
 
@@ -137,6 +140,7 @@ private fun DeclarationMatch.evaluation(): QueryFactEvaluation =
         DeclarationMatch.MATCHES -> QueryFactEvaluation.Matches
         DeclarationMatch.DIFFERS -> QueryFactEvaluation.Differs
         DeclarationMatch.UNPROVEN -> QueryFactEvaluation.Unproven(QueryFactGap.TYPE_UNRESOLVED)
+        DeclarationMatch.UNDECIDED -> QueryFactEvaluation.Unproven(QueryFactGap.TYPE_PARAMETERS_UNDECIDED)
     }
 
 private fun DeclarationTypes.at(position: QueryTypePosition): List<DeclarationType> =

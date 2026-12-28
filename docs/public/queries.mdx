@@ -87,6 +87,8 @@ The facts do not say if a type parameter belongs to the function or to its class
 <Accordion title="When a filter cannot decide">
   Kast never drops a declaration because a fact is missing. If an annotation or a type does not resolve, the answer is partial. It names the declaration in `failures` with a reason such as `ANNOTATION_UNRESOLVED`, and `qualification.limitations` contains `FACTS_INCOMPLETE`.
 
+  The reason `TYPE_PARAMETERS_UNDECIDED` is rare. It means that a function has many type parameters with bounds that name each other, and that Kast stopped before it compared each possible pairing with the text.
+
   `--modality` uses the compiler plugins of the module, such as all-open. If Kast could not apply one of them, the reason is `MODALITY_PLUGIN_NOT_APPLIED`. In contrast, `--modifier open` reads the keyword in the source. A function with a body in an interface has no `open` keyword, but its modality is `open`.
 
   Kast rejects a class name that no class has with `PREDICATE_CLASS_ABSENT`, so a typing error does not look like an empty answer. If a source folder is not imported, the class can be there, so Kast names the folder with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED` instead. `PREDICATE_CLASS_NOT_CANONICAL` means that the name is a type alias or a Java name of a Kotlin class. Use the class itself: `kotlin.jvm.Throws` instead of `kotlin.Throws`, and `kotlin.String` instead of `java.lang.String`. It finds the declarations that write the alias too.

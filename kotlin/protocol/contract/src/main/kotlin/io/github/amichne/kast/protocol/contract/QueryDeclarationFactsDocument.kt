@@ -104,6 +104,7 @@ data class QueryDeclarationTypesDocument(
 enum class QueryFactsFailureDocument {
     ANNOTATION_UNRESOLVED,
     TYPE_UNRESOLVED,
+    TYPE_PARAMETERS_UNDECIDED,
     MODALITY_PLUGIN_NOT_APPLIED,
     WORKSPACE_NOT_READY,
     WORKSPACE_ROOT_MISMATCH,
