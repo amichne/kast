@@ -27,6 +27,8 @@ import java.io.InputStream
 import java.nio.channels.Channels
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.system.exitProcess
 import kotlinx.serialization.json.Json
 
@@ -103,6 +105,7 @@ internal fun preparePublicCli(
     jqExecutor: PublicJqExecutor = PublicJqWorkers.process,
     /** git in a workspace root, with the caller's environment. */
     git: (Path) -> AffectedGit = AffectedProcessGit(nativeControlEnvironment())::at,
+    today: () -> LocalDate = ::utcDate,
 ): PublicPreparedOutput =
     if (argv.firstOrNull() in setOf("hook", "workspace")) preparePublicHook(argv, input, diagnostic)
     else
@@ -118,7 +121,7 @@ internal fun preparePublicCli(
                         is PublicCliCommand.DeclaredEffectsCheck ->
                             prepareDeclaredEffectsCheck(command, directory, session)
                         is PublicCliCommand.RuleCheck ->
-                            prepareRuleCheck(command, directory, session) { rejectInput(it, diagnostic) }
+                            prepareRuleCheck(command, directory, session, today) { rejectInput(it, diagnostic) }
                         is PublicCliCommand.RuleBaseline -> prepareRuleBaseline(command, directory, session, diagnostic)
                         is PublicCliCommand.PlanCallReplacement ->
                             prepareCallReplacementPlan(
@@ -378,3 +381,6 @@ private fun selectsMachineOutput(argument: String): Boolean =
         argument.startsWith(PublicCliFlag.JQ.spelling + "=")
 
 private val publicShellJson = Json { encodeDefaults = true }
+
+/** The one place where Control reads the date. A waiver ends on it, so the date is the same on each machine. */
+private fun utcDate(): LocalDate = LocalDate.now(ZoneOffset.UTC)

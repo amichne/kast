@@ -1,34 +1,21 @@
 package io.github.amichne.kast.cli.publicshell
 
-import com.networknt.schema.InputFormat
-import com.networknt.schema.SchemaRegistry
-import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures.heldBy
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.DeclarationKeyDocument
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
-import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceOwnershipDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
-import java.io.InputStream
-import java.nio.file.Path
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** A committed baseline accepts exact numbers of old calls, and `kast rule baseline` prints the first one. */
-class PublicRuleBaselineTest {
-    private val rule =
-        (admitRuleFile(Json.parseToJsonElement(RuleFixtures.rule).jsonObject) as Refinement.Refined).value
-    private val action = directCallsAction(rule.constraint as RuleConstraint.NoDirectCalls)
-    private val old = arrayOf(call("save(\"1\")", ONCE), call("save(\"2\")", TWICE), call("save(\"3\")", TWICE))
-
+internal class PublicRuleBaselineTest : RuleBaselineCase() {
     @Test
     fun `a baseline that lists each call proves that no other call exists`() {
         val report = check(page(*old), ONCE, TWICE)
@@ -137,7 +124,7 @@ class PublicRuleBaselineTest {
                 action to page(*old),
                 callerKeysAction(listOf(ONCE.reference, TWICE.reference)) to SitesReplyFixtures.keys(ONCE.row()),
             )
-        val stop = (RuleChecker(tool, files).check(rule, baseline()) as Refinement.Rejected).failure
+        val stop = (RuleChecker(tool, files).check(rule, accepted()) as Refinement.Rejected).failure
         assertEquals(SitesStop.Refused(SitesRefusalReason.CALLER_KEY_MISSING), stop)
     }
 
@@ -204,7 +191,7 @@ class PublicRuleBaselineTest {
 
     @Test
     fun `a call in a generated source is a violation and leaves the entries of a baseline as they are`() {
-        val checked = checker(keysWithout(NEW, OUTSIDE_SCOPE), call("save(\"4\")", NEW)).check(rule, baseline())
+        val checked = checker(keysWithout(NEW, OUTSIDE_SCOPE), call("save(\"4\")", NEW)).check(rule, accepted())
         val report = (checked as Refinement.Refined).value
 
         assertEquals(listOf(5), report.violations.map { it.line })
@@ -228,7 +215,7 @@ class PublicRuleBaselineTest {
     fun `a query for keys that stops for another reason stops the check`() {
         val stale = QueryExactFailureDocument.STALE_LOCATION
         for (answer in listOf(keysWithout(NEW, stale), keysWithout(NEW, OUTSIDE_SCOPE, stale))) {
-            val stop = checker(answer, call("save(\"4\")", NEW)).check(rule, baseline()) as Refinement.Rejected
+            val stop = checker(answer, call("save(\"4\")", NEW)).check(rule, accepted()) as Refinement.Rejected
             assertEquals(SitesStop.Refused(SitesRefusalReason.CALLER_KEYS_PARTIAL), stop.failure)
         }
     }
@@ -255,32 +242,14 @@ class PublicRuleBaselineTest {
         val written = present(page(*old), ONCE, TWICE)
         val refused = present(SitesReplyFixtures.partialAnswer(old[0]))
         val report = presentRuleCheck(Refinement.Refined(check(page(old[0]), ONCE)))
-        for ((command, text) in
-            listOf("rule.baseline" to written.text, "rule.baseline" to refused.text, "rule.check" to report.text)) {
-            val described = preparePublicCli(listOf("describe", command, "--section", "output"), none, Path.of("/"))
-            val schema = Json.parseToJsonElement(described.text).jsonObject.getValue("content")
-            val validator = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema("$schema")
-            assertEquals(emptyList<Any>(), validator.validate(text, InputFormat.JSON).toList())
-        }
+        assertPublished("rule.baseline", written.text)
+        assertPublished("rule.baseline", refused.text)
+        assertPublished("rule.check", report.text)
     }
 
     private val diagnostics = StringBuilder()
 
-    private fun baseline(): RuleCheckBaseline =
-        RuleCheckBaseline.Accepted(
-            (RuleBaseline.admit(Json.parseToJsonElement(RuleFixtures.baseline).jsonObject, rule) as Refinement.Refined)
-                .value
-        )
-
-    /** The check of [reply] with the committed baseline, where [callers] are the declarations that hold its calls. */
-    private fun check(reply: ToolRpcReply, vararg callers: Caller): RuleCheckReport {
-        val tool = ScriptedSites(action to reply, *keyReads(callers))
-        val checked = RuleChecker(tool, files).check(rule, baseline())
-        tool.assertConsumed()
-        return (checked as Refinement.Refined).value
-    }
-
-    private fun present(reply: ToolRpcReply, vararg callers: Caller): PublicPreparedOutput {
+    private fun present(reply: ToolRpcReply, vararg callers: RuleCallerFixture): PublicPreparedOutput {
         diagnostics.clear()
         val tool = ScriptedSites(action to reply, *keyReads(callers))
         val outcome = RuleChecker(tool, files).baseline(rule)
@@ -295,82 +264,10 @@ class PublicRuleBaselineTest {
     }
 
     /** The keys of the listed callers, where Kast refuses the reference of [caller] once for each reason. */
-    private fun keysWithout(caller: Caller, vararg reasons: QueryExactFailureDocument): ToolRpcReply =
+    private fun keysWithout(caller: RuleCallerFixture, vararg reasons: QueryExactFailureDocument): ToolRpcReply =
         SitesReplyFixtures.keys(
             ONCE.row(),
             TWICE.row(),
             failures = reasons.map { SitesReplyFixtures.refusal(caller.reference, it) },
         )
-
-    private fun keyReads(callers: Array<out Caller>): Array<Pair<CliAction, ToolRpcReply>> =
-        if (callers.isEmpty()) emptyArray()
-        else {
-            val rows = callers.map { it.row() }.toTypedArray()
-            arrayOf(callerKeysAction(callers.map { it.reference }) to SitesReplyFixtures.keys(*rows))
-        }
-
-    private fun page(vararg rows: QueryResultItemDocument) = SitesReplyFixtures.page(*rows)
-
-    private fun call(text: String, caller: Caller, file: String = FILE) =
-        reference(text = text, usage = CALL, caller = caller, file = file)
-
-    private fun reference(
-        text: String,
-        usage: RelationReferenceUsageDocument,
-        caller: Caller? = null,
-        context: RelationReferenceContextDocument = RelationReferenceContextDocument.CODE,
-        file: String = FILE,
-    ) =
-        SitesReplyFixtures.reference(file = file, start = SOURCE.indexOf(text), context = context, usage = usage)
-            .heldBy(owned(caller))
-
-    private fun owned(caller: Caller?): RelationReferenceOwnershipDocument =
-        if (caller == null) RelationReferenceOwnershipDocument.FileScoped(RelationReferenceContextDocument.IMPORT)
-        else
-            RelationReferenceOwnershipDocument.DeclarationOwned(
-                SitesReplyFixtures.declaration(caller.reference, caller.name)
-            )
-
-    private val files = SitesFiles { name -> SOURCE.toByteArray().takeIf { name == FILE || name == MOVED } }
-    private val none: InputStream = InputStream.nullInputStream()
 }
-
-/** A declaration that calls the target. */
-private data class Caller(val name: String) {
-    val reference = "exact:v5:$name"
-
-    fun difference(state: RuleBaselineState, calls: Int, found: Int) =
-        RuleBaselineDifference(
-            declarationKey = "v1:function:app.$name:()",
-            state = state,
-            calls = calls,
-            found = found,
-        )
-
-    fun row(): Pair<String, QuerySymbolKeyDocument> =
-        reference to
-            QuerySymbolKeyDocument.Available(
-                (DeclarationKeyDocument.parse("v1:function:app.$name:()") as Refinement.Refined).value
-            )
-}
-
-private val ONCE = Caller("once")
-private val TWICE = Caller("twice")
-private val NEW = Caller("new")
-private val CALL = RelationReferenceUsageDocument.CALL
-private val OUTSIDE_SCOPE = QueryExactFailureDocument.OUTSIDE_SCOPE
-private val MENTION = RelationReferenceUsageDocument.MENTION
-
-private const val FILE = "app/src/main/kotlin/Use.kt"
-private const val MOVED = "app/src/main/kotlin/moved/Use.kt"
-
-private val SOURCE =
-    """
-    import shop.save
-    fun once() = save("1")
-    fun twice() { save("2")
-      save("3") }
-    fun new() = save("4")
-    fun reference() = use(::save)
-    """
-        .trimIndent()
