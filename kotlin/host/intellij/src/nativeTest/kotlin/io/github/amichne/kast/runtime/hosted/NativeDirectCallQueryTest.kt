@@ -1,6 +1,9 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
+import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
+import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
@@ -47,20 +50,47 @@ internal class NativeDirectCallQueryTest : NativeDeclarationKeyCase() {
         assertEquals(listOf("Save.kt"), files.distinct())
     }
 
+    /** The rule reads a partial answer, so a scope that selects no source must not look like a scope without a call. */
+    fun testAScopeThatSelectsNoSourceIsNeverACompleteAnswer() = runBlocking {
+        val fixture = generatedCheckout(mapOf("main/demo/Save.kt" to SAVE, "gen/demo/Gen.kt" to GENERATED))
+        val key = "v1:function:demo.unused:()"
+        val scopes = listOf(rule(directory = "src/absent"), rule(sourceSet = "absent"))
+
+        for (scope in scopes) {
+            val answer = fixture.answer(references(key, scope).copy(acceptedCompleteness = PARTIAL))
+            assertTrue("$scope: $answer", answer is OperationOutcome.Qualified)
+        }
+        assertTrue(
+            fixture.answer(references(key, rule(directory = "src/main")).copy(acceptedCompleteness = PARTIAL))
+                is OperationOutcome.Complete
+        )
+    }
+
+    private fun references(key: String, scope: QueryExpansionScopeDocument) =
+        run(source(key), QueryStepDocument.Related(RelationKindDocument.REFERENCES, scope))
+            .copy(output = QueryOutputDocument.Occurrences)
+
+    private fun rule(
+        directory: String? = null,
+        sourceSet: String = "main",
+        generated: QueryDiscoveryInclusionPolicyDocument = INCLUDE,
+    ) =
+        QueryExpansionScopeDocument.Sources(
+            sourceSets = packetQueryList(listOf(packetQueryText(sourceSet))),
+            directory =
+                directory?.let {
+                    QueryDirectoryScopeDocument(packetQueryText(it), QueryContainmentDocument.DESCENDANTS)
+                },
+            sourcePolicy = QueryDiscoverySourcePolicyDocument.PRODUCTION_ONLY,
+            generatedSources = generated,
+        )
+
     /** Every occurrence of a complete answer, by file and by place in the file. */
     private suspend fun NativeScopedTraceFixture.references(
         key: String,
         generated: QueryDiscoveryInclusionPolicyDocument,
     ): List<Pair<String, RelationReferenceUsageDocument>> {
-        val scope =
-            QueryExpansionScopeDocument.Sources(
-                sourceSets = packetQueryList(listOf(packetQueryText("main"))),
-                directory = null,
-                sourcePolicy = QueryDiscoverySourcePolicyDocument.PRODUCTION_ONLY,
-                generatedSources = generated,
-            )
-        val step = QueryStepDocument.Related(RelationKindDocument.REFERENCES, scope)
-        val answer = answer(run(source(key), step).copy(output = QueryOutputDocument.Occurrences))
+        val answer = answer(references(key, rule(generated = generated)))
         return (answer as OperationOutcome.Complete)
             .evidence
             .payload
@@ -72,6 +102,7 @@ internal class NativeDirectCallQueryTest : NativeDeclarationKeyCase() {
     }
 }
 
+private val PARTIAL = QueryAcceptedCompletenessDocument.PARTIAL
 private val INCLUDE = QueryDiscoveryInclusionPolicyDocument.INCLUDE
 private val EXCLUDE = QueryDiscoveryInclusionPolicyDocument.EXCLUDE
 
