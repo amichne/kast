@@ -35,7 +35,9 @@ import io.github.amichne.kast.relation.contract.callbackRow
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.assumedExpansions
 import io.github.amichne.kast.workspace.contract.assumedImported
 
@@ -248,6 +250,25 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
                 CompilerSymbolKind.FUNCTION,
                 CanonicalCompilerSignature.function("sample.wrapper", null, emptyList(), listOf("()->Unit"), 0)
                     .refined(),
+            )
+            .refined()
+    }
+
+    /** `wrapper` as a compiled library declares it. */
+    protected fun libraryWrapperEvidence(): CompilerGroundedSymbolEvidence {
+        val externalFile =
+            SymbolDiscoveryFileIdentity.External(
+                DetachedVirtualFileUrl.parse("jar:///lib.jar!/sample/Wrapper.class").refined()
+            )
+        val old = wrapperEvidence()
+        return CompilerGroundedSymbolEvidence.fromBoundary(
+                file = externalFile,
+                rawStartInclusive = 100,
+                rawEndExclusive = 200,
+                rawName = "wrapper",
+                rawQualifiedIdentity = "sample.wrapper",
+                kind = old.kind,
+                signature = old.signature,
             )
             .refined()
     }

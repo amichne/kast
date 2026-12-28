@@ -19,7 +19,18 @@ value class DependencyClassDigest private constructor(val value: String) {
 }
 
 enum class CallbackDependencyContractProvenance {
+    /**
+     * The binary declares `callsInPlace` for a parameter that is not inline. The Kotlin compiler does not verify the
+     * claim against the body, so it is an assertion of the library author.
+     */
     KOTLIN_BINARY_CONTRACT,
+
+    /**
+     * The binary declares `callsInPlace` for a parameter that is also inline, as `let` and `run` do. The inline
+     * parameter proves the in-place run. Only the contract states the invocation count and the result effect.
+     */
+    KOTLIN_INLINE_BINARY_CONTRACT,
+
     /**
      * The binary declares the function `inline` and the parameter neither `noinline` nor `crossinline`. The compiler
      * then copies the lambda into each call site: it can run only before the function returns, any number of times.
@@ -156,7 +167,8 @@ private fun CallbackDependencyContractProvenance.admitsCompilerInvocation(
     invocationKind: CallbackDependencyInvocationKind
 ): Boolean =
     when (this) {
-        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ->
+        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+        CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT ->
             invocationKind != CallbackDependencyInvocationKind.ZERO_OR_MORE
         CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
             invocationKind == CallbackDependencyInvocationKind.UNKNOWN
@@ -175,9 +187,24 @@ internal fun CallbackDependencyContractAuthority.admitsValueExecution(
     when (this) {
         is CallbackDependencyContractAuthority.Binary ->
             when (provenance) {
-                CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT -> true
+                CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT -> true
                 CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
                     resultEffect == DeclaredCallbackResultEffect.UNSPECIFIED
+                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
+            }
+        is CallbackDependencyContractAuthority.DeclaredByEffectSet -> false
+    }
+
+/** Whether a binary contract states the invocation count, with or without an inline parameter. */
+internal fun CallbackDependencyContractAuthority.declaresInvocationCount(): Boolean =
+    when (this) {
+        is CallbackDependencyContractAuthority.Binary ->
+            when (provenance) {
+                CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT -> true
+                CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
                 CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
                 CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
             }

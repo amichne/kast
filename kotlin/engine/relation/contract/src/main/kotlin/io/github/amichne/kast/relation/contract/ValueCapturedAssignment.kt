@@ -70,11 +70,7 @@ private constructor(
 }
 
 private fun CallbackDependencyContract.isExactlyOnceScope(): Boolean {
-    if (
-        authority !is CallbackDependencyContractAuthority.Binary ||
-            authority.provenance != CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ||
-            invocationKind != CallbackDependencyInvocationKind.EXACTLY_ONCE
-    )
+    if (!authority.declaresInvocationCount() || invocationKind != CallbackDependencyInvocationKind.EXACTLY_ONCE)
         return false
     return when (val selected = ReviewedLibraryCallable.admit(target, position)) {
         is Refinement.Refined -> selected.value.operation in CAPTURE_SCOPE_FUNCTIONS

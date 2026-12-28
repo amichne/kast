@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallableTargetDocument
@@ -83,7 +84,10 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
         val edge = row.connections.values.single()
         assertEquals("supply", edge.source.name.value)
         assertEquals(
-            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan),
+            RelationCallerAttributionDocument.CallbackInPlace(
+                CallbackInPlaceProofDocument.CompilerScan,
+                CallbackEvidenceClassDocument.SCANNED_BODY,
+            ),
             edge.attribution,
         )
         assertAnonymousCallback(result)
@@ -130,7 +134,10 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
         val row = result.items.values.single() as QueryResultItemDocument.ExactSymbol
         assertEquals("client.supply", identity(checkNotNull(row.signature)))
         assertEquals(
-            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan),
+            RelationCallerAttributionDocument.CallbackInPlace(
+                CallbackInPlaceProofDocument.CompilerScan,
+                CallbackEvidenceClassDocument.SCANNED_BODY,
+            ),
             row.connections.values.single().attribution,
         )
     }

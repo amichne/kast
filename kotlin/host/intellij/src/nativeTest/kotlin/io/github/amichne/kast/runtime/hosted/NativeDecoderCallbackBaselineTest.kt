@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ProtocolCount
@@ -107,7 +108,10 @@ class NativeDecoderCallbackBaselineTest : NativeSmartModeFixtureTest() {
                 "example.use.direct" to listOf(RelationCallerAttributionDocument.Lexical),
                 "example.use.nested" to
                     listOf(
-                        RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan)
+                        RelationCallerAttributionDocument.CallbackInPlace(
+                            CallbackInPlaceProofDocument.CompilerScan,
+                            CallbackEvidenceClassDocument.SCANNED_BODY,
+                        )
                     ),
             ),
             rows.associate { row -> identity(row) to row.connections.values.map { it.attribution } },

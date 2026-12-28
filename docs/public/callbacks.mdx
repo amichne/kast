@@ -139,7 +139,7 @@ Run `kast declared-effects check` after changing a dependency or an effect set. 
 
 | Result | What to do |
 | --- | --- |
-| `ALREADY_ANSWERED` | Remove the redundant rule or keep it as a record. Kast has the answer without it. `proof` names the source: `COMPILER_SCAN`, `BINARY_CONTRACT` or `INLINE_PARAMETER`, the same proof kinds that a caller row names. A `BINARY_CONTRACT` comes from the author of the function, and [Kotlin does not verify it](https://kotlinlang.org/docs/whatsnew13.html#contracts). |
+| `ALREADY_ANSWERED` | Remove the redundant rule or keep it as a record. Kast has the answer without it. `proof` names the source: `COMPILER_SCAN`, `BINARY_CONTRACT` or `INLINE_PARAMETER`, the same proof kinds that a caller row names. A `BINARY_CONTRACT` comes from the author of the function, and [Kotlin does not verify it](https://kotlinlang.org/docs/whatsnew13.html#contracts). Compare [how strong each kind of evidence is](/lambda-callers#how-strong-is-the-evidence). |
 | `CONTRADICTED` | Read the implementation again, then correct or remove the rule. Compiler evidence refutes it. |
 | `INVALID` | Make `callable` match exactly one function, with `receiver` for an extension function. Keep one rule for each parameter. |
 | `NOT_APPLIED` | Check the reason below. The rule cannot resolve this case. |
@@ -172,7 +172,7 @@ The check also exits `10` for a missing or invalid manifest. `RULES_ALREADY_ANSW
 ## What a declared effect changes
 
 A rule can fill a gap in compiler evidence. If the compiler contradicts the rule, Kast rejects it. A compiled `callsInPlace` contract takes precedence.
-An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each declared effect set and rule it applied. Cite the set and rule when you report that answer.
+An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each declared effect set and rule it applied. Its `weakest_callback_evidence` is `DECLARED_RULE`, [the weakest class of evidence](/lambda-callers#how-strong-is-the-evidence). Cite the set and rule when you report that answer.
 
 <div id="compare-pack-digests-and-check-the-limits-of-a-rule" />
 

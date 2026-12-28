@@ -69,6 +69,20 @@ class ImmutableCallbackOwnerCompositionTest {
             )
         }
 
+    /** Each lambda that encloses a use of the value is part of the evidence, as it is for a supplied lambda. */
+    @Test
+    fun `an immutable flow states the rule that runs an enclosing lambda`(): Unit =
+        with(fixture) {
+            val compiled = flow(direct(), listOf(owner())).withOwnerBindings(emptyList()).refined()
+            assertEquals(CallbackEvidence.ScannedBody, compiled.evidence)
+            val declared = flow(direct(), listOf(declaredOwner())).withOwnerBindings(emptyList()).refined()
+            assertEquals(
+                CallbackEvidenceBasis.Weakest(CallbackEvidenceClass.DECLARED_RULE),
+                declared.evidence.basis,
+            )
+            assertEquals(listOf(case.target.evidence), declared.evidence.appliedRules.map { it.target })
+        }
+
     @Test
     fun `complete immutable owners cannot upgrade an incomplete source scan`(): Unit =
         with(fixture) {
@@ -249,6 +263,54 @@ private class ImmutableCallbackOwnerFixture {
                 CallbackBodySupply.DirectInvocation(occurrence),
                 binding,
                 setOf(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION),
+            )
+            .refined()
+            .withExecution(flow)
+            .refined()
+    }
+
+    /** A set rule, and no compiler evidence, runs the lambda that encloses the use. */
+    fun declaredOwner(): CallbackBodyBinding {
+        val rule =
+            DeclaredCallbackEffectRule(
+                identity =
+                    DeclaredCallbackEffectRuleIdentity(
+                        set = DeclaredEffectSetId.parse("acme-steps").refined(),
+                        version = DeclaredEffectSetVersion.parse(1).refined(),
+                        digest = DeclaredEffectSetDigest.parse("c".repeat(64)).refined(),
+                        rule = DeclaredCallbackEffectRuleId.parse("steps.step").refined(),
+                    ),
+                callable = case.target.evidence.compilerIdentity,
+                position = case.binding.position,
+                effect = DeclaredCallbackEffect.InPlace.of(CallbackDependencyInvocationKind.EXACTLY_ONCE).refined(),
+            )
+        val occurrence = case.occurrence(20, 180)
+        val binding =
+            CallbackBindingEvidence.DependencyContract(
+                CallbackDependencyContract.fromDeclaredEffect(
+                        basis = case.lease.identity,
+                        occurrence = occurrence,
+                        owner = case.supplyingOwner,
+                        target = case.target.evidence,
+                        rule = rule,
+                    )
+                    .refined()
+            )
+        val flow =
+            CallbackInvocationFlow.fromCompiler(
+                    basis = case.lease.identity,
+                    body = ownerBody,
+                    binding = binding,
+                    invocations = emptyList(),
+                    obligations = emptySet(),
+                    scan = CallbackInvocationScan.EXHAUSTIVE,
+                )
+                .refined()
+        return CallbackBodyBinding.fromCompiler(
+                body = ownerBody,
+                supply = CallbackBodySupply.Invocation(occurrence),
+                binding = binding,
+                obligations = setOf(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION),
             )
             .refined()
             .withExecution(flow)

@@ -148,10 +148,64 @@ class QueryCompletionBasisTest {
             QueryProofModelDocument.declaredEffects(
                 listOf(applied("acme-flow", 2, "1", listOf("flow.run", "flow.sequential")))
             ),
-            basis.withRuleUses(listOf(sequential, run, run)),
+            basis.withCallbackEvidence(
+                QueryCallbackEvidenceDocument(
+                    weakest(CallbackEvidenceClassDocument.DECLARED_RULE),
+                    listOf(sequential, run, run),
+                )
+            ),
         )
-        assertEquals(basis, basis.withRuleUses(emptyList()))
+        val unused = QueryCallbackEvidenceDocument(WeakestCallbackEvidenceDocument.Unused, emptyList())
+        assertEquals(basis, basis.withCallbackEvidence(unused))
     }
+
+    @Test
+    fun `a static answer that rests on an asserted contract says so and names no set`() {
+        val asserted =
+            QueryProofModelDocument()
+                .withCallbackEvidence(
+                    QueryCallbackEvidenceDocument(
+                        weakest(CallbackEvidenceClassDocument.ASSERTED_CONTRACT),
+                        emptyList(),
+                    )
+                )
+        val encoded = Json.encodeToJsonElement(QueryProofModelDocument.serializer(), asserted)
+        assertEquals(expected("/query-completion-asserted-contract.expected.json"), encoded)
+        assertEquals(asserted, Json.decodeFromJsonElement(QueryProofModelDocument.serializer(), encoded))
+    }
+
+    @Test
+    fun `a union is as weak as its weakest operand, in each order`() {
+        val answers =
+            listOf(QueryProofModelDocument()) +
+                CallbackEvidenceClassDocument.entries.map { evidence ->
+                    if (evidence == CallbackEvidenceClassDocument.DECLARED_RULE)
+                        QueryProofModelDocument.declaredEffects(
+                            listOf(applied("acme-flow", 2, "1", listOf("flow.run")))
+                        )
+                    else QueryProofModelDocument(weakestCallbackEvidence = weakest(evidence))
+                }
+        for ((left, stronger) in answers.withIndex()) {
+            for (weaker in answers.drop(left)) {
+                assertEquals(weaker.weakestCallbackEvidence, stronger.union(weaker).weakestCallbackEvidence)
+                assertEquals(weaker.weakestCallbackEvidence, weaker.union(stronger).weakestCallbackEvidence)
+            }
+        }
+    }
+
+    @Test
+    fun `a proof model cannot state a declared rule without the rule, or a rule as stronger evidence`() {
+        assertThrows<IllegalArgumentException> {
+            val _ =
+                QueryProofModelDocument(weakestCallbackEvidence = weakest(CallbackEvidenceClassDocument.DECLARED_RULE))
+        }
+        val declared = QueryProofModelDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", listOf("flow.run"))))
+        assertThrows<IllegalArgumentException> {
+            val _ = declared.copy(weakestCallbackEvidence = weakest(CallbackEvidenceClassDocument.ASSERTED_CONTRACT))
+        }
+    }
+
+    private fun weakest(evidence: CallbackEvidenceClassDocument) = WeakestCallbackEvidenceDocument.Weakest(evidence)
 
     @Test
     fun `a named set selection decodes sorted and refuses an empty or repeated list`() {

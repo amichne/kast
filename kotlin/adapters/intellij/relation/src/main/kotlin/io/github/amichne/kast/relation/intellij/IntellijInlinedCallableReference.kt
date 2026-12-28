@@ -8,7 +8,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
-import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -125,14 +124,5 @@ private fun KaSession.inlinesArgument(call: org.jetbrains.kotlin.psi.KtCallEleme
     val resolved = call.resolveCall() ?: return false
     val function = resolved.signature.symbol as? KaNamedFunctionSymbol ?: return false
     val parameter = resolved.valueArgumentMapping[argument]?.symbol ?: return false
-    val type = parameter.returnType
-    // A reflection type such as `KFunction1` is not a function type that the compiler inlines.
-    return !parameter.isVararg &&
-        !type.isMarkedNullable &&
-        classifyInlineCallback(
-            function.isInline,
-            parameter.isNoinline,
-            parameter.isCrossinline,
-            type is KaFunctionType && !type.isReflectType,
-        ) == InlineCallbackClassification.INLINE
+    return !parameter.returnType.isMarkedNullable && inlinesCallback(function, parameter)
 }

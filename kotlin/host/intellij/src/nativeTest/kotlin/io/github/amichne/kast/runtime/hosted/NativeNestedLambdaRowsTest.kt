@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.request
@@ -41,7 +42,10 @@ internal class NativeNestedLambdaRowsTest : NativeLambdaCompletenessFixtureTest(
         assertComplete(
             "fun twice(block: () -> Int): Int = block() + block()\nval client by lazy { twice { proof.target() } }\n",
             request(),
-            "client" to RelationCallerAttributionDocument.CallbackDeferred,
+            "client" to
+                RelationCallerAttributionDocument.CallbackDeferred(
+                    CallbackEvidenceClassDocument.REVIEWED_STANDARD_LIBRARY_CONTRACT
+                ),
         )
 
     /** `entry` runs the literal in the lambda that `twice` runs. */

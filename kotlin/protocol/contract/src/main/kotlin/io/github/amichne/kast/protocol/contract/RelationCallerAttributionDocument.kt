@@ -8,11 +8,19 @@ sealed interface RelationCallerAttributionDocument {
     /** The set rule [rule] names the source as the member that later runs the stored callback. */
     data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) : RelationCallerAttributionDocument
 
-    /** The source lexically contains a callback that [proof] shows runs before its callee returns. */
-    data class CallbackInPlace(val proof: CallbackInPlaceProofDocument) : RelationCallerAttributionDocument
+    /**
+     * The source lexically contains a callback that [proof] shows runs before its callee returns. [evidence] is the
+     * weakest class in the evidence of the callback and of each lambda that encloses it.
+     */
+    data class CallbackInPlace(val proof: CallbackInPlaceProofDocument, val evidence: CallbackEvidenceClassDocument) :
+        RelationCallerAttributionDocument {
+        init {
+            require(proof.admits(evidence)) { "A callback row is no stronger than its own proof" }
+        }
+    }
 
     /** The source is the property whose `lazy` delegate runs the callback on first read. */
-    data object CallbackDeferred : RelationCallerAttributionDocument
+    data class CallbackDeferred(val evidence: CallbackEvidenceClassDocument) : RelationCallerAttributionDocument
 }
 
 /** Who proves that a callback runs before its callee returns. Each proof names its one [InPlaceProofKind]. */
@@ -40,3 +48,15 @@ sealed interface CallbackInPlaceProofDocument {
             get() = InPlaceProofKind.DECLARED_EFFECT
     }
 }
+
+/** A row is no stronger than its own proof. An enclosing lambda can make it weaker. */
+fun CallbackInPlaceProofDocument.admits(evidence: CallbackEvidenceClassDocument): Boolean =
+    evidence >= strongestEvidence
+
+private val CallbackInPlaceProofDocument.strongestEvidence: CallbackEvidenceClassDocument
+    get() =
+        when (this) {
+            CallbackInPlaceProofDocument.CompilerScan -> CallbackEvidenceClassDocument.SCANNED_BODY
+            CallbackInPlaceProofDocument.BinaryContract -> CallbackEvidenceClassDocument.INLINE_PARAMETER
+            is CallbackInPlaceProofDocument.DeclaredEffect -> CallbackEvidenceClassDocument.DECLARED_RULE
+        }

@@ -22,7 +22,8 @@
               "version": 1,
               "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
               "rule": "steps.step"
-            }
+            },
+            "evidence_class": "DECLARED_RULE"
           }
         }
       ]
@@ -46,7 +47,8 @@
           }
         ]
       }
-    ]
+    ],
+    "weakest_callback_evidence": "DECLARED_RULE"
   },
   "excluded_callback_calls": 0,
   "callable_reference_sites": [],

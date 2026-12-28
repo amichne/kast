@@ -1,0 +1,5 @@
+{
+  "kind": "CALLBACK_IN_PLACE",
+  "proof": { "kind": "COMPILER_SCAN" },
+  "evidence_class": "INLINE_PARAMETER"
+}
