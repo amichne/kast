@@ -5,6 +5,7 @@ import io.github.amichne.kast.change.contract.LiveChangePlanStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
+import io.github.amichne.kast.evidence.contract.EditResolutionStore
 import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryInspection
@@ -29,6 +30,7 @@ private constructor(
     val attempts: LiveMutationAttemptStore = planStore
     val journal: MutationRecoveryEvidenceStore = recovery
     val inspection: MutationRecoveryInspection = MutationRecoveryInspection(recovery::settlement)
+    val resolutions: EditResolutionStore = recovery
 
     companion object {
         fun open(
