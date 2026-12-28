@@ -13,9 +13,6 @@ internal fun publicCliDescription(command: PublicCliCommandId): String =
             "Present one page of retained evidence without semantic replay. Preserve the original output kind, " +
                 "result reference, row and evidence cursors, completeness and qualifications. " +
                 "Canonical detail reads also require the original output kind."
-        PublicCliCommandId.RESULT_RESUME ->
-            "Deliver produced output using an issued query-output continuation; no new semantic execution. " +
-                "A retained-result cursor belongs to result read, not result resume."
         PublicCliCommandId.SOURCE_READ ->
             "Read a source region under an issued exact or occurrence selector. This does not expand " +
                 "relationships or investigate value flow. Stale selectors reject."

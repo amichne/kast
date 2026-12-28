@@ -171,7 +171,7 @@ class PublicCliArgumentsTest {
                 listOf("result", "read", "--ref", "R", "--detail", "{"),
                 listOf("result", "read", "--ref", "R", "--detail", "7"),
                 listOf("query", "--name", "A", "--detail", "x"),
-                listOf("result", "resume", "--request", "x.json"),
+                listOf("result", "resume", "--continuation", OUTPUT_CONTINUATION),
                 listOf("describe", "--workspace", "."),
                 listOf("describe", "--section", "input"),
                 listOf("query", "--bogus"),
@@ -268,11 +268,6 @@ class PublicCliArgumentsTest {
         assertEquals("7", action.getValue("cursor").jsonPrimitive.content)
         assertEquals("11", action.getValue("evidence_cursor").jsonPrimitive.content)
         assertTrue(admission(result) is Refinement.Refined)
-        val resume = arguments(query("result", "resume", "--continuation", OUTPUT_CONTINUATION))
-        assertTrue(admission(resume) is Refinement.Refined)
-        val semanticContinuation =
-            arguments(query("result", "resume", "--continuation", "query:v1:00000000-0000-0000-0000-000000000000"))
-        assertTrue(admission(semanticContinuation) is Refinement.Rejected)
         val source =
             arguments(
                 query(

@@ -100,8 +100,7 @@ class PublicCliUsabilityProcessTest {
 
     @Test
     fun `namespace help exposes read commands without host effects`() {
-        for ((namespace, commands) in
-            listOf("source" to listOf("source read"), "result" to listOf("result read", "result resume"))) {
+        for ((namespace, commands) in listOf("source" to listOf("source read"), "result" to listOf("result read"))) {
             val result = children.child(listOf(namespace, "--help"))
             assertEquals(0, result.first)
             for (command in commands) {

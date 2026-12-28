@@ -167,7 +167,6 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicCliEffect.WRITE
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
@@ -183,7 +182,6 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.EDIT_REPLACE_BODY,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.DESCRIBE -> listOf(PublicCliInputMode.FLAGS)
@@ -214,7 +212,6 @@ private fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.QUERY -> PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS)
         PublicCliCommandId.QUERY_PLAN -> actionInputSchema("RUN")
         PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT")
-        PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME")
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE")
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
@@ -262,7 +259,6 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CALL_REPLACEMENT_PLAN))
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
-        PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
@@ -310,7 +306,6 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
             PublicCliCommandId.QUERY -> null
             PublicCliCommandId.QUERY_PLAN -> "RUN"
             PublicCliCommandId.RESULT_READ -> "READ_RESULT"
-            PublicCliCommandId.RESULT_RESUME -> "RESUME"
             PublicCliCommandId.SOURCE_READ -> "READ_SOURCE"
             PublicCliCommandId.DIAGNOSTIC_CHECK,
             PublicCliCommandId.EDIT_ADD_DECLARATION,

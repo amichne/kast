@@ -369,9 +369,8 @@ kast describe query --section input --pointer ''
 ## Retained output
 #topic/retained/pages
 
-`result read` and `result resume` deliver existing evidence without another semantic investigation.
-Use a retained cursor with `result read`. Use `result resume --continuation TOKEN` only with an issued output continuation.
-Each command emits one page. Never treat a visible page as full membership.
+`result read` delivers existing evidence without another semantic investigation. Pass the cursors that the last page returned.
+Each call emits one page. Never treat a visible page as full membership.
 Retained policy rejection remains unsuccessful on every page.
 Omitted `--fields`, empty `--fields ''`, and explicit fields have distinct meanings.
 

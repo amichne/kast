@@ -46,11 +46,6 @@ internal sealed interface CliAction {
     ) : CliAction
 
     @Serializable
-    @SerialName("RESUME")
-    data class Resume(val continuation: String, @SerialName("execution_budget") val executionBudget: CliBudget?) :
-        CliAction
-
-    @Serializable
     @SerialName("READ_SOURCE")
     data class ReadSource(
         @SerialName("candidate_ref") val candidateRef: String,

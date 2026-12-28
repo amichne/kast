@@ -25,7 +25,7 @@ The schema entry names are internal. A user or an agent types the public command
 | Action | Required input | Meaning |
 |---|---|---|
 | `RUN` | `source`, `terminal_step` | Run optional ordered transformation `steps`, then the selected `EMIT` or `TRACE` terminal. |
-| `RESUME` | Issued `continuation` | Deliver already-produced output with an issued `query-output:v1` continuation and an optional presentation budget. No semantic stages run. |
+| `RESUME` | Issued `continuation` | Deliver already-produced output with an issued `query-output:v1` continuation and an optional presentation budget. No semantic stages run. No public action issues such a continuation today. |
 | `READ_RESULT` | Issued `result` | Present immutable retained rows with an optional `cursor` and matching typed `output`. No query stages run. |
 | `READ_SOURCE` | Issued `candidate_ref` | Read the exact source anchor through the source owner and preserve its authority and freshness failures. |
 
