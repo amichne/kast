@@ -60,7 +60,7 @@ internal class NativeIntellijDeclarationIndexes(private val project: Project) : 
         accept: (VirtualFile) -> Boolean,
     ): Boolean =
         PsiSearchHelper.getInstance(project)
-            .processCandidateFilesForText(scope, UsageSearchContext.IN_CODE, true, name.word.value, Processor(accept))
+            .processCandidateFilesForText(scope, UsageSearchContext.IN_CODE, true, name.text, Processor(accept))
 
     override fun javaNamed(
         request: SymbolDiscoveryRequest,
