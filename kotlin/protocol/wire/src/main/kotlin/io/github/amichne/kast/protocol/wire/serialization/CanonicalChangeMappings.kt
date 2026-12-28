@@ -110,6 +110,7 @@ internal fun ChangeApplyRejection.toSerializableDocument(): ChangeApplyRejection
         ChangeApplyRejection.GENERATION_STALE -> ChangeApplyRejectionDocument.GENERATION_STALE
         ChangeApplyRejection.CONTENT_CHANGED -> ChangeApplyRejectionDocument.CONTENT_CHANGED
         ChangeApplyRejection.WRITE_SCOPE_REJECTED -> ChangeApplyRejectionDocument.WRITE_SCOPE_REJECTED
+        ChangeApplyRejection.EARLIER_EDIT_UNFINISHED -> ChangeApplyRejectionDocument.EARLIER_EDIT_UNFINISHED
         ChangeApplyRejection.ROLLED_BACK -> ChangeApplyRejectionDocument.ROLLED_BACK
         ChangeApplyRejection.RECOVERY_REQUIRED -> ChangeApplyRejectionDocument.RECOVERY_REQUIRED
         ChangeApplyRejection.RESULTING_GENERATION_UNAVAILABLE ->
@@ -127,6 +128,7 @@ internal fun ChangeApplyRejectionDocument.toContract(): WireDocumentConversion<C
             ChangeApplyRejectionDocument.GENERATION_STALE -> ChangeApplyRejection.GENERATION_STALE
             ChangeApplyRejectionDocument.CONTENT_CHANGED -> ChangeApplyRejection.CONTENT_CHANGED
             ChangeApplyRejectionDocument.WRITE_SCOPE_REJECTED -> ChangeApplyRejection.WRITE_SCOPE_REJECTED
+            ChangeApplyRejectionDocument.EARLIER_EDIT_UNFINISHED -> ChangeApplyRejection.EARLIER_EDIT_UNFINISHED
             ChangeApplyRejectionDocument.ROLLED_BACK -> ChangeApplyRejection.ROLLED_BACK
             ChangeApplyRejectionDocument.RECOVERY_REQUIRED -> ChangeApplyRejection.RECOVERY_REQUIRED
             ChangeApplyRejectionDocument.RESULTING_GENERATION_UNAVAILABLE ->

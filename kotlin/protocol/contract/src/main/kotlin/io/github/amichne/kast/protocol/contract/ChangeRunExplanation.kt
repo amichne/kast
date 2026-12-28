@@ -24,6 +24,7 @@ enum class ChangeNextAction {
     MAKE_SOURCE_WRITABLE,
     CHECK_WORKSPACE_STATUS,
     INSPECT_SOURCE,
+    RESTORE_EARLIER_EDIT,
     READ_PHASE_DOCUMENT,
     REPORT_FAILURE,
 }
@@ -243,6 +244,9 @@ private fun ChangeApplyRejection.sentence(): String =
         ChangeApplyRejection.CONTENT_CHANGED ->
             "The source or the workspace changed between the plan and the write. $FIND_AGAIN"
         ChangeApplyRejection.WRITE_SCOPE_REJECTED -> "Kast could not reserve the planned write."
+        ChangeApplyRejection.EARLIER_EDIT_UNFINISHED ->
+            "An earlier edit in this workspace did not finish, so Kast wrote nothing. " +
+                "Run $EDIT_RESTORE_COMMAND, then find the target again and send the edit again."
         ChangeApplyRejection.ROLLED_BACK -> "This plan was already rolled back."
         ChangeApplyRejection.RECOVERY_REQUIRED -> "An earlier attempt of this edit needs recovery."
         ChangeApplyRejection.RESULTING_GENERATION_UNAVAILABLE -> "The workspace gave no current state after the write."
@@ -258,7 +262,8 @@ private fun ChangeApplyRejection.sourceState(): ChangeSourceState =
         ChangeApplyRejection.ROOT_MISMATCH,
         ChangeApplyRejection.GENERATION_STALE,
         ChangeApplyRejection.CONTENT_CHANGED,
-        ChangeApplyRejection.WRITE_SCOPE_REJECTED -> ChangeSourceState.UNCHANGED
+        ChangeApplyRejection.WRITE_SCOPE_REJECTED,
+        ChangeApplyRejection.EARLIER_EDIT_UNFINISHED -> ChangeSourceState.UNCHANGED
         ChangeApplyRejection.ROLLED_BACK -> ChangeSourceState.RESTORED
         ChangeApplyRejection.RECOVERY_REQUIRED,
         ChangeApplyRejection.RESULTING_GENERATION_UNAVAILABLE,
@@ -272,6 +277,7 @@ private fun ChangeApplyRejection.nextAction(): ChangeNextAction =
         ChangeApplyRejection.PLAN_NOT_FOUND,
         ChangeApplyRejection.ROOT_MISMATCH,
         ChangeApplyRejection.WRITE_SCOPE_REJECTED -> ChangeNextAction.REPORT_FAILURE
+        ChangeApplyRejection.EARLIER_EDIT_UNFINISHED -> ChangeNextAction.RESTORE_EARLIER_EDIT
         ChangeApplyRejection.GENERATION_STALE,
         ChangeApplyRejection.CONTENT_CHANGED,
         ChangeApplyRejection.ROLLED_BACK -> ChangeNextAction.FIND_TARGET_AGAIN

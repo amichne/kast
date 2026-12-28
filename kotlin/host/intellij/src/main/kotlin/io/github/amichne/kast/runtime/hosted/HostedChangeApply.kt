@@ -49,6 +49,10 @@ internal suspend fun applyHostedChange(
         HostedApplicationHistory.Unattempted -> Unit
         is HostedApplicationHistory.Terminal -> return history.outcome
     }
+    when (val admitted = resources.resolutions.unfinished().admitNewEdit()) {
+        is Refinement.Refined -> Unit
+        is Refinement.Rejected -> return OperationOutcome.Rejected(admitted.failure)
+    }
     val fresh =
         when (val observed = readFreshHostedMutation(project, query, plan, limits)) {
             is Refinement.Refined -> observed.value

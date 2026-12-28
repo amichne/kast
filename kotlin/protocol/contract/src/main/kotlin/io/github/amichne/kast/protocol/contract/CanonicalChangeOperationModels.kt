@@ -286,6 +286,8 @@ enum class ChangeApplyRejection : OperationRejection {
     GENERATION_STALE,
     CONTENT_CHANGED,
     WRITE_SCOPE_REJECTED,
+    /** A second edit on top of a half-changed file would hide which content a restore must give back. */
+    EARLIER_EDIT_UNFINISHED,
     ROLLED_BACK,
     RECOVERY_REQUIRED,
     RESULTING_GENERATION_UNAVAILABLE,

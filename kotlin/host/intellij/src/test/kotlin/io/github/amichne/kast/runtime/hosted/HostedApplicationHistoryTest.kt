@@ -6,7 +6,11 @@ import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
 import io.github.amichne.kast.change.verify.LiveChangeReplay
 import io.github.amichne.kast.change.verify.replay
+import io.github.amichne.kast.evidence.contract.MutationPlanBinding
+import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
+import io.github.amichne.kast.evidence.contract.UnfinishedEdits
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
@@ -61,6 +65,21 @@ class HostedApplicationHistoryTest {
         val state = observeHostedApplication(plan, LiveChangeReplay.RolledBack) { error("Already applied") }
         val terminal = assertInstanceOf<HostedApplicationHistory.Terminal>(state)
         assertEquals(OperationOutcome.Rejected(ChangeApplyRejection.ROLLED_BACK), terminal.outcome)
+    }
+
+    @Test
+    fun `a new edit waits until each earlier edit has an end`() {
+        val earlier = MutationPlanBinding.parse(plan.planId.value)
+        val binding = assertInstanceOf<Refinement.Refined<MutationPlanBinding>>(earlier).value
+        assertEquals(Refinement.Refined(Unit), UnfinishedEdits.Listed(emptyList()).admitNewEdit())
+        assertEquals(
+            Refinement.Rejected(ChangeApplyRejection.EARLIER_EDIT_UNFINISHED),
+            UnfinishedEdits.Listed(listOf(binding)).admitNewEdit(),
+        )
+        assertEquals(
+            Refinement.Rejected(ChangeApplyRejection.WRITE_SCOPE_REJECTED),
+            UnfinishedEdits.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD).admitNewEdit(),
+        )
     }
 
     private fun assertInterrupted(state: HostedApplicationHistory) {
