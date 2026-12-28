@@ -18,6 +18,11 @@ enum class OpenFlow(val repair: String, val source: OpenFlowSource = OpenFlowSou
         OpenFlowSource.PRODUCT,
     ),
     ASSUMES_TYPE("this cast can fail at run time; carry the type, or test it with `is` or `as?`", OpenFlowSource.PRODUCT),
+    CLAIMS_CERTAINTY(
+        "this fallback gives a definite answer because no test succeeded; give the doubt or a refusal there, and " +
+            "name the evidence for the definite answer",
+        OpenFlowSource.PRODUCT,
+    ),
     HIDES_RULES("this suppression hides more rules than it names; name each rule in a plain literal"),
 }
 

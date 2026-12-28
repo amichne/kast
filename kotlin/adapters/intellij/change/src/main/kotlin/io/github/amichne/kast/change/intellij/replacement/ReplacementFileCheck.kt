@@ -155,8 +155,8 @@ internal class ReplacementFileCheck(
                 !isResolved(call) -> AttemptObservation.Failed(ResidueDetail.REPLACEMENT_UNRESOLVED)
                 !typeOf(call.withQualifier()).isShownEqual(originalType(attempt.call.observed.expression)) ->
                     AttemptObservation.Failed(ResidueDetail.RESULT_TYPE_DIFFERS)
-                !keepsArgumentTypes(attempt, call) -> AttemptObservation.Failed(ResidueDetail.ARGUMENT_TYPE_DIFFERS)
-                else -> AttemptObservation.Verified
+                keepsArgumentTypes(attempt, call) -> AttemptObservation.Verified
+                else -> AttemptObservation.Failed(ResidueDetail.ARGUMENT_TYPE_DIFFERS)
             }
 
         private fun KaSession.isResolved(call: KtCallExpression): Boolean =

@@ -7,8 +7,11 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtBinaryExpressionWithTypeRHS
 import org.jetbrains.kotlin.psi.KtBreakExpression
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtContinueExpression
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtExpressionWithLabel
+import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtNullableType
@@ -21,7 +24,12 @@ import org.jetbrains.kotlin.psi.KtUserType
 
 internal class ClosedFlowScanner : AutoCloseable {
     sealed interface Scan {
-        data class Accepted(val findings: List<OpenFlowFinding>) : Scan
+        /** The [fallbacks] are not findings yet: [states] of other files decide what they claim. */
+        data class Accepted(
+            val findings: List<OpenFlowFinding>,
+            val states: List<StateDeclaration>,
+            val fallbacks: List<FallbackState>,
+        ) : Scan
 
         data class Rejected(val violation: ClosedFlowViolation.MalformedSource) : Scan
     }
@@ -33,11 +41,26 @@ internal class ClosedFlowScanner : AutoCloseable {
             is KotlinSyntax.Parse.Malformed ->
                 Scan.Rejected(ClosedFlowViolation.MalformedSource(path, parse.line))
             is KotlinSyntax.Parse.Parsed -> {
-                val forms = OpenFlowVisitor().also(parse.file::accept).found
+                val visitor = OpenFlowVisitor(parse.file).also(parse.file::accept)
+                // Product source cannot see the types of test source, which can have the same names.
+                val canClaim = OpenFlow.CLAIMS_CERTAINTY.countsIn(path)
+                val finding = { element: PsiElement, form: OpenFlow ->
+                    OpenFlowFinding(path, line(content, element.textOffset), form)
+                }
                 Scan.Accepted(
-                    forms
-                        .filter { (_, form) -> form.source == OpenFlowSource.ALL || isProductSource(path) }
-                        .map { (element, form) -> OpenFlowFinding(path, line(content, element.textOffset), form) }
+                    findings =
+                        visitor.found.filter { (_, form) -> form.countsIn(path) }.map { finding(it.first, it.second) },
+                    states = visitor.states.filter { canClaim },
+                    fallbacks =
+                        visitor.fallbacks
+                            .filter { canClaim }
+                            .map { value ->
+                                FallbackState(
+                                    finding = finding(value, OpenFlow.CLAIMS_CERTAINTY),
+                                    written = value.writtenStates(),
+                                    scope = value.nameScope(parse.file),
+                                )
+                            },
                 )
             }
         }
@@ -45,13 +68,27 @@ internal class ClosedFlowScanner : AutoCloseable {
     override fun close() = syntax.close()
 }
 
+private fun OpenFlow.countsIn(path: String): Boolean = source == OpenFlowSource.ALL || isProductSource(path)
+
 /** Test source sets, test data and fixture projects are not part of the product. */
 private fun isProductSource(path: String): Boolean = path.split('/').none(TEST_SEGMENT::matches)
 
 private val TEST_SEGMENT = Regex("fixtures|testData|test|test[A-Z]\\w*|\\w+Test")
 
-private class OpenFlowVisitor : KtTreeVisitorVoid() {
+private class OpenFlowVisitor(private val file: KtFile) : KtTreeVisitorVoid() {
     val found = mutableListOf<Pair<PsiElement, OpenFlow>>()
+    val states = mutableListOf<StateDeclaration>()
+    val fallbacks = mutableListOf<KtExpression>()
+
+    override fun visitClassOrObject(declaration: KtClassOrObject) {
+        super.visitClassOrObject(declaration)
+        declaration.stateDeclaration(file)?.let(states::add)
+    }
+
+    override fun visitExpression(expression: KtExpression) {
+        super.visitExpression(expression)
+        expression.fallback()?.let(fallbacks::add)
+    }
 
     override fun visitReturnExpression(expression: KtReturnExpression) {
         super.visitReturnExpression(expression)

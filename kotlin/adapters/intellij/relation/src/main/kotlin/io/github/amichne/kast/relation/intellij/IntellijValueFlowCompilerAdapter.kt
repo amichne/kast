@@ -162,7 +162,7 @@ class IntellijValueFlowCompilerAdapter(
         val nativeType =
             observation.observedAnalyze(expression) {
                 val type = expression.expressionType
-                if (type == null || type is KaErrorType) NativeValueType.UNRESOLVED else NativeValueType.RESOLVED
+                if (type != null && type !is KaErrorType) NativeValueType.RESOLVED else NativeValueType.UNRESOLVED
             }
         if (nativeType == NativeValueType.UNRESOLVED)
             return ValueSiteResolution.Rejected(ValueFlowRejection.UNRESOLVED_SEED)

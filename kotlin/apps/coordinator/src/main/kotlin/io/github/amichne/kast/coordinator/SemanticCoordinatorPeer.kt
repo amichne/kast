@@ -88,8 +88,8 @@ internal data class ServiceProcessIncarnation(val pid: Long, val startedAt: Stri
             started != null && started.toString() != startedAt -> SemanticPeerIncarnation.EXITED
             !process.isAlive -> SemanticPeerIncarnation.EXITED
             awaitsReaping(processes.resolve("$pid/stat")) -> SemanticPeerIncarnation.EXITED
-            started == null -> SemanticPeerIncarnation.UNPROVEN
-            else -> SemanticPeerIncarnation.LIVE
+            started != null -> SemanticPeerIncarnation.LIVE
+            else -> SemanticPeerIncarnation.UNPROVEN
         }
     }
 

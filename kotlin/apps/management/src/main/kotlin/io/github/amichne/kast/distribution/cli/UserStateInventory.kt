@@ -78,8 +78,8 @@ internal class UserStateInventory(
                 UserStateRemoval.Rejected(UserStateCleanupFailure.ACTIVE_HOST)
             settledMutations.any { proof -> artifacts.none { it.path == proof.database } } ->
                 UserStateRemoval.Rejected(UserStateCleanupFailure.OWNERSHIP_UNPROVEN)
-            artifacts.any { !it.unchanged() } -> UserStateRemoval.Rejected(UserStateCleanupFailure.OWNERSHIP_UNPROVEN)
-            else -> UserStateRemoval.Completed
+            artifacts.all { it.unchanged() } -> UserStateRemoval.Completed
+            else -> UserStateRemoval.Rejected(UserStateCleanupFailure.OWNERSHIP_UNPROVEN)
         }
 
     fun remove(): UserStateRemoval {

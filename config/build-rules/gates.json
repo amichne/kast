@@ -48,7 +48,9 @@
         "DiscardsReason.kt": "STATIC",
         "ErasesOutcome.kt": "STATIC",
         "ExplicitDiscard.kt": "STATIC",
-        "EscapeSuppressionCase.kt": "STATIC"
+        "EscapeSuppressionCase.kt": "STATIC",
+        "ClaimsCertainty.kt": "STATIC",
+        "ClaimsCertaintyFromNull.kt": "STATIC"
       }
     },
     "test": {
@@ -98,7 +100,9 @@
         "DiscardsReason.kt": "STATIC",
         "ErasesOutcome.kt": "STATIC",
         "ExplicitDiscard.kt": "NEVER",
-        "EscapeSuppressionCase.kt": "STATIC"
+        "EscapeSuppressionCase.kt": "STATIC",
+        "ClaimsCertainty.kt": "NEVER",
+        "ClaimsCertaintyFromNull.kt": "NEVER"
       }
     },
     "build-logic": {
@@ -149,7 +153,9 @@
         "NestedInExpression.kt": "STATIC",
         "DiscardsReason.kt": "STATIC",
         "ErasesOutcome.kt": "STATIC",
-        "ExplicitDiscard.kt": "NEVER"
+        "ExplicitDiscard.kt": "NEVER",
+        "ClaimsCertainty.kt": "NEVER",
+        "ClaimsCertaintyFromNull.kt": "NEVER"
       }
     }
   },

@@ -265,6 +265,29 @@
       ]
     },
     {
+      "name": "a fallback that claims certainty",
+      "rule": "every-case",
+      "reason": "(?s)(?=.*ClaimsCertainty\\.kt[^\\n]*CLAIMS_CERTAINTY)(?=.*ClaimsCertaintyFromNull\\.kt[^\\n]*CLAIMS_CERTAINTY)",
+      "edits": [
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Limits.kt",
+          "from": "kotlin/accept/Limits.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/Coverage.kt",
+          "from": "kotlin/accept/Coverage.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/ClaimsCertainty.kt",
+          "from": "kotlin/reject/ClaimsCertainty.kt"
+        },
+        {
+          "write": "kotlin/distribution/output/src/main/kotlin/buildrulesprobe/ClaimsCertaintyFromNull.kt",
+          "from": "kotlin/reject/ClaimsCertaintyFromNull.kt"
+        }
+      ]
+    },
+    {
       "name": "an outcome that nobody uses",
       "rule": "no-dropped-outcome",
       "reason": "(?i)unused return value",
