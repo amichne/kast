@@ -41,32 +41,48 @@ sealed interface DeclarationTypeArgumentPattern {
         DeclarationTypeArgumentPattern
 }
 
+/** What a name in type text names. A list declares its type parameters, so each other name is a class. */
+sealed interface DeclarationTypeTarget {
+    data class OfClass(val name: DeclarationClassName) : DeclarationTypeTarget
+
+    data class OfTypeParameter(val name: String) : DeclarationTypeTarget
+
+    data object Dynamic : DeclarationTypeTarget
+}
+
 /**
  * One exact type in Kotlin source notation with qualified names, such as `kotlin.collections.List<kotlin.String>?`.
- * `(A) -> B` names `kotlin.Function1<A, B>`. A name of one segment also names a type parameter. The text `!` matches
- * only a Java type; a Java type also matches the same text with `?` or with no mark.
+ * `(A) -> B` names `kotlin.Function1<A, B>`. The text `!` matches only a Java type; a Java type also matches the same
+ * text with `?` or with no mark.
  */
 data class DeclarationTypePattern
 internal constructor(
-    val name: DeclarationClassName,
+    val target: DeclarationTypeTarget,
     val arguments: List<DeclarationTypeArgumentPattern>,
     val nullability: DeclarationNullability,
 ) {
     fun matches(type: DeclarationType): DeclarationMatch =
         when (type) {
             is DeclarationType.OfClass ->
-                DeclarationMatch.of(name == type.name && admits(type.nullability)).and(matchesArguments(type.arguments))
+                DeclarationMatch.of(target == DeclarationTypeTarget.OfClass(type.name) && admits(type.nullability))
+                    .and(matchesArguments(type.arguments))
             is DeclarationType.OfTypeParameter ->
-                DeclarationMatch.of(name.value == type.name && arguments.isEmpty() && admits(type.nullability))
+                DeclarationMatch.of(
+                    target == DeclarationTypeTarget.OfTypeParameter(type.name) && admits(type.nullability)
+                )
             is DeclarationType.Between -> matches(type.lower.asPlatform()).or(matches(type.upper.asPlatform()))
-            DeclarationType.Dynamic -> DeclarationMatch.of(name.value == "dynamic" && arguments.isEmpty())
+            DeclarationType.Dynamic -> DeclarationMatch.of(target == DeclarationTypeTarget.Dynamic)
             DeclarationType.Unnamed -> DeclarationMatch.DIFFERS
             DeclarationType.Unresolved -> DeclarationMatch.UNPROVEN
         }
 
     /** Each class that the text names. The compiler makes function classes on demand, so no index holds them. */
     fun classNames(): Set<DeclarationClassName> = buildSet {
-        if ('.' in name.value && !FUNCTION_CLASS.matches(name.value)) add(name)
+        when (target) {
+            is DeclarationTypeTarget.OfClass -> if (!FUNCTION_CLASS.matches(target.name.value)) add(target.name)
+            is DeclarationTypeTarget.OfTypeParameter,
+            DeclarationTypeTarget.Dynamic -> Unit
+        }
         for (argument in arguments) when (argument) {
             DeclarationTypeArgumentPattern.Star -> Unit
             is DeclarationTypeArgumentPattern.Projected -> addAll(argument.type.classNames())
@@ -74,9 +90,33 @@ internal constructor(
     }
 
     fun render(): String {
+        val name =
+            when (target) {
+                is DeclarationTypeTarget.OfClass -> target.name.value
+                is DeclarationTypeTarget.OfTypeParameter -> target.name
+                DeclarationTypeTarget.Dynamic -> "dynamic"
+            }
         val list = if (arguments.isEmpty()) "" else arguments.joinToString(", ", "<", ">") { it.render() }
-        return "${name.value}$list${nullability.suffix()}"
+        return "$name$list${nullability.suffix()}"
     }
+
+    /** `Any?` admits each type, so it bounds nothing. */
+    internal fun isNoBound(): Boolean =
+        when (nullability) {
+            DeclarationNullability.NULLABLE,
+            DeclarationNullability.PLATFORM -> target is DeclarationTypeTarget.OfClass && target.name.value == ANY
+            DeclarationNullability.NOT_NULL,
+            DeclarationNullability.DEFINITELY_NOT_NULL -> false
+        }
+
+    /** Java separates `int` from `Integer`, which is `kotlin.Int!`, so text with no mark names the primitive only. */
+    internal fun namesPrimitive(): Boolean =
+        when (target) {
+            is DeclarationTypeTarget.OfClass ->
+                nullability == DeclarationNullability.NOT_NULL && target.name.value in JAVA_PRIMITIVES
+            is DeclarationTypeTarget.OfTypeParameter,
+            DeclarationTypeTarget.Dynamic -> false
+        }
 
     private fun admits(actual: DeclarationNullability): Boolean =
         when (actual) {
@@ -97,22 +137,8 @@ internal constructor(
         internal const val MAX_LENGTH = 4096
         internal const val MAX_NESTING = 64
 
-        fun parse(raw: String): Refinement<DeclarationTypePattern, DeclarationTypePatternFailure> =
+        internal fun parse(raw: String): Refinement<DeclarationTypePattern, DeclarationTypePatternFailure> =
             parsed(raw) { type() }
-    }
-}
-
-/** One value parameter of an exact overload. */
-data class DeclarationParameterPattern(val type: DeclarationTypePattern, val arity: DeclarationParameterArity) {
-    fun matches(parameter: DeclarationParameter): DeclarationMatch =
-        DeclarationMatch.of(arity == parameter.arity).and(type.matches(parameter.type))
-
-    fun render(): String = arity.prefix() + type.render()
-
-    companion object {
-        /** A whole list in declaration order, such as `(kotlin.String, vararg kotlin.Int)`. `()` takes no parameter. */
-        fun parseList(raw: String): Refinement<List<DeclarationParameterPattern>, DeclarationTypePatternFailure> =
-            parsed(raw) { parameters() }
     }
 }
 
@@ -139,7 +165,7 @@ private fun DeclarationTypeArgumentPattern.render(): String =
     }
 
 /** A bound of a Java range has the null state of the range, not its own. */
-private fun DeclarationType.asPlatform(): DeclarationType =
+internal fun DeclarationType.asPlatform(): DeclarationType =
     when (this) {
         is DeclarationType.OfClass -> copy(nullability = DeclarationNullability.PLATFORM)
         is DeclarationType.OfTypeParameter -> copy(nullability = DeclarationNullability.PLATFORM)
@@ -152,7 +178,7 @@ private fun DeclarationType.asPlatform(): DeclarationType =
 private val FUNCTION_CLASS =
     Regex("kotlin\\.(Function|coroutines\\.SuspendFunction|reflect\\.K(Suspend)?Function)[0-9]+")
 
-private fun <Value> parsed(
+internal fun <Value> parsed(
     raw: String,
     rule: DeclarationTypeParser.() -> Parsed<Value>,
 ): Refinement<Value, DeclarationTypePatternFailure> =

@@ -1452,6 +1452,34 @@
     "schema_valid": true
   },
   {
+    "id": "predicate-parameters-can-declare-type-parameters",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "PARAMETERS",
+              "list": "<T : kotlin.Number>(T)"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": true
+  },
+  {
     "id": "predicate-parameters-need-the-parentheses",
     "tool": "query_symbols",
     "arguments": {

@@ -21,10 +21,10 @@ import io.github.amichne.kast.symbol.contract.DeclarationModality
 import io.github.amichne.kast.symbol.contract.DeclarationModalityFact
 import io.github.amichne.kast.symbol.contract.DeclarationModifier
 import io.github.amichne.kast.symbol.contract.DeclarationReceiver
+import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypes
 import io.github.amichne.kast.symbol.contract.SymbolExactRejection
 import io.github.amichne.kast.symbol.contract.render
-import io.github.amichne.kast.symbol.contract.renderList
 
 internal fun QuerySymbolFacts.project(output: QueryOutputDocument.Symbols): FactsProjection {
     if (QuerySymbolFieldDocument.FACTS !in output.fields.values) return FactsProjection.NotSelected
@@ -75,28 +75,39 @@ private fun DeclarationTypes.project(): TypesProjection =
         is DeclarationTypes.Variable -> {
             val result = ProtocolText.parse(type.render()).refinedForQueryOrNull()
             if (result == null) TypesProjection.Rejected(FactsProjectionFailure.RESULT_TYPE)
-            else QueryDeclarationTypesDocument(result = result).with(receiver)
+            else QueryDeclarationTypesDocument(result = result).with(context, receiver)
         }
         is DeclarationTypes.Function -> {
-            val list = ProtocolText.parse(parameters.renderList()).refinedForQueryOrNull()
+            val list = ProtocolText.parse(renderParameters()).refinedForQueryOrNull()
             val returned = ProtocolText.parse(result.render()).refinedForQueryOrNull()
             when {
                 list == null -> TypesProjection.Rejected(FactsProjectionFailure.PARAMETERS)
                 returned == null -> TypesProjection.Rejected(FactsProjectionFailure.RESULT_TYPE)
-                else -> QueryDeclarationTypesDocument(parameters = list, result = returned).with(receiver)
+                else -> QueryDeclarationTypesDocument(parameters = list, result = returned).with(context, receiver)
             }
         }
     }
 
-private fun QueryDeclarationTypesDocument.with(declared: DeclarationReceiver): TypesProjection =
-    when (declared) {
-        DeclarationReceiver.Absent -> TypesProjection.Projected(this)
+private fun QueryDeclarationTypesDocument.with(
+    parameters: List<DeclarationType>,
+    declared: DeclarationReceiver,
+): TypesProjection {
+    val scoped =
+        if (parameters.isEmpty()) this
+        else
+            when (val text = ProtocolText.parse(parameters.joinToString(", ", "(", ")") { it.render() })) {
+                is Refinement.Refined -> copy(context = text.value)
+                is Refinement.Rejected -> return TypesProjection.Rejected(FactsProjectionFailure.CONTEXT_PARAMETERS)
+            }
+    return when (declared) {
+        DeclarationReceiver.Absent -> TypesProjection.Projected(scoped)
         is DeclarationReceiver.Present ->
             when (val text = ProtocolText.parse(declared.type.render())) {
-                is Refinement.Refined -> TypesProjection.Projected(copy(receiver = text.value))
+                is Refinement.Refined -> TypesProjection.Projected(scoped.copy(receiver = text.value))
                 is Refinement.Rejected -> TypesProjection.Rejected(FactsProjectionFailure.RECEIVER_TYPE)
             }
     }
+}
 
 private fun DeclarationAnnotationResolution.document(): QueryAnnotationResolutionDocument =
     when (this) {

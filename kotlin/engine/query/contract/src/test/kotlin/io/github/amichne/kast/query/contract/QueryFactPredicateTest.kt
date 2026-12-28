@@ -11,7 +11,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationModifier
 import io.github.amichne.kast.symbol.contract.DeclarationNullability
 import io.github.amichne.kast.symbol.contract.DeclarationParameter
 import io.github.amichne.kast.symbol.contract.DeclarationParameterArity
-import io.github.amichne.kast.symbol.contract.DeclarationParameterPattern
+import io.github.amichne.kast.symbol.contract.DeclarationParameterListPattern
 import io.github.amichne.kast.symbol.contract.DeclarationReceiver
 import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypes
@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test
 
 class QueryFactPredicateTest {
     @Test
-    fun `a parameter list selects one overload`() {
-        val overload = facts(types = function(parameters = listOf("kotlin.String", "kotlin.Int")))
+    fun `a parameter list compares each parameter in order`() {
+        val overload = facts(types = function(listOf("kotlin.String", "kotlin.Int").map { parameter(ofClass(it)) }))
 
         assertEquals(QueryFactEvaluation.Matches, parameters("(kotlin.String, kotlin.Int)").evaluate(overload))
         assertEquals(QueryFactEvaluation.Differs, parameters("(kotlin.Int, kotlin.String)").evaluate(overload))
@@ -37,14 +37,7 @@ class QueryFactPredicateTest {
     @Test
     fun `an unresolved parameter leaves an overload unproven only when nothing else excludes it`() {
         val broken =
-            facts(
-                types =
-                    DeclarationTypes.Function(
-                        DeclarationReceiver.Absent,
-                        listOf(parameter(DeclarationType.Unresolved), parameter(ofClass("kotlin.Int"))),
-                        ofClass("kotlin.Unit"),
-                    )
-            )
+            facts(types = function(listOf(parameter(DeclarationType.Unresolved), parameter(ofClass("kotlin.Int")))))
         val unproven = QueryFactEvaluation.Unproven(QueryFactGap.TYPE_UNRESOLVED)
 
         assertEquals(unproven, parameters("(kotlin.String, kotlin.Int)").evaluate(broken))
@@ -61,13 +54,14 @@ class QueryFactPredicateTest {
         val extension =
             facts(
                 types =
-                    DeclarationTypes.Function(
-                        DeclarationReceiver.Present(ofClass("a.Scope")),
-                        listOf(parameter(ofClass("kotlin.Int"))),
-                        ofClass("kotlin.String", DeclarationNullability.NULLABLE),
-                    )
+                    function(listOf(parameter(ofClass("kotlin.Int"))))
+                        .copy(
+                            receiver = DeclarationReceiver.Present(ofClass("a.Scope")),
+                            result = ofClass("kotlin.String", DeclarationNullability.NULLABLE),
+                        )
             )
-        val property = facts(types = DeclarationTypes.Variable(DeclarationReceiver.Absent, ofClass("kotlin.String")))
+        val property =
+            facts(types = DeclarationTypes.Variable(emptyList(), DeclarationReceiver.Absent, ofClass("kotlin.String")))
         val selected = { position: QueryTypePosition, name: String, facts: DeclarationFacts ->
             typeClass(position, name).evaluate(facts) == QueryFactEvaluation.Matches
         }
@@ -133,11 +127,13 @@ class QueryFactPredicateTest {
     private fun annotations(resolution: DeclarationAnnotationResolution, vararg names: String) =
         DeclarationAnnotations.of(names.mapTo(linkedSetOf(), ::className), resolution)
 
-    private fun function(parameters: List<String> = emptyList()): DeclarationTypes =
+    private fun function(parameters: List<DeclarationParameter> = emptyList()) =
         DeclarationTypes.Function(
-            DeclarationReceiver.Absent,
-            parameters.map { parameter(ofClass(it)) },
-            ofClass("kotlin.Unit"),
+            context = emptyList(),
+            typeParameters = emptyList(),
+            receiver = DeclarationReceiver.Absent,
+            parameters = parameters,
+            result = ofClass("kotlin.Unit"),
         )
 
     private fun parameter(type: DeclarationType) = DeclarationParameter(type, DeclarationParameterArity.SINGLE)
@@ -146,7 +142,7 @@ class QueryFactPredicateTest {
         DeclarationType.OfClass(className(name), emptyList(), nullability)
 
     private fun parameters(raw: String) =
-        QueryFactPredicate.Parameters(DeclarationParameterPattern.parseList(raw).refined())
+        QueryFactPredicate.Parameters(DeclarationParameterListPattern.parse(raw).refined())
 
     private fun typeClass(position: QueryTypePosition, name: String) =
         QueryFactPredicate.TypeClass(position, className(name))

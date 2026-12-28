@@ -50,7 +50,12 @@ class QueryFactsWireTest {
                 QueryAnnotationsDocument(QueryAnnotationResolutionDocument.COMPLETE, list(text("sample.Marker"))),
             modifiers = list(QueryModifierDocument.SUSPEND),
             modality = QueryModalityFactDocument.OPEN,
-            types = QueryDeclarationTypesDocument(parameters = text("(kotlin.String)"), result = text("kotlin.Int")),
+            types =
+                QueryDeclarationTypesDocument(
+                    context = text("(sample.Scope)"),
+                    parameters = text("(kotlin.String)"),
+                    result = text("kotlin.Int"),
+                ),
         )
 
     private fun symbol(facts: QueryDeclarationFactsDocument?) =

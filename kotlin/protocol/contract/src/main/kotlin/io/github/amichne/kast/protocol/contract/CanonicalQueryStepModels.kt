@@ -55,7 +55,10 @@ sealed interface QueryPredicateDocument {
     @SerialName("DECLARED_TYPE")
     data class DeclaredType(val position: QueryTypePositionDocument, val name: ProtocolText) : QueryPredicateDocument
 
-    /** One exact overload, by its whole parameter list, such as `(kotlin.String, vararg kotlin.Int?)`. */
+    /**
+     * The whole parameter list of a function, such as `(kotlin.String, vararg kotlin.Int?)`. Overloads that differ only
+     * in the receiver, the context parameters or the result have the same list.
+     */
     @Serializable @SerialName("PARAMETERS") data class Parameters(val list: ProtocolText) : QueryPredicateDocument
 }
 

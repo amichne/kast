@@ -45,7 +45,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import kotlinx.coroutines.runBlocking
 
-/** A query selects declarations by compiler facts, and an exact overload can seed a relation. */
+/** A query selects declarations by compiler facts, and one parameter list can seed a relation. */
 class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
@@ -59,10 +59,15 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
         assertEquals(mapOf("loadUser" to "()", "inBuilder" to "(sample.CoroutineScope)"), facts)
     }
 
-    fun testOneExactOverloadGivesOnlyItsOwnCallers() {
+    fun testOneParameterListGivesOnlyTheCallersOfItsOverload() {
         val fixture = prepare()
         for ((parameters, caller) in
-            listOf("(kotlin.String)" to "callsText", "(kotlin.String, kotlin.Int?)" to "callsBoth")) {
+            listOf(
+                "(kotlin.String)" to "callsText",
+                "(kotlin.String, kotlin.Int?)" to "callsBoth",
+                "<T : sample.CoroutineScope>(T)" to "callsBounded",
+                "<T>(T)" to "callsUnbounded",
+            )) {
             val rows =
                 fixture.select(
                     where(QueryPredicateDocument.Parameters(text(parameters))),
@@ -72,10 +77,27 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
         }
     }
 
-    fun testAnUnknownClassIsAbsentWhenEveryOwnedRootIsImported() {
-        val outcome = prepare().execute(listOf(where(annotated("sample.Late"))))
+    fun testANameThatIsNoClassIsAbsentWhenEveryOwnedRootIsImported() {
+        val fixture = prepare()
+        val unknown =
+            listOf(annotated("sample.Late")) +
+                listOf("(String)", "(T)", "(sample.CoroutineScope, () -> Strin)", "<T : Strin>(T)").map {
+                    QueryPredicateDocument.Parameters(text(it))
+                }
+        for (predicate in unknown) {
+            val outcome = fixture.execute(listOf(where(predicate)))
+            assertEquals("$predicate", QueryExecutionRejectionDocument.PREDICATE_CLASS_ABSENT, rejection(outcome))
+        }
+    }
 
-        assertEquals(QueryExecutionRejectionDocument.PREDICATE_CLASS_ABSENT, rejection(outcome))
+    fun testAnAliasOfAnAnnotationIsRefusedAndItsClassSelectsBothSpellings() {
+        val fixture = prepare()
+
+        val alias = fixture.execute(listOf(where(annotated("sample.Alias"))))
+
+        assertEquals(QueryExecutionRejectionDocument.PREDICATE_CLASS_NOT_CANONICAL, rejection(alias))
+        val rows = fixture.select(where(annotated("sample.Marker")))
+        assertEquals(listOf("throughAlias", "throughClass"), rows.map { it.name?.value }.sortedBy { it })
     }
 
     fun testAnUnknownClassNamesTheRootThatNoImportCovers() {
@@ -237,6 +259,19 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
                     fun find(text: String, limit: Int?): String = text
                     fun callsText(): String = find("a")
                     fun callsBoth(): String = find("a", 1)
+                    fun <T> pick(value: T): T = value
+                    fun <T : CoroutineScope> pick(value: T): T = value
+                    fun callsUnbounded(): String = pick("a")
+                    fun callsBounded(scope: CoroutineScope): CoroutineScope = pick(scope)
+                    """
+                        .trimIndent(),
+                "Marks.kt" to
+                    """
+                    package sample
+                    annotation class Marker
+                    typealias Alias = Marker
+                    @Marker fun throughClass(): Int = 1
+                    @Alias fun throughAlias(): Int = 1
                     """
                         .trimIndent(),
             )

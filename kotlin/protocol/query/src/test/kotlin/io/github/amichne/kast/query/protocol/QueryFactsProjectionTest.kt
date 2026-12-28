@@ -26,6 +26,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationParameter
 import io.github.amichne.kast.symbol.contract.DeclarationParameterArity
 import io.github.amichne.kast.symbol.contract.DeclarationReceiver
 import io.github.amichne.kast.symbol.contract.DeclarationType
+import io.github.amichne.kast.symbol.contract.DeclarationTypeParameter
 import io.github.amichne.kast.symbol.contract.DeclarationTypes
 import io.github.amichne.kast.symbol.contract.SymbolExactRejection
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,8 +43,9 @@ class QueryFactsProjectionTest {
                 modality = QueryModalityFactDocument.PLUGIN_NOT_APPLIED,
                 types =
                     QueryDeclarationTypesDocument(
+                        context = text("(sample.Scope, kotlin.Int)"),
                         receiver = text("kotlin.String"),
-                        parameters = text("(kotlin.String, vararg kotlin.Int?)"),
+                        parameters = text("<T : kotlin.Number>(kotlin.String, vararg kotlin.Int?)"),
                         result = text("kotlin.Int"),
                     ),
             )
@@ -85,15 +87,28 @@ class QueryFactsProjectionTest {
             modality = DeclarationModalityFact.PluginNotApplied,
             types =
                 DeclarationTypes.Function(
-                    DeclarationReceiver.Present(string),
-                    listOf(
-                        DeclarationParameter(string, DeclarationParameterArity.SINGLE),
-                        DeclarationParameter(
-                            type("kotlin.Int", DeclarationNullability.NULLABLE),
-                            DeclarationParameterArity.VARARG,
+                    context =
+                        listOf(
+                            type("sample.Scope", DeclarationNullability.NOT_NULL),
+                            type("kotlin.Int", DeclarationNullability.NOT_NULL),
                         ),
-                    ),
-                    type("kotlin.Int", DeclarationNullability.NOT_NULL),
+                    typeParameters =
+                        listOf(
+                            DeclarationTypeParameter.of(
+                                "T",
+                                listOf(type("kotlin.Number", DeclarationNullability.NOT_NULL)),
+                            )
+                        ),
+                    receiver = DeclarationReceiver.Present(string),
+                    parameters =
+                        listOf(
+                            DeclarationParameter(string, DeclarationParameterArity.SINGLE),
+                            DeclarationParameter(
+                                type("kotlin.Int", DeclarationNullability.NULLABLE),
+                                DeclarationParameterArity.VARARG,
+                            ),
+                        ),
+                    result = type("kotlin.Int", DeclarationNullability.NOT_NULL),
                 ),
         )
     }

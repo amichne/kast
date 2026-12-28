@@ -13,6 +13,8 @@ import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiModifierListOwner
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiParameter
+import com.intellij.psi.PsiPrimitiveType
 import com.intellij.psi.PsiType
 import com.intellij.psi.PsiVariable
 import io.github.amichne.kast.kernel.Refinement
@@ -28,6 +30,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationParameterArity
 import io.github.amichne.kast.symbol.contract.DeclarationReceiver
 import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypes
+import io.github.amichne.kast.symbol.contract.asJavaObject
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotated
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotation
@@ -46,7 +49,11 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaScriptSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
+import org.jetbrains.kotlin.builtins.StandardNames
+import org.jetbrains.kotlin.descriptors.annotations.AnnotationUseSiteTarget
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.load.java.JvmAnnotationNames
+import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtModifierListOwner
 
@@ -61,7 +68,7 @@ internal fun KaSession.declarationFacts(
     val names =
         if (declaration is PsiMember && declaration !is KtModifierListOwner)
             declaration.annotationNames() + kotlinNames(subject)
-        else subject.annotated().flatMap { it.annotations }.map { annotationNames(it) }
+        else subject.ownAnnotations().map(::annotationNames)
     return DeclarationFacts(
         annotations = annotations(names),
         modifiers = subject.compilerModifiers() + declaration.keywordModifiers(),
@@ -75,24 +82,32 @@ internal fun KaSession.javaMemberFacts(member: PsiMember, plugins: CompilerPlugi
     val modality =
         if (member.hasModifierProperty(PsiModifier.FINAL)) DeclarationModality.FINAL else DeclarationModality.OPEN
     return DeclarationFacts(
-        annotations = annotations(member.annotationNames()),
+        annotations = annotations(member.annotationNames().map { it.withKotlinName() }),
         modifiers = member.keywordModifiers(),
         modality = modality(if (member is PsiVariable) DeclarationModality.FINAL else modality, plugins),
         types =
             when (member) {
-                is PsiMethod ->
+                is PsiMethod -> {
+                    val declared = member.parameterList.parameters.map { it to it.type.element().asKaType(member) }
                     DeclarationTypes.Function(
-                        DeclarationReceiver.Absent,
-                        member.parameterList.parameters.map { declared ->
-                            parameter(
-                                declared.type.element().asKaType(member)?.let { declarationType(it) },
-                                declared.isVarArgs,
-                            )
-                        },
-                        member.returnType?.asKaType(member)?.let { declarationType(it) } ?: DeclarationType.Unresolved,
+                        context = emptyList(),
+                        typeParameters = typeParameters(emptyList(), declared.mapNotNull { it.second }),
+                        receiver = DeclarationReceiver.Absent,
+                        parameters =
+                            declared.map { (parameter, type) ->
+                                parameter(
+                                    type?.let { declarationType(it).declaredAs(parameter.type.element()) },
+                                    parameter.isVarArgs,
+                                )
+                            },
+                        result =
+                            member.returnType?.asKaType(member)?.let { declarationType(it) }
+                                ?: DeclarationType.Unresolved,
                     )
+                }
                 is PsiVariable ->
                     DeclarationTypes.Variable(
+                        emptyList(),
                         DeclarationReceiver.Absent,
                         member.type.asKaType(member)?.let { declarationType(it) } ?: DeclarationType.Unresolved,
                     )
@@ -118,18 +133,42 @@ private fun KaSession.types(symbol: KaDeclarationSymbol): DeclarationTypes =
         is KaScriptSymbol -> DeclarationTypes.NotCallable
         is KaFunctionSymbol ->
             DeclarationTypes.Function(
-                receiver(symbol),
-                symbol.valueParameters.map { parameter(declarationType(it.returnType), it.isVararg) },
-                declarationType(symbol.returnType),
+                context = context(symbol),
+                typeParameters = typeParameters(symbol.typeParameters, symbol.valueParameters.map { it.returnType }),
+                receiver = receiver(symbol),
+                parameters = symbol.valueParameters.map { parameter(valueType(it), it.isVararg) },
+                result = declarationType(symbol.returnType),
             )
-        is KaCallableSymbol -> DeclarationTypes.Variable(receiver(symbol), declarationType(symbol.returnType))
+        is KaCallableSymbol ->
+            DeclarationTypes.Variable(context(symbol), receiver(symbol), declarationType(symbol.returnType))
     }
+
+private fun KaSession.valueType(symbol: KaValueParameterSymbol): DeclarationType =
+    when (val source = symbol.psi) {
+        is PsiParameter -> declarationType(symbol.returnType).declaredAs(source.type.element())
+        else -> declarationType(symbol.returnType)
+    }
+
+private fun DeclarationType.declaredAs(java: PsiType): DeclarationType =
+    if (java is PsiPrimitiveType) this else asJavaObject()
+
+private fun KaSession.context(symbol: KaCallableSymbol): List<DeclarationType> =
+    symbol.contextParameters.map { declarationType(it.returnType) }
 
 private fun KaSession.receiver(symbol: KaCallableSymbol): DeclarationReceiver =
     when (val receiver = symbol.receiverParameter) {
         null -> DeclarationReceiver.Absent
         else -> DeclarationReceiver.Present(declarationType(receiver.returnType))
     }
+
+/** `@receiver:Marker` marks the receiver, as an annotation of a parameter marks the parameter. */
+private fun KaDeclarationSymbol.ownAnnotations(): List<KaAnnotation> =
+    annotated()
+        .flatMap { it.annotations }
+        .filterNot { annotation ->
+            val target = (annotation.psi as? KtAnnotationEntry)?.useSiteTarget?.getAnnotationUseSiteTarget()
+            target == AnnotationUseSiteTarget.RECEIVER
+        }
 
 /** Kotlin writes an annotation of the field, an accessor or the constructor parameter on the property. */
 private fun KaDeclarationSymbol.annotated(): List<KaAnnotated> =
@@ -144,12 +183,9 @@ private fun KaDeclarationSymbol.annotated(): List<KaAnnotated> =
         is KaScriptSymbol -> listOf(this)
     }
 
-/** The class of one annotation, with the alias that the source writes. An empty set has no resolved class. */
-private fun KaSession.annotationNames(annotation: KaAnnotation): Set<DeclarationClassName> {
-    val name = annotation.classId?.declarationClassName()
-    val written = (annotation.psi as? KtAnnotationEntry)?.typeReference?.type?.abbreviation?.classId
-    return if (name == null) emptySet() else setOfNotNull(name, written?.declarationClassName())
-}
+/** The class of one annotation. An empty set has no resolved class. */
+private fun annotationNames(annotation: KaAnnotation): Set<DeclarationClassName> =
+    setOfNotNull(annotation.classId?.declarationClassName())
 
 /**
  * Java resolves its own annotations. The compiler guesses the class of a Java annotation that does not resolve, so its
@@ -166,11 +202,15 @@ private fun PsiModifierListOwner.annotationNames(): List<Set<DeclarationClassNam
     }
 }
 
+/** Deprecation is the one annotation of a Java method or field to which the compiler gives a Kotlin name. */
+private fun Set<DeclarationClassName>.withKotlinName(): Set<DeclarationClassName> =
+    if (none { it.value == JvmAnnotationNames.DEPRECATED_ANNOTATION.asString() }) this
+    else this + setOfNotNull(ClassId.topLevel(StandardNames.FqNames.deprecated).declarationClassName())
+
 /** The names that Kotlin gives to Java annotations, such as `kotlin.Deprecated` for `java.lang.Deprecated`. */
 private fun KaSession.kotlinNames(symbol: KaDeclarationSymbol): List<Set<DeclarationClassName>> =
     symbol
-        .annotated()
-        .flatMap { it.annotations }
+        .ownAnnotations()
         .mapNotNull { annotation -> annotation.classId?.takeIf { findClass(it) != null }?.declarationClassName() }
         .map(::setOf)
 

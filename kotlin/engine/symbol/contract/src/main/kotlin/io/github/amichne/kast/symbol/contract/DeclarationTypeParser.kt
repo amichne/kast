@@ -24,6 +24,7 @@ internal sealed interface TypeToken {
         LESS("<"),
         GREATER(">"),
         COMMA(","),
+        COLON(":"),
         STAR("*"),
         NULLABLE("?"),
         PLATFORM("!"),
@@ -69,32 +70,64 @@ private fun String.qualifiedNameEnd(start: Int): Int {
     return end
 }
 
-/** The deepest nesting of parentheses and type arguments. */
+/** The deepest nesting of parentheses, type arguments and results. In `A -> B -> C` each arrow nests one result. */
 internal fun List<TypeToken>.nesting(): Int {
-    var depth = 0
+    val arrows = mutableListOf(0)
     return maxOfOrNull { token ->
-        depth +=
-            when (token) {
-                TypeToken.Mark.OPEN,
-                TypeToken.Mark.LESS -> 1
-                TypeToken.Mark.CLOSE,
-                TypeToken.Mark.GREATER -> -1
-                is TypeToken.Name,
-                TypeToken.Mark.ARROW,
-                TypeToken.Mark.COMMA,
-                TypeToken.Mark.STAR,
-                TypeToken.Mark.NULLABLE,
-                TypeToken.Mark.PLATFORM,
-                TypeToken.Mark.AND,
-                TypeToken.Mark.DOT,
-                TypeToken.End -> 0
-            }
-        depth
+        when (token) {
+            TypeToken.Mark.OPEN,
+            TypeToken.Mark.LESS -> arrows.add(0)
+            TypeToken.Mark.CLOSE,
+            TypeToken.Mark.GREATER -> if (arrows.size > 1) arrows.removeLast()
+            TypeToken.Mark.ARROW -> arrows[arrows.lastIndex] += 1
+            TypeToken.Mark.COMMA -> arrows[arrows.lastIndex] = 0
+            is TypeToken.Name,
+            TypeToken.Mark.COLON,
+            TypeToken.Mark.STAR,
+            TypeToken.Mark.NULLABLE,
+            TypeToken.Mark.PLATFORM,
+            TypeToken.Mark.AND,
+            TypeToken.Mark.DOT,
+            TypeToken.End -> Unit
+        }
+        arrows.lastIndex + arrows.sum()
     } ?: 0
+}
+
+/**
+ * The names that a list declares in its leading `<...>`. A bound can use a name that the list declares later, so these
+ * names are known before the first type is read.
+ */
+internal fun List<TypeToken>.declaredTypeParameters(): Set<String> {
+    if (firstOrNull() != TypeToken.Mark.LESS) return emptySet()
+    val names = mutableSetOf<String>()
+    var depth = 0
+    for ((index, token) in withIndex()) {
+        when (token) {
+            TypeToken.Mark.OPEN,
+            TypeToken.Mark.LESS -> depth += 1
+            TypeToken.Mark.CLOSE,
+            TypeToken.Mark.GREATER -> depth -= 1
+            is TypeToken.Name ->
+                if (depth == 1 && (index == 1 || this[index - 1] == TypeToken.Mark.COMMA)) names += token.text
+            TypeToken.Mark.ARROW,
+            TypeToken.Mark.COMMA,
+            TypeToken.Mark.COLON,
+            TypeToken.Mark.STAR,
+            TypeToken.Mark.NULLABLE,
+            TypeToken.Mark.PLATFORM,
+            TypeToken.Mark.AND,
+            TypeToken.Mark.DOT,
+            TypeToken.End -> Unit
+        }
+        if (depth == 0) return names
+    }
+    return names
 }
 
 /** Recursive descent. The limits on the length and the nesting of the text bound the recursion. */
 internal class DeclarationTypeParser(private val tokens: List<TypeToken>) {
+    private val typeParameters = tokens.declaredTypeParameters()
     private var position = 0
 
     fun <Value> whole(
@@ -105,7 +138,42 @@ internal class DeclarationTypeParser(private val tokens: List<TypeToken>) {
         else Refinement.Rejected(DeclarationTypePatternFailure.INVALID_SYNTAX)
     }
 
-    fun parameters(): Parsed<List<DeclarationParameterPattern>> =
+    fun parameterList(): Parsed<DeclarationParameterListPattern> =
+        declarations().then { declared ->
+            parameters().then { Parsed.Value(DeclarationParameterListPattern(declared, it)) }
+        }
+
+    private fun declarations(): Parsed<List<DeclarationTypeParameterPattern>> =
+        if (!accept(TypeToken.Mark.LESS)) Parsed.Value(emptyList())
+        else
+            separated { declaration() }
+                .then { entries ->
+                    if (!accept(TypeToken.Mark.GREATER)) Parsed.Invalid
+                    else
+                        Parsed.Value(
+                            entries.groupBy({ it.name }, { it.bounds }).map { (name, bounds) ->
+                                DeclarationTypeParameterPattern(name, bounds.flatten())
+                            }
+                        )
+                }
+
+    /** One name with at most one bound. Another bound of the same parameter repeats the name. */
+    private fun declaration(): Parsed<DeclarationTypeParameterPattern> {
+        val token = peek() as? TypeToken.Name ?: return Parsed.Invalid
+        position += 1
+        return when {
+            '.' in token.text || '/' in token.text -> Parsed.Invalid
+            !accept(TypeToken.Mark.COLON) -> Parsed.Value(DeclarationTypeParameterPattern(token.text, emptyList()))
+            else ->
+                type().then { bound ->
+                    Parsed.Value(
+                        DeclarationTypeParameterPattern(token.text, listOf(bound).filterNot { it.isNoBound() })
+                    )
+                }
+        }
+    }
+
+    private fun parameters(): Parsed<List<DeclarationParameterPattern>> =
         when {
             !accept(TypeToken.Mark.OPEN) -> Parsed.Invalid
             accept(TypeToken.Mark.CLOSE) -> Parsed.Value(emptyList())
@@ -173,7 +241,7 @@ internal class DeclarationTypeParser(private val tokens: List<TypeToken>) {
         className("$family${types.size - 1}").then { name ->
             Parsed.Value(
                 DeclarationTypePattern(
-                    name,
+                    DeclarationTypeTarget.OfClass(name),
                     types.map { DeclarationTypeArgumentPattern.Projected(DeclarationVariance.INVARIANT, it) },
                     DeclarationNullability.NOT_NULL,
                 )
@@ -183,10 +251,22 @@ internal class DeclarationTypeParser(private val tokens: List<TypeToken>) {
     private fun named(): Parsed<DeclarationTypePattern> {
         val token = peek() as? TypeToken.Name ?: return Parsed.Invalid
         position += 1
-        return className(token.text).then { name ->
-            arguments().then { Parsed.Value(DeclarationTypePattern(name, it, DeclarationNullability.NOT_NULL)) }
+        return when (token.text) {
+            in typeParameters -> leaf(DeclarationTypeTarget.OfTypeParameter(token.text))
+            DYNAMIC -> leaf(DeclarationTypeTarget.Dynamic)
+            else ->
+                className(token.text).then { name ->
+                    arguments().then { arguments ->
+                        val target = DeclarationTypeTarget.OfClass(name)
+                        Parsed.Value(DeclarationTypePattern(target, arguments, DeclarationNullability.NOT_NULL))
+                    }
+                }
         }
     }
+
+    /** Arguments after this type stay unread, so the text is invalid. */
+    private fun leaf(target: DeclarationTypeTarget): Parsed<DeclarationTypePattern> =
+        Parsed.Value(DeclarationTypePattern(target, emptyList(), DeclarationNullability.NOT_NULL))
 
     private fun arguments(): Parsed<List<DeclarationTypeArgumentPattern>> =
         if (!accept(TypeToken.Mark.LESS)) Parsed.Value(emptyList())
@@ -244,6 +324,7 @@ internal class DeclarationTypeParser(private val tokens: List<TypeToken>) {
     private fun acceptWord(word: String): Boolean = (peek() == TypeToken.Name(word)).also { if (it) position += 1 }
 
     private companion object {
+        const val DYNAMIC = "dynamic"
         const val FUNCTION = "kotlin.Function"
         const val SUSPEND_FUNCTION = "kotlin.coroutines.SuspendFunction"
     }

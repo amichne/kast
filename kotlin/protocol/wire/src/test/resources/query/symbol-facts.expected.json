@@ -10,6 +10,7 @@
   ],
   "modality": "OPEN",
   "types": {
+    "context": "(sample.Scope)",
     "parameters": "(kotlin.String)",
     "return": "kotlin.Int"
   }

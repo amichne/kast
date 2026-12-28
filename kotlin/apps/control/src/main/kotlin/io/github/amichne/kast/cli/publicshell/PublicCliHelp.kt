@@ -53,8 +53,9 @@ private fun queryNotes(): String =
         "retained RESULT from --retain. --minus and --without prove absence only from " +
         "complete right coverage.\n" +
         "A filter keeps a row with one of its values; repeat it to require more. --modality is the result " +
-        "after compiler plugins, and --modifier is the written keyword. --parameters selects one exact overload, " +
-        "such as '(kotlin.String, kotlin.Int?)'; --fields=facts prints the same text for each row.\n" +
+        "after compiler plugins, and --modifier is the written keyword. --parameters compares the whole " +
+        "parameter list, such as '(kotlin.String, kotlin.Int?)' or '<T : kotlin.Number>(T)'; " +
+        "--fields=facts prints the same text for each row.\n" +
         "--relation-in DIR, --relation-source-set NAME, --relation-sources=production|test|all, and " +
         "--relation-generated=exclude|include restrict every --relation hop and trace before enumeration; " +
         "with any of them, test and generated sources are included unless a flag excludes them.\n" +

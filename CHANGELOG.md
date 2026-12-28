@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `kast query` and `kast recipe collect` [filter declarations](docs/public/queries.mdx#filter-declarations) by compiler facts: `--annotation`, `--modifier`, `--modality`, `--receiver-type`, `--parameter-type`, `--return-type` and `--parameters`. `--parameters '(kotlin.String)'` selects one exact overload, so a relation after it follows that overload only. `--fields facts` returns the same facts for each declaration.
+- `kast query` and `kast recipe collect` [filter declarations](docs/public/queries.mdx#filter-declarations) by compiler facts: `--annotation`, `--modifier`, `--modality`, `--receiver-type`, `--parameter-type`, `--return-type` and `--parameters`. `--parameters '(kotlin.String)'` compares the whole parameter list, with type arguments, null marks and the bounds of type parameters, so a relation after it follows only the overloads with that list. `--fields facts` returns the same facts for each declaration.
 - `--modality` gives the modality after compiler plugins such as all-open. When a fact has no proof, the answer is partial with `FACTS_INCOMPLETE` and names each declaration and its reason.
 - `kast affected` keeps the declarations that a diff changes as one result and prints its `Result:` reference. A later query can take it, as in `kast recipe collect --all --kind function --source-set main --intersect "$changed" --without "$tested"`, which lists the changed functions that no test calls directly. When a changed declaration can be missing, the report keeps no result and says why. JSON gives it in `changed_set`.
 - Each `changed` entry of `kast affected --json` has the exact reference of its declaration in `ref`.

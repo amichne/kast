@@ -42,7 +42,7 @@ enum class DeclarationAnnotationResolution {
     INCOMPLETE,
 }
 
-/** Annotation class names, sorted and distinct. An annotation written through an alias gives both names. */
+/** Annotation class names, sorted and distinct. An annotation written through an alias gives the name of its class. */
 class DeclarationAnnotations
 private constructor(
     val names: List<DeclarationClassName>,
@@ -72,13 +72,33 @@ internal fun DeclarationParameterArity.prefix(): String =
         DeclarationParameterArity.VARARG -> "vararg "
     }
 
-/** The text that selects this exact list again, unless a type is unresolved or is a range of Java types. */
-fun List<DeclarationParameter>.renderList(): String = joinToString(", ", "(", ")") { it.render() }
-
 /** A vararg parameter has the type of one element. */
 data class DeclarationParameter(val type: DeclarationType, val arity: DeclarationParameterArity) {
     fun render(): String = arity.prefix() + type.render()
 }
+
+/** A type parameter with its bounds. The bound `Any?` says nothing, so [of] omits it. */
+data class DeclarationTypeParameter private constructor(val name: String, val bounds: List<DeclarationType>) {
+    /** The bounds in Kotlin notation. A second bound repeats the name. */
+    fun render(): String = if (bounds.isEmpty()) name else bounds.joinToString(", ") { "$name : ${it.render()}" }
+
+    companion object {
+        fun of(name: String, bounds: List<DeclarationType>): DeclarationTypeParameter =
+            DeclarationTypeParameter(name, bounds.filterNot { it.isNoBound() })
+    }
+}
+
+private fun DeclarationType.isNoBound(): Boolean =
+    when (this) {
+        is DeclarationType.OfClass ->
+            name.value == ANY &&
+                (nullability == DeclarationNullability.NULLABLE || nullability == DeclarationNullability.PLATFORM)
+        is DeclarationType.OfTypeParameter,
+        is DeclarationType.Between,
+        DeclarationType.Dynamic,
+        DeclarationType.Unnamed,
+        DeclarationType.Unresolved -> false
+    }
 
 sealed interface DeclarationReceiver {
     data object Absent : DeclarationReceiver
@@ -90,13 +110,29 @@ sealed interface DeclarationTypes {
     /** A class, an enum entry or a type alias takes no parameters and returns nothing. */
     data object NotCallable : DeclarationTypes
 
-    data class Variable(val receiver: DeclarationReceiver, val type: DeclarationType) : DeclarationTypes
+    data class Variable(
+        val context: List<DeclarationType>,
+        val receiver: DeclarationReceiver,
+        val type: DeclarationType,
+    ) : DeclarationTypes
 
+    /**
+     * [typeParameters] are those of the function and each other one that a parameter uses, such as one of its class.
+     */
     data class Function(
+        val context: List<DeclarationType>,
+        val typeParameters: List<DeclarationTypeParameter>,
         val receiver: DeclarationReceiver,
         val parameters: List<DeclarationParameter>,
         val result: DeclarationType,
-    ) : DeclarationTypes
+    ) : DeclarationTypes {
+        /** The text from which [DeclarationParameterListPattern] reads this list again, unless a type is unresolved. */
+        fun renderParameters(): String {
+            val declared =
+                if (typeParameters.isEmpty()) "" else typeParameters.joinToString(", ", "<", ">") { it.render() }
+            return parameters.joinToString(", ", "$declared(", ")") { it.render() }
+        }
+    }
 }
 
 /** Compiler facts of one exact declaration that a rule can select on. */

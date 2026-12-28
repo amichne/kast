@@ -2,16 +2,9 @@ package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.PathManager
-import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
-import com.intellij.openapi.projectRoots.JavaSdk
-import com.intellij.openapi.projectRoots.ProjectJdkTable
-import com.intellij.openapi.roots.ModuleRootModificationUtil
-import com.intellij.openapi.vfs.JarFileSystem
 import com.intellij.testFramework.IndexingTestUtil
-import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.DeclarationAnnotationResolution
 import io.github.amichne.kast.symbol.contract.DeclarationClassName
 import io.github.amichne.kast.symbol.contract.DeclarationClassNamesRequest
@@ -20,14 +13,6 @@ import io.github.amichne.kast.symbol.contract.DeclarationFacts
 import io.github.amichne.kast.symbol.contract.DeclarationModality
 import io.github.amichne.kast.symbol.contract.DeclarationModalityFact
 import io.github.amichne.kast.symbol.contract.DeclarationModifier
-import io.github.amichne.kast.symbol.contract.DeclarationParameterArity
-import io.github.amichne.kast.symbol.contract.DeclarationReceiver
-import io.github.amichne.kast.symbol.contract.DeclarationTypes
-import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
-import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
-import io.github.amichne.kast.symbol.contract.SymbolResolutionRequest
-import io.github.amichne.kast.symbol.contract.render
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
@@ -37,7 +22,7 @@ import org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments
 import org.jetbrains.kotlin.idea.facet.getOrCreateConfiguredFacet
 
 /** Facts that the compiler gives for one declaration, including the result of the module's compiler plugins. */
-class DeclarationFactsNativeTest : DeclarationSelectionNativeFixture() {
+class DeclarationFactsNativeTest : DeclarationFactsNativeFixture() {
     fun testModifiersOfFunctionsClassesAndProperties() {
         prepare(
             "Shapes.kt" to
@@ -91,43 +76,19 @@ class DeclarationFactsNativeTest : DeclarationSelectionNativeFixture() {
                 @Renamed fun aliased() = 1
                 @Direct @Missing fun partial() = 1
                 fun plain() = 1
+                fun @receiver:Direct Int.received() = 1
                 """
         )
         assertEquals(listOf("sample.Direct"), facts("parameter", PROPERTY).annotationNames())
         assertEquals(listOf("sample.Stored"), facts("field", PROPERTY).annotationNames())
         assertEquals(listOf("sample.Direct"), facts("getter", PROPERTY).annotationNames())
-        assertEquals(listOf("sample.Direct", "sample.Renamed"), facts("aliased").annotationNames())
+        assertEquals(listOf("sample.Direct"), facts("aliased").annotationNames())
         assertEquals(DeclarationAnnotationResolution.COMPLETE, facts("aliased").annotations.resolution)
         assertEquals(listOf("sample.Direct"), facts("partial").annotationNames())
         assertEquals(DeclarationAnnotationResolution.INCOMPLETE, facts("partial").annotations.resolution)
         assertEquals(emptyList<String>(), facts("plain").annotationNames())
         assertEquals(DeclarationAnnotationResolution.COMPLETE, facts("plain").annotations.resolution)
-    }
-
-    fun testSignatureTypesSeparateOverloads() {
-        prepare(
-            "Types.kt" to
-                """
-                package sample
-                typealias Names = List<String>
-                fun fetch(id: String) = 1
-                fun fetch(id: String, options: Names?) = 1
-                fun fetch(vararg id: String) = 1
-                fun <T> T.fetch(block: suspend T.(Int) -> Unit): Map<out T, *> = TODO()
-                fun fetch(missing: Missing) = 1
-                fun inferred() = object { val a = 1 }
-                """
-        )
-        assertEquals(
-            listOf(
-                "(kotlin.String): kotlin.Int",
-                "(kotlin.String, kotlin.collections.List<kotlin.String>?): kotlin.Int",
-                "(vararg kotlin.String): kotlin.Int",
-                "T.(kotlin.coroutines.SuspendFunction2<T, kotlin.Int, kotlin.Unit>): kotlin.collections.Map<out T, *>",
-                "(<unresolved>): kotlin.Int",
-            ),
-            allFacts("fetch").map { it.types.text() },
-        )
+        assertEquals(emptyList<String>(), facts("received").annotationNames())
     }
 
     fun testJavaMembersHaveTheirOwnNamesAndPlatformTypes() {
@@ -146,12 +107,12 @@ class DeclarationFactsNativeTest : DeclarationSelectionNativeFixture() {
             "Mode.java" to "package sample;\nenum Mode { LOW { @Deprecated int own(String... a) { return 1; } }; }\n",
         )
         val run = facts("run")
-        assertEquals(listOf("java.lang.Deprecated", "kotlin.Deprecated"), run.annotationNames())
+        val deprecated = listOf("java.lang.Deprecated", "kotlin.Deprecated")
+        assertEquals(deprecated, run.annotationNames())
         assertEquals(setOf(DeclarationModifier.EXTERNAL), run.modifiers)
         assertEquals(DeclarationModalityFact.Effective(DeclarationModality.OPEN), run.modality)
         assertEquals(
-            "(kotlin.String!, vararg kotlin.Int): (kotlin.collections.MutableList<kotlin.String!>" +
-                "..kotlin.collections.List<kotlin.String!>?)",
+            "(kotlin.String!, vararg kotlin.Int): kotlin.collections.List<kotlin.String!>!",
             run.types.text(),
         )
         assertEquals("(): <unresolved>", facts("partial").types.text())
@@ -159,9 +120,9 @@ class DeclarationFactsNativeTest : DeclarationSelectionNativeFixture() {
         assertEquals(emptyList<String>(), facts("partial").annotationNames())
         assertEquals("kotlin.Int", facts("size", PROPERTY).types.text())
         assertEquals("kotlin.Int", facts("start", PROPERTY).types.text())
-        assertEquals(listOf("java.lang.Deprecated"), facts("start", PROPERTY).annotationNames())
+        assertEquals(deprecated, facts("start", PROPERTY).annotationNames())
         assertEquals("(vararg kotlin.String!): kotlin.Int", facts("own").types.text())
-        assertEquals(listOf("java.lang.Deprecated"), facts("own").annotationNames())
+        assertEquals(deprecated, facts("own").annotationNames())
     }
 
     fun testEffectiveModalityIsTheResultOfTheAllOpenPlugin() {
@@ -220,61 +181,6 @@ class DeclarationFactsNativeTest : DeclarationSelectionNativeFixture() {
         assertEquals(expected, classified.refined().mapKeys { it.key.value })
     }
 
-    private fun prepare(vararg files: Pair<String, String>) {
-        val stdlib = checkNotNull(PathManager.getJarPathForClass(Class.forName("kotlin.jvm.Throws")))
-        ApplicationManager.getApplication().invokeAndWait {
-            val root = checkNotNull(JarFileSystem.getInstance().refreshAndFindFileByPath("$stdlib!/"))
-            ModuleRootModificationUtil.addModuleLibrary(module, root.url)
-            val sdk = JavaSdk.getInstance().createJdk("declaration-facts-jdk", System.getProperty("java.home"), false)
-            WriteAction.run<RuntimeException> { ProjectJdkTable.getInstance().addJdk(sdk, testRootDisposable) }
-            ModuleRootModificationUtil.setModuleSdk(module, sdk)
-        }
-        prepareSources(files.associate { (name, text) -> name to text.trimIndent() })
-    }
-
-    private fun facts(name: String, kind: CompilerSymbolKind = FUNCTION): DeclarationFacts =
-        allFacts(name, kind).single()
-
-    private fun allFacts(name: String, kind: CompilerSymbolKind = FUNCTION): List<DeclarationFacts> {
-        val request = request(setOf(kind), named(name), null)
-        val model = model(request)
-        val lease = request.scope.lease
-        val outcome =
-            ApplicationManager.getApplication().runReadAction<SymbolDiscoveryOutcome> {
-                discover(setOf(kind), target = named(name))
-            }
-        val batch = (outcome as SymbolDiscoveryOutcome.Complete).batch
-        return runBlocking {
-            batch.candidates.indices
-                .map { SymbolDiscoverySelection.select(batch, it).refined() }
-                .map { selection ->
-                    val resolved =
-                        IntellijSymbolSelectorResolver()
-                            .resolve(
-                                project = project,
-                                currentLease = lease,
-                                request = SymbolResolutionRequest(selection),
-                                modelCompilation = model,
-                            )
-                    (resolved as IntellijSymbolSelectorResolution.Resolved).selector
-                }
-                .sortedBy { it.range.startInclusive }
-                .map { selector ->
-                    reader()
-                        .read(
-                            project = project,
-                            currentLease = lease,
-                            request = ExactSymbolRequest(selector),
-                            modelCompilation = model,
-                        )
-                        .refined()
-                }
-        }
-    }
-
-    private fun reader() =
-        IntellijDeclarationFactsReader(IntellijSearchScopeQueryAdapter(), IntellijCompilerPluginCoverage())
-
     private fun bundledPlugin(name: String): Path {
         val kotlinPlugin = checkNotNull(PluginManagerCore.getPlugin(PluginId.getId("org.jetbrains.kotlin")))
         return kotlinPlugin.pluginPath.resolve("kotlinc/lib/$name").also { check(Files.isRegularFile(it)) { "$it" } }
@@ -316,30 +222,7 @@ class DeclarationFactsNativeTest : DeclarationSelectionNativeFixture() {
     private fun effective(facts: DeclarationFacts): DeclarationModality =
         (facts.modality as DeclarationModalityFact.Effective).modality
 
-    private fun DeclarationTypes.text(): String =
-        when (this) {
-            DeclarationTypes.NotCallable -> "none"
-            is DeclarationTypes.Variable -> receiver.text() + type.render()
-            is DeclarationTypes.Function ->
-                parameters.joinToString(prefix = "${receiver.text()}(", postfix = "): ${result.render()}") { parameter
-                    ->
-                    when (parameter.arity) {
-                        DeclarationParameterArity.SINGLE -> parameter.type.render()
-                        DeclarationParameterArity.VARARG -> "vararg ${parameter.type.render()}"
-                    }
-                }
-        }
-
-    private fun DeclarationReceiver.text(): String =
-        when (this) {
-            DeclarationReceiver.Absent -> ""
-            is DeclarationReceiver.Present -> "${type.render()}."
-        }
-
     private companion object {
-        val CLASS = CompilerSymbolKind.CLASSLIKE
-        val FUNCTION = CompilerSymbolKind.FUNCTION
-        val PROPERTY = CompilerSymbolKind.PROPERTY
         const val ALL_OPEN_SOURCE =
             """
             package sample

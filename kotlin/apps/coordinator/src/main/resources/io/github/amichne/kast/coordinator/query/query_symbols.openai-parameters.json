@@ -602,8 +602,8 @@
         },
         "list": {
           "type": "string",
-          "pattern": "^\\([\\s\\S]*\\)$",
-          "description": "The whole parameter list of one exact overload, with qualified names, such as (kotlin.String, vararg kotlin.Int?). () selects a function without parameters."
+          "pattern": "^[<(][\\s\\S]*\\)$",
+          "description": "The whole parameter list, with qualified names, such as (kotlin.String, vararg kotlin.Int?). () selects a function without parameters. Declare each type parameter first, such as <T : kotlin.Number>(T). Overloads can have the same list when they differ in the receiver, the context parameters or the result."
         }
       },
       "required": [

@@ -15,7 +15,7 @@ import io.github.amichne.kast.query.contract.QueryTypePosition
 import io.github.amichne.kast.symbol.contract.DeclarationClassName
 import io.github.amichne.kast.symbol.contract.DeclarationModality
 import io.github.amichne.kast.symbol.contract.DeclarationModifier
-import io.github.amichne.kast.symbol.contract.DeclarationParameterPattern
+import io.github.amichne.kast.symbol.contract.DeclarationParameterListPattern
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -24,7 +24,7 @@ class QueryFactPredicateAdmissionTest {
     @Test
     fun `each fact predicate admits its domain predicate`() {
         val name = DeclarationClassName.parse("sample.Marker").refined()
-        val overload = "(kotlin.String, vararg kotlin.Int?)"
+        val overload = "<T : kotlin.Number>(T, vararg kotlin.Int?)"
         val expected =
             mapOf(
                 QueryPredicateDocument.Annotation(text("sample.Marker")) to QueryFactPredicate.Annotation(name),
@@ -35,7 +35,7 @@ class QueryFactPredicateAdmissionTest {
                 QueryPredicateDocument.Modality(list(QueryModalityDocument.OPEN)) to
                     QueryFactPredicate.Modality(alternatives(DeclarationModality.OPEN)),
                 QueryPredicateDocument.Parameters(text(overload)) to
-                    QueryFactPredicate.Parameters(DeclarationParameterPattern.parseList(overload).refined()),
+                    QueryFactPredicate.Parameters(DeclarationParameterListPattern.parse(overload).refined()),
             )
         for ((document, predicate) in expected) {
             assertEquals(QueryStepSyntax.Where(predicate), QueryStepDocument.Where(document).syntax())

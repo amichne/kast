@@ -67,25 +67,12 @@ class DeclarationTypePatternTest {
             Refinement.Rejected(DeclarationTypePatternFailure.TOO_DEEP),
             DeclarationTypePattern.parse("(".repeat(DeclarationTypePattern.MAX_NESTING + 1)),
         )
-        val arrows = "() -> ".repeat(DeclarationTypePattern.MAX_LENGTH / 6 - 1) + "A"
-        assertEquals(true, DeclarationTypePattern.parse(arrows) is Refinement.Refined)
-    }
-
-    @Test
-    fun `a parameter list separates commas of the list from commas of a type`() {
-        val list = "(kotlin.collections.Map<A, B>, (A, B) -> C, vararg kotlin.Int)"
+        val chain = { results: Int -> DeclarationTypePattern.parse("A -> ".replace("A", "(A)").repeat(results) + "A") }
+        assertEquals(true, chain(DeclarationTypePattern.MAX_NESTING) is Refinement.Refined)
         assertEquals(
-            listOf("kotlin.collections.Map<A, B>", "kotlin.Function2<A, B, C>", "vararg kotlin.Int"),
-            DeclarationParameterPattern.parseList(list).refined().map { it.render() },
+            Refinement.Rejected(DeclarationTypePatternFailure.TOO_DEEP),
+            chain(DeclarationTypePattern.MAX_NESTING + 1),
         )
-        assertEquals(emptyList<Any>(), DeclarationParameterPattern.parseList("()").refined())
-        for (text in listOf("kotlin.Int", "(kotlin.Int", "(kotlin.Int,)", "() -> kotlin.Int")) {
-            assertEquals(
-                Refinement.Rejected(DeclarationTypePatternFailure.INVALID_SYNTAX),
-                DeclarationParameterPattern.parseList(text),
-                text,
-            )
-        }
     }
 
     @Test
@@ -126,6 +113,7 @@ class DeclarationTypePatternTest {
             )) {
             assertMatch(DeclarationMatch.MATCHES, text, range)
         }
+        assertEquals("kotlin.collections.List<kotlin.String!>!", range.render())
         assertMatch(DeclarationMatch.DIFFERS, "kotlin.collections.List<kotlin.Int>", range)
     }
 
@@ -137,17 +125,12 @@ class DeclarationTypePatternTest {
     }
 
     @Test
-    fun `a type parameter matches its own name only`() {
+    fun `each name that no list declares names a class`() {
         val parameter = DeclarationType.OfTypeParameter("T", DeclarationNullability.NOT_NULL)
-        assertMatch(DeclarationMatch.MATCHES, "T", parameter)
-        assertMatch(DeclarationMatch.DIFFERS, "R", parameter)
-        assertMatch(DeclarationMatch.DIFFERS, "T?", parameter)
-    }
-
-    @Test
-    fun `class names of a pattern exclude type parameters and function classes`() {
+        assertMatch(DeclarationMatch.DIFFERS, "T", parameter)
+        assertMatch(DeclarationMatch.MATCHES, "T", type("T"))
         assertEquals(
-            setOf("kotlin.String", "a.Scope"),
+            setOf("kotlin.String", "a.Scope", "T"),
             DeclarationTypePattern.parse("(a.Scope, T) -> kotlin.String")
                 .refined()
                 .classNames()

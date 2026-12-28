@@ -5,6 +5,7 @@ internal enum class FactsProjectionFailure {
     NOT_READ,
     ANNOTATIONS,
     MODIFIERS,
+    CONTEXT_PARAMETERS,
     RECEIVER_TYPE,
     PARAMETERS,
     RESULT_TYPE,

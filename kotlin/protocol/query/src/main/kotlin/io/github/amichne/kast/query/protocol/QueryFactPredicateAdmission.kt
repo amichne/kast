@@ -12,7 +12,7 @@ import io.github.amichne.kast.query.contract.QueryTypePosition
 import io.github.amichne.kast.symbol.contract.DeclarationClassName
 import io.github.amichne.kast.symbol.contract.DeclarationModality
 import io.github.amichne.kast.symbol.contract.DeclarationModifier
-import io.github.amichne.kast.symbol.contract.DeclarationParameterPattern
+import io.github.amichne.kast.symbol.contract.DeclarationParameterListPattern
 
 internal fun QueryPredicateDocument.Annotation.admit(): Refinement<QueryFactPredicate, FactPredicateFailure> =
     when (val parsed = DeclarationClassName.parse(name.value)) {
@@ -27,7 +27,7 @@ internal fun QueryPredicateDocument.DeclaredType.admit(): Refinement<QueryFactPr
     }
 
 internal fun QueryPredicateDocument.Parameters.admit(): Refinement<QueryFactPredicate, FactPredicateFailure> =
-    when (val parsed = DeclarationParameterPattern.parseList(list.value)) {
+    when (val parsed = DeclarationParameterListPattern.parse(list.value)) {
         is Refinement.Refined -> Refinement.Refined(QueryFactPredicate.Parameters(parsed.value))
         is Refinement.Rejected -> Refinement.Rejected(FactPredicateFailure.PARAMETER_LIST)
     }

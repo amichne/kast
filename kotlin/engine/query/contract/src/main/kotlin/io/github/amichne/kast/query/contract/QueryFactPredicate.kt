@@ -8,7 +8,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationMatch
 import io.github.amichne.kast.symbol.contract.DeclarationModality
 import io.github.amichne.kast.symbol.contract.DeclarationModalityFact
 import io.github.amichne.kast.symbol.contract.DeclarationModifier
-import io.github.amichne.kast.symbol.contract.DeclarationParameterPattern
+import io.github.amichne.kast.symbol.contract.DeclarationParameterListPattern
 import io.github.amichne.kast.symbol.contract.DeclarationReceiver
 import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypes
@@ -46,8 +46,8 @@ sealed interface QueryFactPredicate : QueryPredicate {
     /** Selects on the class alone. The type arguments and the null mark of the declared type do not count. */
     data class TypeClass(val position: QueryTypePosition, val name: DeclarationClassName) : QueryFactPredicate
 
-    /** Selects one exact overload: the whole parameter list, in declaration order. */
-    data class Parameters(val values: List<DeclarationParameterPattern>) : QueryFactPredicate
+    /** Compares the whole parameter list. Overloads that differ only outside the list all match. */
+    data class Parameters(val list: DeclarationParameterListPattern) : QueryFactPredicate
 }
 
 /** The fact that the compiler could not state, so the declaration neither matches nor differs. */
@@ -84,15 +84,7 @@ fun QueryFactPredicate.evaluate(facts: DeclarationFacts): QueryFactEvaluation =
             when (val types = facts.types) {
                 DeclarationTypes.NotCallable,
                 is DeclarationTypes.Variable -> QueryFactEvaluation.Differs
-                is DeclarationTypes.Function ->
-                    if (types.parameters.size != values.size) QueryFactEvaluation.Differs
-                    else
-                        values
-                            .zip(types.parameters)
-                            .fold(DeclarationMatch.MATCHES) { match, (expected, actual) ->
-                                match.and(expected.matches(actual))
-                            }
-                            .evaluation()
+                is DeclarationTypes.Function -> list.matches(types).evaluation()
             }
     }
 

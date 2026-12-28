@@ -30,9 +30,11 @@ internal class QueryFactsStage(private val operations: DeclarationFactsOperation
         request: QueryExecutionRequest,
         run: suspend () -> QueryExecutionResult,
     ): QueryExecutionResult {
-        val uses = request.plan.predicates().filterIsInstance<QueryFactPredicate>().flatMap { it.classNames() }
-        if (uses.isEmpty()) return run()
-        val names = uses.mapTo(linkedSetOf()) { it.name }
+        val names =
+            request.plan.predicates().filterIsInstance<QueryFactPredicate>().flatMapTo(linkedSetOf()) {
+                it.classNames()
+            }
+        if (names.isEmpty()) return run()
         return when (val result = operations.classify(DeclarationClassNamesRequest(request.lease, names))) {
             is DeclarationClassNamesResult.Rejected ->
                 QueryExecutionResult.Rejected(QueryExecutionRejection.PREDICATE_CLASS_UNPROVEN)
@@ -41,7 +43,7 @@ internal class QueryFactsStage(private val operations: DeclarationFactsOperation
             is DeclarationClassNamesResult.SourceRootsNotImported ->
                 QueryExecutionResult.SourceRootsNotImported(result.roots)
             is DeclarationClassNamesResult.Classified ->
-                when (val rejected = uses.map { it.admit(result.names) }.firstOrNull { it is Refinement.Rejected }) {
+                when (val rejected = names.map { it.admit(result.names) }.firstOrNull { it is Refinement.Rejected }) {
                     is Refinement.Rejected -> QueryExecutionResult.Rejected(rejected.failure)
                     is Refinement.Refined,
                     null -> run()
@@ -91,39 +93,24 @@ internal fun QueryExecutionState.factsFailure(symbol: QuerySymbol, reason: Query
     limit(QueryLimitation.FACTS_INCOMPLETE)
 }
 
-/** One class name that a predicate uses, with what the predicate compares it to. */
-private sealed interface PredicateClassName {
-    val name: DeclarationClassName
-
-    /** The facts hold the written alias and the class, so either name selects. */
-    data class OfAnnotation(override val name: DeclarationClassName) : PredicateClassName
-
-    /** A compiler type holds only its own class name. */
-    data class OfType(override val name: DeclarationClassName) : PredicateClassName
-}
-
-private fun PredicateClassName.admit(
+/** A fact names a class by its own name only, so another name of the class would select nothing. */
+private fun DeclarationClassName.admit(
     presences: Map<DeclarationClassName, DeclarationClassPresence>
 ): Refinement<Unit, QueryExecutionRejection> =
-    when (presences[name]) {
+    when (presences[this]) {
         DeclarationClassPresence.CLASS -> Refinement.Refined(Unit)
         DeclarationClassPresence.OTHER_NAME ->
-            when (this) {
-                is PredicateClassName.OfAnnotation -> Refinement.Refined(Unit)
-                is PredicateClassName.OfType ->
-                    Refinement.Rejected(QueryExecutionRejection.PREDICATE_CLASS_NOT_CANONICAL)
-            }
+            Refinement.Rejected(QueryExecutionRejection.PREDICATE_CLASS_NOT_CANONICAL)
         null -> Refinement.Rejected(QueryExecutionRejection.PREDICATE_CLASS_UNPROVEN)
     }
 
-private fun QueryFactPredicate.classNames(): List<PredicateClassName> =
+private fun QueryFactPredicate.classNames(): Set<DeclarationClassName> =
     when (this) {
-        is QueryFactPredicate.Annotation -> listOf(PredicateClassName.OfAnnotation(name))
-        is QueryFactPredicate.TypeClass -> listOf(PredicateClassName.OfType(name))
-        is QueryFactPredicate.Parameters ->
-            values.flatMap { parameter -> parameter.type.classNames().map { PredicateClassName.OfType(it) } }
+        is QueryFactPredicate.Annotation -> setOf(name)
+        is QueryFactPredicate.TypeClass -> setOf(name)
+        is QueryFactPredicate.Parameters -> list.classNames()
         is QueryFactPredicate.Modifier,
-        is QueryFactPredicate.Modality -> emptyList()
+        is QueryFactPredicate.Modality -> emptySet()
     }
 
 private fun AdmittedQueryPlan.predicates(): List<QueryPredicate> =

@@ -7,8 +7,10 @@ import io.github.amichne.kast.symbol.contract.DeclarationClassName
 import io.github.amichne.kast.symbol.contract.DeclarationNullability
 import io.github.amichne.kast.symbol.contract.DeclarationType
 import io.github.amichne.kast.symbol.contract.DeclarationTypeArgument
+import io.github.amichne.kast.symbol.contract.DeclarationTypeParameter
 import io.github.amichne.kast.symbol.contract.DeclarationVariance
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaCapturedType
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaDefinitelyNotNullType
@@ -50,6 +52,39 @@ internal fun KaSession.declarationType(type: KaType, depth: Int = 0): Declaratio
         is KaIntersectionType,
         is KaCapturedType -> DeclarationType.Unnamed
         else -> DeclarationType.Unresolved
+    }
+}
+
+/** The type parameters in [own], then each other one that [types] or a bound uses. The nearest one owns a name. */
+internal fun KaSession.typeParameters(
+    own: List<KaTypeParameterSymbol>,
+    types: List<KaType>,
+): List<DeclarationTypeParameter> {
+    val found = linkedMapOf<String, KaTypeParameterSymbol>()
+    val pending = ArrayDeque(own + types.flatMap { usedTypeParameters(it) })
+    while (pending.isNotEmpty()) {
+        val next = pending.removeFirst()
+        if (found.putIfAbsent(next.name.asString(), next) == null)
+            pending += next.upperBounds.flatMap { usedTypeParameters(it) }
+    }
+    return found.map { (name, symbol) ->
+        DeclarationTypeParameter.of(name, symbol.upperBounds.map { declarationType(it) })
+    }
+}
+
+private fun KaSession.usedTypeParameters(type: KaType, depth: Int = 0): List<KaTypeParameterSymbol> {
+    if (depth > MAX_TYPE_DEPTH) return emptyList()
+    return when (val expanded = type.fullyExpandedType) {
+        is KaFlexibleType ->
+            usedTypeParameters(expanded.lowerBound, depth + 1) + usedTypeParameters(expanded.upperBound, depth + 1)
+        is KaDefinitelyNotNullType -> usedTypeParameters(expanded.original, depth + 1)
+        is KaTypeParameterType -> listOf(expanded.symbol)
+        is KaClassType ->
+            expanded.qualifiers
+                .flatMap { it.typeArguments }
+                .mapNotNull { it.type }
+                .flatMap { usedTypeParameters(it, depth + 1) }
+        else -> emptyList()
     }
 }
 

@@ -213,16 +213,19 @@ Match `location.file`, `signature.qualified_identity`, the receiver and `signatu
 `.document.items[]` row. For example, `[]` denotes no value parameters and `["kotlin/Int"]` denotes one `Int`.
 Copy that row's `ref`. If several rows still match, inspect their source before proceeding.
 
-### Example — Select one overload by its parameter types
+### Example — Select overloads by their parameter list
 
-When you know the parameter types, let the query select the overload. A relation then starts from that overload only.
+When you know the parameter types, let the query compare them. A relation then starts only from the overloads with that list.
 
 ```sh
 kast query --name publish --kind function --parameters '(kotlin.String, kotlin.Int?)' --relation callers --json
 ```
 
 Use qualified names, `?` for a nullable type, and `()` for no parameters.
+Declare type parameters first, as in `<T : kotlin.Number>(T)`. Each other name is a class. Java `Integer` is `kotlin.Int!`.
 `--fields name,facts` returns the same text in `.document.items[].facts.types.parameters`.
+Overloads can share a list and differ in `types.receiver`, `types.context` or `types.return`. Query the rows without
+the relation first. If several rows remain, copy the `ref` of the one you want.
 
 ### Example — Select an exact class
 
@@ -387,6 +390,7 @@ A list keeps a declaration with any of its values. Repeat a flag to require each
 `--modality` is the result after compiler plugins such as all-open. `--modifier open` is the keyword in the source.
 `FACTS_INCOMPLETE` means that a filter had no proof for some declarations. Read their reasons in `failures`.
 `PREDICATE_CLASS_ABSENT` and `PREDICATE_CLASS_NOT_CANONICAL` reject a name. Correct it; the rejection does not prove an absence.
+The second one names an alias: use the class, such as `kotlin.jvm.Throws` for `kotlin.Throws`.
 
 ### Example — List suspend functions that return a class
 

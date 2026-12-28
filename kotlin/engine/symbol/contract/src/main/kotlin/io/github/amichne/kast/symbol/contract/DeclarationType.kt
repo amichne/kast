@@ -49,7 +49,10 @@ sealed interface DeclarationType {
     data object Unresolved : DeclarationType
 }
 
-/** Text of the type in the notation that [DeclarationTypePattern.parse] accepts, except for a range or an open leaf. */
+/**
+ * Text of the type in the notation of [DeclarationTypePattern], except for an unnamed or unresolved part. A range gives
+ * its wider type with `!`, which selects the range again.
+ */
 fun DeclarationType.render(): String =
     when (this) {
         is DeclarationType.OfClass -> {
@@ -57,7 +60,7 @@ fun DeclarationType.render(): String =
             "${name.value}$list${nullability.suffix()}"
         }
         is DeclarationType.OfTypeParameter -> "$name${nullability.suffix()}"
-        is DeclarationType.Between -> "(${lower.render()}..${upper.render()})"
+        is DeclarationType.Between -> upper.asPlatform().render()
         DeclarationType.Dynamic -> "dynamic"
         DeclarationType.Unnamed -> "<unnamed>"
         DeclarationType.Unresolved -> "<unresolved>"
@@ -86,6 +89,29 @@ internal fun DeclarationNullability.suffix(): String =
         DeclarationNullability.NULLABLE -> "?"
         DeclarationNullability.PLATFORM -> "!"
         DeclarationNullability.DEFINITELY_NOT_NULL -> " & Any"
+    }
+
+internal const val ANY = "kotlin.Any"
+
+/** The classes that also name a primitive type of Java. */
+internal val JAVA_PRIMITIVES: Set<String> =
+    setOf("Boolean", "Byte", "Char", "Double", "Float", "Int", "Long", "Short").mapTo(mutableSetOf()) { "kotlin.$it" }
+
+/**
+ * The type of a Java parameter that is an object. Java declares `int` and `@NotNull Integer` as two overloads, and the
+ * compiler gives `kotlin.Int` for both, so the object keeps the mark of Java.
+ */
+fun DeclarationType.asJavaObject(): DeclarationType =
+    when (this) {
+        is DeclarationType.OfClass ->
+            if (nullability == DeclarationNullability.NOT_NULL && name.value in JAVA_PRIMITIVES)
+                copy(nullability = DeclarationNullability.PLATFORM)
+            else this
+        is DeclarationType.OfTypeParameter,
+        is DeclarationType.Between,
+        DeclarationType.Dynamic,
+        DeclarationType.Unnamed,
+        DeclarationType.Unresolved -> this
     }
 
 private fun DeclarationTypeArgument.render(): String =

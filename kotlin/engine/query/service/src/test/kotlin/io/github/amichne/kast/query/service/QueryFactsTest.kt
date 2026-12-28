@@ -33,6 +33,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationFactsResult
 import io.github.amichne.kast.symbol.contract.DeclarationModality
 import io.github.amichne.kast.symbol.contract.DeclarationModalityFact
 import io.github.amichne.kast.symbol.contract.DeclarationModifier
+import io.github.amichne.kast.symbol.contract.DeclarationParameterListPattern
 import io.github.amichne.kast.symbol.contract.DeclarationTypes
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
 import io.github.amichne.kast.symbol.contract.SymbolDescription
@@ -99,6 +100,7 @@ class QueryFactsTest {
     fun `a class name that selects nothing by mistake is rejected before a facts read`() = runTest {
         val type = QueryFactPredicate.TypeClass(QueryTypePosition.RETURN, OTHER)
         val annotation = QueryFactPredicate.Annotation(OTHER)
+        val list = QueryFactPredicate.Parameters(DeclarationParameterListPattern.parse("(Strin)").refined())
         val otherName = known(OTHER, DeclarationClassPresence.OTHER_NAME)
         val absent = DeclarationClassNamesResult.Absent(assumedImported)
         val expected =
@@ -106,14 +108,14 @@ class QueryFactsTest {
                 (annotation to absent) to QueryExecutionRejection.PREDICATE_CLASS_ABSENT,
                 (type to absent) to QueryExecutionRejection.PREDICATE_CLASS_ABSENT,
                 (type to otherName) to QueryExecutionRejection.PREDICATE_CLASS_NOT_CANONICAL,
+                (annotation to otherName) to QueryExecutionRejection.PREDICATE_CLASS_NOT_CANONICAL,
+                (list to absent) to QueryExecutionRejection.PREDICATE_CLASS_ABSENT,
             )
         for ((case, rejection) in expected) {
             val reader = Facts(facts(), case.second)
             assertEquals(QueryExecutionResult.Rejected(rejection), run(reader, emptySet(), case.first))
             assertEquals(0, reader.reads)
         }
-        val alias = Facts(facts(), otherName)
-        assertInstanceOf(QueryExecutionResult.Complete::class.java, run(alias, emptySet(), annotation))
     }
 
     @Test

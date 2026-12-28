@@ -76,8 +76,13 @@ enum class QueryModalityFactDocument {
 /** Types in Kotlin notation with qualified names. A class, an enum entry and a type alias have none of them. */
 @Serializable
 data class QueryDeclarationTypesDocument(
+    /** The types of the context parameters in parentheses. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val context: ProtocolText? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val receiver: ProtocolText? = null,
-    /** The whole list in parentheses, which a `PARAMETERS` predicate accepts. A property has no list. */
+    /**
+     * The whole list, which a `PARAMETERS` predicate accepts, such as `<T : kotlin.Number>(T)`. The part in `<...>` has
+     * the type parameters of the function and each other one that the list uses. A property has no list.
+     */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameters: ProtocolText? = null,
     @SerialName("return") val result: ProtocolText,
 )
