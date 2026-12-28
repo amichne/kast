@@ -201,6 +201,6 @@ Set `RESULT_REF` to the reference after `Result:`.
 kast result read --ref "$RESULT_REF"
 ```
 
-This returns one page of stored evidence. Use the returned cursors for additional pages. If Kast gives you an output continuation, pass that token to `kast result resume --continuation TOKEN`. A page alone cannot tell you [whether the answer is complete](/answers).
+This returns one page of stored evidence. Use the returned cursors for additional pages. A page alone cannot tell you [whether the answer is complete](/answers).
 
 References expire after 10 minutes by default. After a source edit or Host restart, select the declarations again and rebuild any sets you need.

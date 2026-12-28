@@ -146,14 +146,17 @@ internal class IntellijCallbackFlowContext(
     /** Compiler-mapped target inside the separately admitted callback source universe. */
     fun bindingTarget(
         function: com.intellij.psi.PsiNamedElement
-    ): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> {
-        val evidence =
-            when (val result = projection.project(function)) {
-                is IntellijRelationDeclarationProjection.Projected -> result.evidence
-                IntellijRelationDeclarationProjection.Unsupported ->
-                    return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
-            }
-        return when (
+    ): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> =
+        when (val result = projection.project(function)) {
+            is IntellijRelationDeclarationProjection.Projected -> resolvedTarget(result.evidence)
+            IntellijRelationDeclarationProjection.Unsupported ->
+                Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
+        }
+
+    fun resolvedTarget(
+        evidence: CompilerGroundedSymbolEvidence
+    ): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> =
+        when (
             val result =
                 RelationEndpoint.resolve(
                     lease = scope.request.subject.lease,
@@ -169,7 +172,6 @@ internal class IntellijCallbackFlowContext(
                         Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
                 }
         }
-    }
 
     fun owner(element: PsiElement): RelationCallableBody? =
         when (val found = element.suppliedDeclaration()) {

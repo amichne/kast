@@ -14,6 +14,9 @@ import io.github.amichne.kast.relation.contract.ImmutableCallbackValueOrigin
 import io.github.amichne.kast.relation.contract.NamedCallbackReference
 import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
 import io.github.amichne.kast.relation.contract.RelationCallableBody
+import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint
 import io.github.amichne.kast.relation.contract.isReviewedIterableForEach
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
@@ -26,6 +29,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -150,7 +154,7 @@ internal class IntellijNamedCallbackReference(
         if (!context.scope.nativeScope.contains(file))
             return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
         val target =
-            when (val admitted = context.target(resolved.declaration)) {
+            when (val admitted = namedTarget(expression, resolved.declaration)) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return admitted
             }
@@ -164,6 +168,27 @@ internal class IntellijNamedCallbackReference(
                 resolved.receivers,
             )
         )
+    }
+
+    /**
+     * The declaration that the compiler gives, or the subject when a caller question asks for another declaration that
+     * the same reference names. A type can inherit one function from two supertypes, and the compiler gives one.
+     */
+    private fun namedTarget(
+        expression: KtCallableReferenceExpression,
+        declaration: PsiNamedElement,
+    ): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> {
+        val request = context.scope.request
+        val reference = expression.callableReference.mainReference
+        val given = context.target(declaration)
+        val isSubject = given is Refinement.Refined && given.value.names(request.subject)
+        if (request.meaning != RelationMeaning.Callers || isSubject || !declaration.canBeMerged()) return given
+        return when (val merged = context.projection.confirmMergedMember(reference, request.subject)) {
+            is IntellijReferenceTargetResult.Confirmed -> context.resolvedTarget(merged.target.resolved)
+            IntellijReferenceTargetResult.Different -> given
+            IntellijReferenceTargetResult.Unresolved ->
+                Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
+        }
     }
 
     private fun nativeReference(
@@ -271,3 +296,6 @@ internal class IntellijNamedCallbackReference(
         val extensionRequired: Boolean,
     )
 }
+
+private fun RelationEndpoint.Resolved.names(subject: RelationEndpoint): Boolean =
+    RevalidatedRelationEndpoint.validate(subject, evidence) is Refinement.Refined
