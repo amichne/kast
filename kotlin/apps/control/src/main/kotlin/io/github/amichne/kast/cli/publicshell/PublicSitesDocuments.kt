@@ -293,6 +293,10 @@ internal enum class SitesRefusalReason(val exit: PublicShellExit) {
     ROW_CURSOR_STALLED(PublicShellExit.PROTOCOL),
     /** An evidence page did not advance its cursor. */
     EVIDENCE_CURSOR_STALLED(PublicShellExit.PROTOCOL),
+    /** A query for the declaration keys of callers stopped early, so the calls of each declaration are not known. */
+    CALLER_KEYS_PARTIAL(PublicShellExit.SEMANTIC),
+    /** A complete query for the declaration keys of callers has no row for one of them. */
+    CALLER_KEY_MISSING(PublicShellExit.PROTOCOL),
 }
 
 /** Decodes published pages: unread fields are ignored, every read field keeps its contract. */

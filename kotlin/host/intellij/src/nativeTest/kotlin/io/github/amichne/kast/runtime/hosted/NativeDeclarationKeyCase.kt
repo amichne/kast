@@ -75,6 +75,14 @@ internal abstract class NativeDeclarationKeyCase : NativeSmartModeFixtureTest() 
     protected fun checkout(directory: String, sdk: Sdk, sources: Map<String, String>): NativeScopedTraceFixture =
         sourceContext(directory, sdk).prepare(sources).first
 
+    /** Removes a checkout, so that a later one holds the only declaration with each key. */
+    protected fun removeCheckout(directory: String) =
+        ApplicationManager.getApplication().invokeAndWait {
+            WriteCommandAction.writeCommandAction(project).run<RuntimeException> {
+                checkNotNull(getOrCreateProjectBaseDir().findChild(directory)).delete(this)
+            }
+        }
+
     /** One checkout with an authored root `src/main` and a generated root `src/gen`. */
     protected fun generatedCheckout(sources: Map<String, String>): NativeScopedTraceFixture =
         sourceContext("generated", sdk())

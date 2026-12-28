@@ -16,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.QueryEntryDetailTarget
 import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
 import io.github.amichne.kast.protocol.contract.QueryEvidenceSummaryState
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWindowDocument
+import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
 import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
@@ -50,13 +51,14 @@ internal fun retained(
     rows: List<QueryResultItemDocument>,
     output: QueryOutputDocument = question.output,
     observations: BoundedProtocolList<QueryRelationObservationDocument> = QueryRelationObservationDocument.Empty,
+    failures: List<QueryItemFailureDocument> = emptyList(),
 ): QueryRunResult {
     val end = QueryResultCursor.parse(rows.size).fixtureValue()
     val result =
         QueryRunResult(
             question = question,
             items = BoundedProtocolList.create(rows).fixtureValue(),
-            failures = bounded(),
+            failures = BoundedProtocolList.create(failures).fixtureValue(),
             relationObservations = observations,
             retention = QueryResultRetention.Retained(recipeResult),
             presentationWindow =
@@ -68,7 +70,7 @@ internal fun retained(
                     )
                     .fixtureValue(),
             presentationOutput = output,
-            evidenceWindow = evidenceWindow(observations.values.size),
+            evidenceWindow = evidenceWindow(observations.values.size + failures.size),
         )
     return result.copy(
         originalEvidenceSummary = QueryEvidenceSummaryState.Captured(QueryOriginalEvidenceSummaryDocument.from(result))

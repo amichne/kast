@@ -542,6 +542,18 @@ Source evidence:
 - `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleFile.kt`: `RuleFileDocument`.
 - `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleDocuments.kt`: `RuleResult`.
 
+### baseline
+
+A committed JSON file of type `RULE_BASELINE` that accepts the calls that a rule file already finds. Each entry holds the declaration key of a caller and its exact number of calls.
+
+Example: `kast rule check rules/no-direct-refund.json --baseline rules/no-direct-refund.baseline.json` fails when a declaration has more or fewer calls than its entry.
+Keep distinct: A rule file states what source must not do. A baseline lists the places that did it before the rule existed.
+
+Source evidence:
+
+- [`Design`](https://github.com/amichne/kast/issues/1871), checked 2026-12-28.
+- `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicRuleBaseline.kt`: `RuleBaselineDocument`.
+
 ### call replacement recipe
 
 A JSON document that states how a call of one function becomes a call of another. It names the declarations by key, the conditions on a call, and the value of each new argument.

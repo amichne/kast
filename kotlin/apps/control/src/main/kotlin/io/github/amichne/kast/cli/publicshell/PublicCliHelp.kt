@@ -17,6 +17,7 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             when (selected) {
                 PublicCliCommandId.DECLARED_EFFECTS_CHECK,
                 PublicCliCommandId.RULE_CHECK,
+                PublicCliCommandId.RULE_BASELINE,
                 PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> publicCliDescription(selected)
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.QUERY_PLAN,
@@ -39,7 +40,8 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
         "Schema pages default to 16 entries and 16384 bytes. Follow pointers and next_cursor for more.\n" +
         commandNotes(commands)
 
-private fun operand(command: PublicCliCommandId): String = if (command == PublicCliCommandId.RULE_CHECK) "FILE " else ""
+private fun operand(command: PublicCliCommandId): String =
+    if (command == PublicCliCommandId.RULE_CHECK || command == PublicCliCommandId.RULE_BASELINE) "FILE " else ""
 
 private const val DIAGNOSTIC_NOTES =
     "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +
@@ -107,8 +109,17 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "Example: kast rule check rules/no-direct-refund.json --json\n" +
                 "Exit 12 means that the rule is violated, 0 that no violation exists in the scope, and 10 that Kast " +
                 "cannot say so. A rejected file or an unknown declaration exits 2 and has no result.\n" +
+                "--baseline FILE accepts the calls that a baseline lists by declaration key and number of calls. " +
+                "More calls or fewer calls in a declaration than its entry says violate the rule. Print the first " +
+                "baseline with kast rule baseline.\n" +
                 "The rule covers direct calls of the exact declaration. A call through an override or an interface " +
                 "names another declaration, and a callable reference is listed apart."
+        commands.singleOrNull() == PublicCliCommandId.RULE_BASELINE ->
+            "FILE holds one rule. A relative path resolves against the current directory.\n" +
+                "Example: kast rule baseline rules/no-direct-refund.json --json > " +
+                "rules/no-direct-refund.baseline.json\n" +
+                "Then run kast rule check FILE --baseline BASELINE.\n" +
+                "Exit 10 means that Kast refused, and the output is then not a baseline. Read reasons."
         commands.all { it.takesOnlyRequest } ->
             commands.joinToString("\n") { if (it.edits) editNotes(it) else CALL_REPLACEMENT_NOTES }
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->

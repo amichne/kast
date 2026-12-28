@@ -61,14 +61,65 @@ The exit status and `result` say the same thing:
 
 | Exit status | `result` | Meaning |
 | --- | --- | --- |
-| `12` | `VIOLATED` | `violations` lists each direct call that Kast confirmed, with its file, line and column. `line` counts from 1 and `column` from 0. |
-| `0` | `PROVEN_ABSENT` | Kast read the whole scope, and nothing in it calls the function or passes it as a value. |
+| `12` | `VIOLATED` | `violations` lists each direct call that Kast confirmed and that no baseline accepts, with its file, line and column. `line` counts from 1 and `column` from 0. |
+| `0` | `PROVEN_ABSENT` | Kast read the whole scope, and nothing in it calls the function or passes it as a value. With a baseline, only the calls that it accepts exist. |
 | `10` | `NOT_PROVEN` | Kast found no call, but cannot say that there is none. Read `completeness.gaps`, `function_values` and `unclassified`. A `constraint.scope` that selects no source, such as a directory that does not exist, also gives this result. |
 | `2` | None | The file is not a valid rule, or its key matches no function or more than one. The message names the reason. |
 
 A partial read with one confirmed call is `VIOLATED`. `completeness` then says `PARTIAL`, because more calls can exist. Every other status is a [setup or runtime failure](/reference#exit-status) and says nothing about the rule.
 
 In CI, fail on each status except `0`. If you accept `10`, a source that Kast cannot read turns the rule off without a message.
+
+## Accept the calls that exist today
+
+If `app` already calls `refund(order)` in many places, the rule fails until you change each one. A baseline accepts these calls, so the rule can fail now when a function gets one more call. Print the first baseline and commit it next to the rule:
+
+```shell
+kast rule baseline rules/no-direct-refund.json --json > rules/no-direct-refund.baseline.json
+kast rule check rules/no-direct-refund.json --baseline rules/no-direct-refund.baseline.json
+```
+
+```json
+{
+  "type": "RULE_BASELINE",
+  "format": 1,
+  "rule": "no-direct-refund",
+  "target": "v1:function:shop.orders.refund:(shop.orders.Order)",
+  "entries": [
+    { "declaration_key": "v1:function:app.Checkout.cancel:(shop.orders.Order)", "calls": 2 }
+  ]
+}
+```
+
+An entry names the declaration that holds the calls, not a file or a line. It stays valid when you move the declaration to another file of its package or edit the lines around it. A call in a local function counts for the declaration around that function.
+
+An entry counts calls and does not identify them. The number of calls cannot grow, but one call can replace another without a violation:
+
+- You remove one call from a listed declaration and add a different one to it.
+- Two declarations have the same key, such as `private fun helper()` in two files of one package, or equal functions in two source sets. They share one entry. A call that moves from one of them to the other stays accepted.
+
+With `--baseline`, the check compares the number of calls in each declaration with its entry, and the report has a `baseline` field:
+
+| What changed | Result | What the report shows |
+| --- | --- | --- |
+| Nothing | `PROVEN_ABSENT` | `baseline.accepted_calls` counts the calls that the baseline accepts. `violations` is empty. |
+| A declaration without an entry calls the function. | `VIOLATED` | `violations` lists the call. |
+| A declaration has more calls than its entry. | `VIOLATED` | `violations` lists each call of that declaration, and `baseline.differences` has the state `EXCEEDED`. Kast cannot say which call is new. |
+| A declaration has fewer calls than its entry, or was renamed. | `VIOLATED` | `baseline.differences` has the state `STALE`. Lower `calls` or remove the entry, so that the old call cannot come back. |
+| Kast found fewer calls, but did not prove that it found all of them. | `NOT_PROVEN` | `baseline.differences` has the state `NOT_CONFIRMED`. |
+| A declaration has fewer calls than its entry, and another call is in a declaration that has no key now. | `VIOLATED` | `violations` lists the call without a key, and `baseline.differences` has the state `NOT_CONFIRMED`. Keep the entry, because this call can belong to it. |
+
+The baseline is only for the rule and the function that it names. A baseline for another rule or another `declaration_key` exits `2`.
+
+`kast rule baseline` writes no file. It prints a baseline only if a check with it passes. Otherwise it exits `10` and prints a refusal, which `kast rule check` does not accept as a baseline. `reasons` names the cause:
+
+| Reason | What to do |
+| --- | --- |
+| `PARTIAL_READ` | Read `report.completeness.gaps` and make the source readable. |
+| `FUNCTION_VALUES` | Replace each `::refund` in `report.function_values`. A baseline accepts only direct calls. |
+| `UNCLASSIFIED_OCCURRENCES` | Read `report.unclassified`. |
+| `UNNAMED_CALLERS` | `unnamed_calls` lists each call in a declaration that has no key. For a generated source, set `generated_sources` to `EXCLUDE` if the rule can leave this code out. |
+| `FILE_TOO_LARGE` | The baseline would be larger than 1 MiB, and Kast reads no larger file. Write one rule for each part of the source, with its own `constraint.scope`. |
 
 ## Read what is not a call
 

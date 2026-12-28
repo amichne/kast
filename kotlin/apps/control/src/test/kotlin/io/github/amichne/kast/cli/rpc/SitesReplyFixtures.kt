@@ -9,6 +9,8 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ProtocolSourceText
+import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
@@ -16,6 +18,8 @@ import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
+import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
+import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
 import io.github.amichne.kast.protocol.contract.RelationFactCoverageDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.RelationOccurrenceDocument
@@ -29,6 +33,7 @@ import io.github.amichne.kast.protocol.contract.SourceLineRangeDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
 import io.github.amichne.kast.protocol.contract.SourceTextProjectionDocument
 import io.github.amichne.kast.protocol.contract.SymbolDocument
+import io.github.amichne.kast.protocol.contract.SymbolIdDocument
 import io.github.amichne.kast.protocol.contract.SymbolKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolQualifiedIdentityDocument
 import io.github.amichne.kast.protocol.contract.presentationPrefix
@@ -38,18 +43,21 @@ import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutco
 
 /** Production-serialized replies of a references query and of a source read, for the sites command. */
 internal object SitesReplyFixtures {
-    private val target =
+    private val target = declaration("exact:v5:T", "Target")
+
+    /** A declaration that a row names. */
+    fun declaration(reference: String, name: String): SymbolDocument =
         SymbolDocument.create(
-                selector = text("exact:v5:T"),
+                selector = text(reference),
                 kind = SymbolKindDocument.CLASSLIKE,
-                name = text("Target"),
-                qualifiedIdentity = SymbolQualifiedIdentityDocument.Available(text("demo.Target")),
+                name = text(name),
+                qualifiedIdentity = SymbolQualifiedIdentityDocument.Available(text("demo.$name")),
                 file = text("Target.kt"),
                 range = SourceRangeDocument.create(offset(0), offset(12)).fixtureValue(),
                 compilerEvidence =
                     CompilerSymbolEvidenceDocument.fromSignature(
                             io.github.amichne.kast.protocol.contract.CompilerSignatureDocument.ClassLike(
-                                text("demo.Target")
+                                text("demo.$name")
                             )
                         )
                         .fixtureValue(),
@@ -92,6 +100,45 @@ internal object SitesReplyFixtures {
                 coverage = RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED,
             ),
         )
+
+    /** The same row with [ownership] as the declaration that holds it. */
+    fun QueryResultItemDocument.ReferenceOccurrence.heldBy(ownership: RelationReferenceOwnershipDocument) =
+        copy(occurrence = occurrence.copy(ownership = ownership))
+
+    /** `--ref REF... --fields key`, with a static completion. */
+    private val keyQuestion =
+        RecipeCallers.question.copy(
+            steps = bounded(),
+            output = symbols(QuerySymbolFieldDocument.KEY),
+            proofModel = QueryProofModelDocument(),
+        )
+
+    /** The key of each declaration that a query names by its exact reference. A failure makes the answer partial. */
+    fun keys(
+        vararg keys: Pair<String, QuerySymbolKeyDocument>,
+        failures: List<QueryItemFailureDocument> = emptyList(),
+    ): ToolRpcReply {
+        val rows = keys.map { (reference, key) ->
+            QueryResultItemDocument.ExactSymbol(
+                ref = QueryReferenceDocument.ExactSymbol(text(reference)),
+                kind = SymbolKindDocument.FUNCTION,
+                name = null,
+                location = null,
+                signature = null,
+                connections = bounded(),
+                symbolId =
+                    SymbolIdDocument.parse("sym:" + reference.substringAfterLast(':').padEnd(43, 'A')).fixtureValue(),
+                key = key,
+            )
+        }
+        val result = retained(keyQuestion, rows, failures = failures)
+        return if (failures.isEmpty()) RecipePageFixtures.complete(result.firstPageOf(rows.size))
+        else RecipePageFixtures.partialAnswer(result.firstPageOf(rows.size))
+    }
+
+    /** The refusal of an exact reference, as a partial answer lists it. */
+    fun refusal(reference: String, reason: QueryExactFailureDocument): QueryItemFailureDocument =
+        QueryItemFailureDocument.ExactReference(QueryReferenceDocument.ExactSymbol(text(reference)), reason)
 
     /** Every row on one page. */
     fun page(vararg rows: QueryResultItemDocument): ToolRpcReply =

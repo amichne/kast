@@ -161,6 +161,7 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.RULE_CHECK,
+        PublicCliCommandId.RULE_BASELINE,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> PublicCliEffect.READ
     }
 
@@ -169,7 +170,8 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN,
         PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicCliInputMode.entries
-        PublicCliCommandId.RULE_CHECK -> listOf(PublicCliInputMode.FILE)
+        PublicCliCommandId.RULE_CHECK,
+        PublicCliCommandId.RULE_BASELINE -> listOf(PublicCliInputMode.FILE)
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
@@ -199,6 +201,7 @@ private fun outputContract(command: PublicCliCommandId): String =
         PublicCliCommandId.QUERY_PLAN -> "kast.query.plan.v2"
         PublicCliCommandId.DESCRIBE -> "kast.cli.describe.v1"
         PublicCliCommandId.RULE_CHECK -> "kast.rule.check.v1"
+        PublicCliCommandId.RULE_BASELINE -> "kast.rule.baseline.v1"
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.SOURCE_READ,
@@ -222,7 +225,8 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
                 return PublicToolContract.examples(command.toolIdentity()).examples.values.toList()
             PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> return listOf(callReplacementExample)
             PublicCliCommandId.DESCRIBE -> return emptyList()
-            PublicCliCommandId.RULE_CHECK -> return listOf(ruleFileExample())
+            PublicCliCommandId.RULE_CHECK,
+            PublicCliCommandId.RULE_BASELINE -> return listOf(ruleFileExample())
             PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
                 return DeclaredEffectSetSchemas.Published.entries.map { file ->

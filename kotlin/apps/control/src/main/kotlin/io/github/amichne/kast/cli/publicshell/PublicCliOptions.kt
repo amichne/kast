@@ -17,6 +17,8 @@ internal enum class PublicCliFlag(
     JQ_BYTES("--jq-max-bytes"),
     HELP("--help", false),
     REQUEST("--request"),
+    /** A committed file with the calls that a rule accepts. */
+    BASELINE("--baseline"),
     /** `NAME=VALUE` for one parameter of the query file that `--request` reads. */
     BIND("--bind", repeated = true),
     NAME("--name"),
@@ -243,7 +245,8 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
-        PublicCliCommandId.RULE_CHECK -> processFlags
+        PublicCliCommandId.RULE_BASELINE -> processFlags
+        PublicCliCommandId.RULE_CHECK -> processFlags + PublicCliFlag.BASELINE
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> processFlags + PublicCliFlag.REQUEST
