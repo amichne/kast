@@ -685,9 +685,10 @@ select_declaration() {
     selector_file=$1 selector_name=$2 selector_line=$3 selector_offset=$4
     [ -f "$selector_file" ] || refuse SELECTOR_FILE_UNAVAILABLE "$selector_file"
     if [ -n "$selector_name" ] && [ -n "$selector_line" ]; then
-        case "$selector_name$selector_line" in
+        class_name=${selector_name#\`} class_name=${class_name%\`}
+        case "$class_name$selector_line" in
             *[!A-Za-z0-9_]*) ;;
-            *) selector_offset=$(constructor_offset "$selector_file" "$selector_name" "$selector_line") ;;
+            *) selector_offset=$(constructor_offset "$selector_file" "$class_name" "$selector_line") ;;
         esac
         if [ -n "$selector_offset" ]; then selector_name="" selector_line=""; fi
     fi
@@ -1638,14 +1639,31 @@ admit_scope_path() {
 # ripgrep then lists the word matches that no declaration or resolved use accounts for. The text search never narrows
 # the compiler search: an implicit use, such as a Java getter of a Kotlin property, need not contain the name.
 find_one() {
-    name=$1
+    # Kast reads $spelled, and the text search and the answer use $name. Text in backticks is always a name, so its
+    # backticks reach Kast.
+    spelled=$1 name=$1
     shift
-    # A declaration name can hold spaces. Refuse what the rows below cannot carry, a qualified name, and an identifier
-    # directly before a parenthesis, which is a call or a signature. Kast refuses any other text that is no name.
-    case "$name" in
-        ''|[[:space:]]*|*[[:space:]]|*[[:cntrl:]]*|*[.\;:/\<\>\\\`*\"\|]*|*'['*|*']'*) refuse NAME_INVALID "${name:-''}" ;;
-        *'('*) case "${name%%(*}" in *[!A-Za-z0-9_]*) ;; *) refuse NAME_INVALID "$name" ;; esac ;;
-    esac
+    case "$spelled" in '`'?*'`') name=${spelled#?} name=${name%?} ;; esac
+    # Kotlin accepts none of these in a name, so the text is a path, a type or a part of a name.
+    case "$name" in *[[:cntrl:].\;:/\<\>\\\`]*|*'['*|*']'*) refuse NAME_INVALID "$spelled" ;; esac
+    case "$name" in *[![:space:]]*) ;; *) refuse NAME_INVALID "${spelled:-''}" ;; esac
+    if [ "$name" = "$spelled" ]; then
+        # Without backticks, a symbol at the start or an asterisk is a pattern, and an identifier with one closed
+        # parameter list is a call or a signature. Kast refuses any other text that is no name.
+        case "$name" in
+            _*) ;;
+            [[:space:][:punct:]]*) refuse NAME_INVALID "$name" ;;
+        esac
+        case "$name" in
+            *[[:space:]]|*[*\"\|]*) refuse NAME_INVALID "$name" ;;
+            *'('*')')
+                parameters=${name#*(}
+                case "${name%%(*}:${parameters%)}" in *[!A-Za-z0-9_]*:*|*:*[\(\)]*) ;; *) refuse NAME_INVALID "$name" ;; esac ;;
+        esac
+    else
+        # Kotlin permits these two with a warning, and the rows below cannot carry them.
+        case "$name" in *[\"\|]*) refuse NAME_NOT_REPRESENTABLE ;; esac
+    fi
     preview=$interactive_preview
     declaration_in="" kind="" max=10 text_in="" fields="" max_uses=10 locals=EXCLUDE remaining=$#
     while [ "$remaining" -gt 0 ]; do
@@ -1708,7 +1726,7 @@ find_one() {
     locals_flag=""
     if [ "$locals" = INCLUDE ]; then locals_flag=--locals; fi
     status=0
-    found=$(SYMBOL=$row cmd_collect --name "$name" ${locals_flag:+"$locals_flag"} \
+    found=$(SYMBOL=$row cmd_collect --name "$spelled" ${locals_flag:+"$locals_flag"} \
         ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location) || status=$?
     if "$preview"; then : > "$work/selected"; fi
     if [ "$status" -eq 0 ]; then
