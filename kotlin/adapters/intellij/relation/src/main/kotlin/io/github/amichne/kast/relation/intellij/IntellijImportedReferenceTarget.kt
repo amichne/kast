@@ -64,7 +64,7 @@ private fun PsiReference.namesJavaDeclarationSet(): Boolean =
     PsiTreeUtil.getParentOfType(element, PsiDocComment::class.java, false) != null ||
         element is PsiImportStaticReferenceElement
 
-private fun IntellijK2RelationProjection.confirmCandidates(
+internal fun IntellijK2RelationProjection.confirmCandidates(
     candidates: List<PsiElement?>,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
