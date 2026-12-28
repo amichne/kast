@@ -103,6 +103,8 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.OMIT_LINE_TEXT -> null
             // A binding fills a parameter of a query file; the request that Kast admits has the value in its place.
             PublicCliFlag.BIND -> null
+            // The rule check command reads the calls that it accepts from this file; no query field carries it.
+            PublicCliFlag.BASELINE -> null
             // The affected command reads its base revision with git; no query field carries it.
             PublicCliFlag.BASE -> null
             // The impact command selects one of its callers rows by position; no query field carries it.

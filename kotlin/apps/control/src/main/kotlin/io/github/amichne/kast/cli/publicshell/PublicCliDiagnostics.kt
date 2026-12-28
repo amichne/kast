@@ -58,7 +58,7 @@ private fun invocationDiagnostic(failure: PublicCliInvocationFailure): String =
                 "--jq-timeout-ms accepts 1..60000 (default 5000); --jq-max-bytes accepts 1..67108864 " +
                 "(default 16777216). Companion options require --jq."
         PublicCliInvocationFailure.RULE_FILE_REQUIRED ->
-            "Name one rule file: kast rule check FILE. " +
+            "Name one rule file: kast rule check FILE or kast rule baseline FILE. " +
                 "Use kast describe rule.check --section input for the schema of the file."
         PublicCliInvocationFailure.MIXED_INPUT_MODES ->
             "Use --request FILE or --request - without semantic flags or --verbose. A query file also takes --bind."
@@ -80,6 +80,7 @@ internal fun publicCliInputDiagnostic(failure: PublicCliInputFailure): String =
             PublicInputReadFailure.TOO_LARGE -> "Request input exceeds the protocol size limit."
             is QueryFileFailure -> queryFileDiagnostic(failure)
             is RuleFileFailure -> ruleFileDiagnostic(failure)
+            is RuleBaselineFailure -> ruleBaselineDiagnostic(failure)
         }
 
 private fun ruleFileDiagnostic(failure: RuleFileFailure): String =
@@ -100,6 +101,33 @@ private fun ruleFileDiagnostic(failure: RuleFileFailure): String =
             "INVALID_RULE_ID. An id starts with a lower-case letter and has at most 100 lower-case letters, " +
                 "digits and hyphens."
         is RuleFileFailure.Target -> ruleTargetDiagnostic(failure.reason)
+    }
+
+private fun ruleBaselineDiagnostic(failure: RuleBaselineFailure): String =
+    when (failure) {
+        is RuleBaselineFailure.Unread ->
+            when (failure.reason) {
+                PublicInputReadFailure.IO -> "RULE_BASELINE_UNREADABLE. Kast cannot read the baseline. Check its path."
+                PublicInputReadFailure.INVALID -> "MALFORMED_RULE_BASELINE. A baseline is one JSON object in UTF-8."
+                PublicInputReadFailure.TOO_LARGE -> "The baseline exceeds the protocol size limit."
+            }
+        RuleBaselineFailure.Malformed ->
+            "MALFORMED_RULE_BASELINE. A baseline has the fields type, format, rule, target and entries, and no other " +
+                "field. Use kast rule baseline FILE to print one."
+        is RuleBaselineFailure.UnsupportedFormat ->
+            "UNSUPPORTED_RULE_BASELINE_FORMAT. The baseline has format ${failure.format}, and this Kast reads format " +
+                "$RULE_BASELINE_FORMAT."
+        is RuleBaselineFailure.OtherRule ->
+            "RULE_BASELINE_FOR_OTHER_RULE. The baseline is for the rule ${failure.rule}, not for the rule in FILE."
+        is RuleBaselineFailure.OtherTarget ->
+            "RULE_BASELINE_FOR_OTHER_TARGET. The baseline accepts calls of ${failure.target}, and the rule forbids " +
+                "calls of another function."
+        is RuleBaselineFailure.InvalidKey ->
+            "INVALID_DECLARATION_KEY (${failure.reason}). The baseline has the entry ${failure.key}."
+        is RuleBaselineFailure.InvalidCount ->
+            "INVALID_CALL_COUNT. The entry ${failure.key} needs calls of 1 or more. Remove an entry without a call."
+        is RuleBaselineFailure.RepeatedKey ->
+            "REPEATED_DECLARATION_KEY. The baseline has more than one entry for ${failure.key}. Keep one."
     }
 
 private fun ruleTargetDiagnostic(failure: DirectCallTargetFailure): String =
