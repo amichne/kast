@@ -2,17 +2,28 @@
 
 ## Ship committed work to main
 
-Run `mise run ship` to land the commits on `HEAD` without a pull request.
-It replays them on the latest `origin/main` in a dedicated detached worktree under `~/.cache/kast/ship/`.
+Run `mise run ship` from a branch other than `main` to land the commits on `HEAD` through a pull request.
+The ruleset on `main` refuses a commit without a green `Pull request checks`, for every account, so no direct push can land.
+The script replays the commits on the latest `origin/main` in a dedicated detached worktree under `~/.cache/kast/ship/`.
 Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
 `ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
 The script first runs `mise run generated`, which proves in under a minute that every generated file is current and correctly attributed.
 It then runs the selected `Source feedback` checks. These include `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `composed:tests`, `ci:portable` and `ci:source --affected`.
 Every source selection includes composition lint and tests. These check the assembly command, runtime archive and managed launch before the installed product jobs on `main`.
-After every selected check passes, the script pushes that exact commit to `main`.
-If `main` moved meanwhile, it replays the commits again and reruns the checks, up to three attempts.
+If `main` moves during these checks, the script replays the commits again and reruns the checks, up to three attempts.
 
-Product qualification is not part of the local run. The push starts the complete CI run on `main`, which qualifies the product.
+After every selected check passes, the script lands that exact commit:
+
+1. It pushes the commit to the current branch, but only from the value that it read before the checks. If the remote branch holds a commit that `HEAD` lacks, the script fails with `BRANCH_DIVERGED` before any check and replaces nothing.
+2. It reuses the open pull request from that branch or opens one against `main`.
+3. It waits up to 90 minutes for `Pull request checks` on that commit. A red check fails with `REQUIRED_CHECK_FAILED`, and an unfinished one with `REQUIRED_CHECK_PENDING`. The pull request stays open.
+4. It waits up to 60 seconds for GitHub to compute mergeability. A conflict fails with `NOT_MERGEABLE`.
+5. It merges the pull request at that exact head with the REST API. The merge rebases, so each checked commit lands as its own commit. If GitHub refuses, the script fails with `MERGE_REFUSED`.
+
+The ruleset does not require a branch to be current with `main`.
+If `main` moved while CI ran, the script says that its CI run on `main` is the first check of the integrated tree. Watch that run.
+
+Product qualification is not part of the local run. The merge starts the complete CI run on `main`, which qualifies the product.
 `mise run ship` reads the newest completed CI run on `main` with `gh`.
 If that run did not succeed, the script refuses to ship. Until `main` is green again, only a fix can land, with `mise run ship --repair`.
 If `gh` cannot read a completed run, the script refuses every ship, including a repair.
@@ -28,23 +39,6 @@ Each step writes its output to the terminal and to a log beside the worktree.
 When a step fails, the script compares the log with the known failures in `KnownFailure` in `ship.py` and prints the fix for each match.
 For an unmatched failure, it reports that no known failure matched.
 When you find the fix for a recurring failure, add it to `KnownFailure`. The test reads the file that prints the failure message, so a changed message fails the test.
-
-### Ship from a cloud session
-
-A Claude cloud session can push only its own branch, so a direct ship to `main` cannot land there.
-In a cloud session, `mise run ship` therefore fails with `CLOUD_SESSION` before it runs any check.
-Run `mise run ship --pull-request` from the session's branch instead.
-It runs the same checks on the same replayed commit.
-Before the checks, it reads the remote branch once. If that branch holds a commit that `HEAD` lacks, the script fails with `BRANCH_DIVERGED` and replaces nothing.
-After the checks, it pushes the checked commit to the current branch, but only from the value that it read.
-Then it reuses the open pull request from that branch or opens one against `main`, and merges the pull request at that exact head with the REST API.
-GitHub computes mergeability after each push and refuses a merge until then, so the script first waits up to 60 seconds for that result. A conflict fails with `NOT_MERGEABLE`.
-The merge rebases, so each checked commit lands as its own commit with the same tree.
-If `main` moves before the push, the script replays the commits again and reruns the checks.
-The merge API guards only the head, not the base. After the merge, the script proves that `main` holds the checked tree on the checked base.
-If `main` moved during the merge, the script fails with `MERGED_ON_MOVED_BASE`: the integrated tree was not checked, so watch its CI run on `main`.
-If GitHub refuses the merge, the script fails with `MERGE_REFUSED` and names the open pull request, which holds the checked commit.
-`--pull-request` also works outside a cloud session, but it needs a branch other than `main`.
 
 ### Regenerate generated artifacts
 
@@ -67,8 +61,7 @@ Recorded evidence that no generator reproduces carries `generator=recorded`, as 
 To add a generator, add its artifact to `generated.py`, then run `mise run generated <artifact>` with no attributes.
 Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.
 
-The `.githooks/pre-push` hook rejects any other push to `main`. Pushes to other branches run no local checks.
-Direct pushes also require permission to update `main`. Use a pull request when you need review or can push only your own branch.
+The `.githooks/pre-push` hook rejects a direct push to `main` before the ruleset does. Pushes to other branches run no local checks.
 
 ## Land a pull request
 

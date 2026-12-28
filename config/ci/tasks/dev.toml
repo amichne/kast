@@ -64,7 +64,7 @@ mise run ci:source --affected --event pull_request --base "$base"
 '''
 
 [ship]
-description = "[clean commit] [github] Rebase onto origin/main, run the pull-request checks in a clean worktree, then push to main; --check-only, --repair"
+description = "[clean commit] [github] Rebase onto origin/main, run the pull-request checks in a clean worktree, then merge its pull request once CI is green; --check-only, --repair"
 run = "python3 .github/scripts/ci/ship.py"
 
 [build]

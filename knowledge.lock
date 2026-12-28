@@ -238,18 +238,18 @@
       }
     },
     "main-push": {
-      "lines .githooks/pre-push#L5-L12": {
+      "lines .githooks/pre-push#L6-L11": {
         "algorithm": "repo-lines-v1",
-        "start": 5,
-        "end": 12,
-        "contentHash": "78ec745fd6d2a38e8efd65df5cf73900fa5783d105ae9f842cdfa29cbe07c6f1",
-        "selectedLineCount": 8,
-        "firstSelectedLineHash": "ca68401621c2d3d0e356ad76fc0b045cd546a60852839413ff355dc06a923a0b",
-        "lastSelectedLineHash": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+        "start": 6,
+        "end": 11,
+        "contentHash": "b4a7059e166beab2d9be5d7027403eeccb65945adcd168864a45e1d8d6aa6691",
+        "selectedLineCount": 6,
+        "firstSelectedLineHash": "c46dfe0133d2d287955f0f6b84acc3c65adb0dd50589b7effc472dc422e48a79",
+        "lastSelectedLineHash": "d117fa006ba9208500b2930ce69cbde436c647afa917cb7396a9bc9111a46dd2",
         "precedingContextLineCount": 3,
-        "precedingContextHash": "b30c4b6739dca6fb306422ab63c4f0424a193bfc2df7380191768be0b0d2b269",
-        "followingContextLineCount": 0,
-        "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "precedingContextHash": "1a0c13a0dc815a8680a9263f73acfe8cfd269a45afa676c1f01d8f9bb69f46cd",
+        "followingContextLineCount": 1,
+        "followingContextHash": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320"
       }
     },
     "management-entry": {
