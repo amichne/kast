@@ -1,6 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.protocol.contract.ProtocolSourceText
+import io.github.amichne.kast.protocol.contract.QueryFactsFailureDocument
 import io.github.amichne.kast.protocol.contract.QuerySourceWindowDocument
 import io.github.amichne.kast.protocol.contract.SourceLineRangeDocument
 import kotlinx.serialization.SerialName
@@ -39,6 +40,13 @@ internal sealed interface QueryItemFailureWireDocument {
     data class Source(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val reason: QuerySourceFailureWireDocument,
+    ) : QueryItemFailureWireDocument
+
+    @Serializable
+    @SerialName("FACTS")
+    data class Facts(
+        val ref: QueryReferenceWireDocument.ExactSymbol,
+        val reason: QueryFactsFailureDocument,
     ) : QueryItemFailureWireDocument
 
     @Serializable

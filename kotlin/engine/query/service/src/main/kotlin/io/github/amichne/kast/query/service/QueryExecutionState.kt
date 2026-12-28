@@ -286,6 +286,11 @@ internal class QueryExecutionState(
         return false
     }
 
+    /** After a read, only the limit matters: the next admission stops the query. */
+    fun recordTimeLimit() {
+        if (!request.budget.resources.hasTimeRemaining(elapsedMillis())) limit(QueryLimitation.TIME_LIMIT_REACHED)
+    }
+
     private fun upstreamLimit(limitation: QueryLimitation) {
         upstreamLimitations += limitation
         limit(limitation)

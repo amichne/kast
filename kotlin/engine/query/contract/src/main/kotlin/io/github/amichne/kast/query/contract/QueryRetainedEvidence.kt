@@ -84,6 +84,7 @@ internal fun QueryItemFailure.hasForeignBasis(lease: SemanticReadAuthority): Boo
         is QueryItemFailure.ExactReference -> selector.lease != lease
         is QueryItemFailure.PredicateUnproven -> selector.lease != lease
         is QueryItemFailure.Source -> selector.lease != lease
+        is QueryItemFailure.Facts -> selector.lease != lease
         is QueryItemFailure.Relation -> selector.lease != lease
         is QueryItemFailure.Walk -> selector.lease != lease
     }

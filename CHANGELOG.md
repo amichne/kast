@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `kast query` and `kast recipe collect` [filter declarations](docs/public/queries.mdx#filter-declarations) by compiler facts: `--annotation`, `--modifier`, `--modality`, `--receiver-type`, `--parameter-type`, `--return-type` and `--parameters`. `--parameters '(kotlin.String)'` compares the whole parameter list, with type arguments, null marks and the bounds of type parameters, so a relation after it follows only the overloads with that list. `--fields facts` returns the same facts for each declaration.
+- `--modality` gives the modality after compiler plugins such as all-open. When a fact has no proof, the answer is partial with `FACTS_INCOMPLETE` and names each declaration and its reason.
 - A caller, callee or walk answer states the weakest evidence that it has for who runs a lambda, in `proof_model.weakest_callback_evidence`, and each callback row states its own in `evidence_class`. So a `callsInPlace` contract that Kotlin does not verify (`ASSERTED_CONTRACT`) no longer looks like a body that Kast read (`SCANNED_BODY`). An answer that reads or combines retained results is as weak as its weakest input. [Compare the five classes](docs/public/lambda-callers.mdx#how-strong-is-the-evidence).
 - An answer now also names each declared effect rule that it used for a lambda kept in a read-only value. It left such a rule out before.
 - Kast no longer names a caller for a lambda in a `vararg` parameter of an inline function. Kotlin passes these lambdas in an array, and the function can store it. The answer is now partial and gives the reason.

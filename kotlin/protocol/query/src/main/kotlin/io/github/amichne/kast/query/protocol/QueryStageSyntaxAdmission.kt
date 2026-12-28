@@ -57,6 +57,11 @@ internal fun QueryStepDocument.syntax(): QueryStepSyntax? =
                             QueryPrimitiveValue.parse(value.value.value).refinedOrNull() ?: return null,
                         )
                     )
+                is QueryPredicateDocument.Annotation -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.Modifier -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.Modality -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.DeclaredType -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
+                is QueryPredicateDocument.Parameters -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
             }
     }
 

@@ -15,6 +15,7 @@ import io.github.amichne.kast.protocol.contract.QueryResultRowReference
 import io.github.amichne.kast.protocol.contract.QuerySourceWindowDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.contract.QueryTextMatchDocument
+import io.github.amichne.kast.protocol.contract.RelationFactDocument
 import io.github.amichne.kast.protocol.contract.SourceLineRangeDocument
 import io.github.amichne.kast.protocol.contract.SymbolDocument
 import io.github.amichne.kast.protocol.contract.TraversalDepthDocument
@@ -26,6 +27,7 @@ import io.github.amichne.kast.query.contract.QueryBindingValue
 import io.github.amichne.kast.query.contract.QueryOccurrence
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
+import io.github.amichne.kast.query.contract.QuerySymbolFacts
 import io.github.amichne.kast.query.contract.QuerySymbolSource
 import io.github.amichne.kast.query.contract.QueryWalkArrival
 import io.github.amichne.kast.query.contract.placements
@@ -128,6 +130,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
             add(QuerySymbolFieldDocument.LOCATION)
             add(QuerySymbolFieldDocument.SIGNATURE)
             if (symbol.source is QuerySymbolSource.Returned) add(QuerySymbolFieldDocument.SOURCE)
+            if (symbol.facts is QuerySymbolFacts.Returned) add(QuerySymbolFieldDocument.FACTS)
         }
         val bounded = BoundedProtocolList.create(fields).refinedForQueryOrNull() ?: return null
         return projectSymbol(QueryOutputDocument.Symbols(bounded), symbol)
@@ -187,7 +190,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
     private fun producerSeed(
         fact: io.github.amichne.kast.relation.contract.RelationFact,
         evidence: RelationProducer.Seedable,
-        relation: io.github.amichne.kast.protocol.contract.RelationFactDocument,
+        relation: RelationFactDocument,
     ): io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument? {
         val range = evidence.invocation
         val anchor = range.impactDocument().refinedForQueryOrNull() ?: return null
@@ -228,17 +231,18 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
             }
         val document = symbol.description.protocolDocument(token) ?: return null
         val location = projectLocation(document, symbol) ?: return null
-        val connections = symbol.connections.mapProjected { it.protocolDocument(authority) }
-        val boundedConnections =
-            when (connections) {
-                is QueryProjection.Projected ->
-                    BoundedProtocolList.create(connections.values).refinedForQueryOrNull() ?: return null
-                QueryProjection.Rejected -> return null
-            }
+        val connections = projectConnections(symbol) ?: return null
         val source =
             when (val projected = projectSource(output, symbol.source)) {
                 is SourceProjection.Projected -> projected.source
                 SourceProjection.Rejected -> return null
+            }
+        val facts =
+            when (val projected = symbol.facts.project(output)) {
+                is FactsProjection.Projected -> projected.document
+                FactsProjection.NotSelected,
+                FactsProjection.Unavailable -> null
+                is FactsProjection.Rejected -> return null
             }
         val matches =
             when (val projected = projectTextMatches(symbol)) {
@@ -257,7 +261,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                 document.compilerEvidence.signature.takeIf {
                     QuerySymbolFieldDocument.SIGNATURE in output.fields.values
                 },
-            connections = boundedConnections,
+            connections = connections,
             symbolId =
                 io.github.amichne.kast.protocol.contract.SymbolIdDocument.parse(
                         io.github.amichne.kast.symbol.contract.CanonicalSymbolId.from(symbol.selector).value
@@ -265,8 +269,15 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                     .refinedForQueryOrNull() ?: return null,
             source = source,
             matches = matches,
+            facts = facts,
         )
     }
+
+    private fun projectConnections(symbol: QuerySymbol): BoundedProtocolList<RelationFactDocument>? =
+        when (val connections = symbol.connections.mapProjected { it.protocolDocument(authority) }) {
+            is QueryProjection.Projected -> BoundedProtocolList.create(connections.values).refinedForQueryOrNull()
+            QueryProjection.Rejected -> null
+        }
 
     private fun projectLocation(document: SymbolDocument, symbol: QuerySymbol): QueryExactLocationDocument? {
         val nameOffset =

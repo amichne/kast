@@ -13,7 +13,7 @@ Legal next actions: Preserve completion and omissions. Read retained-evidence.md
 Canonical choices and defaults:
 - `Trace.type`: choices: `["TRACE"]`, default: `"TRACE"`.
 - `SymbolsOutput.type`: choices: `["SYMBOLS"]`, default: `"SYMBOLS"`.
-- `SymbolsOutput.fields`: choices: `["NAME","LOCATION","SIGNATURE","SOURCE"]`.
+- `SymbolsOutput.fields`: choices: `["NAME","LOCATION","SIGNATURE","SOURCE","FACTS"]`.
 
 TRACE accepts `SYMBOLS` output only.
 

@@ -140,6 +140,7 @@ private class RetainedRelationGraphProjection {
                 source = item.source,
                 rowId = row,
                 matches = item.matches,
+                facts = item.facts,
             )
         )
     }
@@ -348,4 +349,5 @@ private fun symbolField(value: QuerySymbolFieldDocument): QueryRelationGraphSymb
         QuerySymbolFieldDocument.LOCATION -> QueryRelationGraphSymbolFieldCliDocument.LOCATION
         QuerySymbolFieldDocument.SIGNATURE -> QueryRelationGraphSymbolFieldCliDocument.SIGNATURE
         QuerySymbolFieldDocument.SOURCE -> QueryRelationGraphSymbolFieldCliDocument.SOURCE
+        QuerySymbolFieldDocument.FACTS -> QueryRelationGraphSymbolFieldCliDocument.FACTS
     }

@@ -7,6 +7,7 @@ import io.github.amichne.kast.query.contract.QueryGroupingEvidence
 import io.github.amichne.kast.query.contract.QueryOutputSyntax
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
+import io.github.amichne.kast.query.contract.QuerySymbolFacts
 import io.github.amichne.kast.query.contract.QuerySymbolField
 import io.github.amichne.kast.query.contract.QuerySymbolSource
 
@@ -35,4 +36,5 @@ private fun ExactQueryStage.terminalTraceOutput(): QueryOutputSyntax.Symbols? {
 }
 
 private fun QuerySymbol.projectable(output: QueryOutputSyntax.Symbols): Boolean =
-    QuerySymbolField.SOURCE !in output.fields.values || source !is QuerySymbolSource.Pending
+    (QuerySymbolField.SOURCE !in output.fields.values || source !is QuerySymbolSource.Pending) &&
+        (QuerySymbolField.FACTS !in output.fields.values || facts !is QuerySymbolFacts.Pending)

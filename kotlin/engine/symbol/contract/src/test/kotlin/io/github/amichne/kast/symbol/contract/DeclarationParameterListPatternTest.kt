@@ -1,0 +1,144 @@
+package io.github.amichne.kast.symbol.contract
+
+import io.github.amichne.kast.kernel.Refinement
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/** Which overloads one parameter list selects. */
+class DeclarationParameterListPatternTest {
+    @Test
+    fun `a parameter list separates commas of the list from commas of a type`() {
+        val list = pattern("(kotlin.collections.Map<A, B>, (A, B) -> C, vararg kotlin.Int)")
+        assertEquals(
+            listOf("kotlin.collections.Map<A, B>", "kotlin.Function2<A, B, C>", "vararg kotlin.Int"),
+            list.parameters.map { it.render() },
+        )
+        assertEquals(emptyList<Any>(), pattern("()").parameters)
+    }
+
+    @Test
+    fun `text that is no list is invalid`() {
+        val invalid =
+            listOf(
+                "kotlin.Int",
+                "(kotlin.Int",
+                "(kotlin.Int,)",
+                "() -> kotlin.Int",
+                "<>(kotlin.Int)",
+                "<T(T)",
+                "<T>",
+                "<a.T>(T)",
+                "<T :>(T)",
+                "<T : a.B : a.C>(T)",
+                "<T>(T<a.B>)",
+                "(T : a.B)",
+            )
+        for (text in invalid) {
+            assertEquals(
+                Refinement.Rejected(DeclarationTypePatternFailure.INVALID_SYNTAX),
+                DeclarationParameterListPattern.parse(text),
+                text,
+            )
+        }
+    }
+
+    @Test
+    fun `overloads that differ only in a bound need the bound in the text`() {
+        val number = type("kotlin.Number")
+        val any = type("kotlin.Any", DeclarationNullability.NULLABLE)
+        val unbounded = function(listOf(typeParameter("T", any)), single(T))
+        val bounded = function(listOf(typeParameter("T", number)), single(T))
+        val twice = function(listOf(typeParameter("T", number, comparable(T))), single(T))
+        val overloads = listOf(unbounded, bounded, twice)
+
+        assertEquals(
+            listOf("<T>(T)", "<T : kotlin.Number>(T)", "<T : kotlin.Number, T : kotlin.Comparable<T>>(T)"),
+            overloads.map { it.renderParameters() },
+        )
+        for (overload in overloads) assertSelects(overload.renderParameters(), overload, overloads)
+        assertSelects("<T : kotlin.Any?>(T)", unbounded, overloads)
+        assertSelects("<T : kotlin.Comparable<T>, T : kotlin.Number>(T)", twice, overloads)
+    }
+
+    @Test
+    fun `a name is a type parameter only where the list declares it`() {
+        val parameter = function(listOf(typeParameter("T")), single(T))
+        val rootClass = function(emptyList(), single(type("T")))
+        assertSelects("<T>(T)", parameter, listOf(parameter, rootClass))
+        assertSelects("(T)", rootClass, listOf(parameter, rootClass))
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<R>(R)").matches(parameter))
+        assertEquals(
+            setOf("a.Box", "Strin"),
+            pattern("<A : a.Box<B>, B>(A, Strin)").classNames().map { it.value }.toSet(),
+        )
+    }
+
+    @Test
+    fun `text without type parameters compares none`() {
+        val generic = function(listOf(typeParameter("T")), single(type("kotlin.String")))
+        assertEquals("<T>(kotlin.String)", generic.renderParameters())
+        assertEquals(DeclarationMatch.MATCHES, pattern("(kotlin.String)").matches(generic))
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<T : kotlin.Number>(kotlin.String)").matches(generic))
+    }
+
+    @Test
+    fun `a Java primitive and its object are two overloads`() {
+        for (arity in DeclarationParameterArity.entries) {
+            val primitive = function(emptyList(), DeclarationParameter(type("kotlin.Int"), arity))
+            val wrapped = function(emptyList(), DeclarationParameter(type("kotlin.Int").asJavaObject(), arity))
+            for (overload in listOf(primitive, wrapped)) {
+                assertSelects(overload.renderParameters(), overload, listOf(primitive, wrapped))
+            }
+        }
+        val text = function(emptyList(), single(type("kotlin.String", DeclarationNullability.PLATFORM)))
+        assertEquals(DeclarationMatch.MATCHES, pattern("(kotlin.String)").matches(text))
+    }
+
+    @Test
+    fun `an unresolved bound proves no match`() {
+        val broken = function(listOf(typeParameter("T", DeclarationType.Unresolved)), single(T))
+        assertEquals(DeclarationMatch.UNPROVEN, pattern("<T : kotlin.Number>(T)").matches(broken))
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<T>(T)").matches(broken))
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<T : kotlin.Number>(T, T)").matches(broken))
+    }
+
+    private fun assertSelects(
+        text: String,
+        expected: DeclarationTypes.Function,
+        overloads: List<DeclarationTypes.Function>,
+    ) = assertEquals(listOf(expected), overloads.filter { pattern(text).matches(it) == DeclarationMatch.MATCHES }, text)
+
+    private fun pattern(text: String): DeclarationParameterListPattern =
+        when (val parsed = DeclarationParameterListPattern.parse(text)) {
+            is Refinement.Refined -> parsed.value
+            is Refinement.Rejected -> error("$text: ${parsed.failure}")
+        }
+
+    private fun function(typeParameters: List<DeclarationTypeParameter>, vararg parameters: DeclarationParameter) =
+        DeclarationTypes.Function(
+            context = emptyList(),
+            typeParameters = typeParameters,
+            receiver = DeclarationReceiver.Absent,
+            parameters = parameters.toList(),
+            result = type("kotlin.Unit"),
+        )
+
+    private fun typeParameter(name: String, vararg bounds: DeclarationType) =
+        DeclarationTypeParameter.of(name, bounds.toList())
+
+    private fun single(type: DeclarationType) = DeclarationParameter(type, DeclarationParameterArity.SINGLE)
+
+    private fun comparable(element: DeclarationType) =
+        type("kotlin.Comparable")
+            .copy(arguments = listOf(DeclarationTypeArgument.Projected(DeclarationVariance.INVARIANT, element)))
+
+    private fun type(name: String, nullability: DeclarationNullability = DeclarationNullability.NOT_NULL) =
+        when (val parsed = DeclarationClassName.parse(name)) {
+            is Refinement.Refined -> DeclarationType.OfClass(parsed.value, emptyList(), nullability)
+            is Refinement.Rejected -> error("$name: ${parsed.failure}")
+        }
+
+    private companion object {
+        val T = DeclarationType.OfTypeParameter("T", DeclarationNullability.NOT_NULL)
+    }
+}

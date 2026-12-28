@@ -167,6 +167,7 @@ class InstalledQueryMetadataSchemaTest {
                 "relation_reasons",
                 "walk_one_hop_reasons",
                 "walk_reasons",
+                "facts_reasons",
             )
         val metadataSerializers: Map<String, KSerializer<*>> =
             mapOf(

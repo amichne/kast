@@ -19,6 +19,7 @@ import io.github.amichne.kast.source.contract.SourceDeclarationVisibility
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.source.contract.SourceReadResult
 import io.github.amichne.kast.source.contract.SourceTextProjection
+import io.github.amichne.kast.symbol.contract.DeclarationFactsOperations
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
@@ -42,7 +43,9 @@ internal class QueryReadStages(
     private val discovery: io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations,
     private val exact: SymbolExactOperations,
     private val source: SourceReadOperations,
+    facts: DeclarationFactsOperations = DeclarationFactsOperations.Unavailable,
 ) {
+    val facts = QueryFactsStage(facts)
     private val textDiscovery = QueryTextDiscoveryStage(discovery)
 
     /** The native target selects the containing named declaration; exact resolution stays inside the query. */

@@ -290,39 +290,6 @@ private fun PublicToolStep.lower(): Refinement<QueryStepDocument, PublicToolInpu
         is PublicToolDifference -> Refinement.Refined(QueryStepDocument.Difference(right.lowerResult()))
     }
 
-private fun PublicToolPredicate.lower(): QueryPredicateDocument =
-    when (this) {
-        is PublicToolVisibilityPredicate ->
-            QueryPredicateDocument.Visibility(
-                bounded(
-                    values.values.map { value ->
-                        when (value) {
-                            PublicToolValues.PUBLIC -> QueryVisibilityDocument.PUBLIC
-                            PublicToolValues.PROTECTED -> QueryVisibilityDocument.PROTECTED
-                            PublicToolValues.INTERNAL -> QueryVisibilityDocument.INTERNAL
-                            PublicToolValues.PRIVATE -> QueryVisibilityDocument.PRIVATE
-                            PublicToolValues.LOCAL -> QueryVisibilityDocument.LOCAL
-                        }
-                    }
-                )
-            )
-        is PublicToolPrimitivePredicate ->
-            QueryPredicateDocument.Primitive(
-                when (field) {
-                    PublicToolField.NAME -> QueryPrimitiveFieldDocument.NAME
-                    PublicToolField.KIND -> QueryPrimitiveFieldDocument.KIND
-                    PublicToolField.FILE -> QueryPrimitiveFieldDocument.FILE
-                },
-                when (operator) {
-                    PublicToolOperator.EQUALS -> QueryPrimitiveOperatorDocument.EQUALS
-                    PublicToolOperator.NOT_EQUALS -> QueryPrimitiveOperatorDocument.NOT_EQUALS
-                    PublicToolOperator.STARTS_WITH -> QueryPrimitiveOperatorDocument.STARTS_WITH
-                    PublicToolOperator.ENDS_WITH -> QueryPrimitiveOperatorDocument.ENDS_WITH
-                },
-                value,
-            )
-    }
-
 private fun PublicToolWalkStrategy.lower(): TraversalStrategyDocument =
     when (this) {
         PublicToolBreadthFirstStrategy -> TraversalStrategyDocument.BreadthFirst
@@ -353,5 +320,3 @@ private fun PublicToolRelation.lower(): RelationKindDocument =
 
 private fun rejected(parameter: PublicToolParameter, rule: PublicToolRule) =
     Refinement.Rejected(PublicToolInputFailure.Parameter(parameter, rule))
-
-private fun <T> bounded(values: List<T>): BoundedProtocolList<T> = proven(BoundedProtocolList.create(values))

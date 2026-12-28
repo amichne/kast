@@ -336,13 +336,14 @@
               "NAME",
               "LOCATION",
               "SIGNATURE",
-              "SOURCE"
+              "SOURCE",
+              "FACTS"
             ]
           },
           "minItems": 0,
-          "maxItems": 4,
+          "maxItems": 5,
           "uniqueItems": true,
-          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window."
+          "description": "[] requests mandatory identity and kind only. Source adds a committed bounded source window. Facts adds the annotations, modifiers, effective modality and types that the predicates select on."
         }
       },
       "required": [
@@ -391,6 +392,21 @@
         },
         {
           "$ref": "#/$defs/PrimitivePredicate"
+        },
+        {
+          "$ref": "#/$defs/AnnotationPredicate"
+        },
+        {
+          "$ref": "#/$defs/ModifierPredicate"
+        },
+        {
+          "$ref": "#/$defs/ModalityPredicate"
+        },
+        {
+          "$ref": "#/$defs/DeclaredTypePredicate"
+        },
+        {
+          "$ref": "#/$defs/ParametersPredicate"
         }
       ],
       "description": "A closed predicate over compiler-grounded symbol facts."
@@ -470,6 +486,164 @@
         "field",
         "operator",
         "value"
+      ],
+      "additionalProperties": false
+    },
+    "AnnotationPredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "ANNOTATION"
+          ],
+          "default": "ANNOTATION"
+        },
+        "class_name": {
+          "type": "string",
+          "pattern": "^[^\\s<>()?!]+$",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Qualified name of the annotation class, or of the type alias that the source writes. A name that no indexed class has is rejected."
+        }
+      },
+      "required": [
+        "type",
+        "class_name"
+      ],
+      "additionalProperties": false
+    },
+    "ModifierPredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "MODIFIER"
+          ],
+          "default": "MODIFIER"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ABSTRACT",
+              "ACTUAL",
+              "CONST",
+              "DATA",
+              "EXPECT",
+              "EXTERNAL",
+              "INFIX",
+              "INLINE",
+              "OPEN",
+              "OPERATOR",
+              "OVERRIDE",
+              "SEALED",
+              "SUSPEND",
+              "VALUE"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 14,
+          "uniqueItems": true,
+          "description": "Keep declarations with one of these modifiers. Use one WHERE step for each modifier that a declaration must have. OPEN, ABSTRACT and SEALED mean the written keyword; use MODALITY for the result after compiler plugins."
+        }
+      },
+      "required": [
+        "type",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "ModalityPredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "MODALITY"
+          ],
+          "default": "MODALITY"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ABSTRACT",
+              "FINAL",
+              "OPEN",
+              "SEALED"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "description": "Keep declarations with one of these effective modalities, which include the changes of compiler plugins such as all-open."
+        }
+      },
+      "required": [
+        "type",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "DeclaredTypePredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "DECLARED_TYPE"
+          ],
+          "default": "DECLARED_TYPE"
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "RECEIVER",
+            "PARAMETER",
+            "RETURN"
+          ],
+          "description": "PARAMETER means at least one value parameter. The type of a property is its RETURN type."
+        },
+        "class_name": {
+          "type": "string",
+          "pattern": "^[^\\s<>()?!]+$",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Qualified name of the class of the type. Type arguments and the null mark do not count."
+        }
+      },
+      "required": [
+        "type",
+        "position",
+        "class_name"
+      ],
+      "additionalProperties": false
+    },
+    "ParametersPredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "PARAMETERS"
+          ],
+          "default": "PARAMETERS"
+        },
+        "list": {
+          "type": "string",
+          "pattern": "^[<(][\\s\\S]*\\)$",
+          "minLength": 2,
+          "maxLength": 4096,
+          "description": "The whole parameter list, with qualified names, such as (kotlin.String, vararg kotlin.Int?). () selects a function without parameters. Declare each type parameter first, such as <T : kotlin.Number>(T). Overloads can have the same list when they differ in the receiver, the context parameters or the result."
+        }
+      },
+      "required": [
+        "type",
+        "list"
       ],
       "additionalProperties": false
     },

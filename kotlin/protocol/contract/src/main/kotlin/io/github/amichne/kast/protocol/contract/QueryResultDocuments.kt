@@ -50,6 +50,7 @@ sealed interface QueryResultItemDocument {
         val source: QuerySourceWindowDocument? = null,
         override val rowId: QueryResultRowReference? = null,
         val matches: BoundedProtocolList<QueryTextMatchDocument>? = null,
+        val facts: QueryDeclarationFactsDocument? = null,
     ) : QueryResultItemDocument
 
     data class Occurrence(
@@ -138,6 +139,11 @@ sealed interface QueryItemFailureDocument {
     data class Source(
         val ref: QueryReferenceDocument.ExactSymbol,
         val reason: QuerySourceFailureDocument,
+    ) : QueryItemFailureDocument
+
+    data class Facts(
+        val ref: QueryReferenceDocument.ExactSymbol,
+        val reason: QueryFactsFailureDocument,
     ) : QueryItemFailureDocument
 
     data class SourceEnumerationIncomplete(

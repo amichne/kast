@@ -26,6 +26,7 @@ import io.github.amichne.kast.query.contract.QueryWalkObservation
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.source.contract.SourceReadOperations
+import io.github.amichne.kast.symbol.contract.DeclarationFactsOperations
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolExactOperations
 import io.github.amichne.kast.traversal.contract.TraversalBudget
@@ -44,8 +45,9 @@ class QueryService(
     private val presentation: QueryPresentationExecution? = null,
     private val checkpointObservation: QueryCheckpointStorageObservation = QueryCheckpointStorageObservation.None,
     private val branchObservation: QueryBranchObservation = QueryBranchObservation.None,
+    facts: DeclarationFactsOperations = DeclarationFactsOperations.Unavailable,
 ) : QueryOperations {
-    private val stages = QueryReadStages(discovery, exact, source)
+    private val stages = QueryReadStages(discovery = discovery, exact = exact, source = source, facts = facts)
     private val traceMembers = QueryTraceMembers(source, stages)
     private val relationStage = QueryRelationStage(relations)
     private val walkStage = QueryWalkStage(traversal, traversalCeiling)
@@ -61,7 +63,7 @@ class QueryService(
         if (request.plan.exceedsTraversalDepth(traversalCeiling.extent)) {
             return QueryExecutionResult.Rejected(QueryExecutionRejection.BUDGET_REJECTED)
         }
-        return Execution(request, checkpoint).run()
+        return stages.facts.admitClassNames(request) { Execution(request, checkpoint).run() }
     }
 
     /** The single evaluator keeps task order, page accounting, and continuation construction in one owner. */

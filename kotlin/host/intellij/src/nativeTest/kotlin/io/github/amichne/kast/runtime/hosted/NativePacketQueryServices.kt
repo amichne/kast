@@ -44,6 +44,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.intellij.ProjectBoundIntellijSymbolPorts
 import io.github.amichne.kast.symbol.intellij.ProjectBoundSourceRootCoverage
+import io.github.amichne.kast.symbol.service.DeclarationFactsService
 import io.github.amichne.kast.symbol.service.SymbolDiscoveryService
 import io.github.amichne.kast.symbol.service.SymbolExactService
 import io.github.amichne.kast.traversal.contract.TraversalBudget
@@ -242,6 +243,7 @@ internal class NativePacketQueryServices(
                     sourceRoots,
                 ),
             presentation = presentation,
+            facts = DeclarationFactsService(validation, symbols.facts),
         )
 
     private val state = QueryStateStore()

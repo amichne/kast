@@ -43,6 +43,8 @@ fun QueryExecutionRejectionDocument.rejectionOrigin(): ReadRejectionOrigin =
         QueryExecutionRejectionDocument.DISCOVERY_NAME_COMPILER_GENERATED,
         QueryExecutionRejectionDocument.REFERENCE_STALE,
         QueryExecutionRejectionDocument.BUDGET_REJECTED,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_ABSENT,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_NOT_CANONICAL,
         QueryExecutionRejectionDocument.RELATION_SEED_EMPTY -> ReadRejectionOrigin.REQUEST
         QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT,
         QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT,
@@ -55,6 +57,7 @@ fun QueryExecutionRejectionDocument.rejectionOrigin(): ReadRejectionOrigin =
         QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH,
         QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION,
         QueryExecutionRejectionDocument.DISCOVERY_REJECTED,
+        QueryExecutionRejectionDocument.PREDICATE_CLASS_UNPROVEN,
         QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
         QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION -> ReadRejectionOrigin.PROOF
     }

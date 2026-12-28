@@ -2,6 +2,7 @@ package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.ReadLimits
+import io.github.amichne.kast.symbol.contract.DeclarationFactsCompilerPort
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
@@ -33,6 +34,7 @@ class ProjectBoundIntellijSymbolPorts
 private constructor(
     val discovery: SymbolCompilerPort,
     val exact: SymbolExactCompilerPort,
+    val facts: DeclarationFactsCompilerPort,
 ) {
     companion object {
         fun create(
@@ -47,6 +49,8 @@ private constructor(
         ): ProjectBoundIntellijSymbolPorts {
             val compiledModel = WorkspaceSearchScopeModelCompilation.Compiled(model)
             val unread = UnreadDeclarationSources(project, fileAdmission.unread())
+            val scopes = BoundSearchScopes(fileAdmission, observation)
+            val plugins = IntellijCompilerPluginCoverage(observation)
             return ProjectBoundIntellijSymbolPorts(
                 SymbolCompilerPort { request ->
                     if (request.unsupportedByBoundHost()) {
@@ -65,26 +69,7 @@ private constructor(
                             }
                         IntellijSymbolCompilerAdapter(
                                 IntellijNativeDiscoveryAdapter(
-                                    IntellijSearchScopeQueryAdapter(
-                                        IntellijSearchScopeCompiler(
-                                            request.constraints,
-                                            observation = observation,
-                                            sourceRootAdmission = { path ->
-                                                fileAdmission.admits(
-                                                    path,
-                                                    request.constraints.sourceSets,
-                                                    request.scope.scope.generatedSources,
-                                                )
-                                            },
-                                            fileAdmission = { path ->
-                                                fileAdmission.admits(
-                                                    path,
-                                                    request.constraints.sourceSets,
-                                                    request.scope.scope.generatedSources,
-                                                )
-                                            },
-                                        )
-                                    ),
+                                    scopes.query(request.scope.scope, request.constraints),
                                     observation,
                                     limits,
                                 )
@@ -97,20 +82,10 @@ private constructor(
                     private fun exact(scope: SymbolSearchScope, constraints: SymbolDiscoveryConstraints) =
                         IntellijSymbolExactCompilerAdapter(
                             IntellijSymbolSelectorResolver(
-                                IntellijSearchScopeQueryAdapter(
-                                    IntellijSearchScopeCompiler(
-                                        constraints,
-                                        observation = observation,
-                                        sourceRootAdmission = { path ->
-                                            fileAdmission.admits(path, constraints.sourceSets, scope.generatedSources)
-                                        },
-                                    ) { path ->
-                                        fileAdmission.admits(path, constraints.sourceSets, scope.generatedSources)
-                                    }
-                                ),
-                                observation,
-                                limits,
-                                capture,
+                                scopeQuery = scopes.query(scope, constraints),
+                                observation = observation,
+                                limits = limits,
+                                capture = capture,
                             )
                         )
 
@@ -128,6 +103,21 @@ private constructor(
                             exact(request.selector.scope, request.selector.constraints)
                                 .describe(project, authority, request, compiledModel)
                 },
+                BoundDeclarationFactsPort(
+                    project = project,
+                    authority = authority,
+                    model = compiledModel,
+                    sourceRoots = sourceRoots,
+                    scopes = scopes,
+                    reader = { scopeQuery ->
+                        IntellijDeclarationFactsReader(
+                            scopeQuery = scopeQuery,
+                            plugins = plugins,
+                            observation = observation,
+                            limits = limits,
+                        )
+                    },
+                ),
             )
         }
     }
@@ -141,7 +131,7 @@ private fun SymbolDiscoveryRequest.unsupportedByBoundHost(): Boolean {
     return name.match != SymbolDiscoveryMatch.EXACT_NAME || name.kind == SymbolNameDiscoveryKind.FILE
 }
 
-private fun SymbolSearchScope.unsupportedByBoundHost(constraints: SymbolDiscoveryConstraints): Boolean =
+internal fun SymbolSearchScope.unsupportedByBoundHost(constraints: SymbolDiscoveryConstraints): Boolean =
     generatedSources == SymbolGeneratedSourcePolicy.INCLUDE || includesLibraries() && constraints.packageName == null
 
 private fun SymbolSearchScope.includesLibraries(): Boolean =

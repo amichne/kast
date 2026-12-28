@@ -216,6 +216,20 @@ Match `location.file`, `signature.qualified_identity`, the receiver and `signatu
 `.document.items[]` row. For example, `[]` denotes no value parameters and `["kotlin/Int"]` denotes one `Int`.
 Copy that row's `ref`. If several rows still match, inspect their source before proceeding.
 
+### Example — Select overloads by their parameter list
+
+When you know the parameter types, let the query compare them. A relation then starts only from the overloads with that list.
+
+```sh
+kast query --name publish --kind function --parameters '(kotlin.String, kotlin.Int?)' --relation callers --json
+```
+
+Use qualified names, `?` for a nullable type, and `()` for no parameters.
+Declare type parameters first, as in `<T : kotlin.Number>(T)`. Each other name is a class. Java `Integer` is `kotlin.Int!`.
+`--fields name,facts` returns the same text in `.document.items[].facts.types.parameters`.
+Overloads can share a list and differ in `types.receiver`, `types.context` or `types.return`. Query the rows without
+the relation first. If several rows remain, copy the `ref` of the one you want.
+
 ### Example — Select an exact class
 
 ```sh
@@ -328,6 +342,11 @@ Pipeline flags apply in the order that you write them:
 | --- | --- | --- |
 | `--relation R` | one relation hop | the related declarations |
 | `--visibility public,internal` | visibility filter | the declarations with these visibilities |
+| `--modifier suspend,inline` | modifier filter | the declarations with one of these modifiers |
+| `--modality open` | modality filter | the declarations with this modality after compiler plugins |
+| `--annotation CLASS` | annotation filter | the declarations with this annotation |
+| `--receiver-type CLASS`, `--parameter-type CLASS`, `--return-type CLASS` | type filter | the declarations with this class at that position |
+| `--parameters '(TYPE, ...)'` | overload filter | the functions with exactly this parameter list |
 | `--intersect RESULT` | intersection | the declarations also in `RESULT` |
 | `--union RESULT` | union | the declarations from either side |
 | `--minus RESULT` | difference | the declarations not in `RESULT` |
@@ -363,6 +382,23 @@ Keep the first callers result as `$callersA`. Query callers of B with `--interse
 # Save the Result: reference as callersA.
 kast recipe collect --ref "$A" --relation callers
 kast recipe collect --ref "$B" --relation callers --intersect "$callersA"
+```
+
+## Find declarations by annotation, modifier or type
+#topic/declarations/filter
+
+Write each class with its qualified name. The compiler evaluates each filter.
+A list keeps a declaration with any of its values. Repeat a flag to require each of several values.
+
+`--modality` is the result after compiler plugins such as all-open. `--modifier open` is the keyword in the source.
+`FACTS_INCOMPLETE` means that a filter had no proof for some declarations. Read their reasons in `failures`.
+`PREDICATE_CLASS_ABSENT` and `PREDICATE_CLASS_NOT_CANONICAL` reject a name. Correct it; the rejection does not prove an absence.
+The second one names an alias: use the class, such as `kotlin.jvm.Throws` for `kotlin.Throws`.
+
+### Example — List suspend functions that return a class
+
+```sh
+kast recipe collect --all --kind function --in services/orders --modifier suspend --return-type demo.Order
 ```
 
 ## Prove no app code uses legacy declarations
