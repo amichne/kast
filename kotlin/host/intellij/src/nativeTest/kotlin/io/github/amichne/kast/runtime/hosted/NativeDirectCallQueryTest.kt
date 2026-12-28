@@ -50,6 +50,17 @@ internal class NativeDirectCallQueryTest : NativeDeclarationKeyCase() {
         assertEquals(listOf("Save.kt"), files.distinct())
     }
 
+    /** A rule can forbid the function of either interface, and `Joined` inherits it from both. */
+    fun testAnInheritedFunctionIsCalledForEachInterfaceThatDeclaresIt() = runBlocking {
+        val fixture = generatedCheckout(mapOf("main/demo/Joined.kt" to JOINED, "gen/demo/Gen.kt" to GENERATED_ALONE))
+
+        for (owner in listOf("Left", "Right")) assertEquals(
+            owner,
+            listOf("Joined.kt" to CALL),
+            fixture.references("v1:function:demo.$owner.shared:()", INCLUDE),
+        )
+    }
+
     /** The rule reads a partial answer, so a scope that selects no source must not look like a scope without a call. */
     fun testAScopeThatSelectsNoSourceIsNeverACompleteAnswer() = runBlocking {
         val fixture = generatedCheckout(mapOf("main/demo/Save.kt" to SAVE, "gen/demo/Gen.kt" to GENERATED))
@@ -125,5 +136,22 @@ private val GENERATED =
     """
     package demo
     fun generated() = save("generated")
+    """
+        .trimIndent()
+
+private val JOINED =
+    """
+    package demo
+    interface Left { fun shared(): Int }
+    interface Right { fun shared(): Int }
+    interface Joined : Left, Right
+    fun member(joined: Joined) = joined.shared()
+    """
+        .trimIndent()
+
+private val GENERATED_ALONE =
+    """
+    package demo
+    fun generated() = 1
     """
         .trimIndent()
