@@ -48,14 +48,15 @@ private fun queryNotes(): String =
         "kotlin-forward-v1 or kotlin-java-forward-v2, and --output value-paths --retain.\n" +
         "Pipeline stages apply in argv order: --relation, --visibility LIST, --modifier LIST, " +
         "--modality LIST, --annotation CLASS, --receiver-type CLASS, --parameter-type CLASS, " +
-        "--return-type CLASS, --parameters '(TYPE, ...)', and set stages " +
+        "--return-type CLASS, --parameters '(TYPE, ...)', --none PART, and set stages " +
         "--intersect, --union, --minus, --with (semi join), --without (anti join), each naming a " +
         "retained RESULT from --retain. --minus and --without prove absence only from " +
         "complete right coverage.\n" +
         "A filter keeps a row with one of its values; repeat it to require more. --modality is the result " +
         "after compiler plugins, and --modifier is the written keyword. --parameters compares the whole " +
-        "parameter list, such as '(kotlin.String, kotlin.Int?)' or '<T : kotlin.Number>(T)'; " +
-        "--fields=facts prints the same text for each row.\n" +
+        "parameter list, such as '(kotlin.String, kotlin.Int?)' or '<T : kotlin.Number>(T)', and '<>(...)' " +
+        "has no type parameter; --fields=facts prints the list of each row. --none keeps a row without any " +
+        "annotation, modifier, receiver or context parameter.\n" +
         "--relation-in DIR, --relation-source-set NAME, --relation-sources=production|test|all, and " +
         "--relation-generated=exclude|include restrict every --relation hop and trace before enumeration; " +
         "with any of them, test and generated sources are included unless a flag excludes them.\n" +

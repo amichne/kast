@@ -1620,5 +1620,33 @@
       }
     },
     "schema_valid": false
+  },
+  {
+    "id": "predicate-none-refuses-an-unknown-part",
+    "tool": "query_symbols",
+    "arguments": {
+      "request": {
+        "type": "RUN",
+        "source": {
+          "type": "ALL_DECLARATIONS",
+          "declaration_kinds": null,
+          "scope": null
+        },
+        "steps": [
+          {
+            "type": "WHERE",
+            "predicate": {
+              "type": "NONE",
+              "fact": "PARAMETER"
+            }
+          }
+        ],
+        "terminal_step": {
+          "type": "EMIT",
+          "output": null
+        }
+      }
+    },
+    "schema_valid": false
   }
 ]

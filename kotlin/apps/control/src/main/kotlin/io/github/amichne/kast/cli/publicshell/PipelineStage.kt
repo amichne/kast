@@ -23,6 +23,10 @@ internal val pipelineStages: Map<PublicCliFlag, PipelineStage> =
         PublicCliFlag.PARAMETER_TYPE to declaredType(CliTypePosition.PARAMETER),
         PublicCliFlag.RETURN_TYPE to declaredType(CliTypePosition.RETURN),
         PublicCliFlag.PARAMETERS to PipelineStage { raw, _ -> CliWhere(CliPredicate.Parameters(raw)) },
+        PublicCliFlag.NONE to
+            PipelineStage { raw, _ ->
+                CliAbsentFact.entries.singleOrNull { it.spelling == raw }?.let { CliWhere(CliPredicate.None(it)) }
+            },
         PublicCliFlag.INTERSECT to PipelineStage { raw, _ -> CliIntersect(CliRetainedInput(raw)) },
         PublicCliFlag.UNION to PipelineStage { raw, _ -> CliUnion(CliRetainedInput(raw)) },
         PublicCliFlag.MINUS to PipelineStage { raw, _ -> CliDifference(CliRetainedInput(raw)) },

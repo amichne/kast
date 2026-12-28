@@ -51,9 +51,12 @@ kast query --all --kind function --in orders --modifier suspend --fields name,lo
 | `--parameter-type CLASS` | Functions with at least one parameter of this class. |
 | `--return-type CLASS` | Functions that return this class, and properties of this class. |
 | `--parameters '(TYPE, ...)'` | Functions with exactly this parameter list. |
+| `--none PART` | Declarations without any `annotation`, `modifier`, `receiver` or `context-parameter`. |
 | `--visibility LIST` | Declarations with one of these visibilities. |
 
 Write each class with its qualified name, such as `kotlin.String`. The Kotlin compiler evaluates each filter, so an import alias or a type that the source does not write still matches. A type filter compares the class itself: it finds no subtype, and no type parameter that the class bounds. A filter that takes a list keeps a declaration with any of its values. Repeat a filter to require more than one: `--modifier suspend --modifier inline` keeps functions with both.
+
+`--none` takes one part. Repeat it to require that several are absent, as in `--none annotation --none receiver`. `--none modifier` means none of the modifiers that `--modifier` accepts, so a declaration with only another keyword passes, such as `lateinit`, `tailrec`, `inner`, `enum`, `companion`, `private` or the Java `static`. For a function without parameters, use `--parameters '()'`.
 
 `--fields facts` shows what the filters read for each declaration. It returns the annotations, modifiers, modality and types in JSON.
 
@@ -70,16 +73,21 @@ kast query --name find --kind function --in orders \
 | --- | --- |
 | `()` | A function with no parameters. |
 | `(vararg kotlin.Int)` | A vararg parameter. |
-| `<T : kotlin.Number>(T)` | A type parameter with its bound. Declare each type parameter of the function, and each one of its class that the list uses. Use the names in the source. Repeat the name for a second bound. |
+| `<T : kotlin.Number>(T)` | A type parameter with its bound. Declare each type parameter of the function, and each one of its class that the list uses, in any order. The names are yours to choose. Repeat the name for a second bound. |
+| `<>(kotlin.String)` | A function without type parameters. |
 | `(kotlin.Int)` | In Java, the primitive `int`. |
 | `(kotlin.Int!)` | In Java, the object `Integer`. For each other Java type, `!` is optional. |
 
-A name that `<...>` does not declare is a class, so Kast rejects `(T)` and `(String)` when no such class exists. A list without `<...>` ignores type parameters: `(kotlin.String)` also finds `fun <T> find(text: String)`.
+A name that `<...>` does not declare is a class, so Kast rejects `(T)` and `(String)` when no such class exists. A list without `<...>` ignores type parameters: `(kotlin.String)` also finds `fun <T> find(text: String)`. Write `<>(kotlin.String)` to leave it out.
 
-Two overloads can have the same parameter list and differ in the receiver, the context parameters or the return type. The query then returns both. Compare `types.receiver`, `types.context` and `types.return` in the `facts` field, and copy the exact reference of the one that you want.
+Two overloads can have the same parameter list and differ in the receiver, the context parameters or the return type. The query then returns both. `--none receiver` or `--none context-parameter` can leave one out. Otherwise, compare `types.receiver`, `types.context` and `types.return` in the `facts` field, and copy the exact reference of the one that you want.
+
+The facts do not say if a type parameter belongs to the function or to its class. In `class Box<T>`, `put(item: T)` and `<T> put(item: T)` both have the list `<T>(T)`. Compare their `location` instead.
 
 <Accordion title="When a filter cannot decide">
   Kast never drops a declaration because a fact is missing. If an annotation or a type does not resolve, the answer is partial. It names the declaration in `failures` with a reason such as `ANNOTATION_UNRESOLVED`, and `qualification.limitations` contains `FACTS_INCOMPLETE`.
+
+  The reason `TYPE_PARAMETERS_UNDECIDED` is rare. It means that a function has many type parameters with bounds that name each other, and that Kast stopped before it compared each possible pairing with the text.
 
   `--modality` uses the compiler plugins of the module, such as all-open. If Kast could not apply one of them, the reason is `MODALITY_PLUGIN_NOT_APPLIED`. In contrast, `--modifier open` reads the keyword in the source. A function with a body in an interface has no `open` keyword, but its modality is `open`.
 

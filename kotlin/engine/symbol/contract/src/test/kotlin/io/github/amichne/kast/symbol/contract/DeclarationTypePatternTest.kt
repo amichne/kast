@@ -140,7 +140,11 @@ class DeclarationTypePatternTest {
     }
 
     private fun assertMatch(expected: DeclarationMatch, text: String, type: DeclarationType) =
-        assertEquals(expected, DeclarationTypePattern.parse(text).refined().matches(type), "$text <> ${type.render()}")
+        assertEquals(
+            expected,
+            DeclarationTypePattern.parse(text).refined().matches(type, DeclarationTypeParameterPairs.NONE),
+            "$text <> ${type.render()}",
+        )
 
     private fun type(name: String, nullability: DeclarationNullability = DeclarationNullability.NOT_NULL) =
         DeclarationType.OfClass(DeclarationClassName.parse(name).refined(), emptyList(), nullability)

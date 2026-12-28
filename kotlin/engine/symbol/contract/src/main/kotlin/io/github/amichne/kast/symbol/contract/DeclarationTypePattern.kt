@@ -9,24 +9,31 @@ enum class DeclarationTypePatternFailure {
     INVALID_SYNTAX,
 }
 
-/** Three-valued answer: a part that the compiler does not resolve proves neither a match nor a difference. */
+/** An answer that proves neither a match nor a difference says why. */
 enum class DeclarationMatch {
     MATCHES,
     DIFFERS,
-    UNPROVEN;
+
+    /** The compiler does not resolve a part. */
+    UNPROVEN,
+
+    /** The comparison of the type parameters reached its limit. */
+    UNDECIDED;
 
     fun and(other: DeclarationMatch): DeclarationMatch =
         when (this) {
             MATCHES -> other
             DIFFERS -> DIFFERS
-            UNPROVEN -> if (other == DIFFERS) DIFFERS else UNPROVEN
+            UNPROVEN,
+            UNDECIDED -> if (other == DIFFERS) DIFFERS else this
         }
 
     fun or(other: DeclarationMatch): DeclarationMatch =
         when (this) {
             MATCHES -> MATCHES
             DIFFERS -> other
-            UNPROVEN -> if (other == MATCHES) MATCHES else UNPROVEN
+            UNPROVEN,
+            UNDECIDED -> if (other == MATCHES) MATCHES else this
         }
 
     companion object {
@@ -61,16 +68,15 @@ internal constructor(
     val arguments: List<DeclarationTypeArgumentPattern>,
     val nullability: DeclarationNullability,
 ) {
-    fun matches(type: DeclarationType): DeclarationMatch =
+    internal fun matches(type: DeclarationType, pairs: DeclarationTypeParameterPairs): DeclarationMatch =
         when (type) {
             is DeclarationType.OfClass ->
                 DeclarationMatch.of(target == DeclarationTypeTarget.OfClass(type.name) && admits(type.nullability))
-                    .and(matchesArguments(type.arguments))
+                    .and(matchesArguments(type.arguments, pairs))
             is DeclarationType.OfTypeParameter ->
-                DeclarationMatch.of(
-                    target == DeclarationTypeTarget.OfTypeParameter(type.name) && admits(type.nullability)
-                )
-            is DeclarationType.Between -> matches(type.lower.asPlatform()).or(matches(type.upper.asPlatform()))
+                pairs.match(target, type).and(DeclarationMatch.of(admits(type.nullability)))
+            is DeclarationType.Between ->
+                matches(type.lower.asPlatform(), pairs).or(matches(type.upper.asPlatform(), pairs))
             DeclarationType.Dynamic -> DeclarationMatch.of(target == DeclarationTypeTarget.Dynamic)
             DeclarationType.Unnamed -> DeclarationMatch.DIFFERS
             DeclarationType.Unresolved -> DeclarationMatch.UNPROVEN
@@ -126,11 +132,14 @@ internal constructor(
             DeclarationNullability.DEFINITELY_NOT_NULL -> nullability == actual
         }
 
-    private fun matchesArguments(actual: List<DeclarationTypeArgument>): DeclarationMatch =
+    private fun matchesArguments(
+        actual: List<DeclarationTypeArgument>,
+        pairs: DeclarationTypeParameterPairs,
+    ): DeclarationMatch =
         if (arguments.size != actual.size) DeclarationMatch.DIFFERS
         else
             arguments.zip(actual).fold(DeclarationMatch.MATCHES) { match, (expected, argument) ->
-                match.and(expected.matches(argument))
+                match.and(expected.matches(argument, pairs))
             }
 
     companion object {
@@ -142,14 +151,17 @@ internal constructor(
     }
 }
 
-private fun DeclarationTypeArgumentPattern.matches(actual: DeclarationTypeArgument): DeclarationMatch =
+private fun DeclarationTypeArgumentPattern.matches(
+    actual: DeclarationTypeArgument,
+    pairs: DeclarationTypeParameterPairs,
+): DeclarationMatch =
     when (this) {
         DeclarationTypeArgumentPattern.Star -> DeclarationMatch.of(actual == DeclarationTypeArgument.Star)
         is DeclarationTypeArgumentPattern.Projected ->
             when (actual) {
                 DeclarationTypeArgument.Star -> DeclarationMatch.DIFFERS
                 is DeclarationTypeArgument.Projected ->
-                    DeclarationMatch.of(variance == actual.variance).and(type.matches(actual.type))
+                    DeclarationMatch.of(variance == actual.variance).and(type.matches(actual.type, pairs))
             }
     }
 

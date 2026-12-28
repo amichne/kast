@@ -390,6 +390,9 @@
         },
         {
           "$ref": "#/$defs/ParametersPredicate"
+        },
+        {
+          "$ref": "#/$defs/NonePredicate"
         }
       ],
       "description": "A closed predicate over compiler-grounded symbol facts."
@@ -603,12 +606,38 @@
         "list": {
           "type": "string",
           "pattern": "^[<(][\\s\\S]*\\)$",
-          "description": "The whole parameter list, with qualified names, such as (kotlin.String, vararg kotlin.Int?). () selects a function without parameters. Declare each type parameter first, such as <T : kotlin.Number>(T). Overloads can have the same list when they differ in the receiver, the context parameters or the result."
+          "description": "The whole parameter list, with qualified names, such as (kotlin.String, vararg kotlin.Int?). () selects a function without parameters. Declare each type parameter first, in any order and with any name, such as <T : kotlin.Number>(T). <>(kotlin.String) selects only a function without type parameters. Overloads can have the same list when they differ in the receiver, the context parameters or the result."
         }
       },
       "required": [
         "type",
         "list"
+      ],
+      "additionalProperties": false
+    },
+    "NonePredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NONE"
+          ]
+        },
+        "fact": {
+          "type": "string",
+          "enum": [
+            "ANNOTATION",
+            "MODIFIER",
+            "RECEIVER",
+            "CONTEXT_PARAMETER"
+          ],
+          "description": "Keep declarations that have none of this part. MODIFIER means none of the values of a MODIFIER predicate; another keyword, such as lateinit, tailrec, inner, enum, companion, static or a visibility, does not count. Use the PARAMETERS list () for a function without parameters."
+        }
+      },
+      "required": [
+        "type",
+        "fact"
       ],
       "additionalProperties": false
     },

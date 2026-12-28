@@ -110,7 +110,8 @@ private fun QueryFactPredicate.classNames(): Set<DeclarationClassName> =
         is QueryFactPredicate.TypeClass -> setOf(name)
         is QueryFactPredicate.Parameters -> list.classNames()
         is QueryFactPredicate.Modifier,
-        is QueryFactPredicate.Modality -> emptySet()
+        is QueryFactPredicate.Modality,
+        is QueryFactPredicate.Without -> emptySet()
     }
 
 private fun AdmittedQueryPlan.predicates(): List<QueryPredicate> =

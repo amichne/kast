@@ -13,6 +13,7 @@ import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryAbsentFactDocument
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
@@ -31,6 +32,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
+import io.github.amichne.kast.protocol.contract.QueryTypePositionDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.query.contract.QueryBudget
@@ -67,6 +69,7 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
                 "(kotlin.String, kotlin.Int?)" to "callsBoth",
                 "<T : sample.CoroutineScope>(T)" to "callsBounded",
                 "<T>(T)" to "callsUnbounded",
+                "<Other>(Other)" to "callsUnbounded",
             )) {
             val rows =
                 fixture.select(
@@ -75,6 +78,43 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
                 )
             assertEquals(listOf(caller), rows.map { it.name?.value })
         }
+    }
+
+    fun testAnEmptyDeclarationLeavesOutTheFunctionWithATypeParameter() {
+        val fixture = prepare()
+        for ((parameters, names) in
+            listOf("(kotlin.String)" to listOf("find", "findAs"), "<>(kotlin.String)" to listOf("find"))) {
+            val rows = fixture.select(where(QueryPredicateDocument.Parameters(text(parameters))))
+            assertEquals(parameters, names, rows.map { it.name?.value }.sortedBy { it })
+        }
+    }
+
+    fun testNoOrderOfTheTypeParametersOfAClassLeavesOutItsMember() {
+        val fixture = prepare()
+        for (parameters in listOf("<K, V>(V, K)", "<V, K>(V, K)", "<A, B>(A, B)")) {
+            val rows = fixture.select(where(QueryPredicateDocument.Parameters(text(parameters))))
+            assertEquals(parameters, listOf("put"), rows.map { it.name?.value })
+            assertEquals("<V, K>(V, K)", rows.single().facts?.types?.parameters?.value)
+        }
+    }
+
+    fun testAnAbsentPartKeepsTheFunctionsWithoutIt() {
+        val fixture = prepare()
+        val long = where(QueryPredicateDocument.DeclaredType(QueryTypePositionDocument.RETURN, text("kotlin.Long")))
+        val kept =
+            mapOf(
+                QueryAbsentFactDocument.ANNOTATION to listOf("extension", "inlined", "plain"),
+                QueryAbsentFactDocument.MODIFIER to listOf("extension", "marked", "plain"),
+                QueryAbsentFactDocument.RECEIVER to listOf("inlined", "marked", "plain"),
+                QueryAbsentFactDocument.CONTEXT_PARAMETER to listOf("extension", "inlined", "marked", "plain"),
+            )
+        assertEquals(QueryAbsentFactDocument.entries.toSet(), kept.keys)
+        for ((fact, names) in kept) {
+            val rows = fixture.select(long, where(QueryPredicateDocument.None(fact)))
+            assertEquals("$fact", names, rows.map { it.name?.value }.sortedBy { it })
+        }
+        val none = QueryAbsentFactDocument.entries.map { where(QueryPredicateDocument.None(it)) }
+        assertEquals(listOf("plain"), fixture.select(listOf(long) + none).map { it.name?.value })
     }
 
     fun testANameThatIsNoClassIsAbsentWhenEveryOwnedRootIsImported() {
@@ -124,10 +164,12 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
 
     private fun where(predicate: QueryPredicateDocument) = QueryStepDocument.Where(predicate)
 
+    private fun NativeScopedTraceFixture.select(vararg steps: QueryStepDocument) = select(steps.toList())
+
     private fun NativeScopedTraceFixture.select(
-        vararg steps: QueryStepDocument
+        steps: List<QueryStepDocument>
     ): List<QueryResultItemDocument.ExactSymbol> {
-        val outcome = execute(steps.toList())
+        val outcome = execute(steps)
         assertTrue(
             "Expected a complete query, received $outcome; failures=${observation.unexpectedFailures}",
             outcome is OperationOutcome.Complete,
@@ -257,6 +299,8 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
                     package sample
                     fun find(text: String): String = text
                     fun find(text: String, limit: Int?): String = text
+                    class Box<K, V> { fun put(value: V, key: K): Int = 1 }
+                    fun <T> findAs(text: String): String = text
                     fun callsText(): String = find("a")
                     fun callsBoth(): String = find("a", 1)
                     fun <T> pick(value: T): T = value
@@ -272,6 +316,16 @@ class NativeSelectorFactsQueryTest : NativeSmartModeFixtureTest() {
                     typealias Alias = Marker
                     @Marker fun throughClass(): Int = 1
                     @Alias fun throughAlias(): Int = 1
+                    """
+                        .trimIndent(),
+                "Absent.kt" to
+                    """
+                    package sample
+                    annotation class Other
+                    fun plain(): Long = 1
+                    @Other fun marked(): Long = 1
+                    inline fun inlined(): Long = 1
+                    fun CoroutineScope.extension(): Long = 1
                     """
                         .trimIndent(),
             )
