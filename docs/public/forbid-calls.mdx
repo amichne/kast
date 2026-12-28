@@ -61,7 +61,7 @@ The exit status and `result` say the same thing:
 
 | Exit status | `result` | Meaning |
 | --- | --- | --- |
-| `12` | `VIOLATED` | `violations` lists each direct call that Kast confirmed, with its file, line and column. |
+| `12` | `VIOLATED` | `violations` lists each direct call that Kast confirmed, with its file, line and column. `line` counts from 1 and `column` from 0. |
 | `0` | `PROVEN_ABSENT` | Kast read the whole scope, and nothing in it calls the function or passes it as a value. |
 | `10` | `NOT_PROVEN` | Kast found no call, but cannot say that there is none. Read `completeness.gaps`, `function_values` and `unclassified`. A `constraint.scope` that selects no source, such as a directory that does not exist, also gives this result. |
 | `2` | None | The file is not a valid rule, or its key matches no function or more than one. The message names the reason. |
