@@ -103,8 +103,8 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
         }
     }
 
-    fun testChangedIterableArchiveCannotSupplyTheReviewedProof() =
-        assertChangedArchiveRejected("listOf(1).forEach { proof.target() }")
+    fun testUnreviewedIterableArchiveKeepsTheInlineParameterProof() =
+        assertUnreviewedArchiveProvesOnlyTheInlineParameter("listOf(1).forEach { proof.target() }")
 
     fun testUserDefinedListIterationStoresTheAction() {
         val fixture =
@@ -121,10 +121,10 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
         }
     }
 
-    fun testChangedArchiveCannotSupplyTheReviewedProof() =
-        assertChangedArchiveRejected("intArrayOf(1).forEach { proof.target() }")
+    fun testUnreviewedArrayArchiveKeepsTheInlineParameterProof() =
+        assertUnreviewedArchiveProvesOnlyTheInlineParameter("intArrayOf(1).forEach { proof.target() }")
 
-    private fun assertChangedArchiveRejected(expression: String) {
+    private fun assertUnreviewedArchiveProvesOnlyTheInlineParameter(expression: String) {
         val changed = Files.createTempFile("array-iteration-changed-", ".jar")
         try {
             // Keep the temporary file's permissions even when the dependency cache is read-only.
@@ -136,8 +136,11 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
             val fixture = fixture(expression, false, libraryJar = changed)
             ReadAction.run<RuntimeException> {
                 val flow = read(fixture)
-                assertEquals(setOf(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN), flow.obligations)
-                assertEquals(CallbackInvocationScan.INCOMPLETE, flow.scan)
+                assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
+                assertEquals(CallbackInvocationScan.EXHAUSTIVE, flow.scan)
+                val binding = (flow.binding as CallbackBindingEvidence.DependencyContract).binding
+                assertEquals("KOTLIN_INLINE_PARAMETER", binding.binary.provenance.name)
+                assertEquals("UNKNOWN", binding.invocationKind.name)
             }
         } finally {
             Files.deleteIfExists(changed)

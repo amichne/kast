@@ -6,6 +6,9 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 
+/** Kast has no reviewed model of this `forEach` in this binary. It says nothing about the function itself. */
+data object IterationNotReviewed
+
 /** The Kotlin 2.4.10 implementations call the selected action within their loop. */
 class ReviewedIteration
 private constructor(
@@ -22,17 +25,17 @@ private constructor(
             position: ValueArgumentPosition,
             classDigest: DependencyClassDigest,
             archive: DependencyArtifactDigest,
-        ): Refinement<ReviewedIteration, CallbackInvocationFlowCause> {
-            if (archive.value != BINARY || position.value != 0) return unproven()
-            val signature = target.signature as? CanonicalCompilerSignature.Function ?: return unproven()
-            val file = target.file as? SymbolDiscoveryFileIdentity.External ?: return unproven()
+        ): Refinement<ReviewedIteration, IterationNotReviewed> {
+            if (archive.value != BINARY || position.value != 0) return notReviewed()
+            val signature = target.signature as? CanonicalCompilerSignature.Function ?: return notReviewed()
+            val file = target.file as? SymbolDiscoveryFileIdentity.External ?: return notReviewed()
             if (
                 signature.qualifiedIdentity.value != "kotlin.collections.forEach" ||
                     signature.contextReceivers.isNotEmpty()
             )
-                return unproven()
+                return notReviewed()
             val model =
-                IterationModel.entries.singleOrNull { it.matches(signature, file, classDigest) } ?: return unproven()
+                IterationModel.entries.singleOrNull { it.matches(signature, file, classDigest) } ?: return notReviewed()
             return Refinement.Refined(
                 ReviewedIteration(
                     target = target,
@@ -43,7 +46,7 @@ private constructor(
             )
         }
 
-        private fun unproven() = Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN)
+        private fun notReviewed() = Refinement.Rejected(IterationNotReviewed)
     }
 }
 

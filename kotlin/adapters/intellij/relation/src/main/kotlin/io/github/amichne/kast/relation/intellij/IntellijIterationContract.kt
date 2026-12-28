@@ -23,23 +23,38 @@ internal fun KaNamedFunctionSymbol.isIterationAction(parameter: KaValueParameter
         valueParameters.singleOrNull() == parameter &&
         parameter.name.asString() == "action"
 
-internal fun reviewedIteration(
+/** The reviewed model of an iteration, or the fact that this binary has none. */
+internal sealed interface IterationReview {
+    data class Reviewed(val operation: ReviewedIteration) : IterationReview
+
+    data object Unreviewed : IterationReview
+}
+
+internal fun reviewIteration(
     context: IntellijCallbackFlowContext,
     file: VirtualFile,
     target: CompilerGroundedSymbolEvidence,
     position: ValueArgumentPosition,
     classDigest: DependencyClassDigest,
-): Refinement<ReviewedIteration, CallbackInvocationFlowCause> {
+): Refinement<IterationReview, CallbackInvocationFlowCause> {
     val archive =
         VfsUtilCore.getVirtualFileForJar(file)
             ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_BINARY_UNAVAILABLE)
     return when (val read = reviewedArtifactDigest(archive, context)) {
         is Refinement.Refined ->
-            ReviewedIteration.admit(
-                target = target,
-                position = position,
-                classDigest = classDigest,
-                archive = read.value,
+            Refinement.Refined(
+                when (
+                    val admitted =
+                        ReviewedIteration.admit(
+                            target = target,
+                            position = position,
+                            classDigest = classDigest,
+                            archive = read.value,
+                        )
+                ) {
+                    is Refinement.Refined -> IterationReview.Reviewed(admitted.value)
+                    is Refinement.Rejected -> IterationReview.Unreviewed
+                }
             )
         is Refinement.Rejected ->
             Refinement.Rejected(

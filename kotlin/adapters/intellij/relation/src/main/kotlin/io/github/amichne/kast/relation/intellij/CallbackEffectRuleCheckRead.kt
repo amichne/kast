@@ -267,7 +267,7 @@ private fun KaSession.libraryFormal(
                         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
                             RuleFormal.Library(DeclaredCallbackEffectEvidence.BinaryContract(value.kind))
                     }
-                NativeDependencyCandidate.Iteration,
+                is NativeDependencyCandidate.Iteration,
                 NativeDependencyCandidate.LazyInitializer ->
                     RuleFormal.Decided(unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.REVIEWED_MODEL))
             }
