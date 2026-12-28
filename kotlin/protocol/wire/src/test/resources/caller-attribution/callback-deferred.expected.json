@@ -1,1 +1,4 @@
-{ "kind": "CALLBACK_DEFERRED" }
+{
+  "kind": "CALLBACK_DEFERRED",
+  "evidence_class": "REVIEWED_STANDARD_LIBRARY_CONTRACT"
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A caller, callee or walk answer states the weakest evidence that it has for who runs a lambda, in `proof_model.weakest_callback_evidence`, and each callback row states its own in `evidence_class`. So a `callsInPlace` contract that Kotlin does not verify (`ASSERTED_CONTRACT`) no longer looks like a body that Kast read (`SCANNED_BODY`). An answer that reads or combines retained results is as weak as its weakest input. [Compare the five classes](docs/public/lambda-callers.mdx#how-strong-is-the-evidence).
+- An answer now also names each declared effect rule that it used for a lambda kept in a read-only value. It left such a rule out before.
 - `kast affected` keeps the declarations that a diff changes as one result and prints its `Result:` reference. A later query can take it, as in `kast recipe collect --all --kind function --source-set main --intersect "$changed" --without "$tested"`, which lists the changed functions that no test calls directly. When a changed declaration can be missing, the report keeps no result and says why. JSON gives it in `changed_set`.
 - Each `changed` entry of `kast affected --json` has the exact reference of its declaration in `ref`.
 - `kast affected` counts the production uses and the test uses inside the diff apart, in `production_in_diff` and `tests_in_diff`. `uses_in_diff` stays their sum.

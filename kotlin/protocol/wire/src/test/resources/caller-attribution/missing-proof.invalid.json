@@ -1,1 +1,4 @@
-{ "kind": "CALLBACK_IN_PLACE" }
+{
+  "kind": "CALLBACK_IN_PLACE",
+  "evidence_class": "SCANNED_BODY"
+}

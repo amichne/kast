@@ -81,7 +81,7 @@ private fun RelationEndpoint?.admittedFor(request: RelationRequest, attribution:
                 (request.admitsEndpoint(this) || inCallbackSources(request))
         RelationCallerAttribution.Lexical,
         is RelationCallerAttribution.CallbackInPlace,
-        RelationCallerAttribution.CallbackDeferred -> this == null
+        is RelationCallerAttribution.CallbackDeferred -> this == null
     }
 
 /** The registration can be a proof dependency outside the invoker's destination. */

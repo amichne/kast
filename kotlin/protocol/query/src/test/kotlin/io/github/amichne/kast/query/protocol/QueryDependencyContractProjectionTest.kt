@@ -13,8 +13,6 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DependencyClassDigest
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
-import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
-import io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -31,7 +29,7 @@ internal class QueryDependencyContractProjectionTest : CompleteOnlyCallbackQuery
     }
 
     private fun assertProjection(kind: CallbackDependencyInvocationKind) {
-        val external = externalEvidence()
+        val external = libraryWrapperEvidence()
         val source = observation(true).callbackObservations.single()
         val previous = (source.flow as CallbackInvocationFlowRead.Observed).flow
         val binding =
@@ -83,23 +81,5 @@ internal class QueryDependencyContractProjectionTest : CompleteOnlyCallbackQuery
             (projected.authority as QueryCallbackDependencyContractAuthorityDocument.Binary).classDigest.value,
         )
         assertEquals(kind.name, projected.invocationKind.name)
-    }
-
-    private fun externalEvidence(): CompilerGroundedSymbolEvidence {
-        val externalFile =
-            SymbolDiscoveryFileIdentity.External(
-                DetachedVirtualFileUrl.parse("jar:///lib.jar!/sample/Wrapper.class").refined()
-            )
-        val old = wrapperEvidence()
-        return CompilerGroundedSymbolEvidence.fromBoundary(
-                externalFile,
-                100,
-                200,
-                "wrapper",
-                "sample.wrapper",
-                old.kind,
-                old.signature,
-            )
-            .refined()
     }
 }

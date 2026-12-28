@@ -10,6 +10,7 @@ import io.github.amichne.kast.protocol.contract.QueryKnownMinimum
 import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
@@ -163,7 +164,8 @@ internal class QueryOutcomeProjection(
             protectedResult = selected.request.result,
             presentationWindow = selected.presentation.window,
             progressOrigin = QueryProgressOrigin.RETAINED_RESULT,
-            ruleUses = restored.result.declaredRuleUses(),
+            question =
+                QueryQuestionDocument.from(restored.request).withCallbackEvidence(restored.result.callbackEvidence()),
             presentationOrigin =
                 when (val original = restored.result.coverage) {
                     is QueryCoverage.Complete -> original.resultCount.value
@@ -213,7 +215,7 @@ internal class QueryOutcomeProjection(
         progressOrigin: QueryProgressOrigin = QueryProgressOrigin.EXECUTION,
         presentationOrigin: Int? = null,
         publicationOwner: QueryExecutionClaim? = null,
-        ruleUses: List<io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleUseDocument> = emptyList(),
+        question: QueryQuestionDocument = QueryQuestionDocument.from(request),
     ): OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunRejection> {
         val evidence =
             when (val projected = projectEvidence(result, output, presentedRowIds, originalPathRowIds)) {
@@ -248,14 +250,14 @@ internal class QueryOutcomeProjection(
                 is Refinement.Rejected -> return OperationOutcome.Rejected(projected.failure)
             }
         return finishProjection(
-            lease,
-            io.github.amichne.kast.protocol.contract.QueryQuestionDocument.from(request).withRuleUses(ruleUses),
-            evidence,
-            presented,
-            qualification,
-            presentationWindow,
-            presentationOrigin,
-            output,
+            lease = lease,
+            question = question,
+            evidence = evidence,
+            presented = presented,
+            qualification = qualification,
+            window = presentationWindow,
+            origin = presentationOrigin,
+            output = output,
         )
     }
 

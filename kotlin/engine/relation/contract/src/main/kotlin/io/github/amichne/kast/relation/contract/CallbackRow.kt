@@ -77,10 +77,26 @@ fun RelationCallbackObservation.callbackRow(): CallbackRow =
         is CallbackNamedCallPolicy.Excluded ->
             when (val runner = flow.runs().runner) {
                 is CallbackRunner.InPlace ->
-                    named(lexicalOwner, RelationCallerAttribution.CallbackInPlace(runner.proof))
+                    named(
+                        lexicalOwner,
+                        RelationCallerAttribution.CallbackInPlace(
+                            runner.proof,
+                            flow.evidence().basis.weakestWith(runner.proof.strongestEvidence),
+                        ),
+                    )
                 is CallbackRunner.Invoker -> laterRow { invokerRow(runner.binding) }
                 is CallbackRunner.Delegate ->
-                    laterRow { named(runner.property, RelationCallerAttribution.CallbackDeferred) }
+                    laterRow {
+                        named(
+                            runner.property,
+                            RelationCallerAttribution.CallbackDeferred(
+                                flow
+                                    .evidence()
+                                    .basis
+                                    .weakestWith(CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT)
+                            ),
+                        )
+                    }
                 // The policy admits a literal that its owner invokes, so only an immutable value reaches this case.
                 CallbackRunner.Direct -> CallbackRow.None(CallbackRowAbsence.ImmutableValue)
                 CallbackRunner.Nobody -> CallbackRow.None(CallbackRowAbsence.NotRun)

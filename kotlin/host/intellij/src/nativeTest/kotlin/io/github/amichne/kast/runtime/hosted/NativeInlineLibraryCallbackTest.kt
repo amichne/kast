@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
@@ -15,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
+import io.github.amichne.kast.protocol.contract.WeakestCallbackEvidenceDocument
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.request
@@ -33,6 +35,25 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
             fixture.protocol().execute(request = request(), lease = fixture.lease, budget = budget, policy = policy)
         assertTrue("Expected a complete answer, received $outcome", outcome is OperationOutcome.Complete)
         assertInlineParameterProof((outcome as OperationOutcome.Complete).evidence.payload)
+    }
+
+    /**
+     * `kotlin.run` declares a contract on its inline parameter. The language already forbids it to store the lambda, so
+     * the answer rests on the parameter and the contract stays its published provenance.
+     */
+    fun testAContractOnAnInlineParameterRestsOnTheParameter(): Unit = runBlocking {
+        val fixture = prepare(caller("run { proof.target() }"))
+        val outcome =
+            fixture.protocol().execute(request = request(), lease = fixture.lease, budget = budget, policy = policy)
+        assertTrue("Expected a complete answer, received $outcome", outcome is OperationOutcome.Complete)
+        val result = (outcome as OperationOutcome.Complete).evidence.payload
+        assertRestsOnTheInlineParameter(result)
+        val flow =
+            result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
+                as QueryCallbackFlowDocument.Observed
+        val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+        val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.Binary
+        assertEquals(QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT, authority.provenance)
     }
 
     /** A rule on the same parameter adds nothing: the check and the query both name the compiler proof. */
@@ -81,7 +102,14 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
         )
     }
 
+    private fun assertRestsOnTheInlineParameter(result: QueryRunResult) =
+        assertEquals(
+            WeakestCallbackEvidenceDocument.Weakest(CallbackEvidenceClassDocument.INLINE_PARAMETER),
+            result.question.proofModel.weakestCallbackEvidence,
+        )
+
     private fun assertInlineParameterProof(result: QueryRunResult) {
+        assertRestsOnTheInlineParameter(result)
         val row = result.items.values.single() as QueryResultItemDocument.ExactSymbol
         assertEquals("consumer.caller", (row.signature as CompilerSignatureDocument.Function).qualifiedIdentity.value)
         assertEquals(

@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
@@ -125,7 +126,11 @@ internal abstract class NativeLambdaCompletenessFixtureTest : NativeDeclaredEffe
 
     protected companion object {
         val LEXICAL = RelationCallerAttributionDocument.Lexical
-        val IN_PLACE = RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan)
+        val IN_PLACE =
+            RelationCallerAttributionDocument.CallbackInPlace(
+                CallbackInPlaceProofDocument.CompilerScan,
+                CallbackEvidenceClassDocument.SCANNED_BODY,
+            )
         val UNSUPPORTED_SUPPLY =
             QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY)
     }

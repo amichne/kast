@@ -1,1 +1,7 @@
-{ "kind": "CALLBACK_IN_PLACE", "proof": { "kind": "COMPILER_SCAN" } }
+{
+  "kind": "CALLBACK_IN_PLACE",
+  "proof": {
+    "kind": "COMPILER_SCAN"
+  },
+  "evidence_class": "SCANNED_BODY"
+}

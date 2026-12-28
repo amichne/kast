@@ -254,6 +254,7 @@ private fun KaSession.libraryFormal(
                         CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
                             RuleFormal.Decided(EffectRuleCheck.AlreadyAnswered(InPlaceProofKind.INLINE_PARAMETER))
                         CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                        CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT,
                         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
                         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
                             RuleFormal.Library(DeclaredCallbackEffectEvidence.BinaryContract(value.kind))

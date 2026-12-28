@@ -21,7 +21,7 @@ data class QueryQuestionDocument(
             QueryQuestionDocument(request.from, request.steps, request.output, request.completionBasis)
     }
 
-    /** The question as an answer reports it: each applied set also names the rules the evidence used. */
-    fun withRuleUses(uses: Collection<QueryCallbackEffectRuleUseDocument>): QueryQuestionDocument =
-        if (uses.isEmpty()) this else copy(proofModel = proofModel.withRuleUses(uses))
+    /** The question as an answer reports it: with the weakest callback evidence used, and the rules it applied. */
+    fun withCallbackEvidence(evidence: QueryCallbackEvidenceDocument): QueryQuestionDocument =
+        copy(proofModel = proofModel.withCallbackEvidence(evidence))
 }

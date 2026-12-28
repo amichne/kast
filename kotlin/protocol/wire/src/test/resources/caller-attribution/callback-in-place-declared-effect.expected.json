@@ -8,5 +8,6 @@
       "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
       "rule": "flow.once"
     }
-  }
+  },
+  "evidence_class": "DECLARED_RULE"
 }
