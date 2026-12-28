@@ -143,19 +143,24 @@ internal class DeclarationTypeParser(private val tokens: List<TypeToken>) {
             parameters().then { Parsed.Value(DeclarationParameterListPattern(declared, it)) }
         }
 
-    private fun declarations(): Parsed<List<DeclarationTypeParameterPattern>> =
-        if (!accept(TypeToken.Mark.LESS)) Parsed.Value(emptyList())
-        else
-            separated { declaration() }
-                .then { entries ->
-                    if (!accept(TypeToken.Mark.GREATER)) Parsed.Invalid
-                    else
-                        Parsed.Value(
-                            entries.groupBy({ it.name }, { it.bounds }).map { (name, bounds) ->
-                                DeclarationTypeParameterPattern(name, bounds.flatten())
-                            }
-                        )
-                }
+    private fun declarations(): Parsed<DeclarationTypeParametersPattern> =
+        when {
+            !accept(TypeToken.Mark.LESS) -> Parsed.Value(DeclarationTypeParametersPattern.Unstated)
+            accept(TypeToken.Mark.GREATER) -> Parsed.Value(DeclarationTypeParametersPattern.Stated(emptyList()))
+            else ->
+                separated { declaration() }
+                    .then { entries ->
+                        if (!accept(TypeToken.Mark.GREATER)) Parsed.Invalid
+                        else
+                            Parsed.Value(
+                                DeclarationTypeParametersPattern.Stated(
+                                    entries.groupBy({ it.name }, { it.bounds }).map { (name, bounds) ->
+                                        DeclarationTypeParameterPattern(name, bounds.flatten())
+                                    }
+                                )
+                            )
+                    }
+        }
 
     /** One name with at most one bound. Another bound of the same parameter repeats the name. */
     private fun declaration(): Parsed<DeclarationTypeParameterPattern> {

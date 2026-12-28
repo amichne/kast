@@ -24,7 +24,8 @@ class DeclarationParameterListPatternTest {
                 "(kotlin.Int",
                 "(kotlin.Int,)",
                 "() -> kotlin.Int",
-                "<>(kotlin.Int)",
+                "<>",
+                "<,>(kotlin.Int)",
                 "<T(T)",
                 "<T>",
                 "<a.T>(T)",
@@ -66,7 +67,6 @@ class DeclarationParameterListPatternTest {
         val rootClass = function(emptyList(), single(type("T")))
         assertSelects("<T>(T)", parameter, listOf(parameter, rootClass))
         assertSelects("(T)", rootClass, listOf(parameter, rootClass))
-        assertEquals(DeclarationMatch.DIFFERS, pattern("<R>(R)").matches(parameter))
         assertEquals(
             setOf("a.Box", "Strin"),
             pattern("<A : a.Box<B>, B>(A, Strin)").classNames().map { it.value }.toSet(),
@@ -79,6 +79,36 @@ class DeclarationParameterListPatternTest {
         assertEquals("<T>(kotlin.String)", generic.renderParameters())
         assertEquals(DeclarationMatch.MATCHES, pattern("(kotlin.String)").matches(generic))
         assertEquals(DeclarationMatch.DIFFERS, pattern("<T : kotlin.Number>(kotlin.String)").matches(generic))
+    }
+
+    @Test
+    fun `an empty declaration selects the function without type parameters`() {
+        val text = single(type("kotlin.String"))
+        val generic = function(listOf(typeParameter("T")), text)
+        val plain = function(emptyList(), text)
+        assertSelects("<>(kotlin.String)", plain, listOf(generic, plain))
+        assertSelects("<T>(kotlin.String)", generic, listOf(generic, plain))
+    }
+
+    @Test
+    fun `the place of a type parameter identifies it and its name does not`() {
+        val first = DeclarationType.OfTypeParameter("A", DeclarationNullability.NOT_NULL)
+        val second = DeclarationType.OfTypeParameter("B", DeclarationNullability.NOT_NULL)
+        val declared = listOf(typeParameter("A", comparable(second)), typeParameter("B"))
+        val inOrder = function(declared, single(first), single(second))
+        val swapped = function(declared, single(second), single(first))
+        val overloads = listOf(inOrder, swapped)
+        assertSelects("<X : kotlin.Comparable<Y>, Y>(X, Y)", inOrder, overloads)
+        assertSelects("<B : kotlin.Comparable<A>, A>(B, A)", inOrder, overloads)
+        assertSelects("<A : kotlin.Comparable<B>, B>(B, A)", swapped, overloads)
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<X : kotlin.Comparable<X>, Y>(X, Y)").matches(inOrder))
+    }
+
+    @Test
+    fun `a repeated bound does not stand for a bound that the text leaves out`() {
+        val twice = function(listOf(typeParameter("T", type("a.First"), type("a.Second"))), single(T))
+        assertEquals(DeclarationMatch.MATCHES, pattern("<T : a.Second, T : a.First>(T)").matches(twice))
+        assertEquals(DeclarationMatch.DIFFERS, pattern("<T : a.First, T : a.First>(T)").matches(twice))
     }
 
     @Test

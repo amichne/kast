@@ -61,16 +61,15 @@ internal constructor(
     val arguments: List<DeclarationTypeArgumentPattern>,
     val nullability: DeclarationNullability,
 ) {
-    fun matches(type: DeclarationType): DeclarationMatch =
+    internal fun matches(type: DeclarationType, names: DeclarationTypeParameterNames): DeclarationMatch =
         when (type) {
             is DeclarationType.OfClass ->
                 DeclarationMatch.of(target == DeclarationTypeTarget.OfClass(type.name) && admits(type.nullability))
-                    .and(matchesArguments(type.arguments))
+                    .and(matchesArguments(type.arguments, names))
             is DeclarationType.OfTypeParameter ->
-                DeclarationMatch.of(
-                    target == DeclarationTypeTarget.OfTypeParameter(type.name) && admits(type.nullability)
-                )
-            is DeclarationType.Between -> matches(type.lower.asPlatform()).or(matches(type.upper.asPlatform()))
+                DeclarationMatch.of(names.samePlace(target, type) && admits(type.nullability))
+            is DeclarationType.Between ->
+                matches(type.lower.asPlatform(), names).or(matches(type.upper.asPlatform(), names))
             DeclarationType.Dynamic -> DeclarationMatch.of(target == DeclarationTypeTarget.Dynamic)
             DeclarationType.Unnamed -> DeclarationMatch.DIFFERS
             DeclarationType.Unresolved -> DeclarationMatch.UNPROVEN
@@ -126,11 +125,14 @@ internal constructor(
             DeclarationNullability.DEFINITELY_NOT_NULL -> nullability == actual
         }
 
-    private fun matchesArguments(actual: List<DeclarationTypeArgument>): DeclarationMatch =
+    private fun matchesArguments(
+        actual: List<DeclarationTypeArgument>,
+        names: DeclarationTypeParameterNames,
+    ): DeclarationMatch =
         if (arguments.size != actual.size) DeclarationMatch.DIFFERS
         else
             arguments.zip(actual).fold(DeclarationMatch.MATCHES) { match, (expected, argument) ->
-                match.and(expected.matches(argument))
+                match.and(expected.matches(argument, names))
             }
 
     companion object {
@@ -142,14 +144,17 @@ internal constructor(
     }
 }
 
-private fun DeclarationTypeArgumentPattern.matches(actual: DeclarationTypeArgument): DeclarationMatch =
+private fun DeclarationTypeArgumentPattern.matches(
+    actual: DeclarationTypeArgument,
+    names: DeclarationTypeParameterNames,
+): DeclarationMatch =
     when (this) {
         DeclarationTypeArgumentPattern.Star -> DeclarationMatch.of(actual == DeclarationTypeArgument.Star)
         is DeclarationTypeArgumentPattern.Projected ->
             when (actual) {
                 DeclarationTypeArgument.Star -> DeclarationMatch.DIFFERS
                 is DeclarationTypeArgument.Projected ->
-                    DeclarationMatch.of(variance == actual.variance).and(type.matches(actual.type))
+                    DeclarationMatch.of(variance == actual.variance).and(type.matches(actual.type, names))
             }
     }
 
