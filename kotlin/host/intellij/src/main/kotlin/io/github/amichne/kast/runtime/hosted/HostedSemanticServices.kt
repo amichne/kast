@@ -25,6 +25,7 @@ import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
 import io.github.amichne.kast.relation.contract.ValueSiteRevalidationRequest
 import io.github.amichne.kast.relation.intellij.IntellijValueFlowCompilerAdapter
 import io.github.amichne.kast.relation.intellij.ProjectBoundIntellijRelationPort
+import io.github.amichne.kast.relation.intellij.RetainedComponentCalls
 import io.github.amichne.kast.relation.service.RelationService
 import io.github.amichne.kast.source.contract.SourceReadContext
 import io.github.amichne.kast.source.contract.SourceReadContextPort
@@ -110,6 +111,7 @@ internal class HostedSemanticServices(
                 limits = context.limits,
                 summaries = project.getService(HostedSemanticCallbackFacts::class.java).preparation(project, context),
                 effects = effects,
+                componentCalls = project.getService(RetainedComponentCalls::class.java),
             ),
             sourceRoots,
         )

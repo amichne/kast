@@ -7,6 +7,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiForeachStatement
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiNamedElement
@@ -29,7 +30,6 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
-import org.jetbrains.kotlin.psi.KtDestructuringDeclaration
 import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtForExpression
@@ -121,11 +121,8 @@ internal sealed interface ConventionSiteSyntax {
     data class Destructuring(val position: Int) : ConventionSiteSyntax {
         override val spellings = emptyList<String>()
 
-        override fun admits(element: PsiElement): Boolean {
-            if (element !is KtDestructuringDeclarationEntry || element.conventionRoles().isEmpty()) return false
-            val declaration = element.parent as? KtDestructuringDeclaration ?: return false
-            return declaration.entries.indexOf(element) == position
-        }
+        override fun admits(element: PsiElement): Boolean =
+            element is KtDestructuringDeclarationEntry && element.calledPosition() == position
     }
 
     /** `when (value) { other -> … }` calls `equals`. */
@@ -296,11 +293,9 @@ internal sealed interface ConventionSiteSearch {
         private val files: GlobalSearchScope,
         private val admits: (PsiElement) -> Boolean = { true },
     ) : ConventionSiteSearch {
-        private val delivered = hashSetOf<SiteKey>()
+        private val references = ConventionSiteReferences(syntax)
 
-        override fun observe(reference: PsiReference) {
-            delivered += SiteKey(reference)
-        }
+        override fun observe(reference: PsiReference) = references.observe(reference)
 
         override fun forEachSite(
             admission: NativeRelationScopeAdmission,
@@ -310,13 +305,16 @@ internal sealed interface ConventionSiteSearch {
         ): Boolean =
             try {
                 val manager = PsiManager.getInstance(project)
-                files(admission, observation).all { file ->
+                files.conventionFiles(syntax.fileType, admission, observation).all { file ->
                     admission.check()
                     val psi = observation.call(IntellijReadCall.PSI_FIND_FILE) { manager.findFile(file) }
                     when {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                         !spells(psi.viewProvider.contents) -> true
-                        else -> sites(psi, admission).filter(admits).all { references(it, collector, process) }
+                        else ->
+                            psi.conventionSites(admission, syntax::admits).filter(admits).all {
+                                references.process(it, collector, process)
+                            }
                     }
                 }
             } catch (_: NativeRelationScopeStopped) {
@@ -331,53 +329,68 @@ internal sealed interface ConventionSiteSearch {
         ): Boolean =
             sites
                 .filter { site -> site.containingFile.virtualFile?.let(files::contains) == true && admits(site) }
-                .all { references(it, collector, process) }
-
-        private fun files(
-            admission: NativeRelationScopeAdmission,
-            observation: IntellijReadObservation,
-        ): List<VirtualFile> {
-            val found = mutableListOf<VirtualFile>()
-            val _ =
-                observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
-                    FileTypeIndex.processFiles(
-                        syntax.fileType,
-                        { file ->
-                            search.callbackEntered()
-                            admission.check()
-                            found += file
-                            true
-                        },
-                        admission.wrap(files),
-                    )
-                }
-            return found.sortedBy(VirtualFile::getPath)
-        }
+                .all { references.process(it, collector, process) }
 
         private fun spells(text: CharSequence): Boolean =
             syntax.spellings.isEmpty() || syntax.spellings.any { text.contains(it) }
+    }
+}
 
-        private fun sites(file: PsiElement, admission: NativeRelationScopeAdmission): List<PsiElement> {
-            val sites = mutableListOf<PsiElement>()
-            PsiTreeUtil.processElements(file) { element ->
-                ProgressManager.checkCanceled()
-                admission.check()
-                if (syntax.admits(element)) sites += element
-                true
-            }
-            return sites
+/** The files of one language in this scope, in path order. */
+internal fun GlobalSearchScope.conventionFiles(
+    type: FileType,
+    admission: NativeRelationScopeAdmission,
+    observation: IntellijReadObservation,
+): List<VirtualFile> {
+    val found = mutableListOf<VirtualFile>()
+    val _ =
+        observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
+            FileTypeIndex.processFiles(
+                type,
+                { file ->
+                    search.callbackEntered()
+                    admission.check()
+                    found += file
+                    true
+                },
+                admission.wrap(this),
+            )
         }
+    return found.sortedBy(VirtualFile::getPath)
+}
 
-        /** A site without a reference cannot be confirmed, so the inventory stops short of a proof. */
-        private fun references(
-            site: PsiElement,
-            collector: IntellijRelationCollector,
-            process: (PsiReference) -> Boolean,
-        ): Boolean {
-            val references = syntax.references(site)
-            if (references.isEmpty()) return collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
-            return references.all { reference -> SiteKey(reference) in delivered || process(reference) }
-        }
+/** Each element of this file that [admits] accepts, in source order. */
+internal fun PsiFile.conventionSites(
+    admission: NativeRelationScopeAdmission,
+    admits: (PsiElement) -> Boolean,
+): List<PsiElement> {
+    val sites = mutableListOf<PsiElement>()
+    PsiTreeUtil.processElements(this) { element ->
+        ProgressManager.checkCanceled()
+        admission.check()
+        if (admits(element)) sites += element
+        true
+    }
+    return sites
+}
+
+/** The references of the sites of [syntax] that native search did not deliver. */
+internal class ConventionSiteReferences(private val syntax: ConventionSiteSyntax) {
+    private val delivered = hashSetOf<SiteKey>()
+
+    fun observe(reference: PsiReference) {
+        delivered += SiteKey(reference)
+    }
+
+    /** A site without a reference cannot be confirmed, so the inventory stops short of a proof. */
+    fun process(
+        site: PsiElement,
+        collector: IntellijRelationCollector,
+        process: (PsiReference) -> Boolean,
+    ): Boolean {
+        val references = syntax.references(site)
+        if (references.isEmpty()) return collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+        return references.all { reference -> SiteKey(reference) in delivered || process(reference) }
     }
 }
 

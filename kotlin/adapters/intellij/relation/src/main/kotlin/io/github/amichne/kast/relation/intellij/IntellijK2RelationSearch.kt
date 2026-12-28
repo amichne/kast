@@ -33,6 +33,7 @@ internal class IntellijK2RelationSearch(
     private val summaries: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
+    private val componentCalls: ComponentCallReuse = ComponentCallReuse.Disabled,
     private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
         io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
 ) {
@@ -147,6 +148,19 @@ internal class IntellijK2RelationSearch(
         }
 
         private fun siteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
+            if (syntax is ConventionSiteSyntax.Destructuring && counterparts.searched.isEmpty())
+                ComponentCallSearch(
+                    project = project,
+                    syntax = syntax,
+                    files = observation.conventionSiteScope(project, subject, searchedScope()),
+                    subject = DeclarationPlace(request.subject),
+                    projection = projection,
+                    calls = componentCalls,
+                )
+            else eachSiteInventory(syntax)
+
+        /** Each declaration that stands for the subject has its own callers, so each has its own inventory. */
+        private fun eachSiteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
             ConventionSiteSearch.All(
                 (listOf(subject) + counterparts.declarations).map { target ->
                     observation.conventionSiteInventory(

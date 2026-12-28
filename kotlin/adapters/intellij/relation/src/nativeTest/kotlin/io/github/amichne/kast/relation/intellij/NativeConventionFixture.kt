@@ -52,15 +52,22 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
         meaning: RelationMeaning,
         budget: RelationBudget,
         subject: () -> PsiNamedElement,
+    ): RelationCompilation =
+        relation(meaning = meaning, budget = budget, query = IntellijRelationCompilerQuery(), subject = subject)
+
+    internal fun NativeReferenceFixture.relation(
+        meaning: RelationMeaning,
+        budget: RelationBudget,
+        query: IntellijRelationCompilerQuery,
+        subject: () -> PsiNamedElement,
     ): RelationCompilation = runBlocking {
         val selected = readAction { relationRequest(subject(), meaning, budget) }
-        IntellijRelationCompilerQuery()
-            .read(
-                project = project,
-                currentLease = selected.subject.lease,
-                request = selected,
-                modelCompilation = model,
-            )
+        query.read(
+            project = project,
+            currentLease = selected.subject.lease,
+            request = selected,
+            modelCompilation = model,
+        )
     }
 
     protected fun NativeReferenceFixture.complete(name: String, meaning: RelationMeaning): RelationBatch {
