@@ -57,19 +57,21 @@ difference in confidence, and not that the arms are equal.
 
 ## Results
 
-The run on Kast 0.0.5933 ended on 25 December 2026 UTC. Kast 1.0.0 gives the same uses in `core/core` for
-each function of these cases. The run uses the registered cases, prompt, models and
+The run on Kast 1.0.2 ended on 28 December 2026 UTC. It uses the registered cases, prompt, models and
 effort. Each session had its own temporary directory. All 192 sessions gave a result. [`name-frequency.tsv`](name-frequency.tsv)
-records each session. One Sonnet source session (`wide-lensSpec`) ran again, because its commands contained the word `kast`.
+records each session.
 
-**With Kast, Sonnet 5.6 made each of its 165 caller lists exact, at 41% of the cost of source search. Haiku 5.5 made 450 of 495
-lists exact and called them complete, against 285 with source search, at 90% of the cost.**
+**With Kast, Sonnet 5.6 made each of its 165 caller lists exact, at 48% of the cost of source search. Haiku 5.5 made 466 of 495
+lists exact and called them complete, against 338 with source search, at 68% of the cost.**
 
 | Registered measure | Haiku 5.5 | Sonnet 5.6 |
 | --- | --- | --- |
-| Primary 1: correlation of text lines and cost ratio, 18 cases | -0.14, p = 0.59: not shown | -0.67, p = 0.004: holds |
-| Primary 2: cases with fewer misleading lists, Kast against source | 8 against 0, p = 0.008: holds | 5 against 0, p = 0.063: not shown |
-| Secondary: cases where Kast cost less | 14 of 24, p = 0.54 | 23 of 24, p = 3.0e-6 |
+| Primary 1: correlation of text lines and cost ratio, 18 cases | -0.06, p = 0.80: not shown | -0.79, p = 5.0e-5: holds |
+| Primary 2: cases with fewer misleading lists, Kast against source | 10 against 5, p = 0.30: not shown | 2 against 0, p = 0.50: not shown |
+| Secondary: cases where Kast cost less | 20 of 24, p = 0.0015 | 24 of 24, p = 1.2e-7 |
+
+Primary 2 does not repeat for Haiku. An earlier run on preview 0.0.5933 gave 8 cases against 0 (p = 0.008), with 1 misleading list in
+the Kast arm. This run has 6.
 
 ### Cost
 
@@ -77,27 +79,28 @@ The mean cost of one session at list price. The ratio is the geometric mean over
 
 | Cases | Haiku source | Haiku Kast | Ratio | Sonnet source | Sonnet Kast | Ratio |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Rare names | $0.0067 | $0.0064 | 0.94 | $0.081 | $0.064 | 0.78 |
-| Medium | $0.0157 | $0.0092 | 0.58 | $0.154 | $0.086 | 0.55 |
-| Common names | $0.0124 | $0.0099 | 0.91 | $0.315 | $0.058 | 0.19 |
-| Wide change sets | $0.0135 | $0.0181 | 1.21 | $0.278 | $0.131 | 0.51 |
-| **All sessions, total** | **$0.87** | **$0.79** | | **$4.97** | **$2.04** | |
+| Rare names | $0.0079 | $0.0058 | 0.71 | $0.084 | $0.064 | 0.77 |
+| Medium | $0.0159 | $0.0101 | 0.62 | $0.152 | $0.084 | 0.54 |
+| Common names | $0.0212 | $0.0106 | 0.69 | $0.256 | $0.068 | 0.28 |
+| Wide change sets | $0.0141 | $0.0135 | 0.96 | $0.261 | $0.144 | 0.54 |
+| **All sessions, total** | **$1.06** | **$0.72** | | **$4.51** | **$2.16** | |
 
-- From rare to common names, the Sonnet source cost increased 3.9 times. The Kast cost did not increase.
-- Haiku frequently used text search to check a complete Kast answer, and that adds cost. In 12 of its 72 Kast sessions it did
-  not use Kast at all. Each Sonnet session in the Kast arm used Kast.
+- From rare to common names, the Sonnet source cost increased 3.1 times. The Kast cost increased 1.1 times.
+- In 12 of its 72 Kast sessions, Haiku did not use Kast at all. Each Sonnet session in the Kast arm used Kast.
 
 ### Confidence
 
 | Lists | Haiku source | Haiku Kast | Sonnet source | Sonnet Kast |
 | --- | ---: | ---: | ---: | ---: |
-| Exact, and called complete | 285 of 495 | 450 of 495 | 158 of 165 | 165 of 165 |
-| Exact, but not called complete | 113 | 0 | 0 | 0 |
-| Wrong or unreadable, and not called complete | 85 | 44 | 0 | 0 |
-| Wrong, but called complete | 12 | 1 | 7 | 0 |
+| Exact, and called complete | 338 of 495 | 466 of 495 | 163 of 165 | 165 of 165 |
+| Exact, but not called complete | 62 | 1 | 0 | 0 |
+| Wrong or unreadable, and not called complete | 82 | 22 | 0 | 0 |
+| Wrong, but called complete | 13 | 6 | 2 | 0 |
 
-- A person must check 42% of the Haiku lists with source search, and 9% with Kast.
-- All 44 Haiku lists in the third row of the Kast arm are unreadable: their format is wrong. In the source arm, 28 are unreadable.
+- A person must check 32% of the Haiku lists with source search, and 6% with Kast.
+- Of the lists in the third row, 19 in the Haiku Kast arm and 17 in the source arm are unreadable: their format is wrong.
+- 4 of the 6 misleading Haiku lists in the Kast arm come from sessions that did not use Kast. For the functions of the other 2, Kast
+  gives [the exact set](compiler-oracle.md#both-primary-bars-pass).
 
 ### Limits
 
