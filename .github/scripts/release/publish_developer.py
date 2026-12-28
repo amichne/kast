@@ -208,6 +208,7 @@ class ApiDocument:
 class ApiFailure(StrEnum):
     ABSENT = "ABSENT"
     CONTENDED = "CONTENDED"
+    FORBIDDEN = "FORBIDDEN"
     UNAVAILABLE = "UNAVAILABLE"
     INVALID = "INVALID"
 
@@ -242,7 +243,23 @@ class DroppedBuild:
     revision: str
 
 
-type ReleaseEvidence = ReleaseEvent | ApiRefusal | DroppedBuild
+@dataclass(frozen=True, slots=True)
+class ChangedWorkflows:
+    """Workflow files of a build that main later changed or removed."""
+
+    revision: str
+    paths: tuple[str, ...]
+
+
+type ReleaseEvidence = ReleaseEvent | ApiRefusal | DroppedBuild | ChangedWorkflows
+
+
+@dataclass(frozen=True, slots=True)
+class Skipped:
+    """A preview that GitHub refuses to release, because main changed its workflow files."""
+
+    releaseTag: str
+    revision: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -470,7 +487,7 @@ class RemotePublisher:
             return ApiFailure.CONTENDED
         if result.exit or not 200 <= status < 300:
             self.evidence.append(ApiRefusal(method, route, status, refusal_message(body)))
-            return ApiFailure.UNAVAILABLE
+            return ApiFailure.FORBIDDEN if status == 403 else ApiFailure.UNAVAILABLE
         if status == 204:
             return ApiDocument(None)
         try:
@@ -676,6 +693,48 @@ class RemotePublisher:
             return catalog.Failure.RELEASE_TAG_ABSENT
         return target
 
+    def workflow_files(self, ref: str) -> frozenset[tuple[str, str]] | catalog.Failure:
+        """The path and the content hash of each workflow file at one commit or branch."""
+        result = self.api("GET", f"contents/.github/workflows?ref={ref}")
+        if not isinstance(result, ApiDocument) or not catalog.sequence(result.value):
+            return catalog.Failure.REMOTE_UNAVAILABLE
+        files: set[tuple[str, str]] = set()
+        for entry in result.value:
+            if not catalog.mapping(entry):
+                return catalog.Failure.REMOTE_INVALID
+            path, sha = entry.get("path"), entry.get("sha")
+            if not isinstance(path, str) or not isinstance(sha, str):
+                return catalog.Failure.REMOTE_INVALID
+            files.add((path, sha))
+        return frozenset(files)
+
+    def unwritten_release(
+        self, prepared: PreparedPublication, failure: ApiFailure
+    ) -> catalog.Failure:
+        """The cause of a release that GitHub did not create or publish.
+
+        A workflow token cannot write a release whose commit adds or modifies a workflow file
+        relative to main, so no later attempt can publish that build. GitHub answers 403 or 404,
+        but it gives the same answers for other causes. The files must prove this one.
+        """
+        match failure:
+            case ApiFailure.FORBIDDEN | ApiFailure.ABSENT:
+                pass
+            case ApiFailure.CONTENDED | ApiFailure.UNAVAILABLE | ApiFailure.INVALID:
+                return catalog.Failure.REMOTE_UNAVAILABLE
+        revision = prepared.build.buildRevision
+        built = self.workflow_files(revision)
+        if isinstance(built, catalog.Failure):
+            return built
+        current = self.workflow_files("main")
+        if isinstance(current, catalog.Failure):
+            return current
+        changed = built - current
+        if not changed:
+            return catalog.Failure.REMOTE_UNAVAILABLE
+        self.evidence.append(ChangedWorkflows(revision, tuple(sorted(path for path, _ in changed))))
+        return catalog.Failure.WORKFLOWS_CHANGED_ON_MAIN
+
     def release(self, prepared: PreparedPublication) -> PublishedRelease | catalog.Failure:
         self.evidence.clear()
         try:
@@ -723,7 +782,7 @@ class RemotePublisher:
                 if isinstance(identity, catalog.Failure):
                     return identity
                 if identity is DiscoveryState.ABSENT:
-                    return catalog.Failure.REMOTE_UNAVAILABLE
+                    return self.unwritten_release(prepared, created)
         current = self.inspect(identity, prepared)
         if isinstance(current, catalog.Failure):
             return current
@@ -760,6 +819,8 @@ class RemotePublisher:
             current = self.inspect(identity, prepared)
             if isinstance(current, catalog.Failure):
                 return current
+            if isinstance(published, ApiFailure) and current.state is not ReleaseState.PUBLISHED:
+                return self.unwritten_release(prepared, published)
         if current.state is not ReleaseState.PUBLISHED:
             return catalog.Failure.REMOTE_UNAVAILABLE
         target_failure = self.tag_target(prepared, draft=False)
@@ -1070,7 +1131,7 @@ def publish(
     prepared: PreparedPublication,
     remote: RemotePublisher,
     listed: ListedBuilds = ListedBuilds.REQUIRE_ON_MAIN,
-) -> catalog.CommitResult | Rejected:
+) -> catalog.CommitResult | Skipped | Rejected:
     retain = remote.retain(listed)
     if prepared.stable is None:
         # A published release is immutable, so the catalog must admit the build before the upload.
@@ -1078,6 +1139,13 @@ def publish(
         if isinstance(planned, catalog.Failure):
             return Rejected(Stage.CATALOG, planned, tuple(remote.evidence))
     released = remote.release(prepared)
+    # A person asks for a stable release or a catalog repair, so those two fail instead.
+    if (
+        released is catalog.Failure.WORKFLOWS_CHANGED_ON_MAIN
+        and prepared.stable is None
+        and listed is ListedBuilds.REQUIRE_ON_MAIN
+    ):
+        return Skipped(prepared.build.releaseTag, prepared.build.buildRevision)
     if isinstance(released, catalog.Failure):
         return Rejected(Stage.IMMUTABLE_RELEASE, released, tuple(remote.evidence))
     if prepared.stable is not None:
@@ -1094,6 +1162,15 @@ def publish(
     if result is catalog.CommitResult.UNCHANGED and released.effect is ReleaseEffect.RECONCILED:
         return catalog.CommitResult.COMMITTED
     return result
+
+
+def skip_notice(skipped: Skipped) -> str:
+    """A GitHub annotation, so the run page names the build that has no preview."""
+    return (
+        f"::notice title=Preview skipped::{skipped.releaseTag} is not published. "
+        f"GitHub refuses a release of {skipped.revision}, because main changed its workflow "
+        "files later. The next preview of main contains this commit."
+    )
 
 
 def main(arguments: list[str]) -> int:
@@ -1192,6 +1269,9 @@ def product_main(arguments: list[str]) -> int:
     if isinstance(result, Rejected):
         print(json.dumps(asdict(result)), file=sys.stderr)
         return 1
+    if isinstance(result, Skipped):
+        print(skip_notice(result))
+        return 0
     print(f"https://raw.githubusercontent.com/{repository}/{BRANCH}/builds.json")
     return 0
 

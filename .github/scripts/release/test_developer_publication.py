@@ -109,6 +109,12 @@ class Comparison:
     status: str
 
 
+@dataclass(frozen=True)
+class WorkflowFile:
+    path: str
+    sha: str
+
+
 type Response = (
     Release
     | RemoteAsset
@@ -120,7 +126,7 @@ type Response = (
     | RepositoryAccess
     | TagReference
     | AnnotatedTag
-    | tuple[Release | RemoteAsset | DiscoveryRelease, ...]
+    | tuple[Release | RemoteAsset | DiscoveryRelease | WorkflowFile, ...]
 )
 
 
@@ -263,6 +269,15 @@ def unrelated(base: str, head: str, status: int) -> Step:
         f"compare/{base}...{head}?per_page=1&page=2",
         publisher.ProcessResult(1, f"HTTP/2.0 {status}\n\n{{}}".encode()),
     )
+
+
+CI_FILE = WorkflowFile(".github/workflows/ci.yml", "1" * 40)
+RELEASE_FILE = WorkflowFile(".github/workflows/developer-release.yml", "2" * 40)
+REFUSED = publisher.ProcessResult(1, b'HTTP/2.0 403\n\n{"message":"Not accessible"}')
+
+
+def workflows(ref: str, *files: WorkflowFile) -> Step:
+    return Step("GET", f"contents/.github/workflows?ref={ref}", response(files))
 
 
 def admission() -> tuple[Step, ...]:
@@ -874,12 +889,11 @@ class CandidateFixture(unittest.TestCase):
             *admission(),
             *discovery(),
             tag_target(prepared.build.releaseTag),
-            Step(
-                "POST",
-                "releases",
-                publisher.ProcessResult(1, b'HTTP/2.0 403\n\n{"message":"Not accessible"}'),
-            ),
+            Step("POST", "releases", REFUSED),
             *discovery(),
+            workflows(BUILD, CI_FILE, RELEASE_FILE),
+            # A workflow that only main has does not make GitHub refuse the release.
+            workflows("main", CI_FILE, RELEASE_FILE, WorkflowFile("new.yml", "3" * 40)),
         )
         remote = publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
         result = publisher.publish(prepared, remote)
@@ -891,13 +905,125 @@ class CandidateFixture(unittest.TestCase):
                     publisher.ApiRefusal("POST", "releases", 403, "Not accessible"),
                     publisher.ReleaseEvent(
                         publisher.ReleaseOperation.CREATE,
-                        publisher.ApiFailure.UNAVAILABLE,
+                        publisher.ApiFailure.FORBIDDEN,
                     ),
                 ),
             ),
             result,
         )
         script.consumed()
+
+    def test_a_preview_whose_workflow_files_main_changed_is_skipped(self) -> None:
+        prepared = self.prepare()
+        assets = tuple(
+            RemoteAsset(asset.source.name, f"sha256:{asset.sha256}", asset.bytes)
+            for asset in prepared.assets
+        )
+        draft = Release(prepared.build.releaseTag, BUILD, assets, draft=True)
+        changed = replace(RELEASE_FILE, sha="4" * 40)
+        before_creation = (
+            *discovery(),
+            tag_target(draft.tag_name),
+            Step("POST", "releases", REFUSED),
+            *discovery(),
+        )
+        # main can also change while the assets of the draft are uploaded.
+        before_publication = (
+            *discovery(draft),
+            *inspection(draft),
+            tag_target(draft.tag_name),
+            Step("PATCH", "releases/731", REFUSED),
+            *inspection(draft),
+        )
+        for refused in (before_creation, before_publication):
+            for listed in publisher.ListedBuilds:
+                resets = listed is publisher.ListedBuilds.DROP_IF_NOT_ON_MAIN
+                with self.subTest(refused=refused[-1].route, listed=listed):
+                    script = Script(
+                        *catalog_reads(catalog.Catalog(2, ()), ""),
+                        *((main_at(BUILD),) if resets else ()),
+                        main_at(BUILD),
+                        compared(BUILD, BUILD, "identical"),
+                        *refused,
+                        workflows(BUILD, CI_FILE, RELEASE_FILE),
+                        workflows("main", CI_FILE, changed),
+                    )
+                    remote = publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
+                    result = publisher.publish(prepared, remote, listed)
+                    self.assertEqual(
+                        publisher.ChangedWorkflows(BUILD, (RELEASE_FILE.path,)),
+                        remote.evidence[-1],
+                    )
+                    match listed:
+                        case publisher.ListedBuilds.REQUIRE_ON_MAIN:
+                            self.assertEqual(publisher.Skipped(draft.tag_name, BUILD), result)
+                        case publisher.ListedBuilds.DROP_IF_NOT_ON_MAIN:
+                            # A green run would say that the catalog is repaired.
+                            self.assertEqual(
+                                publisher.Rejected(
+                                    publisher.Stage.IMMUTABLE_RELEASE,
+                                    catalog.Failure.WORKFLOWS_CHANGED_ON_MAIN,
+                                    tuple(remote.evidence),
+                                ),
+                                result,
+                            )
+                    script.consumed()
+
+    def test_an_outage_is_never_a_skip_and_reads_no_workflow_files(self) -> None:
+        prepared = self.prepare()
+        assets = tuple(
+            RemoteAsset(asset.source.name, f"sha256:{asset.sha256}", asset.bytes)
+            for asset in prepared.assets
+        )
+        draft = Release(prepared.build.releaseTag, BUILD, assets, draft=True)
+        outage = publisher.ProcessResult(1, b"HTTP/2.0 503\n\n{}")
+        for steps in (
+            (
+                *discovery(),
+                tag_target(draft.tag_name),
+                Step("POST", "releases", outage),
+                *discovery(),
+            ),
+            (
+                *discovery(draft),
+                *inspection(draft),
+                tag_target(draft.tag_name),
+                Step("PATCH", "releases/731", outage),
+                *inspection(draft),
+            ),
+        ):
+            with self.subTest(steps=len(steps)):
+                script = Script(*admission(), *steps)
+                result = publisher.publish(
+                    prepared, publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
+                )
+                assert isinstance(result, publisher.Rejected)
+                self.assertEqual(catalog.Failure.REMOTE_UNAVAILABLE, result.reason)
+                script.consumed()
+
+    def test_unreadable_workflow_files_never_skip_a_refused_preview(self) -> None:
+        prepared = self.prepare()
+        unavailable = publisher.ProcessResult(1, b"HTTP/2.0 503\n\n{}")
+        route = "contents/.github/workflows?ref="
+        for reads in (
+            (Step("GET", f"{route}{BUILD}", unavailable),),
+            (workflows(BUILD, CI_FILE), Step("GET", f"{route}main", unavailable)),
+        ):
+            with self.subTest(reads=len(reads)):
+                script = Script(
+                    *admission(),
+                    *discovery(),
+                    tag_target(prepared.build.releaseTag),
+                    Step("POST", "releases", REFUSED),
+                    *discovery(),
+                    *reads,
+                )
+                result = publisher.publish(
+                    prepared, publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
+                )
+                assert isinstance(result, publisher.Rejected)
+                self.assertEqual(catalog.Failure.REMOTE_UNAVAILABLE, result.reason)
+                script.consumed()
 
     def test_final_draft_or_changed_identity_never_qualifies_catalog(self) -> None:
         prepared = self.prepare()
