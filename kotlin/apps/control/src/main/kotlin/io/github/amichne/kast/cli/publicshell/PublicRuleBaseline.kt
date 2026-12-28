@@ -58,8 +58,7 @@ internal sealed interface RuleBaselineFailure : PublicCliInputFailure {
 
     data object OtherTarget : RuleBaselineFailure
 
-    data class InvalidKey(val at: RuleBaselineLocation, val reason: DeclarationKeyDocumentFailure) :
-        RuleBaselineFailure
+    data class InvalidKey(val at: RuleBaselineLocation, val reason: DeclarationKeyDocumentFailure) : RuleBaselineFailure
 
     data class InvalidCount(val at: RuleBaselineLocation) : RuleBaselineFailure
 
@@ -103,8 +102,7 @@ internal value class RuleBaseline private constructor(val calls: Map<Declaration
                         is Refinement.Refined -> parsed.value
                     }
                 if (entry.calls < 1) return Refinement.Rejected(RuleBaselineFailure.InvalidCount(at))
-                if (calls.put(key, entry.calls) != null)
-                    return Refinement.Rejected(RuleBaselineFailure.RepeatedKey(at))
+                if (calls.put(key, entry.calls) != null) return Refinement.Rejected(RuleBaselineFailure.RepeatedKey(at))
             }
             return Refinement.Refined(RuleBaseline(calls))
         }
