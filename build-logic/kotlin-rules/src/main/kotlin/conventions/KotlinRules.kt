@@ -29,7 +29,9 @@ private fun Project.enforceDetektRules(repositoryRoot: Directory, module: String
         config.setFrom(repositoryRoot.file("config/detekt/detekt.yml"))
         baseline.set(baselines.file("baseline.xml"))
         buildUponDefaultConfig.set(true)
-        parallel.set(true)
+        // The Kotlin Analysis API caches classes in a map that is not thread-safe (KT-88461). With parallel analysis
+        // a task then fails at random with an ArrayIndexOutOfBoundsException.
+        parallel.set(false)
     }
 
     // The plugin's base path convention is the absolute root directory, a task input, so every checkout
