@@ -291,6 +291,7 @@ canonical response, including this metadata and any cursor.
 A `RUN` accepts only a complete answer unless it sets `accepted_completeness` to `PARTIAL`. Public RESUME accepts only issued
 `query-output:v1` tokens and presents already-produced output; an optional page
 budget changes its presentation allowance, never the original semantic grant.
+No public action issues such a token today.
 Internal pipeline checkpoints are not admitted public RESUME tokens. READ_RESULT
 uses one immutable retained result with independent row and evidence cursors,
 without running semantic providers. Storage capacity and expiry retain their

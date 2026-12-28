@@ -28,15 +28,15 @@ enum class PublicToolIdentity(
             "able refs plus the whole invocation range. It returns VALUE_PATHS or IMPACT_WITNESS; model-assiste" +
             "d transfers and unresolved boundaries keep their qualifications. It is not a general declaration d" +
             "ependency walk.\n\nExpansion scope restricts destinations independently of discovery scope. None o" +
-            "f these proves runtime behavior or unrestricted transitive reachability.\n\nREAD_RESULT and RESUME" +
-            " only deliver produced evidence; READ_SOURCE reads source under an issued selector. Use simple exa" +
-            "ct-name flags for discovery; use one JSON RUN request for WALK or IMPACT. Inspect only the needed " +
-            "syntax after choosing the operation.\n\nEvery RUN uses the complete-only policy unless it sets acc" +
-            "epted_completeness to PARTIAL. A complete-only RUN that is known to be partial before its read ref" +
-            "uses at once. Its proof model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECT" +
-            "S_V1 when the run applies a declared effect set. Preserve incomplete answers and recovery evidence" +
-            ". Presentation limits do not reduce the semantic question. Copy issued references unchanged; inspe" +
-            "ct overload signatures before exact selection.",
+            "f these proves runtime behavior or unrestricted transitive reachability.\n\nREAD_RESULT only deliv" +
+            "ers produced evidence; READ_SOURCE reads source under an issued selector. Use simple exact-name fl" +
+            "ags for discovery; use one JSON RUN request for WALK or IMPACT. Inspect only the needed syntax aft" +
+            "er choosing the operation.\n\nEvery RUN uses the complete-only policy unless it sets accepted_comp" +
+            "leteness to PARTIAL. A complete-only RUN that is known to be partial before its read refuses at on" +
+            "ce. Its proof model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when " +
+            "the run applies a declared effect set. Preserve incomplete answers and recovery evidence. Presenta" +
+            "tion limits do not reduce the semantic question. Copy issued references unchanged; inspect overloa" +
+            "d signatures before exact selection.",
         HostedToolLoading.DEFERRED,
     ),
     CHECK_DIAGNOSTICS("check_diagnostics", CanonicalOperation.DIAGNOSTIC_CHECK,
