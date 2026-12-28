@@ -55,18 +55,40 @@ class NativeJavaUnresolvedUseTest : NativeConventionFixture() {
 
     fun testACallThatFitsNoOverloadKeepsTheReadOfEachOtherOverloadOpen() {
         val fixture = fixture()
-        // Java selects `closest(int)` for `closest("text")`, because no other overload takes one argument.
-        for (name in listOf("failed(int)", "failed(String,String)", "closest(String,String)")) {
-            for (meaning in listOf(RelationMeaning.References, RelationMeaning.Callers)) {
-                val read = fixture.read(meaning) { fixture.java(name) }
-                assertEquals("$name: $read", 1, (read as? RelationCompilation.Qualified)?.openSites())
+        val open =
+            listOf(
+                "failed(int)",
+                "failed(String,String)",
+                "closest(String,String)",
+                "applied(int,int)",
+                "spread(int...)",
+                "spread(String,String)",
+                "bound(V,V)",
+                "bound(String,int)",
+                "listed(int)",
+                "joined(int)",
+                "nested(int)",
+                "placed(int)",
+            )
+        val left =
+            listOf(RelationMeaning.References, RelationMeaning.Callers).flatMap { meaning ->
+                open.filterNot { name -> fixture.read(meaning) { fixture.java(name) }.isOpenAtOneSite() }
             }
-        }
-        for ((name, uses) in mapOf("closest(int)" to 1, "alone" to 1, "wide(int)" to 0)) {
-            val read = fixture.read(RelationMeaning.References) { fixture.java(name) }
-            val seen = (read as? RelationCompilation.Complete)?.batch?.referenceOccurrences?.size
-            assertEquals("$name: $read", uses, seen)
-        }
+        // Java selects `closest(int)` for `closest("text")`, because no other overload takes one argument.
+        val used = listOf("closest(int)", "applied(String)", "alone").filterNot { fixture.completeUses(it) == 1 }
+        assertEquals(emptyList<String>(), left + used)
+    }
+
+    fun testACallThatCanBelongToAnUnreadClassLeavesNoOtherOverloadOpen() {
+        val fixture = fixture()
+        val unused = listOf("wide(int)", "apart(int)", "strewn(int)", "taken(String,String)")
+        assertEquals(
+            emptyList<String>(),
+            unused.filterNot { fixture.completeUses(it) == 0 },
+        )
+        // `new Branch()` can be a `Stem` through the superclass that Java cannot read.
+        val taken = fixture.read(RelationMeaning.References) { fixture.java("taken(Stem)") }
+        assertTrue("$taken", taken.isOpenAtOneSite())
     }
 
     fun testAConstructionThatDependsOnAnUnresolvedArgumentKeepsTheReadOpen() {
@@ -119,6 +141,15 @@ class NativeJavaUnresolvedUseTest : NativeConventionFixture() {
         assertTrue("$still", still is RelationCompilation.Complete)
     }
 
+    private fun NativeReferenceFixture.completeUses(name: String): Int? =
+        (read(RelationMeaning.References) { java(name) } as? RelationCompilation.Complete)
+            ?.batch
+            ?.referenceOccurrences
+            ?.size
+
+    private fun RelationCompilation.isOpenAtOneSite(): Boolean =
+        (this as? RelationCompilation.Qualified)?.openSites() == 1
+
     private fun RelationCompilation.Qualified.openSites(): Int {
         assertEquals(setOf(RelationLimitation.UNRESOLVED_TARGET), coverage.limitations)
         return batch.omissions.sumOf { it.samples.locations.size }
@@ -154,6 +185,7 @@ class NativeJavaUnresolvedUseTest : NativeConventionFixture() {
                 val directory = fixture.callerFile.parent.createChildDirectory(this, "consumer")
                 directory.createChildData(this, "Leaf.java").setBinaryContent(LEAF.toByteArray())
                 directory.createChildData(this, "Use.java").setBinaryContent(USE.toByteArray())
+                directory.createChildData(this, "Fails.java").setBinaryContent(FAILS.toByteArray())
             }
             PsiDocumentManager.getInstance(project).commitAllDocuments()
             IndexingTestUtil.waitUntilIndexesAreReady(project)
@@ -197,7 +229,28 @@ private val LEAF =
         void closest(int count) { }
         void closest(String text, String other) { }
         void alone(int count) { }
+        void applied(String text) { }
+        void applied(int count, int other) { }
+        void spread(int... counts) { }
+        void spread(String text, String other) { }
+        <V extends Number> void bound(V value, V other) { }
+        void bound(String text, int count) { }
+        void listed(int count) { }
+        void listed(String text, String other) { }
+        void joined(int count) { }
+        void joined(String text, String other) { }
+        static void placed(int count) { }
+        static void placed(String text, String other) { }
+        void nested(int count) { }
+        void nested(String text, String other) { }
         void wide(int count) { }
+        void apart(int count) { }
+        void apart(String text) { }
+        static void strewn(int count) { }
+        static void strewn(String text) { }
+        void taken(Stem value) { }
+        void taken(int count) { }
+        void taken(String text, String other) { }
         void single(Object value) { }
         void unused() { }
         int size() { return 1; }
@@ -239,16 +292,7 @@ private val USE =
     class Special extends Box {
         Special(Holder holder) { super(holder.getCount()); }
     }
-    class Shoot extends Leaf {
-        void wide(int count, int other) { }
-    }
     class Use {
-        void fails(Leaf leaf, Shoot shoot) {
-            leaf.failed(1, 2, 3);
-            leaf.closest("text");
-            leaf.alone(1, 2);
-            shoot.wide(1, 2);
-        }
         void uses(Holder holder, Leaf leaf, Other other, Branch branch) {
             holder.getLeaf().byCall();
             var kept = holder.getLeaf();
@@ -279,6 +323,50 @@ private val USE =
             Crate[] crates = new Crate[1];
             crates[0] = new Crate();
         }
+    }
+    """
+        .trimIndent()
+
+private val FAILS =
+    """
+    package consumer;
+    import static consumer.Leaf.*;
+    import static consumer.Leaf.placed;
+    import static consumer.Missing.*;
+    import static consumer.Missing.gone;
+    interface Stem { }
+    interface Knot { }
+    class Shoot extends Leaf {
+        void wide(int count, int other) { }
+    }
+    class Left extends Leaf implements Knot { }
+    class Right extends Leaf implements Knot { }
+    class Graft extends Leaf implements MissingFace {
+        void run() { apart(1, 2); }
+    }
+    class Fails {
+        void fails(Leaf leaf, java.util.List<? extends Leaf> leaves) {
+            leaf.failed(1, 2, 3);
+            leaf.closest("text");
+            leaf.alone(1, 2);
+            leaf.applied(() -> 1);
+            leaf.spread("text", 1);
+            leaf.bound("text", "other");
+            leaves.get(0).listed(1, 2, 3);
+            placed(1, 2, 3);
+        }
+        void joins(boolean first, Left left, Right right) { (first ? left : right).joined(1, 2, 3); }
+        void compiles(Holder holder, Shoot shoot, Graft graft, Leaf leaf) {
+            shoot.wide(1, 2);
+            graft.apart(1, 2);
+            holder.getLeaf().apart(1, 2);
+            strewn(1, 2);
+            leaf.taken(new Branch());
+        }
+    }
+    class Around extends Leaf {
+        class Read { void run() { nested(1, 2, 3); } }
+        class Unread extends Missing { void run() { apart(1, 2); } }
     }
     """
         .trimIndent()

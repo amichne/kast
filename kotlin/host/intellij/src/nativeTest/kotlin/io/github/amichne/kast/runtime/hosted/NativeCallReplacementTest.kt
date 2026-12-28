@@ -42,8 +42,10 @@ class NativeCallReplacementTest : NativeCallReplacementFixtureTest() {
     fun testACallThatDoesNotCompileGivesNoPlan() = runBlocking {
         val broken =
             "package app\nval good = legacy.legacyFetch(\"a\", null)\nval wrong = legacy.legacyFetch(\"b\", null, 3)\n"
+        // An annotation processor generates `Made`, so its call belongs to a class that Java source does not hold.
         val java =
-            "package app;\nclass Broken { String use() { return legacy.LegacyKt.legacyFetch(\"j\", null, 3); } }\n"
+            "package app;\nclass Broken {\n  String use() { return legacy.LegacyKt.legacyFetch(\"j\", null, 3); }\n" +
+                "  String made(Made made) { return made.legacyFetch(\"j\", null, 3); }\n}\n"
         val sources = mapOf("app/Broken.java" to java, "app/Broken.kt" to broken)
         when (val rejection = fixture(LIBRARY + sources).rejection(fetchRecipe)) {
             is CallReplacementPlanRejection.SelectionIncomplete ->
