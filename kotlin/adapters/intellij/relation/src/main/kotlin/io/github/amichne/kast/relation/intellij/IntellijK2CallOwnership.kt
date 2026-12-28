@@ -135,28 +135,16 @@ private fun KaSession.inlineArgumentOwner(
             is KaAnonymousFunctionSymbol,
             is KaPropertyAccessorSymbol -> return Refinement.Rejected(CallOwnershipFailure.UnsupportedBoundary)
         }
-    when (
-        classifyInlineCallback(
-            function.isInline,
-            parameter.isNoinline,
-            parameter.isCrossinline,
-            parameter.returnType is KaFunctionType,
-        )
-    ) {
-        InlineCallbackClassification.INLINE -> Unit
-        InlineCallbackClassification.EXCLUDED ->
-            return excludedCallback(
-                owner,
-                when {
-                    parameter.isNoinline ->
-                        io.github.amichne.kast.relation.contract.CallbackExclusionReason.NOINLINE_ARGUMENT
-                    parameter.isCrossinline ->
-                        io.github.amichne.kast.relation.contract.CallbackExclusionReason.CROSSINLINE_ARGUMENT
-                    else -> io.github.amichne.kast.relation.contract.CallbackExclusionReason.NON_INLINE_ARGUMENT
-                },
-            )
-    }
-    return Refinement.Refined(call.nearestDeclaration())
+    if (inlinesCallback(function, parameter)) return Refinement.Refined(call.nearestDeclaration())
+    return excludedCallback(
+        owner,
+        when {
+            parameter.isNoinline -> io.github.amichne.kast.relation.contract.CallbackExclusionReason.NOINLINE_ARGUMENT
+            parameter.isCrossinline ->
+                io.github.amichne.kast.relation.contract.CallbackExclusionReason.CROSSINLINE_ARGUMENT
+            else -> io.github.amichne.kast.relation.contract.CallbackExclusionReason.NON_INLINE_ARGUMENT
+        },
+    )
 }
 
 internal enum class InlineCallbackClassification {

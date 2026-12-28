@@ -50,9 +50,11 @@ internal fun RelationCallerAttribution.protocolDocument(): RelationCallerAttribu
                     CallbackInPlaceProof.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
                     is CallbackInPlaceProof.DeclaredEffect ->
                         CallbackInPlaceProofDocument.DeclaredEffect(proof.rule.protocolRuleReference() ?: return null)
-                }
+                },
+                evidence.protocolCallbackDocument(),
             )
-        RelationCallerAttribution.CallbackDeferred -> RelationCallerAttributionDocument.CallbackDeferred
+        is RelationCallerAttribution.CallbackDeferred ->
+            RelationCallerAttributionDocument.CallbackDeferred(evidence.protocolCallbackDocument())
     }
 
 internal fun RelationEndpoint.protocolDocument(

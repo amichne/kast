@@ -52,11 +52,11 @@ After the first wait at a new path, check the recipient container's `state/log/i
 3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would. Verification fails if IntelliJ queues any library or JDK files during the scan.
 4. `mise run cloud-seed:promote` points `latest` at the verified image.
 
-A push to another branch that changes the seed runs steps 1 to 3 for that branch's head, and also tags the image `branch-<name>`.
+A push to another branch that changes the seed runs steps 1 to 3 for that branch's head.
 
 When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 still run, because a seed that exists may have failed verification, and `latest` may not point at it yet.
 
-Step 1 starts from the previous seed: the branch's own tag, then the seed of the nearest first-parent ancestor, then `latest`. It restores that seed's Gradle home, and its index when the same Kast build made it, so preparing the commit downloads and indexes only what changed. The repository's Actions cache is not used: main CI's Gradle caches already fill it. `CLOUD_SEED_COLD=1` starts from nothing.
+Step 1 starts with an empty Gradle home, so a seed holds only what its commit needs. Do not start it from an earlier seed: Gradle keeps every transform, and the transforms of such seeds grew from 1.9 GB to 16 GB between 2026-12-10 and 2026-12-27. The restore time then grew from 36 seconds to 207 seconds in CI.
 
 ## Download only the index
 

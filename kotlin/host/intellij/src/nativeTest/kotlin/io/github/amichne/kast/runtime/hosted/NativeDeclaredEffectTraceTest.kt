@@ -13,6 +13,7 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
@@ -135,7 +136,7 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
         val row = result.items.values.single() as QueryResultItemDocument.ExactSymbol
         assertEquals("consumer.${case.owner}", declaredIdentity(checkNotNull(row.signature)))
         assertEquals(
-            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.BinaryContract),
+            ASSERTED_IN_PLACE,
             row.connections.values.single().attribution,
         )
         assertTrue(result.failures.values.isEmpty())
@@ -398,3 +399,10 @@ private fun <Value> declaredBounded(values: List<Value>) = BoundedProtocolList.c
 
 private fun QueryCallbackBindingDocument.DependencyContract.binaryAuthority() =
     authority as QueryCallbackDependencyContractAuthorityDocument.Binary
+
+/** The archive declares `callsInPlace` for parameters that are not inline, and nothing verifies that contract. */
+private val ASSERTED_IN_PLACE =
+    RelationCallerAttributionDocument.CallbackInPlace(
+        CallbackInPlaceProofDocument.BinaryContract,
+        CallbackEvidenceClassDocument.ASSERTED_CONTRACT,
+    )

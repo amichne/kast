@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.rpc
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
@@ -18,6 +19,7 @@ import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectRuleDo
 import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleUseDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackGraphBoundaryDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackGraphCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackGraphFailureDocument
@@ -58,6 +60,7 @@ import io.github.amichne.kast.protocol.contract.SymbolKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolQualifiedIdentityDocument
 import io.github.amichne.kast.protocol.contract.TraversalDepthDocument
 import io.github.amichne.kast.protocol.contract.TraversalRecordDocument
+import io.github.amichne.kast.protocol.contract.WeakestCallbackEvidenceDocument
 
 internal fun <T> Refinement<T, *>.fixtureValue(): T =
     when (this) {
@@ -113,13 +116,12 @@ internal object RecipeCallers {
             from = QueryFromDocument.References(bounded(QueryReferenceDocument.ExactSymbol(target.selector))),
             steps = bounded(related),
             output = symbols(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION),
-            proofModel = selected.withRuleUses(listOf(steps.use("demo.Steps.step(()->kotlin/Unit)"))),
+            proofModel = selected.applying(steps.use("demo.Steps.step(()->kotlin/Unit)")),
         )
     val emptyEffectSet = question.copy(proofModel = selected)
     val chain = question.copy(steps = bounded(related, related))
     val occurrences = question.copy(output = QueryOutputDocument.Occurrences)
-    val proofs =
-        occurrences.copy(proofModel = selected.withRuleUses(listOf(flow.use("demo.Flow.once(()->kotlin/Unit)"))))
+    val proofs = occurrences.copy(proofModel = selected.applying(flow.use("demo.Flow.once(()->kotlin/Unit)")))
     val named = question.copy(output = symbols(QuerySymbolFieldDocument.NAME))
     val walk = named.copy(steps = bounded(QueryStepDocument.Walk(RelationKindDocument.CALLERS)))
 
@@ -130,10 +132,23 @@ internal object RecipeCallers {
     val occurrenceRows = listOf(occurrence(20, lexical), occurrence(70, invoker))
     val proofRows =
         listOf(
-            inPlace(0, CallbackInPlaceProofDocument.DeclaredEffect(flow)),
-            inPlace(10, CallbackInPlaceProofDocument.CompilerScan),
-            inPlace(20, CallbackInPlaceProofDocument.BinaryContract),
-            occurrence(30, RelationCallerAttributionDocument.CallbackDeferred),
+            inPlace(
+                0,
+                CallbackInPlaceProofDocument.DeclaredEffect(flow),
+                CallbackEvidenceClassDocument.DECLARED_RULE,
+            ),
+            inPlace(10, CallbackInPlaceProofDocument.CompilerScan, CallbackEvidenceClassDocument.SCANNED_BODY),
+            inPlace(
+                20,
+                CallbackInPlaceProofDocument.BinaryContract,
+                CallbackEvidenceClassDocument.ASSERTED_CONTRACT,
+            ),
+            occurrence(
+                30,
+                RelationCallerAttributionDocument.CallbackDeferred(
+                    CallbackEvidenceClassDocument.REVIEWED_STANDARD_LIBRARY_CONTRACT
+                ),
+            ),
         )
     val traversalRows = occurrenceRows.map { occurrence ->
         QueryResultItemDocument.TraversalRecord(
@@ -185,6 +200,14 @@ internal object RecipeCallers {
         )
     }
 
+    private fun QueryProofModelDocument.applying(use: QueryCallbackEffectRuleUseDocument) =
+        withCallbackEvidence(
+            QueryCallbackEvidenceDocument(
+                WeakestCallbackEvidenceDocument.Weakest(CallbackEvidenceClassDocument.DECLARED_RULE),
+                listOf(use),
+            )
+        )
+
     private fun QueryCallbackEffectRuleReferenceDocument.use(declaration: String) =
         QueryCallbackEffectRuleUseDocument(
             this,
@@ -230,8 +253,8 @@ internal object RecipeCallers {
     private fun occurrence(start: Int, proof: RelationCallerAttributionDocument) =
         QueryResultItemDocument.Occurrence(QueryReferenceDocument.ExactSymbol(run.selector), edge(start, proof))
 
-    private fun inPlace(start: Int, proof: CallbackInPlaceProofDocument) =
-        occurrence(start, RelationCallerAttributionDocument.CallbackInPlace(proof))
+    private fun inPlace(start: Int, proof: CallbackInPlaceProofDocument, evidence: CallbackEvidenceClassDocument) =
+        occurrence(start, RelationCallerAttributionDocument.CallbackInPlace(proof, evidence))
 
     private fun edge(
         start: Int,

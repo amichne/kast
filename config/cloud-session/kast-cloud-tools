@@ -3,11 +3,13 @@
 # README.md in this directory describes it.
 #
 #   kast-cloud-tools install   Install the tools that mise.toml pins, and write a login profile that puts
-#                              their directories first on PATH and sets JAVA_HOME, LC_ALL and the seed's
-#                              Gradle home. Link the tools into ~/.local/bin, set Gradle's daemon JDK in
+#                              their directories first on PATH and sets JAVA_HOME and LC_ALL. Link the
+#                              tools into ~/.local/bin, set Gradle's daemon JDK in
 #                              ~/.gradle/gradle.properties, wrap docker so that it starts a daemon that
 #                              answers, and make uv trust the system certificate store (/etc/uv/uv.toml).
 #                              Run it from the environment's setup script, as root.
+#   kast-cloud-tools gradle    After the seed is restored, make ~/.gradle, the Gradle home of every shell,
+#                              a link to the seed's Gradle home.
 #
 # Settings (each optional):
 #   KAST_CLOUD_PROFILE   the profile to write; default /etc/profile.d/zz-kast-cloud-tools.sh
@@ -16,8 +18,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 repository=$(cd "$here/../.." && pwd -P)
 profile=${KAST_CLOUD_PROFILE:-/etc/profile.d/zz-kast-cloud-tools.sh}
-# The cloud seed restores this Gradle home (config/cloud-seed/README.md). Gradle runs share it with
-# Kast's daemon, so they download nothing that the seed already holds.
+# The cloud seed restores this Gradle home for Kast (config/cloud-seed/README.md).
 gradle_home=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces/shared/gradle
 links=$HOME/.local/bin
 
@@ -41,9 +42,6 @@ export PATH="$bins:\$PATH"
 export JAVA_HOME="$java_home"
 # Gradle's tests read non-ASCII sources; the container's default locale is POSIX.
 export LC_ALL=C.UTF-8
-if [ -z "\${GRADLE_USER_HOME:-}" ] && [ -d "$gradle_home" ]; then
-  export GRADLE_USER_HOME="$gradle_home"
-fi
 EOF
   chmod 644 "$profile"
   # The agent's shell is not a login shell, and its snapshot sets the environment after any startup
@@ -90,7 +88,27 @@ WRAPPER
   echo "kast-cloud-tools install seconds=$((SECONDS - start)) java=$java_home profile=$profile"
 }
 
+# The agent's shell reads no profile, so GRADLE_USER_HOME cannot reach it. A link at Gradle's default
+# home does, whatever the shell. Link the whole directory: Gradle resolves its home to the real path,
+# but not a link inside it, and fails to open the configuration cache keystore below a linked caches.
+gradle() {
+  local home=$HOME/.gradle others
+  [[ -d $gradle_home ]] || fail "SEED_GRADLE_MISSING: $gradle_home does not exist; restore the cloud seed first"
+  if [[ ! -L $home ]]; then
+    mkdir -p "$home"
+    # The session's image supplies native and notifications, which Gradle makes again. install writes
+    # gradle.properties, which moves to the seed's Gradle home.
+    others=$(find "$home" -mindepth 1 -maxdepth 1 ! -name gradle.properties ! -name native ! -name notifications)
+    [[ -z $others ]] || fail "GRADLE_HOME_IN_USE: Gradle ran before the seed was linked: ${others//$'\n'/ }"
+    if [[ -f $home/gradle.properties ]]; then cat "$home/gradle.properties" >> "$gradle_home/gradle.properties"; fi
+    rm -rf "$home"
+    ln -s "$gradle_home" "$home"
+  fi
+  echo "kast-cloud-tools gradle home=$home seed=$gradle_home"
+}
+
 case ${1:-} in
   install) install ;;
-  *) fail "USAGE: kast-cloud-tools install" 2 ;;
+  gradle) gradle ;;
+  *) fail "USAGE: kast-cloud-tools install | gradle" 2 ;;
 esac

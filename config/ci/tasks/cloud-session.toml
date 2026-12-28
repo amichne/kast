@@ -4,7 +4,7 @@
 
 ["cloud-session:verify"]
 extends = "fixed"
-description = "[container] [network] In a fresh Ubuntu container, run the cloud session setup on the committed HEAD, then without a network require a complete Kast answer and a Gradle configuration"
+description = "[container] [network] In a fresh Ubuntu container, run the cloud session setup on the committed HEAD, then without a network require a complete Kast answer and a Gradle configuration in a login shell and in an agent's shell"
 run = '''
 #!/usr/bin/env bash
 # The container stands in for a new cloud session: Ubuntu 24.04, root, HOME=/root, and a clone at the
@@ -26,7 +26,7 @@ docker exec "$container" bash -euo pipefail -c '
   git clone --quiet /mnt/kast "$CHECKOUT"
   "$CHECKOUT/config/cloud-session/setup"'
 docker network disconnect bridge "$container"
-# A login shell reads the profile that setup writes, as mise tasks and Gradle do in a session.
+# A login shell reads the profile that setup writes.
 docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -leuo pipefail -c '
   answer=$(kast query --workspace "$PWD" --name KastDirectToolSession --in kotlin/apps/control/src/main \
     --source-set main --fields name,location --max-results 2 --json)
@@ -34,5 +34,11 @@ docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -leuo pip
     || { echo "KAST_QUERY_INCOMPLETE: $answer" >&2; exit 1; }
   kast stop --workspace "$PWD" > /dev/null
   ./gradlew --offline --quiet help
+  ./gradlew --stop > /dev/null
   echo "cloud-session:verify query=complete gradleOffline=passed seconds=$SECONDS"'
+# The agent's shell reads no profile. Its PATH starts with the links in ~/.local/bin.
+docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -euo pipefail -c '
+  export PATH="$HOME/.local/bin:$PATH"
+  ./gradlew --offline --quiet help
+  echo "cloud-session:verify agentShellGradleOffline=passed seconds=$SECONDS"'
 '''

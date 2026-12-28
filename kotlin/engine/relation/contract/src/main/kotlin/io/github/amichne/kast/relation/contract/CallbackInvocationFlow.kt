@@ -77,6 +77,9 @@ private constructor(
     /** Read once for each flow, because several routes can share one enclosing flow. */
     internal val runs: CallbackRuns by lazy(LazyThreadSafetyMode.PUBLICATION) { provenRuns() }
 
+    /** Read once for each flow, for the same reason. */
+    internal val evidence: CallbackEvidence by lazy(LazyThreadSafetyMode.PUBLICATION) { readEvidence() }
+
     /** Conservative detached proof storage; wire presentation retains its independent encoded byte guard. */
     val retainedBytes: Long =
         4096L

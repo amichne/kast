@@ -173,6 +173,9 @@ kast recipe collect --name OrderService --in services/orders --source-set main -
   It also counts the stored-lambda calls that have no caller row.
 - The proof model and each selected declared effect set show the basis of a caller answer. A selected set can have no applied rules.
   With `--json`, inspect `completeness.proof_model.id` and `completeness.proof_model.declared_effect_sets[].rules[]`.
+- The `Weakest callback evidence:` line, `completeness.proof_model.weakest_callback_evidence` in JSON, names the weakest
+  [class of evidence](public-cli.md#details--weigh-callback-evidence) in the answer. An `ASSERTED_CONTRACT` is a claim
+  that Kotlin does not verify. The line is absent when the answer used no callback.
 
 ### Details — Follow results and caller connections
 

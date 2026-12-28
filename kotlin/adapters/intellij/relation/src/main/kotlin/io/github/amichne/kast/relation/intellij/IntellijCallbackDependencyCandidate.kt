@@ -39,7 +39,7 @@ internal fun KaSession.dependencyCandidate(
     return if (effects.isEmpty()) {
         if (symbol.isLazyInitializer(parameter)) Refinement.Refined(NativeDependencyCandidate.LazyInitializer)
         else if (symbol.isIterationAction(parameter)) Refinement.Refined(NativeDependencyCandidate.Iteration)
-        else if (symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline)
+        else if (inlinesCallback(symbol, parameter))
             Refinement.Refined(
                 NativeDependencyCandidate.CallsInPlace(
                     CallbackDependencyInvocationKind.UNKNOWN,
@@ -55,13 +55,21 @@ internal fun KaSession.dependencyCandidate(
                     NativeDependencyCandidate.CallsInPlace(
                         admitted.value,
                         symbol.resultEffect(parameter),
-                        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                        contractProvenance(symbol, parameter),
                     )
                 )
             is Refinement.Rejected -> admitted
         }
     }
 }
+
+/** An inline parameter proves the in-place run by itself, so a contract on it is not the only evidence. */
+private fun contractProvenance(
+    symbol: KaNamedFunctionSymbol,
+    parameter: KaValueParameterSymbol,
+): CallbackDependencyContractProvenance =
+    if (inlinesCallback(symbol, parameter)) CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT
+    else CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT
 
 private fun KaNamedFunctionSymbol.resultEffect(parameter: KaValueParameterSymbol): DeclaredCallbackResultEffect =
     if (

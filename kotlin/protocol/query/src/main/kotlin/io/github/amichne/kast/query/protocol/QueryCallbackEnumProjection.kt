@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyInvocationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackExclusionReasonDocument
@@ -9,6 +10,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocum
 import io.github.amichne.kast.protocol.contract.QueryCallbackNamedUnavailableCauseDocument
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
+import io.github.amichne.kast.relation.contract.CallbackEvidenceClass
 import io.github.amichne.kast.relation.contract.CallbackExclusionReason
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
@@ -18,7 +20,9 @@ import io.github.amichne.kast.relation.contract.CallbackNamedCallUnavailableCaus
 internal fun CallbackDependencyContractProvenance.protocolCallbackDocument():
     QueryCallbackDependencyContractProvenanceDocument =
     when (this) {
-        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ->
+        // The published provenance names the contract. The evidence class of a row states that an inline one is proof.
+        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+        CallbackDependencyContractProvenance.KOTLIN_INLINE_BINARY_CONTRACT ->
             QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT
         CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
             QueryCallbackDependencyContractProvenanceDocument.INLINE_PARAMETER
@@ -26,6 +30,16 @@ internal fun CallbackDependencyContractProvenance.protocolCallbackDocument():
             QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH
         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
             QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH
+    }
+
+internal fun CallbackEvidenceClass.protocolCallbackDocument(): CallbackEvidenceClassDocument =
+    when (this) {
+        CallbackEvidenceClass.INLINE_PARAMETER -> CallbackEvidenceClassDocument.INLINE_PARAMETER
+        CallbackEvidenceClass.SCANNED_BODY -> CallbackEvidenceClassDocument.SCANNED_BODY
+        CallbackEvidenceClass.REVIEWED_STANDARD_LIBRARY_CONTRACT ->
+            CallbackEvidenceClassDocument.REVIEWED_STANDARD_LIBRARY_CONTRACT
+        CallbackEvidenceClass.ASSERTED_CONTRACT -> CallbackEvidenceClassDocument.ASSERTED_CONTRACT
+        CallbackEvidenceClass.DECLARED_RULE -> CallbackEvidenceClassDocument.DECLARED_RULE
     }
 
 internal fun CallbackDependencyInvocationKind.protocolCallbackDocument():

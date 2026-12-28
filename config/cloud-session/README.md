@@ -20,11 +20,12 @@ Setup took 261 seconds in an empty Kast store on 2026-12-27, most of it the seed
 
 1. **`tools`:** [`kast-cloud-tools install`](#pinned-tools) installs the tools that `mise.toml` pins. It comes first because the Gradle build, which the index needs, stops without uv.
 2. **`restore`:** [the cloud seed](../cloud-seed/README.md) supplies the Kast build, the Gradle home and the library indexes. The steps after it are skipped when it fails.
-3. **`upgrade`:** Kast moves from the seed's build to the newest preview build. The seed can lag behind it.
-4. **`index`:** Kast indexes the files of this checkout, for at most 150 seconds. The first query indexes the rest.
-5. **`stop`:** the Host makes a settled stop, so the session's Host can reuse the index from the saved disk.
+3. **`gradle`:** `~/.gradle` becomes a link to the seed's Gradle home, so `./gradlew` and `mise run` download nothing that the seed holds. Do not set `GRADLE_USER_HOME`.
+4. **`upgrade`:** Kast moves from the seed's build to the newest preview build. The seed can lag behind it.
+5. **`index`:** Kast indexes the files of this checkout, for at most 150 seconds. The first query indexes the rest.
+6. **`stop`:** the Host makes a settled stop, so the session's Host can reuse the index from the saved disk.
 
-The last line gives the state of each step, such as `tools=passed restore=passed upgrade=passed index=passed stop=passed`. The exit status is 1 when a step failed. With the line above, the session still starts.
+The last line gives the state of each step, such as `tools=passed restore=passed gradle=passed upgrade=passed index=passed stop=passed`. The exit status is 1 when a step failed. With the line above, the session still starts.
 
 Run `setup` only in a fresh container. The seed refuses a container that already holds a Kast store, with `SEED_TARGET_EXISTS`.
 
@@ -42,7 +43,7 @@ If a session starts without Kast or its index, read the setup output for the sta
 
 ## Check the setup
 
-`mise run cloud-session:verify` runs `setup` on the committed `HEAD` in a fresh Ubuntu container. It then removes the network, and requires a complete Kast answer and a Gradle configuration with `--offline`. It does not compile, so it does not prove an offline build.
+`mise run cloud-session:verify` runs `setup` on the committed `HEAD` in a fresh Ubuntu container. It then removes the network, and requires a complete Kast answer. It also requires a Gradle configuration with `--offline`, in a login shell and in a shell that reads no profile, as the agent's does. It does not compile, so it does not prove an offline build.
 
 The [Cloud session workflow](../../.github/workflows/cloud-session.yml) runs this task when a branch changes what `setup` reads, and on `main` after each new cloud seed.
 
@@ -57,7 +58,7 @@ A Claude cloud session runs this repository's mise tasks with the toolchain that
 3. It sets `org.gradle.java.home` to the pinned JDK in `~/.gradle/gradle.properties`. The shell's `JAVA_HOME` stays at the image's Java 21. Plain `./gradlew` runs its daemon on the pinned JDK so the IntelliJ tests can load the platform's Java 25 classes.
 4. It writes a `docker` wrapper to `~/.local/bin`. The image has Docker, but nothing starts its daemon, and a daemon that setup starts does not survive into the session: its process and socket file remain, but nothing listens. The wrapper asks the daemon for `_ping`. If no answer comes, it stops the old processes, removes the socket file, and starts `dockerd`.
 5. It writes `/etc/uv/uv.toml` with `system-certs = true`. Sealed verification runs uv with a scrubbed environment, which lacks the session's CA variables. The system certificate store holds the CA of the session's TLS gateway.
-6. It writes `/etc/profile.d/zz-kast-cloud-tools.sh` for login shells: the tool directories on `PATH`, `JAVA_HOME`, `LC_ALL=C.UTF-8`, and the seed's Gradle home (`config/cloud-seed/README.md`) when `GRADLE_USER_HOME` is not set.
+6. It writes `/etc/profile.d/zz-kast-cloud-tools.sh` for login shells: the tool directories on `PATH`, `JAVA_HOME`, and `LC_ALL=C.UTF-8`.
 
 `mise run` tasks set the pinned tools and `JAVA_HOME` themselves.
 

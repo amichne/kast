@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackEvidenceClassDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
@@ -17,6 +18,7 @@ import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDoc
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
+import io.github.amichne.kast.protocol.contract.WeakestCallbackEvidenceDocument
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.request
@@ -43,7 +45,20 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
             val callback = result.relationObservations.values.flatMap { it.callbackObservations.values }.single()
             // The binary contract proves the lambda runs in place, so the lexical owner is the named caller.
             val owner = callback.lexicalOwner.compilerTarget.compilerEvidence.signature
-            assertEquals(listOf(owner to inPlace(CallbackInPlaceProofDocument.BinaryContract)), result.rows())
+            assertEquals(
+                listOf(
+                    owner to
+                        RelationCallerAttributionDocument.CallbackInPlace(
+                            CallbackInPlaceProofDocument.BinaryContract,
+                            CallbackEvidenceClassDocument.ASSERTED_CONTRACT,
+                        )
+                ),
+                result.rows(),
+            )
+            assertEquals(
+                WeakestCallbackEvidenceDocument.Weakest(CallbackEvidenceClassDocument.ASSERTED_CONTRACT),
+                result.question.proofModel.weakestCallbackEvidence,
+            )
             val flow = callback.flow as QueryCallbackFlowDocument.Observed
             assertTrue(flow.obligations.values.isEmpty())
             val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
@@ -169,7 +184,12 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
         assertLibraryBinding(fixture)
         val result = complete(fixture)
         assertEquals(
-            listOf(inPlace(CallbackInPlaceProofDocument.DeclaredEffect(result.appliedRule()))),
+            listOf(
+                RelationCallerAttributionDocument.CallbackInPlace(
+                    CallbackInPlaceProofDocument.DeclaredEffect(result.appliedRule()),
+                    CallbackEvidenceClassDocument.DECLARED_RULE,
+                )
+            ),
             result.rows().map { it.second },
         )
         val rule = result.question.proofModel.declaredEffectSets.values.single().rules.values.single()
@@ -192,8 +212,6 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
         val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
         return (binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet).rule
     }
-
-    private fun inPlace(proof: CallbackInPlaceProofDocument) = RelationCallerAttributionDocument.CallbackInPlace(proof)
 
     /** The R1 control that calls the contract-free `exactlyOnce(String, () -> Unit)` overload in the archive. */
     private fun prepareOverload(libraries: EffectSetLibraries): NativeScopedTraceFixture =
