@@ -94,3 +94,48 @@ The 29 December check launched Java 21, printed `1.8.21` and built
 the jar from production and test sources. Promptfoo 0.127.0 accepted
 all six compiler-derived positive controls, rejected all six deliberate
 faults and reported no errors.
+
+## Screen result
+
+**Stop at the screen.** With the compiler and resolved jars available,
+the six fresh Sol 6.2 low agents supplied every one of 3,490 shortest
+paths with no extra tests. Each wrote its own compiler analysis.
+Five wrote the helper in Java and one in Kotlin. No participant
+received a script, compiled project or Kast report. This counts time
+to develop and run each helper. It excludes the cost of resolving the
+classpath. Reusing a working helper would change that calculation again.
+
+| Set in launch order | Correct shortest paths | Commands | Seconds |
+| --- | ---: | ---: | ---: |
+| 13 | 479/479 | 13 | 109.386 |
+| 15 | 461/461 | 12 | 101.310 |
+| 03 | 689/689 | 13 | 108.147 |
+| 05 | 686/686 | 16 | 133.430 |
+| 09 | 604/604 | 11 | 148.871 |
+| 12 | 571/571 | 9 | 105.771 |
+| Total | 3,490/3,490 | 74 | 706.915 |
+
+Exactly 796 paths needed four calls. The compiler used to build the
+key was also available for participants to consult. This is an
+advantage of the compiler baseline on a task defined by compiler
+resolution. It cannot tell us which implementation actually ran.
+
+For context, set 05 was the only one of these six that the source
+arm solved in either the [first](routes-main-cases.tsv) or
+[repeat](routes-repeat-cases.tsv) comparison. The first source
+agent on 09 declined after opening the task. In the repeat all six
+submitted. These were different sessions with different launch
+conditions. The screen cannot estimate a causal effect of providing
+compiler jars, or a time advantage of either workflow.
+
+We prepared the [screen](ready-screen.tsv) on 29 December 2026
+using main `3f8b5612a2c8761052108eeafa6cec6203393f06` and Kast
+`0.0.6318`. Agents ran one at a time. Promptfoo 0.127.0 graded six
+passes with no errors. Do not add these observations to any paired run.
+
+```sh
+python3 route_report.py ready-screen.tsv --phase screen --ready
+ROUTE_SUBMISSIONS="$PWD/ready-screen.tsv" promptfoo eval \
+  -c promptfooconfig-ready.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-providers source --filter-pattern '^ready-(13|15|03|05|09|12) '
+```
