@@ -14,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodyDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyInvocationKindDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackReferenceReceiverDocument
 import io.github.amichne.kast.protocol.contract.QueryExcludedCompilerTargetDocument
@@ -66,7 +67,7 @@ class QueryNamedCallbackReferenceWireTest {
 
     @Test
     fun `named projection rejects a substituted walk subject`() {
-        val wire = namedReferenceWalk()
+        val wire = fixture.referenceWalk(suppliedReference())
         assertTrue(decodeWalk(wire) is WireDocumentConversion.Converted)
         val other = QueryReferenceWireDocument.ExactSymbol("exact:other")
         assertEquals(
@@ -90,17 +91,17 @@ class QueryNamedCallbackReferenceWireTest {
     }
 
     @Test
-    fun `callee walk rejects a valid caller occurrence projection`() {
-        rejectCallerProjection(invocationSite = false)
+    fun `only a callers walk accepts a caller occurrence projection`() {
+        checkCallerProjection(invocationSite = false)
     }
 
     @Test
-    fun `callee walk rejects a valid caller invocation projection`() {
-        rejectCallerProjection(invocationSite = true)
+    fun `only a callers walk accepts a caller invocation projection`() {
+        checkCallerProjection(invocationSite = true)
     }
 
-    private fun rejectCallerProjection(invocationSite: Boolean) {
-        val walk = namedReferenceWalk()
+    private fun checkCallerProjection(invocationSite: Boolean) {
+        val walk = fixture.referenceWalk(suppliedReference())
         assertTrue(decodeWalk(walk) is WireDocumentConversion.Converted)
         val entry = walk.callableObservations.single()
         val target = entry.observation.target as QueryCallableTargetWireDocument.NamedReference
@@ -125,49 +126,42 @@ class QueryNamedCallbackReferenceWireTest {
                 entry.domainFingerprint,
             )
         )
+        val replay = walk.copy(callableObservations = listOf(entry.copy(observation = caller)))
+        assertEquals(WireDocumentConversion.Rejected, decodeWalk(replay))
+        val callers = replay.copy(relation = RelationKindWireDocument.CALLERS)
+        assertEquals(
+            WireDocumentConversion.Converted(callers),
+            decodeWalk(callers).mapConverted { it.toWireDocument() },
+        )
         assertEquals(
             WireDocumentConversion.Rejected,
-            decodeWalk(walk.copy(callableObservations = listOf(entry.copy(observation = caller)))),
+            decodeWalk(walk.copy(relation = RelationKindWireDocument.CALLERS)),
         )
     }
 
-    private fun namedReferenceWalk(): QueryWalkObservationWireDocument {
-        val callback = fixture.callbackDocument()
-        val subject = QueryReferenceDocument.ExactSymbol(fixture.text("exact:seed"))
-        val callable =
-            QueryWalkCallableObservationDocument(
-                subject,
-                TraversalDepthDocument.parse(0).value(),
-                suppliedReference(),
-                callback.requestedDomain,
-                callback.effectiveDomain,
-                callback.domainFingerprint,
-            )
-        return QueryWalkObservationDocument(
-                subject = subject,
-                relation = RelationKindDocument.CALLEES,
-                extent = TraversalExtentDocument.ThroughDepth(ProtocolCount.parse(1).value()),
-                expandedFrontier = QueryExpandedFrontierDocument.parse(1).value(),
-                progress = TraversalProgressDocument(1, 1, 0, 0),
-                strategy = TraversalStrategyDocument.BreadthFirst,
-                partialExpansions = BoundedProtocolList.create(emptyList<TraversalPartialExpansionDocument>()).value(),
-                coverage = QueryWalkCoverageDocument.Complete,
-                requestedDomain = callback.requestedDomain,
-                effectiveDomain = callback.effectiveDomain,
-                domainFingerprint = callback.domainFingerprint,
-                callableObservations = BoundedProtocolList.create(listOf(callable)).value(),
-            )
-            .toWireDocument()
-    }
+    @Test
+    fun `a callers walk retains an unavailable reference and rejects a callee supply`() {
+        val walk = fixture.referenceWalk(suppliedReference())
+        val entry = walk.callableObservations.single()
+        val cause = QueryCallbackFlowCauseDocument.OUTSIDE_DOMAIN
+        fun withTarget(target: QueryCallableTargetWireDocument) =
+            walk.copy(callableObservations = listOf(entry.copy(observation = entry.observation.copy(target = target))))
 
-    private fun decodeWalk(
-        wire: QueryWalkObservationWireDocument
-    ): WireDocumentConversion<QueryWalkObservationDocument> {
-        val raw = wireJson.encodeToString(QueryWalkObservationWireDocument.serializer(), wire)
-        return wireJson.decodeFromString(QueryWalkObservationWireDocument.serializer(), raw).toContract()
+        val supply = withTarget(QueryCallableTargetWireDocument.UnavailableSupply(listOf(cause)))
+        assertTrue(decodeWalk(supply) is WireDocumentConversion.Converted)
+        assertEquals(
+            WireDocumentConversion.Rejected,
+            decodeWalk(supply.copy(relation = RelationKindWireDocument.CALLERS)),
+        )
+        val reference = withTarget(QueryCallableTargetWireDocument.UnavailableReference(cause))
+        assertEquals(
+            WireDocumentConversion.Rejected,
+            decodeWalk(reference.copy(relation = RelationKindWireDocument.SUPERS)),
+        )
+        assertTrue(
+            decodeWalk(reference.copy(relation = RelationKindWireDocument.CALLERS)) is WireDocumentConversion.Converted
+        )
     }
-
-    private fun <V, F> Refinement<V, F>.value(): V = (this as Refinement.Refined).value
 
     @Test
     fun `named callable supply is distinct from invocation and preserves receivers`() {
@@ -344,3 +338,41 @@ class QueryNamedCallbackReferenceWireTest {
         assertEquals(emptyList<QueryCallbackInvocationWireDocument>(), proof.invocations)
     }
 }
+
+private fun QueryCallbackWireFixture.referenceWalk(
+    observation: QueryCallableObservationDocument
+): QueryWalkObservationWireDocument {
+    val callback = callbackDocument()
+    val subject = QueryReferenceDocument.ExactSymbol(text("exact:seed"))
+    val callable =
+        QueryWalkCallableObservationDocument(
+            subject = subject,
+            depth = TraversalDepthDocument.parse(0).value(),
+            observation = observation,
+            requestedDomain = callback.requestedDomain,
+            effectiveDomain = callback.effectiveDomain,
+            domainFingerprint = callback.domainFingerprint,
+        )
+    return QueryWalkObservationDocument(
+            subject = subject,
+            relation = RelationKindDocument.CALLEES,
+            extent = TraversalExtentDocument.ThroughDepth(ProtocolCount.parse(1).value()),
+            expandedFrontier = QueryExpandedFrontierDocument.parse(1).value(),
+            progress = TraversalProgressDocument(checkpointSequence = 1, totalReads = 1),
+            strategy = TraversalStrategyDocument.BreadthFirst,
+            partialExpansions = BoundedProtocolList.create(emptyList<TraversalPartialExpansionDocument>()).value(),
+            coverage = QueryWalkCoverageDocument.Complete,
+            requestedDomain = callback.requestedDomain,
+            effectiveDomain = callback.effectiveDomain,
+            domainFingerprint = callback.domainFingerprint,
+            callableObservations = BoundedProtocolList.create(listOf(callable)).value(),
+        )
+        .toWireDocument()
+}
+
+private fun decodeWalk(wire: QueryWalkObservationWireDocument): WireDocumentConversion<QueryWalkObservationDocument> {
+    val raw = wireJson.encodeToString(QueryWalkObservationWireDocument.serializer(), wire)
+    return wireJson.decodeFromString(QueryWalkObservationWireDocument.serializer(), raw).toContract()
+}
+
+private fun <V, F> Refinement<V, F>.value(): V = (this as Refinement.Refined).value
