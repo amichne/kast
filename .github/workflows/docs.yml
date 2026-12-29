@@ -44,7 +44,7 @@ jobs:
       - name: Install locked Mintlify CLI
         run: mise run docs:mintlify-install
 
-      - name: Verify validator network handling
+      - name: Verify validator network handling and table layout
         run: mise run docs:mintlify-runtime
 
       - name: Validate Mintlify build

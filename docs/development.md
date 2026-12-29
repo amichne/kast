@@ -784,10 +784,13 @@ switches the active release. The next semantic request starts the new one.
 
 Kast uses one Mintlify site. Give each major reader question a page and list it in the appropriate sidebar group. Keep the README focused on what Kast does and the default installation path.
 
-From the repository root, run:
+The table layout check uses headless Chrome or Chromium. Set `PUPPETEER_EXECUTABLE_PATH` if the browser is installed in a custom location.
+
+Run these checks from the repository root.
 
 ```shell
 mise run docs:mintlify-install
+mise run docs:mintlify-runtime
 mise run docs:mintlify-validate
 mise run docs:mintlify-links
 mise run docs-preview --port 3000
