@@ -285,3 +285,28 @@ or abstract declarations, ignored tests and failures separately.
 An entry need not follow the submitted route, be within four calls, or
 imply that a particular edit would fail the test. The check cannot certify
 a safe test subset. Keep the static score and admission rule unchanged.
+
+### Handling a declined assignment
+
+During the first comparison, the source participant on set 09 read
+`task.txt` outside the intended shell, inspected the session label,
+questioned the assignment and declined. No shell command or answer
+followed. The participant reported the read. The recorded file access
+time was 17:42:20 UTC on 29 December 2026. Keep that attempt as a
+missing submission under the original rule. There is no retry.
+
+I added support for this case to the collector. A separate record of
+the early read identifies the case, arm, reason, file access time and
+a simultaneous wall and monotonic clock reading. The collector can
+charge an empty shell log only after this documented access and the
+full allowance. An unopened fixture remains an error. Zero commands
+and zero bytes describe that shell only. The 1,500 seconds are an
+analysis penalty. They do not measure work or a provider charge.
+
+Also report `both_submitted`, a sensitivity check added after the
+decline. Remove the entire pair if either arm had no timely submission.
+Use this subset to judge speed on delivered work. Keep every timely
+answer, including wrong plans. From dispatch 20 on, make explicit to
+all participants before they open the task that the fixture is theirs
+and that they should read it only through the timed shell. Scoring,
+task text and exposed tools stay fixed.

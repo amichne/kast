@@ -21,6 +21,24 @@ def receipt(case, arm, elapsed=10_000, *, omit=False):
 
 
 class RouteReportTest(unittest.TestCase):
+    def test_retains_a_decline_and_checks_the_other_pairs_without_it(self):
+        cases = list(routes.catalog().values())[:2]
+        rows = [receipt(c, arm) for c in cases for arm in Arm]
+        rows[0].update(timed_out="1", total_ms="1500000", session_ms="1500000",
+                       commands="0", output_bytes="0", answer="")
+        pairs = report.paired(rows, [c.name for c in cases])
+        self.assertEqual(1, report.summarize(pairs)["source"]["timeouts"])
+        self.assertEqual(1510000, report.summarize(pairs)["source"]["total_ms"])
+        result = report.without_timeouts(pairs, 500)
+        self.assertEqual(1, result["source"]["attempts"])
+        self.assertEqual(1, result["kast"]["attempts"])
+        self.assertEqual(1, result["both_exact"])
+        self.assertEqual(1.05, result["time_ratio_with_setup"])
+        self.assertIsNone(report.without_timeouts(pairs[:1], 0))
+        for change in ({"output_bytes": "10"}, {"timed_out": "0"}):
+            with self.assertRaises(ValueError):
+                report.paired([dict(rows[0], **change), rows[1]], [cases[0].name])
+
     def test_price_threshold_uses_verified_plans_and_first_use_charges_each_wait(self):
         first, second, third = list(routes.catalog().values())[:3]
         rows = [receipt(first, Arm.SOURCE, 13000, omit=True), receipt(first, Arm.KAST),

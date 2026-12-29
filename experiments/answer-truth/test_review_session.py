@@ -1,5 +1,6 @@
 """Run a disposable review with a real read-only source tree on Linux."""
 
+import json
 import shutil
 import subprocess
 import tempfile
@@ -10,6 +11,27 @@ import review_session as session
 
 
 class MeterTest(unittest.TestCase):
+    def test_only_a_documented_task_read_can_expire_without_a_shell_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "routes-09/source"
+            root.mkdir(parents=True)
+            (root / "commands.tsv").write_text("start_ns\tend_ns\texit\tinput_bytes\toutput_bytes\n")
+            late = 1500 * 10**9 + 6
+            with self.assertRaises(ValueError):
+                session.timed_work(root, 0, now_ns=late)
+            marker = {"case": "routes-09", "arm": "source", "task_access_utc_ns": 1005,
+                      "clock_sync_wall_ns": 1010, "clock_sync_mono_ns": 10, "reason": "read, then declined"}
+            path = root / "outside-read.json"
+            path.write_text(json.dumps(marker))
+            with self.assertRaises(ValueError):
+                session.timed_work(root, 0, now_ns=late - 1)
+            self.assertEqual((session.Work(0, 0, 1_500_000, 0), True),
+                             session.timed_work(root, 0, now_ns=late))
+            for change in ({"arm": "kast"}, {"reason": ""}, {"task_access_utc_ns": 1011}):
+                path.write_text(json.dumps({**marker, **change}))
+                with self.assertRaises(ValueError):
+                    session.timed_work(root, 0, now_ns=late)
+
     def test_an_expired_review_is_retained_and_a_live_one_cannot_be_scored(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

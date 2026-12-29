@@ -44,6 +44,17 @@ def timed_work(episode: Path, expected_queries: int, *, now_ns: int | None = Non
     return _measure(episode, expected_queries, time.monotonic_ns() if now_ns is None else now_ns)
 
 
+def outside_read(episode: Path, now_ns: int) -> int:
+    """Retain a documented task read before dispatch. Never count an unopened fixture as a failure."""
+    row = json.loads((episode / "outside-read.json").read_text())
+    sync = row["clock_sync_mono_ns"]
+    start = sync - (row["clock_sync_wall_ns"] - row["task_access_utc_ns"])
+    if ((row["case"], row["arm"]) != (episode.parent.name, episode.name)
+            or not row["reason"].strip() or not 0 < start <= sync <= now_ns):
+        raise ValueError("Invalid task access record")
+    return start
+
+
 def _measure(episode: Path, expected_queries: int, now_ns: int | None) -> tuple[Work, bool]:
     with (episode / "commands.tsv").open() as stream:
         steps = list(csv.DictReader(stream, delimiter="\t"))
@@ -55,9 +66,17 @@ def _measure(episode: Path, expected_queries: int, now_ns: int | None) -> tuple[
         raise ValueError("Missing or unexpected reports")
     stamp = episode / "submitted"
     end = int(stamp.read_text()) if stamp.exists() else now_ns
-    if not steps or end is None or end < max(int(s["end_ns"]) for s in steps):
+    if end is None or (steps and end < max(int(s["end_ns"]) for s in steps)):
         raise ValueError("Invalid session clock")
-    duration = end - int(steps[0]["start_ns"])
+    if (episode / "outside-read.json").is_file() and now_ns is not None:
+        start = outside_read(episode, now_ns)
+        if (steps and start > int(steps[0]["start_ns"])) or (not steps and stamp.exists()):
+            raise ValueError("Inconsistent task access record")
+    elif steps:
+        start = int(steps[0]["start_ns"])
+    else:
+        raise ValueError("No recorded task access")
+    duration = end - start
     timeout = now_ns is not None and duration > 1500 * 10**9
     if not stamp.exists() and not timeout:
         raise ValueError("Review has not finished")

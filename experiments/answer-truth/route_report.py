@@ -185,6 +185,12 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
     return result
 
 
+def without_timeouts(pairs: list[report.Pair], cold_ms: int) -> dict | None:
+    """Keep only pairs with two on-time submissions. Never replace a missing submission."""
+    complete = [(s, k) for s, k in pairs if not (s.timed_out or k.timed_out)]
+    return summarize(complete, cold_ms) if complete else None
+
+
 def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str, int] | None = None,
             core: bool = False) -> dict:
     if core:
@@ -217,6 +223,8 @@ def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str,
             result[project] = summarize([p for p in pairs if p[0].case.project == project], ms)
     if phase == "comparison":
         result["outside_screen"] = summarize([p for p in pairs if p[0].case.name not in screen], cold_ms)
+        if result["source"]["timeouts"] or result["kast"]["timeouts"]:
+            result["both_submitted"] = without_timeouts(pairs, cold_ms)
     result["cases"] = by_case(pairs)
     return result
 
