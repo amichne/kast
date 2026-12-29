@@ -9,6 +9,8 @@ agent studies were removed because source search was sufficient.
 [Name frequency](name-frequency.md) is the headline test: it compares the cost of a complete caller list when the names are rare or common.
 [Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. Kast cost less there for both models.
 
+[The tool suites](tool-suites.md) use Promptfoo to compare agents with and without Kast on what its newest commands answer.
+
 [Closure cases](#closure-cases) check each claim that a list is complete, on small projects that you can read in one sitting.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
