@@ -756,6 +756,24 @@ Each supers step is its own `supers` record, printed as `is a super of`, and cou
 A call through a super can run another implementation. Check each caller that the walk finds through a super.
 Only a `callers` walk accepts `--through-supers`.
 
+## Trace a test to a change
+#topic/relations/walk/tests
+
+To explain why a test belongs in a regression plan, walk callers of the changed declaration.
+Include production and test code so the walk can cross helpers in either. For a four-hop review, use
+`kast walk --name NAME --file PATH --line LINE --relation callers --depth 4 --json`.
+
+In each caller record, `ref` identifies the caller and `edge.from` identifies its callee.
+From a test, follow each callee to the record with that exact `ref` until you reach `walk.subject`.
+Cite `edge.site.file` and `edge.site.line` at each step. The record's own line locates the declaration.
+Check `edge.attribution.kind` for `LEXICAL`, `CALLBACK_INVOKER` or `CALLBACK_IN_PLACE`.
+For callbacks, [check the proof](public-cli.md#calls-inside-stored-lambdas).
+If the review asks for explicit calls only, check the syntax at each site.
+
+For several changes, search by depth from all the changed declarations to find the shortest chain.
+Check `completeness.state` for every walk. On exit 10, inspect gaps and check the affected code in source.
+A partial walk can miss a test or a shorter chain. Run the test to check execution.
+
 ## Follow value flow from one invocation
 #topic/impact/values
 

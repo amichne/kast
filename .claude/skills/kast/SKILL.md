@@ -20,7 +20,7 @@ For an exact declaration, leave `--dispatch` off. A call through an interface ma
 Check implicit calls such as `items[key]` for `get`. A repeated line number can mean two calls to edit on that line.
 When reviewing a migration, compare full `path:line` pairs. Add missing callers from `uses` and remove unrelated callers using their paths in the plan.
 For renames, check the separate callable references even when the site count is zero. With `--json`, read both `uses` and `callable_reference_sites`.
-When choosing tests, follow calls through helpers, property initializers and fixture constructors to the tests that use them.
+When choosing tests, [trace each test to the change](recipes.md#trace-a-test-to-a-change) through helpers, property initializers and fixture constructors.
 Static uses alone cannot establish which tests execute a call. Run the tests to confirm.
 
 If you only need declarations and uses within one module, run `kast find NAME --in DIR --relation-in DIR --fields lines,tests --max-uses 6` from the workspace root.
