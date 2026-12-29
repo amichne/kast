@@ -62,9 +62,30 @@ and then the percentage reduction. Repeat 20,000 times with seed 20261222. Every
 had verified batches in both arms. This exploratory bootstrap describes sensitivity
 within these workloads. It cannot account for other repositories, models or prices.
 
+## Which tasks justified the extra report?
+
+Two other historical http4k studies with Haiku 5.5 low and Kast 0.0.5729
+help define where the savings apply. They use different tasks and success
+criteria. Keep them out of the caller review totals.
+
+| Work delivered | Source | With Kast | Source price per success | Kast price per success |
+| --- | ---: | ---: | ---: | ---: |
+| [All lists exact in a wide change](change-sets-haiku.tsv) | 11/18 | 16/18 | $0.04553 | $0.00993 |
+| [Identify a broken call in a diff](gate-d-d6-haiku.tsv), report only | 39/44 | 44/44 | $0.00212 | $0.00232 |
+| Same diffs, report with instructions | 39/44 | 44/44 | $0.00212 | $0.00244 |
+
+For the [six wide changes](corpus.md#first-comparison-21-december-2026),
+sum `usd` within each arm and divide by the number of rows with `solved=true`.
+Each change had three runs. For [Gate D](README.md#gate-d), sum `usd` within
+each condition and divide by the sum of `found`. Both comparisons use the
+same 44 plain reviews. That task cost **more** per broken call found with
+Kast, even though the report arm used only 50 tool calls against 68 for
+source. The gain in detection missed the original significance threshold.
+Counting tool calls alone would give the wrong conclusion about price.
+
 ## Reproduce the calculation
 
-This is a descriptive reanalysis of 432 recorded sessions, made on 29 December 2026.
+The caller review calculation uses 432 recorded sessions, analyzed on 29 December 2026.
 It leaves the original registered tests and their conclusions unchanged. In particular,
 the [clearer Sonnet run](name-frequency-konsist.md#results-of-the-second-run) did not establish a reliability gain.
 These are low-effort Claude Code session prices. They exclude machine setup, hosting and human review.
