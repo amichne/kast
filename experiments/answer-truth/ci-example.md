@@ -72,3 +72,51 @@ jdb -classpath "$cp" OneTest
 At the debugger prompt enter `stop in com.squareup.kotlinpoet.CodeBlock$Builder.build()`
 and `run`. At each stop use `where` followed by `cont`. Look for all five
 frames together on a single stop.
+
+## Check every KotlinPoet set
+
+The [registered execution check](ci-routes.md#do-omitted-tests-actually-enter-a-changed-function)
+goes beyond that one example. Both the [original](routes-entries-plain.tsv)
+and [instrumented](routes-entries.tsv) suites passed 848 JUnit invocations,
+covering 803 test declarations. Parameterized classes run a declaration
+more than once. Four tests were ignored and 18 belong to an abstract
+suite whose two subclasses are ignored. The counts match per test.
+
+Across 18 sets, **9,210 of 10,331** required test selections entered at
+least one changed function in their set. Another **1,431** test and set
+combinations entered one without a qualifying static path. Runtime calls
+may go through constructors, dispatch or longer paths. A static plan
+alone would miss these entries even if it scored perfectly.
+
+[The check](route_execution.py) copies the original production source and
+asks the Kotlin parser for each function body. It inserts a call at the
+start of a block, or wraps an expression in an inline `kotlin.run` with
+the call first. The copy uses Kotlin 1.8.21 and the same JVM target and
+module name. The original compiled test classes run twice, once per
+version, in separate JVMs. Neither run includes the builder migration's
+compatibility classes.
+
+[The listener](Trace.java) records hits on the JUnit thread between test
+start and finish, including setup and teardown. The table combines all
+invocations of the same test. A tag like `routes-01/F03` names the third
+change in set 01. All 89 declarations with a body registered at least one
+entry. The remaining declaration, `TypeName.copy` at line 88 in set 03,
+is abstract. The check makes no attempt to assign override calls to it.
+It cannot tell whether a particular change would make a test fail.
+
+In the source screen three of the five omitted selections entered a
+changed function. In the timing tracer, none of the five omissions did.
+Both are calibration observations. The paired report uses every set
+afresh and counts selected tests even when their proofs are wrong.
+
+### Rebuild the entry tables
+
+Use the original [builder fixture](builders.md) with JDK 21. Set `RUN`
+to the directory that contains `work/kotlinpoet` and `api/kotlinpoet`.
+Choose a new subdirectory for each build.
+
+```sh
+python3 route_execution.py rebuild "$RUN" "$RUN/runtime"
+cmp "$RUN/runtime/plain.tsv" routes-entries-plain.tsv
+cmp "$RUN/runtime/traced.tsv" routes-entries.tsv
+```

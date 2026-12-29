@@ -72,6 +72,20 @@ class ImpactGraph {
             boolean includeInvokes = Arrays.asList(args).contains("--include-invokes");
             var env = KotlinCoreEnvironment.createForProduction(disposable, configure(Path.of(args[0]), core),
                     EnvironmentConfigFiles.JVM_CONFIG_FILES);
+            // A separate execution check uses only syntax to insert probes in a disposable copy.
+            if (Arrays.asList(args).contains("--bodies")) {
+                for (var file : env.getSourceFiles()) {
+                    for (var method : PsiTreeUtil.findChildrenOfType(file, KtNamedFunction.class)) {
+                        if (method.getNameIdentifier() == null) continue;
+                        var body = method.getBodyExpression();
+                        if (body == null) System.out.printf("%s\tabstract\t0\t0%n", location(method));
+                        else System.out.printf("%s\t%s\t%d\t%d%n", location(method),
+                                method.hasBlockBody() ? "block" : "expression",
+                                body.getTextRange().getStartOffset(), body.getTextRange().getEndOffset());
+                    }
+                }
+                return;
+            }
             var result = KotlinToJVMBytecodeCompiler.INSTANCE.analyze(env);
             if (result == null) throw new IllegalStateException("Kotlin analysis failed");
             var binding = result.getBindingContext();

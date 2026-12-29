@@ -245,8 +245,8 @@ class Grade:
         return self.exact_selection and self.valid == self.required
 
 
-def score(case: Case, answer: str) -> Grade:
-    """A test gets credit only once, for a connected path ending at the named change."""
+def selections(case: Case, answer: str) -> tuple[dict[str, tuple[str, list[str]]], set[str], int]:
+    """Parse the tests the plan would run, before checking whether their proofs are valid."""
     observed = {}
     invalid, duplicates = 0, set()
     test_id = r"T[0-9]{3,4}" if any(len(t) > 4 for t in case.graph.tests) else r"T[0-9]{3}"
@@ -264,6 +264,12 @@ def score(case: Case, answer: str) -> Grade:
             duplicates.add(test)
         else:
             observed[test] = label, path.split()
+    return observed, duplicates, invalid
+
+
+def score(case: Case, answer: str) -> Grade:
+    """A test gets credit only once, for a connected path ending at the named change."""
+    observed, duplicates, invalid = selections(case, answer)
     required, targets = case.expected, case.targets
     valid = [0] * DEPTH
     broken = longer = 0
