@@ -77,9 +77,18 @@ docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -leo pipe
       --source-set main --fields name,location --max-results 2 --json) \
       || { echo "KAST_QUERY_FAILED: $timing=$((SECONDS - start)) $answer" >&2; exit 1; }
     echo "cloud-session:verify $timing=$((SECONDS - start))"
-    jq -e ".type == \"COMPLETE\" and .document.status == \"COMPLETE\" and
-      .document.failures == [] and .document.omissions == [] and
-      [.document.items[].location.file] == [\"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt\"]" \
+    # Empty failure and omission lists only describe this page. Check the whole answer too.
+    jq -se --arg root "$PWD" "
+      length == 1 and .[0].type == \"COMPLETE\" and
+      (.[0].document |
+        .status == \"COMPLETE\" and .live.root == \$root and .coverage.exhaustive == true and
+        .original_evidence_summary.failure_count == 0 and .original_evidence_summary.omission_count == 0 and
+        .failures == [] and .omissions == [] and
+        .row_window.type == \"FINAL\" and .row_window.start == 0 and .row_window.total == 1 and
+        .evidence_window.type == \"FINAL\" and .evidence_window.start == 0 and
+        (.deferred_evidence == null or .deferred_evidence == []) and
+        (.items | length == 1 and .[0].name == \"KastDirectToolSession\" and
+          .[0].location.file == \"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt\"))" \
       <<< "$answer" > /dev/null || { echo "KAST_QUERY_INCOMPLETE: $answer" >&2; exit 1; }
   }
   query firstQuerySeconds kast
