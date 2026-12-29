@@ -26,16 +26,33 @@
   display: none;
 }
 
-#content :not(pre) > code,
-#content table :is(th, td) {
+#content :not(pre) > code {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-#content :not(pre) > code {
   white-space: normal;
   box-decoration-break: slice;
   padding-inline: .35em;
+}
+
+/* Size columns to whole words. Maple scrolls tables that cannot fit.
+   Reset both our inline wrapping and the theme's word-break on code. */
+#content table :is(th, td, a),
+#content table :not(pre) > code {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Keep commands and hyphenated flags together when the table has room.
+   A table inside an accordion can be narrower than the page. */
+#content [data-table-wrapper] {
+  container: kast-table / inline-size;
+}
+
+@container kast-table (min-width: 40rem) {
+  #content table :not(pre) > code {
+    white-space: nowrap;
+  }
 }
 
 #content img {
