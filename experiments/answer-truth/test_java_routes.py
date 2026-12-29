@@ -28,6 +28,8 @@ class JavaRouteTest(unittest.TestCase):
         summary = route_report.analyze(rows, "tracer", 0, java_setup={"gson": 12000, "lang": 22000})
         self.assertEqual(34000, summary["kast"]["setup_ms"])
         self.assertEqual(12000, summary["gson"]["kast"]["setup_ms"])
+        self.assertNotIn("setup_each_time", summary)
+        self.assertEqual(3.2, summary["lang"]["setup_each_time"]["time_ratio"])
         self.assertEqual(1, summary["lang"]["both_exact"])
         with self.assertRaises(ValueError):
             route_report.analyze(rows[:2], "tracer", 0, java_setup={"gson": 12000, "lang": 22000})

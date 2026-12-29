@@ -245,3 +245,22 @@ Only set 06 in KotlinPoet has [such paths](cases/invoke-kotlinpoet.tsv).
 Of 10,331 required decisions, 10,297 remain after exclusion. In the
 source screen all 22 errors remain, including the same five missing tests.
 The report prints this diagnostic under `without_implicit_invoke`.
+
+### When would the extra work pay off?
+
+Before either full Kotlin comparison, add two descriptive calculations.
+They do not affect the primary test.
+
+* `setup_each_time` reuses the measured workspace wait as a charge on
+  **every** Kast attempt. Contrast this scenario with paying it once
+  across the whole workload. A repeated wait is a sensitivity check.
+  We did not reinstall or rebuild a project for every plan. In Java,
+  look at each project separately because the waits differ.
+* `break_even_spend_ratio` asks how much both arms could spend and
+  tie on price per verified plan. Divide the number of exact plans with
+  Kast by the number with source. If the actual total spend ratio
+  (Kast divided by source, including unsuccessful attempts) is below
+  this threshold, Kast costs less per exact plan. If either arm has no
+  exact plans, leave it undefined. The threshold contains no billing
+  data and cannot show what a Sol session cost. The [caller study](productivity.md)
+  has measured prices on different tasks and models.

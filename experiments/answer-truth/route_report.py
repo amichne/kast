@@ -116,13 +116,13 @@ def bounds(values: list[float]) -> list[float] | None:
     return [min(values), max(values)] if values else None
 
 
-def faster_without_quality_loss(pairs: list[report.Pair]) -> dict[str, int]:
+def faster_without_quality_loss(pairs: list[report.Pair], wait_ms: int = 0) -> dict[str, int]:
     """Count strictly faster deliveries, distinguishing quality ties from a quality tradeoff."""
     result = {"kast": 0, "source": 0, "faster_but_worse": 0, "same_time": 0}
     for source, kast in pairs:
-        if source.total_ms == kast.total_ms:
+        if source.total_ms == kast.total_ms + wait_ms:
             result["same_time"] += 1
-        elif kast.total_ms < source.total_ms:
+        elif kast.total_ms + wait_ms < source.total_ms:
             result["kast" if kast.grade.quality >= source.grade.quality else "faster_but_worse"] += 1
         else:
             result["source" if source.grade.quality >= kast.grade.quality else "faster_but_worse"] += 1
@@ -161,8 +161,10 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
         for i, (s, k) in enumerate(pairs):
             ratios.append((kast["total_ms"] - k.total_ms) / (source["total_ms"] - s.total_ms))
             changes.append(mean(differences[:i] + differences[i+1:]))
-    return {
+    result = {
         "source": source, "kast": kast,
+        # For equal cost per exact plan, total spend must scale with the number delivered.
+        "break_even_spend_ratio": kast["exact"] / source["exact"] if source["exact"] and kast["exact"] else None,
         "time_ratio": kast["total_ms"] / source["total_ms"],
         "time_ratio_with_setup": (kast["total_ms"] + cold_ms) / source["total_ms"],
         "leave_one_out_time_ratio": bounds(ratios), "leave_one_out_quality_change": bounds(changes),
@@ -175,6 +177,12 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
         "faster_without_quality_loss": faster_without_quality_loss(pairs),
         "median_time_ratio": median(k.total_ms / s.total_ms for s, k in pairs),
     }
+    if len({s.case.project for s, _ in pairs}) == 1:
+        result["setup_each_time"] = {
+            "time_ratio": (kast["total_ms"] + len(pairs) * cold_ms) / source["total_ms"],
+            "faster_without_quality_loss": faster_without_quality_loss(pairs, cold_ms),
+        }
+    return result
 
 
 def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str, int] | None = None,

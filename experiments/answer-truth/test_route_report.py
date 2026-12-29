@@ -21,6 +21,24 @@ def receipt(case, arm, elapsed=10_000, *, omit=False):
 
 
 class RouteReportTest(unittest.TestCase):
+    def test_price_threshold_uses_verified_plans_and_first_use_charges_each_wait(self):
+        first, second, third = list(routes.catalog().values())[:3]
+        rows = [receipt(first, Arm.SOURCE, 13000, omit=True), receipt(first, Arm.KAST),
+                receipt(second, Arm.SOURCE, 17000), receipt(second, Arm.KAST),
+                receipt(third, Arm.SOURCE, 21000), receipt(third, Arm.KAST, omit=True)]
+        pairs = report.paired(rows, [first.name, second.name, third.name])
+        result = report.summarize(pairs, cold_ms=5000)
+        self.assertEqual(1.0, result["break_even_spend_ratio"])
+        self.assertEqual(2.0, report.summarize(pairs[:2])["break_even_spend_ratio"])
+        self.assertIsNone(report.summarize(pairs[:1])["break_even_spend_ratio"])
+        self.assertIsNone(report.summarize(pairs[2:])["break_even_spend_ratio"])
+        self.assertEqual(35000 / 51000, result["time_ratio_with_setup"])
+        self.assertEqual(45000 / 51000, result["setup_each_time"]["time_ratio"])
+        self.assertEqual({"kast": 1, "source": 0, "faster_but_worse": 2, "same_time": 0},
+                         result["setup_each_time"]["faster_without_quality_loss"])
+        self.assertEqual(1, report.summarize(pairs[:1], cold_ms=3000)["setup_each_time"][
+            "faster_without_quality_loss"]["same_time"])
+
     def test_stability_compares_the_same_cases_without_counting_repeats_as_new_pairs(self):
         first, second, third = list(routes.catalog().values())[:3]
         cases = [first.name, second.name, third.name]
