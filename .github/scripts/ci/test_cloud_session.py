@@ -1,17 +1,180 @@
-"""Run the cloud session setup against stub steps, and require a truthful state for each step."""
+"""Check the steps of a fresh cloud session and its offline verification."""
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import unittest
+from dataclasses import asdict, dataclass
 from pathlib import Path
+
+from cloud_fixtures import Installation, InstalledBuild, Token, complete_answer
 
 ROOT = Path(__file__).resolve().parents[3]
 SETUP = ROOT / "config/cloud-session/setup"
 TOOLS = ROOT / "config/cloud-session/kast-cloud-tools"
+TASKS = ROOT / "config/ci/tasks/cloud-session.toml"
+
+
+@dataclass
+class RegistryTags:
+    tags: list[str]
+
+
+@unittest.skipUnless(shutil.which("jq"), "the offline query check requires jq")
+class CloudSessionVerificationTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.calls = self.root / "calls"
+        self.task = tomllib.loads(TASKS.read_text())["cloud-session:verify"]["run"]
+        (self.root / "config/cloud-seed").mkdir(parents=True)
+        shutil.copy2(ROOT / "config/cloud-seed/settings.sh", self.root / "config/cloud-seed")
+        self.git("init", "-q")
+        self.git("commit", "-qm", "main", "--allow-empty")
+        self.main = self.git("rev-parse", "HEAD")
+        self.git("commit", "-qm", "seed", "--allow-empty")
+        self.seed = self.git("rev-parse", "HEAD")
+        self.git("commit", "-qm", "checkout", "--allow-empty")
+        self.head = self.git("rev-parse", "HEAD")
+        self.command("bin/mise", "exit 91")
+        (self.root / "token").write_text(json.dumps(asdict(Token())))
+        self.command("bin/curl", r"""
+case "${!#}" in
+  */token\?*) cat "$HOME/token" ;;
+  */tags/list) cat "$HOME/tags" ;;
+  *) exit 91 ;;
+esac
+""")
+        self.command("bin/docker", """
+case "$1 $2" in
+  "run --detach") echo session ;;
+  "cp --quiet" | "rm --force") ;;
+  "exec session")
+    case "$3" in
+      bash) echo setup >> "$HOME/calls" ;;
+      jq) echo "$RESTORED" ;;
+      *) exit 91 ;;
+    esac ;;
+  "network disconnect") echo disconnect >> "$HOME/calls" ;;
+  "exec --workdir") bash -euo pipefail -c "${!#}" ;;
+  *) exit 91 ;;
+esac
+""")
+        self.command("gradlew", """
+echo "gradle $*" >> "$HOME/calls"
+if [[ $* == *installDist* ]]; then exit "$BUILD_EXIT"; fi
+""")
+        self.command("kotlin/apps/control/build/install/kast/bin/kast", '[[ $* == --version ]]')
+        receipt = self.root / ".local/share/kast/management.json"
+        receipt.parent.mkdir(parents=True)
+        build = InstalledBuild(self.head, str(self.root / "runtime"))
+        receipt.write_text(json.dumps(asdict(Installation(build))))
+        self.command("runtime/host/jbr/bin/java", """
+[[ $3 == io.github.amichne.kast.cli.KastControlMain && $4 == query ]] || exit 91
+echo "compiled query" >> "$HOME/calls"
+cat "$HOME/answer"
+""")
+        self.command(".local/bin/kast", """
+echo "kast $1" >> "$HOME/calls"
+case "$1" in
+  query) cat "$HOME/answer"; exit "$QUERY_EXIT" ;;
+  stop) ;;
+  *) exit 91 ;;
+esac
+""")
+        self.answer = complete_answer()
+
+    def git(self, *args: str) -> str:
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", *args],
+            cwd=self.root, text=True,
+        ).strip()
+
+    def command(self, path: str, body: str) -> None:
+        script = self.root / path
+        script.parent.mkdir(parents=True, exist_ok=True)
+        script.write_text("#!/bin/bash\nset -eu\n" + body + "\n")
+        script.chmod(0o700)
+
+    def verify(self, case: str = "latest", build_exit: int = 0, query_exit: int = 0) -> subprocess.CompletedProcess[str]:
+        (self.root / "answer").write_text(json.dumps(self.answer))
+        return subprocess.run(
+            ["bash", "-c", self.task], cwd=self.root, text=True, capture_output=True, check=False,
+            env={
+                "HOME": str(self.root),
+                "PATH": f"{self.root}/bin:{self.root}/.local/bin:{os.environ['PATH']}",
+                "BUILD_EXIT": str(build_exit),
+                "QUERY_EXIT": str(query_exit),
+                "CLOUD_SESSION_CASE": case,
+                "RESTORED": self.seed,
+            },
+        )
+
+    def test_both_cases_use_the_closest_branch_seed_when_head_has_no_image(self) -> None:
+        tags = RegistryTags(["latest", self.main, self.seed])
+        (self.root / "tags").write_text(json.dumps(asdict(tags)))
+        for case, checkout in (("matching", self.seed), ("earlier", self.head)):
+            with self.subTest(case=case):
+                result = self.verify(case)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"checkout={checkout} image=ghcr.io/amichne/kast-cloud-seed:{self.seed}", result.stdout)
+                self.assertIn(f"checkout={checkout} seed={self.seed}", result.stdout)
+
+    def test_earlier_excludes_the_head_image(self) -> None:
+        (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head, self.seed]))))
+        result = self.verify("earlier")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"checkout={self.head} seed={self.seed}", result.stdout)
+
+    def test_no_published_ancestor_fails_before_setup(self) -> None:
+        (self.root / "tags").write_text(json.dumps(asdict(RegistryTags(["latest"]))))
+        result = self.verify("earlier")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("SEED_MISSING", result.stderr)
+        self.assertFalse(self.calls.exists())
+
+    def test_mismatched_manifest_stops_before_the_build(self) -> None:
+        (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head]))))
+        result = self.verify("matching")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("SEED_REVISION_MISMATCH", result.stderr)
+        self.assertNotIn("gradle", self.calls.read_text())
+
+    def test_build_and_first_query_require_a_disconnected_container(self) -> None:
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls.read_text().splitlines(), [
+            "setup", "disconnect", "gradle --offline :cli:installDist", "gradle --stop",
+            "kast query", "compiled query", "kast stop", "gradle --offline --quiet help", "gradle --stop",
+        ])
+        self.assertRegex(result.stdout, r"compileSeconds=\d+")
+        self.assertRegex(result.stdout, r"firstQuerySeconds=\d+")
+        self.assertRegex(result.stdout, r"compiledCliQuerySeconds=\d+")
+
+    def test_a_failed_compilation_stops_before_the_query(self) -> None:
+        result = self.verify(build_exit=7)
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertNotIn("kast query", self.calls.read_text())
+        self.assertRegex(result.stderr, r"agentShellGradleOffline=failed compileSeconds=\d+")
+
+    def test_a_failed_first_query_reports_its_duration_and_stops(self) -> None:
+        result = self.verify(query_exit=1)
+        self.assertEqual(result.returncode, 1)
+        self.assertRegex(result.stderr, r"KAST_QUERY_FAILED: firstQuerySeconds=\d+")
+        self.assertNotIn("compiled query", self.calls.read_text())
+
+    def test_one_item_with_incomplete_evidence_is_rejected(self) -> None:
+        self.answer["document"]["status"] = "PARTIAL"
+        result = self.verify()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("KAST_QUERY_INCOMPLETE", result.stderr)
+        self.assertNotIn("query=complete", result.stdout)
 
 
 class CloudSessionSetupTest(unittest.TestCase):

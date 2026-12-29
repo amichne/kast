@@ -47,7 +47,7 @@ After the first wait at a new path, check the recipient container's `state/log/i
 
 `.github/workflows/cloud-seed.yml` runs after each developer release. It seeds the commit of the newest developer build with that build:
 
-1. `mise run cloud-seed:produce` prepares the commit in a fresh Ubuntu container and writes the image context.
+1. `mise run cloud-seed:produce` prepares the commit in a fresh Ubuntu container, resolves the CLI build inputs and writes the image context.
 2. `mise run cloud-seed:build` and `mise run cloud-seed:push` publish `kast-cloud-seed:<commit>`.
 3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would. Verification fails if IntelliJ queues any library or JDK files during the scan.
 4. `mise run cloud-seed:promote` points `latest` at the verified image.
@@ -57,6 +57,8 @@ A push to another branch that changes the seed runs steps 1 to 3 for that branch
 When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 still run, because a seed that exists may have failed verification, and `latest` may not point at it yet.
 
 Step 1 starts with an empty Gradle home, so a seed holds only what its commit needs. Do not start it from an earlier seed: Gradle keeps every transform, and the transforms of such seeds grew from 1.9 GB to 16 GB between 2026-12-10 and 2026-12-27. The restore time then grew from 36 seconds to 207 seconds in CI.
+
+The Gradle import can leave the Kotlin build tools' JARs out of the dependency cache. After index export, the producer runs `./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist` with Kast's JDK and Gradle home. Saving the task graph resolves the compiler inputs. The checkout and Gradle build cache stay out of the image. The [cloud session check](../cloud-session/README.md#check-the-setup) runs the actual build after disconnecting the network.
 
 ## Download only the index
 
