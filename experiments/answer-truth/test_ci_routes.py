@@ -1,0 +1,87 @@
+"""Admit alternate compiler proofs while rejecting fabricated, disconnected or longer routes."""
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import ci_routes as routes
+import impact_session
+from name_frequency import Arm
+
+
+class RoutesTest(unittest.TestCase):
+    def setUp(self):
+        # T001 has two equally short proofs to different changes, plus one longer path.
+        # Two calls on the same line can lead to different functions.
+        events = (
+            "D\tsrc/main/A.kt:1\tf\tfalse\nD\tsrc/main/A.kt:5\tg\tfalse\n"
+            "D\tsrc/main/B.kt:1\thelp\tfalse\nD\tsrc/main/B.kt:9\tother\tfalse\n"
+            "D\tsrc/test/C.kt:1\ttest\ttrue\nD\tsrc/test/C.kt:10\tdirect\ttrue\n"
+            "D\tsrc/test/C.kt:15\tunrelated\ttrue\n"
+            "C\tsrc/test/C.kt:1\tsrc/main/B.kt:1\t3\nC\tsrc/test/C.kt:1\tsrc/main/B.kt:9\t3\n"
+            "C\tsrc/main/B.kt:1\tsrc/main/A.kt:1\t2\nC\tsrc/main/B.kt:9\tsrc/main/A.kt:5\t10\n"
+            "C\tsrc/main/B.kt:9\tsrc/main/B.kt:1\t11\nC\tsrc/main/B.kt:1\tsrc/main/B.kt:9\t4\n"
+            "C\tsrc/test/C.kt:10\tsrc/main/A.kt:1\t12\nC\tsrc/test/C.kt:10\tsrc/main/B.kt:9\t13\n"
+        )
+        with TemporaryDirectory() as tmp:
+            raw, key = Path(tmp) / "events", Path(tmp) / "key"
+            raw.write_text(events)
+            routes.freeze(raw, key)
+            graph = routes.read(key)
+        self.case = routes.make_case(graph, "trial", ["src/main/A.kt:1", "src/main/A.kt:5"])
+        self.direct = "T002 F01 K003:12\n"
+        self.correct = "T001 F01 K003:3 K002:2\n" + self.direct
+
+    def test_ties_to_different_changes_and_same_line_calls(self):
+        self.assertEqual({"T001": 2, "T002": 1}, self.case.expected)
+        for answer in (self.correct, self.direct + "T001 F02 K003:3 K002:10", routes.example(self.case)):
+            self.assertTrue(routes.score(self.case, answer).exact)
+        self.assertNotIn("evidence/", routes.instructions(self.case, Arm.SOURCE))
+        self.assertIn("evidence/", routes.instructions(self.case, Arm.KAST))
+
+    def test_bad_sites_wrong_files_or_endpoints_cannot_claim_a_proof(self):
+        for row in ("T001 F02 K003:3 K002:2", "T001 F01 K001:3 K002:2", "T001 F01 K003:3 K002:4",
+                    "T001 F01 K003:3 K002:88", "T001 F01 K002:2", "T001 F09 K003:3 K002:2"):
+            grade = routes.score(self.case, self.direct + row)
+            with self.subTest(row=row):
+                self.assertFalse(grade.exact)
+                self.assertEqual(1, grade.broken)
+                self.assertEqual(1, grade.valid)
+
+    def test_distinguish_longer_from_disconnected_and_charge_extra_or_invalid_rows(self):
+        grade = routes.score(self.case, "T001 F01 K003:3 K002:11 K002:2\nT002 F02 K003:13 K002:10")
+        self.assertEqual((0, 0, 2, 0), (grade.valid, grade.broken, grade.long, grade.missed))
+        extra = routes.score(self.case, self.correct + "T003 F01 K003:16\nbroken")
+        self.assertEqual((2, 1, 1, 0.5), (extra.valid, extra.extra, extra.invalid, extra.quality))
+        self.assertEqual(1, routes.score(self.case, self.direct).missed)
+        duplicate = routes.score(self.case, self.correct + self.direct)
+        self.assertFalse(duplicate.exact)
+        self.assertEqual((1, 1), (duplicate.valid, duplicate.invalid))
+        self.assertEqual(0, routes.score(self.case, "").valid)
+
+    def test_registered_population_and_positive_controls(self):
+        cases = list(routes.catalog().values())
+        self.assertEqual(18, len(cases))
+        self.assertEqual(90, len({(r.file, r.line) for c in cases for r in c.roots}))
+        self.assertEqual(10331, sum(len(c.expected) for c in cases))
+        self.assertEqual(25971, sum(sum(c.expected.values()) for c in cases))
+        self.assertEqual(5018, sum(d >= 3 for c in cases for d in c.expected.values()))
+        self.assertEqual(6, len(set(routes.screen())))
+        for case, test in zip(cases, routes.generate_tests(), strict=True):
+            self.assertEqual(5, len({r.file for r in case.roots}))
+            self.assertGreater(sum(r.direct_lines for r in case.roots), 56)
+            self.assertEqual({"case_id", "task"}, set(test["vars"]))
+            good = routes.example(case)
+            self.assertTrue(routes.get_assert(good, test)["pass"])
+            self.assertFalse(routes.get_assert(good.split("\n", 1)[1], test)["pass"])
+            self.assertNotEqual(routes.fingerprint(case, Arm.SOURCE), routes.fingerprint(case, Arm.KAST))
+
+    def test_offline_promptfoo_controls_distinguish_different_mistakes(self):
+        controls = impact_session.route_controls()
+        self.assertEqual(12, len(controls))
+        for row in controls:
+            grade = routes.score(routes.catalog()[row["case"]], row["answer"])
+            self.assertEqual(grade.exact, row["arm"] == Arm.SOURCE.value)
+        negatives = [routes.score(routes.catalog()[r["case"]], r["answer"]) for r in controls[1::2]]
+        self.assertEqual([1, 1, 1, 1, 1, 1], [negatives[0].missed, negatives[1].extra, negatives[2].broken,
+                                               negatives[3].long, negatives[4].invalid, negatives[5].broken])

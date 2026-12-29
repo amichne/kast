@@ -36,6 +36,15 @@ class Work:
 
 def work(episode: Path, expected_queries: int) -> Work:
     """Charge from opening the task through submission, plus serial report generation."""
+    return _measure(episode, expected_queries, None)[0]
+
+
+def timed_work(episode: Path, expected_queries: int, *, now_ns: int | None = None) -> tuple[Work, bool]:
+    """Cap the participant clock at 25 minutes. Report generation is always charged in full."""
+    return _measure(episode, expected_queries, time.monotonic_ns() if now_ns is None else now_ns)
+
+
+def _measure(episode: Path, expected_queries: int, now_ns: int | None) -> tuple[Work, bool]:
     with (episode / "commands.tsv").open() as stream:
         steps = list(csv.DictReader(stream, delimiter="\t"))
     queries = []
@@ -44,12 +53,17 @@ def work(episode: Path, expected_queries: int) -> Work:
             queries = list(csv.DictReader(stream, delimiter="\t"))
     if [q["label"] for q in queries] != [f"F{i+1:02}" for i in range(expected_queries)]:
         raise ValueError("Missing or unexpected reports")
-    end = int((episode / "submitted").read_text())
-    if not steps or end < max(int(s["end_ns"]) for s in steps):
+    stamp = episode / "submitted"
+    end = int(stamp.read_text()) if stamp.exists() else now_ns
+    if not steps or end is None or end < max(int(s["end_ns"]) for s in steps):
         raise ValueError("Invalid session clock")
-    elapsed = (end - int(steps[0]["start_ns"])) // 1_000_000
+    duration = end - int(steps[0]["start_ns"])
+    timeout = now_ns is not None and duration > 1500 * 10**9
+    if not stamp.exists() and not timeout:
+        raise ValueError("Review has not finished")
+    elapsed = 1_500_000 if timeout else duration // 1_000_000
     return Work(len(steps), sum(int(s["output_bytes"]) for s in steps), elapsed,
-                sum(int(q["milliseconds"]) for q in queries))
+                sum(int(q["milliseconds"]) for q in queries)), timeout
 
 
 def sandbox(episode: Path) -> list[str]:
@@ -72,7 +86,7 @@ def sandbox(episode: Path) -> list[str]:
              "--ro-bind", str((episode / "source").resolve(strict=True)), f"/work/{module}/src"]
     if (episode / "edits").is_dir():
         args += ["--bind", str(episode / "edits"), f"/work/{module}/src/test/java"]
-    for name in ("changes.tsv", "task.txt", "tests.tsv", "evidence"):
+    for name in ("changes.tsv", "task.txt", "tests.tsv", "files.tsv", "evidence"):
         if (episode / name).exists():
             args += ["--ro-bind", str(episode / name), f"/work/{name}"]
     return [*args, "--chdir", "/work", "/bin/bash", "--noprofile", "--norc"]

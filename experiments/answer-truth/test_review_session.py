@@ -10,6 +10,22 @@ import review_session as session
 
 
 class MeterTest(unittest.TestCase):
+    def test_an_expired_review_is_retained_and_a_live_one_cannot_be_scored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "commands.tsv").write_text("start_ns\tend_ns\texit\tinput_bytes\toutput_bytes\n"
+                                               "5000000\t6000000\t0\t3\t4\n")
+            (root / "queries.tsv").write_text("label\tmilliseconds\nF01\t3\n")
+            with self.assertRaises(ValueError):
+                session.timed_work(root, 1, now_ns=100000000)
+            late = 1500_006_000_000
+            expected = (session.Work(1, 4, 1500000, 3), True)
+            self.assertEqual(expected, session.timed_work(root, 1, now_ns=late))
+            (root / "submitted").write_text(str(late))
+            self.assertEqual(expected, session.timed_work(root, 1, now_ns=late))
+            (root / "submitted").write_text("11000000")
+            self.assertEqual((session.Work(1, 4, 6, 3), False), session.timed_work(root, 1, now_ns=late))
+
     def test_counts_failures_and_charges_for_every_query(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -67,12 +83,15 @@ class SessionTest(unittest.TestCase):
             episode = root / "source"
             episode.mkdir()
             (episode / "changes.tsv").write_text("public input\n")
+            (episode / "files.tsv").write_text("K001\tlib/src/A.kt\n")
             (episode / "task.txt").write_text("review\n")
             session.isolate(episode, src, "lib")
             program = f"""
                 set -eu
                 test ! -e {root / 'answer'}
                 test ! -e evidence
+                test ! -w files.tsv
+                grep -q K001 files.tsv
                 ! command -v kast
                 ! test -w lib/src/A.kt
                 git grep -q correct -- lib/src

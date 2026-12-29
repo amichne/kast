@@ -1,0 +1,278 @@
+"""Select cross-file changes and verify a shortest compiler-resolved call path for each CI test."""
+
+import csv
+import functools
+import hashlib
+import os
+import re
+from collections import defaultdict, deque
+from dataclasses import dataclass
+from pathlib import Path
+
+import change_impact as impact
+from change_sets import SOLVED
+from name_frequency import Arm
+from navigation import Record
+
+KEY = impact.KEY.with_name("routes.tsv")
+DEPTH = 4
+
+
+def freeze(events: Path, key: Path) -> None:
+    """Compact the compiler graph. Preserve all possible targets at each source line."""
+    names, tests, calls = impact.compiler_events(events)
+    ids = {node: i for i, node in enumerate(sorted(names), 1)}
+    downstream = defaultdict(list)
+    for caller, callee, line in sorted(calls):
+        downstream[caller].append(f"{line}:{ids[callee]}")
+    with key.open("x", newline="") as out:
+        writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+        writer.writerow(("id", "declaration", "name", "test", "calls"))
+        for node, i in ids.items():
+            writer.writerow((i, node, names[node], tests.get(node, "-"), " ".join(downstream[node]) or "-"))
+
+
+@dataclass(frozen=True)
+class Graph:
+    names: dict[str, str]
+    tests: dict[str, str]
+    files: dict[str, str]
+    forward: dict[str, dict[str, set[str]]]
+    callers: dict[str, set[str]]
+    sites: dict[str, set[str]]
+
+    def file_inventory(self) -> str:
+        return "id\tfile\n" + "".join(f"{label}\t{file}\n" for file, label in self.files.items())
+
+
+def read(key: Path) -> Graph:
+    with key.open() as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    nodes = {row["id"]: row["declaration"] for row in rows}
+    names = {row["declaration"]: row["name"] for row in rows}
+    tests = {row["test"]: row["declaration"] for row in rows if row["test"] != "-"}
+    files = sorted({node.rsplit(":", 1)[0] for node in names})
+    labels = {file: f"K{i:03}" for i, file in enumerate(files, 1)}
+    forward = defaultdict(lambda: defaultdict(set))
+    callers, sites = defaultdict(set), defaultdict(set)
+    for row in rows:
+        caller = row["declaration"]
+        label = labels[caller.rsplit(":", 1)[0]]
+        for call in row["calls"].split():
+            if call != "-":
+                line, target = call.split(":")
+                site, callee = f"{label}:{line}", nodes[target]
+                forward[caller][site].add(callee)
+                callers[callee].add(caller)
+                sites[callee].add(site)
+    return Graph(names, tests, labels, forward, callers, sites)
+
+
+@dataclass(frozen=True)
+class Case(impact.Changes):
+    graph: Graph
+
+    @property
+    def expected(self) -> dict[str, int]:
+        result = {}
+        for root in self.roots:
+            for test, depth in root.tests.items():
+                result[test] = min(result.get(test, depth), depth)
+        return result
+
+    @property
+    def targets(self) -> dict[str, str]:
+        return {label: f"{r.file}:{r.line}" for label, r in self.labelled}
+
+
+def distances(graph: Graph, root: str) -> dict[str, int]:
+    depth = impact.walk(root, graph.callers, DEPTH)
+    return {test: depth[node] for test, node in graph.tests.items() if node in depth}
+
+
+def make_case(graph: Graph, name: str, selected: list[str]) -> Case:
+    roots = []
+    for node in selected:
+        file, line = node.rsplit(":", 1)
+        roots.append(impact.Root(graph.names[node], file, int(line), len(graph.sites[node]), distances(graph, node)))
+    return Case(name, tuple(roots), graph)
+
+
+@functools.cache
+def catalog() -> dict[str, Case]:
+    """Freeze the selection rule without inspecting either agent's performance or Kast's answers."""
+    graph = read(KEY)
+    reach = {}
+    for root, name in graph.names.items():
+        if root == impact.CALIBRATION or not root.startswith("src/main/") or not name.isidentifier():
+            continue
+        tests = distances(graph, root)
+        if len(tests) >= 10 and max(tests.values()) >= 3:
+            reach[root] = set(tests)
+    cases, remaining = {}, set(reach)
+    while len(remaining) >= impact.WIDTH:
+        picks, owners, covered = [], set(), set()
+        direct = 0
+        for _ in range(impact.WIDTH):
+            eligible = [r for r in remaining if r.rsplit(":", 1)[0] not in owners]
+            if not eligible:
+                break
+            if direct <= SOLVED.sites:
+                root = min(eligible, key=lambda r: (-len(graph.sites[r]), r))
+            else:
+                root = min(eligible, key=lambda r: (-len(reach[r] - covered), -len(reach[r] & covered), r))
+            owners.add(root.rsplit(":", 1)[0])
+            direct += len(graph.sites[root])
+            remaining.remove(root)
+            picks.append(root)
+            covered.update(reach[root])
+        if len(picks) != impact.WIDTH or direct <= SOLVED.sites:
+            break
+        name = f"routes-{len(cases) + 1:02}"
+        cases[name] = make_case(graph, name, picks)
+    return cases
+
+
+def screen() -> list[str]:
+    ordered = sorted(catalog().values(), key=lambda c: (sum(c.expected.values()), c.name))
+    return [min(ordered[i * len(ordered) // 6:(i + 1) * len(ordered) // 6],
+                key=lambda c: hashlib.sha256(("routes-20261229:" + c.name).encode()).digest()).name for i in range(6)]
+
+
+@dataclass(frozen=True)
+class Grade:
+    required: int
+    valid: int
+    missed: int
+    extra: int
+    broken: int
+    long: int
+    invalid: int
+
+    @property
+    def quality(self) -> float:
+        return self.valid / (self.required + self.extra + self.invalid)
+
+    @property
+    def exact(self) -> bool:
+        return self.valid == self.required and self.extra == self.invalid == 0
+
+
+def score(case: Case, answer: str) -> Grade:
+    """A test gets credit only once, for a connected path ending at the named change."""
+    observed = {}
+    invalid, duplicates = 0, set()
+    for row in answer.splitlines():
+        if not row.strip():
+            continue
+        match = re.fullmatch(r"(T[0-9]{3})\s+(F[0-9]{2})((?:\s+K[0-9]{3}:[1-9][0-9]*)+)", row.strip())
+        if not match:
+            invalid += 1
+            continue
+        test, label, path = match.groups()
+        if test in observed:
+            invalid += 1
+            duplicates.add(test)
+        else:
+            observed[test] = label, path.split()
+    required, targets = case.expected, case.targets
+    valid = broken = longer = 0
+    for test in (observed.keys() & required.keys()) - duplicates:
+        label, steps = observed[test]
+        current = {case.graph.tests[test]}
+        for site in steps:
+            current = {end for start in current for end in case.graph.forward.get(start, {}).get(site, ())}
+        if targets.get(label) not in current:
+            broken += 1
+        elif len(steps) != required[test]:
+            longer += 1
+        else:
+            valid += 1
+    return Grade(len(required), valid, len(required.keys() - observed.keys()), len(observed.keys() - required.keys()),
+                 broken, longer, invalid)
+
+
+def example(case: Case) -> str:
+    """Construct a positive control from the forward edges independently of the selector's reverse traversal."""
+    target = {node: label for label, node in case.targets.items()}
+    rows = []
+    for test, origin in sorted(case.graph.tests.items()):
+        todo, seen = deque([(origin, [])]), {origin}
+        while todo:
+            here, path = todo.popleft()
+            if here in target:
+                rows.append(" ".join((test, target[here], *path)))
+                break
+            if len(path) < DEPTH:
+                for site, endpoints in sorted(case.graph.forward.get(here, {}).items()):
+                    for node in sorted(endpoints - seen):
+                        todo.append((node, [*path, site]))
+                        seen.add(node)
+    return "\n".join(rows) + "\n"
+
+
+def instructions(case: Case, arm: Arm) -> str:
+    text = (
+        "Plan regression tests for one KotlinPoet change set. A reviewer needs a concrete reason "
+        "to run each test. From tests.tsv, select every test that reaches ANY declaration in changes.tsv "
+        "by one to four direct Kotlin calls. Give ONE shortest call path per selected test, minimizing "
+        "over all five changes together. Any equally short path to any tied change is acceptable. "
+        "Omit unreachable tests and tests needing five or more calls.\n"
+        "Use static Kotlin resolution in this checkout. Count explicit function call expressions, including "
+        "overloads, extensions, implicit receivers and calls with trailing lambdas. Calls inside lambdas "
+        "belong to the enclosing named function. Include production and test helpers. Exclude constructors, "
+        "property reads, operator or infix syntax, function references, unresolved dynamic calls and runtime "
+        "dispatch to overrides. Only Kotlin sources count.\n"
+        "Write impact.txt with one whitespace-separated row per selected test. Write the test ID, "
+        "the reached change ID, then each CALL SITE in order from test to change. Each site is a file ID "
+        "from files.tsv and the 1-based line of the called name token in that caller. Do not use declaration "
+        "lines as substitutes. For example, T123 F02 K015:54 K002:77 would mean that T123 calls a helper "
+        "on line 54 of K015 and that helper calls F02 on line 77 of K002. "
+        "No header, duplicates or comments. Row order is immaterial. Test and change inventories give "
+        "declaration lines. You may script the entire job, including writing the final file.\n\n"
+    ) + impact.declarations(case)
+    if arm is Arm.KAST:
+        text += (
+            "\nYou also have raw kast walk --relation callers --depth 4 JSON in evidence/F01.json and "
+            "so on. Check completeness and gaps. In each file walk.subject identifies the changed "
+            "function. A record's ref is the caller and edge.from identifies the callee. edge.site "
+            "is the call site. A declaration's line may start at an annotation or comment. Check kind, "
+            "signature and overloads against source as needed. Process large files with scripts.\n"
+        )
+    return text
+
+
+def fingerprint(case: Case, arm: Arm) -> str:
+    return hashlib.sha256(instructions(case, arm).encode() + impact.TESTS.read_bytes()
+                          + case.graph.file_inventory().encode()).hexdigest()
+
+
+def generate_tests() -> list[Record]:
+    return [{"description": f"{c.name} shortest CI paths", "vars": {"case_id": c.name, "task": instructions(c, Arm.SOURCE)}}
+            for c in catalog().values()]
+
+
+def question(context: Record) -> Case:
+    case = catalog()[context["vars"]["case_id"]]
+    if context["vars"]["task"].strip() != instructions(case, Arm.SOURCE).strip():
+        raise ValueError("Changed task")
+    return case
+
+
+def call_api(prompt: str, options: Record, context: Record) -> Record:
+    case = question(context)
+    arm = Arm(options["config"]["arm"])
+    with Path(os.environ["ROUTE_SUBMISSIONS"]).open() as stream:
+        [row] = [r for r in csv.DictReader(stream, delimiter="\t") if r["case"] == case.name and r["arm"] == arm.value]
+    if prompt.strip() != context["vars"]["task"].strip() or row["task_sha256"] != fingerprint(case, arm):
+        raise ValueError("Changed prompt, evidence instructions or inventories")
+    return {"output": row["answer"]}
+
+
+def get_assert(output: object, context: Record) -> Record:
+    if not isinstance(output, str):
+        raise ValueError("Expected the submitted text")
+    grade = score(question(context), output)
+    return {"pass": grade.exact, "score": grade.quality,
+            "reason": f"{grade.valid}/{grade.required} shortest proofs, {grade.missed} omitted, {grade.extra} extra, "
+                      f"{grade.broken} disconnected, {grade.long} longer and {grade.invalid} invalid rows"}

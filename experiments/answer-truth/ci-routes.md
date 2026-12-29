@@ -1,0 +1,81 @@
+# Which tests should run, and where does each call the changed code?
+
+## Plan recorded on 29 December 2026 before opening an episode
+
+A CI maintainer reviews five changes across five files. For each test that reaches
+any change in at most four Kotlin calls, give one shortest path from that test to a
+change. Cite the file and line of each call. A teammate should be able to follow
+the explanation in source. This measures static test selection. It cannot establish
+that a test will execute a branch or fail on a regression.
+
+In [three-hop selection](test-impact.md), source alone got five of six matrices
+exactly right. Here the agent must also show that the calls connect and that
+no other change has a shorter path. A right test with a wrong explanation earns
+no credit. The [grader](ci_routes.py) accepts any equally short route. A source
+line can contain multiple calls. In that case at least one continuous sequence
+of compiler bindings at the cited lines must reach the named declaration.
+
+### Fixed workload
+
+Use the same pinned [KotlinPoet compiler graph](test-impact.md#independent-population).
+The [key](cases/routes.tsv) records one named function per row. Each pair in
+`calls` gives a source line in the caller and the ID of its callee. The key,
+compiler and grading code stay outside the participant's shell. Both arms have
+the same 825-test inventory, files, changes, source tree, scripting tools, and
+25 minutes. The two prompts differ only in the description of Kast's five
+`walk --relation callers --depth 4` JSON reports. In that arm each report
+identifies the caller, callee and call site. The agent must join those edges to
+the tests, handle shared paths, choose a shortest proof and check gaps. Charge
+all five serial queries. Retain incomplete reports.
+
+Select production functions with identifier names, at least ten reachable tests
+and at least one three or four calls away. Exclude the development probe at
+`FunSpec.kt:531`. Pick one per file without reusing any function across sets.
+Pick the most directly called, by distinct file and line, until the sum exceeds
+56. Then favor the most newly covered tests, breaking ties by the most tests
+already covered. Break remaining ties by full declaration path and line as text.
+Stop when five distinct files or the size threshold cannot be met.
+
+The resulting 18 sets cover 90 different changes in 20 files, with 258 to 763
+selected tests each. In 5,576 of 10,331 decisions more than one change is
+reachable. In 5,018 the shortest path involves at least three calls. A complete
+review of all sets needs 25,971 call sites, counting reuse. Only 789 distinct
+tests occur. This is one project and many paths recur. A test or call site is
+never an independent trial.
+
+### Admission and comparison
+
+1. Sort by the sum of shortest distances, then case ID. In each consecutive
+   group of three choose the smallest SHA-256 of `routes-20261229:` plus case ID.
+   Screen source only on `01`, `14`, `17`, `04`, `06`, `08` in that order.
+   Start with one. Apply [the corpus rule](corpus.md#admit-a-task) to the entire
+   family. At least two misses are needed to fit the optimistic minimum into
+   18 pairs. Do not keep individual cases because source failed.
+2. Use one separate fresh pair on `01` as a timing and report tracer. Inspect
+   the report contract before committing to the full comparison. Discard both
+   the tracer and screen. Document any protocol changes before new runs.
+3. If admitted, run all 18 sets with fresh Sol 6.2 low sessions per arm,
+   alternating the first launch by case number, source first on odd cases.
+   Repeat with the opposite order as a separate stability check. Never pool
+   repeats to inflate the sample. Keep the same installed main revision within
+   each comparison. Report infrastructure replacements separately.
+4. The primary measure is the fraction of usable decisions per set, defined as
+   verified shortest proofs divided by required tests plus extra tests plus
+   invalid rows. A duplicate disqualifies the repeated test. Compare the
+   direction of paired differences with a two-sided exact sign test at 0.05,
+   dropping ties. Also report the size of the difference, complete sets
+   (exact McNemar), omissions, extra tests, broken and longer paths. Report
+   the twelve sets outside the screen separately as a sensitivity check.
+5. Record time from opening the task to submission plus query time. Charge a
+   missing or late submission the entire allowance and zero credit. Report
+   verified proofs per minute across all attempts, median paired time ratio,
+   elapsed time per exact set, and timing on jointly exact pairs. Include
+   a sensitivity check with the initial workspace wait. A speedup requires
+   comparable or better quality. Treat secondary tests as descriptive.
+   Report session usage only where measured. Shell output size, Promptfoo
+   replay latency and elapsed seconds do not measure token cost.
+
+This is a study of supplying Kast reports on purpose. It does not measure
+whether an agent discovers Kast. Results concern this graph and model. Sampling
+by workload, trying several task families and reusing one project limit
+inference beyond these cases.

@@ -30,7 +30,7 @@ class Root:
 
 
 @dataclass(frozen=True)
-class Case:
+class Changes:
     name: str
     roots: tuple[Root, ...]
 
@@ -38,17 +38,20 @@ class Case:
     def labelled(self):
         return [(f"F{i:02}", item) for i, item in enumerate(self.roots, 1)]
 
+
+@dataclass(frozen=True)
+class Case(Changes):
     @property
     def expected(self) -> dict[tuple[str, str], int]:
         return {(label, test): distance for label, root in self.labelled for test, distance in root.tests.items()}
 
 
-def walk(root: str, callers: dict[str, set[str]]) -> dict[str, int]:
+def walk(root: str, callers: dict[str, set[str]], limit: int = DEPTH) -> dict[str, int]:
     queue = deque([root])
     distance = {root: 0}
     while queue:
         current = queue.popleft()
-        if distance[current] == DEPTH:
+        if distance[current] == limit:
             continue
         for other in callers.get(current, ()):
             if other not in distance:
@@ -58,36 +61,44 @@ def walk(root: str, callers: dict[str, set[str]]) -> dict[str, int]:
     return distance
 
 
-def select(graph: Path, key: Path, inventory: Path) -> None:
-    """Only compiler events enter the selector. The depth and grouping rule precede the agent runs."""
-    names, tests = {}, set()
-    callers, sites = defaultdict(set), defaultdict(set)
+def compiler_events(graph: Path) -> tuple[dict[str, str], dict[str, str], set[tuple[str, str, int]]]:
+    """Parse the Kotlin compiler's named declarations and unique call sites."""
+    names, tests, calls = {}, set(), set()
     for row in graph.read_text().splitlines():
         kind, a, b, value = row.split("\t")
-        if kind == "D" and a not in names:
+        if kind == "D" and a not in names and value in ("true", "false"):
             names[a] = b
             if value == "true":
                 tests.add(a)
-        elif kind == "C":
-            callers[b].add(a)
-            sites[b].add((a.rsplit(":", 1)[0], int(value)))
+        elif kind == "C" and int(value) > 0:
+            calls.add((a, b, int(value)))
         else:
             raise ValueError(f"Unexpected compiler event: {row}")
-    if any(c not in names or not edges <= names.keys() for c, edges in callers.items()):
+    if any(a not in names or b not in names for a, b, _ in calls):
         raise ValueError("A call has an unknown endpoint")
     ordered = sorted(tests, key=lambda t: (t.rsplit(":", 1)[0], int(t.rsplit(":", 1)[1])))
     ids = {test: f"T{i:03}" for i, test in enumerate(ordered, 1)}
+    return names, ids, calls
+
+
+def select(graph: Path, key: Path, inventory: Path) -> None:
+    """Only compiler events enter the selector. The depth and grouping rule precede the agent runs."""
+    names, ids, calls = compiler_events(graph)
+    callers, sites = defaultdict(set), defaultdict(set)
+    for a, b, line in calls:
+        callers[b].add(a)
+        sites[b].add((a.rsplit(":", 1)[0], line))
     with inventory.open("x", newline="") as out:
         writer = csv.writer(out, delimiter="\t", lineterminator="\n")
         writer.writerow(("test", "file", "line", "name"))
-        for test in ordered:
+        for test in ids:
             writer.writerow((ids[test], *test.rsplit(":", 1), names[test]))
     by_file = defaultdict(list)
     reached, indirect = {}, {}
     for root, name in names.items():
         if root == CALIBRATION or not root.startswith("src/main/") or not name.isidentifier():
             continue
-        reached[root] = {ids[t]: depth for t, depth in walk(root, callers).items() if t in tests}
+        reached[root] = {ids[t]: depth for t, depth in walk(root, callers).items() if t in ids}
         indirect[root] = sum(d > 1 for d in reached[root].values())
         if len(reached[root]) >= 5 and indirect[root]:
             by_file[root.rsplit(":", 1)[0]].append(root)
@@ -133,7 +144,7 @@ def screen() -> list[str]:
                 key=lambda c: hashlib.sha256(("impact-20261229:" + c.name).encode()).digest()).name for i in range(6)]
 
 
-def declarations(case: Case) -> str:
+def declarations(case: Changes) -> str:
     return "label\tname\tfile\tline\n" + "".join(
         f"{label}\t{r.name}\t{r.file}\t{r.line}\n" for label, r in case.labelled
     )

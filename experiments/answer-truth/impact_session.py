@@ -9,6 +9,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 import change_impact as impact
+import ci_routes as routes
 import package_review as reviews
 import review_session as session
 from name_frequency import Arm
@@ -34,16 +35,28 @@ def rebuild(directory: Path) -> None:
     impact.select(graph, key, tests)
     if key.read_bytes() != impact.KEY.read_bytes() or tests.read_bytes() != impact.TESTS.read_bytes():
         raise ValueError("Kotlin compiler output differs from the checked-in key")
+    verify_routes(graph)
     print(f"Verified {len(impact.catalog())} matrices. Source screen: {', '.join(impact.screen())}")
 
 
-def prepare(run: Path, case: impact.Case, arm: Arm, model: str) -> Path:
+def verify_routes(graph: Path) -> None:
+    key = graph.with_name(routes.KEY.name)
+    routes.freeze(graph, key)
+    if key.read_bytes() != routes.KEY.read_bytes():
+        raise ValueError("Kotlin compiler output differs from the frozen call graph")
+    print(f"Verified {len(routes.catalog())} change sets. Source screen: {', '.join(routes.screen())}")
+
+
+def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str) -> Path:
     main, version = installed("kast")
     root = reviews.checkout(POET.module)
     clean(root, POET.tree)
     episode = run / case.name / arm.value
     episode.mkdir(parents=True, mode=0o700)
-    (episode / "task.txt").write_text(impact.instructions(case, arm))
+    study = routes if isinstance(case, routes.Case) else impact
+    if isinstance(case, routes.Case):
+        (episode / "files.tsv").write_text(case.graph.file_inventory())
+    (episode / "task.txt").write_text(study.instructions(case, arm))
     (episode / "changes.tsv").write_text(impact.declarations(case))
     shutil.copyfile(impact.TESTS, episode / "tests.tsv")
     write([{"case": case.name, "arm": arm.value, "model": model, "main": main, "kast": version,
@@ -51,7 +64,7 @@ def prepare(run: Path, case: impact.Case, arm: Arm, model: str) -> Path:
     if arm is Arm.KAST:
         commands = [
             (label, ["kast", "walk", "--name", r.name, "--file", r.file, "--line", str(r.line),
-                     "--relation", "callers", "--depth", str(impact.DEPTH), "--json"])
+                     "--relation", "callers", "--depth", str(study.DEPTH), "--json"])
             for label, r in case.labelled
         ]
         session.reports(commands, root, episode)
@@ -59,8 +72,8 @@ def prepare(run: Path, case: impact.Case, arm: Arm, model: str) -> Path:
     return session.launcher(episode)
 
 
-def observation(episode: Path) -> dict:
-    case = impact.catalog()[episode.parent.name]
+def observation(episode: Path, study=impact) -> dict:
+    case = study.catalog()[episode.parent.name]
     arm = Arm(episode.name)
     root = reviews.checkout(POET.module)
     clean(root, POET.tree)
@@ -68,12 +81,13 @@ def observation(episode: Path) -> dict:
         [record] = csv.DictReader(stream, delimiter="\t")
     if ((record["case"], record["arm"], record["revision"], record["tree"])
             != (case.name, arm.value, POET.revision, POET.tree)
-            or (episode / "task.txt").read_text() != impact.instructions(case, arm)
+            or (episode / "task.txt").read_text() != study.instructions(case, arm)
+            or (isinstance(case, routes.Case) and (episode / "files.tsv").read_text() != case.graph.file_inventory())
             or (episode / "changes.tsv").read_text() != impact.declarations(case)
             or (episode / "tests.tsv").read_bytes() != impact.TESTS.read_bytes()
             or (episode / "source").resolve(strict=True) != root / "src"):
         raise ValueError(f"Episode inputs changed: {episode}")
-    work = session.work(episode, len(case.roots) if arm is Arm.KAST else 0)
+    work, timeout = session.timed_work(episode, len(case.roots) if arm is Arm.KAST else 0)
     complete = 0
     if arm is Arm.KAST:
         with (episode / "queries.tsv").open() as stream:
@@ -83,7 +97,8 @@ def observation(episode: Path) -> dict:
                     raise ValueError("Changed evidence")
                 complete += row["state"] == "COMPLETE"
     return {**record, **asdict(work), "total_ms": work.total_ms, "complete_reports": complete,
-            "task_sha256": impact.fingerprint(case, arm), "answer": (episode / "impact.txt").read_text()}
+            "timed_out": int(timeout), "task_sha256": study.fingerprint(case, arm),
+            "answer": "" if timeout else (episode / "impact.txt").read_text()}
 
 
 def controls() -> list[dict]:
@@ -105,8 +120,48 @@ def controls() -> list[dict]:
     return rows
 
 
+def longer_proof(case: routes.Case) -> str:
+    expected = case.expected
+    for label, node in case.targets.items():
+        single = routes.make_case(case.graph, "control", [node])
+        for row in routes.example(single).splitlines():
+            test, _, *steps = row.split()
+            if expected[test] < len(steps):
+                return " ".join([test, label, *steps])
+    raise ValueError("No non-minimal proof found")
+
+
+def route_controls() -> list[dict]:
+    rows = []
+    faults = ("omit", "extra", "wrong_file", "long", "repeat", "wrong_site")
+    for name, fault in zip(routes.screen(), faults, strict=True):
+        case = routes.catalog()[name]
+        answer = routes.example(case)
+        wrong = answer.splitlines()
+        if fault == "omit":
+            wrong.pop()
+        elif fault == "extra":
+            absent = min(case.graph.tests.keys() - case.expected.keys())
+            wrong.append(f"{absent} F01 K001:1")
+        elif fault == "long":
+            proof = longer_proof(case)
+            wrong = [proof if line[:4] == proof[:4] else line for line in wrong]
+        elif fault == "repeat":
+            wrong.append(wrong[0])
+        else:
+            items = wrong[0].split()
+            file, line = items[2].split(":")
+            items[2] = f"K999:{line}" if fault == "wrong_file" else f"{file}:999999"
+            wrong[0] = " ".join(items)
+        for arm, body in ((Arm.SOURCE, answer), (Arm.KAST, "\n".join(wrong) + "\n")):
+            rows.append({"case": name, "arm": arm.value, "task_sha256": routes.fingerprint(case, arm),
+                         "answer": body})
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--routes", action="store_true", help="Require a shortest proof per selected test")
     commands = parser.add_subparsers(required=True, dest="action")
     commands.add_parser("rebuild").add_argument("directory", type=Path)
     start = commands.add_parser("prepare")
@@ -119,14 +174,15 @@ def main():
     finish.add_argument("--out", type=Path, required=True)
     commands.add_parser("controls").add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    study = routes if args.routes else impact
     if args.action == "rebuild":
         rebuild(args.directory.resolve())
     elif args.action == "prepare":
-        print(prepare(args.run.resolve(), impact.catalog()[args.case], Arm(args.arm), args.model))
+        print(prepare(args.run.resolve(), study.catalog()[args.case], Arm(args.arm), args.model))
     elif args.action == "collect":
-        write([observation(f.parent) for f in sorted(args.run.glob("*/*/session.tsv"))], args.out)
+        write([observation(f.parent, study) for f in sorted(args.run.glob("*/*/session.tsv"))], args.out)
     else:
-        write(controls(), args.out)
+        write(route_controls() if args.routes else controls(), args.out)
 
 
 if __name__ == "__main__":

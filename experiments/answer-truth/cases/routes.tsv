@@ -1,0 +1,1475 @@
+id	declaration	name	test	calls
+1	src/main/java/com/squareup/kotlinpoet/Annotatable.kt:28	addAnnotation	-	-
+2	src/main/java/com/squareup/kotlinpoet/Annotatable.kt:33	addAnnotations	-	35:1
+3	src/main/java/com/squareup/kotlinpoet/Annotatable.kt:39	addAnnotation	-	39:1 39:11 39:20
+4	src/main/java/com/squareup/kotlinpoet/Annotatable.kt:45	addAnnotation	-	45:3 45:39
+5	src/main/java/com/squareup/kotlinpoet/Annotatable.kt:47	addAnnotation	-	47:3 47:40
+6	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:105	hashCode	-	105:7
+7	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:107	toString	-	-
+8	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:129	addMember	-	130:9 130:73
+9	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:132	addMember	-	-
+10	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:136	useSiteTarget	-	-
+11	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:140	build	-	-
+12	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:148	memberForValue	-	149:73 150:73 151:73 152:73 153:73 154:73 153:541
+13	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:167	defaultAction	-	168:12 168:68
+14	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:170	visitAnnotation	-	171:19 171:55
+15	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:173	visitEnumConstant	-	174:55 174:425
+16	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:176	visitType	-	177:55 177:425
+17	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:179	visitArray	-	180:55 182:55 185:55
+18	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:197	get	-	223:9 228:9 232:9 234:11 220:12 231:12 227:18 204:22 215:55 217:55 219:55 222:55 227:55 231:55 220:68 223:72 228:72 232:72 214:74 205:387
+19	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:245	get	-	255:9 257:11 247:20 247:41 252:55 255:72 249:74 247:387
+20	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:260	builder	-	-
+21	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:262	builder	-	-
+22	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:269	builder	-	270:20 270:39
+23	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:272	builder	-	273:20 273:40
+24	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:51	emit	-	82:45 83:76 58:94 80:95 53:108 56:108 78:108 79:108 86:108 87:108 79:118 86:119
+25	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:90	toBuilder	-	-
+26	src/main/java/com/squareup/kotlinpoet/AnnotationSpec.kt:98	equals	-	102:7
+27	src/main/java/com/squareup/kotlinpoet/ClassName.kt:101	copy	-	-
+28	src/main/java/com/squareup/kotlinpoet/ClassName.kt:113	enclosingClassName	-	-
+29	src/main/java/com/squareup/kotlinpoet/ClassName.kt:123	topLevelClassName	-	-
+30	src/main/java/com/squareup/kotlinpoet/ClassName.kt:129	reflectionName	-	138:29
+31	src/main/java/com/squareup/kotlinpoet/ClassName.kt:153	constructorReference	-	154:28 156:73 158:73
+32	src/main/java/com/squareup/kotlinpoet/ClassName.kt:163	nestedClass	-	-
+33	src/main/java/com/squareup/kotlinpoet/ClassName.kt:170	peerClass	-	-
+34	src/main/java/com/squareup/kotlinpoet/ClassName.kt:187	compareTo	-	-
+35	src/main/java/com/squareup/kotlinpoet/ClassName.kt:189	emit	-	190:100 190:108 190:534
+36	src/main/java/com/squareup/kotlinpoet/ClassName.kt:192	equals	-	195:431
+37	src/main/java/com/squareup/kotlinpoet/ClassName.kt:204	hashCode	-	205:410
+38	src/main/java/com/squareup/kotlinpoet/ClassName.kt:218	bestGuess	-	-
+39	src/main/java/com/squareup/kotlinpoet/ClassName.kt:253	asClassName	-	-
+40	src/main/java/com/squareup/kotlinpoet/ClassName.kt:272	asClassName	-	-
+41	src/main/java/com/squareup/kotlinpoet/ClassName.kt:320	asClassName	-	333:42 341:43 335:539
+42	src/main/java/com/squareup/kotlinpoet/ClassName.kt:321	isClassOrInterface	-	-
+43	src/main/java/com/squareup/kotlinpoet/ClassName.kt:323	getPackage	-	-
+44	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:127	trim	-	-
+45	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:150	replaceAll	-	-
+46	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:153	hasStatements	-	-
+47	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:155	equals	-	159:49
+48	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:162	hashCode	-	162:49
+49	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:164	toString	-	164:95 164:97
+50	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:166	toString	-	167:95 166:101
+51	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:170	toBuilder	-	-
+52	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:181	isEmpty	-	-
+53	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:183	isNotEmpty	-	183:52
+54	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:196	addNamed	-	229:56 206:75
+55	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:257	add	-	320:56 273:75
+56	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:342	addArgument	-	344:57 345:58 346:59 347:59 348:62 344:527
+57	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:356	argToName	-	-
+58	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:366	argToLiteral	-	366:60
+59	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:368	argToString	-	-
+60	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:370	formatNumericValue	-	-
+61	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:386	logDeprecationWarning	-	-
+62	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:393	argToType	-	396:61 400:61 397:425 401:425 404:426 403:427
+63	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:414	beginControlFlow	-	415:55 415:64 416:69
+64	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:419	withOpeningBrace	-	-
+65	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:434	nextControlFlow	-	436:55 437:69 435:70
+66	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:440	endControlFlow	-	442:55 441:70
+67	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:445	addStatement	-	446:55 447:55 448:55
+68	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:451	add	-	-
+69	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:456	indent	-	-
+70	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:460	unindent	-	-
+71	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:464	clear	-	-
+72	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:469	build	-	469:533
+73	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:480	of	-	481:55 481:72
+74	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:483	builder	-	-
+75	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:491	nextPotentialPlaceholderPosition	-	-
+76	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:497	joinToCode	-	504:73
+77	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:511	buildCodeBlock	-	512:72 512:74
+78	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:520	withIndent	-	521:69 521:70
+79	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:67	isEmpty	-	-
+80	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:69	isNotEmpty	-	69:79
+81	src/main/java/com/squareup/kotlinpoet/CodeBlock.kt:78	withoutPrefix	-	-
+82	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:103	pushPackage	-	-
+83	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:108	popPackage	-	-
+84	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:113	pushType	-	-
+85	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:117	popType	-	-
+86	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:121	emitComment	-	125:95 126:108
+87	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:132	emitKdoc	-	133:79 138:95 135:108 142:108
+88	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:145	emitAnnotations	-	147:24 148:108
+89	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:156	emitModifiers	-	161:108 162:108 170:108 171:108 160:110 168:536
+90	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:178	emitContextReceivers	-	181:73 182:76 183:95 184:108
+91	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:194	emitTypeVariables	-	206:94 208:94 197:108 199:108 201:108 204:108 211:108
+92	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:218	emitWhereBlock	-	225:93 226:94
+93	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:233	emitCode	-	233:73 233:95
+94	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:235	emitCode	-	235:73 235:95
+95	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:237	emitCode	-	363:35 269:50 356:98 247:99 249:108 263:108 284:108 314:108 368:108 374:108 316:118 318:119 346:119 311:276 305:412 290:413 306:414 291:429 255:543 276:543
+96	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:26	extractMemberName	-	-
+97	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:36	buildCodeString	-	-
+98	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:378	emitStaticImportMember	-	383:96 386:96 387:108 389:108
+99	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:396	emitLiteral	-	399:24 408:95 409:108 401:255 400:374 407:400 398:432
+100	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:418	lookupName	-	440:28 432:29 450:29 456:104 426:106 430:429
+101	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:44	buildCodeString	-	49:113
+102	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:462	lookupName	-	469:100 484:103 487:105
+103	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:494	isMethodNameUsedInCurrentContext	-	-
+104	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:506	importableType	-	507:29
+105	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:515	importableMember	-	-
+106	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:530	resolve	-	548:32 535:107
+107	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:561	stackClassName	-	564:32 566:32
+108	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:574	emit	-	580:109 598:109 587:118 609:272 581:273 600:273 602:273 607:273 583:274
+109	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:619	emitIndentation	-	621:273
+110	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:634	shouldEmitPublicModifier	-	651:540
+111	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:660	suggestedTypeImports	-	-
+112	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:668	suggestedMemberImports	-	-
+113	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:676	emitInto	-	-
+114	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:686	close	-	687:268
+115	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:695	withCollectedImports	-	710:111 716:112 722:114 711:116 717:116
+116	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:733	generateImports	-	745:117
+117	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:754	generateImportAliases	-	-
+118	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:94	indent	-	-
+119	src/main/java/com/squareup/kotlinpoet/CodeWriter.kt:98	unindent	-	-
+120	src/main/java/com/squareup/kotlinpoet/ContextReceivable.kt:36	contextReceivers	-	-
+121	src/main/java/com/squareup/kotlinpoet/ContextReceivable.kt:42	contextReceivers	-	43:120
+122	src/main/java/com/squareup/kotlinpoet/ContextReceivable.kt:48	buildContextReceivers	-	49:533
+123	src/main/java/com/squareup/kotlinpoet/Documentable.kt:26	addKdoc	-	27:55
+124	src/main/java/com/squareup/kotlinpoet/Documentable.kt:30	addKdoc	-	31:68
+125	src/main/java/com/squareup/kotlinpoet/Dynamic.kt:22	copy	-	-
+126	src/main/java/com/squareup/kotlinpoet/Dynamic.kt:28	emit	-	29:108
+127	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:121	emit	-	122:80 131:82 179:83 123:86 127:88 136:94 158:94 165:95 128:108 137:108 159:108 161:108 168:108 171:255 151:256 154:256 172:374 173:400 170:432 133:534
+128	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:182	equals	-	186:130
+129	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:189	hashCode	-	189:130
+130	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:191	toString	-	191:181
+131	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:193	toJavaFileObject	-	-
+132	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:203	getCharContent	-	204:130
+133	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:207	openInputStream	-	208:132
+134	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:211	getLastModified	-	-
+135	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:216	toBuilder	-	219:68 225:68
+136	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:251	addAnnotation	-	254:10 254:11 254:25
+137	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:263	addFileComment	-	264:55
+138	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:272	addComment	-	272:137
+139	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:274	clearComment	-	275:71
+140	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:278	addType	-	280:55
+141	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:286	addFunction	-	291:55
+142	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:297	addProperty	-	299:55
+143	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:305	addTypeAlias	-	307:55
+144	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:313	addImport	-	314:39 313:147
+145	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:318	addImport	-	320:39 320:150
+146	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:323	addImport	-	325:40 325:150
+147	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:328	addImport	-	330:150
+148	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:333	addImport	-	334:39 334:150
+149	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:336	addImport	-	337:40 337:150
+150	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:339	addImport	-	-
+151	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:346	addImport	-	348:152
+152	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:351	addImport	-	-
+153	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:362	addImport	-	-
+154	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:366	clearImports	-	-
+155	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:370	addAliasedImport	-	371:39 371:157
+156	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:373	addAliasedImport	-	374:40 374:157
+157	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:376	addAliasedImport	-	-
+158	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:380	addAliasedImport	-	-
+159	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:388	addAliasedImport	-	-
+160	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:398	addDefaultPackageImport	-	-
+161	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:406	addKotlinDefaultImports	-	-
+162	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:419	indent	-	-
+163	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:423	addCode	-	427:55
+164	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:430	addNamedCode	-	434:54
+165	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:437	addCode	-	441:68
+166	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:445	addBodyComment	-	449:55
+167	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:456	beginControlFlow	-	460:63
+168	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:467	nextControlFlow	-	471:65
+169	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:474	endControlFlow	-	478:66
+170	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:481	addStatement	-	485:67
+171	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:488	clearBody	-	492:71
+172	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:497	addAnnotations	-	498:2
+173	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:501	addAnnotation	-	501:3
+174	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:507	addAnnotation	-	507:4
+175	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:510	addAnnotation	-	510:5
+176	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:513	build	-	-
+177	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:526	get	-	529:140 529:176 529:179
+178	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:532	builder	-	536:179
+179	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:539	builder	-	-
+180	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:542	scriptBuilder	-	-
+181	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:63	writeTo	-	71:114 64:115 68:127 70:127
+182	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:76	writeTo	-	90:181
+183	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:95	writeTo	-	95:182
+184	src/main/java/com/squareup/kotlinpoet/FileSpec.kt:99	writeTo	-	111:181
+185	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:133	shouldOmitBody	-	135:79 138:79 134:186 138:187
+186	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:141	canNotHaveBody	-	-
+187	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:144	canBodyBeOmitted	-	-
+188	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:148	emitSignature	-	179:76 152:93 154:93 150:94 158:94 160:94 163:94 173:94 177:95 172:190 167:312 168:313
+189	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:188	kdocWithTags	-	189:51 191:53 194:55 197:55 202:55 205:55 210:55 213:55 215:72 192:80 200:80 208:80 189:521 197:521 205:521 213:521
+190	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:224	emitUnitReturnType	-	233:191
+191	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:236	asExpressionBody	-	237:44 238:81 239:81 243:81 244:81
+192	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:251	returnsWithoutLinebreak	-	257:51 262:72
+193	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:265	equals	-	269:195
+194	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:272	hashCode	-	272:195
+195	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:274	toString	-	274:97 275:255 278:441
+196	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:284	toBuilder	-	286:68 296:68
+197	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:329	addModifiers	-	-
+198	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:333	addModifiers	-	-
+199	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:337	jvmModifiers	-	348:243 349:243 350:243
+200	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:357	addTypeVariables	-	-
+201	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:361	addTypeVariable	-	-
+202	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:366	contextReceivers	-	-
+203	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:372	receiver	-	-
+204	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:381	receiver	-	384:203 384:427
+205	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:386	receiver	-	390:73 390:204
+206	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:392	receiver	-	395:203 395:426
+207	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:397	receiver	-	401:73 401:206
+208	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:403	returns	-	-
+209	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:412	returns	-	413:208 413:427
+210	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:415	returns	-	416:73 416:208 416:427
+211	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:418	returns	-	421:208 421:426
+212	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:423	returns	-	424:73 424:208 424:426
+213	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:426	addParameters	-	428:214
+214	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:432	addParameter	-	-
+215	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:436	callThisConstructor	-	437:223
+216	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:440	callThisConstructor	-	441:223
+217	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:444	callThisConstructor	-	445:73 445:223
+218	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:448	callThisConstructor	-	449:223
+219	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:452	callSuperConstructor	-	453:223
+220	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:456	callSuperConstructor	-	457:223
+221	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:460	callSuperConstructor	-	461:73 461:223
+222	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:464	callSuperConstructor	-	465:223
+223	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:468	callConstructor	-	-
+224	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:474	addParameter	-	475:214 475:300 475:303
+225	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:477	addParameter	-	478:224 478:427
+226	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:480	addParameter	-	481:224 481:426
+227	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:483	addParameter	-	484:214 484:300 484:306
+228	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:486	addParameter	-	487:227 487:427
+229	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:489	addParameter	-	493:227 493:426
+230	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:495	addCode	-	496:55
+231	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:499	addNamedCode	-	500:54
+232	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:503	addCode	-	504:68
+233	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:507	addComment	-	508:55
+234	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:515	beginControlFlow	-	516:63
+235	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:523	nextControlFlow	-	524:65
+236	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:527	endControlFlow	-	528:66
+237	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:531	addStatement	-	532:67
+238	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:535	clearBody	-	536:71
+239	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:541	addAnnotation	-	541:1
+240	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:544	addAnnotations	-	545:2
+241	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:548	addAnnotation	-	548:3
+242	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:554	addAnnotation	-	554:4
+243	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:557	addAnnotation	-	557:5
+244	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:560	addKdoc	-	560:123
+245	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:563	addKdoc	-	563:124
+246	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:566	build	-	-
+247	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:587	builder	-	-
+248	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:590	builder	-	-
+249	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:592	constructorBuilder	-	-
+250	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:594	getterBuilder	-	-
+251	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:596	setterBuilder	-	-
+252	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:603	overriding	-	640:8 641:11 639:23 616:197 620:199 625:201 627:208 628:213 638:239 614:247 632:288 633:300 628:302 631:318 627:425 624:511
+253	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:654	overriding	-	664:208 663:252 670:300 670:318 664:425 669:425
+254	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:85	parameter	-	-
+255	src/main/java/com/squareup/kotlinpoet/FunSpec.kt:87	emit	-	121:73 94:87 96:87 99:88 100:89 98:90 107:91 111:92 103:93 123:93 121:95 125:95 108:108 114:108 127:108 129:108 124:118 126:119 113:185 110:188 94:189 118:191 125:192 96:521
+256	src/main/java/com/squareup/kotlinpoet/Import.kt:30	toString	-	-
+257	src/main/java/com/squareup/kotlinpoet/Import.kt:32	compareTo	-	-
+258	src/main/java/com/squareup/kotlinpoet/KModifier.kt:87	checkTarget	-	-
+259	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:103	hashCode	-	104:410 105:410 107:410
+260	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:115	get	-	-
+261	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:123	get	-	-
+262	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:130	get	-	138:311
+263	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:144	get	-	-
+264	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:42	copy	-	47:265
+265	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:50	copy	-	-
+266	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:59	emit	-	68:90 72:94 74:94 79:94 61:108 65:108 82:108 78:312
+267	src/main/java/com/squareup/kotlinpoet/LambdaTypeName.kt:87	equals	-	90:431
+268	src/main/java/com/squareup/kotlinpoet/LineWrapper.kt:102	close	-	103:269
+269	src/main/java/com/squareup/kotlinpoet/LineWrapper.kt:107	emitCurrentLine	-	119:270 129:270 108:271
+270	src/main/java/com/squareup/kotlinpoet/LineWrapper.kt:135	emitSegmentRange	-	-
+271	src/main/java/com/squareup/kotlinpoet/LineWrapper.kt:157	foldUnsafeBreaks	-	-
+272	src/main/java/com/squareup/kotlinpoet/LineWrapper.kt:49	append	-	65:274
+273	src/main/java/com/squareup/kotlinpoet/LineWrapper.kt:86	appendNonWrapping	-	-
+274	src/main/java/com/squareup/kotlinpoet/LineWrapper.kt:93	newline	-	96:269
+275	src/main/java/com/squareup/kotlinpoet/MemberName.kt:131	reference	-	132:73 133:73
+276	src/main/java/com/squareup/kotlinpoet/MemberName.kt:136	emit	-	138:102 140:102 138:108 141:108 138:534
+277	src/main/java/com/squareup/kotlinpoet/MemberName.kt:145	toString	-	-
+278	src/main/java/com/squareup/kotlinpoet/MemberName.kt:151	member	-	-
+279	src/main/java/com/squareup/kotlinpoet/MemberName.kt:156	member	-	157:40 157:278
+280	src/main/java/com/squareup/kotlinpoet/MemberName.kt:165	member	-	166:39 166:278
+281	src/main/java/com/squareup/kotlinpoet/NameAllocator.kt:106	get	-	-
+282	src/main/java/com/squareup/kotlinpoet/NameAllocator.kt:115	copy	-	-
+283	src/main/java/com/squareup/kotlinpoet/NameAllocator.kt:120	toJavaIdentifier	-	-
+284	src/main/java/com/squareup/kotlinpoet/NameAllocator.kt:87	newName	-	91:283
+285	src/main/java/com/squareup/kotlinpoet/OriginatingElementsHolder.kt:35	addOriginatingElement	-	-
+286	src/main/java/com/squareup/kotlinpoet/OriginatingElementsHolder.kt:41	buildOriginatingElements	-	42:533
+287	src/main/java/com/squareup/kotlinpoet/OriginatingElementsHolder.kt:44	buildOriginatingElements	-	45:533
+288	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:107	addModifiers	-	-
+289	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:111	addModifiers	-	-
+290	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:120	jvmModifiers	-	-
+291	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:124	defaultValue	-	125:73 125:292
+292	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:127	defaultValue	-	-
+293	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:133	addAnnotation	-	133:1
+294	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:136	addAnnotations	-	137:2
+295	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:140	addAnnotation	-	140:3
+296	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:146	addAnnotation	-	146:4
+297	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:149	addAnnotation	-	149:5
+298	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:152	addKdoc	-	152:123
+299	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:155	addKdoc	-	155:124
+300	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:158	build	-	-
+301	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:167	get	-	171:300 170:303 169:425
+302	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:179	parametersOf	-	-
+303	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:182	builder	-	187:288
+304	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:190	builder	-	191:303 191:427
+305	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:193	builder	-	197:303 197:426
+306	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:199	builder	-	204:289
+307	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:207	builder	-	211:306 211:427
+308	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:213	builder	-	217:306 217:426
+309	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:219	unnamed	-	219:311 219:426
+310	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:221	unnamed	-	221:311 221:427
+311	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:223	unnamed	-	223:300
+312	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:230	emit	-	235:108 240:108 245:108 249:108 254:108 257:108 241:118 253:119 233:313
+313	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:54	emit	-	60:87 61:88 62:89 64:93 63:94 65:94 66:314 60:521
+314	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:69	emitDefaultValue	-	71:46 71:94
+315	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:75	equals	-	79:317
+316	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:82	hashCode	-	82:317
+317	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:84	toString	-	84:97 84:313
+318	src/main/java/com/squareup/kotlinpoet/ParameterSpec.kt:86	toBuilder	-	88:68
+319	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:103	nestedClass	-	104:32
+320	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:106	equals	-	109:431
+321	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:120	hashCode	-	123:37 121:410 122:410
+322	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:132	parameterizedBy	-	-
+323	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:139	parameterizedBy	-	142:40 142:426
+324	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:147	parameterizedBy	-	150:39 150:427
+325	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:155	parameterizedBy	-	-
+326	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:162	parameterizedBy	-	165:40 165:426
+327	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:170	parameterizedBy	-	173:39 173:427
+328	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:178	plusParameter	-	180:322
+329	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:185	plusParameter	-	187:323
+330	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:192	plusParameter	-	194:324
+331	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:197	get	-	201:39 212:319 212:331 210:424
+332	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:219	get	-	246:18 233:332 237:334 225:426 235:426 225:429 242:554 241:557
+333	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:258	asParameterizedTypeName	-	259:331
+334	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:265	asTypeName	-	275:332 268:429 268:513
+335	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:45	copy	-	-
+336	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:53	copy	-	-
+337	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:62	plusParameter	-	-
+338	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:71	plusParameter	-	72:40 72:337
+339	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:74	plusParameter	-	75:39 75:337
+340	src/main/java/com/squareup/kotlinpoet/ParameterizedTypeName.kt:77	emit	-	84:35 81:108 87:108 89:108 94:108 80:412 91:412 79:413 83:413 90:413 92:414
+341	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:131	fromPrimaryConstructorParameter	-	136:52 132:345 133:361 137:366 139:367
+342	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:142	equals	-	146:344
+343	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:149	hashCode	-	149:344
+344	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:151	toString	-	151:97 151:374
+345	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:154	toBuilder	-	157:68
+346	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:199	mutable	-	-
+347	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:203	addModifiers	-	-
+348	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:207	addModifiers	-	-
+349	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:211	addTypeVariables	-	-
+350	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:215	addTypeVariable	-	-
+351	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:219	initializer	-	220:73 220:352
+352	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:222	initializer	-	-
+353	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:227	delegate	-	228:73 228:354
+354	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:230	delegate	-	-
+355	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:235	getter	-	-
+356	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:240	setter	-	-
+357	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:245	receiver	-	-
+358	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:253	receiver	-	253:357 253:427
+359	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:255	receiver	-	255:357 255:426
+360	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:259	addAnnotation	-	259:1
+361	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:262	addAnnotations	-	263:2
+362	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:266	addAnnotation	-	266:3
+363	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:272	addAnnotation	-	272:4
+364	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:275	addAnnotation	-	275:5
+365	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:278	addKdoc	-	278:123
+366	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:281	addKdoc	-	281:124
+367	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:284	build	-	292:258
+368	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:299	builder	-	304:347
+369	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:307	builder	-	308:368 308:427
+370	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:310	builder	-	314:368 314:426
+371	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:316	builder	-	321:348
+372	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:329	builder	-	333:371 333:427
+373	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:335	builder	-	339:371 339:426
+374	src/main/java/com/squareup/kotlinpoet/PropertySpec.kt:65	emit	-	101:46 103:73 77:87 80:88 81:89 79:90 84:91 107:92 82:93 99:93 120:93 122:93 125:93 127:93 89:94 91:94 94:94 102:95 85:108 97:108 108:108 121:255 126:255 77:521
+375	src/main/java/com/squareup/kotlinpoet/Taggable.kt:106	tag	-	107:385
+376	src/main/java/com/squareup/kotlinpoet/Taggable.kt:117	tag	-	118:385
+377	src/main/java/com/squareup/kotlinpoet/Taggable.kt:128	tag	-	129:385
+378	src/main/java/com/squareup/kotlinpoet/Taggable.kt:139	tag	-	140:385
+379	src/main/java/com/squareup/kotlinpoet/Taggable.kt:150	tag	-	151:385
+380	src/main/java/com/squareup/kotlinpoet/Taggable.kt:153	buildTagMap	-	-
+381	src/main/java/com/squareup/kotlinpoet/Taggable.kt:158	invoke	-	158:525
+382	src/main/java/com/squareup/kotlinpoet/Taggable.kt:28	tag	-	28:383
+383	src/main/java/com/squareup/kotlinpoet/Taggable.kt:31	tag	-	-
+384	src/main/java/com/squareup/kotlinpoet/Taggable.kt:51	tag	-	51:385
+385	src/main/java/com/squareup/kotlinpoet/Taggable.kt:62	tag	-	-
+386	src/main/java/com/squareup/kotlinpoet/Taggable.kt:73	tag	-	73:383
+387	src/main/java/com/squareup/kotlinpoet/Taggable.kt:84	tag	-	85:385
+388	src/main/java/com/squareup/kotlinpoet/Taggable.kt:95	tag	-	96:385
+389	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:101	addAnnotation	-	101:1
+390	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:104	addAnnotations	-	105:2
+391	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:108	addAnnotation	-	108:3
+392	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:114	addAnnotation	-	114:4
+393	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:117	addAnnotation	-	117:5
+394	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:120	addKdoc	-	120:123
+395	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:123	addKdoc	-	123:124
+396	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:126	build	-	-
+397	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:141	builder	-	-
+398	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:148	builder	-	149:397 149:427
+399	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:151	builder	-	152:397 152:426
+400	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:37	emit	-	38:87 39:88 40:89 42:91 41:94 43:94 44:108 38:521
+401	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:47	equals	-	51:403
+402	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:54	hashCode	-	54:403
+403	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:56	toString	-	56:97 56:400
+404	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:59	toBuilder	-	63:68
+405	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:79	addModifiers	-	-
+406	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:83	addModifiers	-	-
+407	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:87	addModifier	-	-
+408	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:91	addTypeVariables	-	-
+409	src/main/java/com/squareup/kotlinpoet/TypeAliasSpec.kt:95	addTypeVariable	-	-
+410	src/main/java/com/squareup/kotlinpoet/TypeName.kt:109	hashCode	-	-
+411	src/main/java/com/squareup/kotlinpoet/TypeName.kt:115	toString	-	-
+412	src/main/java/com/squareup/kotlinpoet/TypeName.kt:117	emit	-	-
+413	src/main/java/com/squareup/kotlinpoet/TypeName.kt:119	emitAnnotations	-	121:24 122:108
+414	src/main/java/com/squareup/kotlinpoet/TypeName.kt:126	emitNullable	-	128:108
+415	src/main/java/com/squareup/kotlinpoet/TypeName.kt:133	get	-	-
+416	src/main/java/com/squareup/kotlinpoet/TypeName.kt:139	visitPrimitive	-	-
+417	src/main/java/com/squareup/kotlinpoet/TypeName.kt:153	visitDeclared	-	154:41 172:319 169:415
+418	src/main/java/com/squareup/kotlinpoet/TypeName.kt:178	visitError	-	179:417
+419	src/main/java/com/squareup/kotlinpoet/TypeName.kt:182	visitArray	-	183:322 183:415
+420	src/main/java/com/squareup/kotlinpoet/TypeName.kt:186	visitTypeVariable	-	190:509
+421	src/main/java/com/squareup/kotlinpoet/TypeName.kt:193	visitWildcard	-	194:546
+422	src/main/java/com/squareup/kotlinpoet/TypeName.kt:197	visitNoType	-	-
+423	src/main/java/com/squareup/kotlinpoet/TypeName.kt:202	defaultAction	-	-
+424	src/main/java/com/squareup/kotlinpoet/TypeName.kt:210	get	-	223:39 222:322 228:322 225:331 222:424 228:424 227:510 226:547
+425	src/main/java/com/squareup/kotlinpoet/TypeName.kt:343	asTypeName	-	343:415
+426	src/main/java/com/squareup/kotlinpoet/TypeName.kt:347	asTypeName	-	347:40
+427	src/main/java/com/squareup/kotlinpoet/TypeName.kt:351	asTypeName	-	351:424
+428	src/main/java/com/squareup/kotlinpoet/TypeName.kt:357	typeNameOf	-	357:334
+429	src/main/java/com/squareup/kotlinpoet/TypeName.kt:81	copy	-	85:430
+430	src/main/java/com/squareup/kotlinpoet/TypeName.kt:88	copy	-	-
+431	src/main/java/com/squareup/kotlinpoet/TypeName.kt:96	equals	-	-
+432	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:108	emit	-	143:73 145:73 152:73 221:73 223:73 226:73 230:73 123:76 159:76 234:76 130:80 293:80 181:84 246:84 215:85 324:85 127:87 167:87 128:88 169:88 187:88 170:89 192:89 168:90 178:91 237:92 140:93 158:93 129:94 176:94 132:95 159:95 234:95 296:95 131:108 133:108 138:108 162:108 165:108 174:108 186:108 191:108 196:108 240:108 243:108 250:108 252:108 257:108 260:108 285:108 294:108 298:108 304:108 312:108 318:108 326:108 328:108 247:118 295:118 297:119 323:119 305:255 313:255 199:312 211:313 209:314 202:374 286:374 251:432 319:432 280:433 291:433 122:434 127:436 167:436 286:440 305:441 313:441 319:442
+433	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:266	possiblyEmitInitializer	-	271:95 270:108
+434	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:336	constructorProperties	-	350:254 356:341 352:435
+435	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:364	isPropertyInitializerConstructorParameter	-	368:49 368:73 369:527
+436	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:381	kdocWithConstructorParameters	-	391:51 393:55 394:55 396:72 388:80 393:80 385:434 383:521 391:521 394:521
+437	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:419	equals	-	423:439
+438	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:426	hashCode	-	426:439
+439	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:428	toString	-	428:97 428:432
+440	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:441	implicitPropertyModifiers	-	-
+441	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:450	implicitFunctionModifiers	-	-
+442	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:458	implicitTypeModifiers	-	-
+443	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:509	addModifiers	-	-
+444	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:514	addModifiers	-	-
+445	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:519	addTypeVariables	-	-
+446	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:523	addTypeVariable	-	-
+447	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:527	primaryConstructor	-	-
+448	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:545	superclass	-	546:449
+449	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:551	checkCanHaveSuperclass	-	-
+450	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:560	checkCanHaveInitializerBlocks	-	-
+451	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:573	superclass	-	573:427 573:448
+452	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:575	superclass	-	575:426 575:448
+453	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:577	addSuperclassConstructorParameter	-	581:73 581:454
+454	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:584	addSuperclassConstructorParameter	-	585:449
+455	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:589	addSuperinterfaces	-	-
+456	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:593	addSuperinterface	-	597:79 604:429
+457	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:618	addSuperinterface	-	621:427 621:456
+458	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:623	addSuperinterface	-	626:426 626:456
+459	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:628	addSuperinterface	-	631:426 631:460
+460	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:633	addSuperinterface	-	644:73 640:254 644:456
+461	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:647	addEnumConstant	-	649:483 649:499
+462	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:657	addProperties	-	-
+463	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:661	addProperty	-	-
+464	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:678	addProperty	-	679:367 679:368 679:463
+465	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:685	addProperty	-	686:427 686:464
+466	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:688	addProperty	-	689:426 689:464
+467	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:691	addProperty	-	692:367 692:371 692:463
+468	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:698	addProperty	-	699:427 699:467
+469	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:701	addProperty	-	702:426 702:467
+470	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:704	addInitializerBlock	-	710:55 714:55 712:68 711:69 713:70 705:450
+471	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:717	addFunctions	-	718:472
+472	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:721	addFunction	-	-
+473	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:725	addTypes	-	-
+474	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:729	addType	-	-
+475	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:734	contextReceivers	-	-
+476	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:741	addAnnotation	-	741:1
+477	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:744	addAnnotations	-	745:2
+478	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:748	addAnnotation	-	748:3
+479	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:754	addAnnotation	-	754:4
+480	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:757	addAnnotation	-	757:5
+481	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:760	addKdoc	-	760:123
+482	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:763	addKdoc	-	763:124
+483	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:766	build	-	799:79 853:426 810:440 772:449 794:537 793:538 821:538
+484	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:86	toBuilder	-	89:68 98:68
+485	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:884	classBuilder	-	-
+486	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:886	classBuilder	-	887:485
+487	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:889	expectClassBuilder	-	-
+488	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:892	expectClassBuilder	-	893:487
+489	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:895	valueClassBuilder	-	-
+490	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:898	objectBuilder	-	-
+491	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:900	objectBuilder	-	901:490
+492	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:904	companionObjectBuilder	-	-
+493	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:907	interfaceBuilder	-	-
+494	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:909	interfaceBuilder	-	910:493
+495	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:912	funInterfaceBuilder	-	-
+496	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:915	funInterfaceBuilder	-	916:495
+497	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:918	enumBuilder	-	-
+498	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:920	enumBuilder	-	921:497
+499	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:923	anonymousClassBuilder	-	-
+500	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:925	annotationBuilder	-	-
+501	src/main/java/com/squareup/kotlinpoet/TypeSpec.kt:928	annotationBuilder	-	929:500
+502	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:118	invoke	-	119:520
+503	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:125	invoke	-	130:520
+504	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:140	invoke	-	145:520
+505	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:155	invoke	-	160:520
+506	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:170	invoke	-	174:520
+507	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:180	invoke	-	187:426 185:520
+508	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:195	invoke	-	202:427 200:520
+509	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:214	get	-	228:415
+510	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:240	get	-	251:424
+511	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:273	asTypeVariableName	-	274:512
+512	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:282	asTypeVariableName	-	286:520
+513	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:289	asTypeVariableName	-	290:520
+514	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:42	copy	-	47:515
+515	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:50	copy	-	59:516
+516	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:68	withoutImplicitBound	-	-
+517	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:72	emit	-	72:108
+518	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:74	equals	-	77:431
+519	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:89	hashCode	-	90:410
+520	src/main/java/com/squareup/kotlinpoet/TypeVariableName.kt:99	of	-	104:539
+521	src/main/java/com/squareup/kotlinpoet/Util.kt:141	ensureEndsWithNewLine	-	145:44 144:51 155:72 141:79
+522	src/main/java/com/squareup/kotlinpoet/Util.kt:22	append	-	-
+523	src/main/java/com/squareup/kotlinpoet/Util.kt:23	append	-	-
+524	src/main/java/com/squareup/kotlinpoet/Util.kt:24	append	-	-
+525	src/main/java/com/squareup/kotlinpoet/Util.kt:27	toImmutableMap	-	-
+526	src/main/java/com/squareup/kotlinpoet/Util.kt:275	failIfEscapeInvalid	-	-
+527	src/main/java/com/squareup/kotlinpoet/Util.kt:282	escapeIfNecessary	-	286:526 283:529 284:530 285:531 282:532
+528	src/main/java/com/squareup/kotlinpoet/Util.kt:288	alreadyEscaped	-	-
+529	src/main/java/com/squareup/kotlinpoet/Util.kt:290	escapeIfKeyword	-	290:528
+530	src/main/java/com/squareup/kotlinpoet/Util.kt:292	escapeIfHasAllowedCharacters	-	292:528
+531	src/main/java/com/squareup/kotlinpoet/Util.kt:294	escapeIfAllCharactersAreUnderscore	-	294:528
+532	src/main/java/com/squareup/kotlinpoet/Util.kt:296	escapeIfNotJavaIdentifier	-	301:528
+533	src/main/java/com/squareup/kotlinpoet/Util.kt:30	toImmutableList	-	-
+534	src/main/java/com/squareup/kotlinpoet/Util.kt:309	escapeSegmentsIfNecessary	-	311:527
+535	src/main/java/com/squareup/kotlinpoet/Util.kt:33	toImmutableSet	-	-
+536	src/main/java/com/squareup/kotlinpoet/Util.kt:36	toEnumSet	-	-
+537	src/main/java/com/squareup/kotlinpoet/Util.kt:39	requireNoneOrOneOf	-	-
+538	src/main/java/com/squareup/kotlinpoet/Util.kt:46	requireNoneOf	-	-
+539	src/main/java/com/squareup/kotlinpoet/Util.kt:52	isOneOf	-	-
+540	src/main/java/com/squareup/kotlinpoet/Util.kt:55	containsAnyOf	-	-
+541	src/main/java/com/squareup/kotlinpoet/Util.kt:58	characterLiteralWithoutSingleQuotes	-	-
+542	src/main/java/com/squareup/kotlinpoet/Util.kt:70	escapeCharacterLiterals	-	71:541
+543	src/main/java/com/squareup/kotlinpoet/Util.kt:80	stringLiteralWithQuotes	-	133:541
+544	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:107	consumerOf	-	108:427 108:557
+545	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:110	consumerOf	-	111:426 111:557
+546	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:113	get	-	123:415 126:415 126:554 123:557
+547	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:130	get	-	135:424 136:424
+548	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:147	asWildcardTypeName	-	148:546
+549	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:155	asWildcardTypeName	-	156:547
+550	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:39	copy	-	-
+551	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:47	emit	-	49:94 51:94 50:108
+552	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:55	equals	-	58:431
+553	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:68	hashCode	-	69:410
+554	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:81	producerOf	-	-
+555	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:89	producerOf	-	90:427 90:554
+556	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:92	producerOf	-	93:426 93:554
+557	src/main/java/com/squareup/kotlinpoet/WildcardTypeName.kt:99	consumerOf	-	-
+558	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:103	synchronized	-	105:243
+559	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:108	strictfp	-	108:243
+560	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:110	jvmField	-	110:364
+561	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:112	jvmStatic	-	112:364
+562	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:114	jvmSuppressWildcards	-	116:360 116:572
+563	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:118	transient	-	118:364
+564	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:120	volatile	-	120:364
+565	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:122	jvmSuppressWildcards	-	123:429 123:572
+566	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:125	jvmWildcard	-	126:11 126:23 126:429
+567	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:130	jvmDefault	-	131:364
+568	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:135	jvmDefault	-	135:243
+569	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:33	jvmName	-	36:8 35:10 37:11 34:23 33:136
+570	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:40	jvmMultifileClass	-	42:10 43:11 41:23 40:136
+571	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:46	jvmSuppressWildcards	-	47:476 47:572
+572	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:49	jvmSuppressWildcardsAnnotation	-	51:8 52:11 50:23
+573	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:54	jvmInline	-	54:480
+574	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:56	jvmRecord	-	56:480
+575	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:58	jvmStatic	-	60:243
+576	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:63	jvmOverloads	-	67:243
+577	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:70	jvmName	-	74:8 75:11 73:23 72:239
+578	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:79	throws	-	80:581
+579	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:82	throws	-	83:581
+580	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:85	throws	-	86:581
+581	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:88	throws	-	91:8 92:11 90:23 89:239
+582	src/main/java/com/squareup/kotlinpoet/jvm/JvmAnnotations.kt:95	jvmSuppressWildcards	-	100:239 100:572
+583	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:104	getTypeVariableTypeMirrorRecursive	T005	108:411 111:411 106:425 105:605
+584	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:116	getPrimitiveTypeMirror	T006	117:425 118:425 119:425 120:425 121:425 122:425 123:425 124:425
+585	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:127	getArrayTypeMirror	T007	129:40 129:322 128:425 128:606
+586	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:132	getVoidTypeMirror	T008	133:425
+587	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:136	getNullTypeMirror	T009	138:425
+588	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:144	parameterizedType	T010	145:323 146:411
+589	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:149	starProjection	T011	150:411
+590	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:154	starProjectionFromMirror	T012	157:411 156:425
+591	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:160	varianceOutType	T013	162:411 161:556
+592	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:165	varianceOutTypeFromMirror	T014	171:411 170:425
+593	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:174	varianceInType	T015	176:411 175:545
+594	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:179	varianceInTypeFromMirror	T016	185:411 184:425
+595	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:188	typeVariable	T017	190:411
+596	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:193	kType	T018	194:334 196:334 198:334 200:334 204:334 194:411 196:411 198:411 200:411 204:411
+597	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:209	asElement	-	-
+598	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:211	getEnclosingType	-	-
+599	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:213	getTypeArguments	-	-
+600	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:215	getKind	-	-
+601	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:217	accept	-	-
+602	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:219	getAnnotationsByType	-	-
+603	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:222	getAnnotation	-	-
+604	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:224	getAnnotationMirrors	-	-
+605	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:44	getElement	-	-
+606	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:46	getMirror	-	46:605
+607	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:48	getBasicTypeMirror	T001	50:39 52:40 54:40 49:425 51:425 53:425 49:606 51:606 53:606
+608	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:57	getParameterizedTypeMirror	T002	60:40 60:322 59:425 58:605 58:606
+609	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:63	getErrorType	T003	65:40 65:425 64:605
+610	src/test/java/com/squareup/kotlinpoet/AbstractTypesTest.kt:78	getTypeVariableTypeMirror	T004	82:40 83:40 84:40 86:425 88:425 90:425 92:425 94:425 96:425 98:425 79:605
+611	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:121	annotatedNestedType	T027	123:11 123:23 125:411 124:426 124:429
+612	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:131	annotatedNestedParameterizedType	T028	134:11 134:23 135:323 137:411 136:429
+613	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:32	annotated	T019	33:426 35:426 36:429
+614	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:40	annotatedType	T020	43:411 42:426 43:429
+615	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:47	annotatedTwice	T021	53:11 53:23 55:411 49:426 51:429
+616	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:59	annotatedParameterizedType	T022	61:323 62:411 62:429
+617	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:66	annotatedArgumentOfParameterizedType	T023	69:40 70:322 70:411 68:426 68:429
+618	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:74	annotatedWildcardTypeNameWithSuper	T024	77:411 76:426 76:429 77:557
+619	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:81	annotatedWildcardTypeNameWithExtends	T025	84:411 83:426 83:429 84:554
+620	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:88	annotatedEquivalence	T026	90:40 91:323 93:556 89:621 90:621 91:621 92:621 93:621
+621	src/test/java/com/squareup/kotlinpoet/AnnotatedTypeNameTest.kt:96	annotatedEquivalence	-	104:410 106:410 107:410 110:410 111:410 100:429 101:429 103:429 106:429 107:429 111:429
+622	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:126	defaultAnnotationWithImport	T031	129:19 133:130 132:177 131:476 132:483 130:485
+623	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:157	emptyArray	T032	160:7 167:7 159:8 166:8 160:11 167:11 158:22
+624	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:176	reflectAnnotation	T033	178:18 180:638
+625	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:204	reflectAnnotationWithDefaults	T034	206:18 208:638
+626	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:243	useSiteTarget	T035	245:7 250:7 255:7 260:7 249:10 254:10 259:10 245:11 250:11 255:11 260:11 244:23
+627	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:266	deprecatedTest	T036	272:7 268:8 269:8 270:11 267:23
+628	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:278	modifyMembers	T037	286:7 280:8 281:8 286:11 279:23 284:73
+629	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:292	annotationStringsAreConstant	T038	297:7 295:8 297:11 294:23
+630	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:303	literalAnnotation	T039	305:8 306:11 304:23 316:130 309:141 315:176 308:179 311:237 312:237 313:246 310:247
+631	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:330	functionOnlyLiteralAnnotation	T040	333:8 334:11 332:20 332:38 339:195 336:237 337:246 335:247
+632	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:348	getOnValueArrayTypeMirrorShouldNameValueArg	T041	353:19 355:476 358:483 351:485 358:639
+633	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:374	getOnVarargMirrorShouldNameValueArg	T042	379:19 385:476 388:483 377:485 388:639
+634	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:402	getOnValueArrayTypeAnnotationShouldNameValueArg	T043	407:18 407:476 409:483 406:485 409:639
+635	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:424	getOnVarargAnnotationShouldNameValueArg	T044	428:18 428:476 430:483 427:485 430:639
+636	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:43	toString	-	-
+637	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:450	annotationsWithTypeParameters	T045	497:11 532:11 492:21 531:21 556:130 549:140 550:140 551:140 552:140 553:140 554:176 548:179 474:197 482:197 483:203 476:208 475:224 484:224 508:224 522:224 544:224 461:226 485:226 477:237 486:237 462:246 478:246 487:246 509:246 523:246 545:246 473:247 481:247 460:249 507:249 521:249 543:249 470:322 494:328 531:328 495:337 456:351 503:351 517:351 539:351 516:360 457:367 504:367 518:367 540:367 502:368 515:368 538:368 455:370 528:429 459:447 506:447 520:447 542:447 468:456 454:463 501:463 514:463 537:463 472:472 480:472 500:476 499:478 513:478 536:478 464:483 489:483 511:483 525:483 547:483 498:485 512:485 535:485 453:486 467:491
+638	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:595	toString	-	596:476 596:483 596:485 596:639
+639	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:598	toString	-	599:130 599:177
+640	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:85	equalsAndHashCode	T029	89:6 93:6 90:8 91:8 86:11 87:11 90:11 91:11 86:22 87:22 90:22 91:22
+641	src/test/java/com/squareup/kotlinpoet/AnnotationSpecTest.kt:96	defaultAnnotation	T030	99:19 101:638
+642	src/test/java/com/squareup/kotlinpoet/AssertThrows.kt:21	assertThrows	-	-
+643	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:101	classNameFromClass	T053	102:39 104:39
+644	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:108	classNameFromKClass	T054	109:40 111:40 116:40
+645	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:121	classNameFromKClassSpecialCases	T055	122:40 123:40 124:40 125:40 126:40 127:40 128:40 129:40 130:40 131:40
+646	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:134	peerClass	T056	135:33 137:33 139:33 135:40 136:40
+647	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:143	fromClassRejectionTypes	T057	145:39 149:39 153:39 144:642 148:642 152:642
+648	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:163	fromEmptySimpleName	T058	164:642
+649	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:169	reflectionName	T059	170:30 172:30 174:30 176:30 178:30 180:30 172:40 174:40
+650	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:184	constructorReferences	T060	185:31 187:31 189:31 191:31 193:31 185:40 187:40 185:49 187:49 189:49 191:49 193:49
+651	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:197	spacesEscaping	T061	206:130 200:141 205:176 199:179 202:237 203:246 201:247
+652	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:219	emptySimpleNamesForbidden	T062	220:642 224:642 231:642 235:642
+653	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:243	equalsAndHashCode	T063	247:37
+654	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:250	equalsDifferentiatesPackagesFromSimpleNames	T064	-
+655	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:257	equalsDifferentiatesNullabilityAndAnnotations	T065	259:11 259:40 259:429 260:429
+656	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:263	equalsAndHashCodeIgnoreTags	T066	265:27 268:37
+657	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:271	compareTo	T067	-
+658	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:28	bestGuessForString_simpleClass	T046	29:38
+659	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:281	compareToConsistentWithEquals	T068	284:34
+660	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:287	compareToDifferentiatesPackagesFromSimpleNames	T069	-
+661	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:316	compareToDifferentiatesNullabilityAndAnnotations	T070	328:11 328:40
+662	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:33	bestGuessNonAscii	T047	34:38
+663	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:339	compareToDifferentiatesByAnnotation	T071	344:11 349:11 350:11 356:11 344:40 349:40 350:40 356:40
+664	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:367	compareToDoesNotDifferentiateByTag	T072	379:34 380:34
+665	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:45	bestGuessForString_nestedClass	T048	46:38 48:38
+666	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:57	bestGuessForString_defaultPackage	T049	58:38 60:38 62:38
+667	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:66	bestGuessForString_confusingInput	T050	67:668 68:668 69:668 70:668 71:668 72:668 73:668 74:668 75:668 76:668 77:668 78:668
+668	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:81	assertBestGuessThrows	-	83:38 82:642
+669	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:87	createNestedClass	T051	89:32 91:32
+670	src/test/java/com/squareup/kotlinpoet/ClassNameTest.kt:95	classNameFromTypeElement	T052	98:41
+671	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:106	multipleNamedArguments	T085	115:49 112:54 113:72 111:74
+672	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:120	namedNewline	T086	124:49 123:54 123:72 123:74
+673	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:127	danglingNamed	T087	131:54 131:72 131:74 130:642
+674	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:135	indexTooHigh	T088	137:55 137:72 137:74 136:642
+675	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:141	indexIsZero	T089	143:55 143:72 143:74 142:642
+676	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:147	indexIsNegative	T090	149:55 149:72 149:74 148:642
+677	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:153	indexWithoutFormatType	T091	155:55 155:72 155:74 154:642
+678	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:159	indexWithoutFormatTypeNotAtStringEnd	T092	161:55 161:72 161:74 160:642
+679	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:165	indexButNoArguments	T093	167:55 167:72 167:74 166:642
+680	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:171	formatIndicatorAlone	T094	173:55 173:72 173:74 172:642
+681	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:177	formatIndicatorWithoutIndexOrFormatType	T095	179:55 179:72 179:74 178:642
+682	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:183	sameIndexCanBeUsedWithDifferentFormats	T096	185:40 187:49 185:55 186:72 184:74
+683	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:190	tooManyStatementEnters	T097	196:49 192:67 193:72 191:74 194:642
+684	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:209	statementExitWithoutStatementEnter	T098	215:49 211:67 212:72 210:74 213:642
+685	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:228	nullableType	T099	233:40 239:40 231:49 237:49 243:49 248:49 230:73 236:73 242:73 247:73 234:322 240:322 229:426 234:426 240:426 246:426 229:429 233:429 234:429 235:429 239:429 240:429 241:429 246:429 246:554
+686	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:23	equalsAndHashCode	T073	27:48 31:48 28:55 29:55 24:72 25:72 28:72 29:72 24:74 25:74 28:74 29:74
+687	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:251	withoutPrefixMatching	T100	253:73 254:73 256:73 258:73 259:73 261:73 263:73 264:73 266:73 268:73 269:73 271:73 273:73 274:73 276:73 278:73 279:73 281:73 283:73 284:73 286:73 288:73 289:73 291:73 293:73 294:73 296:73 254:81 259:81 264:81 269:81 274:81 279:81 284:81 289:81 294:81
+688	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:299	withoutPrefixNoArgs	T101	301:73 302:73 304:73 306:73 307:73 309:73 311:73 312:73 314:73 316:73 317:73 319:73 321:73 322:73 324:73 326:73 327:73 329:73 331:73 332:73 334:73 336:73 337:73 339:73 341:73 342:73 344:73 302:81 307:81 312:81 317:81 322:81 327:81 332:81 337:81 342:81
+689	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:34	of	T074	36:49 35:73
+690	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:347	withoutPrefixArgMismatch	T102	349:73 350:73 354:73 355:73 350:81 355:81
+691	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:360	withoutPrefixFormatPartMismatch	T103	362:73 363:73 367:73 368:73 363:81 368:81
+692	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:373	withoutPrefixTooShort	T104	375:73 376:73 380:73 381:73 376:81 381:81
+693	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:386	trimEmpty	T105	387:44 387:73 388:73
+694	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:39	percentEscapeCannotBeIndexed	T075	41:55 41:72 41:74 40:642
+695	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:391	trimNoPlaceholders	T106	392:44 392:73 393:73
+696	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:396	trimPlaceholdersWithArgs	T107	397:44 397:73 398:73
+697	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:401	trimNoArgPlaceholderMiddle	T108	402:44 402:73 403:73
+698	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:406	trimNoArgPlaceholderStart	T109	407:44 407:73 408:73
+699	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:411	trimNoArgPlaceholderEnd	T110	412:44 412:73 413:73
+700	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:416	trimNoArgPlaceholdersStartEnd	T111	417:44 417:73 418:73
+701	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:421	trimMultipleNoArgPlaceholders	T112	423:44 423:73 425:73
+702	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:428	trimOnlyNoArgPlaceholders	T113	429:44 429:73 430:73
+703	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:433	replaceSimple	T114	434:45 434:73 435:73
+704	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:438	replaceNoMatches	T115	439:45 439:73 440:73
+705	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:443	replaceRegex	T116	444:45 444:73 445:73
+706	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:448	joinToCode	T117	449:73 451:73 450:76
+707	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:45	nameFormatCanBeIndexed	T076	47:49 46:55 46:72 46:74
+708	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:454	beginControlFlowWithParams	T118	460:49 456:63 458:66 457:67 459:72 455:74
+709	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:470	beginControlFlowWithParamsAndTemplateString	T119	476:49 472:63 474:66 473:67 475:72 471:74
+710	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:486	buildCodeBlock	T120	494:49 488:63 490:65 492:66 489:67 491:67 487:77
+711	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:50	literalFormatCanBeIndexed	T077	52:49 51:55 51:72 51:74
+712	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:506	nonWrappingControlFlow	T121	516:130 508:141 515:176 507:179 510:234 511:235 512:236 513:246 509:247
+713	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:532	ensureEndsWithNewLineWithNoArgs	T122	539:49 535:55 534:67 536:67 537:72 533:74 539:521
+714	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:549	%N escapes keywords	T123	551:49 551:73 550:246 550:247
+715	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:55	stringFormatCanBeIndexed	T078	57:49 56:55 56:72 56:74
+716	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:554	%N escapes spaces	T124	556:49 556:73 555:246 555:247
+717	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:559	clear	T125	564:49 560:67 562:71 564:72 560:74
+718	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:567	withIndent	T126	584:49 570:67 572:67 573:67 575:67 576:67 578:67 580:67 582:72 571:78 574:78
+719	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:599	dontEscapeBackslashesInRawStrings	T127	601:49 603:49 601:73 603:73
+720	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:60	typeFormatCanBeIndexed	T079	62:49 61:55 61:72 61:74
+721	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:607	useUnderscoresOnLargeDecimalLiterals	T128	608:49 609:49 610:49 611:49 612:49 613:49 614:49 615:49 616:49 617:49 619:49 620:49 621:49 622:49 623:49 624:49 625:49 626:49 627:49 628:49 608:73 609:73 610:73 611:73 612:73 613:73 614:73 615:73 616:73 617:73 619:73 620:73 621:73 622:73 623:73 624:73 625:73 626:73 627:73 628:73
+722	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:65	simpleNamedArgument	T080	69:49 68:54 68:72 68:74
+723	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:72	repeatedNamedArgument	T081	78:49 76:54 77:72 75:74
+724	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:83	namedAndNoArgFormat	T082	88:49 87:54 87:72 86:74
+725	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:91	missingNamedArgument	T083	94:54 94:72 94:74 92:642
+726	src/test/java/com/squareup/kotlinpoet/CodeBlockTest.kt:98	lowerCaseNamed	T084	102:54 102:72 102:74 99:642
+727	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:126	topLevelProperties	T131	131:73 136:130 128:142 129:142 134:176 127:179 131:352 128:367 132:367 128:370 130:370
+728	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:148	topLevelFunctions	T132	165:130 150:141 156:141 163:176 149:179 152:197 158:197 159:208 153:211 160:237 154:246 161:246 151:247 157:247
+729	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:177	initBlockInExpectForbidden	T133	180:73 180:470 179:487 178:642
+730	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:184	expectFunctionBodyForbidden	T134	189:237 190:246 188:247 187:472 192:483 186:487 185:642
+731	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:196	expectPropertyInitializerForbidden	T135	201:351 202:367 200:370 199:463 198:487 197:642
+732	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:207	expectPropertyGetterForbidden	T136	214:237 215:246 213:250 212:355 217:367 211:370 210:463 209:487 208:642
+733	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:222	expectPropertySetterForbidden	T137	230:226 231:237 232:246 229:251 227:346 228:356 234:367 226:370 225:463 224:487 223:642
+734	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:25	crossplatform	T129	71:130 67:140 68:143 69:176 66:179 39:208 50:208 57:211 33:224 44:224 49:224 55:224 56:224 34:246 40:246 45:246 51:246 58:246 38:247 43:247 48:247 54:247 32:249 61:322 36:367 36:368 65:396 62:397 64:405 63:409 61:426 30:443 29:446 31:447 36:463 37:472 42:472 47:472 53:472 60:483 28:487
+735	src/test/java/com/squareup/kotlinpoet/CrossplatformTest.kt:96	expectWithSecondaryConstructors	T130	111:130 108:140 109:176 107:179 103:226 100:246 104:246 100:249 102:249 98:443 99:452 100:472 101:472 106:483 97:487
+736	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:112	allowedInObject	T145	116:439 114:448 115:453 116:483 113:490
+737	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:125	allowedInClassSecondary	T146	131:214 132:217 128:246 133:246 127:249 130:249 134:439 129:447 133:472 134:483 126:485
+738	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:145	notAllowedInExternalClass	T147	147:443 148:448 149:453 151:483 146:485 150:642
+739	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:156	notAllowedInExternalObject	T148	158:443 159:448 160:453 162:483 157:490 161:642
+740	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:167	notAllowedInExternalClassSecondary	T149	173:214 174:217 171:246 175:246 170:249 172:249 169:443 171:447 175:472 177:483 168:485 176:642
+741	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:23	defaultPresentInClass	T138	26:439 25:448 26:483 24:485
+742	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:35	defaultPresentInObject	T139	38:439 37:448 38:483 36:490
+743	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:47	defaultNotPresentInExternalClass	T140	51:439 49:443 50:448 51:483 48:485
+744	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:60	defaultNotPresentInExpectClass	T141	64:439 62:443 63:448 64:483 61:485
+745	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:73	defaultNotPresentInExpectObject	T142	77:439 75:443 76:448 77:483 74:490
+746	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:86	defaultNotPresentInExternalObject	T143	90:439 88:443 89:448 90:483 87:490
+747	src/test/java/com/squareup/kotlinpoet/DelegatedConstructorCallTest.kt:99	allowedInClass	T144	103:439 101:448 102:453 103:483 100:485
+748	src/test/java/com/squareup/kotlinpoet/ExpectDeclarationsTest.kt:22	expectFunDeclaration	T150	27:195 24:197 25:246 23:247
+749	src/test/java/com/squareup/kotlinpoet/ExpectDeclarationsTest.kt:35	implicitExpectFunDeclaration	T151	39:246 38:247 42:439 37:443 40:472 42:483 36:485
+750	src/test/java/com/squareup/kotlinpoet/ExpectDeclarationsTest.kt:52	expectPropertyDeclaration	T152	57:344 54:347 55:367 53:370
+751	src/test/java/com/squareup/kotlinpoet/ExpectDeclarationsTest.kt:65	implicitExpectPropertyDeclaration	T153	69:367 68:370 72:439 67:443 70:463 72:483 66:485
+752	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:102	implicitExternalFunDeclarationWithDefinedExternally2	T159	106:197 107:230 108:246 105:247 111:439 104:443 109:472 111:483 103:485
+753	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:123	externalPropertyDeclarationWithoutInitializer	T160	128:344 125:347 126:367 124:370
+754	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:136	externalPropertyDeclarationWithDefinedExternally	T161	142:344 138:347 139:351 140:367 137:370
+755	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:150	implicitExternalPropertyDeclarationWithoutInitializer	T162	154:367 153:370 157:439 152:443 155:463 157:483 151:485
+756	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:167	implicitExternalPropertyDeclarationWithDefinedExternally	T163	171:351 172:367 170:370 175:439 169:443 173:463 175:483 168:485
+757	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:22	externalFunDeclarationWithoutBody	T154	27:195 24:197 25:246 23:247
+758	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:35	externalFunDeclarationWithDefinedExternally	T155	42:195 37:197 38:208 39:230 40:246 36:247
+759	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:50	externalFunDeclarationWithDefinedExternally2	T156	56:195 52:197 53:230 54:246 51:247
+760	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:66	implicitExternalFunDeclarationWithoutBody	T157	70:246 69:247 73:439 68:443 71:472 73:483 67:485
+761	src/test/java/com/squareup/kotlinpoet/ExternalDeclarationsTest.kt:83	implicitExternalFunDeclarationWithDefinedExternally	T158	87:208 88:230 89:246 86:247 92:439 85:443 90:472 92:483 84:485
+762	src/test/java/com/squareup/kotlinpoet/FileReadingTest.kt:26	javaFileObjectUri	T164	28:131 30:131 32:131 28:177 30:177 32:177 27:483 27:485
+763	src/test/java/com/squareup/kotlinpoet/FileReadingTest.kt:36	javaFileObjectKind	T165	38:131 37:177 37:483 37:485
+764	src/test/java/com/squareup/kotlinpoet/FileReadingTest.kt:41	javaFileObjectCharacterContent	T166	50:130 51:130 47:131 46:177 44:246 44:247 44:472 43:481 45:483 42:485
+765	src/test/java/com/squareup/kotlinpoet/FileReadingTest.kt:54	javaFileObjectInputStreamIsUtf8	T167	62:130 59:131 57:137 56:140 58:176 55:179 56:483 56:485
+766	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1029	longFilePackageName	T207	1036:130 1031:141 1035:176 1030:179 1033:246 1032:247
+767	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1047	importLongPackageName	T208	1051:130 1049:151 1050:176 1048:179
+768	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1062	importAliasedLongPackageName	T209	1066:130 1064:157 1065:176 1063:179
+769	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1077	longComment	T210	1084:130 1079:137 1083:176 1078:179
+770	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1097	longCommentWithTypes	T211	1114:130 1102:141 1107:141 1112:176 1101:179 1104:233 1109:233 1105:246 1110:246 1103:247 1108:247 1100:261 1100:265 1099:300 1099:303 1098:428
+771	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1136	simpleScriptTest	T212	1151:130 1147:140 1142:141 1138:142 1139:163 1141:163 1146:163 1148:163 1140:170 1149:170 1150:176 1137:180 1144:246 1143:247 1138:351 1138:367 1138:370 1147:483 1147:485
+772	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1170	defaultImports	T213	1180:130 1172:142 1173:142 1174:142 1175:142 1176:142 1178:160 1177:161 1179:176 1171:180 1172:351 1173:351 1174:351 1175:351 1176:351 1172:367 1173:367 1174:367 1175:367 1176:367 1172:368 1173:368 1174:368 1175:368 1176:368 1174:428 1175:428 1176:428 1172:429 1173:429
+773	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1194	classNameFactory	T214	1196:176 1196:178
+774	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:1201	classNameFactoryIllegalArgumentExceptionOnNestedType	T215	1204:178 1203:642
+775	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:130	importTopLevel	T170	136:40 143:130 133:141 132:151 142:176 131:179 135:208 139:230 140:246 134:247 137:322
+776	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:159	importStaticDynamic	T171	172:130 161:140 170:146 171:176 160:179 165:237 166:246 164:247 163:472 168:483 162:485
+777	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:188	importStaticNone	T172	192:130 190:140 191:176 189:179 190:781
+778	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:211	importStaticOnce	T173	215:130 213:140 214:144 214:176 212:179 213:781
+779	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:235	importStaticTwice	T174	241:130 237:140 238:144 239:144 240:176 236:179 237:781
+780	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:261	importStaticWildcardsForbidden	T175	264:140 265:146 263:179 262:642 264:781
+781	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:269	importStaticTypeSpec	-	271:197 272:211 273:226 274:237 275:237 276:246 270:247 277:472 277:483 277:485
+782	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:280	noImports	T176	284:130 282:140 283:176 281:179 282:483 282:485
+783	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:294	singleImport	T177	302:130 296:140 301:176 295:179 298:466 299:483 297:485
+784	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:316	singleImportEscapeKeywords	T178	324:130 318:140 323:176 317:179 320:464 321:483 319:485
+785	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:32	importStaticReadmeExample	T168	35:40 56:130 51:140 54:146 52:147 53:147 55:176 50:179 39:208 40:237 41:237 42:237 43:237 44:237 45:237 46:246 38:247 36:322 37:322 48:472 49:483 47:485
+786	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:338	escapeSpacesInPackageName	T179	341:130 340:176 339:179
+787	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:350	conflictingImports	T180	359:130 352:140 358:176 351:179 355:464 354:466 356:483 353:485
+788	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:376	conflictingImportsEscapeKeywords	T181	385:130 378:140 384:176 377:179 380:464 381:464 382:483 379:485
+789	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:402	escapeSpacesInImports	T182	411:130 405:141 410:176 404:179 407:237 408:246 406:247
+790	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:425	escapeSpacesInAliasedImports	T183	435:130 429:141 428:157 434:176 427:179 431:237 432:246 430:247
+791	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:449	aliasedImports	T184	464:130 453:142 458:142 451:155 452:156 463:176 450:179 455:351 460:351 456:367 461:367 454:369 459:370
+792	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:479	enumAliasedImport	T185	482:40 489:130 483:141 482:158 488:176 481:179 485:237 486:246 484:247
+793	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:503	conflictingParentName	T186	528:130 505:140 527:176 504:179 512:464 507:474 509:474 510:474 517:474 519:474 509:483 513:483 515:483 521:483 523:483 525:483 506:485 508:485 509:485 511:485 518:485 520:485
+794	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:550	conflictingChildName	T187	575:130 552:140 574:176 551:179 558:464 554:474 556:474 559:474 564:474 566:474 559:483 560:483 562:483 568:483 570:483 572:483 553:485 555:485 557:485 559:485 565:485 567:485
+795	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:597	conflictingNameOutOfScope	T188	626:130 599:140 625:176 598:179 605:464 601:474 603:474 606:474 608:474 615:474 617:474 608:483 609:483 611:483 613:483 619:483 621:483 623:483 600:485 602:485 604:485 607:485 608:485 616:485 618:485
+796	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:650	nestedClassAndSuperclassShareName	T189	663:130 652:140 662:176 651:179 654:448 657:448 655:474 658:483 660:483 653:485 656:485
+797	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:678	annotationIsNestedClass	T190	691:130 680:140 690:176 679:179 683:474 682:478 685:478 686:483 688:483 681:485 684:485
+798	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:707	defaultPackage	T191	714:40 721:130 709:140 720:176 708:179 713:197 714:224 715:230 716:246 712:247 714:322 711:472 718:483 710:485
+799	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:737	defaultPackageTypesAreImported	T192	745:130 739:140 744:176 738:179 741:456 742:483 740:485
+800	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:757	topOfFileComment	T193	762:130 760:137 759:140 761:176 758:179 759:483 759:485
+801	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:773	emptyLinesInTopOfFileComment	T194	778:130 776:137 775:140 777:176 774:179 775:483 775:485
+802	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:793	packageClassConflictsWithNestedClass	T195	802:130 795:140 801:176 794:179 797:464 798:474 798:483 799:483 796:485 798:485
+803	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:816	multipleTypesInOneFile	T196	821:130 818:140 819:140 820:176 817:179 818:483 819:483 818:485 819:485
+804	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:83	importStaticMixed	T169	96:40 89:67 90:67 91:67 92:72 88:74 105:130 85:140 101:144 102:146 103:146 104:176 84:179 96:224 97:246 95:249 87:470 94:472 99:483 86:485
+805	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:833	simpleTypeAliases	T197	843:130 835:143 836:143 842:176 834:179 839:323 835:396 840:396 837:397 835:399
+806	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:860	fileAnnotations	T198	865:8 864:10 866:11 863:23 870:130 862:136 868:175 869:176 861:179
+807	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:885	fileAnnotationMustHaveCorrectUseSiteTarget	T199	889:8 888:10 890:11 887:23 892:136 886:179 891:642
+808	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:896	escapeKeywordInPackageName	T200	899:130 898:176 897:179
+809	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:908	generalBuilderEqualityTest	T201	922:135 911:137 915:141 913:143 912:151 914:162 910:175 920:176 922:176 909:179 917:230 918:246 916:247 913:396 913:399
+810	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:925	modifyAnnotations	T202	930:8 936:8 929:10 935:10 931:11 937:11 928:20 934:20 928:40 934:40 927:136 941:176 926:179
+811	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:944	modifyImports	T203	958:130 946:151 950:151 953:153 949:154 956:162 958:176 945:179
+812	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:970	modifyMembers	T204	975:140 972:141 973:142 974:143 979:176 971:179 972:246 972:247 973:351 973:367 973:368 974:396 974:397 975:483 975:485
+813	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:982	clearComment	T205	990:49 985:137 988:137 987:139 984:141 990:176 983:179 984:246 984:247
+814	src/test/java/com/squareup/kotlinpoet/FileSpecTest.kt:994	defaultPackageMemberImport	T206	995:38 1012:130 998:141 997:151 1011:176 996:179 1001:208 1000:226 1002:230 1009:246 999:247
+815	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:108	fileNestedClasses	T223	110:177 111:177 112:177 110:183 111:183 112:183 109:483 109:485
+816	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:125	filerNestedClasses	T224	127:177 128:177 129:177 127:184 128:184 129:184 126:483 126:485
+817	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:141	filerPassesOriginatingElements	T225	184:140 185:140 174:141 186:141 178:142 187:142 175:176 179:176 188:176 171:177 172:177 173:179 177:179 183:179 171:184 172:184 176:184 180:184 189:184 161:246 158:247 145:285 151:285 152:285 159:285 160:285 167:285 168:285 169:367 166:370 146:483 153:483 144:485 150:485 192:1119 194:1119 196:1119 198:1119 201:1119
+818	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:212	filerPassesOnlyUniqueOriginatingElements	T226	225:141 226:141 227:176 224:179 228:184 216:246 222:246 214:247 219:247 215:285 220:285 221:285 231:1119
+819	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:234	filerClassesWithTabIndent	T227	246:140 247:162 248:176 245:179 249:184 239:197 240:225 241:230 242:246 238:247 236:466 237:472 244:483 235:485
+820	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:280	fileIsUtf8	T228	283:137 282:140 284:176 281:179 285:182 282:483 282:485
+821	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:299	fileWithKeywordName	T229	301:177 301:184 300:483 300:485
+822	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:41	pathNotDirectory	T216	43:177 48:182 42:483 42:485 47:642
+823	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:52	fileNotDirectory	T217	54:177 58:183 53:483 53:485 57:642
+824	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:62	filerDefaultPackage	T218	64:177 64:184 63:483 63:485
+825	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:70	pathDefaultPackage	T219	72:177 72:182 71:483 71:485
+826	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:78	pathDefaultPackageWithSubdirectory	T220	80:177 80:182 79:483 79:485
+827	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:86	fileDefaultPackage	T221	88:177 88:183 87:483 87:485
+828	src/test/java/com/squareup/kotlinpoet/FileWritingTest.kt:94	pathNestedClasses	T222	96:177 97:177 98:177 96:182 97:182 98:182 95:483 95:485
+829	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1002	modifyAnnotations	T284	1006:8 1011:8 1007:11 1012:11 1005:20 1010:20 1005:40 1010:40 1004:239 1016:246 1003:247
+830	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1019	modifyTypeVariableNames	T285	1021:201 1027:246 1020:247
+831	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1030	modifyParameters	T286	1032:40 1034:40 1032:214 1038:246 1031:247 1032:300 1034:300 1032:303 1034:303
+832	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1041	jvmStaticModifier	T287	1045:195 1043:199 1045:246 1042:247
+833	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1055	jvmFinalModifier	T288	1059:195 1057:199 1059:246 1056:247
+834	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:106	overrideDoesNotCopyOverrideAnnotation	T231	110:195 109:246 109:252 107:868
+835	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1068	jvmSynchronizedModifier	T289	1072:195 1070:199 1072:246 1069:247
+836	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1082	ensureTrailingNewline	T290	1087:195 1084:230 1085:246 1083:247
+837	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1098	ensureTrailingNewlineWithExistingNewline	T291	1103:195 1100:230 1101:246 1099:247
+838	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1114	ensureTrailingNewlineWithExpressionBody	T292	1120:195 1116:208 1117:230 1118:246 1115:247
+839	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1128	ensureTrailingNewlineWithExpressionBodyAndExistingNewline	T293	1134:195 1130:208 1131:230 1132:246 1129:247
+840	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1142	ensureKdocTrailingNewline	T294	1147:195 1144:244 1145:246 1143:247
+841	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1160	ensureKdocTrailingNewlineWithExistingNewline	T295	1165:195 1162:244 1163:246 1161:247
+842	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1177	annotatedLambdaReceiverType	T296	1178:11 1178:20 1187:130 1181:141 1186:176 1180:179 1183:203 1184:246 1182:247 1179:261 1179:429
+843	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:119	overrideExtendsOthersWorksWithActualTypeParameters	T232	125:195 135:195 124:246 134:246 124:253 134:253 120:868 123:871 133:871
+844	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1200	annotatedLambdaReturnType	T297	1201:11 1201:20 1210:130 1204:141 1209:176 1203:179 1206:208 1207:246 1205:247 1202:261 1202:429
+845	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:1223	memberNameBuilder	T298	1229:195 1226:208 1227:237 1228:246 1225:248
+846	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:144	overrideInvalidModifiers	T233	149:252 153:252 157:252 148:642 152:642 156:642 145:868 149:871 153:871 157:871
+847	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:161	nullableParam	T234	169:195 163:214 168:246 162:247 166:300 165:303 165:426 165:429
+848	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:178	nullableReturnType	T235	182:195 180:208 181:246 179:247 180:426 180:429
+849	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:191	returnsUnitWithoutExpressionBody	T236	196:195 193:211 194:246 192:247
+850	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:205	returnsUnitWithExpressionBody	T237	211:195 207:211 208:237 209:246 206:247
+851	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:219	returnsLongExpression	T238	221:211 222:237 223:237 224:246 220:247 229:255
+852	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:247	functionParamWithKdoc	T239	261:195 249:214 254:214 259:214 260:246 248:247 251:298 256:298 252:300 257:300 259:300 250:303 255:303 259:303 250:426 255:426 259:426
+853	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:282	functionParamWithKdocToBuilder	T240	293:195 284:214 292:246 283:247 286:298 289:298 287:300 290:300 285:303 288:318 285:426
+854	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:305	originatingElementToBuilder	T241	311:196 309:246 311:246 307:247 308:285
+855	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:315	functionParamWithKdocAndReturnKdoc	T242	326:195 323:212 317:214 322:214 324:237 325:246 316:247 319:298 320:300 322:300 318:305 322:305
+856	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:338	functionWithModifiedReturnKdoc	T243	347:195 344:196 341:212 345:212 340:226 342:237 343:246 346:246 339:247
+857	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:358	functionWithThrows	T244	363:195 361:208 360:237 362:246 359:247
+858	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:371	functionWithWordThrowDoesntConvertToExpressionFunction	T245	379:195 376:237 373:246 377:246 372:247 375:247
+859	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:389	expressionBodyIsDetectedReturnWithNonBreakingSpace	T246	395:195 391:208 392:237 393:246 390:247
+860	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:403	expressionBodyIsDetectedThrowWithNonBreakingSpace	T247	409:195 406:208 405:237 407:246 404:247
+861	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:417	functionWithReturnKDocAndMainKdoc	T248	424:195 420:212 419:226 421:237 422:244 423:246 418:247
+862	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:437	functionParamNoLambdaParam	T249	444:195 441:211 440:214 442:246 439:247 440:261 440:300 440:303
+863	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:453	functionWithReturnKDoc	T250	456:73 459:195 456:211 455:214 457:246 454:247 455:261 455:300 455:303
+864	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:46	setUp	-	-
+865	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:471	functionParamNoLambdaParamWithReceiver	T251	479:195 476:211 475:214 477:246 474:247 473:261 475:300 475:303
+866	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:488	functionWithContextReceiver	T252	491:121 494:195 492:246 490:247
+867	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:504	functionWithMultipleContextReceivers	T253	509:121 512:195 510:246 508:247
+868	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:51	getElement	-	-
+869	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:522	functionWithGenericContextReceiver	T254	526:121 529:195 525:201 527:246 524:247
+870	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:539	annotatedFunctionWithContextReceiver	T255	541:18 542:121 545:195 541:239 543:246 540:247
+871	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:55	findFirst	-	-
+872	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:556	functionWithAnnotatedContextReceiver	T256	557:18 559:121 562:195 560:246 558:247 557:429
+873	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:572	constructorWithContextReceiver	T257	575:121 574:249 573:642
+874	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:579	accessorWithContextReceiver	T258	582:121 587:121 581:250 586:251 580:642 585:642
+875	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:591	functionParamSingleLambdaParam	T259	608:195 605:211 595:214 606:246 594:247 598:262 603:300 596:303
+876	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:617	functionParamMultipleLambdaParam	T260	620:40 627:195 624:211 623:214 625:246 622:247 621:262 623:300 623:303
+877	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:636	functionParamMultipleLambdaParamNullableLambda	T261	637:40 638:40 639:40 648:195 645:211 644:214 646:246 643:247 641:262 644:300 644:303 642:429
+878	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:65	everything	-	-
+879	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:657	functionParamMultipleNullableLambdaParam	T262	658:40 659:40 660:40 669:195 666:211 665:214 667:246 664:247 662:262 665:300 665:303 660:429 663:429
+880	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:678	setterWithPublicModifier	T263	680:40 685:195 682:197 680:224 681:237 683:246 679:251
+881	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:695	getterWithPublicModifier	T264	701:195 698:197 697:237 699:246 696:250
+882	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:711	methodWithMultipleVisibilityModifiers	T265	717:195 714:197 715:246 713:247
+883	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:72	toString	-	-
+884	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:726	methodWithRepeatedVisibilityModifier	T266	732:195 729:197 730:246 728:247
+885	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:741	thisConstructorDelegate	T267	747:195 744:217 743:224 745:246 742:249 743:323
+886	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:755	superConstructorDelegate	T268	761:195 758:221 757:224 759:246 756:249 757:323
+887	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:769	emptyConstructorDelegate	T269	775:195 772:217 771:226 773:246 770:249
+888	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:783	constructorDelegateWithBody	T270	790:195 786:217 785:226 787:237 788:246 784:249
+889	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:80	finalMethod	-	-
+890	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:800	addingDelegateParametersToNonConstructorForbidden	T271	803:217 802:247 801:642
+891	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:807	emptySecondaryConstructor	T272	812:195 809:226 810:246 808:249
+892	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:820	reifiedTypesOnNonInlineFunctionsForbidden	T273	823:201 824:246 822:247 823:515 821:642
+893	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:828	equalsAndHashCode	T274	832:194 836:194 842:194 829:246 830:246 833:246 834:246 839:246 840:246 833:247 834:247 829:249 830:249 839:252 840:252 837:868
+894	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:83	privateMethod	-	-
+895	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:845	escapeKeywordInFunctionName	T275	849:195 847:246 846:247
+896	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:858	escapePunctuationInFunctionName	T276	862:195 860:246 859:247
+897	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:87	staticMethod	-	-
+898	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:871	generalBuilderEqualityTest	T277	876:11 875:23 896:196 878:197 879:201 880:206 881:211 882:214 886:214 890:234 893:236 891:237 892:237 874:239 873:244 894:246 896:246 884:300 888:300 887:303 883:305
+899	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:899	receiverWithKdoc	T278	906:195 901:207 902:211 903:237 904:246 900:247
+900	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:917	receiverWithKdocAndMainKDoc	T279	925:195 919:207 920:211 922:237 921:244 923:246 918:247
+901	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:92	overrideEverything	T230	96:195 95:246 95:252 93:868
+902	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:938	withAllKdocTags	T280	951:195 940:207 941:212 942:214 948:237 947:244 949:246 939:247 944:298 945:300 943:305
+903	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:966	constructorBuilderEqualityTest	T281	972:196 969:217 968:224 970:246 972:246 967:249 968:323
+904	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:976	changingDelegateConstructorOverridesArgs	T282	984:195 981:196 979:221 982:221 978:224 980:246 983:246 977:249 978:323
+905	src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt:992	modifyModifiers	T283	994:197 999:246 993:247
+906	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1005	noWrappingBetweenParamNameAndType	T329	1013:130 1007:141 1012:176 1006:179 1009:226 1010:246 1008:247
+907	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1028	noWrappingBetweenValAndPropertyName	T330	1038:8 1039:8 1040:11 1037:20 1056:130 1031:140 1055:176 1030:179 1047:214 1051:246 1046:249 1049:300 1048:305 1042:351 1036:360 1043:367 1035:370 1033:443 1045:447 1034:463 1053:483 1032:485
+908	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1076	wrappingInsideKdocKeepsKdocFormatting	T331	1090:40 1099:130 1078:140 1098:176 1077:179 1091:208 1090:224 1092:237 1093:237 1086:244 1094:246 1085:247 1090:429 1084:472 1080:481 1096:483 1079:485
+909	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:110	primaryConstructorProperties	T302	147:130 111:177 116:226 117:226 118:226 119:234 121:236 120:237 122:246 115:249 131:346 126:351 132:351 137:351 142:351 127:367 133:367 138:367 143:367 130:368 125:370 136:370 141:370 130:426 114:447 124:463 129:463 135:463 140:463 145:483 113:485
+910	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1125	typeNamesInsideTemplateStringsGetImported	T332	1130:73 1134:130 1128:141 1133:176 1127:179 1130:237 1131:246 1129:247
+911	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1149	memberNamesInsideTemplateStringsGetImported	T333	1155:73 1159:130 1152:141 1158:176 1151:179 1154:237 1155:237 1156:246 1153:247
+912	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1175	noIllegalCharacterInIdentifier	T334	1179:439 1178:461 1179:483 1177:497 1176:642
+913	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1184	percentAtTheEndOfKdoc	T335	1194:195 1192:213 1193:246 1191:247 1186:298 1189:298 1187:300 1190:300 1185:305 1188:305
+914	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1208	superClassGetsFullyQualifiedOnConflict	T336	1227:130 1225:140 1226:176 1224:179 1219:224 1220:246 1218:247 1215:448 1216:472 1222:483 1214:485
+915	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1240	allStringsAreUnderscore	T337	1263:130 1242:140 1262:176 1241:179 1246:226 1247:226 1248:246 1245:249 1252:351 1257:351 1253:367 1258:367 1251:370 1256:370 1244:447 1250:463 1255:463 1260:483 1243:485
+916	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1278	generatedImportAliases	T338	1286:31 1287:31 1293:130 1284:141 1292:176 1283:179 1286:237 1287:237 1288:237 1289:237 1290:246 1285:247
+917	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1314	generatedImportAliasesSamePackageDifferentContainingClasses	T339	1316:32 1320:32 1331:130 1324:141 1330:176 1323:179 1326:237 1327:237 1328:246 1325:247
+918	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1347	memberImportsOverGeneratedImportAliases	T340	1359:31 1360:31 1366:130 1357:141 1353:157 1354:157 1355:159 1356:159 1365:176 1352:179 1359:237 1360:237 1361:237 1362:237 1363:246 1358:247
+919	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1387	nestedClassesWithConflictingAutoGeneratedImports	T341	1396:130 1389:140 1395:176 1388:179 1391:464 1392:464 1393:483 1390:485
+920	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:1414	nestedClassesWithConflictingManuallySuppliedImports	T342	1425:130 1418:140 1416:157 1417:157 1424:176 1415:179 1420:464 1421:464 1422:483 1419:485
+921	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:173	propertyModifiers	T303	190:130 174:177 184:346 179:351 185:351 180:367 186:367 183:368 178:370 183:426 177:463 182:463 188:483 176:485
+922	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:206	mistargetedModifier	T304	208:367 208:370 207:642
+923	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:212	visibilityModifiers	T305	222:130 213:177 216:197 217:197 218:197 219:197 216:246 217:246 218:246 219:246 216:247 217:247 218:247 219:247 216:472 217:472 218:472 219:472 220:483 215:485
+924	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:244	strings	T306	256:130 245:177 250:237 251:237 252:246 249:247 248:472 254:483 247:485
+925	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:270	rawStrings	T307	299:130 271:177 276:237 277:237 278:237 286:237 295:246 275:247 274:472 297:483 273:485
+926	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:28	topLevelMembersRetainOrder	T299	45:130 31:140 38:140 30:141 37:141 32:142 39:142 44:176 29:179 30:197 30:246 37:246 30:247 37:247 34:351 41:351 35:367 42:367 33:370 40:370 31:483 38:483 31:485 38:485
+927	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:331	edgeCaseStrings	T308	343:130 332:177 337:237 338:237 339:246 336:247 335:472 341:483 334:485
+928	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:361	parameterDefaultValue	T309	376:130 362:177 367:214 372:246 366:247 369:291 370:300 368:305 365:472 374:483 364:485
+929	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:391	extensionFunction	T310	401:130 393:141 400:176 392:179 396:206 395:211 397:237 398:246 394:247
+930	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:413	extensionFunctionLambda	T311	420:40 428:130 415:141 427:176 414:179 418:203 417:211 424:237 425:246 416:247 419:262 421:426
+931	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:440	extensionFunctionLambdaWithParamName	T312	448:40 455:130 442:141 454:176 441:179 445:203 444:211 451:237 452:246 443:247 446:263 447:300 447:305
+932	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:468	extensionFunctionLambdaWithMultipleParams	T313	480:40 487:130 470:141 486:176 469:179 473:203 472:211 483:237 484:246 471:247 474:261 476:300 478:300 476:305 478:305 477:309
+933	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:506	extensionProperty	T314	519:130 508:142 518:176 507:179 513:237 514:246 512:250 511:355 510:359 516:367 509:370
+934	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:533	extensionPropertyLambda	T315	539:40 540:40 551:130 535:142 550:176 534:179 545:237 546:246 544:250 538:262 543:355 537:357 548:367 536:370
+935	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:565	nullableTypes	T316	566:40 567:40 567:322 569:411 566:429 567:429 568:429
+936	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:572	getAndSet	T317	594:130 574:142 593:176 573:179 586:226 580:237 581:237 587:237 588:237 582:246 589:246 579:250 585:251 576:346 577:351 578:355 584:356 591:367 575:368 575:426
+937	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:614	propertyWithLongInitializerWrapping	T318	624:130 616:142 623:176 615:179 619:347 620:351 621:367 618:368 618:429
+938	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:635	stackedPropertyModifiers	T319	672:130 637:140 654:140 648:142 671:176 636:179 642:346 660:346 643:347 650:347 661:347 651:351 644:367 652:367 667:367 641:368 659:368 649:370 641:426 659:426 639:443 657:443 656:448 640:463 658:463 646:483 669:483 638:485 655:485
+939	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:69	noTopLevelConstructor	T300	72:141 71:179 72:246 72:249 70:642
+940	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:692	stackedFunModifiers	T320	719:130 693:177 699:197 712:197 707:211 713:211 706:226 714:237 708:246 715:246 698:247 711:247 696:443 697:472 710:472 717:483 695:485
+941	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:735	basicExpressionBody	T321	745:130 737:141 744:176 736:179 740:211 739:226 741:237 742:246 738:247
+942	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:757	suspendingLambdas	T322	781:130 775:141 763:142 769:142 780:176 762:179 777:224 778:246 776:247 760:262 761:265 765:346 771:346 766:351 772:351 767:367 773:367 764:368 770:368 770:429
+943	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:76	primaryConstructor	T301	90:130 77:177 82:226 83:234 85:236 84:237 86:246 81:249 80:447 88:483 79:485
+944	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:796	enumAsDefaultArgument	T323	810:130 798:141 809:176 797:179 801:214 800:226 806:237 807:246 799:247 803:291 804:300 802:305
+945	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:825	dynamicType	T324	830:73 838:73 850:130 827:141 849:176 826:179 829:232 837:232 845:237 846:237 847:246 828:247 833:351 841:351 834:367 842:367 832:368 840:368
+946	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:865	primaryConstructorParameterAnnotation	T325	883:130 867:140 882:176 866:179 871:226 872:246 870:249 877:351 878:367 875:370 869:447 874:463 880:483 868:485 876:560
+947	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:900	importTypeArgumentInParameterizedTypeName	T326	912:130 902:141 911:176 901:179 904:224 909:246 903:247 907:322 906:426 907:426 907:565
+948	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:928	foldingPropertyWithLambdaInitializer	T327	935:38 931:63 933:66 932:67 934:72 930:74 955:130 940:140 954:176 939:179 944:214 949:246 943:249 946:292 929:300 947:300 929:303 945:303 937:351 938:367 936:368 942:447 951:463 952:483 941:485
+949	src/test/java/com/squareup/kotlinpoet/KotlinPoetTest.kt:973	foldingPropertyWithEscapedName	T328	990:130 975:140 989:176 974:179 979:226 980:246 978:249 984:351 985:367 983:370 977:447 982:463 987:483 976:485
+950	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:103	functionWithGenericContextReceiver	T349	105:260 112:411 106:426 108:426
+951	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:117	functionWithAnnotatedContextReceiver	T350	118:18 119:260 126:411 120:426 122:426 118:429
+952	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:131	paramsWithAnnotationsForbidden	T351	133:263 136:297 137:300 135:305 139:426 132:642
+953	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:144	paramsWithModifiersForbidden	T352	146:263 149:288 150:300 148:305 152:426 145:642
+954	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:157	paramsWithDefaultValueForbidden	T353	159:263 162:291 163:300 161:305 165:426 158:642
+955	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:170	lambdaReturnType	T354	171:262 175:262 179:411 172:426 173:426 176:426
+956	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:183	lambdaParameterType	T355	184:262 188:262 192:411 185:426 186:426 190:426
+957	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:196	equalsAndHashCode	T356	221:11 221:20 221:40 206:259 197:262 201:262 209:262 226:265 207:411 216:429 219:429
+958	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:229	equalsAndHashCodeIgnoreTags	T357	238:259 230:262 235:264
+959	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:32	receiverWithoutAnnotationHasNoParens	T343	34:40 33:261 38:411 36:426
+960	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:41	receiverWithAnnotationHasParens	T344	45:18 44:40 43:261 50:411 48:426 44:429
+961	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:55	contextReceiver	T345	56:260 62:411 57:426 59:426
+962	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:67	nullableFunctionWithContextReceiver	T346	68:260 74:411 69:426 71:426 73:429
+963	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:79	suspendingFunctionWithContextReceiver	T347	80:260 85:265 86:411 81:426 83:426
+964	src/test/java/com/squareup/kotlinpoet/LambdaTypeNameTest.kt:91	functionWithMultipleContextReceivers	T348	92:260 98:411 93:426 95:426
+965	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:102	wrapEmbeddedNewlines	T365	107:268 105:272 106:272
+966	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:117	noWrapMultipleNewlines	T366	121:268 120:272
+967	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:131	wrapMultipleNewlines	T367	135:268 134:272
+968	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:146	noWrapPrecedingUnaryPlus	T368	150:268 149:272
+969	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:160	noWrapPrecedingUnaryMinus	T369	164:268 163:272
+970	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:174	appendNonWrapping	T370	179:268 177:272 178:273
+971	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:188	appendNonWrappingSpace	T371	193:268 191:272 192:272
+972	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:202	loneUnsafeUnaryOperator	T372	206:268 205:272
+973	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:214	linePrefix	T373	221:268 217:272 218:272 219:272 220:272
+974	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:22	wrap	T358	26:268 25:272
+975	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:35	noWrap	T359	39:268 38:272
+976	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:43	multipleWrite	T360	47:268 46:272
+977	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:57	fencepost	T361	63:268 60:272 61:272 62:272
+978	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:72	overlyLongLinesWithoutLeadingSpace	T362	76:268 75:272
+979	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:80	overlyLongLinesWithLeadingSpace	T363	84:268 83:272
+980	src/test/java/com/squareup/kotlinpoet/LineWrapperTest.kt:88	noWrapEmbeddedNewlines	T364	93:268 91:272 92:272
+981	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:106	insignificantWhitespaceRetained	T378	108:237 109:237 110:237 111:237 112:246 107:247 113:985
+982	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:128	spacesPrecedingUnaryOperatorsDoNotWrap	T379	130:237 131:237 132:237 133:237 134:246 129:247 135:985
+983	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:152	parameterWrapping	T380	156:226 154:230 157:230 159:230 162:246 153:247 162:472 163:483 161:485 164:984
+984	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:215	toString	-	216:130 216:177
+985	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:219	toString	-	223:130 221:141 222:176 220:179
+986	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:22	codeSpacesWrap	T374	24:208 25:237 30:246 23:247 31:985
+987	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:45	stringSpacesDoNotWrap	T375	47:208 48:237 53:246 46:247 54:985
+988	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:67	nonwrappingWhitespaceDoesNotWrap	T376	69:208 70:237 75:246 68:247 76:985
+989	src/test/java/com/squareup/kotlinpoet/LineWrappingTest.kt:89	nonwrappingWhitespaceIsRetainedInStrings	T377	91:208 92:237 93:246 90:247 94:985
+990	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:123	memberNamesClash	T385	134:130 127:141 133:176 126:179 129:237 130:237 131:246 128:247
+991	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:150	memberNamesInsideCompanionsClash	T386	153:32 154:32 163:130 156:141 162:176 155:179 158:237 159:237 160:246 157:247
+992	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:179	memberAndClassNamesClash	T387	190:130 183:141 189:176 182:179 185:237 186:237 187:246 184:247
+993	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:205	importedMemberAndClassFunctionNameClash	T388	223:130 208:140 222:176 207:179 212:237 213:246 218:246 211:247 217:247 210:472 215:472 220:483 209:485
+994	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:240	importedMemberAndSuperClassFunctionNameClashForInnerClass	T389	263:130 243:140 262:176 242:179 255:237 248:246 256:246 247:247 254:247 252:443 245:472 253:472 250:474 258:483 260:483 244:485 251:485
+995	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:26	memberNames	T381	36:130 34:141 35:176 33:179 30:237 31:237 32:246 29:247
+996	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:282	importedMemberAndSuperClassFunctionNameDontClashForNonInnerClass	T390	304:130 285:140 303:176 284:179 296:237 290:246 297:246 289:247 295:247 287:472 294:472 292:474 299:483 301:483 286:485 293:485
+997	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:325	memberNameAliases	T391	338:130 331:141 329:159 330:159 337:176 328:179 333:237 334:237 335:246 332:247
+998	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:354	keywordsEscaping	T392	368:130 357:140 367:176 356:179 362:237 361:243 363:246 360:247 359:472 365:483 358:485
+999	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:386	clashingNamesKeywordsEscaping	T393	389:32 390:32 399:130 392:141 398:176 391:179 394:237 395:237 396:246 393:247
+1000	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:415	memberReferences	T394	426:130 424:141 425:176 423:179 420:237 421:237 422:246 419:247 420:275 421:275 418:278
+1001	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:442	spacesEscaping	T395	451:130 445:141 450:176 444:179 447:237 448:246 446:247
+1002	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:465	memberExtension_className	T396	467:278
+1003	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:471	memberExtension_kclass	T397	472:279
+1004	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:476	memberExtension_class	T398	477:280
+1005	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:481	%N escapes MemberNames	T399	493:130 485:141 492:176 484:179 487:224 488:224 489:237 490:246 486:247 489:278 487:322
+1006	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:509	importOperator	T400	525:130 515:141 524:176 514:179 517:224 518:234 520:236 519:237 521:237 522:246 516:247
+1007	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:52	memberInsideCompanionObject	T382	53:32 62:130 56:141 61:176 55:179 58:237 59:246 57:247
+1008	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:546	extension MemberName imported if name clash	T401	558:63 561:66 557:67 559:67 560:67 562:67 556:77 571:130 549:140 569:176 548:179 553:197 554:208 555:232 565:246 552:247 551:472 567:483 550:485
+1009	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:76	memberInsideSamePackage	T383	85:130 79:141 84:176 78:179 81:237 82:246 80:247
+1010	src/test/java/com/squareup/kotlinpoet/MemberNameTest.kt:97	memberInsideClassInSamePackage	T384	109:130 103:141 108:176 102:179 105:237 106:246 104:247
+1011	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:22	usage	T402	24:284 25:284
+1012	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:30	nameCollision	T403	32:284 33:284 34:284
+1013	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:37	nameCollisionWithTag	T404	39:284 40:284 41:284
+1014	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:47	characterMappingSubstitute	T405	49:284
+1015	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:52	characterMappingSurrogate	T406	54:284
+1016	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:57	characterMappingInvalidStartButValidPart	T407	59:284
+1017	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:62	characterMappingInvalidStartIsInvalidPart	T408	64:284
+1018	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:67	kotlinKeyword	T409	69:284
+1019	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:73	tagReuseForbidden	T410	75:284 77:284 76:642
+1020	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:81	useBeforeAllocateForbidden	T411	83:642
+1021	src/test/java/com/squareup/kotlinpoet/NameAllocatorTest.kt:88	cloneUsage	T412	92:282 96:282 90:284 93:284 94:284 97:284 98:284
+1022	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:114	annotatedLambdaType	T420	115:11 115:20 124:130 118:141 123:176 117:179 120:224 121:246 119:247 116:261 116:429
+1023	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:137	doublePropertyInitialization	T421	139:55 140:55 139:72 140:72 143:73 150:73 139:74 140:74 146:291 147:291 139:292 140:292 141:300 148:300 138:305 145:305
+1024	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:155	jvmModifiersAreNotAllowed	T422	158:290 159:300 157:303
+1025	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:165	illegalModifiers	T423	170:288 171:288 172:288 174:288 175:288 176:300 166:303
+1026	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:24	equalsAndHashCode	T413	32:288 35:288 26:300 28:300 33:300 36:300 25:305 27:305 31:305 34:305 30:316 38:316
+1027	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:41	escapeKeywordInParameterName	T414	43:300 42:305 44:317
+1028	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:47	escapePunctuationInParameterName	T415	49:300 48:305 50:317
+1029	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:53	generalBuilderEqualityTest	T416	56:288 57:291 55:295 58:300 60:300 54:305 60:318
+1030	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:63	modifyModifiers	T417	66:288 71:300 65:305
+1031	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:74	modifyAnnotations	T418	79:8 84:8 80:11 85:11 78:20 83:20 78:40 83:40 77:293 89:300 76:305
+1032	src/test/java/com/squareup/kotlinpoet/ParameterSpecTest.kt:93	codeBlockDefaultValue	T419	100:38 96:63 98:66 97:67 99:72 95:74 102:292 94:300 103:300 94:303 101:303 104:317
+1033	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:102	nullableTypeParameter	T435	104:334 105:411
+1034	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:108	classPlusTwoParameters	T436	110:330 111:339 112:411
+1035	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:115	copyingTypeArguments	T437	122:39 123:39 119:319 117:330 126:336 118:339 127:411
+1036	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:139	assertKTypeProjections	-	139:334 139:411
+1037	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:141	kTypeOutProjection	T438	141:1036
+1038	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:143	kTypeInProjection	T439	143:1036
+1039	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:145	kTypeInvariantNullableProjection	T440	145:1036
+1040	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:147	kTypeStarProjection	T441	147:1036
+1041	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:149	kTypeMultiVariantProjection	T442	149:1036
+1042	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:151	kTypeOutAnyOnTypeWithoutBoundsVariance	T443	151:1036
+1043	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:153	withParam	-	-
+1044	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:155	withNullableParam	-	-
+1045	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:157	annotatedLambdaTypeParameter	T444	158:11 158:20 161:261 160:328 161:337 162:411 159:426 160:426 161:429
+1046	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:174	equalsAndHashCode	T445	182:11 182:23 178:321 175:323 176:323 180:429 182:429
+1047	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:185	equalsAndHashCodeIgnoreTags	T446	190:321 186:323 187:335
+1048	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:32	classNamePlusParameter	T424	34:328 35:411
+1049	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:38	classNamePlusTwoParameters	T425	40:328 41:337 42:411
+1050	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:45	classNamePlusTypeVariableParameter	T426	47:328 48:411 47:426
+1051	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:51	kClassPlusParameter	T427	52:329 53:411
+1052	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:56	kClassPlusTwoParameters	T428	58:329 59:338 60:411
+1053	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:63	classPlusParameter	T429	64:330 65:411
+1054	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:68	primitiveArray	T430	69:426 70:426 71:426 72:426 73:426 74:426 75:426
+1055	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:78	arrayPlusPrimitiveParameter	T431	80:334 81:411
+1056	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:84	arrayPlusObjectParameter	T432	86:334 87:411
+1057	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:90	arrayPlusNullableParameter	T433	92:334 93:411
+1058	src/test/java/com/squareup/kotlinpoet/ParameterizedTypeNameTest.kt:96	typeParameter	T434	98:334 99:411
+1059	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:103	externalGetterCannotHaveBody	T452	108:197 109:237 110:246 107:250 106:355 112:367 105:370 104:642
+1060	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:116	publicGetterAndSetter	T453	121:197 127:197 128:226 122:237 123:246 129:246 120:250 126:251 133:344 118:346 119:355 125:356 131:367 117:370
+1061	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:144	inlineSingleAccessorVal	T454	148:197 149:237 150:246 147:250 154:344 146:355 152:367 145:370
+1062	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:163	inlineSingleAccessorVar	T455	168:197 169:237 170:246 167:250 174:344 165:346 166:355 172:367 164:370
+1063	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:183	inlineBothAccessors	T456	188:197 194:197 195:226 189:237 190:246 196:246 187:250 193:251 200:344 185:346 186:355 192:356 198:367 184:368 184:426
+1064	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:211	inlineForbiddenOnProperty	T457	214:347 215:367 213:370 212:642
+1065	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:222	equalsAndHashCode	T458	227:343 231:343 224:367 225:367 228:367 229:367 224:370 225:370 228:370 229:370
+1066	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:234	escapeKeywordInPropertyName	T459	237:344 236:367 235:370
+1067	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:245	escapeKeywordInVariableName	T460	249:344 247:346 248:367 246:370
+1068	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:257	externalTopLevel	T461	262:344 259:347 260:367 258:370
+1069	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:270	escapePunctuationInPropertyName	T462	274:344 272:367 271:370
+1070	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:282	generalBuilderEqualityTest	T463	294:197 300:197 301:226 295:237 296:246 302:246 293:250 299:251 304:285 307:345 285:346 288:347 289:350 290:353 292:355 298:356 291:359 286:362 287:365 305:367 307:367 284:370
+1071	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:312	modifyModifiers	T464	315:347 320:367 314:370
+1072	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:32	nullable	T447	33:40 35:344 34:367 34:368 33:429
+1073	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:323	modifyAnnotations	T465	328:8 333:8 329:11 334:11 327:20 332:20 327:40 332:40 326:360 338:367 325:370
+1074	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:342	typeVariable	T466	346:40 349:197 350:237 351:246 348:250 346:322 354:344 345:350 347:355 346:357 353:367 344:368
+1075	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:363	typeVariablesWithWhere	T467	366:40 372:237 373:246 371:250 366:322 376:344 369:349 370:355 368:357 375:367 367:370
+1076	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:38	delegated	T448	42:344 40:353 41:367 39:370
+1077	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:385	reifiedTypeVariable	T468	389:40 392:197 393:237 394:246 391:250 389:322 397:344 388:350 390:355 389:357 396:367 387:368 386:515
+1078	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:406	reifiedTypeVariableNotAllowedWhenNoAccessors	T469	409:350 410:367 408:370 409:515 407:642
+1079	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:416	reifiedTypeVariableNotAllowedWhenGetterNotInline	T470	422:237 423:246 421:250 419:350 420:355 425:367 418:370 419:515 417:642
+1080	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:431	reifiedTypeVariableNotAllowedWhenSetterNotInline	T471	438:226 439:237 440:246 437:251 434:346 435:350 436:356 442:367 433:368 433:426 435:515 432:642
+1081	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:448	reifiedTypeVariableNotAllowedWhenOnlySetterIsInline	T472	460:197 461:226 455:237 462:237 456:246 463:246 454:250 459:251 451:346 452:350 453:355 458:356 465:367 450:368 450:426 452:515 449:642
+1082	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:45	emptySetter	T449	50:197 51:246 49:251 55:344 47:346 48:356 53:367 46:370
+1083	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:471	setterNotAllowedWhenPropertyIsNotMutable	T473	476:197 477:226 478:237 479:246 475:251 474:356 481:367 473:368 473:426 472:642
+1084	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:486	codeBlockInitializer	T474	493:38 489:63 491:66 490:67 492:72 488:74 487:300 487:303 497:344 495:352 496:367 494:368
+1085	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:508	doublePropertyInitialization	T475	510:55 511:55 510:72 511:72 514:73 521:73 510:74 511:74 517:351 518:351 510:352 511:352 512:367 519:367 509:370 516:370
+1086	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:524	propertyKdocWithoutLinebreak	T476	528:344 526:365 527:367 525:370
+1087	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:539	propertyKdocWithLinebreak	T477	543:344 541:365 542:367 540:370
+1088	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:554	getterKdoc	T478	560:237 559:244 561:246 558:250 565:344 556:351 557:355 563:367 555:370
+1089	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:577	constProperty	T479	586:130 580:142 585:176 579:179 582:351 583:367 581:370
+1090	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:598	annotatedLambdaType	T480	599:11 599:20 604:130 602:142 603:176 601:179 600:261 602:367 602:368 600:429
+1091	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:617	visibilityOmittedOnAccessors	T481	635:130 619:142 634:176 618:179 629:226 624:237 625:246 630:246 623:250 628:251 621:346 622:355 627:356 632:367 620:370
+1092	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:65	emptySetterCannotHaveBody	T450	71:237 72:246 70:251 68:346 69:356 74:367 67:370 66:642
+1093	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:651	varWithContextReceiver	T482	654:121 662:214 657:237 666:237 658:246 667:246 656:250 661:251 664:300 663:303 671:344 653:346 655:355 660:356 669:367 652:368
+1094	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:684	valWithContextReceiver	T483	687:121 690:237 691:246 689:250 695:344 686:346 688:355 693:367 685:368
+1095	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:707	annotatedValWithContextReceiver	T484	710:18 711:121 714:237 715:246 713:250 719:344 709:346 712:355 710:360 717:367 708:368
+1096	src/test/java/com/squareup/kotlinpoet/PropertySpecTest.kt:78	externalGetterAndSetter	T451	83:197 88:197 84:246 89:246 82:250 87:251 93:344 80:346 81:355 86:356 91:367 79:370
+1097	src/test/java/com/squareup/kotlinpoet/StringsTest.kt:22	singleLineStringWithDollarSymbols	T485	28:195 25:208 26:237 27:246 24:247
+1098	src/test/java/com/squareup/kotlinpoet/StringsTest.kt:32	multilineStringWithDollarSymbols	T486	38:195 35:208 36:237 37:246 34:247
+1099	src/test/java/com/squareup/kotlinpoet/StringsTest.kt:46	singleLineStringTemplate	T487	52:195 49:208 50:237 51:246 48:247
+1100	src/test/java/com/squareup/kotlinpoet/StringsTest.kt:56	multilineStringTemplate	T488	62:195 59:208 60:237 61:246 58:247
+1101	src/test/java/com/squareup/kotlinpoet/StringsTest.kt:71	templateStringWithStringLiteralReference	T489	77:195 74:208 75:237 76:246 73:247
+1102	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:31	data	-	32:23 35:40 36:40 37:40 33:179 34:247 35:303 36:368 37:397 38:485
+1103	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:42	setUp	-	-
+1104	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:46	builderShouldMakeDefensiveCopy	T490	47:385 50:386 48:1110
+1105	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:53	missingShouldBeNull	T491	55:386 54:1110
+1106	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:58	kclassParamFlow	T492	61:383 59:385 60:1110
+1107	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:64	javaClassParamFlow	T493	67:382 65:384 66:1110
+1108	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:70	kclassInJavaClassOut	T494	73:382 71:385 72:1110
+1109	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:76	javaClassInkClassOut	T495	79:383 77:384 78:1110
+1110	src/test/java/com/squareup/kotlinpoet/TaggableTest.kt:82	buildTaggable	-	88:9 85:11 89:11 86:25 88:73 112:73 118:73 124:73 92:135 94:137 91:176 95:176 98:196 100:211 97:246 101:246 106:288 103:300 107:300 104:318 110:345 112:352 109:367 113:367 99:375 105:376 111:377 117:378 123:379 87:387 93:388 118:395 115:396 119:396 116:404 124:482 121:483 125:483 122:484
+1111	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:101	asType	-	-
+1112	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:105	getEnclosingElement	-	-
+1113	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:109	accept	-	-
+1114	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:113	getAnnotationsByType	-	-
+1115	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:117	getAnnotation	-	-
+1116	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:121	getAnnotationMirrors	-	-
+1117	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:125	getEnclosedElements	-	-
+1118	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:42	openOutputStream	-	-
+1119	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:53	getOriginatingElements	-	-
+1120	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:55	createSourceFile	-	-
+1121	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:65	createClassFile	-	-
+1122	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:68	createResource	-	-
+1123	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:80	getResource	-	-
+1124	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:89	getModifiers	-	-
+1125	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:93	getSimpleName	-	-
+1126	src/test/java/com/squareup/kotlinpoet/TestFiler.kt:97	getKind	-	-
+1127	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:113	kdoc	T502	116:394 117:396 115:399 119:403
+1128	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:130	annotations	T503	135:8 136:11 134:20 134:40 133:389 138:396 132:399 140:403
+1129	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:149	kdocWithoutNewLine	T504	152:394 153:396 151:399 155:403
+1130	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:166	equalsAndHashCode	T505	167:396 168:396 167:399 168:399 171:402 167:405 168:405
+1131	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:174	generalBuilderEqualityTest	T506	177:323 178:394 181:396 182:396 177:397 182:404 179:405 180:409
+1132	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:185	modifyModifiers	T507	193:396 187:399 188:405
+1133	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:196	modifyTypeVariableNames	T508	205:396 198:399 199:409
+1134	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:208	modifyAnnotations	T509	213:8 218:8 214:11 219:11 212:20 217:20 212:40 217:40 211:389 223:396 210:399
+1135	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:226	nameEscaping	T510	227:396 227:399 228:403
+1136	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:236	annotatedLambdaType	T511	237:11 237:20 238:261 239:396 239:397 240:403 238:429
+1137	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:27	simpleTypeAlias	T496	30:396 29:399 32:403
+1138	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:40	typeVariable	T497	43:40 43:322 45:396 43:397 47:403 44:409
+1139	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:55	publicVisibility	T498	59:396 57:399 61:403 58:405
+1140	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:69	internalVisibility	T499	73:396 71:399 75:403 72:405
+1141	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:83	privateVisibility	T500	87:396 85:399 89:403 86:405
+1142	src/test/java/com/squareup/kotlinpoet/TypeAliasSpecTest.kt:97	implTypeAlias	T501	98:40 98:322 103:396 100:397 105:403 101:405 102:409
+1143	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:24	typeNameOf_simple	T512	26:411 25:428
+1144	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:30	typeNameOf_simple_intrinsic	T513	32:411 31:428
+1145	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:36	typeNameOf_array_primitive	T514	38:411 37:428
+1146	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:42	typeNameOf_array_parameterized	T515	44:411 43:428
+1147	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:48	typeNameOf_nullable	T516	50:411 49:428
+1148	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:54	typeNameOf_generic	T517	56:411 55:428
+1149	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:60	typeNameOf_generic_wildcard_out	T518	62:411 61:428
+1150	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:66	typeNameOf_generic_wildcard_in	T519	68:411 67:428
+1151	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:72	typeNameOf_complex	T520	74:411 73:428
+1152	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:81	tag	T521	83:386 82:428 82:430
+1153	src/test/java/com/squareup/kotlinpoet/TypeNameKotlinTest.kt:87	existingTagsShouldBePreserved	T522	90:386 88:428 89:429 88:430
+1154	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1010	typeVariableWithBounds	T549	1011:11 1011:20 1019:246 1019:249 1015:426 1016:426 1013:429 1015:446 1016:446 1019:447 1020:452 1021:458 1017:464 1018:464 1022:483 1014:485 1015:515 1016:515 1023:1207
+1155	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1041	classImplementsExtends	T550	1046:40 1048:40 1046:322 1048:322 1045:443 1046:448 1048:456 1047:458 1049:483 1044:485 1050:1207
+1156	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1064	classImplementsExtendsSameName	T551	1070:40 1070:322 1069:448 1070:456 1071:456 1072:483 1068:485 1073:1207
+1157	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1085	classImplementsInnerClass	T552	1087:32 1088:40 1090:322 1093:443 1090:448 1091:474 1094:483 1096:483 1089:485 1092:485 1098:1207
+1158	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1112	enumImplements	T553	1114:458 1115:458 1116:461 1117:461 1118:483 1113:497 1119:1207
+1159	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1135	enumWithConstructorsAndKeywords	T554	1137:226 1138:246 1136:249 1140:447 1144:453 1150:453 1141:461 1147:461 1145:483 1151:483 1153:483 1139:497 1143:499 1149:499 1154:1207
+1160	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1171	interfaceExtends	T555	1175:40 1175:322 1175:456 1174:458 1176:483 1173:493 1177:1207
+1161	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1190	funInterface	T556	1195:197 1196:246 1198:246 1194:247 1198:247 1193:472 1198:472 1199:483 1192:496 1201:1207
+1162	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1216	funInterface_empty_shouldError	T557	1219:483 1218:495 1217:642
+1163	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1224	funInterface_multipleAbstract_shouldError	T558	1229:197 1234:197 1230:246 1235:246 1228:247 1233:247 1227:472 1232:472 1237:483 1226:495 1225:642
+1164	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1242	nestedClasses	T559	1252:40 1252:322 1256:461 1257:461 1270:461 1271:461 1272:461 1273:461 1274:461 1248:464 1249:464 1252:464 1253:464 1264:464 1265:464 1250:474 1254:474 1262:474 1268:474 1258:483 1260:483 1266:483 1275:483 1277:483 1247:485 1251:485 1263:485 1255:497 1269:497 1279:1207
+1165	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:126	anonymousInnerClass	T525	144:197 154:197 155:208 156:214 145:224 146:230 157:237 147:246 158:246 143:247 153:247 138:300 137:303 130:322 133:322 134:322 135:322 164:351 165:367 163:368 140:448 151:448 141:453 162:463 142:472 152:472 149:483 160:483 167:483 161:485 139:499 150:499 133:557 134:557 169:1207
+1166	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1320	annotation	T560	1325:214 1329:246 1324:249 1327:300 1326:305 1333:351 1334:367 1332:370 1322:443 1323:447 1331:463 1336:483 1321:500 1338:1207
+1167	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1352	annotationWithNestedTypes	T561	1354:32 1359:214 1363:214 1368:246 1358:249 1365:291 1361:300 1366:300 1360:303 1364:305 1372:351 1377:351 1391:351 1373:367 1378:367 1392:367 1371:368 1376:370 1390:370 1356:443 1357:447 1382:461 1383:461 1370:463 1375:463 1388:463 1380:474 1386:474 1384:483 1394:483 1396:483 1387:492 1381:497 1355:501 1398:1207
+1168	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1423	innerAnnotationInAnnotationDeclaration	T562	1427:214 1431:246 1426:249 1429:300 1428:305 1435:351 1436:367 1434:370 1425:447 1433:463 1438:483 1424:500 1440:1207
+1169	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1454	interfaceWithProperties	T563	1456:466 1457:483 1455:493 1459:1207
+1170	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1473	expectClass	T564	1477:246 1476:247 1481:439 1475:472 1479:483 1474:487
+1171	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1491	nestedExpectCompanionObjectWithFunction	T565	1497:246 1496:247 1503:439 1495:472 1493:474 1499:483 1501:483 1492:487 1494:492
+1172	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1515	nestedExpectClassWithFunction	T566	1521:246 1520:247 1527:439 1519:472 1517:474 1523:483 1525:483 1518:485 1516:487
+1173	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1539	deeplyNestedExpectClassWithFunction	T567	1547:246 1546:247 1555:439 1545:472 1541:474 1543:474 1549:483 1551:483 1553:483 1542:485 1544:485 1540:487
+1174	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1569	veryDeeplyNestedExpectClassWithFunction	T568	1579:246 1578:247 1589:439 1577:472 1571:474 1573:474 1575:474 1581:483 1583:483 1585:483 1587:483 1572:485 1574:485 1576:485 1570:487
+1175	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1605	deeplyNestedExpectClassWithConstructor	T569	1613:246 1612:249 1621:439 1611:472 1607:474 1609:474 1615:483 1617:483 1619:483 1608:485 1610:485 1606:487
+1176	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1635	veryDeeplyNestedExpectClassWithConstructor	T570	1645:246 1644:249 1655:439 1643:472 1637:474 1639:474 1641:474 1647:483 1649:483 1651:483 1653:483 1638:485 1640:485 1642:485 1636:487
+1177	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1671	interfaceWithMethods	T571	1675:197 1681:197 1676:246 1678:246 1682:246 1674:247 1678:247 1680:247 1673:472 1678:472 1679:472 1684:483 1672:493 1686:1207
+1178	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1704	referencedAndDeclaredSimpleNamesConflict	T572	1708:367 1712:367 1716:367 1720:367 1705:368 1709:368 1713:368 1717:368 1722:463 1723:463 1724:463 1725:463 1728:463 1729:463 1730:463 1731:463 1734:463 1735:463 1736:463 1737:463 1726:474 1732:474 1738:483 1740:483 1742:483 1721:485 1727:485 1733:485 1743:1207
+1179	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1783	simpleNamesConflictInThisAndOtherPackage	T573	1787:367 1791:367 1784:368 1788:368 1793:463 1794:463 1795:483 1792:485 1796:1207
+1180	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1810	intersectionType	T574	1815:201 1816:208 1817:237 1818:246 1814:247 1813:472 1820:483 1812:485 1821:1207
+1181	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1836	primitiveArrayType	T575	1838:466 1839:483 1837:485 1840:1207
+1182	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1854	kdoc	T576	1858:73 1872:226 1866:244 1873:246 1865:247 1861:365 1862:367 1860:370 1859:463 1864:472 1856:481 1857:481 1858:482 1875:483 1855:485 1878:1207
+1183	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:188	anonymousClassWithSuperClassConstructorCall	T526	189:323 197:351 198:367 196:368 192:448 191:453 195:463 193:483 199:483 194:485 190:499 201:1207
+1184	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1909	kdocWithParameters	T577	1913:73 1919:73 1934:73 1916:214 1932:214 1931:226 1937:226 1938:246 1915:249 1918:299 1934:299 1929:300 1935:300 1917:305 1933:305 1943:351 1949:351 1954:351 1942:365 1948:365 1944:367 1950:367 1955:367 1941:370 1947:370 1953:370 1914:447 1940:463 1946:463 1952:463 1911:481 1912:481 1913:482 1957:483 1910:485 1958:1207
+1185	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:1995	annotationsInAnnotations	T578	2003:8 2004:8 2008:8 2009:8 2012:8 2013:8 2010:11 2014:11 2016:11 2002:20 2007:20 2011:20 2001:476 2018:483 2000:485 2019:1207
+1186	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2033	varargs	T579	2038:40 2038:224 2037:226 2039:246 2036:247 2035:472 2041:483 2034:485 2042:1207
+1187	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2058	varargsNotLast	T580	2063:40 2064:40 2063:224 2064:224 2062:226 2065:246 2061:247 2060:472 2067:483 2059:485 2068:1207
+1188	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2089	codeBlocks	T581	2100:55 2105:55 2106:55 2107:55 2108:55 2109:55 2110:55 2091:63 2097:63 2093:66 2101:66 2092:67 2096:67 2098:67 2099:67 2102:67 2094:72 2103:72 2111:72 2090:74 2095:74 2104:74 2123:211 2124:224 2125:224 2126:232 2127:246 2122:247 2114:323 2124:323 2125:323 2116:347 2117:352 2118:367 2112:368 2120:463 2121:472 2129:483 2119:485 2130:1207
+1189	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2166	indexedElseIf	T582	2170:234 2172:235 2174:236 2171:237 2173:237 2175:246 2169:247 2168:472 2177:483 2167:485 2178:1207
+1190	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:218	anonymousClassWithMultipleSuperTypes	T527	225:197 226:230 227:246 224:247 232:351 233:367 231:370 221:448 222:458 230:463 223:472 228:483 234:483 229:485 220:499 236:1207
+1191	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2198	elseIf	T583	2202:234 2204:235 2206:236 2203:237 2205:237 2207:246 2201:247 2200:472 2209:483 2199:485 2210:1207
+1192	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2230	inlineIndent	T584	2234:230 2235:246 2233:247 2232:472 2237:483 2231:485 2238:1207
+1193	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2256	defaultModifiersForMemberInterfacesAndEnums	T585	2268:461 2258:474 2262:474 2266:474 2260:483 2264:483 2269:483 2271:483 2257:485 2259:485 2263:493 2267:497 2272:1207
+1194	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2290	membersOrdering	T586	2303:226 2308:226 2297:246 2298:246 2299:246 2300:246 2304:246 2309:246 2297:247 2298:247 2299:247 2300:247 2302:249 2307:249 2295:466 2296:466 2297:472 2298:472 2299:472 2300:472 2301:472 2306:472 2293:474 2294:474 2293:483 2294:483 2311:483 2292:485 2293:485 2294:485 2313:1207
+1195	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2351	nativeFunctions	T587	2355:197 2356:211 2357:246 2354:247 2353:472 2359:483 2352:485 2360:1207
+1196	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2374	nullStringLiteral	T588	2378:351 2379:367 2377:370 2376:463 2381:483 2375:485 2382:1207
+1197	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2396	annotationToString	T589	2400:7 2398:8 2399:11 2397:23
+1198	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2403	codeBlockToString	T590	2407:49 2405:67 2406:72 2404:74
+1199	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2410	propertyToString	T591	2414:344 2412:351 2413:367 2411:370
+1200	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2418	functionToString	T592	2424:195 2420:197 2421:211 2422:237 2423:246 2419:247
+1201	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2428	constructorToString	T593	2434:195 2430:197 2431:224 2432:237 2433:246 2429:249
+1202	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2442	parameterToString	T594	2444:288 2445:295 2446:300 2443:303 2447:317
+1203	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2451	classToString	T595	2454:439 2453:483 2452:485
+1204	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2460	anonymousClassToString	T596	2465:197 2466:246 2464:247 2469:439 2462:458 2463:472 2468:483 2461:499
+1205	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2479	interfaceClassToString	T597	2482:439 2481:483 2480:493
+1206	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2490	annotationDeclarationToString	T598	2493:439 2492:483 2491:500
+1207	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2501	toString	-	2502:130 2502:177
+1208	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2505	multilineStatement	T599	2509:197 2510:211 2511:237 2519:237 2520:246 2508:247 2507:472 2522:483 2506:485 2523:1207
+1209	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2544	multilineStatementWithAnonymousClass	T600	2551:197 2563:208 2552:211 2571:224 2553:226 2554:226 2564:226 2572:226 2555:233 2565:233 2556:237 2566:237 2573:237 2557:246 2567:246 2574:246 2550:247 2562:247 2570:247 2545:323 2546:323 2548:456 2549:472 2561:472 2569:472 2559:483 2576:483 2560:485 2547:499 2577:1207
+1210	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:255	anonymousClassWithoutSuperType	T528	260:351 261:367 259:370 258:463 256:483 262:483 257:485 256:499 264:1207
+1211	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2616	multilineStrings	T601	2620:351 2621:367 2619:370 2618:463 2623:483 2617:485 2624:1207
+1212	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2643	multipleAnnotationAddition	T602	2648:8 2649:11 2650:11 2647:23 2650:23 2645:477 2653:483 2644:485 2654:1207
+1213	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2669	multiplePropertyAddition	T603	2673:367 2674:367 2673:370 2674:370 2671:462 2677:483 2670:485 2678:1207
+1214	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2695	multipleFunctionAddition	T604	2700:197 2705:197 2701:211 2706:211 2702:237 2708:237 2707:244 2703:246 2709:246 2699:247 2704:247 2697:471 2712:483 2696:485 2713:1207
+1215	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2732	multipleSuperinterfaceAddition	T605	2736:426 2737:426 2734:455 2740:483 2733:485 2741:1207
+1216	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2754	multipleTypeVariableAddition	T606	2756:445 2762:483 2755:485 2763:1207
+1217	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2775	multipleTypeAddition	T607	2777:473 2779:483 2780:483 2783:483 2776:485 2779:485 2780:485 2784:1207
+1218	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:279	annotatedParameters	T529	299:8 300:11 298:20 283:197 285:214 290:214 295:214 304:214 284:226 309:230 310:246 282:249 297:293 287:295 292:295 306:295 288:300 293:300 302:300 307:300 286:305 291:305 296:305 305:305 281:472 312:483 280:485 314:1207
+1219	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2798	tryCatch	T608	2802:224 2804:230 2803:234 2805:235 2809:236 2810:246 2801:247 2800:472 2812:483 2799:485 2813:1207
+1220	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2830	ifElse	T609	2835:208 2834:224 2836:234 2838:235 2840:236 2837:237 2839:237 2841:246 2833:247 2832:472 2843:483 2831:485 2844:1207
+1221	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2865	whenReturn	T610	2870:208 2869:226 2871:234 2876:236 2872:237 2873:237 2874:237 2875:237 2877:246 2868:247 2867:472 2879:483 2866:485 2880:1207
+1222	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2900	literalFromAnything	T611	2906:49 2906:73
+1223	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2902	toString	-	-
+1224	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2909	nameFromCharSequence	T612	2910:49 2910:73
+1225	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2913	nameFromProperty	T613	2915:49 2915:73 2914:367 2914:370
+1226	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2918	nameFromParameter	T614	2920:49 2920:73 2919:300 2919:305
+1227	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2923	nameFromFunction	T615	2928:49 2928:73 2925:197 2926:211 2927:246 2924:247
+1228	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2931	nameFromType	T616	2933:49 2933:73 2932:483 2932:485
+1229	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2936	nameFromUnsupportedType	T617	2938:55 2938:74 2937:642
+1230	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2942	stringFromAnything	T618	2948:49 2948:73
+1231	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2944	toString	-	-
+1232	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2951	stringFromNull	T619	2952:49 2952:73
+1233	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2955	typeFromTypeName	T620	2957:49 2957:73 2956:426
+1234	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2960	typeFromTypeMirror	T621	2962:49 2962:73 2961:1363
+1235	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2965	typeFromTypeElement	T622	2967:49 2967:73 2966:1363
+1236	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2970	typeFromReflectType	T623	2971:49 2971:73
+1237	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2974	typeFromUnsupportedType	T624	2976:55 2976:74 2975:642
+1238	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2980	tooFewArguments	T625	2982:55 2982:74 2981:642
+1239	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2986	unusedArgumentsRelative	T626	2988:55 2988:74 2987:642
+1240	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:2992	unusedArgumentsIndexed	T627	2994:55 2998:55 3002:55 2994:74 2998:74 3002:74 2993:642 2997:642 3001:642
+1241	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3006	superClassOnlyValidForClasses	T628	3008:40 3012:40 3016:40 3008:448 3012:448 3016:448 3016:493 3012:497 3008:500 3007:642 3011:642 3015:642
+1242	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3020	superClassConstructorParametersOnlyValidForClasses	T629	3022:453 3026:453 3030:453 3030:493 3026:497 3022:500 3021:642 3025:642 3029:642
+1243	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3034	anonymousClassesCannotHaveModifiersOrTypeVariable	T630	3036:443 3044:445 3040:446 3040:483 3044:483 3036:499 3040:499 3044:499 3035:642 3039:642 3043:642
+1244	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3048	invalidSuperClass	T631	3051:452 3052:452 3050:485 3049:642
+1245	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3056	staticCodeBlock	T632	3066:197 3067:211 3068:237 3069:246 3065:247 3061:351 3062:367 3060:370 3059:463 3058:466 3064:472 3071:483 3057:485 3072:1207
+1246	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3090	initializerBlockInRightPlace	T633	3108:67 3109:72 3107:74 3101:197 3102:211 3103:237 3098:246 3104:246 3100:247 3098:249 3095:351 3096:367 3094:370 3093:463 3092:466 3106:470 3098:472 3099:472 3111:483 3091:485 3112:1207
+1247	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3136	initializersToBuilder	T634	3161:67 3162:72 3160:74 3148:197 3149:211 3150:237 3145:246 3151:246 3147:247 3145:249 3142:351 3139:367 3143:367 3139:370 3141:370 3139:463 3140:463 3159:470 3145:472 3146:472 3153:483 3155:483 3164:483 3155:484 3158:484 3138:485 3156:1207 3166:1207
+1248	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3190	generalToBuilderEqualityTest	T635	3208:246 3218:246 3217:247 3207:249 3221:285 3214:367 3213:368 3195:443 3203:443 3196:446 3206:447 3210:448 3211:453 3220:456 3212:463 3216:472 3197:474 3201:474 3194:480 3193:481 3199:483 3204:483 3222:483 3224:483 3224:484 3192:485 3202:485 3198:492 3196:515 3196:520
+1249	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3229	generalEnumToBuilderEqualityTest	T636	3231:461 3232:461 3233:483 3235:483 3235:484 3230:497
+1250	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3238	generalInterfaceBuilderEqualityTest	T637	3241:458 3240:466 3242:483 3243:483 3243:484 3239:493
+1251	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3246	generalAnnotationBuilderEqualityTest	T638	3251:214 3255:246 3250:249 3253:300 3252:305 3259:351 3260:367 3258:370 3248:443 3249:447 3257:463 3262:483 3263:483 3263:484 3247:500
+1252	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3266	generalExpectClassBuilderEqualityTest	T639	3277:211 3271:226 3272:246 3278:246 3276:247 3270:249 3274:367 3274:370 3268:443 3269:447 3274:463 3275:472 3280:483 3281:483 3281:484 3267:487
+1253	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3284	generalObjectBuilderEqualityTest	T640	3288:72 3288:74 3291:197 3292:246 3290:247 3286:443 3287:466 3288:470 3289:472 3294:483 3295:483 3295:484 3285:490
+1254	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3298	generalAnonymousClassBuilderEqualityTest	T641	3303:197 3304:246 3302:247 3300:458 3301:472 3306:483 3307:483 3307:484 3299:499
+1255	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3310	initializerBlockUnsupportedExceptionOnInterface	T642	3313:72 3313:74 3313:470 3311:493 3312:642
+1256	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3317	initializerBlockUnsupportedExceptionOnAnnotation	T643	3320:72 3320:74 3320:470 3318:500 3319:642
+1257	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3324	equalsAndHashCode	T644	3328:438 3332:438 3336:438 3340:438 3333:461 3334:461 3325:483 3326:483 3329:483 3330:483 3333:483 3334:483 3337:483 3338:483 3329:485 3330:485 3325:493 3326:493 3333:497 3334:497 3337:500 3338:500
+1258	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3343	classNameFactories	T645	3347:461 3345:483 3346:483 3347:483 3348:483 3345:486 3346:494 3347:498 3348:501
+1259	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3351	objectType	T646	3355:72 3355:74 3358:197 3359:246 3357:247 3353:443 3354:466 3355:470 3356:472 3361:483 3352:490 3363:1207
+1260	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3383	objectClassWithSupertype	T647	3388:72 3388:74 3391:197 3392:246 3390:247 3386:443 3387:448 3388:470 3389:472 3394:483 3385:490 3396:1207
+1261	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:341	annotationsAndJavaLangTypes	T530	347:11 347:20 346:40 347:429 344:464 349:483 343:485 351:1207
+1262	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3414	companionObject	T648	3423:197 3424:246 3422:247 3418:351 3419:367 3417:370 3429:443 3416:463 3421:472 3430:474 3426:483 3431:483 3428:485 3415:492 3433:1207
+1263	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3452	companionObjectWithInitializer	T649	3462:67 3463:72 3461:74 3456:346 3457:351 3458:367 3455:370 3468:443 3454:463 3460:470 3469:474 3465:483 3470:483 3467:485 3453:492 3472:1207
+1264	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3492	companionObjectWithName	T650	3494:246 3494:247 3494:472 3498:474 3495:483 3499:483 3497:485 3493:492 3501:1207
+1265	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3516	companionObjectOnInterface	T651	3520:197 3521:246 3519:247 3526:443 3518:472 3527:474 3523:483 3528:483 3517:492 3525:493 3530:1207
+1266	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3545	companionObjectOnEnum	T652	3549:197 3550:246 3548:247 3557:443 3555:461 3556:461 3547:472 3558:474 3552:483 3559:483 3546:492 3554:497 3561:1207
+1267	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3580	companionObjectOnObjectNotAllowed	T653	3584:197 3585:246 3583:247 3590:443 3582:472 3591:474 3587:483 3594:483 3589:490 3581:492 3593:642
+1268	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3598	companionObjectSuper	T654	3604:197 3605:246 3603:247 3610:443 3601:448 3602:472 3611:474 3607:483 3612:483 3609:485 3600:492 3614:1207
+1269	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3631	propertyInPrimaryConstructor	T655	3635:226 3636:226 3637:246 3634:249 3641:351 3646:351 3642:367 3647:367 3640:370 3645:370 3633:447 3639:463 3644:463 3649:483 3632:485 3651:1207
+1270	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:366	retrofitStyleInterface	T531	384:8 385:8 390:8 403:8 412:8 386:11 391:11 404:11 413:11 383:20 389:20 402:20 411:20 371:40 372:40 381:197 393:208 394:214 399:214 408:214 382:239 388:239 417:246 380:247 401:293 410:293 396:295 397:300 406:300 415:300 395:303 400:303 409:303 393:322 395:322 400:322 379:472 419:483 378:493 421:1207
+1271	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3667	propertyWithKdocInPrimaryConstructor	T656	3671:226 3672:226 3673:246 3670:249 3677:351 3683:351 3678:365 3679:367 3684:367 3676:370 3682:370 3669:447 3675:463 3681:463 3686:483 3668:485 3688:1207
+1272	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3707	annotatedConstructor	T657	3712:11 3712:20 3712:239 3713:246 3711:249 3710:447 3715:483 3709:485 3717:1207
+1273	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3729	internalConstructor	T658	3733:197 3734:246 3732:249 3731:447 3736:483 3730:485 3738:1207
+1274	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3748	annotatedInternalConstructor	T659	3753:11 3753:20 3754:197 3753:239 3755:246 3752:249 3751:447 3757:483 3750:485 3759:1207
+1275	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3771	multipleAnnotationsInternalConstructor	T660	3777:11 3778:11 3777:20 3778:20 3779:197 3777:239 3778:239 3780:246 3776:249 3775:447 3782:483 3774:485 3784:1207
+1276	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3797	importNonNullableProperty	T661	3802:351 3807:351 3803:367 3808:367 3801:368 3806:368 3798:426 3801:429 3806:429 3800:463 3805:463 3810:483 3799:485 3812:1207
+1277	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3828	superclassConstructorParams	T662	3832:73 3830:448 3831:453 3832:454 3833:483 3829:485 3835:1207
+1278	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3845	superclassConstructorParamsForbiddenForAnnotation	T663	3848:453 3847:500 3846:642
+1279	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3852	classExtendsNoPrimaryConstructor	T664	3855:246 3855:249 3854:452 3855:472 3856:483 3853:485 3858:1207
+1280	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3872	classExtendsNoPrimaryOrSecondaryConstructor	T665	3874:452 3875:483 3873:485 3877:1207
+1281	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3889	classExtendsNoPrimaryConstructorButSuperclassParams	T666	3894:246 3894:249 3892:452 3893:453 3894:472 3895:483 3891:485 3890:642
+1282	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3901	constructorWithDefaultParamValue	T667	3905:214 3910:214 3916:246 3904:249 3907:291 3913:291 3908:300 3914:300 3912:303 3906:305 3920:351 3925:351 3921:367 3926:367 3924:368 3919:370 3912:426 3924:426 3912:429 3924:429 3903:447 3918:463 3923:463 3928:483 3902:485 3930:1207
+1283	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:3946	constructorDelegation	T668	3974:73 3975:73 3976:73 3973:218 3950:224 3951:224 3952:224 3972:224 3953:246 3978:246 3949:249 3971:249 3972:323 3957:351 3962:351 3967:351 3958:367 3963:367 3968:367 3956:368 3961:368 3966:368 3950:426 3951:426 3952:426 3956:426 3961:426 3966:426 3950:429 3951:429 3952:429 3956:429 3961:429 3966:429 3948:447 3955:463 3960:463 3965:463 3970:472 3980:483 3947:485 3982:1207
+1284	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4001	internalFunForbiddenInInterface	T669	4007:197 4017:197 4008:246 4018:246 4006:247 4016:247 4014:471 4005:472 4010:483 4021:483 4002:493 4004:642 4013:642
+1285	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4025	privateAbstractFunForbiddenInInterface	T670	4031:197 4041:197 4032:246 4042:246 4030:247 4040:247 4038:471 4029:472 4034:483 4045:483 4026:493 4028:642 4037:642
+1286	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4049	internalConstructorForbiddenInAnnotation	T671	4055:197 4056:246 4054:249 4053:447 4058:483 4050:500 4052:642
+1287	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4063	memberFunForbiddenInAnnotation	T672	4069:246 4068:247 4067:472 4071:483 4064:500 4066:642
+1288	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4076	secondaryConstructorForbiddenInAnnotation	T673	4083:226 4080:246 4084:246 4080:249 4082:249 4080:447 4081:472 4085:483 4077:500 4079:642
+1289	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4090	abstractFunForbiddenInObject	T674	4096:197 4097:246 4095:247 4094:472 4099:483 4091:490 4093:642
+1290	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4103	classHeaderFormatting	T675	4108:226 4109:226 4110:226 4111:246 4107:249 4115:351 4120:351 4125:351 4116:367 4121:367 4126:367 4114:370 4119:370 4124:370 4105:443 4106:447 4113:463 4118:463 4123:463 4128:483 4104:485 4130:1207
+1291	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4148	classHeaderAnnotations	T676	4158:214 4159:246 4157:249 4151:291 4150:295 4152:300 4149:305 4163:347 4164:351 4165:362 4166:367 4162:370 4155:443 4156:447 4161:463 4168:483 4154:485 4170:1207
+1292	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4188	literalPropertySpec	T677	4193:73 4200:73 4208:73 4192:232 4199:232 4207:232 4215:246 4191:247 4211:346 4196:351 4203:351 4196:367 4204:367 4212:367 4195:368 4202:368 4210:368 4195:426 4202:426 4210:426 4202:429 4190:472 4217:483 4189:485 4218:1207
+1293	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4236	basicDelegateTest	T678	4245:73 4240:226 4241:246 4239:249 4244:323 4238:447 4243:456 4247:483 4237:485 4261:1207
+1294	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4264	testDelegateOnObject	T679	4268:73 4267:323 4266:456 4270:483 4265:490 4282:1207
+1295	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4285	testMultipleDelegates	T680	4293:73 4297:73 4289:246 4288:249 4292:323 4297:426 4287:447 4291:456 4295:458 4299:483 4286:485 4315:1207
+1296	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4318	testNoSuchParameterDelegate	T681	4323:226 4324:246 4322:249 4321:447 4326:459 4327:483 4320:485 4319:642
+1297	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4331	failAddParamDelegateWhenNullConstructor	T682	4334:459 4335:483 4333:485 4332:642
+1298	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4339	testAddedDelegateByParamName	T683	4343:226 4344:246 4342:249 4341:447 4346:459 4347:483 4340:485 4349:1207
+1299	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4363	failOnAddExistingDelegateType	T684	4371:73 4368:226 4369:246 4367:249 4366:447 4371:458 4372:459 4373:483 4365:485 4364:642
+1300	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4381	testDelegateIfaceWithOtherParamTypeName	T685	4387:214 4396:246 4386:249 4393:291 4394:300 4388:303 4391:322 4400:322 4385:447 4398:460 4403:483 4384:485 4405:1207
+1301	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4417	externalClassFunctionHasNoBody	T686	4420:197 4420:246 4420:247 4419:443 4420:472 4421:483 4418:485 4423:1207
+1302	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4435	externalInterfaceWithMembers	T687	4439:197 4439:246 4439:247 4438:347 4438:367 4438:370 4437:443 4438:463 4439:472 4440:483 4436:493 4442:1207
+1303	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:445	annotatedProperty	T532	451:8 452:11 450:20 449:360 454:367 448:370 447:463 456:483 446:485 457:1207
+1304	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4458	externalObjectWithMembers	T688	4462:197 4462:246 4462:247 4461:347 4461:367 4461:370 4460:443 4461:463 4462:472 4463:483 4459:490 4465:1207
+1305	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4481	externalClassWithNestedTypes	T689	4490:197 4493:197 4499:197 4490:246 4493:246 4499:246 4490:247 4493:247 4499:247 4483:443 4486:443 4489:443 4498:443 4490:472 4493:472 4499:472 4484:474 4487:474 4496:474 4491:483 4494:483 4500:483 4502:483 4482:485 4485:485 4488:490 4497:492 4504:1207
+1306	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4526	isEnum	T690	4528:461 4529:483 4527:497
+1307	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4533	isAnnotation	T691	4535:483 4534:500
+1308	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4539	escapePunctuationInTypeName	T692	4540:439 4540:483 4540:485
+1309	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4548	multipleCompanionObjects	T693	4551:473 4554:483 4556:483 4559:483 4550:485 4553:492 4555:492 4549:642
+1310	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4563	objectKindIsCompanion	T694	4565:483 4564:492
+1311	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4569	typeNamesCollision	T695	4589:73 4595:130 4572:140 4594:176 4571:179 4589:218 4582:224 4583:224 4588:224 4584:246 4590:246 4581:249 4587:249 4577:351 4578:367 4576:368 4574:443 4580:447 4575:463 4586:472 4592:483 4573:485
+1312	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4612	modifyAnnotations	T696	4616:8 4621:8 4617:11 4622:11 4615:20 4620:20 4615:40 4620:40 4614:476 4626:483 4613:485
+1313	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4629	modifyTypeVariableNames	T697	4631:446 4637:483 4630:485
+1314	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4640	modifyFunctions	T698	4642:246 4644:246 4642:247 4644:247 4642:472 4648:483 4641:485
+1315	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4651	modifyTypeSpecs	T699	4653:474 4653:483 4655:483 4659:483 4652:485 4653:485 4655:485
+1316	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4662	modifySuperinterfaces	T700	4667:426 4670:426 4664:458 4669:483 4663:485
+1317	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4673	modifyProperties	T701	4675:40 4677:40 4675:367 4677:367 4675:368 4677:368 4675:463 4681:483 4674:485
+1318	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4684	modifyEnumConstants	T702	4686:461 4689:483 4691:483 4692:483 4685:497 4689:499 4692:499
+1319	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4695	modifySuperclassConstructorParams	T703	4697:73 4699:73 4697:454 4703:483 4696:485
+1320	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4707	markerEnum	T704	4710:439 4709:483 4708:497
+1321	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4719	classKdocWithoutTags	T705	4723:439 4721:481 4722:483 4720:485
+1322	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:472	annotatedPropertyUseSiteTarget	T533	478:8 479:10 480:11 477:20 476:360 482:367 475:370 474:463 484:483 473:485 485:1207
+1323	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4734	classWithPropertyKdoc	T706	4738:365 4739:367 4737:370 4742:439 4736:463 4741:483 4735:485
+1324	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4756	kdocFormatting	T707	4777:214 4782:214 4787:214 4776:244 4792:246 4775:249 4779:298 4784:298 4789:298 4780:300 4785:300 4790:300 4778:303 4783:303 4788:303 4761:351 4766:351 4771:351 4762:367 4767:367 4772:367 4760:368 4765:368 4770:368 4795:439 4774:447 4759:463 4764:463 4769:463 4758:481 4794:483 4757:485
+1325	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4819	primaryConstructorWithOneParameterKdocFormatting	T708	4823:214 4828:246 4822:249 4825:298 4826:300 4824:303 4831:439 4821:447 4830:483 4820:485
+1326	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4845	longComment	T709	4849:211 4850:233 4854:237 4855:246 4848:247 4847:472 4857:483 4846:485 4858:1207
+1327	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4875	originatingElementsIncludesThoseOfNestedTypes	T710	4879:285 4882:285 4880:474 4883:483 4885:483 4878:485 4881:485
+1328	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4890	escapeEnumConstants	T711	4895:439 4892:461 4893:461 4894:483 4891:497
+1329	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4906	initOrdering_first	T712	4908:72 4908:74 4909:466 4908:470 4910:483 4907:485 4913:1207
+1330	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4930	initOrdering_middle	T713	4933:72 4933:74 4932:466 4934:466 4933:470 4935:483 4931:485 4938:1207
+1331	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4957	initOrdering_last	T714	4960:72 4960:74 4959:466 4960:470 4961:483 4958:485 4964:1207
+1332	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:4981	initOrdering_constructorParamsExludedAfterIndex	T715	4994:72 4994:74 4985:226 4986:226 4987:246 4984:249 4991:351 4997:351 4992:367 4998:367 4990:370 4996:370 4983:447 4989:463 4995:463 4994:470 5000:483 4982:485 5003:1207
+1333	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:500	annotatedClass	T534	505:8 506:8 507:8 508:11 504:20 510:443 503:476 511:483 502:485 512:1207
+1334	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5024	kdocWithParametersWithoutClassKdoc	T716	5030:73 5028:214 5033:246 5027:249 5030:299 5031:300 5029:305 5038:351 5037:365 5039:367 5036:370 5026:447 5035:463 5041:483 5025:485 5042:1207
+1335	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5063	escapeEnumConstantNames	T717	5066:461 5067:483 5065:497 5068:1207
+1336	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5081	escapeHeaderAndImplAsEnumConstantNames	T718	5083:226 5084:246 5082:249 5087:447 5091:453 5097:453 5088:461 5094:461 5092:483 5098:483 5100:483 5086:497 5090:499 5096:499 5101:1207
+1337	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5118	escapeClassNames	T719	5120:439 5119:483 5119:485
+1338	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5128	escapeInnerClassName	T720	5134:195 5131:224 5132:237 5133:246 5130:247
+1339	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5144	escapeAllowedCharacters	T721	5147:439 5146:483 5145:485
+1340	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5151	abstractInterfaceMembers	T722	5175:130 5153:140 5173:176 5152:179 5163:197 5164:211 5165:246 5169:246 5162:247 5168:247 5158:351 5159:367 5157:370 5156:463 5155:466 5161:472 5167:472 5171:483 5154:493
+1341	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5196	emptyConstructorGenerated	T723	5203:130 5201:140 5202:176 5200:179 5198:246 5198:249 5198:447 5199:483 5197:485
+1342	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5214	templates in class delegation blocks should be imported too	T724	5218:73 5224:130 5222:140 5223:176 5221:179 5216:456 5220:483 5215:485
+1343	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5238	forbidden enum constant names	T725	5241:461 5250:461 5240:497 5249:497
+1344	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5258	forbidden enum property names	T726	5261:466 5270:466 5260:497 5269:497
+1345	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:527	enumWithSubclassing	T535	542:197 543:211 562:226 544:230 567:230 545:246 563:246 568:246 541:247 561:249 566:249 557:351 558:367 556:370 529:443 560:447 539:453 552:453 530:461 536:461 549:461 555:463 540:472 565:472 533:481 534:483 547:483 553:483 570:483 528:497 532:499 538:499 551:499 571:1207
+1346	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5278	enum constants are resolved	T727	5292:130 5280:140 5290:176 5279:179 5284:351 5285:367 5283:370 5287:461 5282:463 5288:483 5281:497
+1347	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5308	dataClassWithKeywordProperty	T728	5314:214 5315:246 5313:249 5309:300 5309:303 5319:351 5320:367 5318:368 5323:439 5311:443 5312:447 5317:463 5322:483 5310:485
+1348	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5334	overrideInternalAbstractFunctionVisibility	T729	5339:197 5357:197 5375:197 5395:197 5340:246 5358:246 5376:246 5396:246 5338:247 5356:247 5374:247 5394:247 5343:439 5361:439 5381:439 5401:439 5336:443 5353:443 5371:443 5391:443 5354:448 5372:448 5392:448 5337:472 5355:472 5373:472 5393:472 5342:483 5360:483 5378:483 5398:483 5335:485 5352:485 5370:485 5390:485
+1349	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5412	contextReceiver	T730	5414:121 5417:439 5415:483 5413:485
+1350	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5426	contextReceiver_mustBeClass	T731	5429:121 5428:493
+1351	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5434	valWithContextReceiverWithoutGetter	T732	5440:121 5439:346 5441:367 5438:368 5437:463 5443:483 5436:485 5435:642
+1352	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5448	varWithContextReceiverWithoutAccessors	T733	5454:121 5469:121 5457:246 5472:246 5456:250 5471:251 5453:346 5468:346 5455:355 5470:356 5459:367 5474:367 5452:368 5467:368 5451:463 5466:463 5460:483 5475:483 5450:485 5465:485 5449:642 5464:642
+1353	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5481	propertyWithContextReceiverInInterface	T734	5485:121 5490:121 5491:346 5486:367 5492:367 5484:370 5489:370 5496:439 5483:463 5488:463 5494:483 5482:493
+1354	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5510	nonAbstractPropertyWithContextReceiverInAbstractClass	T735	5516:121 5517:367 5515:370 5513:443 5514:463 5519:483 5512:485 5511:642
+1355	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5523	abstractPropertyWithContextReceiverInAbstractClass	T736	5528:121 5529:347 5530:367 5527:370 5534:439 5525:443 5526:463 5532:483 5524:485
+1356	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5545	abstractPropertyInNonAbstractClass	T737	5550:347 5551:367 5549:370 5548:463 5553:483 5547:485 5546:642
+1357	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5557	abstractPropertyInObject	T738	5562:347 5563:367 5561:370 5560:463 5565:483 5559:490 5558:642
+1358	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5569	abstractPropertyInEnum	T739	5573:347 5574:367 5572:370 5578:439 5571:463 5576:483 5570:497
+1359	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:5589	abstractPropertyInSealedClass	T740	5594:347 5595:367 5593:370 5599:439 5591:443 5592:463 5597:483 5590:485
+1360	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:600	enumsMayDefineAbstractFunctions	T536	608:197 615:197 609:246 616:246 607:247 614:247 602:443 603:461 606:472 613:472 611:483 618:483 601:497 605:499 619:1207
+1361	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:62	getElement	-	-
+1362	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:637	enumsMayHavePrivateConstructorVals	T537	640:226 640:246 640:249 644:347 645:351 646:367 643:370 639:447 642:463 648:483 638:497 649:1207
+1363	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:66	getElement	-	67:1361
+1364	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:663	classesMayHavePrivateConstructorPropertiesInTheirPrimaryConstructors	T538	666:226 666:246 666:249 671:347 670:351 672:367 669:370 665:447 668:463 674:483 664:485 675:1207
+1365	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:689	sealedClassesMayDefineAbstractMembers	T539	693:197 693:246 693:247 692:347 692:367 692:370 691:443 692:463 693:472 694:483 690:485 695:1207
+1366	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:70	basic	T523	74:197 75:211 76:237 77:246 73:247 92:438 72:472 79:483 71:485 80:1207
+1367	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:711	classesMayHaveVarargConstructorProperties	T540	715:214 716:246 714:249 715:300 715:305 718:351 718:367 718:370 713:447 718:463 719:483 712:485 720:1207
+1368	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:735	noConstructorPropertiesWithCustomGetter	T541	739:214 744:230 740:246 744:246 738:249 744:250 739:300 739:305 743:351 744:355 745:367 743:370 737:447 742:463 747:483 736:485 748:1207
+1369	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:768	noConstructorPropertiesWithCustomSetter	T542	772:214 780:226 781:230 773:246 781:246 771:249 779:251 772:300 772:305 777:346 776:351 778:356 783:367 776:370 770:447 775:463 785:483 769:485 786:1207
+1370	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:806	onlyEnumsMayHaveEnumConstants	T543	809:461 810:483 808:485 807:642
+1371	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:815	enumWithMembersButNoConstansts	T544	817:474 817:483 818:483 817:492 816:497 819:1207
+1372	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:832	enumWithMembersButNoConstructorCall	T545	839:197 840:211 841:237 842:246 838:247 834:461 837:472 844:483 846:483 833:497 836:499 847:1207
+1373	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:864	enumWithAnnotatedValues	T546	866:443 867:461 873:461 874:461 870:480 871:483 875:483 865:497 869:499 876:1207
+1374	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:893	funThrows	T547	903:40 908:197 914:197 899:246 904:246 910:246 916:246 897:247 902:247 907:247 913:247 895:443 896:472 901:472 906:472 912:472 918:483 894:485 898:578 909:578 915:578 903:580 919:1207
+1375	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:949	typeVariables	T548	956:40 962:197 970:197 971:201 972:201 973:208 963:211 964:224 974:224 975:224 976:224 965:237 977:237 966:246 978:246 961:247 969:247 956:322 973:322 954:446 955:446 956:456 957:464 958:464 959:464 960:472 968:472 980:483 953:485 981:1207
+1376	src/test/java/com/squareup/kotlinpoet/TypeSpecTest.kt:95	interestingTypes	T524	96:40 97:40 99:40 96:322 98:322 100:322 102:464 103:464 104:464 105:483 101:485 100:545 98:556 106:1207
+1377	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:101	twoTypeVariablesTwoBoundsEach	T747	108:195 103:201 104:201 105:208 106:237 107:246 102:247 105:429
+1378	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:115	threeTypeVariables	T748	123:195 117:201 118:201 119:201 120:208 121:237 122:246 116:247 120:429
+1379	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:129	addingBoundsRemovesImplicitBound	T749	131:426 133:439 131:446 132:483 130:485 131:515
+1380	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:141	inVariance	T750	145:439 143:446 144:483 142:485
+1381	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:153	outVariance	T751	157:439 155:446 156:483 154:485
+1382	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:165	invalidVariance	T752	166:642
+1383	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:171	reified	T753	177:195 173:197 174:201 175:237 176:246 172:247 174:515
+1384	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:187	anyBoundsIsLegal	T754	191:439 189:446 190:483 188:485
+1385	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:199	filterOutNullableAnyBounds	T755	203:439 201:446 202:483 200:485
+1386	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:211	emptyBoundsShouldDefaultToAnyNullable	T756	217:439 214:446 215:483 213:485
+1387	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:225	noBoundsShouldDefaultToAnyNullable	T757	231:439 228:446 229:483 227:485
+1388	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:239	genericClassNoBoundsShouldDefaultToAnyNullable	T758	245:439 242:446 243:483 241:485 240:510
+1389	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:24	nullableAnyIsImplicitBound	T741	-
+1390	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:255	equalsAndHashCode	T759	267:11 267:20 261:411 256:426 258:426 267:426 271:426 263:429 266:429 271:515 273:515 260:519
+1391	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:276	equalsAndHashCodeIgnoreTags	T760	277:426 278:514 281:519
+1392	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:29	oneTypeVariableNoBounds	T742	35:195 31:201 32:208 33:237 34:246 30:247 32:429
+1393	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:43	twoTypeVariablesNoBounds	T743	50:195 45:201 46:201 47:208 48:237 49:246 44:247 47:429
+1394	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:58	oneTypeVariableOneBound	T744	64:195 60:201 61:208 62:237 63:246 59:247 61:429
+1395	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:72	twoTypeVariablesOneBoundEach	T745	79:195 74:201 75:201 76:208 77:237 78:246 73:247 76:429
+1396	src/test/java/com/squareup/kotlinpoet/TypeVariableNameTest.kt:87	oneTypeVariableTwoBounds	T746	93:195 89:201 90:208 91:237 92:246 88:247 90:429
+1397	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:104	getElements	-	-
+1398	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:111	getTypes	-	-
+1399	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:113	compile	-	-
+1400	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:58	apply	-	-
+1401	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:60	evaluate	-	62:1399
+1402	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:64	getSupportedSourceVersion	-	-
+1403	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:66	getSupportedAnnotationTypes	-	-
+1404	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:68	init	-	-
+1405	src/test/java/com/squareup/kotlinpoet/TypesEclipseTest.kt:74	process	-	-
+1406	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:138	escapeMultipleTimes	T766	139:527
+1407	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:142	escapeEscaped	T767	143:527
+1408	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:146	stringLiteral	-	146:1409
+1409	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:148	stringLiteral	-	149:543
+1410	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:23	characterLiteral	T761	24:541 25:541 26:541 27:541 29:541 30:541 31:541 32:541 33:541 34:541 35:541 36:541 38:541 39:541 40:541 41:541 42:541 43:541 45:541 46:541 47:541 48:541 49:541 50:541 51:541 52:541 53:541 54:541 55:541 56:541
+1411	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:59	stringLiteral	T762	63:543 67:543 60:1408 61:1408 62:1409 65:1409 66:1409
+1412	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:71	legalIdentifiers	T763	-
+1413	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:92	escapeNonJavaIdentifiers	T764	93:527 94:527 95:527 96:527
+1414	src/test/java/com/squareup/kotlinpoet/UtilTest.kt:99	escapeSpaceInName	T765	119:130 101:141 118:176 100:179 103:224 105:237 116:246 102:247 103:428
+1415	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:103	inlineClassWithSuperClass	T770	108:226 109:246 107:249 113:351 114:367 112:370 106:447 116:452 111:463 117:483 104:642 105:1423
+1416	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:123	inlineClassInheritsFromInterface	T771	127:226 128:246 126:249 132:351 133:367 131:370 138:439 125:447 135:458 130:463 136:483 124:1423
+1417	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:148	inlineClassWithoutBackingProperty	T772	153:226 154:246 152:249 151:447 156:466 157:483 149:642 150:1423
+1418	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:161	inlineClassWithoutProperties	T773	166:226 167:246 165:249 164:447 169:483 162:642 163:1423
+1419	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:173	inlineClassWithMutableProperties	T774	178:226 179:246 177:249 184:346 183:351 185:367 182:370 176:447 181:463 187:483 174:642 175:1423
+1420	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:192	inlineClassWithPrivateConstructor	T775	197:197 196:226 198:246 195:249 202:351 203:367 201:370 207:439 194:447 200:463 205:483 193:1423
+1421	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:217	inlineEnumClass	T776	222:226 223:246 221:249 239:351 240:367 238:370 243:439 219:443 220:447 228:453 234:453 225:461 231:461 237:463 229:483 235:483 242:483 218:497 227:499 233:499
+1422	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:31	data	-	-
+1423	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:42	classBuilder	-	46:443 45:485 43:489
+1424	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:49	validInlineClass	T768	53:226 54:246 52:249 58:351 59:367 57:370 63:439 51:447 56:463 61:483 50:1423
+1425	src/test/java/com/squareup/kotlinpoet/ValueTypeSpecTest.kt:73	inlineClassWithInitBlock	T769	77:226 78:246 76:249 82:351 83:367 81:370 88:439 75:447 80:463 85:470 86:483 74:1423
+1426	src/test/java/com/squareup/kotlinpoet/WildcardTypeNameTest.kt:25	equalsAndHashCode	T777	30:411 36:411 27:426 33:426 32:545 29:553 35:553 27:554 26:556 33:557
+1427	src/test/java/com/squareup/kotlinpoet/WildcardTypeNameTest.kt:39	equalsDifferentiatesNullabilityAndAnnotations	T778	44:11 44:23 42:429 44:429 40:556
+1428	src/test/java/com/squareup/kotlinpoet/WildcardTypeNameTest.kt:47	equalsAndHashCodeIgnoreTags	T779	49:550 52:553 48:556
+1429	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:1022	strictfpGetter	T820	1035:130 1024:142 1034:176 1023:179 1029:237 1030:246 1027:250 1026:355 1032:367 1025:370 1028:559
+1430	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:1050	strictfpSetter	T821	1065:130 1052:142 1064:176 1051:179 1058:226 1059:237 1060:246 1056:251 1054:346 1055:356 1062:367 1053:370 1057:559
+1431	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:1082	jvmDefaultProperty	T822	1095:130 1084:140 1094:176 1083:179 1089:351 1090:367 1087:370 1086:463 1092:483 1085:493 1088:567
+1432	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:1111	jvmDefaultFunction	T823	1125:130 1113:140 1124:176 1112:179 1118:211 1119:237 1120:246 1116:247 1115:472 1122:483 1114:493 1117:568
+1433	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:1141	jvmInlineClass	T824	1159:130 1143:140 1158:176 1142:179 1148:224 1149:246 1147:249 1153:351 1154:367 1152:368 1146:447 1151:463 1156:483 1144:489 1145:573
+1434	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:1175	jvmRecordClass	T825	1194:130 1177:140 1193:176 1176:179 1183:224 1184:246 1182:249 1188:351 1189:367 1187:368 1180:443 1181:447 1186:463 1191:483 1178:485 1179:574
+1435	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:134	jvmStaticFunction	T783	152:130 136:140 151:176 135:179 144:211 143:237 145:246 141:247 140:472 138:474 147:483 149:483 137:485 139:492 142:575
+1436	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:170	jvmStaticGetter	T784	191:130 172:140 190:176 171:179 181:237 182:246 179:250 178:355 184:367 177:370 176:463 174:474 186:483 188:483 173:485 175:492 180:575
+1437	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:210	jvmStaticSetter	T785	233:130 212:140 232:176 211:179 222:226 223:246 220:251 218:346 225:351 219:356 226:367 217:368 217:426 216:463 214:474 228:483 230:483 213:485 215:492 221:575
+1438	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:253	jvmStaticForbiddenOnConstructor	T786	255:249 256:575 254:642
+1439	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:260	throwsFunction	T787	268:130 262:141 267:176 261:179 265:246 263:247 264:578
+1440	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:287	throwsFunctionCustomException	T788	295:130 289:141 294:176 288:179 292:246 290:247 291:580
+1441	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:309	throwsPrimaryConstructor	T789	322:130 311:140 321:176 310:179 316:226 317:246 314:249 313:447 319:483 312:485 315:578
+1442	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:338	throwsGetter	T790	351:130 340:142 350:176 339:179 345:237 346:246 343:250 342:355 348:367 341:370 344:578
+1443	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:36	jvmField	T780	49:130 38:140 48:176 37:179 43:351 44:367 41:370 40:463 46:483 39:485 42:560
+1444	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:367	throwsSetter	T791	382:130 369:142 381:176 368:179 375:226 376:237 377:246 373:251 371:346 372:356 379:367 370:370 374:578
+1445	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:400	jvmOverloadsFunction	T792	414:130 402:141 413:176 401:179 406:214 405:226 411:246 403:247 408:291 409:300 407:305 404:576
+1446	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:430	jvmOverloadsPrimaryConstructor	T793	448:130 432:140 447:176 431:179 438:214 437:226 443:246 435:249 440:291 441:300 439:305 434:447 445:483 433:485 436:576
+1447	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:465	jvmOverloadsOnGetterForbidden	T794	467:250 468:576 466:642
+1448	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:472	jvmOverloadsOnSetterForbidden	T795	474:251 475:576 473:642
+1449	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:479	jvmNameFile	T796	488:130 482:142 487:176 480:179 484:351 485:367 483:370 481:569
+1450	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:503	jvmNameFunction	T797	511:130 505:141 510:176 504:179 508:246 506:247 507:577
+1451	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:525	jvmNameGetter	T798	538:130 527:142 537:176 526:179 532:237 533:246 530:250 529:355 535:367 528:370 531:577
+1452	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:553	jvmNameSetter	T799	568:130 555:142 567:176 554:179 562:226 563:246 560:251 557:346 558:351 559:356 565:367 556:368 556:426 561:577
+1453	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:584	jvmNameForbiddenOnConstructor	T800	586:249 587:577 585:642
+1454	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:591	jvmMultifileClass	T801	600:130 594:142 599:176 592:179 596:351 597:367 595:370 593:570
+1455	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:615	jvmSuppressWildcardsClass	T802	623:130 617:140 622:176 616:179 620:483 618:485 619:571
+1456	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:636	jvmSuppressWildcardsFunction	T803	644:130 638:141 643:176 637:179 641:246 639:247 640:582
+1457	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:65	jvmFieldConstructorParameter	T781	83:130 67:140 82:176 66:179 71:226 72:246 70:249 77:351 78:367 75:370 69:447 74:463 80:483 68:485 76:560
+1458	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:658	jvmSuppressWildcardsOnConstructorForbidden	T804	660:249 661:582 659:642
+1459	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:665	jvmSuppressWildcardsOnGetterForbidden	T805	667:250 668:582 666:642
+1460	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:672	jvmSuppressWildcardsOnSetterForbidden	T806	674:251 675:582 673:642
+1461	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:679	jvmSuppressWildcardsProperty	T807	688:130 681:142 687:176 680:179 684:351 685:367 682:370 683:562
+1462	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:702	jvmSuppressWildcardsType	T808	708:40 714:130 704:141 713:176 703:179 706:224 711:246 705:247 709:322 709:426 709:565
+1463	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:729	jvmWildcardType	T809	735:40 741:130 731:141 740:176 730:179 733:224 738:246 732:247 736:322 736:426 736:566
+1464	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:756	synchronizedFunction	T810	766:130 758:141 765:176 757:179 761:208 762:237 763:246 759:247 760:558
+1465	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:780	synchronizedGetter	T811	793:130 782:142 792:176 781:179 787:237 788:246 785:250 784:355 790:367 783:370 786:558
+1466	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:808	synchronizedSetter	T812	823:130 810:142 822:176 809:179 817:226 818:246 815:251 812:346 813:351 814:356 820:367 811:368 811:426 816:558
+1467	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:839	synchronizedOnConstructorForbidden	T813	841:249 842:558 840:642
+1468	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:846	transient	T814	859:130 848:140 858:176 847:179 853:351 854:367 851:370 850:463 856:483 849:485 852:563
+1469	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:875	transientConstructorParameter	T815	893:130 877:140 892:176 876:179 881:226 882:246 880:249 887:351 888:367 885:370 879:447 884:463 890:483 878:485 886:563
+1470	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:909	volatile	T816	922:130 911:140 921:176 910:179 916:351 917:367 914:370 913:463 919:483 912:485 915:564
+1471	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:938	volatileConstructorParameter	T817	956:130 940:140 955:176 939:179 944:226 945:246 943:249 950:351 951:367 948:370 942:447 947:463 953:483 941:485 949:564
+1472	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:972	strictfpFunction	T818	980:130 974:141 979:176 973:179 977:246 975:247 976:559
+1473	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:99	jvmStaticProperty	T782	116:130 101:140 115:176 100:179 108:351 109:367 106:370 105:463 103:474 111:483 113:483 102:485 104:492 107:561
+1474	src/test/java/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt:994	strictfpPrimaryConstructor	T819	1007:130 996:140 1006:176 995:179 1001:226 1002:246 999:249 998:447 1004:483 997:485 1000:559
