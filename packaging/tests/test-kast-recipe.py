@@ -247,6 +247,10 @@ SOURCE_NOT_IMPORTED = (
     '"original_evidence_summary_state":{"type":"AVAILABLE","summary":{"omission_samples":{"listed":['
     '{"file":"Shop.groovy","start":8,"end":13,"reason":"SOURCE_NOT_IMPORTED"}],"remaining":0}}}}}}}}'
 )
+# Kast proved one row, and no location shows where a module that uses a library that Kast cannot read can hold another.
+UNREADABLE_LIBRARY = SOURCE_NOT_IMPORTED.replace('SOURCE_NOT_IMPORTED"]', 'RELATION_INCOMPLETE"]').replace(
+    '"omission_samples":{"listed":[{"file":"Shop.groovy","start":8,"end":13,"reason":"SOURCE_NOT_IMPORTED"}],"remaining":0}',
+    '"unreadable_libraries":[{"module":"shop.main","library":"pay.jar"}]')
 LIVE_BASIS = "Live basis: /workspace, Host b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4, epoch 7.\n"
 
 
@@ -1977,6 +1981,33 @@ class FindTest(KastRecipeCase):
         self.assertEqual({"b.kt": 1}, document["declarations"][0]["uses"])
         self.assertEqual({"Shop.groovy": 1}, document["text_only"])
 
+    def test_uses_of_a_library_that_kast_cannot_read_name_the_module_and_the_library(self) -> None:
+        (self.directory / "b.kt").write_text("val x = value()\n")
+        unreadable = '"unreadable_libraries":[{"module":"shop.main","library":"pay.jar"}]'
+        summary = with_gaps(COMPLETENESS, "OMISSIONS", "PARTIAL_REPLY").replace('"gaps":', f'{unreadable},"gaps":')
+        partial = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references",
+                              "--accepted-completeness=partial",
+                              sites=[site("b.kt", 1, "val x = value()", 8)], completeness=summary)
+        command = ("uses", "--ref", "exact:v5:A", "--accepted-completeness=partial")
+        result, _ = self.run_recipe([{**partial, "status": 10}], *command)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual([{"module": "shop.main", "library": "pay.jar"}],
+                         json.loads(result.stdout)["completeness"]["unreadable_libraries"])
+        result, _ = self.run_recipe([{**partial, "status": 10}], *command, text=True)
+        self.assertIn("Kast cannot read a library, so more rows can exist: pay.jar of module shop.main", result.stdout)
+
+    def test_the_name_of_an_unreadable_library_can_hold_brackets_and_quotes(self) -> None:
+        # A dependency with a version range that Gradle cannot resolve has such a name.
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        unreadable = [{"module": "shop.main", "library": "Gradle: demo:pay:[1.0,2.0]"},
+                      {"module": "shop.test", "library": 'pay"],"x":[\\'}]
+        summary = json.dumps({"unreadable_libraries": unreadable}, separators=(",", ":"))[1:-1]
+        listing = self.declarations()
+        listing["stdout"] = with_gaps(listing["stdout"], "OMISSIONS").replace('"gaps":', f'{summary},"gaps":')
+        result, _ = self.run_recipe([listing], "find", "value")
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(unreadable, json.loads(result.stdout)["unreadable_libraries"])
+
     def test_a_boundary_rejection_prints_whole_with_its_recovery_and_status(self) -> None:
         # Before #1778's fix the guard missed the lowercase boundary status, and find read the rejection as an
         # empty declaration list. The document names no query rejection, so it prints whole with its status.
@@ -3002,6 +3033,11 @@ class RelationVerbTest(KastRecipeCase):
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual("Not complete: 1 row is proven, and more can exist in:\n"
                          "- Shop.groovy: Kast has no compiler facts for this source.\n"
+                         "Add --accepted-completeness=partial to read the proven rows.\n", result.stdout)
+        plan = [{**plan[0], "stdout": UNREADABLE_LIBRARY}]
+        result, _ = self.run_recipe(plan, "implementations", "--ref", "exact:v5:A", text=True)
+        self.assertEqual("Not complete: 1 row is proven, and more can exist in:\n"
+                         "- module shop.main: Kast cannot read its library pay.jar.\n"
                          "Add --accepted-completeness=partial to read the proven rows.\n", result.stdout)
         accepted = self.relation_plan("implementations", "--accepted-completeness=partial")
         result, _ = self.run_recipe(accepted, "implementations", "--ref", "exact:v5:A", "--accepted-completeness=partial")

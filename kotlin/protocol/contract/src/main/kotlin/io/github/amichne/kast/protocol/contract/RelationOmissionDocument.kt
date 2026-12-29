@@ -47,6 +47,9 @@ sealed interface RelationOmissionCauseDocument {
 
     /** Native reference search cannot prove that no convention use of the subject remains. */
     data class ConventionSearch(val gap: ConventionSearchGapDocument) : RelationOmissionCauseDocument
+
+    /** Kast cannot read the archive [library], which the compiler of [module] reads. */
+    data class UnreadableLibrary(val module: ProtocolText, val library: ProtocolText) : RelationOmissionCauseDocument
 }
 
 /** The rule that kept exhausted native reference search from proving every convention use. */
@@ -128,9 +131,10 @@ private constructor(
     }
 }
 
-/** A convention gap leaves only the provider incomplete; an unattributed cause explains any reason. */
+/** Each named construct leaves only the provider incomplete; an unattributed cause explains any reason. */
 private fun RelationOmissionCauseDocument.explains(reason: RelationLimitationDocument): Boolean =
     when (this) {
         RelationOmissionCauseDocument.Unattributed -> true
-        is RelationOmissionCauseDocument.ConventionSearch -> reason == RelationLimitationDocument.PROVIDER_INCOMPLETE
+        is RelationOmissionCauseDocument.ConventionSearch,
+        is RelationOmissionCauseDocument.UnreadableLibrary -> reason == RelationLimitationDocument.PROVIDER_INCOMPLETE
     }

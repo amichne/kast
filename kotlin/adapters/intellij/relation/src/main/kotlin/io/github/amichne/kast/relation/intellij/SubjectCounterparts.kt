@@ -179,7 +179,7 @@ internal fun SubjectCounterparts.leaveInherited(
         RelationReadPosition.Start ->
             inheriting.forEach { actual ->
                 val name = (actual as? PsiNameIdentifierOwner)?.nameIdentifier ?: actual
-                collector.leaveInherited(projection.omissionSample(name, TextRange(0, name.textLength)))
+                collector.leaveOpen { inherited(projection.omissionSample(name, TextRange(0, name.textLength))) }
             }
     }
 }

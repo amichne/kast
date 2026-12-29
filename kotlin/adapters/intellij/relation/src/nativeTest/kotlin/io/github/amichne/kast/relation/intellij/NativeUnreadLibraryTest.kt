@@ -7,6 +7,7 @@ import com.intellij.openapi.roots.ModifiableRootModel
 import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
+import com.intellij.openapi.roots.libraries.LibraryTablesRegistrar
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.JavaPsiFacade
@@ -18,12 +19,22 @@ import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationOmissionCause
+import io.github.amichne.kast.relation.contract.RelationSearchBoundary
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
+import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.jar.JarEntry
@@ -72,9 +83,137 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
     /** The module can read `Gate`, but not its superclass, which is in another library. */
     fun testACallThroughAClassWithoutItsSuperclassIsNamed() {
         val doors = compiledLibrary(LIBRARY).resolve("library.jar")
-        val fixture = blindFixture(rewritten(doors, "gate.jar", { "Gate" in it }) { it })
+        val fixture = blindFixture(rewritten(doors, "gate.jar", { "Gate" in it && it.endsWith(".class") }) { it })
         assertEquals(emptyList<String>(), fixture.unnamed(GATE_SITES))
     }
+
+    /** The file has no call, but the search cannot know which call the module could make through its copy. */
+    fun testAModuleWithAMissingLibraryLeavesTheAnswerOpen() =
+        assertUnreadable(createTempDirectory().toPath().resolve("missing.jar"))
+
+    fun testAModuleWithATruncatedLibraryLeavesTheAnswerOpen() {
+        val doors = Files.readAllBytes(compiledLibrary(LIBRARY).resolve("library.jar"))
+        val truncated = createTempDirectory().toPath().resolve("truncated.jar")
+        assertUnreadable(Files.write(truncated, doors.copyOf(doors.size / 2)))
+    }
+
+    fun testAModuleWithALibraryOfALaterKotlinVersionLeavesTheAnswerOpen() =
+        assertUnreadable(
+            rewritten(
+                archive = kotlinStdlib(),
+                name = "later.jar",
+                keeps = { it.endsWith(".kotlin_module") },
+                change = ::withLaterVersion,
+            )
+        )
+
+    fun testAModuleWithoutTheClassesOfADirectoryLeavesTheAnswerOpen() {
+        val classes = createTempDirectory().toPath().resolve("classes")
+        assertUnreadable("classes") { it.addLibrary("classes", "file://$classes") }
+    }
+
+    /** The Gradle import keeps a library that it does not find as a library without a file. */
+    fun testAModuleWithALibraryThatTheImportDidNotFindLeavesTheAnswerOpen() =
+        assertUnreadable("Gradle: library:door:1.0") { it.moduleLibraryTable.createLibrary("Gradle: library:door:1.0") }
+
+    fun testAModuleWithALibraryThatTheProjectDoesNotHaveLeavesTheAnswerOpen() =
+        assertUnreadable("Gradle: library:door:1.0") {
+            it.addInvalidLibrary("Gradle: library:door:1.0", LibraryTablesRegistrar.PROJECT_LEVEL)
+        }
+
+    /** The IDE infers the types of the source in `middle`, and one of them can come from the library. */
+    fun testAModuleOnWhichTheSearchedModuleDependsLeavesTheAnswerOpen() {
+        val missing = createTempDirectory().toPath().resolve("missing.jar")
+        assertUnreadable("missing.jar", owner = "middle") { model ->
+            val middle = createModule("middle")
+            ModuleRootModificationUtil.updateModel(middle) { it.addLibraries(listOf(missing)) }
+            model.addModuleOrderEntry(middle)
+        }
+    }
+
+    fun testAModuleWithAKlibOfALaterKotlinVersionLeavesTheAnswerOpen() = assertUnreadable(klib("later.klib", "99.0.0"))
+
+    fun testAModuleWithAKlibOfAnEarlierKotlinVersionLeavesTheAnswerComplete() =
+        assertUnreadable(emptyList()) { it.addLibraries(listOf(klib("earlier.klib", "1.4.1"))) }
+
+    /** A build makes the `R` classes of a variant only when it compiles that variant, and they have no function. */
+    fun testAModuleWithoutItsAndroidResourceClassesLeavesTheAnswerComplete() {
+        val classes = createTempDirectory().toPath().resolve("build/intermediates/compile_r_class_jar/debug/R.jar")
+        assertUnreadable(emptyList()) { it.addLibraries(listOf(classes)) }
+    }
+
+    private fun klib(name: String, metadataVersion: String): Path {
+        val target = createTempDirectory().toPath().resolve(name)
+        JarOutputStream(Files.newOutputStream(target)).use { output ->
+            output.putNextEntry(JarEntry("default/manifest"))
+            output.write("unique_name=door\nmetadata_version=$metadataVersion\n".toByteArray())
+            output.closeEntry()
+        }
+        checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target))
+        return target
+    }
+
+    fun testAModuleWithoutItsJdkLeavesTheAnswerOpen() =
+        assertUnreadable("jdk-of-blind") { it.setInvalidSdk("jdk-of-blind", "JavaSDK") }
+
+    /**
+     * The uses in a directory are in its modules. A caller there can get the function as a value from each other
+     * module.
+     */
+    fun testTheUsesInADirectoryDependOnlyOnTheModulesThatHaveSourceThere() {
+        val fixture = blindFixture { it.addLibraries(listOf(createTempDirectory().toPath().resolve("missing.jar"))) }
+        val base = getOrCreateProjectBaseDir().toNioPath()
+        val main = base.relativize(fixture.fixture.callerFile.parent.toNioPath()).toString()
+        val unreadable =
+            listOf(main, "blind").associateWith { directory ->
+                fixture.reads(NO_CALL, within(directory)).map { it.unreadableLibraries() }
+            }
+        val named = listOf("blind" to "missing.jar")
+        assertEquals(mapOf(main to listOf(emptyList(), named), "blind" to listOf(named, named)), unreadable)
+    }
+
+    private fun within(directory: String) =
+        RelationSearchBoundary.Explicit(
+            SymbolSearchScope.Workspace(
+                SymbolSourceKindPolicy.PRODUCTION_ONLY,
+                SymbolGeneratedSourcePolicy.EXCLUDE,
+                SymbolLibraryPolicy.INCLUDE,
+            ),
+            SymbolDiscoveryDirectoryConstraint(
+                SymbolDiscoveryDirectory.parse(directory).nativeRefined(),
+                SymbolDiscoveryContainment.DESCENDANTS,
+            ),
+        )
+
+    private fun assertUnreadable(copy: Path) {
+        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(copy)
+        assertUnreadable(copy.fileName.toString()) { it.addLibraries(listOf(copy)) }
+    }
+
+    private fun assertUnreadable(library: String, owner: String = "blind", model: (ModifiableRootModel) -> Unit) =
+        assertUnreadable(listOf(owner to library), model)
+
+    private fun assertUnreadable(libraries: List<Pair<String, String>>, model: (ModifiableRootModel) -> Unit) {
+        val reads = blindFixture(model).reads(NO_CALL)
+        assertEquals(List(2) { libraries }, reads.map { it.unreadableLibraries() })
+    }
+
+    fun testAModuleThatCanReadItsLibraryLeavesTheAnswerComplete() {
+        val doors = compiledLibrary(LIBRARY).resolve("library.jar")
+        val reads = blindFixture(doors, kotlinStdlib()).reads(NO_CALL)
+        assertEquals("$reads", 2, reads.filterIsInstance<RelationCompilation.Complete>().size)
+    }
+
+    private fun RelationCompilation.unreadableLibraries(): List<Pair<String, String>> =
+        when (this) {
+            is RelationCompilation.Complete -> emptyList()
+            is RelationCompilation.Qualified ->
+                batch.omissions
+                    .filter { it.reason == RelationLimitation.PROVIDER_INCOMPLETE }
+                    .mapNotNull { it.cause as? RelationOmissionCause.UnreadableLibrary }
+                    .map { it.module.value to it.library.value }
+            is RelationCompilation.Rejected -> error("The read was rejected: $this")
+        }
 
     private fun BlindFixture.unnamed(sites: List<BlindSite>): List<String> = sites.flatMap { site ->
         reads(site)
@@ -85,7 +224,7 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
     private fun rewritten(
         archive: Path,
         name: String,
-        keeps: (String) -> Boolean = { true },
+        keeps: (String) -> Boolean = { it.endsWith(".class") },
         change: (ByteArray) -> ByteArray,
     ): Path {
         val target = createTempDirectory().toPath().resolve(name)
@@ -94,7 +233,7 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
                 source
                     .entries()
                     .asSequence()
-                    .filter { it.name.endsWith(".class") && keeps(it.name) }
+                    .filter { !it.isDirectory && keeps(it.name) }
                     .associate { it.name to change(source.getInputStream(it).readBytes()) }
             }
         JarOutputStream(Files.newOutputStream(target)).use { output ->
@@ -112,7 +251,10 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
         Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
 
     /** The uses, and the callers of a function. */
-    private fun BlindFixture.reads(site: BlindSite): List<RelationCompilation> {
+    private fun BlindFixture.reads(
+        site: BlindSite,
+        boundary: RelationSearchBoundary = RelationSearchBoundary.WORKSPACE_EXPANSION,
+    ): List<RelationCompilation> {
         ApplicationManager.getApplication().invokeAndWait {
             write(kotlin, if (site.language == BlindLanguage.KOTLIN) site.text else "")
             write(java, if (site.language == BlindLanguage.JAVA) site.text else "")
@@ -124,7 +266,7 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
                 RelationMeaning.Callers.takeIf { site.subject != WIDTH },
             )
             .map { meaning ->
-                fixture.read(meaning) { subject(site.subject) }
+                fixture.read(meaning, boundary = boundary) { subject(site.subject) }
             }
     }
 
@@ -160,13 +302,15 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
     }
 
     /** The main module reads the library. The module `blind` has a JDK and the [copies] that it cannot read. */
-    private fun blindFixture(vararg copies: Path): BlindFixture {
+    private fun blindFixture(vararg copies: Path) = blindFixture { it.addLibraries(copies.toList()) }
+
+    private fun blindFixture(model: (ModifiableRootModel) -> Unit): BlindFixture {
         val library = compiledLibrary(LIBRARY).resolve("library.jar")
         lateinit var fixture: BlindFixture
         ApplicationManager.getApplication().invokeAndWait {
             val single = prepareReferenceFixture()
             ModuleRootModificationUtil.updateModel(module) { it.addLibraries(listOf(library, kotlinStdlib())) }
-            val source = blindModule(copies.toList())
+            val source = blindModule(model)
             val (kotlin, java) =
                 WriteCommandAction.writeCommandAction(project).compute<List<VirtualFile>, RuntimeException> {
                     listOf("Blind.kt", "Blind.java").map { source.createChildData(this, it) }
@@ -184,7 +328,7 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
         return fixture
     }
 
-    private fun blindModule(copies: List<Path>): VirtualFile {
+    private fun blindModule(change: (ModifiableRootModel) -> Unit): VirtualFile {
         val source =
             WriteCommandAction.writeCommandAction(project).compute<VirtualFile, RuntimeException> {
                 getOrCreateProjectBaseDir().createChildDirectory(this, "blind")
@@ -192,17 +336,19 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
         ModuleRootModificationUtil.updateModel(createModule("blind")) { model ->
             model.sdk = ModuleRootManager.getInstance(module).sdk
             model.addContentEntry(source).addSourceFolder(source, false)
-            model.addLibraries(copies)
+            change(model)
         }
         return source
     }
 
     private fun ModifiableRootModel.addLibraries(archives: List<Path>) {
-        for (archive in archives) {
-            val roots = moduleLibraryTable.createLibrary(archive.fileName.toString()).modifiableModel
-            roots.addRoot("jar://$archive!/", OrderRootType.CLASSES)
-            roots.commit()
-        }
+        for (archive in archives) addLibrary(archive.fileName.toString(), "jar://$archive!/")
+    }
+
+    private fun ModifiableRootModel.addLibrary(name: String, classes: String) {
+        val roots = moduleLibraryTable.createLibrary(name).modifiableModel
+        roots.addRoot(classes, OrderRootType.CLASSES)
+        roots.commit()
     }
 
     private fun NativeReferenceFixture.modelWith(blind: VirtualFile) =
@@ -254,6 +400,10 @@ private class NewerMetadata(written: AnnotationVisitor) : AnnotationVisitor(Opco
         super.visit(name, if (name == "mv") intArrayOf(LATER_KOTLIN, 0, 0) else value)
 }
 
+/** The file starts with the count of the numbers of its version, and then has the numbers. */
+private fun withLaterVersion(kotlinModule: ByteArray): ByteArray =
+    ByteBuffer.wrap(kotlinModule.copyOf()).putInt(Int.SIZE_BYTES, LATER_KOTLIN).array()
+
 private const val LATER_KOTLIN = 9
 
 private const val MARK = "|"
@@ -264,6 +414,8 @@ private const val WIDTH = "library.Door#WIDTH"
 private const val SHUT = "library.Door#shut"
 private const val TOP_LEVEL = "kotlin.collections.listOfNotNull"
 private const val EXTENSION = "kotlin.text.trimIndent"
+
+private val NO_CALL = BlindSite(OPEN, BlindLanguage.KOTLIN, "class Alone")
 
 private val KOTLIN_FUNCTIONS = setOf(TOP_LEVEL, EXTENSION)
 

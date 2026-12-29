@@ -68,6 +68,7 @@ class InstalledQueryMetadataSchemaTest {
                 "excluded_callback_calls" +
                 "callable_references" +
                 "omission_samples" +
+                "unreadable_libraries" +
                 "library_declarations",
             properties.keys,
         )

@@ -91,6 +91,29 @@ class QueryOriginalEvidenceSummaryEncodingTest {
     }
 
     @Test
+    fun `an unreadable library appears once with its module, and no field appears without one`() {
+        val libraries =
+            listOf("b.main" to "b.jar", "a.main" to "z.jar", "b.main" to "b.jar").map { (module, library) ->
+                QueryUnreadableLibraryDocument(
+                    module = text(module),
+                    library = text(library),
+                )
+            }
+        val none = QueryOriginalEvidenceSummaryDocument(offset(0), offset(1), offset(1))
+        val summary = none.copy(unreadableLibraries = QueryOriginalEvidenceSummaryDocument.unreadable(libraries))
+        val encoded =
+            listOf(none, summary).map { document ->
+                Json.parseToJsonElement(
+                        json.encodeToString(QueryOriginalEvidenceSummaryDocument.serializer(), document)
+                    )
+                    .jsonObject["unreadable_libraries"]
+                    ?.jsonArray
+                    ?.map { library -> library.jsonObject.values.map { value -> value.jsonPrimitive.content } }
+            }
+        assertEquals(listOf(null, listOf(listOf("a.main", "z.jar"), listOf("b.main", "b.jar"))), encoded)
+    }
+
+    @Test
     fun `a summary without omission locations encodes no sample block`() {
         val summary = QueryOriginalEvidenceSummaryDocument(offset(0), offset(1), offset(1))
         val encoded = json.encodeToString(QueryOriginalEvidenceSummaryDocument.serializer(), summary)
@@ -138,6 +161,12 @@ class QueryOriginalEvidenceSummaryEncodingTest {
         }
     }
 }
+
+private fun text(raw: String): ProtocolText =
+    when (val parsed = ProtocolText.parse(raw)) {
+        is Refinement.Refined -> parsed.value
+        is Refinement.Rejected -> error("$raw is no protocol text: $parsed")
+    }
 
 private fun offset(value: Int): ProtocolOffset = (ProtocolOffset.parse(value) as Refinement.Refined).value
 

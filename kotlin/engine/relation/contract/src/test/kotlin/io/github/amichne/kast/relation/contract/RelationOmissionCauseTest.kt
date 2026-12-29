@@ -1,6 +1,8 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.workspace.contract.LibraryName
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -24,6 +26,21 @@ class RelationOmissionCauseTest {
         assertEquals(
             Refinement.Rejected(RelationOmissionEvidenceFailure.INCONSISTENT_CAUSE),
             rejected,
+        )
+    }
+
+    @Test
+    fun `an unreadable library explains an incomplete provider and no other reason`() {
+        val cause =
+            RelationOmissionCause.UnreadableLibrary(
+                implementationRoot(WorkspaceSourceRootKind.PRODUCTION).module,
+                LibraryName.parse("acme.jar").flowRefined(),
+            )
+
+        assertEquals(cause, observed(RelationLimitation.PROVIDER_INCOMPLETE, cause).flowRefined().cause)
+        assertEquals(
+            Refinement.Rejected(RelationOmissionEvidenceFailure.INCONSISTENT_CAUSE),
+            observed(RelationLimitation.UNRESOLVED_TARGET, cause),
         )
     }
 

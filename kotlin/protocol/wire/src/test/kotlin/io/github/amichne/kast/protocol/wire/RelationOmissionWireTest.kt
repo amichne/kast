@@ -183,6 +183,40 @@ class RelationOmissionWireTest {
     }
 
     @Test
+    fun `an unreadable library keeps its module in wire and CLI output`() {
+        val document =
+            RelationOmissionWireDocument(
+                provider = RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                reason = RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                measurement = RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
+                samples = RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                cause =
+                    RelationOmissionCauseWireDocument.UnreadableLibrary(module = "tools.main", library = "acme.jar"),
+                remediation = RelationRemediationDocument.REPAIR_PROVIDER,
+            )
+        val encoded = Json.encodeToString(RelationOmissionWireDocument.serializer(), document)
+        val golden = checkNotNull(javaClass.getResource("/relation-omission-unreadable-library.json"))
+        assertEquals(golden.readText().trim(), encoded)
+        val admitted =
+            when (val conversion = document.toContract()) {
+                is WireDocumentConversion.Converted -> conversion.value
+                is WireDocumentConversion.Rejected -> error("Unexpected rejection of $document")
+            }
+        assertEquals(
+            listOf(encoded, encoded),
+            listOf(
+                Json.encodeToString(RelationOmissionWireDocument.serializer(), admitted.toWireDocument()),
+                Json.encodeToString(RelationOmissionCliDocument.serializer(), admitted.toCliDocument()),
+            ),
+        )
+        assertTrue(
+            document
+                .copy(cause = RelationOmissionCauseWireDocument.UnreadableLibrary(module = "", library = "acme.jar"))
+                .toContract() is WireDocumentConversion.Rejected
+        )
+    }
+
+    @Test
     fun `a convention cause cannot explain a reason other than an incomplete provider`() {
         val incomplete =
             RelationOmissionWireDocument(

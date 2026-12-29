@@ -73,7 +73,9 @@ If Kast knows before the read that `uses` or `callers` cannot be complete, it re
 Add `--accepted-completeness=partial` to read the confirmed rows. Report them as a partial answer: they never show that
 a use is absent. `implementations`, `affected` and `impact` also accept the flag. Every partial answer exits 10.
 `not_imported` names each file that can hold more rows and that Kast has no compiler facts for, such as Groovy or Scala
-source. Read those files yourself.
+source. Read those files yourself. `unreadable_libraries` names a library that Kast cannot read and its module. Any
+file of that module can use it, so repair the dependency, run `kast stop` and ask again before you say that a library
+function has no use.
 A `callers` answer that is not complete, such as `CALLBACK_GRAPH_UNPROVEN`, can still come with a complete `uses` list.
 When the question is which lines to change, answer it from `uses`.
 Do not compose `kast query` calls when a verb answers the question. A verb applies the paging, recovery and

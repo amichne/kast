@@ -12,6 +12,7 @@ import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationOmissionSamples
 import io.github.amichne.kast.relation.contract.RelationProviderKind
 import io.github.amichne.kast.relation.contract.RelationWorkCount
+import io.github.amichne.kast.workspace.contract.UnreadableLibrary
 
 /**
  * Finite per-reason counters, at most three detached samples and one named cause per reason; no provider payloads are
@@ -27,6 +28,16 @@ internal class IntellijRelationOmissionObservation(private val provider: Relatio
         causes.putIfAbsent(RelationLimitation.PROVIDER_INCOMPLETE, RelationOmissionCause.ConventionSearch(gap))
     }
 
+    /**
+     * A module of the scope can use the subject through [library], which only its compiler can read. One such library
+     * is enough to leave the provider incomplete, so the first one names the reason.
+     */
+    fun unreadable(library: UnreadableLibrary): RelationLimitation {
+        val cause = RelationOmissionCause.UnreadableLibrary(library.module, library.library)
+        causes.putIfAbsent(RelationLimitation.PROVIDER_INCOMPLETE, cause)
+        return RelationLimitation.PROVIDER_INCOMPLETE
+    }
+
     fun record(reason: RelationLimitation, sample: RelationOmissionSample) {
         counts[reason] = (counts[reason] ?: 0L) + 1L
         if (sample is RelationOmissionSample.Located) {
@@ -35,6 +46,7 @@ internal class IntellijRelationOmissionObservation(private val provider: Relatio
         }
     }
 
+    /** Source that no import can read holds [sites], where a row of this read can be. */
     fun unread(sites: List<RelationOccurrence>): RelationLimitation {
         sites.forEach { record(RelationLimitation.SOURCE_NOT_IMPORTED, RelationOmissionSample.Located(it)) }
         return RelationLimitation.SOURCE_NOT_IMPORTED

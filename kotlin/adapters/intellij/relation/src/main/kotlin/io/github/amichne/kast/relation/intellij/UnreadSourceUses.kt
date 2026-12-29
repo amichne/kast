@@ -48,7 +48,7 @@ internal class UnreadSourceUses(
 
     /** Leaves the read open for each of [sites]. The search still gives the rows of the source that Kast can read. */
     fun leaveOpen(sites: List<RelationOccurrence>, collector: IntellijRelationCollector) {
-        if (sites.isNotEmpty()) collector.leaveUnread(sites)
+        if (sites.isNotEmpty()) collector.leaveOpen { unread(sites) }
     }
 
     private fun sites(request: RelationRequest, evidence: UnreadSourceEvidence): List<RelationOccurrence> {

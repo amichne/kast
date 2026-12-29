@@ -183,7 +183,6 @@
     <ID>NamedArguments:IntellijReferenceInventory.kt:IntellijReferenceInventory$forEach(observation, scope.nativeScope, admission, collector::blockPartition) { append(it, inventory) }</ID>
     <ID>NamedArguments:IntellijReferenceInventoryReuse.kt:Key.Companion$Key(request.subject.lease, request.subject.fingerprint, request.scopeFingerprint, purpose)</ID>
     <ID>NamedArguments:IntellijReferenceOccurrenceEmitter.kt:IntellijReferenceOccurrenceEmitter$resolve( request.subject.lease, request.searchScope, declaration.evidence, request.searchConstraints, )</ID>
-    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$AdmittedRelationRead( if (request.meaning == io.github.amichne.kast.relation.contract.RelationMeaning.Callees) scope else scope.prepareFileEnumeration(allowance, limits), projection, subject, callbacks, )</ID>
     <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$IntellijK2RelationProjection( project, request.subject.lease.workspaceRoot, limits, observation, request.budget.resources.workAllowance, )</ID>
     <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$admittedRead(request, scopes.search, projection, subject, callbacks, allowance)</ID>
     <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$compile(project, request, modelCompilation, selected, constraints, observation)</ID>

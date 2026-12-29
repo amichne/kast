@@ -71,12 +71,17 @@ internal object HostedWorkspaceRefreshAuthority {
             // Loads persisted VFS children of the imported refresh scope so the refresh lists those directories again.
             // Or walks one declared effect set glob's literal base, depth-bounded, never the whole repository.
             ForbiddenEffect.REPOSITORY_TRAVERSAL ->
-                if (effect.caller.owner == UnreadSourceFilesAuthority.owner)
-                    UnreadSourceFilesAuthority.retainsTraversal(effect)
-                else
-                    effect.module == ModuleId.RUNTIME_HOSTED &&
-                        ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
-                            (effect.caller == effectSetExpand && effect.target == effectSetWalk))
+                when (effect.caller.owner) {
+                    UnreadSourceFilesAuthority.owner -> UnreadSourceFilesAuthority.retainsTraversal(effect)
+                    UnreadableLibrariesAuthority.owner -> UnreadableLibrariesAuthority.retainsTraversal(effect)
+                    else ->
+                        effect.module == ModuleId.RUNTIME_HOSTED &&
+                            ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
+                                (effect.caller == effectSetExpand && effect.target == effectSetWalk))
+                }
+            ForbiddenEffect.PHYSICAL_SOURCE_READ ->
+                effect.caller.owner != UnreadableLibrariesAuthority.owner ||
+                    UnreadableLibrariesAuthority.retainsRead(effect)
             ForbiddenEffect.SYSTEM_CLOCK,
             ForbiddenEffect.PROCESS_ENVIRONMENT,
             ForbiddenEffect.DEFAULT_FILESYSTEM,
@@ -94,7 +99,6 @@ internal object HostedWorkspaceRefreshAuthority {
             ForbiddenEffect.JDBC,
             ForbiddenEffect.GRADLE_PLATFORM,
             ForbiddenEffect.INDEXING_CYCLE,
-            ForbiddenEffect.PHYSICAL_SOURCE_READ,
             ForbiddenEffect.SOURCE_CONTENT_HASH,
             ForbiddenEffect.NETWORK_ACCESS,
             ForbiddenEffect.BLOCKING_WAIT,

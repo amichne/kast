@@ -93,6 +93,10 @@ data class QueryOriginalEvidenceSummaryDocument(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("omission_samples")
     val omissionSamples: QueryOmissionSamplesDocument = QueryOmissionSamplesDocument.None,
+    /** The libraries that left an omission without a location. The first one of each omission is here. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("unreadable_libraries")
+    val unreadableLibraries: BoundedProtocolList<QueryUnreadableLibraryDocument> = unreadable(emptyList()),
     /** The library declarations that the source answer leaves out. They are resolved, so they are not omissions. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("library_declarations")
@@ -150,8 +154,21 @@ data class QueryOriginalEvidenceSummaryDocument(
                             .size
                     ),
                 omissionSamples = omissionSamples(result.omissions.values),
+                unreadableLibraries =
+                    unreadable(result.omissions.values.mapNotNull { it.evidence.unreadableLibrary() }),
                 factsReasons = finite(failures.filterIsInstance<QueryItemFailureDocument.Facts>().map { it.reason }),
             )
+        }
+
+        /** The distinct [libraries], in the order of their modules. */
+        fun unreadable(
+            libraries: List<QueryUnreadableLibraryDocument>
+        ): BoundedProtocolList<QueryUnreadableLibraryDocument> {
+            val ordered = libraries.distinct().sortedWith(compareBy({ it.module.value }, { it.library.value }))
+            return when (val bounded = BoundedProtocolList.create(ordered)) {
+                is Refinement.Refined -> bounded.value
+                is Refinement.Rejected -> error("The libraries of bounded omissions exceeded the protocol limit")
+            }
         }
 
         /** One sample for each located omission; the samples document keeps its own bound. */
@@ -179,6 +196,14 @@ val QueryRunResult.originalEvidenceSummaryDocument: QueryOriginalEvidenceSummary
             QueryEvidenceSummaryState.Uncaptured -> null
             is QueryEvidenceSummaryState.Captured -> state.summary
         }
+
+private fun RelationOmissionDocument.unreadableLibrary(): QueryUnreadableLibraryDocument? =
+    when (val named = cause) {
+        is RelationOmissionCauseDocument.UnreadableLibrary ->
+            QueryUnreadableLibraryDocument(named.module, named.library)
+        is RelationOmissionCauseDocument.ConventionSearch,
+        RelationOmissionCauseDocument.Unattributed -> null
+    }
 
 private fun QueryItemFailureDocument.summaryKind(): QueryEvidenceFailureKind =
     when (this) {

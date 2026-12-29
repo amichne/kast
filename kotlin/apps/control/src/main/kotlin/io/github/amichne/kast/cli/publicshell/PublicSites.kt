@@ -128,6 +128,7 @@ internal fun SitesPageDocument<*>.completeness(
         proofModel = question.proofModel,
         evidenceComplete = evidenceComplete,
         notImported = evidenceSummary?.omissionSamples?.notImported().orEmpty().map { it.value },
+        unreadableLibraries = evidenceSummary?.unreadableLibraries?.values.orEmpty(),
         listing = listing,
     )
 
