@@ -81,6 +81,42 @@ class RouteReportTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.stability(initial, [dict(row, model="changed") for row in repeat], cases)
 
+    def test_repeat_reports_the_same_subset_with_four_actual_submissions(self):
+        first, second = list(routes.catalog().values())[:2]
+        names = [first.name, second.name]
+        initial = [receipt(first, Arm.SOURCE, 15000), receipt(first, Arm.KAST),
+                   receipt(second, Arm.SOURCE), receipt(second, Arm.KAST)]
+        repeat = [receipt(first, Arm.SOURCE, 13000), receipt(first, Arm.KAST),
+                  receipt(second, Arm.SOURCE), receipt(second, Arm.KAST)]
+        initial[2].update(timed_out="1", total_ms="1500000", session_ms="1500000", answer="")
+        result = report.stability(initial, repeat, names)
+        self.assertEqual(2, result["sets"])
+        self.assertEqual(2, result["kast"]["exact_twice"])
+        both = result["four_submissions"]
+        self.assertEqual(1, both["sets"])
+        self.assertEqual(1, both["kast"]["exact_twice"])
+        self.assertEqual(1, both["kast"]["faster_without_loss_twice"])
+        repeat[1].update(timed_out="1", total_ms="1501000", session_ms="1500000", answer="")
+        self.assertEqual(0, report.stability(initial, repeat, names)["four_submissions"]["sets"])
+
+    def test_compare_walks_separates_record_changes_from_coverage_and_missing_digests(self):
+        first = [{"case": "routes-01", "label": label, "record_sha256": "a" * 64,
+                  "state": "COMPLETE", "gaps": "-", "limitations": "-", "shortest_tests": "T001",
+                  "milliseconds": "100", "sha256": "b" * 64} for label in ("F01", "F02", "F03", "F04")]
+        repeat = [dict(row, milliseconds="200", sha256="c" * 64) for row in first]
+        repeat[1].update(state="PARTIAL", gaps="LIMIT", limitations="STATIC", shortest_tests="-")
+        repeat[2]["record_sha256"] = "d" * 64
+        first[3]["record_sha256"] = repeat[3]["record_sha256"] = "-"
+        result = report.compare_walks(first, list(reversed(repeat)))
+        self.assertEqual(4, result["walks"])
+        self.assertEqual(1, result["unchanged"])
+        self.assertEqual({"routes-01/F02": ["state", "gaps", "limitations", "shortest_tests"],
+                          "routes-01/F03": ["record_sha256"]}, result["changed"])
+        self.assertEqual(["routes-01/F04"], result["unverifiable"])
+        for other in (repeat[:-1], repeat + [repeat[0]], [dict(r, record_sha256="") for r in repeat]):
+            with self.assertRaises(ValueError):
+                report.compare_walks(first, other)
+
     def test_report_support_counts_tests_once_and_preserves_partial_status(self):
         case = next(iter(routes.catalog().values()))
         tests = sorted(case.expected)[:3]

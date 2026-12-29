@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import math
+import re
 from collections import Counter
 from pathlib import Path
 from statistics import mean, median
@@ -72,6 +73,36 @@ def support(rows: list[dict], queries: list[dict]) -> dict[str, int]:
     return totals
 
 
+def compare_walks(first: list[dict], repeat: list[dict]) -> dict:
+    """Compare the evidence after both walk inventories have passed support()."""
+    def index(rows):
+        walks = {(q["case"], q["label"]): q for q in rows}
+        if len(walks) != len(rows) or any(not re.fullmatch(r"-|[a-f0-9]{64}", q.get("record_sha256", ""))
+                                           for q in rows):
+            raise ValueError("Duplicate walk or invalid record digest")
+        return walks
+
+    before, after = index(first), index(repeat)
+    if not before or before.keys() != after.keys():
+        raise ValueError("Expected the same changes in both runs")
+    changed, unverifiable = {}, []
+    same = 0
+    for key in sorted(before):
+        a, b = before[key], after[key]
+        name = "/".join(key)
+        fields = [k for k in ("state", "gaps", "limitations", "shortest_tests") if a[k] != b[k]]
+        missing = "-" in (a["record_sha256"], b["record_sha256"])
+        if missing:
+            unverifiable.append(name)
+        elif a["record_sha256"] != b["record_sha256"]:
+            fields.append("record_sha256")
+        if fields:
+            changed[name] = fields
+        elif not missing:
+            same += 1
+    return {"walks": len(before), "unchanged": same, "changed": changed, "unverifiable": unverifiable}
+
+
 def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
     if cold_ms < 0:
         raise ValueError("Expected non-negative elapsed time")
@@ -137,10 +168,19 @@ def stability(initial: list[dict], repeat: list[dict], names: list[str]) -> dict
         raise ValueError("Refusing to compare a run with itself")
     if initial[0]["model"] != repeat[0]["model"]:
         raise ValueError("The repeat must use the same agent")
-    result = {"sets": len(names)}
+    matched = list(zip(first, second, strict=True))
+    result = recurring(matched)
+    result["four_submissions"] = recurring([
+        runs for runs in matched if not any(arm.timed_out for pair in runs for arm in pair)
+    ])
+    return result
+
+
+def recurring(matched: list[tuple[report.Pair, report.Pair]]) -> dict:
+    result = {"sets": len(matched)}
     for i, label in enumerate(("source", "kast")):
         exact = better = faster = without_loss = 0
-        for runs in zip(first, second, strict=True):
+        for runs in matched:
             exact += all(pair[i].grade.exact for pair in runs)
             better += all(pair[i].grade.quality > pair[1 - i].grade.quality for pair in runs)
             quicker = all(pair[i].total_ms < pair[1 - i].total_ms for pair in runs)
@@ -237,6 +277,7 @@ def main():
     parser.add_argument("--by-case", type=Path, help="Write per-case totals to a new TSV for paired runs")
     parser.add_argument("--queries", type=Path, help="Audit shortest proofs available in complete and partial walks")
     parser.add_argument("--repeat", type=Path, help="Check how often the KotlinPoet outcomes recurred in a fresh pass")
+    parser.add_argument("--repeat-queries", type=Path, help="Compare walk records after validating both passes")
     family = parser.add_mutually_exclusive_group()
     family.add_argument("--java", nargs=2, metavar=("GSON_MS", "LANG_MS"), type=int,
                         help="Analyze the Java replication with the two measured setup times")
@@ -248,16 +289,25 @@ def main():
     result = analyze(rows, args.phase, args.cold_ms, java_setup=setup, core=args.core)
     if not args.java:
         result["without_implicit_invoke"] = invoke_check(rows, core=args.core)
+    if args.repeat_queries and not (args.repeat and args.queries):
+        parser.error("--repeat-queries needs --repeat and --queries")
     if args.repeat:
         if args.phase != "comparison" or args.java or args.core:
             parser.error("--repeat needs the two full KotlinPoet comparisons")
         with args.repeat.open() as stream:
-            result["stability"] = stability(rows, list(csv.DictReader(stream, delimiter="\t")), list(routes.catalog()))
+            repeat = list(csv.DictReader(stream, delimiter="\t"))
+        result["stability"] = stability(rows, repeat, list(routes.catalog()))
     if args.queries:
         if args.phase == "screen":
             parser.error("--queries needs both arms")
         with args.queries.open() as stream:
-            result["walk_support"] = support(rows, list(csv.DictReader(stream, delimiter="\t")))
+            queries = list(csv.DictReader(stream, delimiter="\t"))
+        result["walk_support"] = support(rows, queries)
+        if args.repeat_queries:
+            with args.repeat_queries.open() as stream:
+                second = list(csv.DictReader(stream, delimiter="\t"))
+            result["repeat_walk_support"] = support(repeat, second)
+            result["walk_comparison"] = compare_walks(queries, second)
     if args.by_case:
         if args.phase == "screen":
             parser.error("--by-case needs both arms")

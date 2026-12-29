@@ -329,3 +329,15 @@ lacked a declaration for comparison. The digest does not compare
 pagination checkpoints, timing, result handles or the order in which
 a model might first see the records. Even identical records cannot
 exclude a change in query performance.
+
+For the reverse-order audit, add `--repeat SECOND.tsv --repeat-queries SECOND-queries.tsv`
+to the first pass's `route_report.py` command with `--queries`. Check
+both query tables against the corresponding answer ledgers first.
+`walk_comparison` names any changes in evidence. An unverifiable digest
+never counts toward `unchanged`. A walk can have both missing digest
+information and a visible change in coverage.
+
+Alongside the full stability check, `four_submissions` keeps only sets
+with an on-time answer from both arms in both passes. This additional
+check excludes the declined assignment from repeatability counts. It
+keeps all wrong submissions. Neither pass becomes a new case.
