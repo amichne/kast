@@ -217,8 +217,6 @@
     <ID>NamedArguments:WorkspaceRefreshExistingImport.kt:ExistingWorkspaceImportObservation(project, root, task.id, { task.state.isStopped }, complete)</ID>
     <ID>NamedArguments:WorkspaceRefreshInspection.kt:WorkspaceInspectionRefreshAttempt( id.value, effect.document(), stamp.value, initiator.document(), waiters.map { it.document() }, )</ID>
     <ID>NamedArguments:WorkspaceRefreshModelBoundary.kt:WorkspaceRefreshModelBoundary$Unavailable( current.identity, WorkspaceReadinessReason.MODEL_INCOMPLETE, WorkspaceReadinessNextAction.REFRESH_MODEL, WorkspaceReadinessDetail.PreviouslyObservedModel(current, pending), )</ID>
-    <ID>NamedArguments:WorkspaceRefreshScope.kt:WorkspaceRefreshScopeObservation( WorkspaceRefreshScopeKind.IMPORTED, recursive.size, flat.size, WorkspaceRefreshPlanning.COMPUTED, )</ID>
-    <ID>NamedArguments:WorkspaceRefreshScope.kt:WorkspaceRefreshScopeObservation( WorkspaceRefreshScopeKind.WHOLE_WORKSPACE, recursiveRoots = 1, flatDirectories = 0, planning = WorkspaceRefreshPlanning.COMPUTED, )</ID>
     <ID>NamedArguments:WorkspaceRefreshService.kt:WorkspaceRefreshService$WorkspaceRefreshAttempt( work, WorkspaceRefreshAttemptId.fromSequence(++latestAttempt), waiter.identity(), observation, )</ID>
     <ID>NamedArguments:WorkspaceRefreshService.kt:WorkspaceRefreshService$WorkspaceRefreshEntry( attempt, nanoTime(), equivalent?.status ?: WorkspaceRefreshStatus.Pending( if (retainedActive != null) WorkspaceRefreshStage.EFFECT else WorkspaceRefreshStage.QUEUED ), complete, allowance, )</ID>
     <ID>NamedArguments:WorkspaceRefreshService.kt:WorkspaceRefreshService$submitSelected( id, effect, stamp.value, observed, selectedAttempt = null, allowance = duration, )</ID>
