@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
 import io.github.amichne.kast.coordinator.query.PublicToolCanonical
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -136,8 +138,11 @@ class PublicCliPipelineTest {
                 listOf("--source-set", "main") to false,
             )) {
             val admitted = admission(arguments(query("query", "--key", key, *place.toTypedArray())))
-            val canonical = (admitted as Refinement.Refined).value.canonical as PublicToolCanonical.Query
-            val source = (canonical.request as QueryRunRequest.Run).from as QueryFromDocument.DeclarationKey
+            val refined = assertInstanceOf(Refinement.Refined::class.java, admitted)
+            val canonical = assertInstanceOf(AdmittedPublicTool::class.java, refined.value).canonical
+            val query = assertInstanceOf(PublicToolCanonical.Query::class.java, canonical)
+            val run = assertInstanceOf(QueryRunRequest.Run::class.java, query.request)
+            val source = assertInstanceOf(QueryFromDocument.DeclarationKey::class.java, run.from)
             assertEquals(whole, source.scope.isWholeWorkspace, "$place")
         }
     }
