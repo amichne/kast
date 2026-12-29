@@ -115,3 +115,10 @@ The [first source omission](ci-example.md) follows a four-call path from
 A JUnit run under the debugger confirmed the same path at runtime.
 This check illustrates a failure after the fact. It does not change the
 compiler key or the scoring rule.
+
+After seeing a screen answer with the right test list but longer explanations,
+I added two diagnostic breakdowns. An exact selection contains every required
+test once, no extra tests and no invalid rows, regardless of the explanation.
+The depth breakdown groups required and valid proofs by the shortest number of
+calls in the compiler graph, even if the agent supplied a longer route.
+Neither breakdown changes the primary measure or which cases qualify.

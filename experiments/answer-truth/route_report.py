@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import math
+from collections import Counter
 from pathlib import Path
 from statistics import mean, median
 
@@ -23,8 +24,12 @@ def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
     exact = sum(i.grade.exact for i in items)
     totals = {k: sum(getattr(i.grade, k) for i in items)
               for k in ("required", "valid", "missed", "extra", "invalid", "broken", "long")}
+    depths = Counter(d for i in items for d in i.case.expected.values())
     return {
         "attempts": len(items), "exact": exact, **totals, "mean_quality": mean(i.grade.quality for i in items),
+        "exact_selections": sum(i.grade.exact_selection for i in items),
+        "depths": [{"calls": d, "required": depths[d], "valid": sum(i.grade.valid_by_depth[d-1] for i in items)}
+                   for d in range(1, routes.DEPTH + 1)],
         "timeouts": sum(i.timed_out for i in items), "total_ms": elapsed, "median_ms": median(i.total_ms for i in items),
         "query_ms": sum(i.query_ms for i in items), "complete_reports": sum(i.complete_reports for i in items),
         "commands": sum(i.commands for i in items), "output_bytes": sum(i.output_bytes for i in items),
@@ -40,7 +45,7 @@ def by_case(pairs: list[report.Pair]) -> list[dict]:
     for source, kast in pairs:
         line = {"case": source.case.name, "tests": source.grade.required}
         for label, arm in (("source", source), ("kast", kast)):
-            for field in ("valid", "missed", "extra", "broken", "long", "invalid", "quality", "exact"):
+            for field in ("valid", "missed", "extra", "broken", "long", "invalid", "quality", "exact_selection", "exact"):
                 line[f"{label}_{field}"] = getattr(arm.grade, field)
             line[f"{label}_ms"] = arm.total_ms
             line[f"{label}_commands"] = arm.commands
@@ -71,6 +76,7 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
         "leave_one_out_time_ratio": bounds(ratios), "leave_one_out_quality_change": bounds(changes),
         "quality": {**report.signs(differences), "mean_change": mean(differences), "median_change": median(differences)},
         "exact": report.signs([k.grade.exact - s.grade.exact for s, k in pairs]),
+        "selection": report.signs([k.grade.exact_selection - s.grade.exact_selection for s, k in pairs]),
         "both_exact": len(both), "both_source_ms": sum(s.total_ms for s, _ in both),
         "both_kast_ms": sum(k.total_ms for _, k in both),
         "time": report.signs([s.total_ms - k.total_ms for s, k in pairs]),

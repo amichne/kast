@@ -201,7 +201,7 @@ def lookup(name: str) -> Case:
 @dataclass(frozen=True)
 class Grade:
     required: int
-    valid: int
+    valid_by_depth: tuple[int, ...]
     missed: int
     extra: int
     broken: int
@@ -209,12 +209,20 @@ class Grade:
     invalid: int
 
     @property
+    def valid(self) -> int:
+        return sum(self.valid_by_depth)
+
+    @property
     def quality(self) -> float:
         return self.valid / (self.required + self.extra + self.invalid)
 
     @property
+    def exact_selection(self) -> bool:
+        return self.missed == self.extra == self.invalid == 0
+
+    @property
     def exact(self) -> bool:
-        return self.valid == self.required and self.extra == self.invalid == 0
+        return self.exact_selection and self.valid == self.required
 
 
 def score(case: Case, answer: str) -> Grade:
@@ -237,7 +245,8 @@ def score(case: Case, answer: str) -> Grade:
         else:
             observed[test] = label, path.split()
     required, targets = case.expected, case.targets
-    valid = broken = longer = 0
+    valid = [0] * DEPTH
+    broken = longer = 0
     for test in (observed.keys() & required.keys()) - duplicates:
         label, steps = observed[test]
         current = {case.graph.tests[test]}
@@ -248,8 +257,8 @@ def score(case: Case, answer: str) -> Grade:
         elif len(steps) != required[test]:
             longer += 1
         else:
-            valid += 1
-    return Grade(len(required), valid, len(required.keys() - observed.keys()), len(observed.keys() - required.keys()),
+            valid[required[test] - 1] += 1
+    return Grade(len(required), tuple(valid), len(required.keys() - observed.keys()), len(observed.keys() - required.keys()),
                  broken, longer, invalid)
 
 

@@ -67,16 +67,21 @@ class RoutesTest(unittest.TestCase):
                 self.assertFalse(grade.exact)
                 self.assertEqual(1, grade.broken)
                 self.assertEqual(1, grade.valid)
+                self.assertEqual((1, 0, 0, 0), grade.valid_by_depth)
 
     def test_distinguish_longer_from_disconnected_and_charge_extra_or_invalid_rows(self):
         grade = routes.score(self.case, "T001 F01 K003:3 K002:11 K002:2\nT002 F02 K003:13 K002:10")
         self.assertEqual((0, 0, 2, 0), (grade.valid, grade.broken, grade.long, grade.missed))
+        self.assertTrue(grade.exact_selection)
+        self.assertFalse(grade.exact)
         extra = routes.score(self.case, self.correct + "T003 F01 K003:16\nbroken")
         self.assertEqual((2, 1, 1, 0.5), (extra.valid, extra.extra, extra.invalid, extra.quality))
+        self.assertFalse(extra.exact_selection)
         self.assertEqual(1, routes.score(self.case, self.direct).missed)
         duplicate = routes.score(self.case, self.correct + self.direct)
         self.assertFalse(duplicate.exact)
         self.assertEqual((1, 1), (duplicate.valid, duplicate.invalid))
+        self.assertEqual((0, 1, 0, 0), duplicate.valid_by_depth)
         self.assertEqual(0, routes.score(self.case, "").valid)
 
     def test_registered_population_and_positive_controls(self):
@@ -92,6 +97,8 @@ class RoutesTest(unittest.TestCase):
             self.assertGreater(sum(r.direct_lines for r in case.roots), 56)
             self.assertEqual({"case_id", "task"}, set(test["vars"]))
             good = routes.example(case)
+            expected = tuple(list(case.expected.values()).count(i) for i in range(1, 5))
+            self.assertEqual(expected, routes.score(case, good).valid_by_depth)
             self.assertTrue(routes.get_assert(good, test)["pass"])
             self.assertFalse(routes.get_assert(good.split("\n", 1)[1], test)["pass"])
             self.assertNotEqual(routes.fingerprint(case, Arm.SOURCE), routes.fingerprint(case, Arm.KAST))
