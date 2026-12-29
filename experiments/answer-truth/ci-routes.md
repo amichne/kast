@@ -161,3 +161,36 @@ ROUTE_SUBMISSIONS="$PWD/routes-screen.tsv" promptfoo eval \
   -c promptfooconfig-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
   --filter-providers source --filter-pattern '^routes-(01|14|17|04|06|08) '
 ```
+
+## Fresh timing tracer
+
+Two new Sol 6.2 low participants tackled set 01 on 29 December using the
+same main build as the screen. [Answers](routes-tracer.tsv),
+[paired counts](routes-tracer-cases.tsv) and [query log](routes-tracer-queries.tsv)
+are separate from the screen and all comparisons.
+
+| Arm | Valid proofs | Missing tests | Broken paths | Shell calls | Agent seconds | Query seconds | Total seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Source | 755/763 | 5 | 3 | 35 | 391.165 | 0 | 391.165 |
+| Kast | 763/763 | 0 | 0 | 20 | 199.287 | 131.504 | 330.791 |
+
+Adding the 61.565 seconds to ready the existing workspace on this build
+brings the Kast total to 392.356 seconds. This was a single calibration pair
+on a shared machine. It does not establish a speed advantage.
+
+Three of five walks returned partial results with work limits and unproven
+static coverage. Matching report records to tests by file and method name
+on this set gave all 763 required tests, five extra tests and 14 wrong
+minimum distances. The walks can include edges such as constructor calls
+that the explicit function-call task excludes. The participant used the
+reports and source to produce a fully verified plan. Keep the original
+reports, task and scoring unchanged for both comparisons.
+
+```sh
+python3 route_report.py routes-tracer.tsv --phase tracer --cold-ms 61565
+ROUTE_SUBMISSIONS="$PWD/routes-tracer.tsv" promptfoo eval \
+  -c promptfooconfig-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^routes-01 '
+```
+
+The replay had one pass, one failure and no errors.
