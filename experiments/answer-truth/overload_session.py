@@ -12,7 +12,7 @@ import package_review as reviews
 import review_session as session
 from name_frequency import Arm
 from output_comparison import installed
-from overload_workspaces import PROJECTS, clean
+from overload_workspaces import clean, project_for
 
 
 def write(rows: list[dict], path: Path) -> None:
@@ -25,7 +25,7 @@ def write(rows: list[dict], path: Path) -> None:
 def prepare(run: Path, batch: m.Batch, arm: Arm, model: str) -> Path:
     main, version = installed("kast")
     root = reviews.checkout(batch.project)
-    project = PROJECTS[batch.project]
+    project = project_for(batch)
     clean(root, project.tree)
     episode = run / batch.name / arm.value
     episode.mkdir(parents=True, mode=0o700)
@@ -46,9 +46,9 @@ def control(batch: m.Batch, arm: Arm, patch: m.Patch) -> dict:
 
 
 def observation(episode: Path, api: Path) -> dict:
-    batch = m.catalog()[episode.parent.name]
+    batch = m.lookup(episode.parent.name)
     arm = Arm(episode.name)
-    project = PROJECTS[batch.project]
+    project = project_for(batch)
     root = reviews.checkout(batch.project)
     clean(root, project.tree)
     with (episode / "session.tsv").open() as stream:
@@ -106,7 +106,7 @@ def main() -> None:
     check.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.action == "prepare":
-        print(prepare(args.run.resolve(), m.catalog()[args.case], Arm(args.arm), args.model))
+        print(prepare(args.run.resolve(), m.lookup(args.case), Arm(args.arm), args.model))
     elif args.action == "collect":
         rows = [observation(p.parent, args.api) for p in sorted(args.run.glob("*/*/session.tsv"))]
         write(rows, args.out)

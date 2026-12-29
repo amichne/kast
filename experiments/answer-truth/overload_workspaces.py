@@ -43,6 +43,13 @@ PROJECTS = {
     ),
 }
 
+POET = Project("square/kotlinpoet", "cfacd265062785a143e8540eca275999ff78ad43",
+               "53c7af6e11e02b133bcbfca03901ab7b69b514f5", "kotlinpoet", "")
+
+
+def project_for(batch: Batch) -> Project:
+    return POET if batch.project == POET.module else PROJECTS[batch.project]
+
 
 def clean(root: Path, tree: str) -> None:
     if (git(root, "rev-parse", "HEAD^{tree}").decode().strip() != tree

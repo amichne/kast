@@ -1,0 +1,19 @@
+description: Verify Kotlin builder migrations against exact compiler bindings
+sharing: false
+prompts:
+  - "{{task}}"
+providers:
+  - id: file://overload_migration.py:call_api
+    label: source
+    config:
+      arm: source
+  - id: file://overload_migration.py:call_api
+    label: kast
+    config:
+      arm: kast
+tests: file://overload_migration.py:builder_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://overload_migration.py:get_assert
+      metric: exactMigration

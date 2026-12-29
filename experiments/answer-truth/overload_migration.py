@@ -15,6 +15,7 @@ from name_frequency import Arm
 from navigation import Record
 
 KEY = Path(__file__).parent / "cases/overloads.tsv"
+BUILDER_KEY = KEY.with_name("builders.tsv")
 
 
 class Site(NamedTuple):
@@ -42,6 +43,7 @@ class Batch:
     name: str
     targets: tuple[Target, ...]
     untouched: int
+    files: tuple[str, ...] = ()
 
     @property
     def project(self) -> str:
@@ -75,16 +77,41 @@ def unpack(text: str) -> tuple[Site, ...]:
     return tuple(result)
 
 
-@functools.cache
-def catalog() -> dict[str, Batch]:
+def load_key(key: Path) -> dict[str, Batch]:
     groups = defaultdict(list)
     counts = {}
-    with KEY.open(encoding="utf-8") as stream:
+    files = {}
+    with key.open(encoding="utf-8") as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
             name = row["case"]
             groups[name].append(Target(row["file"], int(row["line"]), row["name"], row["alias"], unpack(row["sites"])))
             counts[name] = int(row["untouched"])
-    return {name: Batch(name, tuple(targets), counts[name]) for name, targets in groups.items()}
+            if row.get("files") and row["files"] != "-":
+                files[name] = tuple(row["files"].split())
+    return {name: Batch(name, tuple(targets), counts[name], files.get(name, ())) for name, targets in groups.items()}
+
+
+@functools.cache
+def catalog() -> dict[str, Batch]:
+    return load_key(KEY)
+
+
+@functools.cache
+def builders() -> dict[str, Batch]:
+    return load_key(BUILDER_KEY)
+
+
+def lookup(name: str) -> Batch:
+    return (builders() if name.startswith("kotlinpoet-") else catalog())[name]
+
+
+def builder_screen() -> list[str]:
+    ordered = sorted(builders().values(), key=lambda b: (len(b.edits), b.name))
+    return [
+        min(ordered[len(ordered) * i // 4:len(ordered) * (i + 1) // 4],
+            key=lambda b: hashlib.sha256(("builder-20261229:" + b.name.split("-", 1)[1]).encode()).digest()).name
+        for i in range(4)
+    ]
 
 
 def screen(batches: Iterable[Batch]) -> list[str]:
@@ -170,6 +197,32 @@ def declarations(batch: Batch) -> str:
 
 
 def instructions(batch: Batch, arm: Arm) -> str:
+    if batch.files:
+        task = (
+            "Migrate the following Kotlin tests to the explicit builder API. Edit only these files in place:\n"
+            + "\n".join(batch.files) + "\n\n"
+            "Each new name below is a copy of that method with the same signature and behavior. "
+            "Production sources show the old API. Old methods stay available, so a passing build "
+            "will not catch omissions. In the listed tests, replace only the method name of every "
+            "direct call that Kotlin binds to a listed declaration. Include calls with an implicit "
+            "receiver. Keep every other overload and receiver, callable reference, import, declaration, "
+            "comment, string and all other bytes unchanged. Multiple calls may appear on one line. "
+            "The table is also in changes.tsv. You may use scripts. Source and shell tools are here. "
+            "The build and dependencies are outside this workspace. Submit the edited test tree.\n\n"
+        ) + declarations(batch)
+    else:
+        task = java_task(batch)
+    if arm is Arm.KAST:
+        task += (
+            "\nYou also have a raw kast uses --json report per declaration in evidence/F01.json and "
+            "so on, scoped to src/test. Check completeness.state and any gaps. The uses list gives "
+            "file and line, not the exact token on that line. Callable references are separate. "
+            "Use source to resolve anything uncertain.\n"
+        )
+    return task
+
+
+def java_task(batch: Batch) -> str:
     task = (
         "Migrate the Java tests to the new explicit API names listed in changes.tsv below. "
         "Each new name is a copy of the indicated method with identical signature and behavior. "
@@ -182,13 +235,6 @@ def instructions(batch: Batch, arm: Arm) -> str:
         "No other files in src/test/java may change. Use scripts if helpful. You have source and shell "
         "tools here. The build and dependencies are outside the workspace. Submit the edited tree.\n\n"
     ) + declarations(batch)
-    if arm is Arm.KAST:
-        task += (
-            "\nYou also have a raw kast uses --json report per declaration in evidence/F01.json and "
-            "so on, scoped to src/test. Check completeness.state and any gaps. The uses list gives "
-            "file and line, not the exact token on that line. Callable references are separate. "
-            "Use source to resolve anything uncertain.\n"
-        )
     return task
 
 
@@ -199,8 +245,15 @@ def generate_tests() -> list[Record]:
     ]
 
 
+def builder_tests() -> list[Record]:
+    return [
+        {"description": f"{b.name} builder migration", "vars": {"case_id": b.name, "task": instructions(b, Arm.SOURCE)}}
+        for b in builders().values()
+    ]
+
+
 def question(context: Record) -> Batch:
-    batch = catalog()[context["vars"]["case_id"]]
+    batch = lookup(context["vars"]["case_id"])
     if context["vars"]["task"].strip() != instructions(batch, Arm.SOURCE).strip():
         raise ValueError("The question differs from the frozen instructions")
     return batch

@@ -82,13 +82,17 @@ def select(project: str, methods: Iterable[Method]) -> tuple[Batch, ...]:
     return tuple(result)
 
 
-def freeze(batches: Iterable[Batch], path: Path) -> None:
+def freeze(batches: Iterable[Batch], path: Path, *, builders: bool = False) -> None:
     with path.open("x", newline="", encoding="utf-8") as out:
         writer = csv.writer(out, delimiter="\t", lineterminator="\n")
-        writer.writerow(("case", "untouched", "file", "line", "name", "alias", "sites"))
+        fields = ("case", "untouched", "file", "line", "name", "alias", "sites")
+        writer.writerow((*fields, "files") if builders else fields)
         for batch in batches:
-            for _, t in batch.labelled:
-                writer.writerow((batch.name, batch.untouched, t.file, t.line, t.name, t.alias, pack(t.sites)))
+            for index, (_, t) in enumerate(batch.labelled):
+                row = (batch.name, batch.untouched, t.file, t.line, t.name, t.alias, pack(t.sites))
+                if builders:
+                    row += (" ".join(batch.files) if index == 0 else "-",)
+                writer.writerow(row)
 
 
 def javac(api: Path, sources: list[Path], out: Path) -> subprocess.CompletedProcess:
