@@ -126,3 +126,46 @@ ROUTE_SUBMISSIONS="$PWD/java-routes-screen.tsv" promptfoo eval \
   -c promptfooconfig-java-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
   --filter-providers source --filter-pattern '^(gson-(02|08)|lang-(21|10|11|01)) '
 ```
+
+## Two fresh timing pairs
+
+**Both arms solved both Java tasks with the compiler available.**
+The four participants wrote Java compiler helpers, and the two with
+Kast also wrote code to read the reports. Within each pair the
+[submitted files](java-routes-tracer.tsv) had identical SHA-256
+digests. Each arm delivered all 564 shortest proofs with no extra
+tests. Promptfoo 0.127.0 returned four passes and zero errors.
+
+| Set | Proofs | Source seconds | With Kast seconds | Included query seconds | Additional startup seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gson 10 | 355 | 119.656 | 189.404 | 20.931 | 44.685 |
+| Commons Lang 37 | 209 | 172.042 | 183.569 | 20.566 | 48.486 |
+
+The [ten walks](java-routes-tracer-queries.tsv) took 41.497 seconds.
+Three complete reports supported 150 decisions. Partial walks alone
+supported 398 more. A shortest path was missing for one Gson test and
+15 Commons Lang tests under the [matching rule](ci_routes.py).
+A participant could recover all of those paths this time.
+
+Even with ready workspaces, [delivery](java-routes-tracer-cases.tsv)
+took 372.973 seconds with Kast against 291.698 with source, 28% longer.
+Adding the two measured workspace waits raises the difference to 60%.
+The Commons Lang agent with Kast saved seven shell commands and nine
+seconds in the shell, less than the 20.566 seconds spent generating its
+reports. On Gson the Kast agent spent more time both in the shell and
+overall. These checks use a single pair per project. They cannot tell
+us what a typical Java task costs. No model charges were available.
+
+We ran fresh Sol 6.2 low sessions one at a time on 29 December 2026.
+Source launched first on Gson, Kast first on Commons Lang. Both pairs
+used main `3f8b5612a2c8761052108eeafa6cec6203393f06`, Kast
+`0.0.6318`. These tracers close the Java study and contribute no cases
+to the Kotlin comparisons.
+
+```sh
+python3 route_report.py java-routes-tracer.tsv --phase tracer --java 44685 48486 \
+  --queries java-routes-tracer-queries.tsv
+ROUTE_SUBMISSIONS="$PWD/java-routes-tracer.tsv" promptfoo eval \
+  -c promptfooconfig-java-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^(gson-10|lang-37) '
+```

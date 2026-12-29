@@ -149,7 +149,9 @@ can move in opposite directions.
 [Package inventories](package-review.md), [Java overload patches](overloads.md),
 [Kotlin builder patches](builders.md), [three-hop CI selection](test-impact.md)
 and [Java CI plans](java-routes.md) all left too little room in the
-source screen. Keep those screens and the short timing pairs out of
-the results above. The [raw tool comparison](output-comparison.md)
+source screen. In [two fresh Java pairs](java-routes.md#two-fresh-timing-pairs),
+compiler-equipped agents delivered identical plans in both arms.
+Kast took 28% longer with ready workspaces. Keep these timing pairs
+and the screens out of the Kotlin results. The [raw tool comparison](output-comparison.md)
 covers a different question, how precise a caller list can be without
 a model.
