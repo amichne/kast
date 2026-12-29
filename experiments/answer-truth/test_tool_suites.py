@@ -103,8 +103,11 @@ class ReportTest(unittest.TestCase):
         summary = suites.summarize([
             episode("p", "source", Verdict.MISLEADING, 1.0), episode("p", "kast", Verdict.TRUSTED, 0.5),
             episode("q", "source", Verdict.TRUSTED, 1.0), episode("q", "kast", Verdict.CAUTIOUS, 0.5),
-        ])["untested-functions"]
-        self.assertEqual((2, 1, 0, 0.5), tuple(summary["against_source"]["kast"][k] for k in ("pairs", "only_kast_solves", "only_source_solves", "cost_ratio")))
+        ])
+        self.assertEqual(summary["untested-functions"], summary[suites.ALL])
+        summary = summary[suites.ALL]
+        self.assertEqual({"pairs": 2, "only_kast_trusted": 1, "only_source_trusted": 1, "trusted_p": 1.0,
+                          "cost_ratio": 0.5, "costs_less": 2, "costs_more": 0, "cost_p": 0.5}, summary["against_source"]["kast"])
         self.assertEqual(1, summary["arms"]["source"]["misleading"])
 
 

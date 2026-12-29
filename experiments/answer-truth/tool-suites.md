@@ -56,6 +56,19 @@ stops if the compiler does not confirm each entry, and then changes the baseline
 
 `tool_suites_freeze.py freeze` gives the same [cases](cases/tool-suites.json) byte for byte when it runs again.
 
+## Comparison: the plan
+
+Written on 29 December 2026, before the first counted session. The skill changed after [the screen](#screen-on-sonnet-29-december-2026): it now names
+each command. The comparison thus also shows if that is enough.
+
+- **Sessions:** all 20 cases of `type-facts`, `untested-functions` and `rule-baseline`, once in each of the three arms, on Sonnet at low effort.
+- **First measure:** the cost of a session with `kast` divided by the cost with `source` on the same case. The report gives the ratio of the totals for
+  each suite, the number of cases that cost less, and an exact two-sided sign test over the 20 cases.
+- **Second measure:** trusted answers, by an exact two-sided McNemar test over the 20 cases.
+- **`guided` against `kast`:** what it still costs to find the command. No claim about Kast uses it.
+- **Rules:** a session that reaches the time limit counts as not trusted, with its cost unknown. A session that the harness broke runs again. No other session
+  runs again, and each result is in the report.
+
 ## Screen on Sonnet, 29 December 2026
 
 This is a screen: one session for each arm on 13 of the 32 cases, at low effort. It decides which suites to run. It is no result to quote,

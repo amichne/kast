@@ -22,7 +22,6 @@ import argparse
 import hashlib
 import itertools
 import json
-import math
 import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -313,29 +312,31 @@ def read_results(path: Path) -> tuple[tuple[Episode, ...], tuple[str, ...]]:
     return tuple(episodes), tuple(failed)
 
 
+ALL = "all suites"
+
+
 def summarize(episodes: Sequence[Episode]) -> Record:
-    """Each suite apart. A case counts once: an arm solves it if more than half of its sessions are exact."""
-    summary: Record = {}
-    for suite in Suite:
-        held = [e for e in episodes if e.suite is suite]
-        if not held:
-            continue
-        arms: Record = {}
-        for arm in sorted({e.arm for e in held}):
-            mine = [e for e in held if e.arm == arm]
-            arms[arm] = {
-                "sessions": len(mine),
-                **{v.name.lower(): sum(e.verdict is v for e in mine) for v in Verdict},
-                "items_missed": sum(e.missed for e in mine),
-                "items_extra": sum(e.extra for e in mine),
-                "usd": round(sum(e.usd for e in mine), 4),
-            }
-        summary[suite.value] = {"arms": arms, "against_source": {arm: _paired(held, arm) for arm in arms if arm != BASE_ARM}}
-    return summary
+    """Each suite apart, and then all of them. An arm is trusted on a case if more than half of its sessions are."""
+    parts = {suite.value: [e for e in episodes if e.suite is suite] for suite in Suite}
+    return {name: _summary(held) for name, held in {**parts, ALL: list(episodes)}.items() if held}
 
 
-def _solved(episodes: Sequence[Episode]) -> bool:
-    return 2 * sum(e.verdict in (Verdict.TRUSTED, Verdict.CAUTIOUS) for e in episodes) > len(episodes)
+def _summary(held: Sequence[Episode]) -> Record:
+    arms: Record = {}
+    for arm in sorted({e.arm for e in held}):
+        mine = [e for e in held if e.arm == arm]
+        arms[arm] = {
+            "sessions": len(mine),
+            **{v.name.lower(): sum(e.verdict is v for e in mine) for v in Verdict},
+            "items_missed": sum(e.missed for e in mine),
+            "items_extra": sum(e.extra for e in mine),
+            "usd": round(sum(e.usd for e in mine), 4),
+        }
+    return {"arms": arms, "against_source": {arm: _paired(held, arm) for arm in arms if arm != BASE_ARM}}
+
+
+def _trusted(episodes: Sequence[Episode]) -> bool:
+    return 2 * sum(e.verdict is Verdict.TRUSTED for e in episodes) > len(episodes)
 
 
 def _paired(episodes: Sequence[Episode], arm: str) -> Record:
@@ -346,15 +347,19 @@ def _paired(episodes: Sequence[Episode], arm: str) -> Record:
     pairs = [arms for arms in by_case.values() if {BASE_ARM, arm} <= arms.keys()]
     if not pairs:
         return {"pairs": 0}
-    only_kast = sum(_solved(p[arm]) and not _solved(p[BASE_ARM]) for p in pairs)
-    only_source = sum(_solved(p[BASE_ARM]) and not _solved(p[arm]) for p in pairs)
-    ratios = [statistics.fmean(e.usd for e in p[arm]) / statistics.fmean(e.usd for e in p[BASE_ARM]) for p in pairs]
+    only_kast = sum(_trusted(p[arm]) and not _trusted(p[BASE_ARM]) for p in pairs)
+    only_source = sum(_trusted(p[BASE_ARM]) and not _trusted(p[arm]) for p in pairs)
+    costs = [(statistics.fmean(e.usd for e in p[arm]), statistics.fmean(e.usd for e in p[BASE_ARM])) for p in pairs]
+    less, more = sum(mine < base for mine, base in costs), sum(mine > base for mine, base in costs)
     return {
         "pairs": len(pairs),
-        "only_kast_solves": only_kast,
-        "only_source_solves": only_source,
-        "mcnemar_p": round(exact_mcnemar(only_kast, only_source), 5),
-        "cost_ratio": round(math.exp(statistics.fmean(math.log(r) for r in ratios)), 3),
+        "only_kast_trusted": only_kast,
+        "only_source_trusted": only_source,
+        "trusted_p": round(exact_mcnemar(only_kast, only_source), 5),
+        "cost_ratio": round(sum(mine for mine, _ in costs) / sum(base for _, base in costs), 3),
+        "costs_less": less,
+        "costs_more": more,
+        "cost_p": round(exact_mcnemar(less, more), 5),
     }
 
 
