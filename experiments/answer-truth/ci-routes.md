@@ -236,3 +236,12 @@ each arm delivers higher quality twice, finishes sooner twice, or finishes
 sooner with at least the same quality twice. Each set contributes at most
 once per measure. The reverse-order run uses a restarted host with a new
 workspace wait, preserving the existing checkout and on-disk caches.
+
+### Would implicit calls to Kotlin objects change the conclusion?
+
+I added the [operator sensitivity check](core-routes.md#sensitivity-to-kotlin-operator-syntax)
+after the http4k screen exposed extra tests reached through `invoke`.
+Only set 06 in KotlinPoet has [such paths](cases/invoke-kotlinpoet.tsv).
+Of 10,331 required decisions, 10,297 remain after exclusion. In the
+source screen all 22 errors remain, including the same five missing tests.
+The report prints this diagnostic under `without_implicit_invoke`.

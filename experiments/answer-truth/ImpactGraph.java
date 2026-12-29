@@ -1,6 +1,7 @@
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.jetbrains.kotlin.cli.common.CLIConfigurationKeys;
@@ -28,6 +29,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtReferenceExpression;
 import org.jetbrains.kotlin.resolve.BindingContext;
 import org.jetbrains.kotlin.resolve.DescriptorToSourceUtils;
+import org.jetbrains.kotlin.resolve.calls.callUtil.CallUtilKt;
 
 /** Ask the Kotlin compiler for the edges of the unmodified source graph, never a Kast response. */
 class ImpactGraph {
@@ -66,7 +68,8 @@ class ImpactGraph {
     public static void main(String[] args) throws Exception {
         var disposable = Disposer.newDisposable();
         try {
-            boolean core = args.length == 2 && args[1].equals("--core");
+            boolean core = Arrays.asList(args).contains("--core");
+            boolean includeInvokes = Arrays.asList(args).contains("--include-invokes");
             var env = KotlinCoreEnvironment.createForProduction(disposable, configure(Path.of(args[0]), core),
                     EnvironmentConfigFiles.JVM_CONFIG_FILES);
             var result = KotlinToJVMBytecodeCompiler.INSTANCE.analyze(env);
@@ -87,6 +90,17 @@ class ImpactGraph {
                     if (caller == null || caller.getNameIdentifier() == null) continue;
                     if (!(call.getCalleeExpression() instanceof KtReferenceExpression ref)) continue;
                     var target = binding.get(BindingContext.REFERENCE_TARGET, ref);
+                    if (includeInvokes) {
+                        // In Foo(), the name Foo can resolve to an object while the call resolves to invoke.
+                        var resolved = CallUtilKt.getResolvedCall(call, binding);
+                        if (resolved != null && resolved.getResultingDescriptor().getName().asString().equals("invoke")
+                                && DescriptorToSourceUtils.descriptorToDeclaration(resolved.getResultingDescriptor())
+                                instanceof KtNamedFunction invoked
+                                && (target == null || DescriptorToSourceUtils.descriptorToDeclaration(target) != invoked)) {
+                            int line = file.getViewProvider().getDocument().getLineNumber(ref.getTextOffset()) + 1;
+                            System.out.printf("I\t%s\t%s\t%d%n", location(caller), location(invoked), line);
+                        }
+                    }
                     if (target != null && DescriptorToSourceUtils.descriptorToDeclaration(target)
                             instanceof KtNamedFunction callee && callee.getNameIdentifier() != null) {
                         int line = file.getViewProvider().getDocument().getLineNumber(ref.getTextOffset()) + 1;

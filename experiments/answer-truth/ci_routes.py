@@ -6,7 +6,7 @@ import hashlib
 import os
 import re
 from collections import defaultdict, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import change_impact as impact
@@ -330,6 +330,29 @@ def walk_support(case: Case, label: str, walk: dict) -> set[str]:
             if expected.get(test) == depth:
                 supported.add(test)
     return supported
+
+
+def invoke_key(core: bool) -> Path:
+    return KEY.with_name("invoke-core.tsv" if core else "invoke-kotlinpoet.tsv")
+
+
+def through_invoke(case: Case, implicit: dict[str, set[str]]) -> set[str]:
+    """Find tests with any path of up to four calls that uses at least one implicit invoke."""
+    current = {(node, False) for node in case.targets.values()}
+    reached = set()
+    for _ in range(DEPTH):
+        direct = {(caller, used) for node, used in current for caller in case.graph.callers.get(node, ())}
+        indirect = {(caller, True) for node, _ in current for caller in implicit.get(node, ())}
+        current = direct | indirect
+        reached.update(node for node, used in current if used)
+    return {test for test, node in case.graph.tests.items() if node in reached}
+
+
+def unambiguous(case: Case, answer: str, excluded: set[str]) -> Grade:
+    """Rescore only the remaining tests. Never use this diagnostic for admission."""
+    roots = tuple(replace(r, tests={t: d for t, d in r.tests.items() if t not in excluded}) for r in case.roots)
+    kept = [row for row in answer.splitlines() if row.strip() and row.split()[0] not in excluded]
+    return score(replace(case, roots=roots), "\n".join(kept))
 
 
 def inventory(case: Case) -> bytes:

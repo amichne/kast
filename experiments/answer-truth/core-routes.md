@@ -78,3 +78,72 @@ mistakes and had no errors, returning exit code 100 as expected. Use
 procedure](test-impact.md#reproduce-the-matrix-check). Give the Kast arm
 all five reports, including partial walks. Add `--core` to `route_report.py`
 and pass the measured setup time in milliseconds via `--cold-ms`.
+
+### Sensitivity to Kotlin operator syntax
+
+The source screen exposed a possible ambiguity. A Kotlin object can
+implement `operator fun invoke`. The expression `ServerFilters.GZip()`
+then looks like a named function call. The primary task excludes operator
+syntax, so it counts `GZip.invoke()` if spelled explicitly. It excludes the
+implicit invocation in `GZip()`. For example, on set 09 a source participant
+followed the implicit call in `JavaHttpClientTest.kt` at line 29 to a
+`then(Filter)` call in `ServerFilters.kt` at line 320. The `then` that
+appears directly on line 29 calls the `HttpHandler` overload instead.
+The distinction changes which tests belong on the list.
+
+Before opening the paired comparison, I added a conservative check to
+both Kotlin studies. It uses the [compiler](ImpactGraph.java) to resolve
+each call expression as well as its written name. When only the expression
+binds to an in-tree `invoke` declaration, record that edge separately.
+Starting at each change, trace all paths of up to four steps that use at
+least one such edge. Exclude their tests from both the expected set and
+each submission, even if an explicit path would have been shorter.
+The same exclusions apply to missing tests, extra tests and correct proofs.
+Keep all change sets. The registered scores and admission decisions stay
+unchanged.
+
+Rebuilding the key checks the [exclusions](cases/invoke-core.tsv) byte
+for byte as well. Look for `without_implicit_invoke` in the report.
+Across all ten sets, 1,439 of 1,892 required decisions remain. Use this
+analysis to check dependence on the interpretation of a prompt. It cannot
+predict how an agent would have performed with different instructions.
+
+## Screen outcome
+
+**Admit the ten sets under the registered rule.** Fresh Sol 6.2 low
+participants delivered no exact plans in [six source sessions](core-routes-screen.tsv).
+At six misses in six, the optimistic minimum is six pairs. The result
+depends strongly on whether the implicit calls above count. Treat this as
+a secondary comparison.
+
+| Set | Valid proofs | Missing | Extra | Broken | Seconds | Valid after excluding possible implicit paths |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 96/99 | 0 | 6 | 3 | 131.682 | 95/98 |
+| 09 | 111/111 | 0 | 24 | 0 | 216.701 | 105/105 |
+| 08 | 130/132 | 2 | 20 | 0 | 239.010 | 110/112 |
+| 06 | 147/148 | 1 | 4 | 0 | 181.344 | 147/148 |
+| 03 | 207/207 | 0 | 2 | 0 | 371.314 | 204/204 |
+| 02 | 263/284 | 0 | 259 | 21 | 458.370 | 139/139 |
+| All | 954/981 | 3 | 315 | 24 | 1,598.421 | 800/806 |
+
+Of 315 extra selections, 259 came from a single change set. All 315 had
+a possible path through an implicit invocation. When the sensitivity
+check removes those tests and 175 required decisions, source delivers
+three exact plans, misses three tests and provides three disconnected
+proofs. With that score alone the optimistic minimum would be twelve
+pairs, more than this project supplies. The [KotlinPoet](ci-routes.md)
+screen has the same number of misses under either interpretation.
+
+The six shells were prepared as one screen on 29 December 2026 with
+main `c800d9fabdf1c1fead152731b0f101742313529b`, Kast `0.0.6297`.
+The participant on 08 confirmed the shell's purpose before opening the
+task. No case was replaced. A local usage pilot and build checks shared
+the machine during calibration. The source participants received no
+reports. Promptfoo 0.127.0 replayed six failures and zero errors.
+
+```sh
+python3 route_report.py core-routes-screen.tsv --core --phase screen
+ROUTE_SUBMISSIONS="$PWD/core-routes-screen.tsv" promptfoo eval \
+  -c promptfooconfig-core-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-providers source --filter-pattern '^core-(10|09|08|06|03|02) '
+```

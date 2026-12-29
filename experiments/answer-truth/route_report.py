@@ -17,6 +17,27 @@ def paired(rows: list[dict], names: list[str]) -> list[report.Pair]:
     return report.paired(rows, names, study=routes)
 
 
+def invoke_check(rows: list[dict], *, core: bool) -> dict:
+    """Secondary quality check on a validated ledger. Use the same exclusion set for both arms."""
+    with routes.invoke_key(core).open() as stream:
+        excluded = {r["case"]: set() if r["excluded"] == "-" else set(r["excluded"].split())
+                    for r in csv.DictReader(stream, delimiter="\t")}
+    grades = {}
+    for row in rows:
+        case = routes.lookup(row["case"])
+        grade = routes.unambiguous(case, row["answer"], excluded[case.name])
+        grades.setdefault(row["arm"], {})[case.name] = grade
+    result = {}
+    for arm, items in grades.items():
+        result[arm] = {k: sum(getattr(g, k) for g in items.values())
+                       for k in ("required", "valid", "missed", "extra", "invalid", "broken", "long", "exact")}
+        result[arm]["mean_quality"] = mean(g.quality for g in items.values())
+    if "kast" in grades:
+        delta = [g.quality - grades["source"][n].quality for n, g in grades["kast"].items()]
+        result["quality"] = {**report.signs(delta), "mean_change": mean(delta)}
+    return result
+
+
 def support(rows: list[dict], queries: list[dict]) -> dict[str, int]:
     """Audit the reports alone, separately from the correctness of submitted proofs."""
     pending = {(q["case"], q["label"]): q for q in queries}
@@ -209,6 +230,8 @@ def main():
         rows = list(csv.DictReader(stream, delimiter="\t"))
     setup = dict(zip(routes.JAVA, args.java, strict=True)) if args.java else None
     result = analyze(rows, args.phase, args.cold_ms, java_setup=setup, core=args.core)
+    if not args.java:
+        result["without_implicit_invoke"] = invoke_check(rows, core=args.core)
     if args.repeat:
         if args.phase != "comparison" or args.java or args.core:
             parser.error("--repeat needs the two full KotlinPoet comparisons")

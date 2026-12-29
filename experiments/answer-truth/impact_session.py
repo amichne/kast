@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import subprocess
+from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
 
@@ -18,18 +19,46 @@ from overload_session import write
 from overload_workspaces import HTTP4K, POET, PROJECTS, Project, clean, stage
 
 
+def split_invokes(raw: str, graph: Path, key: routes.Graph) -> dict[str, set[str]]:
+    """Keep the extra operator edges out of the explicit-call oracle and all participant inputs."""
+    implicit = defaultdict(set)
+    with graph.open("x") as out:
+        for line in raw.splitlines(keepends=True):
+            if line.startswith("I\t"):
+                _, caller, callee, site = line.split("\t")
+                if caller not in key.names or key.names.get(callee) != "invoke" or int(site) < 1:
+                    raise ValueError("Invalid implicit invoke")
+                implicit[callee].add(caller)
+            else:
+                out.write(line)
+    return implicit
+
+
+def kotlin_graph(root: Path, build: Path, graph: Path, *, core: bool = False) -> None:
+    cases = routes.core_catalog() if core else routes.catalog()
+    key = next(iter(cases.values())).graph
+    raw = subprocess.check_output(
+        ["java", "-Xmx2600m", "-cp", (build / "compiler.cp").read_text(),
+         str(Path(__file__).with_name("ImpactGraph.java").resolve()), str(build / "test.cp"),
+         "--include-invokes", *(["--core"] if core else [])], cwd=root, text=True,
+    )
+    implicit = split_invokes(raw, graph, key)
+    masks = [{"case": name, "excluded": " ".join(sorted(routes.through_invoke(case, implicit))) or "-"}
+             for name, case in cases.items()]
+    expected = routes.invoke_key(core)
+    actual = graph.with_name(expected.name)
+    write(masks, actual)
+    if actual.read_bytes() != expected.read_bytes():
+        raise ValueError("Implicit invoke paths differ from the frozen sensitivity check")
+
+
 def rebuild(directory: Path) -> None:
     """Read only the original sources and Gradle's dependency jars, then compare the two keys."""
     root = directory / "work" / POET.module
     build = directory / "api" / POET.module / "build"
     clean(root, POET.tree)
     graph = directory / "calls.tsv"
-    with graph.open("x") as out:
-        subprocess.run(
-            ["java", "-Xmx2600m", "-cp", (build / "compiler.cp").read_text(),
-             str(Path(__file__).with_name("ImpactGraph.java").resolve()), str(build / "test.cp")],
-            cwd=root, stdout=out, check=True,
-        )
+    kotlin_graph(root, build, graph)
     key = directory / impact.KEY.name
     tests = directory / impact.TESTS.name
     impact.select(graph, key, tests)
@@ -67,12 +96,7 @@ def rebuild_core(directory: Path, sources: Path | None) -> None:
     stage(root, "core", sources)
     subprocess.run(["./gradlew", "--no-daemon", "testClasses", "classPath"], cwd=root, check=True)
     graph = directory / "core-calls.tsv"
-    with graph.open("x") as out:
-        subprocess.run(
-            ["java", "-Xmx2600m", "-cp", (root / "build/compiler.cp").read_text(),
-             str(Path(__file__).with_name("ImpactGraph.java").resolve()), "build/test.cp", "--core"],
-            cwd=root, stdout=out, check=True,
-        )
+    kotlin_graph(root, root / "build", graph, core=True)
     key = directory / routes.CORE_KEY.name
     routes.freeze(graph, key)
     clean(root, HTTP4K.tree)

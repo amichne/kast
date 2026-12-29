@@ -66,6 +66,26 @@ class RoutesTest(unittest.TestCase):
         self.assertTrue(routes.score(case, self.correct.replace("T001", "T1001")).exact)
         self.assertFalse(routes.score(case, self.correct).exact)
 
+    def test_implicit_invoke_check_removes_affected_tests_from_both_sides(self):
+        # The implicit edge can precede or follow ordinary edges and form a longer alternative.
+        key = self.case
+        implicit = {"src/main/B.kt:1": {"src/test/C.kt:15"}, "src/main/A.kt:1": {"src/main/B.kt:1"}}
+        excluded = routes.through_invoke(key, implicit)
+        self.assertEqual({"T001", "T002", "T003"}, excluded)
+        self.assertEqual(set(), routes.through_invoke(key, {}))
+        answer = self.direct + "T003 F01 K003:16 K002:2\n"
+        self.assertFalse(routes.score(key, answer).exact)
+        self.assertTrue(routes.unambiguous(key, answer, {"T001", "T003"}).exact)
+        self.assertFalse(routes.unambiguous(key, answer + "bad", {"T001", "T003"}).exact)
+        self.assertEqual(1, routes.unambiguous(key, answer, {"T003"}).missed)
+
+    def test_implicit_paths_over_four_calls_do_not_exclude_a_test(self):
+        # T003 needs its implicit call plus four more calls to reach a target.
+        implicit = {"a": {"src/test/C.kt:15"}, "b": {"a"}, "c": {"b"}, "d": {"c"},
+                    "src/main/A.kt:1": {"d"}}
+        self.assertNotIn("T003", routes.through_invoke(self.case, implicit))
+        implicit["src/main/A.kt:1"].add("c")
+        self.assertIn("T003", routes.through_invoke(self.case, implicit))
     def test_secondary_sets_maximize_unseen_coverage_before_workload(self):
         def item(name, tests):
             return replace(self.case, name=name, roots=(replace(self.case.roots[0], tests=tests),))

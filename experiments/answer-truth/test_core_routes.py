@@ -1,7 +1,9 @@
 """Keep the http4k transfer experiment independent of the two other call-path samples."""
 
 import hashlib
+import tempfile
 import unittest
+from pathlib import Path
 
 import ci_routes as routes
 import impact_session
@@ -12,6 +14,31 @@ from test_route_report import receipt
 
 
 class CoreRouteTest(unittest.TestCase):
+    def test_extra_compiler_events_never_enter_the_primary_graph(self):
+        case = routes.lookup("core-02")
+        g = case.graph
+        invoke = next(node for node in case.targets.values() if g.names[node] == "invoke")
+        test = g.tests["T001"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "calls.tsv"
+            raw = f"D\t{test}\texample\ttrue\nI\t{test}\t{invoke}\t17\n"
+            implicit = impact_session.split_invokes(raw, path, g)
+            self.assertEqual(f"D\t{test}\texample\ttrue\n", path.read_text())
+            self.assertEqual({invoke: {test}}, implicit)
+            with self.assertRaises(ValueError):
+                impact_session.split_invokes(raw.replace(invoke, test), path.with_suffix(".wrong"), g)
+
+    def test_sensitivity_regrades_both_arms_without_discarding_a_case(self):
+        case = routes.lookup("core-10")
+        rows = [receipt(case, arm) for arm in Arm]
+        result = route_report.invoke_check(rows, core=True)
+        self.assertEqual(98, result["source"]["required"])
+        self.assertEqual(98, result["kast"]["valid"])
+        self.assertEqual(1, result["quality"]["tied"])
+        self.assertEqual(1, result["kast"]["exact"])
+        self.assertEqual(1, result["source"]["exact"])
+        self.assertEqual(1, route_report.invoke_check(rows[:1], core=True)["source"]["exact"])
+
     def test_http4k_workload_has_four_deep_roots_and_no_reused_changes(self):
         cases = routes.core_catalog()
         self.assertEqual(10, len(cases))
