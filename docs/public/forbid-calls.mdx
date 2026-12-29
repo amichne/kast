@@ -44,12 +44,39 @@ Save the rule as `rules/no-direct-refund.json` in your repository:
 }
 ```
 
-- `target.scope` says where the function is declared. Leave it out to search the whole workspace for the key.
+- `target.scope` says where the source declares the function. Leave it out to search the whole workspace for the key.
 - `constraint.scope` says which code must not call the function. Use the directory `.` for the whole workspace.
 - `source_policy` and `generated_sources` have no default, so a reader of the file sees whether tests and generated code count.
 - `source_set` is optional and takes one name.
 
 The key stays the same after a restart, in another checkout and when the function moves to another file of its package. A renamed or removed function gives an error, not a pass.
+
+### Forbid a function of the JDK or of a library
+
+The target can be a function that your source does not declare. This rule keeps `System.nanoTime()` out of `core`:
+
+```json
+{
+  "type": "RULE_FILE",
+  "format": 1,
+  "id": "no-clock-in-core",
+  "constraint": {
+    "type": "NO_DIRECT_CALLS",
+    "target": { "declaration_key": "v1:library:java_method:java.lang.System.nanoTime:()" },
+    "scope": {
+      "directory": "core",
+      "source_policy": "PRODUCTION_ONLY",
+      "generated_sources": "INCLUDE"
+    }
+  }
+}
+```
+
+- [Read the key](/queries#name-a-declaration-in-a-file-you-commit) with `kast query --library`. It names no version of the library, so the rule covers each copy that the build uses, such as two JDKs.
+- Leave `target.scope` out, because a library is in no directory of the workspace.
+- A module that calls the function must be in the workspace. The rule does not read the code of a library, so a library function that calls `System.nanoTime()` for its caller is no violation. The body of an inline library function counts as library code too.
+- Kast must be able to read each library of the modules in `constraint.scope` and of the modules that they depend on, whatever the target is. When it cannot, the result is `NOT_PROVEN`, and `completeness.unreadable_libraries` names a library to repair and its module. Run `kast stop` after the repair.
+- Kast rejects a function of a type that Kotlin and Java know under two names, such as `java.util.List` and `kotlin.collections.List`. Each name finds only the calls of one language. The key does not say that a function is static, so Kast rejects `java.lang.Integer.parseInt` too. `java.util.ArrayList` has one name, so its functions can be a target.
 
 ## Check the rule
 
@@ -63,7 +90,7 @@ The exit status and `result` say the same thing:
 | --- | --- | --- |
 | `12` | `VIOLATED` | `violations` lists each direct call that Kast confirmed and that no baseline accepts, with its file, line and column. `line` counts from 1 and `column` from 0. |
 | `0` | `PROVEN_ABSENT` | Kast read the whole scope, and nothing in it calls the function or passes it as a value. With a baseline, only the calls that it accepts exist. |
-| `10` | `NOT_PROVEN` | Kast found no call, but cannot say that there is none. Read `completeness.gaps`, `function_values` and `unclassified`. A `constraint.scope` that selects no source, such as a directory that does not exist, also gives this result. |
+| `10` | `NOT_PROVEN` | Kast found no call, but cannot say that there is none. Read `completeness.gaps`, `completeness.unreadable_libraries`, `function_values` and `unclassified`. A `constraint.scope` that selects no source, such as a directory that does not exist, also gives this result. |
 | `2` | None | The file is not a valid rule, or its key matches no function or more than one. The message names the reason. |
 
 A partial read with one confirmed call is `VIOLATED`. `completeness` then says `PARTIAL`, because more calls can exist. Every other status is a [setup or runtime failure](/reference#exit-status) and says nothing about the rule.
@@ -212,7 +239,7 @@ An operator, a loop, a delegate or a Kotlin property name can call a function wi
 
 ## Know what the rule leaves open
 
-- The rule covers calls that the compiler binds to this exact function. A call through an interface binds to the function of the interface. Write a second rule for that one. Kast rejects the key of a library function, so no rule can cover a call through `Runnable.run`.
+- The rule covers calls that the compiler binds to this exact function. A call through an interface binds to the function of the interface. Write a second rule for that one.
 - A function that calls `refund` for its caller does not violate the rule in the caller. To follow those paths, use [`kast walk`](/queries#follow-several-relationships).
 - Reflection and dependency injection can run a function that no source calls.
 - The compiler writes some calls that the source does not contain. A class that implements an interface with `by` forwards to the functions of its delegate, and the report does not list these calls. A call through such a class, as in `wrapper.save()`, is in the source, and the report lists it.
