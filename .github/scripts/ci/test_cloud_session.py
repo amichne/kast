@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import tomllib
 import unittest
+from copy import deepcopy
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -78,7 +79,7 @@ if [[ $* == *installDist* ]]; then exit "$BUILD_EXIT"; fi
         self.command("runtime/host/jbr/bin/java", """
 [[ $3 == io.github.amichne.kast.cli.KastControlMain && $4 == query ]] || exit 91
 echo "compiled query" >> "$HOME/calls"
-cat "$HOME/answer"
+cat "$HOME/compiled-answer"
 """)
         self.command(".local/bin/kast", """
 echo "kast $1" >> "$HOME/calls"
@@ -89,6 +90,8 @@ case "$1" in
 esac
 """)
         self.answer = complete_answer()
+        self.answer["document"]["live"]["root"] = str(self.root.resolve())
+        self.compiled_answer = deepcopy(self.answer)
 
     def git(self, *args: str) -> str:
         return subprocess.check_output(
@@ -104,6 +107,7 @@ esac
 
     def verify(self, case: str = "latest", build_exit: int = 0, query_exit: int = 0) -> subprocess.CompletedProcess[str]:
         (self.root / "answer").write_text(json.dumps(self.answer))
+        (self.root / "compiled-answer").write_text(json.dumps(self.compiled_answer))
         return subprocess.run(
             ["bash", "-c", self.task], cwd=self.root, text=True, capture_output=True, check=False,
             env={
@@ -171,10 +175,42 @@ esac
 
     def test_one_item_with_incomplete_evidence_is_rejected(self) -> None:
         self.answer["document"]["status"] = "PARTIAL"
+        self.assert_first_query_rejected()
+
+    def test_a_complete_page_must_cover_the_entire_result_in_this_checkout(self) -> None:
+        original = self.answer
+        for section, key, value in (
+            ("coverage", "exhaustive", False),
+            ("original_evidence_summary", "failure_count", 1),
+            ("original_evidence_summary", "omission_count", 1),
+            ("row_window", "type", "MORE"),
+            ("row_window", "total", 2),
+            ("evidence_window", "type", "DEFERRED_DETAIL"),
+            ("evidence_window", "start", 1),
+            ("live", "root", "/other/checkout"),
+        ):
+            with self.subTest(section=section, key=key):
+                self.answer = deepcopy(original)
+                self.answer["document"][section][key] = value
+                self.assert_first_query_rejected()
+
+    def test_more_than_one_query_document_is_rejected(self) -> None:
+        self.command(".local/bin/kast", '[[ $1 == query ]] || exit 91\ncat "$HOME/answer" "$HOME/answer"')
+        self.assert_first_query_rejected()
+
+    def assert_first_query_rejected(self) -> None:
         result = self.verify()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("KAST_QUERY_INCOMPLETE", result.stderr)
         self.assertNotIn("query=complete", result.stdout)
+
+    def test_compiled_cli_must_find_the_expected_name_even_in_the_right_file(self) -> None:
+        self.compiled_answer["document"]["items"][0]["name"] = "Other"
+        result = self.verify()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("KAST_QUERY_INCOMPLETE", result.stderr)
+        self.assertIn("query=complete", result.stdout)
+        self.assertNotIn("compiledCliQuery=complete", result.stdout)
 
 
 class CloudSessionSetupTest(unittest.TestCase):
@@ -223,6 +259,7 @@ class CloudSessionSetupTest(unittest.TestCase):
         result = self.run_setup()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("tools=passed restore=passed gradle=passed upgrade=passed index=passed stop=passed", result.stdout)
+        self.assertRegex(result.stdout, r"stop=passed seconds=\d+\n$")
         self.assertEqual(
             self.calls.read_text().splitlines(),
             [
