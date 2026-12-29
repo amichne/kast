@@ -36,6 +36,8 @@ class CloudSessionVerificationTest(unittest.TestCase):
         (self.root / "config/cloud-seed").mkdir(parents=True)
         shutil.copy2(ROOT / "config/cloud-seed/settings.sh", self.root / "config/cloud-seed")
         self.git("init", "-q")
+        self.git("commit", "-qm", "main", "--allow-empty")
+        self.main = self.git("rev-parse", "HEAD")
         self.git("commit", "-qm", "seed", "--allow-empty")
         self.seed = self.git("rev-parse", "HEAD")
         self.git("commit", "-qm", "checkout", "--allow-empty")
@@ -114,11 +116,15 @@ esac
             },
         )
 
-    def test_matching_checks_out_the_seed_commit_when_head_has_no_image(self) -> None:
-        (self.root / "tags").write_text(json.dumps(asdict(RegistryTags(["latest", self.seed]))))
-        result = self.verify("matching")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"checkout={self.seed} seed={self.seed}", result.stdout)
+    def test_both_cases_use_the_closest_branch_seed_when_head_has_no_image(self) -> None:
+        tags = RegistryTags(["latest", self.main, self.seed])
+        (self.root / "tags").write_text(json.dumps(asdict(tags)))
+        for case, checkout in (("matching", self.seed), ("earlier", self.head)):
+            with self.subTest(case=case):
+                result = self.verify(case)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"checkout={checkout} image=ghcr.io/amichne/kast-cloud-seed:{self.seed}", result.stdout)
+                self.assertIn(f"checkout={checkout} seed={self.seed}", result.stdout)
 
     def test_earlier_excludes_the_head_image(self) -> None:
         (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head, self.seed]))))

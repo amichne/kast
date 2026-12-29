@@ -51,14 +51,14 @@ If a session starts without Kast or its index, read the setup output for the sta
 
 The setup summary reports `seconds` for setup, including restoration. The verifier reports `compileSeconds` for the Gradle build, `firstQuerySeconds` for the first public query and `compiledCliQuerySeconds` for the second query. These intervals exclude container provisioning and the shutdowns after each check.
 
-The [Cloud session workflow](../../.github/workflows/cloud-session.yml) checks branch changes against `latest`. Manual runs and successful cloud seed runs on `main` trigger two checks in separate fresh containers. You can run either check locally with the full Git history.
+The [Cloud session workflow](../../.github/workflows/cloud-session.yml) runs both checks in separate fresh containers on relevant branch pushes, on manual runs and after a successful cloud seed run on `main`. Branch builds publish commit tags. Only `main` updates `latest`, so CI selects seeds from the checkout's history. You can run either check locally with the full Git history.
 
 | Command | Checkout and seed |
 |---|---|
 | `CLOUD_SESSION_CASE=matching mise run cloud-session:verify` | Follow first parents from `HEAD` to the first commit with a published seed. Build that commit with its own seed. |
 | `CLOUD_SESSION_CASE=earlier mise run cloud-session:verify` | Build `HEAD` with the first published seed found by following first parents from `HEAD^`. |
 
-Both checks pin the image by commit and compare the restored manifest's `sourceRevision` with that commit. If publication lags behind `HEAD`, the two checks can use the same seed with different checkouts.
+Both checks pin the image by commit and compare the restored manifest's `sourceRevision` with that commit. If publication lags behind `HEAD`, the two checks can use the same seed with different checkouts. When a push starts both workflows, the session can begin before the new seed is available. To test that seed, run the Cloud session workflow on the branch after the Cloud seed workflow passes.
 
 ## Pinned tools
 
