@@ -1,7 +1,8 @@
 """Prepare a review and serve an external agent one private Linux shell per episode.
 
 The shell reads Bash from standard input. Only its public inputs, scratch files and output
-directory are mounted. The grader, other episodes, network, credentials and Kast are outside.
+directory are mounted. The grader, other episodes, network, credentials and Kast installation
+stay outside. Only the optional Kast arm can submit read-only navigation commands.
 """
 
 import argparse
@@ -17,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import name_frequency as nf
+import optional_cli
 import overload_migration as migration
 import package_review as reviews
 from output_comparison import installed
@@ -85,7 +87,7 @@ def _measure(episode: Path, expected_queries: int, now_ns: int | None) -> tuple[
                 sum(int(q["milliseconds"]) for q in queries)), timeout
 
 
-def sandbox(episode: Path) -> list[str]:
+def sandbox(episode: Path, navigation: tuple[str, ...] = ()) -> list[str]:
     module = (episode / "module").read_text()
     rg = shutil.which("rg")
     if not rg:
@@ -114,7 +116,7 @@ def sandbox(episode: Path) -> list[str]:
     for name in ("changes.tsv", "task.txt", "tests.tsv", "files.tsv", "evidence"):
         if (episode / name).exists():
             args += ["--ro-bind", str(episode / name), f"/work/{name}"]
-    return [*args, "--chdir", "/work", "/bin/bash", "--noprofile", "--norc"]
+    return [*args, *navigation, "--chdir", "/work", "/bin/bash", "--noprofile", "--norc"]
 
 
 def isolate(episode: Path, source: Path, module: str, *, writable_tests: bool = False) -> None:
@@ -197,8 +199,9 @@ def shell(episode: Path, submit: bool) -> int:
     else:
         command = sys.stdin.buffer.read()
     start = time.monotonic_ns()
-    result = subprocess.run(sandbox(episode), input=command, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, timeout=1500)
+    with optional_cli.navigation(episode) as mounts:
+        result = subprocess.run(sandbox(episode, mounts), input=command, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, timeout=1500)
     end = time.monotonic_ns()
     if submit:
         if result.returncode:

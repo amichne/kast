@@ -11,6 +11,16 @@ from name_frequency import Arm
 
 
 class RoutesTest(unittest.TestCase):
+    def test_new_optional_deliveries_reuse_the_full_admitted_family_and_the_six_faults(self):
+        self.assertEqual(list(routes.catalog()), [n.replace("choice-", "routes-") for n in routes.choice_catalog()])
+        self.assertEqual(len(routes.catalog()), len(routes.generate_choice_tests()))
+        controls = impact_session.route_controls(choice=True)
+        self.assertEqual(12, len(controls))
+        for row in controls:
+            self.assertTrue(row["case"].startswith("choice-"))
+            case = routes.lookup(row["case"])
+            self.assertEqual(row["arm"] == "source", routes.score(case, row["answer"]).exact)
+
     def setUp(self):
         # T001 has two equally short proofs to different changes, plus one longer path.
         # Two calls on the same line can lead to different functions.

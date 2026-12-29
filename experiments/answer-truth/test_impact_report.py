@@ -26,7 +26,7 @@ class ReportTest(unittest.TestCase):
         first, second = list(impact.catalog().values())[:2]
         rows = [record(first, Arm.SOURCE, 500, False), record(second, Arm.SOURCE, 300),
                 record(first, Arm.KAST, 300), record(second, Arm.KAST, 250)]
-        pairs = report.paired(rows, [first.name, second.name])
+        pairs = report.paired(rows, [first.name, second.name], impact)
         result = report.summarize(pairs)
         self.assertEqual(1, result["kast_only"])
         self.assertEqual(800, result["source"]["ms_per_exact"])
@@ -45,4 +45,4 @@ class ReportTest(unittest.TestCase):
                      [source, dict(kast, model="other")], [source, dict(kast, main="different")],
                      [source, dict(kast, total_ms="200")], [source, dict(kast, revision="old")]):
             with self.subTest(rows=len(rows)), self.assertRaises(ValueError):
-                report.paired(rows, [case.name])
+                report.paired(rows, [case.name], impact)

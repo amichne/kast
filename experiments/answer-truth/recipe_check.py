@@ -41,7 +41,7 @@ def prepare_peer(original: Path, peer: Path) -> None:
     review_session.launcher(peer)
 
 
-def pair(rows: list[dict], case: routes.Case) -> impact_report.Pair:
+def pair(rows: list[dict], case: routes.Case) -> impact_report.Pair[routes.Case, routes.Grade]:
     by_condition = {r["condition"]: r for r in rows}
     if len(rows) != 2 or set(by_condition) != set(CONDITIONS):
         raise ValueError("Expected one fresh answer for each condition")

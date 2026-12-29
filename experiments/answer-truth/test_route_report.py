@@ -1,5 +1,6 @@
 """Protect the case-level unit, unsuccessful attempts and measured wall clock."""
 
+import json
 import unittest
 
 import ci_routes as routes
@@ -21,6 +22,33 @@ def receipt(case, arm, elapsed=10_000, *, omit=False):
 
 
 class RouteReportTest(unittest.TestCase):
+    def test_optional_access_preserves_nonuse_and_includes_query_time_once(self):
+        case = routes.lookup("choice-01")
+        rows = [dict(receipt(case, arm), query_ms="0", complete_reports="0", navigation="[]",
+                     session_ms="10000") for arm in Arm]
+        result = report.analyze(rows, "tracer", 100, choice=True)
+        self.assertEqual(0, result["navigation"]["users"])
+        self.assertEqual(1, result["kast"]["attempts"])
+        self.assertEqual(1.01, result["time_ratio_with_setup"])
+        call = {"args": ["walk", "--name", "emit"], "exit": 10, "kind": "partial", "start_ns": 1,
+                "end_ns": 15_000_001, "bytes": 120, "sha256": "a" * 64}
+        help_row = dict(call, args=["walk", "--help"], kind="help", exit=0)
+        rows[1]["navigation"] = json.dumps([help_row])
+        self.assertEqual(0, report.analyze(rows, "tracer", 100, choice=True)["navigation"]["users"])
+        rows[1]["navigation"] = json.dumps([help_row, dict(call, start_ns=16_000_000, end_ns=30_000_000)])
+        result = report.analyze(rows, "tracer", 100, choice=True)
+        self.assertEqual(1, result["navigation"]["users"])
+        self.assertEqual(29, result["navigation"]["milliseconds"])
+        self.assertEqual({"help": 1, "partial": 1}, result["navigation"]["kinds"])
+        self.assertEqual(1.01, result["time_ratio_with_setup"])
+        self.assertEqual(1, result["cases"][0]["answers"])
+        for change in ({"query_ms": "1", "session_ms": "9999"}, {"complete_reports": "1"},
+                       {"navigation": json.dumps([dict(call, kind="complete")])}):
+            with self.assertRaises(ValueError):
+                report.analyze([rows[0], {**rows[1], **change}], "tracer", 100, choice=True)
+        with self.assertRaises(ValueError):
+            report.analyze([{**rows[0], "navigation": rows[1]["navigation"]}, rows[1]], "tracer", 100, choice=True)
+
     def test_time_windows_include_every_startup_and_only_exact_deliveries(self):
         first, second, third = list(routes.catalog().values())[:3]
         rows = [receipt(first, Arm.SOURCE, 300000), receipt(first, Arm.KAST, 290000),
@@ -61,6 +89,7 @@ class RouteReportTest(unittest.TestCase):
         self.assertEqual(1, report.summarize(pairs)["source"]["timeouts"])
         self.assertEqual(1510000, report.summarize(pairs)["source"]["total_ms"])
         result = report.without_timeouts(pairs, 500)
+        assert result is not None
         self.assertEqual(1, result["source"]["attempts"])
         self.assertEqual(1, result["kast"]["attempts"])
         self.assertEqual(1, result["both_exact"])

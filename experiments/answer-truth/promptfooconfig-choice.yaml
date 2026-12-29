@@ -1,0 +1,19 @@
+description: Verify shortest CI paths when the agent chooses whether to use Kast
+sharing: false
+prompts:
+  - "{{task}}"
+providers:
+  - id: file://ci_routes.py:call_api
+    label: source
+    config:
+      arm: source
+  - id: file://ci_routes.py:call_api
+    label: kast
+    config:
+      arm: kast
+tests: file://ci_routes.py:generate_choice_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://ci_routes.py:get_assert
+      metric: shortestProofQuality

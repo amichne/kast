@@ -11,10 +11,14 @@ from statistics import mean, median
 
 import ci_routes as routes
 import impact_report as report
+import optional_cli
 from name_frequency import Arm
+from navigation import Record
+
+type RoutePair = report.Pair[routes.Case, routes.Grade]
 
 
-def paired(rows: list[dict], names: list[str]) -> list[report.Pair]:
+def paired(rows: list[dict], names: list[str]) -> list[RoutePair]:
     return report.paired(rows, names, study=routes)
 
 
@@ -26,7 +30,8 @@ def invoke_check(rows: list[dict], *, core: bool) -> dict:
     grades = {}
     for row in rows:
         case = routes.lookup(row["case"])
-        grade = routes.unambiguous(case, row["answer"], excluded[case.name.replace("ready-", "routes-")])
+        name = case.name.replace("ready-", "routes-").replace("choice-", "routes-")
+        grade = routes.unambiguous(case, row["answer"], excluded[name])
         grades.setdefault(row["arm"], {})[case.name] = grade
     result = {}
     for arm, items in grades.items():
@@ -103,7 +108,7 @@ def compare_walks(first: list[dict], repeat: list[dict]) -> dict:
     return {"walks": len(before), "unchanged": same, "changed": changed, "unverifiable": unverifiable}
 
 
-def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
+def aggregate(items: list[report.Observation[routes.Case, routes.Grade]], cold_ms: int = 0) -> dict:
     if cold_ms < 0:
         raise ValueError("Expected non-negative elapsed time")
     elapsed = sum(i.total_ms for i in items)
@@ -131,11 +136,11 @@ def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
     }
 
 
-def by_case(pairs: list[report.Pair]) -> list[dict]:
+def by_case(pairs: list[RoutePair]) -> list[dict]:
     """One short audit row per case. Keep full submissions in the replay ledger."""
     result = []
     for source, kast in pairs:
-        line = {"case": source.case.name, "tests": source.grade.required}
+        line: Record = {"case": source.case.name, "tests": source.grade.required}
         for label, arm in (("source", source), ("kast", kast)):
             for field in ("valid", "missed", "extra", "broken", "long", "invalid", "quality", "exact_selection", "exact"):
                 line[f"{label}_{field}"] = getattr(arm.grade, field)
@@ -151,7 +156,7 @@ def bounds(values: list[float]) -> list[float] | None:
     return [min(values), max(values)] if values else None
 
 
-def faster_without_quality_loss(pairs: list[report.Pair], wait_ms: int = 0) -> dict[str, int]:
+def faster_without_quality_loss(pairs: list[RoutePair], wait_ms: int = 0) -> dict[str, int]:
     """Count strictly faster deliveries, distinguishing quality ties from a quality tradeoff."""
     result = {"kast": 0, "source": 0, "faster_but_worse": 0, "same_time": 0}
     for source, kast in pairs:
@@ -180,8 +185,8 @@ def stability(initial: list[dict], repeat: list[dict], names: list[str]) -> dict
     return result
 
 
-def recurring(matched: list[tuple[report.Pair, report.Pair]]) -> dict:
-    result = {"sets": len(matched)}
+def recurring(matched: list[tuple[RoutePair, RoutePair]]) -> dict:
+    result: Record = {"sets": len(matched)}
     for i, label in enumerate(("source", "kast")):
         exact = better = faster = without_loss = 0
         for runs in matched:
@@ -195,7 +200,7 @@ def recurring(matched: list[tuple[report.Pair, report.Pair]]) -> dict:
     return result
 
 
-def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
+def summarize(pairs: list[RoutePair], cold_ms: int = 0) -> dict:
     both = [(s, k) for s, k in pairs if s.grade.exact and k.grade.exact]
     differences = [k.grade.quality - s.grade.quality for s, k in pairs]
     source = aggregate([s for s, _ in pairs])
@@ -238,17 +243,23 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
     return result
 
 
-def without_timeouts(pairs: list[report.Pair], cold_ms: int) -> dict | None:
+def without_timeouts(pairs: list[RoutePair], cold_ms: int) -> dict | None:
     """Keep only pairs with two on-time submissions. Never replace a missing submission."""
     complete = [(s, k) for s, k in pairs if not (s.timed_out or k.timed_out)]
     return summarize(complete, cold_ms) if complete else None
 
 
 def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str, int] | None = None,
-            core: bool = False, ready: bool = False) -> dict:
-    if sum((core, ready, java_setup is not None)) > 1:
+            core: bool = False, ready: bool = False, choice: bool = False) -> dict:
+    if sum((core, ready, choice, java_setup is not None)) > 1:
         raise ValueError("Select only one family")
-    if ready:
+    if choice:
+        if phase == "screen":
+            raise ValueError("The optional comparison uses the original source screen")
+        screen = [name.replace("routes-", "choice-") for name in routes.screen()]
+        tracer = screen[:1]
+        cases = routes.choice_catalog()
+    elif ready:
         screen = routes.ready_screen()
         tracer = screen[:1]
         cases = routes.ready_catalog()
@@ -283,6 +294,8 @@ def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str,
         if result["source"]["timeouts"] or result["kast"]["timeouts"]:
             result["both_submitted"] = without_timeouts(pairs, cold_ms)
     result["cases"] = by_case(pairs)
+    if choice:
+        result["navigation"] = optional_cli.usage(rows, result["cases"])
     return result
 
 
@@ -300,15 +313,20 @@ def main():
                         help="Analyze the Java replication with the two measured setup times")
     family.add_argument("--core", action="store_true", help="Analyze the http4k Kotlin cases")
     family.add_argument("--ready", action="store_true", help="Analyze the compiler-access check")
+    family.add_argument("--choice", action="store_true", help="Analyze optional navigation, including non-use")
     args = parser.parse_args()
     with args.table.open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     setup = dict(zip(routes.JAVA, args.java, strict=True)) if args.java else None
-    result = analyze(rows, args.phase, args.cold_ms, java_setup=setup, core=args.core, ready=args.ready)
+    if args.choice and (args.queries or args.repeat):
+        parser.error("Optional navigation keeps all queries inside the session ledger")
+    result = analyze(rows, args.phase, args.cold_ms, java_setup=setup, core=args.core, ready=args.ready,
+                     choice=args.choice)
     if not args.java:
         result["without_implicit_invoke"] = invoke_check(rows, core=args.core)
     if args.repeat_queries and not (args.repeat and args.queries):
         parser.error("--repeat-queries needs --repeat and --queries")
+    repeat = []
     if args.repeat:
         if args.phase != "comparison" or args.java or args.core or args.ready:
             parser.error("--repeat needs the two full KotlinPoet comparisons")

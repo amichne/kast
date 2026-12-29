@@ -11,15 +11,15 @@ from statistics import median
 
 import change_impact as impact
 import ci_routes as routes
-from impact_session import lookup, workspace
+from impact_session import Study, workspace
 from name_frequency import Arm
 from review_placement import exact_mcnemar
 
 
 @dataclass(frozen=True)
-class Observation:
-    case: impact.Case | routes.Case
-    grade: impact.Grade | routes.Grade
+class Observation[C, G]:
+    case: C
+    grade: G
     total_ms: int
     query_ms: int
     commands: int
@@ -28,10 +28,11 @@ class Observation:
     timed_out: bool
 
 
-def observation(row: dict, study=impact) -> Observation:
-    case = lookup(row["case"], study)
+def observation[C: impact.Case | routes.Case, G](row: dict, study: Study[C, G]) -> Observation[C, G]:
+    case = study.lookup(row["case"])
     _, project = workspace(case)
     arm = Arm(row["arm"])
+    supplied = arm is Arm.KAST and not case.name.startswith("choice-")
     grade = study.score(case, row["answer"])
     timeout = int(row.get("timed_out", "0"))
     elapsed, query, total, commands, size, complete = (
@@ -41,13 +42,15 @@ def observation(row: dict, study=impact) -> Observation:
             or total != elapsed + query or elapsed <= 0 or query < 0 or commands < 0 or size < 0
             or (commands == 0 and (not timeout or size != 0))
             or timeout not in (0, 1) or elapsed > 1_500_000 or (timeout and (elapsed != 1_500_000 or row["answer"]))
-            or (arm is Arm.SOURCE) != (query == 0)
-            or not 0 <= complete <= (len(case.roots) if arm is Arm.KAST else 0)):
+            or supplied != (query > 0)
+            or not 0 <= complete <= (len(case.roots) if supplied else 0)):
         raise ValueError(f"Inconsistent inputs for {case.name} {arm.value}")
     return Observation(case, grade, total, query, commands, size, complete, bool(timeout))
 
 
-def index(rows: list[dict], names: list[str], arms: tuple[Arm, ...], study=impact) -> dict:
+def index[C: impact.Case | routes.Case, G](
+    rows: list[dict], names: list[str], arms: tuple[Arm, ...], study: Study[C, G],
+) -> dict[tuple[str, Arm], Observation[C, G]]:
     records = {(r["case"], Arm(r["arm"])): observation(r, study) for r in rows}
     if set(records) != {(name, arm) for name in names for arm in arms} or len(rows) != len(records):
         raise ValueError("Require one receipt per planned case and arm")
@@ -56,15 +59,17 @@ def index(rows: list[dict], names: list[str], arms: tuple[Arm, ...], study=impac
     return records
 
 
-Pair = tuple[Observation, Observation]
+type Pair[C, G] = tuple[Observation[C, G], Observation[C, G]]
 
 
-def paired(rows: list[dict], names: list[str], study=impact) -> list[Pair]:
+def paired[C: impact.Case | routes.Case, G](
+    rows: list[dict], names: list[str], study: Study[C, G],
+) -> list[Pair[C, G]]:
     records = index(rows, names, (Arm.SOURCE, Arm.KAST), study)
     return [(records[n, Arm.SOURCE], records[n, Arm.KAST]) for n in names]
 
 
-def aggregate(items: list[Observation]) -> dict:
+def aggregate(items: list[Observation[impact.Case, impact.Grade]]) -> dict:
     exact = sum(x.grade.exact for x in items)
     elapsed = sum(x.total_ms for x in items)
     return {
@@ -92,7 +97,7 @@ def signs(differences: list[float]) -> dict:
             "tied": len(differences) - positive - negative, "sign_p": exact_mcnemar(positive, negative)}
 
 
-def summarize(pairs: list[Pair]) -> dict:
+def summarize(pairs: list[Pair[impact.Case, impact.Grade]]) -> dict:
     same = [(s, k) for s, k in pairs if s.grade.exact and k.grade.exact]
     wins = sum(k.grade.exact and not s.grade.exact for s, k in pairs)
     losses = sum(s.grade.exact and not k.grade.exact for s, k in pairs)
@@ -121,12 +126,12 @@ def main() -> None:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     if args.phase == "screen":
         names = impact.screen()
-        result = aggregate(list(index(rows, names, (Arm.SOURCE,)).values()))
+        result = aggregate(list(index(rows, names, (Arm.SOURCE,), impact).values()))
         misses = len(names) - result["exact"]
         result["optimistic_minimum"] = math.ceil(6 * len(names) / misses) if misses else None
     else:
         names = impact.screen()[:1] if args.phase == "tracer" else list(impact.catalog())
-        result = summarize(paired(rows, names))
+        result = summarize(paired(rows, names, impact))
     print(json.dumps(result, indent=2))
 
 

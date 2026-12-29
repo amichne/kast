@@ -138,6 +138,10 @@ def catalog() -> dict[str, Case]:
     return {name: Case(name, tuple(group)) for name, group in groups.items()}
 
 
+def lookup(name: str) -> Case:
+    return catalog()[name]
+
+
 def screen() -> list[str]:
     ordered = sorted(catalog().values(), key=lambda c: (len(c.expected), c.name))
     return [min(ordered[i * len(ordered) // 6:(i + 1) * len(ordered) // 6],

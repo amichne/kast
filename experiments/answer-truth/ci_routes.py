@@ -12,6 +12,7 @@ from pathlib import Path
 
 import change_impact as impact
 import compiler_access
+import optional_cli
 from change_sets import SOLVED
 from name_frequency import Arm
 from navigation import Record
@@ -57,7 +58,7 @@ def read(key: Path) -> Graph:
     tests = {row["test"]: row["declaration"] for row in rows if row["test"] != "-"}
     files = sorted({node.rsplit(":", 1)[0] for node in names})
     labels = {file: f"K{i:03}" for i, file in enumerate(files, 1)}
-    forward = defaultdict(lambda: defaultdict(set))
+    forward: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     callers, sites = defaultdict(set), defaultdict(set)
     for row in rows:
         caller = row["declaration"]
@@ -115,8 +116,20 @@ def catalog() -> dict[str, Case]:
 
 @functools.cache
 def ready_catalog() -> dict[str, Case]:
-    return {name.replace("routes-", "ready-"): replace(case, name=name.replace("routes-", "ready-"))
-            for name, case in catalog().items()}
+    return variant("ready")
+
+
+@functools.cache
+def choice_catalog() -> dict[str, Case]:
+    return variant("choice")
+
+
+def variant(prefix: str) -> dict[str, Case]:
+    cases = {}
+    for original in catalog().values():
+        name = original.name.replace("routes-", f"{prefix}-")
+        cases[name] = replace(original, name=name)
+    return cases
 
 
 def ready_screen() -> list[str]:
@@ -229,6 +242,8 @@ def java_tracers() -> list[str]:
 
 
 def lookup(name: str) -> Case:
+    if name.startswith("choice-"):
+        return choice_catalog()[name]
     if name.startswith("ready-"):
         return ready_catalog()[name]
     if name.startswith("core-"):
@@ -371,7 +386,7 @@ def walk_support(case: Case, label: str, walk: dict) -> set[str]:
                    for caller in callers[callee, line, name]}
         for caller, _ in current:
             test = tests.get(caller)
-            if expected.get(test) == depth:
+            if test is not None and expected.get(test) == depth:
                 supported.add(test)
     return supported
 
@@ -451,6 +466,8 @@ def instructions(case: Case, arm: Arm) -> str:
             "This project targets JVM 17 with -Xjvm-default=all and opts into "
             "com.squareup.kotlinpoet.DelicateKotlinPoetApi.\n"
         )
+    if arm is Arm.KAST and case.name.startswith("choice-"):
+        return text + optional_cli.offer()
     if arm is Arm.KAST:
         text += (
             "\nYou also have raw kast walk --relation callers --depth 4 JSON in evidence/F01.json and "
@@ -463,9 +480,11 @@ def instructions(case: Case, arm: Arm) -> str:
 
 
 def fingerprint(case: Case, arm: Arm) -> str:
-    libraries = compiler_access.MANIFEST.read_bytes() if case.name.startswith("ready-") else b""
+    inputs = compiler_access.MANIFEST.read_bytes() if case.name.startswith("ready-") else b""
+    if case.name.startswith("choice-"):
+        inputs = case.name.encode() + (optional_cli.manifest() if arm is Arm.KAST else b"")
     return hashlib.sha256(instructions(case, arm).encode() + inventory(case)
-                          + case.graph.file_inventory().encode() + libraries).hexdigest()
+                          + case.graph.file_inventory().encode() + inputs).hexdigest()
 
 
 def generate_tests() -> list[Record]:
@@ -474,6 +493,10 @@ def generate_tests() -> list[Record]:
 
 def generate_ready_tests() -> list[Record]:
     return specs(ready_catalog())
+
+
+def generate_choice_tests() -> list[Record]:
+    return specs(choice_catalog())
 
 
 def generate_java_tests() -> list[Record]:

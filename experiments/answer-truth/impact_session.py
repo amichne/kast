@@ -8,10 +8,12 @@ import subprocess
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
+from typing import Protocol
 
 import change_impact as impact
 import ci_routes as routes
 import compiler_access
+import optional_cli
 import package_review as reviews
 import review_session as session
 from name_frequency import Arm
@@ -114,8 +116,16 @@ def workspace(case: impact.Case | routes.Case) -> tuple[str, Project]:
     return POET.module, POET
 
 
-def lookup(name: str, study) -> impact.Case | routes.Case:
-    return routes.lookup(name) if study is routes else impact.catalog()[name]
+class Study[C: impact.Case | routes.Case, G](Protocol):
+    """A study's chosen case, task and scoring rules must always go together."""
+
+    @property
+    def DEPTH(self) -> int: ...
+
+    def lookup(self, name: str) -> C: ...
+    def instructions(self, case: C, arm: Arm) -> str: ...
+    def fingerprint(self, case: C, arm: Arm) -> str: ...
+    def score(self, case: C, answer: str) -> G: ...
 
 
 def inventory(case: impact.Case | routes.Case) -> bytes:
@@ -136,18 +146,22 @@ def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str, li
         (episode / "libraries").symlink_to(libraries.resolve(strict=True), target_is_directory=True)
     if isinstance(case, routes.Case) and case.project in routes.JAVA:
         (episode / "system-jdk").mkdir()
-    study = routes if isinstance(case, routes.Case) else impact
     if isinstance(case, routes.Case):
         (episode / "files.tsv").write_text(case.graph.file_inventory())
-    (episode / "task.txt").write_text(study.instructions(case, arm))
+        prompt, depth = routes.instructions(case, arm), routes.DEPTH
+    else:
+        prompt, depth = impact.instructions(case, arm), impact.DEPTH
+    (episode / "task.txt").write_text(prompt)
     (episode / "changes.tsv").write_text(impact.declarations(case))
     (episode / "tests.tsv").write_bytes(inventory(case))
     write([{"case": case.name, "arm": arm.value, "model": model, "main": main, "kast": version,
             "revision": project.revision, "tree": project.tree}], episode / "session.tsv")
-    if arm is Arm.KAST:
+    if arm is Arm.KAST and case.name.startswith("choice-"):
+        optional_cli.enable(episode)
+    elif arm is Arm.KAST:
         commands = [
             (label, ["kast", "walk", "--name", r.name, "--file", r.file, "--line", str(r.line),
-                     "--relation", "callers", "--depth", str(study.DEPTH), "--json"])
+                     "--relation", "callers", "--depth", str(depth), "--json"])
             for label, r in case.labelled
         ]
         session.reports(commands, root, episode)
@@ -173,8 +187,10 @@ def walk_receipt(episode: Path, row: dict, depth: int, case: routes.Case | None 
     return receipt
 
 
-def observation(episode: Path, study=impact, reports: list[dict] | None = None) -> dict:
-    case = lookup(episode.parent.name, study)
+def observation[C: impact.Case | routes.Case, G](
+    episode: Path, study: Study[C, G], reports: list[dict] | None = None
+) -> dict:
+    case = study.lookup(episode.parent.name)
     libraries = episode / "libraries"
     if case.name.startswith("ready-"):
         compiler_access.verify(libraries.resolve(strict=True))
@@ -194,9 +210,19 @@ def observation(episode: Path, study=impact, reports: list[dict] | None = None) 
             or (episode / "tests.tsv").read_bytes() != inventory(case)
             or (episode / "source").resolve(strict=True) != root / "src"):
         raise ValueError(f"Episode inputs changed: {episode}")
-    work, timeout = session.timed_work(episode, len(case.roots) if arm is Arm.KAST else 0)
+    choice = case.name.startswith("choice-")
+    supplied = arm is Arm.KAST and not choice
+    if (any((episode / file).is_file() != (choice and arm is Arm.KAST)
+            for file in ("navigation.jsonl", "navigation-env.json")) or (choice and (episode / "evidence").exists())):
+        raise ValueError("Unexpected access to Kast")
+    work, timeout = session.timed_work(episode, len(case.roots) if supplied else 0)
+    if choice:
+        if arm is Arm.KAST:
+            optional_cli.verify_skill(episode / "navigation")
+        calls = optional_cli.audit(episode) if arm is Arm.KAST else []
+        record["navigation"] = json.dumps(calls, separators=(",", ":"))
     complete = 0
-    if arm is Arm.KAST:
+    if supplied:
         with (episode / "queries.tsv").open() as stream:
             for row in csv.DictReader(stream, delimiter="\t"):
                 receipt = walk_receipt(episode, row, study.DEPTH, case if isinstance(case, routes.Case) else None)
@@ -238,12 +264,14 @@ def longer_proof(case: routes.Case) -> str:
     raise ValueError("No non-minimal proof found")
 
 
-def route_controls(java: bool = False, core: bool = False, ready: bool = False) -> list[dict]:
+def route_controls(java: bool = False, core: bool = False, ready: bool = False, choice: bool = False) -> list[dict]:
     rows = []
     faults = ("omit", "extra", "wrong_file", "long", "repeat", "wrong_site")
     names = routes.java_screen() if java else routes.core_screen() if core else routes.screen()
     if ready:
         names = routes.ready_screen()
+    if choice:
+        names = [n.replace("routes-", "choice-") for n in routes.screen()]
     for name, fault in zip(names, faults, strict=True):
         case = routes.lookup(name)
         answer = routes.example(case)
@@ -294,6 +322,7 @@ def main():
     family.add_argument("--java", action="store_true")
     family.add_argument("--core", action="store_true")
     family.add_argument("--ready", action="store_true")
+    family.add_argument("--choice", action="store_true")
     args = parser.parse_args()
     study = routes if args.routes else impact
     if args.action == "rebuild":
@@ -303,19 +332,23 @@ def main():
     elif args.action == "rebuild-core":
         rebuild_core(args.directory.resolve(), args.sources)
     elif args.action == "prepare":
-        print(prepare(args.run.resolve(), lookup(args.case, study), Arm(args.arm), args.model, args.libraries))
+        print(prepare(args.run.resolve(), study.lookup(args.case), Arm(args.arm), args.model, args.libraries))
     elif args.action == "collect":
         reports = []
-        rows = [observation(f.parent, study, reports) for f in sorted(args.run.glob("*/*/session.tsv"))]
+        sessions = [f.parent for f in sorted(args.run.glob("*/*/session.tsv"))]
+        if args.routes:
+            rows = [observation(s, routes, reports) for s in sessions]
+        else:
+            rows = [observation(s, impact, reports) for s in sessions]
         if args.reports and not reports:
             parser.error("--reports needs Kast sessions")
         write(rows, args.out)
         if args.reports:
             write(reports, args.reports)
     else:
-        if (args.java or args.core or args.ready) and not args.routes:
+        if (args.java or args.core or args.ready or args.choice) and not args.routes:
             parser.error("Project-specific controls require --routes")
-        write(route_controls(args.java, args.core, args.ready) if args.routes else controls(), args.out)
+        write(route_controls(args.java, args.core, args.ready, args.choice) if args.routes else controls(), args.out)
 
 
 if __name__ == "__main__":
