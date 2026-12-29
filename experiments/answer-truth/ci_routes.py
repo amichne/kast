@@ -3,6 +3,7 @@
 import csv
 import functools
 import hashlib
+import json
 import os
 import re
 from collections import defaultdict, deque
@@ -305,6 +306,26 @@ def example(case: Case) -> str:
                         todo.append((node, [*path, site]))
                         seen.add(node)
     return "\n".join(rows) + "\n"
+
+
+def record_digest(walk: dict) -> str:
+    """Compare the multiset of directed caller records for a fixed target across fresh workspaces."""
+    declarations = {}
+    for row in walk["records"]:
+        identity = {k: v for k, v in row.items() if k not in ("depth", "ref", "edge")}
+        if declarations.setdefault(row["ref"], identity) != identity:
+            raise ValueError("One caller reference identifies different declarations")
+    subject = walk["walk"]["subject"]
+    records = []
+    for row in walk["records"]:
+        edge = row["edge"]
+        if edge["from"] != subject and edge["from"] not in declarations:
+            # An incomplete walk can lack the information needed for comparison.
+            return "-"
+        callee = "subject" if edge["from"] == subject else declarations[edge["from"]]
+        item = [row["depth"], declarations[row["ref"]], {**edge, "from": callee}]
+        records.append(json.dumps(item, sort_keys=True, separators=(",", ":")))
+    return hashlib.sha256("\n".join(sorted(records)).encode()).hexdigest()
 
 
 def walk_support(case: Case, label: str, walk: dict) -> set[str]:

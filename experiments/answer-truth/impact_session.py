@@ -160,6 +160,7 @@ def walk_receipt(episode: Path, row: dict, depth: int, case: routes.Case | None 
                "gaps": ",".join(data["completeness"].get("gaps", ())) or "-",
                "limitations": ",".join((data.get("unproven") or {}).get("limitations", ())) or "-"}
     if case is not None:
+        receipt["record_sha256"] = routes.record_digest(data)
         receipt["shortest_tests"] = " ".join(sorted(routes.walk_support(case, row["label"], data))) or "-"
     return receipt
 

@@ -40,6 +40,26 @@ class RoutesTest(unittest.TestCase):
         self.assertNotIn("evidence/", routes.instructions(self.case, Arm.SOURCE))
         self.assertIn("evidence/", routes.instructions(self.case, Arm.KAST))
 
+    def test_compare_content_across_builds_without_depending_on_ref_strings_or_order(self):
+        def walk(root="f", helper="h", caller="c"):
+            return {"walk": {"subject": root}, "records": [
+                {"ref": caller, "name": "test", "depth": 2, "edge": {"from": helper, "site": {"line": 3}}},
+                {"ref": helper, "name": "call", "depth": 1, "edge": {"from": root, "site": {"line": 2}}},
+            ]}
+        expected = routes.record_digest(walk())
+        other = walk("a", "b", "x")
+        other["records"].reverse()
+        self.assertEqual(expected, routes.record_digest(other))
+        other["records"].append(other["records"][0])
+        self.assertNotEqual(expected, routes.record_digest(other))
+        for change in ({"signature": "overload"}, {"depth": 3}, {"edge": {"from": "f", "site": {"line": 3}}},
+                       {"edge": {"from": "h", "site": {"line": 4}}}):
+            changed = walk()
+            changed["records"][0].update(change)
+            self.assertNotEqual(expected, routes.record_digest(changed))
+        with self.assertRaises(ValueError):
+            routes.record_digest(walk(helper="c"))
+
     def test_walk_support_requires_connected_refs_and_a_shortest_compiler_path(self):
         def edge(caller, name, callee, file, line):
             return {"file": file, "ref": caller, "name": name,

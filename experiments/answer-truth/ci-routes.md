@@ -310,3 +310,20 @@ answer, including wrong plans. From dispatch 20 on, make explicit to
 all participants before they open the task that the fixture is theirs
 and that they should read it only through the timed shell. Scoring,
 task text and exposed tools stay fixed.
+
+### Comparing two different main builds
+
+During the first run a new main changed declaration overload projection.
+Before the repeat, add a check for changes to what an agent could read.
+For each case and change, compare the walk state, gaps, limitations,
+supported shortest tests and `record_sha256` between query tables.
+The raw response digest is still `sha256`.
+
+The [record digest](ci_routes.py) ignores order and replaces opaque
+references with the referenced declarations, marking the fixed subject
+separately. It preserves duplicate rows, caller signatures and locations,
+callee identity, edge attributes, sites and depths. A dash means an edge
+lacked a declaration for comparison. The digest does not compare
+pagination checkpoints, timing, result handles or the order in which
+a model might first see the records. Even identical records cannot
+exclude a change in query performance.
