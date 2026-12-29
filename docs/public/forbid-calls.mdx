@@ -76,7 +76,8 @@ The target can be a function that your source does not declare. This rule keeps 
 - Leave `target.scope` out, because a library is in no directory of the workspace.
 - A module that calls the function must be in the workspace. The rule does not read the code of a library, so a library function that calls `System.nanoTime()` for its caller is no violation. The body of an inline library function counts as library code too.
 - Kast must be able to read each library of the modules in `constraint.scope` and of the modules that they depend on, whatever the target is. When it cannot, the result is `NOT_PROVEN`, and `completeness.unreadable_libraries` names a library to repair and its module. Run `kast stop` after the repair.
-- Kast rejects a function of a type that Kotlin and Java know under two names, such as `java.util.List` and `kotlin.collections.List`. Each name finds only the calls of one language. The key does not say that a function is static, so Kast rejects `java.lang.Integer.parseInt` too. The classes of `java.util.concurrent.atomic` that `kotlin.concurrent.atomics` also names, such as `AtomicInteger`, are such types. `java.util.ArrayList` has one name, so its functions can be a target.
+- Kast rejects a function of a type that Kotlin and Java know under two names, such as `java.util.List` and `kotlin.collections.List`. Each name finds only the calls of one language. The key does not say that a function is static, so Kast rejects `java.lang.Integer.parseInt` too. The classes of `java.util.concurrent.atomic` that `kotlin.concurrent.atomics` also names, such as `AtomicInteger`, are such types.
+- A function of another class, such as `java.util.ArrayList.add`, can be a target. Some functions of such a class have another name in Kotlin: `size()` of an `ArrayList` is the property `size`. Kast rejects their keys with `DECLARATION_WITHOUT_KEY`.
 
 ## Check the rule
 

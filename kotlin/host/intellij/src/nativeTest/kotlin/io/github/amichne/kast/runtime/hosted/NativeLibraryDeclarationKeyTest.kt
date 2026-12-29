@@ -138,6 +138,23 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         assertEquals(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, rejection.reason)
     }
 
+    /** In Kotlin, `size()` of a Java collection is the property `size`, so no key of a function names it. */
+    fun testAJavaFunctionWithAnotherNameInKotlinHasNoKey() = runBlocking {
+        val fixture = checkout("only", sdk(), SOURCES)
+
+        for (key in
+            listOf(
+                "v1:library:java_method:java.util.ArrayList.size:()",
+                "v1:library:java_method:java.util.ArrayList.remove:(int)",
+                "v1:library:java_method:java.util.HashMap.keySet:()",
+                "v1:library:java_method:java.math.BigDecimal.intValue:()",
+            )) assertEquals(
+            key,
+            DeclarationKeyRejectionReason.DECLARATION_WITHOUT_KEY,
+            fixture.rejection(source(key)).reason,
+        )
+    }
+
     private fun addLibrary(archive: Path) =
         ApplicationManager.getApplication().invokeAndWait {
             ModuleRootModificationUtil.addModuleLibrary(

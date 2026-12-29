@@ -85,6 +85,11 @@ enum class DeclarationKeyRejectionReason {
     AMBIGUOUS,
     /** The search did not read every declaration, so it proves neither one match nor none. */
     SEARCH_INCOMPLETE,
+    /**
+     * The search ended, and the compiler gives no key to a library function with this name. The function of the key can
+     * be this one, or this one can be another copy of it.
+     */
+    DECLARATION_WITHOUT_KEY,
     /** The key names a library function, and the scope selects workspace source, which declares none. */
     SCOPE_WITHOUT_LIBRARIES,
 }
