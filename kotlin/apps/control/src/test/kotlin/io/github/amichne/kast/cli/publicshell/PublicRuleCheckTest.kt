@@ -160,6 +160,7 @@ class PublicRuleCheckTest {
                 DeclarationKeyRejectionReason.AMBIGUOUS to 2,
                 DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES to 2,
                 DeclarationKeyRejectionReason.SEARCH_INCOMPLETE to 10,
+                DeclarationKeyRejectionReason.DECLARATION_WITHOUT_KEY to 10,
             )
         for ((reason, exit) in expected) {
             val projected =

@@ -19,6 +19,7 @@ import io.github.amichne.kast.query.contract.QueryCount
 import io.github.amichne.kast.query.contract.QueryCoverage
 import io.github.amichne.kast.query.contract.QueryExecutionRequest
 import io.github.amichne.kast.query.contract.QueryExecutionResult
+import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryMatch
 import io.github.amichne.kast.query.contract.QueryOperations
@@ -30,6 +31,11 @@ import io.github.amichne.kast.query.contract.QueryWorkCount
 import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.LibraryMember
 import io.github.amichne.kast.symbol.contract.SymbolDescription
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
+import io.github.amichne.kast.symbol.contract.SymbolExactRejection
+import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -154,7 +160,7 @@ internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_P
 
     /** A copy without a key can be the one that a call binds to, so the other copies prove nothing. */
     @Test
-    fun `a copy whose signature does not resolve makes the search incomplete`() = runTest {
+    fun `a copy whose signature does not resolve has no key, so the search proves nothing`() = runTest {
         val unresolved = RelationPagingFixture.published()
         val copies = listOf(row, QuerySymbol(SymbolDescription.from(unresolved.selector), emptyList()))
         val answer =
@@ -172,7 +178,67 @@ internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_P
                     policy = policy(),
                 )
 
-        assertEquals(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, rejection(outcome).reason)
+        assertEquals(DeclarationKeyRejectionReason.DECLARATION_WITHOUT_KEY, rejection(outcome).reason)
+    }
+
+    /**
+     * Only a search that ended says that a function has no key. The scope can also drop a file without a failure, and a
+     * search for a constructor reads each other constructor of the directory.
+     */
+    @Test
+    fun `an open search names a function without a key only when nothing else is open`() = runTest {
+        val library = source.copy(key = DeclarationKeyDocument.parse("v1:library:function:sample.subject:()").refined())
+        val unidentified = failure(SymbolExactRejection.COMPILER_IDENTITY_UNAVAILABLE)
+        val refinement = QueryLimitation.REFINEMENT_INCOMPLETE
+        val withoutKey = DeclarationKeyRejectionReason.DECLARATION_WITHOUT_KEY
+        val incomplete = DeclarationKeyRejectionReason.SEARCH_INCOMPLETE
+
+        for ((expected, from, open) in
+            listOf(
+                Triple(withoutKey, library, open(setOf(refinement), unidentified)),
+                Triple(incomplete, source, open(setOf(refinement), unidentified)),
+                Triple(incomplete, library, open(setOf(refinement))),
+                Triple(incomplete, library, open(setOf(refinement, QueryLimitation.WORK_LIMIT_REACHED), unidentified)),
+                Triple(
+                    incomplete,
+                    library,
+                    open(setOf(refinement), unidentified, failure(SymbolExactRejection.STALE_LOCATION)),
+                ),
+            )) {
+            val outcome =
+                protocol(mutableListOf(), open)
+                    .execute(
+                        request = request.copy(from = from),
+                        lease = fixture.authority,
+                        budget = budget,
+                        policy = policy(),
+                    )
+
+            assertEquals(expected, rejection(outcome).reason, "$from $open")
+        }
+    }
+
+    private fun open(limitations: Set<QueryLimitation>, vararg failures: QueryItemFailure) =
+        QueryExecutionResult.Qualified(
+            QueryResult(QueryRows.Symbols.of(listOf(row)), failures.toList()),
+            QueryCoverage.Qualified.create(one, limitations).refined(),
+            QueryContinuationState.Terminal(QueryTerminalReason.UPSTREAM_INCOMPLETE),
+        )
+
+    private fun failure(reason: SymbolExactRejection): QueryItemFailure {
+        val lease = fixture.authority
+        val file = Path.of(lease.workspaceRoot.value).resolve("Subject.kt")
+        val candidate =
+            SymbolDiscoveryCandidate.fromBoundary(
+                kind = SymbolDiscoveryKind.SYMBOL,
+                rawName = "subject",
+                lease = lease,
+                nativePath = file,
+                virtualFileUrl = "file://$file",
+                rawOffset = 0,
+            )
+        val selection = SymbolDiscoverySelection.restore(lease, fixture.selector.scope, candidate.refined())
+        return QueryItemFailure.Refinement(selection.refined(), reason)
     }
 
     private fun QueryFromDocument.DeclarationKey.within(

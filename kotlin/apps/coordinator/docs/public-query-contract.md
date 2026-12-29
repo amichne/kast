@@ -118,6 +118,8 @@ A Java method states the erased Java type of each parameter: `java.util.List` wi
 
 The key names no library and no version. The build can hold more than one copy of a function, such as the JDK of two toolchains or two versions of a library, and a call binds to one of them. So a library key means each copy, and the query starts from all of them. A row can appear once for each copy.
 
+Kotlin knows some Java methods under another name when their class implements a Kotlin type. For example, `size()` of `java.util.ArrayList` is the property `size`, `remove(int)` is `removeAt`, and `intValue()` of `java.math.BigDecimal` is `toInt()`. Such a method has no key, and Kast rejects one that you write with `DECLARATION_WITHOUT_KEY`.
+
 The copies have one key only while the function is the same in each version:
 
 - When one version declares the function in Java and another in Kotlin, no key names both. Kast rejects both keys with `SEARCH_INCOMPLETE`. Use one version of the library.
@@ -134,7 +136,8 @@ The search always must be complete, also when `accepted_completeness` is `PARTIA
 | `NOT_FOUND` | No declaration has the key. `candidates` lists those with the same name and kind. | `CORRECT_REQUEST` |
 | `AMBIGUOUS` | More than one source declaration has the key. `candidates` lists them. Narrow `scope`. | `CORRECT_REQUEST` |
 | `SCOPE_WITHOUT_LIBRARIES` | The key names a library function and the source has a `scope`. Remove `scope`. | `CORRECT_REQUEST` |
-| `SEARCH_INCOMPLETE` | The search did not finish, the compiler does not resolve a type of a library function with this name, or two versions of a library declare the function in Java and in Kotlin. So it proves neither. | `ADJUST_BUDGET_OR_SCOPE` |
+| `SEARCH_INCOMPLETE` | The search did not finish, or two versions of a library declare the function in Java and in Kotlin. So it proves neither. | `ADJUST_BUDGET_OR_SCOPE` |
+| `DECLARATION_WITHOUT_KEY` | The search finished, but the compiler gives no key to a library function with this name. This is so for a Java method that Kotlin knows under another name, and for a library function with a type that does not resolve. A larger budget does not help. Use another declaration. | `CORRECT_REQUEST` |
 
 Each candidate has its key, file and offset. The list holds at most 20, and `omitted_candidates` counts the rest.
 
