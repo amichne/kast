@@ -62,7 +62,10 @@ data class QueryDirectoryScopeDocument(
     @ProtocolStringConstraint(pattern = "^(?:\\.|(?!/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)[^\\x00-\\x1F\\x7F]+)$")
     val path: ProtocolText,
     val containment: QueryContainmentDocument,
-)
+) {
+    internal val isWholeWorkspace: Boolean
+        get() = path.value == "." && containment == QueryContainmentDocument.DESCENDANTS
+}
 
 @Serializable
 data class QueryPackageScopeDocument(
@@ -78,7 +81,11 @@ data class QueryScopeDocument(
     val sourceSets: BoundedProtocolList<ProtocolText>? = null,
     val directory: QueryDirectoryScopeDocument?,
     @SerialName("package_name") val packageName: QueryPackageScopeDocument?,
-)
+) {
+    /** True when nothing narrows the search. A public request without a scope names the directory `.`. */
+    val isWholeWorkspace: Boolean
+        get() = sourceSets == null && packageName == null && (directory == null || directory.isWholeWorkspace)
+}
 
 @Serializable
 data class QueryDiscoveryDocument(

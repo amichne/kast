@@ -114,7 +114,7 @@ internal class DeclarationKeyResolution(
         source: QueryFromDocument.DeclarationKey,
         key: DeclarationKey.Library,
     ): Refinement<List<KeyedDeclaration>, QueryRunRejection> {
-        if (source.scope != wholeWorkspace)
+        if (!source.scope.isWholeWorkspace)
             return Refinement.Rejected(
                 source.rejection(DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES, emptyList())
             )
@@ -243,8 +243,6 @@ private fun QuerySymbol.directory(): ProtocolText {
     val relative = selector.file.stableValue.removePrefix(selector.lease.workspaceRoot.value.removeSuffix("/") + "/")
     return ProtocolText.parse(relative.substringBeforeLast('/', missingDelimiterValue = ".")).required()
 }
-
-private val wholeWorkspace = QueryScopeDocument(sourceSets = null, directory = null, packageName = null)
 
 /** The declarations with the name of [key] come first, because another signature is the likely mistake. */
 private fun QueryFromDocument.DeclarationKey.absent(

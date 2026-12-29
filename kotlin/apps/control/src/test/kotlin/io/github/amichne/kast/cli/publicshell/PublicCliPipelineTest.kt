@@ -1,6 +1,9 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.encodeToJsonElement
@@ -120,6 +123,23 @@ class PublicCliPipelineTest {
         assertTrue("app" in placed.toString())
         assertTrue(admission(placed) is Refinement.Refined)
         assertTrue(admission(arguments(query("query", "--key", "demo.Order"))) is Refinement.Rejected)
+    }
+
+    @Test
+    fun `a key searches the whole workspace unless a flag narrows it`() {
+        val key = "v1:library:java_method:java.util.UUID.randomUUID:()"
+        for ((place, whole) in
+            listOf(
+                emptyList<String>() to true,
+                listOf("--in", ".") to true,
+                listOf("--in", "app") to false,
+                listOf("--source-set", "main") to false,
+            )) {
+            val admitted = admission(arguments(query("query", "--key", key, *place.toTypedArray())))
+            val canonical = (admitted as Refinement.Refined).value.canonical as PublicToolCanonical.Query
+            val source = (canonical.request as QueryRunRequest.Run).from as QueryFromDocument.DeclarationKey
+            assertEquals(whole, source.scope.isWholeWorkspace, "$place")
+        }
     }
 
     @Test
