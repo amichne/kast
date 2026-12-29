@@ -1,0 +1,19 @@
+description: Test a tracing recipe on the same reports with two independent agents
+sharing: false
+prompts:
+  - "{{task}}"
+providers:
+  - id: file://recipe_check.py:call_api
+    label: control
+    config:
+      condition: control
+  - id: file://recipe_check.py:call_api
+    label: recipe
+    config:
+      condition: recipe
+tests: file://recipe_check.py:generate_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://ci_routes.py:get_assert
+      metric: shortestProofQuality

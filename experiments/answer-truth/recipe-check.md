@@ -34,3 +34,30 @@ This tests a supplied excerpt. It cannot show spontaneous skill discovery
 or the performance of installing the plugin. Four transfer pairs cannot
 establish a general improvement. Do not use them to estimate price or
 pool them with the two selected regression pairs.
+
+## Run one pair and replay its answers
+
+Prepare [KotlinPoet](builders.md) and [http4k](core-routes.md) separately
+with the installed main build and a ready project. Point
+`REVIEW_CHECKOUTS` to the parent of the relevant checkout. Set `RUN` to
+a new, absolute directory. In the example, change `routes-06` to the
+chosen case. Use a distinct output path per collection.
+
+```sh
+python3 recipe_check.py prepare "$RUN" routes-06
+# Assign each printed shell to a different agent. Start both with
+# cat task.txt evidence/notes.md and finish each with shell --submit.
+python3 recipe_check.py collect "$RUN" routes-06 --out "$RUN/pair.tsv"
+python3 recipe_check.py report "$RUN/pair.tsv" routes-06
+RECIPE_SUBMISSIONS="$RUN/pair.tsv" promptfoo eval -c promptfooconfig-recipe.yaml \
+  --no-share --no-cache --no-write --max-concurrency 1 --filter-pattern '^routes-06 '
+```
+
+The [runner](recipe_check.py) checks the [frozen text](cases/walk-recipe.md)
+against the skill before capturing the reports. It checks each JSON file
+against its query receipt during collection. The `reports_sha256` column
+identifies that receipt and `notes_sha256` identifies the supplied excerpt
+or empty file. Both rows have arm `kast`. The `condition` column identifies
+the two prompts. The report prints set, condition, valid proofs, required
+proofs, omissions, extras, broken paths, long paths, invalid rows, total
+milliseconds and milliseconds spent querying.
