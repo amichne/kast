@@ -90,3 +90,22 @@ ROUTE_SUBMISSIONS="$RUN/choice-controls.tsv" promptfoo eval \
 On 29 December 2026 Promptfoo 0.127.0 accepted the six valid plans,
 rejected the six seeded errors and reported zero evaluator errors
 (exit 100). These are controls only.
+
+### Check real navigation before timing an agent
+
+A first throwaway shell could read help and the version, then received
+`CONFIGURATION_CONFLICT`. The runner had left out
+`KAST_GRADLE_IMPORT_VARIABLES`, which named `GRADLE_RO_DEP_CACHE`
+when we prepared the project. We added a regression test and kept
+that setting with the other host settings outside the private shell.
+No participant had opened a task.
+
+In a second throwaway pair the source shell had no Kast command or
+skill directory. The optional shell read the skill, checked help and
+version and requested a depth-four caller walk for `FunSpec.builder`
+at line 587. It received 289 records with a normalized digest matching
+`routes-01/F01` in both earlier comparisons. A request to change the
+workspace was denied. The invocation receipts recorded two help or
+version requests, one complete answer and one denial. The digest of
+the bytes inside the shell matched the runner's output digest. Neither
+throwaway pair enters the comparison.

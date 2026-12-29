@@ -108,7 +108,8 @@ def enable(episode: Path, skill: Path = SKILL) -> None:
     # The coordinator and the worker may have different homes and Java installations.
     # Keep these settings beside the receipts, outside the participant's mount namespace.
     keep = {"PATH", "HOME", "USER", "LANG", "JAVA_HOME", "GRADLE_USER_HOME", "GRADLE_RO_DEP_CACHE",
-            "KAST_GRADLE_JAVA_HOME", "KAST_WORKSPACE_PREPARATION_WAIT", "KAST_HOST_MAX_HEAP_MIB"}
+            "KAST_GRADLE_JAVA_HOME", "KAST_GRADLE_IMPORT_VARIABLES", "KAST_WORKSPACE_PREPARATION_WAIT",
+            "KAST_HOST_MAX_HEAP_MIB"}
     env = {key: os.environ[key] for key in keep if key in os.environ}
     if not shutil.which("kast", path=env["PATH"]):
         raise ValueError("Missing Kast in the coordinator's environment")

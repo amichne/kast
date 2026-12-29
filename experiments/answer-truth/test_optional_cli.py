@@ -78,11 +78,14 @@ class OptionalCliTest(unittest.TestCase):
                 recipe = skill / "recipes.md"
                 recipe.write_bytes(b"fixture")
                 references = {"recipes.md": hashlib.sha256(b"fixture").hexdigest()}
-                with patch.dict(os.environ, PATH=env["PATH"], UNRELATED="private"), \
+                with patch.dict(os.environ, PATH=env["PATH"], UNRELATED="private",
+                                KAST_GRADLE_IMPORT_VARIABLES="GRADLE_RO_DEP_CACHE"), \
                         patch.object(optional_cli, "REFERENCES", references):
                     optional_cli.enable(episode, skill)
                 recipe.write_bytes(b"changed checkout")
                 self.assertNotIn("UNRELATED", (episode / "navigation-env.json").read_text())
+                self.assertEqual("GRADLE_RO_DEP_CACHE",
+                                 json.loads((episode / "navigation-env.json").read_text())["KAST_GRADLE_IMPORT_VARIABLES"])
                 script = """set -e
 test -r /opt/kast/recipes.md && test ! -w /opt/kast/recipes.md
 grep -q '^fixture$' /opt/kast/recipes.md
