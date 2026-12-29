@@ -21,6 +21,37 @@ def receipt(case, arm, elapsed=10_000, *, omit=False):
 
 
 class RouteReportTest(unittest.TestCase):
+    def test_time_windows_include_every_startup_and_only_exact_deliveries(self):
+        first, second, third = list(routes.catalog().values())[:3]
+        rows = [receipt(first, Arm.SOURCE, 300000), receipt(first, Arm.KAST, 290000),
+                receipt(second, Arm.SOURCE, 600001), receipt(second, Arm.KAST, 290001),
+                receipt(third, Arm.SOURCE, omit=True), receipt(third, Arm.KAST, omit=True)]
+        pairs = report.paired(rows, [first.name, second.name, third.name])
+        result = report.summarize(pairs, cold_ms=10000)
+        self.assertEqual(2, result["kast"]["no_omissions"])
+        self.assertEqual({"95": 3, "99": 3}, result["kast"]["quality_at_least_percent"])
+        sensitivity = result["setup_each_time"]
+        self.assertEqual(320000 / 3, sensitivity["break_even_ms"])
+        self.assertEqual({"5": {"source": 1, "kast": 1}, "10": {"source": 1, "kast": 2}},
+                         sensitivity["exact_within_minutes"])
+        self.assertEqual(0, report.summarize(pairs[2:])["setup_each_time"]["break_even_ms"])
+        slower = report.paired([receipt(first, Arm.SOURCE), receipt(first, Arm.KAST, 10500)], [first.name])
+        self.assertIsNone(report.summarize(slower)["setup_each_time"]["break_even_ms"])
+
+    def test_quality_cutoffs_count_each_set_once_including_invalid_rows(self):
+        first, second = list(routes.catalog().values())[:2]
+        rows = [receipt(first, Arm.SOURCE), receipt(first, Arm.KAST),
+                receipt(second, Arm.SOURCE), receipt(second, Arm.KAST)]
+        # A malformed row increases the denominator even if every required test has a valid proof.
+        rows[1]["answer"] += "junk\n" * 12
+        rows[3]["answer"] += "junk\n" * 45
+        pairs = report.paired(rows, [first.name, second.name])
+        result = report.summarize(pairs)
+        self.assertEqual({"95": 2, "99": 2}, result["source"]["quality_at_least_percent"])
+        self.assertEqual({"95": 1, "99": 0}, result["kast"]["quality_at_least_percent"])
+        self.assertEqual(2, result["kast"]["no_omissions"])
+        self.assertEqual(0, result["kast"]["exact_selections"])
+
     def test_retains_a_decline_and_checks_the_other_pairs_without_it(self):
         cases = list(routes.catalog().values())[:2]
         rows = [receipt(c, arm) for c in cases for arm in Arm]

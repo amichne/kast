@@ -114,6 +114,10 @@ def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
     return {
         "attempts": len(items), "exact": exact, **totals, "mean_quality": mean(i.grade.quality for i in items),
         "exact_selections": sum(i.grade.exact_selection for i in items),
+        "no_omissions": sum(i.grade.missed == 0 for i in items),
+        "quality_at_least_percent": {
+            str(cutoff): sum(i.grade.quality >= cutoff / 100 for i in items) for cutoff in (95, 99)
+        },
         "depths": [{"calls": d, "required": depths[d], "valid": sum(i.grade.valid_by_depth[d-1] for i in items)}
                    for d in range(1, routes.DEPTH + 1)],
         "timeouts": sum(i.timed_out for i in items), "total_ms": elapsed, "median_ms": median(i.total_ms for i in items),
@@ -218,7 +222,16 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
         "median_time_ratio": median(k.total_ms / s.total_ms for s, k in pairs),
     }
     if len({s.case.project for s, _ in pairs}) == 1:
+        spare_ms = source["total_ms"] - kast["total_ms"]
         result["setup_each_time"] = {
+            "break_even_ms": spare_ms / len(pairs) if spare_ms >= 0 else None,
+            # Descriptive cutoffs only. Participants had the full task allowance.
+            "exact_within_minutes": {
+                str(minutes): {
+                    "source": sum(s.grade.exact and s.total_ms <= minutes * 60000 for s, _ in pairs),
+                    "kast": sum(k.grade.exact and k.total_ms + cold_ms <= minutes * 60000 for _, k in pairs),
+                } for minutes in (5, 10)
+            },
             "time_ratio": (kast["total_ms"] + len(pairs) * cold_ms) / source["total_ms"],
             "faster_without_quality_loss": faster_without_quality_loss(pairs, cold_ms),
         }
