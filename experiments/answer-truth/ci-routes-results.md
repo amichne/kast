@@ -1,5 +1,11 @@
 # How quickly did agents deliver a correct CI plan?
 
+**Reverse-order check.** All 36 new participants submitted. Kast
+delivered **16 exact plans against four in 63.5% less time** including
+query time and one startup. Among the 17 sets with four submissions,
+Kast delivered 13 exact plans twice, source two. See the
+[repeat and evidence check](#did-the-gain-repeat).
+
 **KotlinPoet, first pass.** With Kast, agents returned 15 exact plans in
 18 attempts. With source tools, they returned five. One source agent
 [declined after opening its task](ci-routes.md#handling-a-declined-assignment).
@@ -149,5 +155,102 @@ and exit status 100.
 python3 route_report.py routes-main.tsv --queries routes-main-queries.tsv --cold-ms 69587
 python3 route_execution.py report routes-main.tsv
 ROUTE_SUBMISSIONS="$PWD/routes-main.tsv" promptfoo eval \
+  -c promptfooconfig-routes.yaml --no-share --no-write --no-cache --no-table --max-concurrency 1
+```
+
+## Did the gain repeat?
+
+On 29 December I reversed which arm launched first on each set, with
+36 fresh Sol 6.2 low sessions. I restarted the workspace with its
+existing disk caches and kept the same KotlinPoet snapshot and task
+inputs. Main had advanced to `7e6f9ea88c4cf73005433e95d1000c2a1e3a4144`,
+Kast `0.0.6308`. No participant needed replacement or missed the deadline.
+The two passes use the same 18 cases. Keep them separate.
+
+[Repeat submissions](routes-repeat.tsv) · [Results by set](routes-repeat-cases.tsv)
+· [Walks](routes-repeat-queries.tsv) · [First reads](routes-repeat-reads.tsv)
+
+| Repeat, all 18 pairs | Source | Kast |
+| --- | ---: | ---: |
+| Exact plans | 4 | 16 |
+| Exact lists before checking explanations | 5 | 17 |
+| Mean usable fraction per set | 99.020% | 99.726% |
+| Valid proofs out of 10,331 | 10,248 | 10,310 |
+| Omitted tests | 38 | 0 |
+| Extra tests | 20 | 13 |
+| Disconnected paths | 38 | 21 |
+| Longer paths | 7 | 0 |
+| Shell commands | 725 | 347 |
+| Agent minutes | 143.96 | 43.40 |
+| Query minutes | 0 | 8.24 |
+| One startup in minutes | 0 | 0.90 |
+| Total minutes | 143.96 | 52.54 |
+| Verified proofs per minute | 71.2 | 196.2 |
+| Minutes per exact plan, charging every attempt | 35.99 | 3.28 |
+| Exact plans per hour | 1.67 | 18.27 |
+
+The mean score rose 0.71 percentage points, the median 0.22. Fourteen
+scores improved, four tied and none declined (two-sided sign p = 0.00012).
+Twelve more plans passed in full, with no losses (exact McNemar
+p = 0.00049). Outside the six sets used to admit the task, Kast got
+**11 of 12** plans exactly right and source **one of 12**. Eleven scores
+improved and one tied. No rows were malformed in either arm.
+
+* **Same work.** Both agents got sets 01, 05, 08 and 17 exactly right.
+  These deliveries took 34.19 minutes with source, 12.31 with Kast
+  including queries, before startup. On set 09, previously missing,
+  source got 598 of 604 proofs and Kast got all 604.
+* **Accounting.** The median paired time ratio was 0.323 before startup.
+  Dropping any single pair left the aggregate ratio between 0.344 and
+  0.370 and the mean improvement between 0.58 and 0.75 points.
+  Charging all 53.756 startup seconds on every set still left Kast
+  faster on all 18 and reduced summed time by 53%. The measured saving
+  is in agent delivery time. It cannot establish a dollar saving.
+* **Longer chains.** Of 5,018 required paths three or four calls deep,
+  source missed or misexplained 56 and Kast 20. On set 12 all 15 source
+  omissions were four calls away. On the 1,964 direct paths the error
+  counts were three and zero.
+* **Remaining errors.** The set 06 operator error recurred with 13 extra
+  tests and 20 broken explanations. The only other failure was the
+  overload in `annotatedEquivalence` on set 02. The first citation was
+  line 111 in a helper. The test calls that helper on line 89.
+  Excluding the registered implicit operator paths leaves 17 exact
+  plans against four and 14 improved scores.
+* **Observed calls.** Both arms still selected a test for every one of
+  the 89 changes observed at runtime. Of 9,210 required selections
+  with observed entries, source omitted 18 and Kast none. Among the
+  17 sets with four submissions, five such omissions recurred on the
+  same set and test in both source passes. Three concern the same test,
+  [`memberNameBuilder`](ci-example.md#the-same-test-in-set-02).
+
+### Repeatability and report contents
+
+For the 17 sets with all four submissions, Kast's score was higher
+on both attempts on 10 sets and lower twice on none. Kast finished
+sooner with at least equal quality on every one of those sets in both
+passes. With set 09's original penalty, these counts become 11 higher
+twice, none lower twice and 18 faster twice. Exactly 14 plans passed
+twice with Kast and two with source when all 18 count.
+
+The [record comparison](ci-routes.md#comparing-two-different-main-builds)
+matched all 90 walks, with 40,416 records per pass. The states,
+gaps, limitations, normalized records and tests supported by shortest
+paths matched. The [read check](ci-routes.md#did-the-agent-read-the-supplied-reports)
+observed access to all 90 JSON files inside the timed sessions. It
+cannot show that a participant used every record. Changes in service
+load, session randomness, launch order and query speed remain possible.
+
+### Reproduce the repeat checks
+
+Promptfoo 0.127.0 again returned 20 passes, 16 failures and zero errors
+(exit status 100). The totals happen to match the first replay. The
+distribution between arms changed.
+
+```sh
+python3 route_report.py routes-repeat.tsv --queries routes-repeat-queries.tsv --cold-ms 53756
+python3 route_report.py routes-main.tsv --queries routes-main-queries.tsv --cold-ms 69587 \
+  --repeat routes-repeat.tsv --repeat-queries routes-repeat-queries.tsv
+python3 route_execution.py report routes-repeat.tsv
+ROUTE_SUBMISSIONS="$PWD/routes-repeat.tsv" promptfoo eval \
   -c promptfooconfig-routes.yaml --no-share --no-write --no-cache --no-table --max-concurrency 1
 ```

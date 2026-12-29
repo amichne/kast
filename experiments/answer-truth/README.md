@@ -15,6 +15,8 @@ It also compares spending when both agents delivered every requested list.
 [KotlinPoet CI plans](ci-routes-results.md) compare exact test lists with a shortest call path for every test.
 In the first pass, 17 pairs had two submissions. Agents with Kast delivered 14 exact plans against five with source
 and took 59% less time, including the queries and one startup. The report also counts the missing submission.
+In the [reverse order](ci-routes-results.md#did-the-gain-repeat), all 18 pairs submitted. Kast delivered
+16 exact plans against four with 63.5% less time.
 
 [Package reviews](package-review.md) ask an agent to inventory ten changes at a time.
 Promptfoo checks the submitted files against the compiler, including implicit calls and overloads.

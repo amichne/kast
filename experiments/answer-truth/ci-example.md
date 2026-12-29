@@ -120,3 +120,24 @@ python3 route_execution.py rebuild "$RUN" "$RUN/runtime"
 cmp "$RUN/runtime/plain.tsv" routes-entries-plain.tsv
 cmp "$RUN/runtime/traced.tsv" routes-entries.tsv
 ```
+
+## The same test in set 02
+
+In both full comparisons the source-only participants omitted this
+test on set 02. The two Kast participants submitted **different valid
+proofs** for the same change, `CodeBlock.Builder.add`. Both started
+at [the test's call to addStatement](https://github.com/square/kotlinpoet/blob/cfacd265062785a143e8540eca275999ff78ad43/kotlinpoet/src/test/java/com/squareup/kotlinpoet/FunSpecTest.kt#L1227)
+and continued through [the function builder](https://github.com/square/kotlinpoet/blob/cfacd265062785a143e8540eca275999ff78ad43/kotlinpoet/src/main/java/com/squareup/kotlinpoet/FunSpec.kt#L532).
+The [code block builder](https://github.com/square/kotlinpoet/blob/cfacd265062785a143e8540eca275999ff78ad43/kotlinpoet/src/main/java/com/squareup/kotlinpoet/CodeBlock.kt#L445-L449)
+then calls `add` three times. Each call resolves to the same declaration.
+One answer cited line 446, the other line 448. Either is a shortest path.
+
+| Pass | Submitted proof with Kast |
+| --- | --- |
+| First | `T298 F02 K042:1227 K010:532 K004:446` |
+| Reverse order | `T298 F02 K042:1227 K010:532 K004:448` |
+
+The [JUnit trace](routes-entries.tsv) for T298 recorded entries to
+F02, F03 and F05 on this set. It records which methods ran. It does
+not establish which call site was responsible for each entry. This
+example was selected after both passes. See [all sets](ci-routes-results.md).
