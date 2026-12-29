@@ -81,3 +81,40 @@ use the same [shell procedure](ci-routes.md#reproduce-the-grader), passing
 the Java case name. Run `route_report.py TABLE --phase screen --java 0 0` on
 the six source rows. For the two-project tracer or comparison, replace the
 phase and pass the measured setup times in milliseconds for Gson then Lang.
+
+## Screen outcome
+
+**Retire this Java family.** In [six fresh source sessions](java-routes-screen.tsv)
+Sol 6.2 low delivered all 4,163 shortest proofs with no extra or missing
+tests. No cases qualify for the 18-pair comparison. The independent timing
+tracers remain separate.
+
+| Project and set | Correct proofs | Shell calls | Seconds |
+| --- | ---: | ---: | ---: |
+| Gson 02 | 1,031/1,031 | 14 | 122.260 |
+| Gson 08 | 851/851 | 14 | 129.353 |
+| Commons Lang 21 | 288/288 | 18 | 230.065 |
+| Commons Lang 10 | 399/399 | 21 | 153.415 |
+| Commons Lang 11 | 395/395 | 19 | 211.493 |
+| Commons Lang 01 | 1,199/1,199 | 13 | 206.394 |
+
+The shell exposed the system Java 21 runtime libraries in `/usr/lib`.
+Each participant wrote a Java helper that used compiler APIs to analyze
+the sources. They had no access to the grader, dependency cache or answer
+key. The source condition allowed scripts and local tools throughout.
+Those libraries made even the 1,044 four-call explanations tractable.
+The Kotlin compiler was outside the participant shell. The languages have
+different baselines. A separate local usage check shared this machine
+during calibration.
+
+The six runs on 29 December 2026 verified main
+`c800d9fabdf1c1fead152731b0f101742313529b` and Kast `0.0.6297`
+before preparing the source shells. Promptfoo 0.127.0 returned six passes,
+zero failures and zero errors.
+
+```sh
+python3 route_report.py java-routes-screen.tsv --phase screen --java 0 0
+ROUTE_SUBMISSIONS="$PWD/java-routes-screen.tsv" promptfoo eval \
+  -c promptfooconfig-java-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-providers source --filter-pattern '^(gson-(02|08)|lang-(21|10|11|01)) '
+```
