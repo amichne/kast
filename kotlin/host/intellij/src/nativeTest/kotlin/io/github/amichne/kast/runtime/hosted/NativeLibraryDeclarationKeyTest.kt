@@ -75,6 +75,9 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         JarOutputStream(Files.newOutputStream(olderVersion)).use { jar ->
             jar.write(owner = "kotlin/text/Regex", method = "matches", descriptor = "(Ljava/lang/CharSequence;)Z")
             jar.write(owner = "kotlin/io/ConsoleKt", method = "println", descriptor = "(Ljava/lang/Object;)V")
+            // The class file has the name `isNegative-impl`, and a static method of Java is one of the companion.
+            jar.write(owner = "kotlin/time/Duration", method = "isNegative", descriptor = "()Z")
+            jar.write(owner = "kotlin/uuid/Uuid", method = "parse", descriptor = "(Ljava/lang/String;)V")
         }
         addLibrary(olderVersion)
         val fixture = checkout("only", sdk, SOURCES)
@@ -85,11 +88,26 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
                 "v1:library:java_method:kotlin.text.Regex.matches:(java.lang.CharSequence)",
                 "v1:library:function:kotlin.io.println:(kotlin.Any?)",
                 "v1:library:java_method:kotlin.io.ConsoleKt.println:(java.lang.Object)",
+                "v1:library:function:kotlin.time.Duration.isNegative:()",
+                "v1:library:function:kotlin.uuid.Uuid.Companion.parse:(kotlin.String)",
             )) assertEquals(
             key,
             DeclarationKeyRejectionReason.SEARCH_INCOMPLETE,
             fixture.rejection(source(key)).reason,
         )
+    }
+
+    /** A key does not state where its package ends, and here it seems to be `Utility`. No other package can use it. */
+    fun testAFunctionOfAClassWithoutAPackageHasNoCompleteAnswer() = runBlocking {
+        val sdk = sdk()
+        val archive = Files.createTempDirectory("library-key").resolve("no-package.jar")
+        JarOutputStream(Files.newOutputStream(archive)).use { it.write("Utility", "run", "()V") }
+        addLibrary(archive)
+        val fixture = checkout("only", sdk, SOURCES)
+
+        val rejection = fixture.rejection(source("v1:library:java_method:Utility.run:()"))
+
+        assertEquals(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, rejection.reason)
     }
 
     private fun addLibrary(archive: Path) =

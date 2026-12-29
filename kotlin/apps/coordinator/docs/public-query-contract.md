@@ -107,7 +107,7 @@ A key holds no file, snapshot or workspace, so another checkout of the repositor
 
 #### Library keys
 
-A function that a class file declares has a key with the kind `library`. The functions that the compiler adds, such as `values()` of an enum and the accessors of a Java record, have none. A second kind says how the library declares the function, and so how the key writes the parameters:
+A function that a class file declares has a key with the kind `library`. The functions that the compiler adds, such as `values()` of an enum and the accessors of a Java record, have none. The key of a function whose class has no package gives `SEARCH_INCOMPLETE`. A second kind says how the library declares the function, and so how the key writes the parameters:
 
 | Function | Key |
 |---|---|

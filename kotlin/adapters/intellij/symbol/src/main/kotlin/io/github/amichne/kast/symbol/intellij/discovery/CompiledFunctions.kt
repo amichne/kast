@@ -13,6 +13,8 @@ import org.jetbrains.kotlin.asJava.toLightMethods
 import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
+import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /** What the libraries of a build declare under the name of one function. */
 internal sealed interface CompiledFunctions {
@@ -44,11 +46,9 @@ internal fun compiledFunctions(
         when (member.kind) {
             LibraryMemberKind.JAVA_METHOD -> libraries.javaViewsOfKotlin(member.owner, member.simpleName)
             LibraryMemberKind.FUNCTION ->
-                // Java names a top-level function by the class of its file, and the older version is that class.
                 functions
                     .filterIsInstance<KtNamedFunction>()
-                    .flatMap { it.toLightMethods() }
-                    .mapNotNull { view -> view.containingClass?.qualifiedName?.let { it to view.name } }
+                    .flatMap { it.namesInJava() + it.nameInTheClassAround() }
                     .distinct()
                     .flatMap { (owner, name) -> libraries.javaMethods(owner, name) }
         }
@@ -74,4 +74,18 @@ private class CompiledLibraries(private val project: Project, private val scope:
         JavaPsiFacade.getInstance(project).findClasses(owner, scope).flatMap {
             it.findMethodsByName(name, false).toList()
         }
+}
+
+/** Java names a top-level function by the class of its file, and the older version is that class. */
+private fun KtNamedFunction.namesInJava(): List<Pair<String, String>> =
+    toLightMethods().mapNotNull { view -> view.containingClass?.qualifiedName?.let { it to view.name } }
+
+/**
+ * A `@JvmName` can hide the name that the older version has, as in `@JvmName("-deprecated_dispatcher") fun
+ * dispatcher()`. A static method of the older class is a function of the companion.
+ */
+private fun KtNamedFunction.nameInTheClassAround(): List<Pair<String, String>> {
+    val owner = containingClassOrObject
+    val outer = if (owner is KtObjectDeclaration && owner.isCompanion()) owner.containingClassOrObject else null
+    return listOfNotNull(owner, outer).mapNotNull { it.fqName?.asString() }.map { it to name.orEmpty() }
 }
