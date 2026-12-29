@@ -1,0 +1,2 @@
+case	tests	source_valid	source_missed	source_extra	source_broken	source_long	source_invalid	source_quality	source_exact_selection	source_exact	source_ms	source_commands	kast_valid	kast_missed	kast_extra	kast_broken	kast_long	kast_invalid	kast_quality	kast_exact_selection	kast_exact	kast_ms	kast_commands	query_ms	complete_reports	time_ratio
+core-10	99	96	0	6	3	0	0	0.9142857142857143	False	False	143148	20	99	0	6	0	0	0	0.9428571428571428	False	False	137735	15	23578	0	0.9621859893257328

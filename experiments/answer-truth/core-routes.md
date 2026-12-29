@@ -147,3 +147,37 @@ ROUTE_SUBMISSIONS="$PWD/core-routes-screen.tsv" promptfoo eval \
   -c promptfooconfig-core-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
   --filter-providers source --filter-pattern '^core-(10|09|08|06|03|02) '
 ```
+
+## Timing tracer
+
+On set 10, [both agents](core-routes-tracer.tsv) selected every one of
+the 99 required tests. Both also listed six extra tests reachable via
+implicit invocation. The [source participant](core-routes-tracer-cases.tsv)
+gave 96 shortest proofs and the Kast participant 99. Excluding the
+operator paths described above leaves 95 of 98 and 98 of 98, respectively.
+For instance, the source answer for test T325 cited the call to
+`gzipped()` on line 115 of
+[RequestFiltersTest.kt](https://github.com/http4k/http4k/blob/6d7181f6338246ac2c7b1bb9e935fda6f090033d/http4k-core/src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt#L109-L118).
+It skipped the call on line 117 from the test to its local helper.
+
+All [five walks](core-routes-tracer-queries.tsv) returned partial
+results. Together their records supported a shortest explanation for
+only 62 required tests under the grader's matching rule. The answer
+with Kast supplied the remaining 37 proofs too. This checks that the
+task can distinguish filling gaps from accepting every report row.
+
+Source took 143.148 seconds. Kast took 137.735 seconds including 23.578
+seconds of queries. The first workspace wait adds 50.651 seconds,
+reversing the time comparison. These two Sol 6.2 low runs used main
+`3f8b5612a2c8761052108eeafa6cec6203393f06`, Kast `0.0.6318`
+on 29 December. The source participant confirmed the assignment before
+opening it. Promptfoo 0.127.0 graded both plans as failures with zero
+errors. The tracer contributes no observations to the comparison.
+
+```sh
+python3 route_report.py core-routes-tracer.tsv --core --phase tracer --cold-ms 50651 \
+  --queries core-routes-tracer-queries.tsv
+ROUTE_SUBMISSIONS="$PWD/core-routes-tracer.tsv" promptfoo eval \
+  -c promptfooconfig-core-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^core-10 '
+```
