@@ -10,6 +10,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ComponentCallReuseTest {
@@ -59,12 +60,17 @@ class ComponentCallReuseTest {
         val calls = retained.under(first, ReadLimits.Default)
         var reads = 0
         repeat(2) {
-            val result =
-                calls.calls(file("First.kt")) {
-                    reads++
-                    FileComponentCalls.Unreadable
+            val completed =
+                calls.visit(
+                    files = listOf(file("First.kt")),
+                    read = {
+                        reads++
+                        FileComponentCalls.Unreadable
+                    },
+                ) { _, found ->
+                    found == FileComponentCalls.Unreadable
                 }
-            assertEquals(FileComponentCalls.Unreadable, result)
+            assertTrue(completed)
         }
         assertEquals(2, reads)
     }
@@ -73,14 +79,18 @@ class ComponentCallReuseTest {
         val files = mutableListOf<String>()
 
         fun of(calls: ComponentCallReuse, vararg names: String) {
-            for (name in names) {
-                val result =
-                    calls.calls(file(name)) {
-                        files += name
+            val named = names.associateBy(::file)
+            val completed =
+                calls.visit(
+                    files = named.keys.toList(),
+                    read = { file ->
+                        files += named.getValue(file)
                         NO_CALLS
-                    }
-                assertEquals(NO_CALLS, result)
-            }
+                    },
+                ) { _, found ->
+                    found == NO_CALLS
+                }
+            assertTrue(completed)
         }
     }
 

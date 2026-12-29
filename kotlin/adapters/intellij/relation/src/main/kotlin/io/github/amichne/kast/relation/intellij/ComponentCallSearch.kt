@@ -9,6 +9,7 @@ import com.intellij.psi.PsiReference
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -20,9 +21,10 @@ import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
  * The destructuring entries that can call the component function of [subject].
  *
  * The files of [files] and their syntax are the same for each component function, and so is the K2 target of each
- * entry. [calls] therefore keeps them between reads: only the first read parses each file and resolves its entries. Any
- * other read parses only a file with an entry that can call its subject. An entry that K2 proves to call another
- * declaration spends no work of the read. Each entry that enters the inventory still needs its own confirmation.
+ * entry. [calls] therefore keeps them between reads: one read parses each file and resolves its entries, and reads that
+ * overlap divide the files. Any other read parses only a file with an entry that can call its subject. An entry that K2
+ * proves to call another declaration spends no work of the read. Each entry that enters the inventory still needs its
+ * own confirmation.
  */
 internal class ComponentCallSearch(
     private val project: Project,
@@ -43,41 +45,71 @@ internal class ComponentCallSearch(
         process: (PsiReference) -> Boolean,
     ): Boolean =
         try {
-            files.conventionFiles(KotlinFileType.INSTANCE, admission, observation).all { file ->
+            val found = files.conventionFiles(KotlinFileType.INSTANCE, admission, observation)
+            val identified = identifiedPrefix(found, admission)
+            calls.visit(
+                files = identified.keys.toList(),
+                read = { identity -> callsIn(identified.getValue(identity), admission, observation) },
+            ) { identity, inFile ->
                 admission.check()
-                when (val found = callsIn(file, admission, observation)) {
-                    FileComponentCalls.Unreadable -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
-                    is FileComponentCalls.Found ->
-                        found.calls
-                            .filter { it.position == syntax.position && it.target.canBe(subject) }
-                            .all { call ->
-                                when (val entry = file.psi(observation)?.entryAt(call.entry)) {
-                                    null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
-                                    else -> references.process(entry, collector, process)
-                                }
-                            }
-                }
-            }
+                process(
+                    file = identified.getValue(identity),
+                    found = inFile,
+                    collector = collector,
+                    observation = observation,
+                    process = process,
+                )
+            } && (identified.size == found.size || collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE))
         } catch (_: NativeRelationScopeStopped) {
             false
+        }
+
+    /** The files before the first one without an identity. The search cannot account for the calls of that file. */
+    private fun identifiedPrefix(
+        found: List<VirtualFile>,
+        admission: NativeRelationScopeAdmission,
+    ): Map<SymbolDiscoveryFileIdentity, VirtualFile> = buildMap {
+        for (file in found) {
+            admission.check()
+            when (val detached = projection.detach(file)) {
+                IntellijDetachedRelationFile.Unsupported -> break
+                is IntellijDetachedRelationFile.Found -> put(detached.identity, file)
+            }
+        }
+    }
+
+    private fun process(
+        file: VirtualFile,
+        found: FileComponentCalls,
+        collector: IntellijRelationCollector,
+        observation: IntellijReadObservation,
+        process: (PsiReference) -> Boolean,
+    ): Boolean =
+        when (found) {
+            FileComponentCalls.Unreadable -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+            is FileComponentCalls.Found ->
+                found.calls
+                    .filter { it.position == syntax.position && it.target.canBe(subject) }
+                    .all { call ->
+                        when (val entry = file.psi(observation)?.entryAt(call.entry)) {
+                            null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+                            else -> references.process(entry, collector, process)
+                        }
+                    }
         }
 
     private fun callsIn(
         file: VirtualFile,
         admission: NativeRelationScopeAdmission,
         observation: IntellijReadObservation,
-    ): FileComponentCalls =
-        when (val detached = projection.detach(file)) {
-            IntellijDetachedRelationFile.Unsupported -> FileComponentCalls.Unreadable
-            is IntellijDetachedRelationFile.Found ->
-                calls.calls(detached.identity) {
-                    observation.count(IntellijReadCounter.COMPONENT_CALL_FILES_READ)
-                    when (val psi = file.psi(observation)) {
-                        null -> FileComponentCalls.Unreadable
-                        else -> FileComponentCalls.Found(psi.componentCalls(admission))
-                    }
-                }
+    ): FileComponentCalls {
+        admission.check()
+        observation.count(IntellijReadCounter.COMPONENT_CALL_FILES_READ)
+        return when (val psi = file.psi(observation)) {
+            null -> FileComponentCalls.Unreadable
+            else -> FileComponentCalls.Found(psi.componentCalls(admission))
         }
+    }
 
     private fun PsiFile.componentCalls(admission: NativeRelationScopeAdmission): List<ComponentCall> =
         conventionSites(admission) { it is KtDestructuringDeclarationEntry }
