@@ -365,3 +365,35 @@ print(route_report.compare_walks(base, branch))
 old, new = proofs(base), proofs(branch)
 print("added", len(new - old), "lost", len(old - new))
 ```
+
+### Did the fix change work on the fixed Host check?
+
+We ran [Host work](../host-work/README.md) on the repository's
+`affected-small` command. This checks a different operation, so it
+cannot measure the performance of a caller walk. The two branch commits
+with the reader fix were present at `b45942246`. Main was `3f8b5612a`.
+The answers had the same SHA-256 in all four runs
+(`23de9414fb07f86b82a85d114e688d5ccdf445a3d8072691e5915f83924d6dbe`).
+
+| Launch order | Build | First steps | Repeat steps | First seconds | Repeat seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Installed main | 77,602,196 | 8,736,421 | 68.8 | 2.8 |
+| 2 | Checkout | 77,599,310 | 8,743,675 | 71.9 | 4.1 |
+| 3 | Checkout | 77,609,177 | 8,740,516 | 69.1 | 2.5 |
+| 4 | Installed main | 77,605,823 | 8,743,402 | 60.2 | 2.5 |
+
+Work changed by less than 0.1% in both orders. The repeat clock
+disagreed with the counts in the first pair. A test run shared part
+of that checkout measurement. We repeated in reverse order without
+other tests and the repeat times matched. First queries took longer
+on the branch in both pairs. The IDE logged a missing
+`CollectAdditionalSourcesExtension` class in the Kotlin compiler
+plugin cache on both builds. Both delivered complete answers. These
+times are too variable to support a speed claim.
+
+Run `mise run host-work measure` with `--installed`, then with no flag,
+then with `--again`, then with `--installed --again`. The default
+comparison uses an older historical record. To compare these runs,
+load the four new files with `records.load_records` in
+`experiments/host-work` and call `host_work.print_comparison` with the
+same scale on runs 1 and 2, then on 4 and 3.
