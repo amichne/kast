@@ -69,6 +69,36 @@ each command. The comparison thus also shows if that is enough.
 - **Rules:** a session that reaches the time limit counts as not trusted, with its cost unknown. A session that the harness broke runs again. No other session
   runs again, and each result is in the report.
 
+## Comparison: the result
+
+60 sessions on 29 December 2026, Kast 0.0.6305 from main `4c580bcbb4eb49cc0437269cabbdfebfe60d8cea`, with the skill at commit `831549d5e`.
+
+**An agent with Kast gave a trusted answer in 20 of 20 cases, and one with source tools in 14 of 20. It cost 55% as much.**
+
+| Suite | Cases | Trusted: `source` | `kast` | `guided` | Cost: `source` | `kast` | `guided` | `kast` / `source` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `type-facts` | 6 | 2 | **6** | 5 | $5.36 | $3.81 | **$3.30** | 0.71 |
+| `untested-functions` | 9 | 7 | **9** | 8 | $4.50 | **$2.88** | $2.91 | 0.64 |
+| `rule-baseline` | 5 | 5 | 5 | 5 | $4.02 | **$0.88** | $2.16 | 0.22 |
+| **All** | **20** | **14** | **20** | **18** | **$13.88** | **$7.56** | **$8.37** | **0.55** |
+
+- **Cost:** `kast` cost less in 17 of 20 cases, p = 0.003. The 3 others are two of `type-facts` and one of `untested-functions`.
+- **Trusted answers:** 6 cases were trusted with `kast` only, and none with `source` only, p = 0.03. The 6 `source` answers were 1 misleading, 3 warned
+  and 2 cautious.
+- **One suite alone proves less.** Only the cost of `untested-functions` passes 0.05 in its own suite, with p = 0.04. `rule-baseline` cost less in 5 of 5 cases, and
+  5 cases cannot give a p below 0.06.
+- **The skill now suffices.** `guided` was not better than `kast`. Its one misleading answer lists two local functions, which the question leaves out.
+  Its cautious answer was exact.
+- **Kast took longer.** The sum of the session times is 45 minutes with `source`, 56 with `kast` and 91 with `guided`. Sessions ran beside each other, so
+  these times are only an upper bound.
+
+Each case ran once in each arm on one model at low effort, and all cases come from two repositories. The result says nothing about other
+models or other code.
+
+**Sessions that ran again:** the 5 Konsist cases of `untested-functions` in `guided`. A session had started the Kast coordinator inside its own mount namespace,
+so Kast refused each request about Konsist with `OUT_OF_SCOPE`. Their first answers were 3 trusted, 1 cautious and 1 warned, for $2.45, and the table leaves them out.
+The harness now starts Kast outside the sessions. The same fault stopped the 5 `kast` sessions before they reached the model.
+
 ## Screen on Sonnet, 29 December 2026
 
 This is a screen: one session for each arm on 13 of the 32 cases, at low effort. It decides which suites to run. It is no result to quote,
@@ -103,9 +133,8 @@ queries over all of `core` or `connect`.
 
 ### What stops the agent
 
-1. **The skill does not name the new commands.** `SKILL.md` has no word on `--return-type`, `--library`, `rule check` or
-   `plan-call-replacement`. They are in `recipes.md` and `public-cli.md` only. In two `type-facts` cases, the `kast` agent
-   did not use `--return-type`, and gave a wrong list that it called complete. With one line that names the section, it was exact.
+1. **The skill did not name the new commands.** In two `type-facts` cases of the screen, the `kast` agent did not use `--return-type`, and gave a wrong
+   list that it called complete. `SKILL.md` now names each command, and in the comparison each `type-facts` agent used it.
 2. **`--return-type` over `core` is partial.** Four modules cause it: `core/incubator`, `core/server/shutdown-integration-test`,
    `core/template/jte` and `core/template/pug4j`. They compile without an error. The rows are right, but the agent then checks
    the rest by hand, which took most of the time in `type-facts`.
