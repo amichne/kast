@@ -263,3 +263,105 @@ python3 route_report.py core-routes-main.tsv --core --cold-ms 50651 \
 ROUTE_SUBMISSIONS="$PWD/core-routes-main.tsv" promptfoo eval \
   -c promptfooconfig-core-routes.yaml --no-share --no-cache --no-write --max-concurrency 1
 ```
+
+## What changed when we fixed the reader?
+
+**The branch recovered 337 shortest paths and lost none.** This is
+a replay of the product queries on 29 December, after scoring. No
+agent saw the repaired reports. All participant results above stand.
+
+| Fifty four-hop queries | [Main control](core-walks-control.tsv) | [Branch](core-walks-branch.tsv) |
+| --- | ---: | ---: |
+| Reader failures | 10 | 0 |
+| Walks reporting complete coverage | 9 | 9 |
+| Caller records across queries | 2,677 | 4,602 |
+| Required decisions supported by complete walks | 396 | 396 |
+| Supported only by partial walks | 776 | 1,113 |
+| No matching shortest path | 720 | 383 |
+| Share supported out of 1,892 | 61.95% | 79.76% |
+
+A callable reference can occur alongside proven callers. The traversal
+rejected the entire page because it expected callable evidence only when
+walking callees. The coordinator made the same assumption when decoding
+the reply. The [traversal change](https://github.com/amichne/kast/commit/b0f090253af5e8f435dbe530939d1fc350869d89)
+checks the requested direction against both the frontier and the plan.
+The [decoder change](https://github.com/amichne/kast/commit/f1f7330c8cb3a25a4eec0c09f245d7d5370f7d30)
+applies the same target and direction rules as a single relation read.
+Changing the Host alone resulted in a rejected response from the
+installed coordinator.
+
+### Check a single hop
+
+Run from the root of the [prepared core module](#rebuild-and-replay).
+Both queries exit 10, which means the answer is partial.
+
+```sh
+file=src/main/kotlin/org/http4k/core/Uri.kt
+kast callers --name of --file "$file" --line 15 --json
+kast walk --name of --file "$file" --line 15 --relation callers --depth 1 --json
+```
+
+On main the first command found 88 uses across 65 callers. The walk
+returned zero records. On the branch the walk matched all 88, including
+multiplicities, by caller ref, file, line and attribution within the same
+workspace. The reference at `lens/BiDiMapping.kt:78` remains unproven
+in the callers answer. It contributes no call edge. The walk retains
+an omission for unsupported items and makes no claim of completeness.
+
+### Check all fifty
+
+Both runs used the same source tree, warm disk caches and a fresh
+Host and coordinator per build. The control used main
+`3f8b5612a2c8761052108eeafa6cec6203393f06`, Kast `0.0.6318`.
+For the branch, build `:runtime:hosted:hostedPlugin` at `f1f7330c8`.
+We used a private Linux mount namespace to supply this plugin to the
+workspace and its `contract`, `wire` and `traversal-contract` jars to
+the coordinator in the same installation. We checked the hosted contract
+before each run and the plugin digest before and after. The tables
+identify the base installation, code revision, plugin tree and raw
+answer hashes. There is no timing comparison between these builds.
+
+For each entry in `ci_routes.core_catalog()`, run the walk above with
+each labelled declaration's name, file and line and `--depth 4`. Keep
+exits 0 and 10. Compute `ci_routes.record_digest(walk)` and
+`ci_routes.walk_support(case, label, walk)` on each JSON result.
+The latter requires a continuous path that agrees with both Kast and
+the compiler at every hop, with the globally shortest length. Count
+each test once per change set. A report can support a proof of a path
+even when it cannot establish the absence of other paths.
+
+All 50 control walks matched the original study in normalized records,
+gaps, limitations, state and supported tests. Exactly the ten failed
+walks changed on the branch. All ten still reported partial coverage.
+Seven sets gained support. Set 02 alone gained 167 paths. Reproduce the
+counts from this directory with Python.
+
+```python
+import csv
+from collections import Counter
+from pathlib import Path
+import ci_routes, route_report
+
+def read(path):
+    with Path(path).open() as rows:
+        return list(csv.DictReader(rows, delimiter="\t"))
+
+def proofs(walks):
+    evidence = {"COMPLETE": set(), "PARTIAL": set()}
+    for row in walks:
+        name, tests = row["case"], set(row["shortest_tests"].split()) - {"-"}
+        assert tests <= ci_routes.lookup(name).expected.keys()
+        evidence[row["state"]].update((name, t) for t in tests)
+    required = sum(len(c.expected) for c in ci_routes.core_catalog().values())
+    full, partial = evidence["COMPLETE"], evidence["PARTIAL"]
+    print(len(full), len(partial - full), required - len(full | partial))
+    print(Counter(r["failure"] for r in walks), sum(int(r["records"]) for r in walks))
+    return full | partial
+
+prior = read("core-routes-main-queries.tsv")
+base, branch = (read(f"core-walks-{arm}.tsv") for arm in ("control", "branch"))
+print(route_report.compare_walks(prior, base))
+print(route_report.compare_walks(base, branch))
+old, new = proofs(base), proofs(branch)
+print("added", len(new - old), "lost", len(old - new))
+```

@@ -93,6 +93,12 @@ operators. Excluding all tests with such paths lifted both groups
 above 98% usable work. The large KotlinPoet gain is specific to a
 workflow and codebase. It does not yet generalize to HTTP code.
 
+The ten failed walks exposed a [reader bug](core-routes.md#what-changed-when-we-fixed-the-reader).
+After the study, we fixed it on the branch and replayed all 50 queries.
+Kast then supplied a shortest path for **1,509 of 1,892** required
+decisions, up from 1,172. All ten repaired answers remained partial.
+We have no agent results with this fix.
+
 In [four new pairs with identical reports](recipe-check.md#did-the-guidance-transfer-to-http4k),
 one agent received the skill's advice on tracing tests. Those agents
 finished 14.5% sooner overall and chose zero extra tests versus 103.
