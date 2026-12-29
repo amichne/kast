@@ -28,6 +28,7 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ElementTree
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ARMS = ("source", "kast")
@@ -36,6 +37,8 @@ DEVICE_BOUND_FIELDS = ("java_home",)
 DEFAULT_TOOLS = "git,rg,fd,jq,python3,node"
 GITHUB_MATRIX_LIMIT = 256
 CREDENTIAL_PROVIDER = "openai-codex"
+PROVIDERS = (CREDENTIAL_PROVIDER, "anthropic")
+MINIMUM_LIFETIME = 2 * 3600
 TEST_SOURCE_EXCLUSION = ":(exclude,glob)**/src/test/**"
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 REPOSITORY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -140,7 +143,16 @@ def split_list(value: str) -> list[str]:
 
 def plan(tasks: dict[str, dict], receipts: Path, select: str, arms: list[str], models: list[str], runs: int,
          campaign: str) -> dict:
-    if not SAFE_NAME.match(campaign):
+    include = plan_entries(tasks, receipts, select, arms, models, runs, campaign)
+    if len(include) > GITHUB_MATRIX_LIMIT:
+        raise RunnerError(Failure.MATRIX_TOO_LARGE, entries=len(include), limit=GITHUB_MATRIX_LIMIT)
+    return {"include": include}
+
+
+def plan_entries(tasks: dict[str, dict], receipts: Path, select: str, arms: list[str], models: list[str],
+                 runs: int, campaign: str) -> list[dict]:
+    """The full public plan, before any limit on an individual execution matrix."""
+    if not SAFE_NAME.fullmatch(campaign):
         raise RunnerError(Failure.INVALID_ARGUMENT, field="campaign", value=campaign)
     if not arms or any(arm not in ARMS for arm in arms):
         raise RunnerError(Failure.INVALID_ARGUMENT, field="arms", value=arms)
@@ -171,25 +183,41 @@ def plan(tasks: dict[str, dict], receipts: Path, select: str, arms: list[str], m
                     })
     if not include:
         raise RunnerError(Failure.MATRIX_EMPTY, select=select)
-    if len(include) > GITHUB_MATRIX_LIMIT:
-        raise RunnerError(Failure.MATRIX_TOO_LARGE, entries=len(include), limit=GITHUB_MATRIX_LIMIT)
-    return {"include": include}
+    return include
 
 
 # Credential -----------------------------------------------------------------------------------------------
+
+
+def admit(document: object, provider: str, now_seconds: float, budget_seconds: int) -> dict:
+    """Check at planning and again before work. Return only this participant's credential."""
+    if provider == CREDENTIAL_PROVIDER:
+        return project_credential(document, now_seconds, max(MINIMUM_LIFETIME, budget_seconds))
+    if provider != "anthropic":
+        raise RunnerError(Failure.INVALID_ARGUMENT, field="provider")
+    entry = document.get(provider) if isinstance(document, dict) else None
+    if not isinstance(entry, dict) or entry.get("type") != "api_key":
+        raise RunnerError(Failure.CREDENTIAL_MALFORMED)
+    key = entry.get("key")
+    if not isinstance(key, str) or not key.strip() or key.startswith("!") or key != key.strip():
+        raise RunnerError(Failure.CREDENTIAL_MALFORMED)
+    return {provider: {"type": "api_key", "key": key}}
 
 
 def project_credential(document: object, now_seconds: float, margin_seconds: int) -> dict:
     """Only what one episode needs to call the provider. The refresh token never leaves its owner."""
     entry = document.get(CREDENTIAL_PROVIDER) if isinstance(document, dict) else None
     if not isinstance(entry, dict):
-        # Key names only, never values: they tell a Codex CLI auth file from a Pi one.
-        keys = sorted(str(key)[:40] for key in document)[:10] if isinstance(document, dict) else []
+        # Only recognize known file markers. Arbitrary keys can themselves contain secrets.
+        markers = {"auth_mode", "tokens", "last_refresh"}
+        keys = sorted(markers.intersection(document)) if isinstance(document, dict) else []
         raise RunnerError(Failure.CREDENTIAL_MALFORMED, reason=f"no {CREDENTIAL_PROVIDER} entry", top_level_keys=keys)
     for field, kind in (("type", str), ("access", str), ("accountId", str), ("expires", int)):
         value = entry.get(field)
         if not isinstance(value, kind) or isinstance(value, bool) or value == "":
             raise RunnerError(Failure.CREDENTIAL_MALFORMED, field=field)
+    if entry["type"] != "oauth" or not entry["access"].strip() or not 0 < entry["expires"] < 10**15:
+        raise RunnerError(Failure.CREDENTIAL_MALFORMED)
     remaining = entry["expires"] / 1000 - now_seconds
     if remaining < margin_seconds:
         raise RunnerError(Failure.CREDENTIAL_EXPIRES_TOO_SOON, remaining_seconds=int(remaining),
@@ -342,7 +370,8 @@ def episode(args: argparse.Namespace) -> dict:
     if not credential_source.is_file():
         raise RunnerError(Failure.CREDENTIAL_MISSING, path=str(credential_source))
     try:
-        credential = project_credential(json.loads(credential_source.read_text()), time.time(), args.credential_margin_seconds)
+        credential = admit(json.loads(credential_source.read_text()), args.provider, time.time(),
+                           max(args.credential_margin_seconds, args.timeout_seconds))
     except json.JSONDecodeError:
         raise RunnerError(Failure.CREDENTIAL_MALFORMED, reason="not JSON") from None
     if args.consume_credential:
@@ -376,7 +405,9 @@ def episode(args: argparse.Namespace) -> dict:
     # rejects a configured Gradle home that does not exist (c5149b lost every query to that).
     Path(gradle_home).mkdir(parents=True, exist_ok=True)
     auth = root / "agent" / "auth.json"
-    write_private(auth, json.dumps(credential))
+    # Avoid resubmitting a failed inference through either Pi retry layer.
+    write_private(root / "agent" / "settings.json",
+                  json.dumps({"retry": {"enabled": False, "provider": {"maxRetries": 0}}}))
     phases["preparation_seconds"] = round(time.monotonic() - started, 1)
 
     status, timed_out = None, False
@@ -411,6 +442,9 @@ def episode(args: argparse.Namespace) -> dict:
             phases["kast_prewarm_seconds"] = round(time.monotonic() - mark, 1)
             phases["kast_prewarm_exit"] = warm.returncode
             phases["kast_prewarm_attempts"] = attempts
+        # An import can take much longer than the participant budget. Keep auth off disk until it finishes.
+        credential = admit(credential, args.provider, time.time(), args.timeout_seconds)
+        write_private(auth, json.dumps(credential))
         listing = subprocess.run([pi, "--agent-dir", str(root / "agent"), "list"], capture_output=True, text=True,
                                  env={"HOME": str(root / "home"), "PATH": episode_path})
         (record / "pi-list.txt").write_text(listing.stdout + listing.stderr)
@@ -420,7 +454,7 @@ def episode(args: argparse.Namespace) -> dict:
                "GRADLE_USER_HOME": gradle_home, "TERM": "dumb", "LANG": args.lang,
                "PI_CODING_AGENT_DIR": str(root / "agent"), "PI_CODING_AGENT_SESSION_DIR": str(root / "sessions")}
         command = [pi, "--agent-dir", str(root / "agent"), "--session-dir", str(root / "sessions"),
-                   "--print", "--mode", "json", "--model", f"{CREDENTIAL_PROVIDER}/{args.model}",
+                   "--print", "--mode", "json", "--model", f"{args.provider}/{args.model}",
                    "--thinking", args.thinking, task["prompt"]]
         mark = time.monotonic()
         status, timed_out = run_bounded(command, workspace, env, record / "events.jsonl", record / "pi-stderr.log",
@@ -439,7 +473,14 @@ def episode(args: argparse.Namespace) -> dict:
     version = subprocess.run([pi, "--version"], capture_output=True, text=True, env={"PATH": episode_path, "HOME": str(root / "home")})
     if args.kast_install_receipt and Path(args.kast_install_receipt).is_file():
         shutil.copyfile(args.kast_install_receipt, record / "kast-install.json")
+    reasoning = set()
+    for session in (root / "sessions").glob("*.jsonl"):
+        for line in session.read_text().splitlines():
+            entry = json.loads(line)
+            if entry.get("type") == "thinking_level_change":
+                reasoning.add(entry.get("thinkingLevel"))
     result = {"task": task["id"], "arm": args.arm, "model": args.model, "run": args.run, "pi_exit": status,
+              "provider": args.provider, "thinking": args.thinking, "thinking_ok": reasoning == {args.thinking},
               "timed_out": timed_out, "pi_version": version.stdout.strip(), "patch_bytes": len(diff),
               "phases": phases, "host": host_facts()}
     (record / "episode.json").write_text(json.dumps(result, indent=1, sort_keys=True))
@@ -506,9 +547,12 @@ def grade(args: argparse.Namespace) -> dict:
     if applied:
         for source, target in sources.items():
             destination = checkout / target
+            if not destination.resolve().is_relative_to(checkout.resolve()) or destination.is_symlink():
+                raise RunnerError(Failure.PATCH_FAILED)
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(hidden_root / source, destination)
-        env = dict(os.environ, JAVA_HOME=str(java_home), PATH=str(java_home / "bin") + os.pathsep + os.environ.get("PATH", ""))
+        env = {key: os.environ[key] for key in ("HOME", "LANG", "GRADLE_USER_HOME") if key in os.environ}
+        env.update(JAVA_HOME=str(java_home), PATH=str(java_home / "bin") + os.pathsep + os.environ.get("PATH", ""))
         exit_status, timed_out = run_bounded(task["grade_command"], checkout, env, record / "grade.log",
                                              record / "grade-stderr.log", task.get("timeout_seconds", args.timeout_seconds))
         cases = junit_cases(checkout, task["test_results_glob"])
@@ -524,7 +568,31 @@ KAST_SEMANTIC = re.compile(
     r"\bkast (find|recipe|query|diagnostic|source|symbols|callers|callees|uses|implementations|references|diagnostics|walk|affected|impact|check)\b")
 
 
-def summarize_trace(trace: str, arm: str) -> dict:
+@dataclass(frozen=True)
+class TraceReceipt:
+    calls: int
+    missing_usage: int
+    total_tokens: int
+    input_tokens: int
+    output_tokens: int
+    input_plus_output: int
+    cache_read: int
+    cache_write: int
+    tool_calls: int
+    kast_tool_calls: int
+    kast_semantic_calls: int
+    provider_ok: bool
+    model_ok: bool
+    kast_hook: bool
+    source_leak: bool
+    quota_exhausted: bool
+    inference_error: bool
+
+
+def summarize_trace(trace: str, arm: str, provider: str = CREDENTIAL_PROVIDER, model: str | None = None) -> dict:
+    """Export bounded measurements only. Never echo model output, errors or unknown identities."""
+    models = set()
+    quota_exhausted = inference_error = False
     usage, missing, tool_calls, kast_calls, semantic = [], 0, 0, 0, 0
     providers = set()
     for line in trace.splitlines():
@@ -535,10 +603,18 @@ def summarize_trace(trace: str, arm: str) -> dict:
             continue
         message = event["message"]
         providers.add(message.get("provider"))
-        if message.get("usage") is None:
+        models.add(message.get("model"))
+        if message.get("stopReason") in ("error", "aborted") or message.get("errorMessage"):
+            inference_error = True
+            quota_exhausted |= bool(re.search(r"quota|rate.?limit|usage.?limit|429|credit balance",
+                                              str(message.get("errorMessage")), re.I))
+        receipt = message.get("usage")
+        if (not isinstance(receipt, dict) or any(type(receipt.get(key, 0)) is not int or receipt.get(key, 0) < 0
+                for key in ("totalTokens", "input", "output", "cacheRead", "cacheWrite"))
+                or not receipt.get("totalTokens") or (model and not {"input", "output"} <= receipt.keys())):
             missing += 1
         else:
-            usage.append(message["usage"])
+            usage.append(receipt)
         for part in message.get("content") or []:
             if isinstance(part, dict) and part.get("type") == "toolCall":
                 tool_calls += 1
@@ -547,16 +623,20 @@ def summarize_trace(trace: str, arm: str) -> dict:
                     kast_calls += 1
                 if KAST_SEMANTIC.search(arguments) or str(part.get("name", "")).startswith("mcp__kast__"):
                     semantic += 1
-    return {
-        "calls": len(usage), "missing_usage": missing,
-        "total_tokens": sum(u.get("totalTokens", 0) for u in usage),
-        "input_plus_output": sum(u.get("input", 0) + u.get("output", 0) for u in usage),
-        "cache_read": sum(u.get("cacheRead", 0) for u in usage),
-        "tool_calls": tool_calls, "kast_tool_calls": kast_calls, "kast_semantic_calls": semantic,
-        "provider_ok": providers == {CREDENTIAL_PROVIDER},
-        "kast_hook": '"kast-session-start"' in trace,
-        "source_leak": arm == "source" and re.search(r"kast", trace, re.IGNORECASE) is not None,
-    }
+    inputs = sum(u.get("input", 0) for u in usage)
+    outputs = sum(u.get("output", 0) for u in usage)
+    return asdict(TraceReceipt(
+        calls=len(usage), missing_usage=missing,
+        total_tokens=sum(u["totalTokens"] for u in usage),
+        input_tokens=inputs, output_tokens=outputs, input_plus_output=inputs + outputs,
+        cache_read=sum(u.get("cacheRead", 0) for u in usage),
+        cache_write=sum(u.get("cacheWrite", 0) for u in usage),
+        tool_calls=tool_calls, kast_tool_calls=kast_calls, kast_semantic_calls=semantic,
+        provider_ok=providers == {provider}, model_ok=model is not None and models == {model},
+        kast_hook='"kast-session-start"' in trace,
+        source_leak=arm == "source" and re.search(r"kast", trace, re.IGNORECASE) is not None,
+        quota_exhausted=quota_exhausted, inference_error=inference_error,
+    ))
 
 
 def summarize(episodes: Path, grades: Path) -> list[dict]:
@@ -571,11 +651,12 @@ def summarize(episodes: Path, grades: Path) -> list[dict]:
         trace = (record / "events.jsonl").read_text() if (record / "events.jsonl").is_file() else ""
         grade_file = grades / f"grade-{identity}" / "grade.json"
         graded = json.loads(grade_file.read_text()) if grade_file.is_file() else {}
+        provider = result.get("provider", CREDENTIAL_PROVIDER)
         rows.append({"id": identity, "task": result["task"], "arm": result["arm"], "model": result["model"],
                      "run": result["run"], "pi_exit": result["pi_exit"], "timed_out": result["timed_out"],
                      "participant_seconds": result["phases"].get("participant_seconds"),
                      "verified": graded.get("verified"), "ran": graded.get("ran"), "failed": graded.get("failed"),
-                     **summarize_trace(trace, result["arm"])})
+                     **summarize_trace(trace, result["arm"], provider, result["model"])})
     return rows
 
 
@@ -607,6 +688,7 @@ def parser() -> argparse.ArgumentParser:
     e = commands.add_parser("episode")
     e.add_argument("--task-json", required=True)
     e.add_argument("--arm", required=True)
+    e.add_argument("--provider", choices=PROVIDERS, default=CREDENTIAL_PROVIDER)
     e.add_argument("--model", required=True)
     e.add_argument("--run", required=True)
     e.add_argument("--record", required=True)

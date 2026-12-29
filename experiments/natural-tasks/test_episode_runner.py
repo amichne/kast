@@ -87,6 +87,10 @@ class PlanTest(unittest.TestCase):
                 runner.plan(self.tasks, self.receipts, select, ["source"], ["terra"], 1, "c")
             self.assertEqual(caught.exception.failure, failure)
 
+    def test_large_plan_is_available_before_building_a_matrix(self):
+        entries = runner.plan_entries(self.tasks, self.receipts, "all", list(runner.ARMS), ["a", "b"], 33, "c")
+        self.assertEqual(len(entries), 264)
+
     def test_matrix_above_github_limit_is_rejected(self):
         with self.assertRaises(runner.RunnerError) as caught:
             runner.plan(self.tasks, self.receipts, "all", ["source", "kast"], ["terra", "sol"], 33, "c")
@@ -96,6 +100,17 @@ class PlanTest(unittest.TestCase):
 
 class CredentialTest(unittest.TestCase):
     ENTRY = {"type": "oauth", "access": "access-value", "refresh": "refresh-value", "accountId": "acct", "expires": 10_000_000}
+
+    def test_admission_requires_two_hours_and_covers_longer_budgets(self):
+        for remaining, budget in ((7199, 60), (8000, 9000)):
+            with self.subTest(remaining=remaining), self.assertRaises(runner.RunnerError) as caught:
+                runner.admit({"openai-codex": self.ENTRY}, "openai-codex", 10000-remaining, budget)
+            self.assertEqual(caught.exception.failure, runner.Failure.CREDENTIAL_EXPIRES_TOO_SOON)
+
+    def test_anthropic_projection_has_no_subscription_fields(self):
+        key = {"type": "api_key", "key": "dummy-key"}
+        self.assertEqual(runner.admit({"anthropic": key, "openai-codex": self.ENTRY}, "anthropic", 1, 10),
+                         {"anthropic": key})
 
     def test_projection_drops_the_refresh_token(self):
         projected = runner.project_credential({"openai-codex": self.ENTRY}, now_seconds=1_000, margin_seconds=3_600)
@@ -114,6 +129,11 @@ class CredentialTest(unittest.TestCase):
             runner.project_credential(codex_cli, now_seconds=0, margin_seconds=0)
         self.assertEqual(caught.exception.detail["top_level_keys"], ["auth_mode", "last_refresh", "tokens"])
         self.assertNotIn("secret-value", caught.exception.as_json())
+
+    def test_malformed_credential_does_not_echo_arbitrary_keys(self):
+        with self.assertRaises(runner.RunnerError) as caught:
+            runner.project_credential({"canary-secret": "not a credential"}, 0, 1)
+        self.assertNotIn("canary-secret", caught.exception.as_json())
 
     def test_missing_provider_or_field_is_malformed(self):
         for document in ({}, {"openai-codex": {**self.ENTRY, "access": ""}}, {"openai-codex": {**self.ENTRY, "expires": "soon"}}):
@@ -375,6 +395,23 @@ class TraceSummaryTest(unittest.TestCase):
         summary = runner.summarize_trace(trace, "source")
         self.assertTrue(summary["source_leak"])
         self.assertFalse(summary["provider_ok"])
+
+    def test_exact_provider_and_model_must_match_every_call(self):
+        first = self.assistant({"input": 1, "output": 2, "totalTokens": 3}, [], provider="anthropic")
+        mixed = self.trace(first, first.replace("terra", "different"))
+        self.assertTrue(runner.summarize_trace(first, "source", "anthropic", "terra")["model_ok"])
+        for trace in (mixed, first.replace("terra", "different"), ""):
+            with self.subTest(trace=trace):
+                self.assertFalse(runner.summarize_trace(trace, "source", "anthropic", "terra")["model_ok"])
+
+    def test_quota_error_preserves_no_untrusted_text(self):
+        trace = self.trace(json.dumps({"type": "message_end", "message": {
+            "role": "assistant", "model": "terra", "provider": "openai-codex", "stopReason": "error",
+            "errorMessage": "429 rate_limit canary-secret"}}))
+        summary = runner.summarize_trace(trace, "source", "openai-codex", "terra")
+        self.assertTrue(summary["quota_exhausted"])
+        self.assertTrue(summary["inference_error"])
+        self.assertNotIn("canary-secret", json.dumps(summary))
 
     def test_missing_usage_is_counted(self):
         trace = self.trace(json.dumps({"type": "message_end", "message": {"role": "assistant", "provider": "openai-codex",
