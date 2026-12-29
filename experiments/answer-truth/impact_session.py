@@ -102,7 +102,7 @@ def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str) ->
     return session.launcher(episode)
 
 
-def walk_receipt(episode: Path, row: dict, depth: int) -> dict:
+def walk_receipt(episode: Path, row: dict, depth: int, case: routes.Case | None = None) -> dict:
     raw = (episode / "evidence" / (row["label"] + ".json")).read_bytes()
     data = json.loads(raw)
     state = data["completeness"]["state"]
@@ -111,9 +111,12 @@ def walk_receipt(episode: Path, row: dict, depth: int) -> dict:
             or int(row["exit"]) != (0 if state == "COMPLETE" else 10)
             or data["walk"]["relation"] != "CALLERS" or data["walk"]["depth"] != depth):
         raise ValueError("Changed evidence or inconsistent query receipt")
-    return {**row, "records": len(data["records"]),
-            "gaps": ",".join(data["completeness"].get("gaps", ())) or "-",
-            "limitations": ",".join((data.get("unproven") or {}).get("limitations", ())) or "-"}
+    receipt = {**row, "records": len(data["records"]),
+               "gaps": ",".join(data["completeness"].get("gaps", ())) or "-",
+               "limitations": ",".join((data.get("unproven") or {}).get("limitations", ())) or "-"}
+    if case is not None:
+        receipt["shortest_tests"] = " ".join(sorted(routes.walk_support(case, row["label"], data))) or "-"
+    return receipt
 
 
 def observation(episode: Path, study=impact, reports: list[dict] | None = None) -> dict:
@@ -137,7 +140,7 @@ def observation(episode: Path, study=impact, reports: list[dict] | None = None) 
     if arm is Arm.KAST:
         with (episode / "queries.tsv").open() as stream:
             for row in csv.DictReader(stream, delimiter="\t"):
-                receipt = walk_receipt(episode, row, study.DEPTH)
+                receipt = walk_receipt(episode, row, study.DEPTH, case if isinstance(case, routes.Case) else None)
                 if reports is not None:
                     reports.append({"case": case.name, "main": record["main"], "kast": record["kast"], **receipt})
                 complete += row["state"] == "COMPLETE"

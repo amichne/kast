@@ -21,6 +21,26 @@ def receipt(case, arm, elapsed=10_000, *, omit=False):
 
 
 class RouteReportTest(unittest.TestCase):
+    def test_report_support_counts_tests_once_and_preserves_partial_status(self):
+        case = next(iter(routes.catalog().values()))
+        tests = sorted(case.expected)[:3]
+        row = receipt(case, Arm.KAST)
+        row["complete_reports"] = "1"
+        ids = [" ".join(tests[:2]), " ".join(tests[1:]), tests[0], "-", "-"]
+        queries = [
+            {"case": case.name, "main": row["main"], "kast": row["kast"], "milliseconds": "200",
+             "label": label, "state": "COMPLETE" if label == "F01" else "PARTIAL", "shortest_tests": tests}
+            for (label, _), tests in zip(case.labelled, ids, strict=True)
+        ]
+        self.assertEqual({"complete": 2, "partial_only": 1, "unmatched": len(case.expected) - 3},
+                         report.support([row], queries))
+        for change in ({"milliseconds": "10"}, {"label": "F04"}, {"shortest_tests": "T999"},
+                       {"state": "PARTIAL"}, {"main": "other"}, {"kast": "other"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                report.support([row], [dict(queries[0], **change), *queries[1:]])
+        with self.assertRaises(ValueError):
+            report.support([row], queries[:-1])
+
     def test_productivity_separates_fast_but_worse_work_and_charges_every_attempt(self):
         cases = list(routes.catalog().values())[:4]
         rows = []

@@ -187,13 +187,33 @@ reports and source to produce a fully verified plan. Keep the original
 reports, task and scoring unchanged for both comparisons.
 
 ```sh
-python3 route_report.py routes-tracer.tsv --phase tracer --cold-ms 61565
+python3 route_report.py routes-tracer.tsv --phase tracer --cold-ms 61565 \
+  --queries routes-tracer-queries.tsv
 ROUTE_SUBMISSIONS="$PWD/routes-tracer.tsv" promptfoo eval \
   -c promptfooconfig-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
   --filter-pattern '^routes-01 '
 ```
 
 The replay had one pass, one failure and no errors.
+
+### How many proofs did the reports contain?
+
+After the tracer I checked whether the walks supplied usable evidence.
+Starting at the selected function, [follow both graphs](ci_routes.py) at
+once. A step must preserve the walk's caller and callee references and
+the compiler's declaration bindings. Require the same caller name, file
+and call-site line in both graphs. Count a test only when the two chains
+reach it at the minimum depth over all five changes. This is a match at
+the granularity of the requested citations. Two calls on one line can be
+indistinguishable.
+
+In the tracer, complete walks supplied a shortest chain for **261 tests**.
+The other **502** had such a chain only in partial walks. All 763 thus
+had matching evidence. This does not make the walks exhaustive or show
+that the agent used any particular record. Source checks still matter.
+The audit uses the hidden compiler key only after the session. The
+`shortest_tests` field in each query receipt lists matching IDs. The
+`--queries` report above takes the union per set, counting each test once.
 
 ### Productivity checks for the comparisons
 

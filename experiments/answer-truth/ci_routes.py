@@ -281,6 +281,37 @@ def example(case: Case) -> str:
     return "\n".join(rows) + "\n"
 
 
+def walk_support(case: Case, label: str, walk: dict) -> set[str]:
+    """Find shortest proofs present in both graphs without using a participant answer."""
+    graph = case.graph
+    callers = defaultdict(set)
+    for caller, calls in graph.forward.items():
+        for line, callees in calls.items():
+            for callee in callees:
+                callers[callee, line, graph.names[caller]].add(caller)
+    edges = defaultdict(list)
+    for record in walk["records"]:
+        edge = record["edge"]
+        site = edge.get("site")
+        if site and site["file"] == record["file"] and site["file"] in graph.files:
+            line = f'{graph.files[site["file"]]}:{site["line"]}'
+            edges[edge["from"]].append((line, record["name"], record["ref"]))
+
+    # Keep both identities at every step. Unrelated records at plausible lines cannot form a path.
+    current = {(case.targets[label], walk["walk"]["subject"])}
+    tests = {node: test for test, node in graph.tests.items()}
+    expected = case.expected
+    supported = set()
+    for depth in range(1, DEPTH + 1):
+        current = {(caller, ref) for callee, ident in current for line, name, ref in edges[ident]
+                   for caller in callers[callee, line, name]}
+        for caller, _ in current:
+            test = tests.get(caller)
+            if expected.get(test) == depth:
+                supported.add(test)
+    return supported
+
+
 def inventory(case: Case) -> bytes:
     if case.project == "kotlinpoet":
         return impact.TESTS.read_bytes()

@@ -17,6 +17,40 @@ def paired(rows: list[dict], names: list[str]) -> list[report.Pair]:
     return report.paired(rows, names, study=routes)
 
 
+def support(rows: list[dict], queries: list[dict]) -> dict[str, int]:
+    """Audit the reports alone, separately from the correctness of submitted proofs."""
+    pending = {(q["case"], q["label"]): q for q in queries}
+    if len(pending) != len(queries):
+        raise ValueError("Repeated walk")
+    totals = {"complete": 0, "partial_only": 0, "unmatched": 0}
+    for row in rows:
+        if row["arm"] != Arm.KAST.value:
+            continue
+        case = routes.lookup(row["case"])
+        evidence = {"COMPLETE": set(), "PARTIAL": set()}
+        elapsed = complete = 0
+        for label, _ in case.labelled:
+            q = pending.pop((case.name, label), None)
+            if (not q or q["state"] not in evidence or q["main"] != row["main"] or q["kast"] != row["kast"]
+                    or int(q["milliseconds"]) < 0):
+                raise ValueError(f"Missing or inconsistent walk for {case.name} {label}")
+            elapsed += int(q["milliseconds"])
+            complete += q["state"] == "COMPLETE"
+            if q["shortest_tests"] != "-":
+                evidence[q["state"]].update(q["shortest_tests"].split())
+        full = evidence["COMPLETE"]
+        either = full | evidence["PARTIAL"]
+        if (not either <= case.expected.keys() or complete != int(row["complete_reports"])
+                or elapsed != int(row["query_ms"])):
+            raise ValueError(f"Inconsistent walk coverage for {case.name}")
+        totals["complete"] += len(full)
+        totals["partial_only"] += len(either - full)
+        totals["unmatched"] += len(case.expected) - len(either)
+    if pending:
+        raise ValueError("Unexpected walk receipts")
+    return totals
+
+
 def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
     if cold_ms < 0:
         raise ValueError("Expected non-negative elapsed time")
@@ -135,6 +169,7 @@ def main():
     parser.add_argument("--phase", choices=("screen", "tracer", "comparison"), default="comparison")
     parser.add_argument("--cold-ms", type=int, default=0)
     parser.add_argument("--by-case", type=Path, help="Write per-case totals to a new TSV for paired runs")
+    parser.add_argument("--queries", type=Path, help="Audit shortest proofs available in complete and partial walks")
     parser.add_argument("--java", nargs=2, metavar=("GSON_MS", "LANG_MS"), type=int,
                         help="Analyze the Java replication with the two measured setup times")
     args = parser.parse_args()
@@ -142,6 +177,11 @@ def main():
         rows = list(csv.DictReader(stream, delimiter="\t"))
     setup = dict(zip(routes.JAVA, args.java, strict=True)) if args.java else None
     result = analyze(rows, args.phase, args.cold_ms, java_setup=setup)
+    if args.queries:
+        if args.phase == "screen":
+            parser.error("--queries needs both arms")
+        with args.queries.open() as stream:
+            result["walk_support"] = support(rows, list(csv.DictReader(stream, delimiter="\t")))
     if args.by_case:
         if args.phase == "screen":
             parser.error("--by-case needs both arms")

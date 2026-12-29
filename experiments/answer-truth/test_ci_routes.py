@@ -40,6 +40,25 @@ class RoutesTest(unittest.TestCase):
         self.assertNotIn("evidence/", routes.instructions(self.case, Arm.SOURCE))
         self.assertIn("evidence/", routes.instructions(self.case, Arm.KAST))
 
+    def test_walk_support_requires_connected_refs_and_a_shortest_compiler_path(self):
+        def edge(caller, name, callee, file, line):
+            return {"file": file, "ref": caller, "name": name,
+                    "edge": {"from": callee, "site": {"file": file, "line": line}}}
+
+        first = edge("helper", "help", "root", "src/main/B.kt", 2)
+        second = edge("one", "test", "helper", "src/test/C.kt", 3)
+        direct = edge("two", "direct", "root", "src/test/C.kt", 12)
+        walk = {"walk": {"subject": "root"}, "records": [second, direct, first]}
+        self.assertEqual({"T001", "T002"}, routes.walk_support(self.case, "F01", walk))
+        for changed in (dict(first, ref="unconnected"), dict(first, name="other"),
+                        edge("helper", "help", "root", "src/main/B.kt", 4)):
+            walk["records"] = [changed, second, direct]
+            self.assertEqual({"T002"}, routes.walk_support(self.case, "F01", walk))
+        walk["records"] = [edge("helper", "other", "root", "src/main/B.kt", 10), second,
+                           edge("two", "direct", "helper", "src/test/C.kt", 13)]
+        # T002 is two calls from F02 but reaches F01 directly.
+        self.assertEqual({"T001"}, routes.walk_support(self.case, "F02", walk))
+
     def test_larger_test_inventories_preserve_four_digit_ids(self):
         graph = self.case.graph
         revised = replace(graph, tests={"T1001": graph.tests["T001"], "T002": graph.tests["T002"]})
