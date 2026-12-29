@@ -51,7 +51,7 @@ def workspace(case: nf.Case) -> nf.Workspace:
 
 
 def checkout(project: str) -> Path:
-    return (Path(os.environ["KAST_REVIEW_ROOT"]) / project).resolve(strict=True)
+    return (Path(os.environ["REVIEW_CHECKOUTS"]) / project).resolve(strict=True)
 
 
 @functools.cache
@@ -172,7 +172,7 @@ def call_api(prompt: str, options: Record, context: Record) -> Record:
     """Replay an external agent's finished artifact. Refuse to substitute missing sessions or changed tasks."""
     case = question(context)
     arm = nf.Arm(options["config"]["arm"])
-    episode = Path(os.environ["KAST_REVIEW_RUN"]) / case.name / arm.value
+    episode = Path(os.environ["REVIEW_SUBMISSIONS"]) / case.name / arm.value
     if (prompt.strip() != variables(case)["task"].strip()
             or (episode / "task.txt").read_text() != instructions(case, arm)
             or (episode / "changes.tsv").read_text() != declarations(case)):
