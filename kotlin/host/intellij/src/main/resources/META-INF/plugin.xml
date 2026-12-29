@@ -17,6 +17,7 @@
   </extensions>
   <applicationListeners>
     <listener class="io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleStartup" topic="com.intellij.ide.plugins.DynamicPluginListener"/>
+    <listener class="io.github.amichne.kast.runtime.hosted.workspace.ChangedArchiveListener" topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
   </applicationListeners>
   <extensions defaultExtensionNs="com.intellij">
     <postStartupActivity implementation="io.github.amichne.kast.runtime.hosted.HostedEndpointStartup"/>

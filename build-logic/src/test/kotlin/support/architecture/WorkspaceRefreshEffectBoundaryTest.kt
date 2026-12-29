@@ -49,6 +49,36 @@ class WorkspaceRefreshEffectBoundaryTest {
     }
 
     @Test
+    fun `library refresh admits only its exact methods and their native targets`() {
+        val owner = "io/github/amichne/kast/runtime/hosted/workspace/LibraryRefresh"
+        val file = "com/intellij/openapi/vfs/VirtualFile"
+        val compare = JvmMember.of(owner, "compareWithDisk", "(Ljava/util/List;)V")
+        val entries = JvmMember.of(owner, "knownEntries", "(L$file;)Ljava/util/List;")
+        val whole = JvmMember.of(owner, "refresh", "(Lio/github/amichne/kast/runtime/hosted/workspace/LibraryFiles;)V")
+        val find =
+            JvmMember.of(
+                "com/intellij/openapi/vfs/LocalFileSystem",
+                "refreshAndFindFileByPath",
+                "(Ljava/lang/String;)L$file;",
+            )
+        val session = files.copy(descriptor = JvmDescriptor("(ZZLjava/lang/Runnable;Ljava/util/Collection;)V"))
+        for (target in listOf(session, dirty)) {
+            assertInstanceOf<ArchitectureAdmission.Accepted>(admitRefresh(ModuleId.RUNTIME_HOSTED, compare, target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitRefresh(ModuleId.RUNTIME_HOSTED, whole, target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(
+                admitRefresh(ModuleId.WORKSPACE_INTELLIJ_READ, compare, target)
+            )
+        }
+        assertInstanceOf<ArchitectureAdmission.Accepted>(admitRefresh(ModuleId.RUNTIME_HOSTED, whole, find))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitRefresh(ModuleId.RUNTIME_HOSTED, compare, find))
+        assertInstanceOf<ArchitectureAdmission.Accepted>(
+            admitTraversal(ModuleId.RUNTIME_HOSTED, entries, visitChildren)
+        )
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, entries, children))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, whole, visitChildren))
+    }
+
+    @Test
     fun `Host bundle refresh admits only the exact submit method and native signatures`() {
         for (target in listOf(dirty, bundleFiles)) {
             assertInstanceOf<ArchitectureAdmission.Accepted>(admitRefresh(ModuleId.RUNTIME_HOSTED, bundleSubmit, target))

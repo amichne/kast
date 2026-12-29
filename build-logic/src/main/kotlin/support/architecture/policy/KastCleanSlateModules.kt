@@ -506,9 +506,14 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostNativeSettlementKt"),
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative"),
                 ),
-                ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.bundleOwner),
+                ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(
+                    HostedWorkspaceRefreshAuthority.owner,
+                    HostedWorkspaceRefreshAuthority.libraryOwner,
+                    HostedWorkspaceRefreshAuthority.bundleOwner,
+                ),
                 ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(
                     HostedWorkspaceRefreshAuthority.childrenOwner,
+                    HostedWorkspaceRefreshAuthority.libraryOwner,
                     HostedWorkspaceRefreshAuthority.effectSetFilesOwner,
                 ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,

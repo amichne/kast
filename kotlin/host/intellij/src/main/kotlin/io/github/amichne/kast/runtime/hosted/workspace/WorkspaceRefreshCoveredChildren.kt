@@ -18,7 +18,7 @@ internal enum class CoveredChildrenLoad {
     /** Every covered directory already had its children on record, so the refresh reports each change as an event. */
     RECORDED,
 
-    /** Some directory had no record of its children. Reading them from disk added files without any event. */
+    /** Some directory or archive had no record of its children. Reading them adds files without any event. */
     ADDED_WITHOUT_EVENTS,
 }
 
@@ -26,8 +26,9 @@ internal enum class CoveredChildrenLoad {
  * Loads the covered directories before a refresh, and repairs the index where that adds files silently. The IDE skips
  * its scan of a restored project, and indexes a file later only for an event. A registered source root that was created
  * while no Host ran gets neither: its files would be readable, searched by no query, and missing from complete answers.
- * One total rescan indexes them. It runs at most once in a Host lifetime, because every later file arrives as an event.
- * [restored] is false for new storage, which the IDE scans anyway. Confined to the EDT.
+ * The same holds for a library archive that was created while no Host ran. One total rescan indexes them. It runs at
+ * most once in a Host lifetime, because every later file arrives as an event. [restored] is false for new storage,
+ * which the IDE scans anyway. Confined to the EDT.
  */
 internal class RestoredIndexCoverage(
     private val project: Project,
@@ -40,13 +41,13 @@ internal class RestoredIndexCoverage(
 
     private var firstLoad = FirstLoad.PENDING
 
-    fun load(sessions: List<RefreshSessionRoots>) {
+    fun load(sessions: List<RefreshSessionRoots>, libraries: LibraryFiles) {
         val loads = sessions.map(::loadCoveredChildren)
         when (firstLoad) {
             FirstLoad.SETTLED -> return
             FirstLoad.PENDING -> firstLoad = FirstLoad.SETTLED
         }
-        if (CoveredChildrenLoad.ADDED_WITHOUT_EVENTS !in loads || !restored()) return
+        if (CoveredChildrenLoad.ADDED_WITHOUT_EVENTS !in loads + recordedEntries(libraries) || !restored()) return
         Logger.getInstance(RestoredIndexCoverage::class.java).info("kast_restored_index rescan=TOTAL")
         WriteAction.run<RuntimeException> {
             ProjectRootManagerEx.getInstanceEx(project)
@@ -54,6 +55,11 @@ internal class RestoredIndexCoverage(
         }
     }
 }
+
+/** The index reads each archive of class files, so an archive without a record of its entries is not in the index. */
+private fun recordedEntries(libraries: LibraryFiles): CoveredChildrenLoad =
+    if (libraries.classArchiveRoots.all(ManagingFS.getInstance()::areChildrenLoaded)) CoveredChildrenLoad.RECORDED
+    else CoveredChildrenLoad.ADDED_WITHOUT_EVENTS
 
 /**
  * Native refresh lists a directory from disk only when all its children are loaded; otherwise it checks only the

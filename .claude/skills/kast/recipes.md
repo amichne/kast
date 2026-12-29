@@ -413,7 +413,8 @@ A list keeps a declaration with any of its values. Repeat a flag to require each
 `--modality` is the result after compiler plugins such as all-open. `--modifier open` is the keyword in the source.
 `FACTS_INCOMPLETE` means that a filter had no proof for some declarations. Read their reasons in `failures`.
 A directory with some of these is partial. Do not search it again by text. Repeat the query with `kast query`,
-`--accepted-completeness=partial` and `--json`: `failures` names each undecided declaration by file and offset.
+`--accepted-completeness=partial` and `--json`: `failures` names each undecided declaration.
+An entry has a `location` with file and offset, or a `ref`. For a `ref`, run `kast source read --ref "$ref"`: it gives the file and the text.
 When `discovery_observations` shows the progress `EXHAUSTED`, each other declaration was decided. Read only the named ones in source, and
 say that you decided those. `kast recipe collect` gives their number only.
 `PREDICATE_CLASS_ABSENT` and `PREDICATE_CLASS_NOT_CANONICAL` reject a name. Correct it; the rejection does not prove an absence.
