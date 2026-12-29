@@ -93,6 +93,13 @@ operators. Excluding all tests with such paths lifted both groups
 above 98% usable work. The large KotlinPoet gain is specific to a
 workflow and codebase. It does not yet generalize to HTTP code.
 
+In [four new pairs with identical reports](recipe-check.md#did-the-guidance-transfer-to-http4k),
+one agent received the skill's advice on tracing tests. Those agents
+finished 14.5% sooner overall and chose zero extra tests versus 103.
+They also omitted 11 required tests versus nine. Keep the advice
+about checking gaps. These four observations give no assurance that
+the shorter lists are safe to use on their own.
+
 ## What did agents spend?
 
 The Sol sessions above did not expose model usage or charges. The

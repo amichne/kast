@@ -96,3 +96,46 @@ python3 recipe_check.py report recipe-regression.tsv routes-06 routes-02
 RECIPE_SUBMISSIONS="$PWD/recipe-regression.tsv" promptfoo eval -c promptfooconfig-recipe.yaml \
   --no-share --no-cache --no-write --max-concurrency 1 --filter-pattern '^routes-(06|02) '
 ```
+
+## Did the guidance transfer to http4k?
+
+**Agents with the recipe avoided 103 extra selections across four
+plans, but omitted two more required tests.** They provided one fewer
+correct proof overall. Do not read the absence of extra tests as
+assurance that it is safe to skip everything else.
+
+| Set | Guidance | Valid proofs | Omitted | Extra | Broken | Longer | Agent plus queries, seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01 | Control | 405/414 | 8 | 0 | 0 | 1 | 307.505 |
+| 01 | Recipe | 406/414 | 6 | 0 | 1 | 1 | 304.550 |
+| 04 | Recipe | 208/213 | 2 | 0 | 3 | 0 | 200.933 |
+| 04 | Control | 211/213 | 1 | 37 | 1 | 0 | 296.478 |
+| 05 | Control | 151/154 | 0 | 52 | 3 | 0 | 206.193 |
+| 05 | Recipe | 154/154 | 0 | 0 | 0 | 0 | 168.975 |
+| 07 | Recipe | 127/130 | 3 | 0 | 0 | 0 | 173.919 |
+| 07 | Control | 129/130 | 0 | 14 | 1 | 0 | 182.048 |
+| All | Control | 896/911 | 9 | 103 | 5 | 1 | 992.224 |
+| All | Recipe | 895/911 | 11 | 0 | 4 | 1 | 848.377 |
+
+The recipe participant finished first on each set. Set 04 alone
+accounts for 95.545 of the 143.847 seconds saved. Both totals include
+the same 82.756 seconds of queries on a ready project. Only set 05
+with the recipe was exact. In the separate [source comparison](core-routes.md#what-happened-on-all-ten-http4k-sets)
+a participant with reports alone also got set 05 exactly right.
+Four pairs leave a large role for variation between agents.
+
+On 29 December 2026 eight fresh Sol 6.2 low sessions used the
+[http4k fixture](core-routes.md), main
+`3f8b5612a2c8761052108eeafa6cec6203393f06` and Kast `0.0.6318`.
+The first control participant confirmed the fixture before opening
+the task. Each first read returned the task and the assigned text.
+The task, receipts and five JSON reports matched within each pair.
+No answer had an invalid row. Promptfoo 0.127.0 replayed
+[all eight submissions](recipe-transfer.tsv) with one pass, seven
+failures and zero errors.
+
+```sh
+python3 recipe_check.py report recipe-transfer.tsv core-01 core-04 core-05 core-07
+RECIPE_SUBMISSIONS="$PWD/recipe-transfer.tsv" promptfoo eval -c promptfooconfig-recipe.yaml \
+  --no-share --no-cache --no-write --max-concurrency 1 --filter-pattern '^core-(01|04|05|07) '
+```
