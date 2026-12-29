@@ -143,6 +143,13 @@ produce() {
     || fail "KAST_EXPORT_FAILED: $exported"
   printf '%s\n' "$exported" > "$output/seed/export.json"
 
+  # Import resolves the Kotlin build tools' metadata but can leave their JARs out of the cache.
+  # Storing the CLI task graph resolves the compiler inputs without running the CLI build tasks.
+  local runtime
+  runtime=$(jq -er .runtimeRoot <<<"$installed")
+  (cd "$checkout" && JAVA_HOME="$runtime/host/jbr" GRADLE_USER_HOME="$gradle_home" \
+    ./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist)
+
   # Files that only describe one Gradle process or duplicate build outputs do not travel.
   rm -rf "$gradle_home/daemon" "$gradle_home/caches/build-cache-1" "$gradle_home/.tmp"
   find "$gradle_home" -name '*.lock' -type f -delete
