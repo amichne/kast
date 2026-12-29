@@ -91,6 +91,27 @@ The [six receipts](impact-screen.tsv) record historical main
 Kast access. They took 1,111.893 seconds and 131 shell calls in total.
 Promptfoo 0.127.0 replayed five passes, one failure and zero errors.
 
+### Separate timing check
+
+The [fresh pair](impact-tracer.tsv) on ParameterizedTypeName 1 used **Kast
+0.0.6297** on main `c800d9fabdf1c1fead152731b0f101742313529b`. Main changed
+between the screen and the tracer. The build check blocked the first launch
+before any task access. Both participants started fresh on the new build.
+
+| Arm | Right pairs | Extra tests | Shell calls | Session | Queries | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Source | 113/113 | 2 | 17 | 109.865 s | 0 | 109.865 s |
+| With Kast | 113/113 | 0 | 13 | 82.156 s | 24.703 s | 106.859 s |
+
+Source included `aliasedImports` and `filerClassesWithTabIndent`. Each test
+is four calls from `parameterizedBy` at line 132. All five Kast walks reported
+complete. The first query alone took 20.142 seconds. Waiting for the new
+build to prepare the existing workspace took another 61.565 seconds, making
+the first total 168.424 seconds with setup. A single pair does not establish
+a speedup. The study stays closed. Promptfoo returned one pass, one failure
+and zero errors. To replay it, use `impact-tracer.tsv` below, remove the
+provider filter and match `^impact-ParameterizedTypeName-1 `.
+
 ## Reproduce the matrix check
 
 Use the tools in the [builder study](builders.md). Choose a new absolute `RUN`
