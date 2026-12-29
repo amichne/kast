@@ -145,38 +145,27 @@ internal object IntellijPsiDiscoveryCandidateProjector : IntellijDiscoveryCandid
                 is SymbolDiscoveryTarget.Text ->
                     return Refinement.Rejected(SymbolDiscoveryCandidateFailure.TARGET_KIND_MISMATCH)
             }
-        val rawOffset =
+        val element =
             when (resultKind) {
-                SymbolDiscoveryKind.FILE -> {
-                    if (item !is PsiFile) {
-                        return Refinement.Rejected(SymbolDiscoveryCandidateFailure.INVALID_FILE_LOCATION)
-                    }
-                    null
-                }
+                SymbolDiscoveryKind.FILE ->
+                    item as? PsiFile
+                        ?: return Refinement.Rejected(SymbolDiscoveryCandidateFailure.INVALID_FILE_LOCATION)
                 SymbolDiscoveryKind.CLASS,
-                SymbolDiscoveryKind.SYMBOL -> {
-                    val element = item.psiElement()
-                    if (element == null) {
-                        return Refinement.Rejected(SymbolDiscoveryCandidateFailure.DECLARATION_CANDIDATE_MISSING_OFFSET)
-                    }
-                    element.textRange.startOffset
-                }
+                SymbolDiscoveryKind.SYMBOL ->
+                    item.psiElement()
+                        ?: return Refinement.Rejected(
+                            SymbolDiscoveryCandidateFailure.DECLARATION_CANDIDATE_MISSING_OFFSET
+                        )
                 SymbolDiscoveryKind.TEXT ->
                     return Refinement.Rejected(SymbolDiscoveryCandidateFailure.INVALID_DECLARATION_OFFSET)
             }
-        val classifiedPath = nativePath(file)
         return SymbolDiscoveryCandidate.fromBoundary(
             kind = resultKind,
             rawName = item.name.orEmpty(),
             lease = request.scope.lease,
-            nativePath =
-                when (classifiedPath) {
-                    is IntellijVirtualFilePath.Absolute -> classifiedPath.value
-                    IntellijVirtualFilePath.Relative,
-                    IntellijVirtualFilePath.Unavailable -> null
-                },
+            nativePath = declarationPath(element.project, file),
             virtualFileUrl = file.url,
-            rawOffset = rawOffset,
+            rawOffset = if (resultKind == SymbolDiscoveryKind.FILE) null else element.textRange.startOffset,
         )
     }
 }

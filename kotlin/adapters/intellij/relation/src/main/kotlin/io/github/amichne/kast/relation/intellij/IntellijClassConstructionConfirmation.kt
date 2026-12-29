@@ -100,7 +100,7 @@ private fun KaSession.constructorEvidence(
         declaration.containingFile?.virtualFile
             ?: return ConstructorEvidence.Unresolved(IntellijReadTermination.DISCOVERY_SOURCE_UNAVAILABLE)
     val detached =
-        when (val result = detachRelationFile(file, workspaceRoot)) {
+        when (val result = detachRelationFile(declaration.project, file, workspaceRoot)) {
             is IntellijDetachedRelationFile.Found -> result.identity
             IntellijDetachedRelationFile.Unsupported ->
                 return ConstructorEvidence.Unresolved(IntellijReadTermination.DISCOVERY_SOURCE_UNAVAILABLE)

@@ -136,7 +136,7 @@ internal class IntellijK2RelationProjection(
     fun project(declaration: PsiNamedElement): IntellijRelationDeclarationProjection {
         val file = declaration.containingFile?.virtualFile ?: return IntellijRelationDeclarationProjection.Unsupported
         val detached =
-            when (val result = detachRelationFile(file, workspaceRoot)) {
+            when (val result = detachRelationFile(project, file, workspaceRoot)) {
                 is IntellijDetachedRelationFile.Found -> result.identity
                 IntellijDetachedRelationFile.Unsupported -> return IntellijRelationDeclarationProjection.Unsupported
             }
@@ -353,7 +353,7 @@ internal class IntellijK2RelationProjection(
             .observedResolutionBy(observation)
 
     /** Detaches one request-local VFS value under the exact selector root. */
-    fun detach(file: VirtualFile): IntellijDetachedRelationFile = detachRelationFile(file, workspaceRoot)
+    fun detach(file: VirtualFile): IntellijDetachedRelationFile = detachRelationFile(project, file, workspaceRoot)
 }
 
 private fun rejected(reason: IntellijRelationSubjectFailure) = IntellijRelationSubjectLookup.Rejected(reason)
