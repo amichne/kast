@@ -1,0 +1,58 @@
+# Does the CI task transfer to Java?
+
+## Conditional replication plan, 29 December 2026
+
+Choose the external cases before seeing any [KotlinPoet path results](ci-routes.md).
+A second codebase and a second compiler can reveal whether a gain depends on one
+set of helpers or a Kotlin-specific pattern. Use the same single shortest proof
+per test, cutoff of four calls, five distinct production files, time allowance,
+quality measure and external-agent setup. The projects were used for earlier
+[overload migration](overloads.md) calibration. No path selections below depend on
+agent or Kast output.
+
+### Changes and tests
+
+Generate the call graphs with `java ApiBindings.java --graph` on the original
+sources in the [pinned workspaces](overload_workspaces.py). Use JDK 21 and the
+resolved test dependency classpath. Include explicit Java method invocations
+resolved to declarations in the source tree. Lambdas inherit their enclosing
+method. Methods in nested classes have their own calls. Do not follow method
+references, constructors, initializers or runtime dispatch. Start from methods
+in the test source root annotated with JUnit 4 or Jupiter `@Test`, Jupiter
+`@ParameterizedTest`, and public no-argument void `test*` methods on subclasses
+of JUnit 3 `TestCase`. A parameterized test gets one row per method.
+
+Apply the [KotlinPoet selector](ci_routes.py) separately to each graph.
+This gives ten eligible sets for Gson and 44 for Commons Lang. Select six
+and twelve, respectively. Cover the most previously unseen tests at each
+step. Break ties by the largest sum of shortest distances and then ascending
+case ID. This covers 3,589 of 3,988 distinct reachable tests in a third of
+the available sets. Freeze the order below.
+
+| Project | Case IDs in selection order | Required decisions | Distinct tests | Call sites with reuse |
+| --- | --- | ---: | ---: | ---: |
+| Gson | 01, 05, 10, 07, 08, 02 | 4,893 | 1,234 | 12,769 |
+| Commons Lang | 01, 04, 02, 12, 03, 11, 21, 35, 09, 10, 37, 22 | 6,048 | 2,355 | 17,163 |
+
+SHA-256 of each compact graph from `ci_routes.freeze`, including its test inventory
+
+- Gson `0080748f2d6de4da9195deb6a67bcff0eba024215c94af5c9b2641616f39379a`
+- Commons Lang `6ed09e304d411f4300e21977b7520c9a9c09234394d75c0366f4e24f149156b4`
+
+### Guard against an expensive repeat of an easy task
+
+Proceed after checking the KotlinPoet tracer. Screen the Java family with source
+alone in the same way, sorting within project and taking the smallest SHA-256 of
+`routes-java-20261229:` plus ID per consecutive group of three. The six cases
+are `gson-02`, `gson-08`, `lang-21`, `lang-10`, `lang-11`, `lang-01`.
+Reject the family for fewer than two misses. Separately check report delivery
+on one fresh pair per project using its smallest case by total shortest distance,
+`gson-10` and `lang-37`. If the task or report contract is infeasible, document
+the cause before changing the design. Discard all screens and tracers.
+
+For an admitted comparison run one fresh pair per case in the table's order,
+source first on odd positions, Kast first on even positions. Use the same
+[paired analysis](ci-routes.md#admission-and-comparison). Report each project,
+the combined 18-pair Java comparison and the cases outside the screen separately.
+Keep the Kotlin study separate. This tests transfer across two libraries within
+a bounded workload. It cannot estimate the effect on all Java projects.

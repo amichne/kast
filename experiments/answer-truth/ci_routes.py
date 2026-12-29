@@ -101,7 +101,10 @@ def make_case(graph: Graph, name: str, selected: list[str]) -> Case:
 @functools.cache
 def catalog() -> dict[str, Case]:
     """Freeze the selection rule without inspecting either agent's performance or Kast's answers."""
-    graph = read(KEY)
+    return select(read(KEY), "routes")
+
+
+def select(graph: Graph, prefix: str) -> dict[str, Case]:
     reach = {}
     for root, name in graph.names.items():
         if root == impact.CALIBRATION or not root.startswith("src/main/") or not name.isidentifier():
@@ -128,9 +131,23 @@ def catalog() -> dict[str, Case]:
             covered.update(reach[root])
         if len(picks) != impact.WIDTH or direct <= SOLVED.sites:
             break
-        name = f"routes-{len(cases) + 1:02}"
+        name = f"{prefix}-{len(cases) + 1:02}"
         cases[name] = make_case(graph, name, picks)
     return cases
+
+
+def diverse(cases: list[Case], count: int) -> list[Case]:
+    """Cover as many previously unseen tests as possible in each external replication."""
+    available = {case.name: case for case in cases}
+    tests = {case.name: case.expected for case in cases}
+    if count > len(available):
+        raise ValueError("Insufficient change sets")
+    result, seen = [], set()
+    for _ in range(count):
+        pick = min(available, key=lambda n: (-len(tests[n].keys() - seen), -sum(tests[n].values()), n))
+        result.append(available.pop(pick))
+        seen.update(tests[pick])
+    return result
 
 
 def screen() -> list[str]:
@@ -162,10 +179,12 @@ def score(case: Case, answer: str) -> Grade:
     """A test gets credit only once, for a connected path ending at the named change."""
     observed = {}
     invalid, duplicates = 0, set()
+    test_id = r"T[0-9]{3,4}" if any(len(t) > 4 for t in case.graph.tests) else r"T[0-9]{3}"
+    pattern = re.compile("(" + test_id + r")\s+(F[0-9]{2})((?:\s+K[0-9]{3}:[1-9][0-9]*)+)")
     for row in answer.splitlines():
         if not row.strip():
             continue
-        match = re.fullmatch(r"(T[0-9]{3})\s+(F[0-9]{2})((?:\s+K[0-9]{3}:[1-9][0-9]*)+)", row.strip())
+        match = pattern.fullmatch(row.strip())
         if not match:
             invalid += 1
             continue

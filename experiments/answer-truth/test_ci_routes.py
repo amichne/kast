@@ -1,6 +1,7 @@
 """Admit alternate compiler proofs while rejecting fabricated, disconnected or longer routes."""
 
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -38,6 +39,25 @@ class RoutesTest(unittest.TestCase):
             self.assertTrue(routes.score(self.case, answer).exact)
         self.assertNotIn("evidence/", routes.instructions(self.case, Arm.SOURCE))
         self.assertIn("evidence/", routes.instructions(self.case, Arm.KAST))
+
+    def test_larger_test_inventories_preserve_four_digit_ids(self):
+        graph = self.case.graph
+        revised = replace(graph, tests={"T1001": graph.tests["T001"], "T002": graph.tests["T002"]})
+        case = routes.make_case(revised, "more", list(self.case.targets.values()))
+        self.assertTrue(routes.score(case, self.correct.replace("T001", "T1001")).exact)
+        self.assertFalse(routes.score(case, self.correct).exact)
+
+    def test_secondary_sets_maximize_unseen_coverage_before_workload(self):
+        def item(name, tests):
+            return replace(self.case, name=name, roots=(replace(self.case.roots[0], tests=tests),))
+        one, two = item("one", {"a": 1, "b": 2}), item("two", {"b": 4, "c": 4})
+        three = item("three", {"b": 2, "d": 3})
+        selected = routes.diverse([one, two, three], 2)
+        self.assertEqual(["two", "three"], [case.name for case in selected])
+        three = item("three", {"b": 2, "c": 3})
+        self.assertEqual(["two", "one"], [c.name for c in routes.diverse([three, two, one], 2)])
+        with self.assertRaises(ValueError):
+            routes.diverse([three], 2)
 
     def test_bad_sites_wrong_files_or_endpoints_cannot_claim_a_proof(self):
         for row in ("T001 F02 K003:3 K002:2", "T001 F01 K001:3 K002:2", "T001 F01 K003:3 K002:4",

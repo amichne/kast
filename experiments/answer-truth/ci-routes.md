@@ -79,3 +79,24 @@ This is a study of supplying Kast reports on purpose. It does not measure
 whether an agent discovers Kast. Results concern this graph and model. Sampling
 by workload, trying several task families and reusing one project limit
 inference beyond these cases.
+
+## Reproduce the grader
+
+[Rebuild](test-impact.md#reproduce-the-matrix-check) the compiler graph in a new
+`RUN` directory. A separate forward search from the tests makes positive
+controls. The six negative controls omit a test, add a test, change a file,
+substitute a real but longer path, repeat a test and change a line. The arm
+names only route synthetic examples. They represent no agent work.
+
+```sh
+python3 impact_session.py --routes controls --out "$RUN/route-controls.tsv"
+ROUTE_SUBMISSIONS="$RUN/route-controls.tsv" promptfoo eval \
+  -c promptfooconfig-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^routes-(01|14|17|04|06|08) '
+```
+
+Promptfoo 0.127.0 should return six passes, six failures, zero errors and
+exit code 100. Use the same [isolated session procedure](test-impact.md#reproduce-the-matrix-check)
+with `impact_session.py --routes prepare` and `impact_session.py --routes collect`.
+Use `route_report.py` for elapsed time, quality and pairing. Keep screen,
+tracer, comparison and repeat in separate directories and separate tables.

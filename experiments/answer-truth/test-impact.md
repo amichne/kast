@@ -90,3 +90,31 @@ The [six receipts](impact-screen.tsv) record historical main
 `cfacd265062785a143e8540eca275999ff78ad43`. No participant in the screen had
 Kast access. They took 1,111.893 seconds and 131 shell calls in total.
 Promptfoo 0.127.0 replayed five passes, one failure and zero errors.
+
+## Reproduce the matrix check
+
+Use the tools in the [builder study](builders.md). Choose a new absolute `RUN`
+directory. The following commands rebuild the Kotlin fixtures, compile the key
+from the original sources and compare the two inventories and the call graph.
+The second step uses the original dependency jars without the builder API changes.
+
+```sh
+python3 builder_oracle.py "$RUN"
+python3 impact_session.py rebuild "$RUN"
+export REVIEW_CHECKOUTS="$RUN/work"
+python3 impact_report.py impact-screen.tsv --phase screen
+IMPACT_SUBMISSIONS="$PWD/impact-screen.tsv" promptfoo eval \
+  -c promptfooconfig-impact.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-providers source \
+  --filter-pattern '^impact-(ParameterizedTypeName-1|FunSpec-4|TypeSpec-2|ParameterSpec-1|PropertySpec-1|FunSpec-1) '
+```
+
+For a fresh session, update to current main and verify the matching installed
+Kast version. Run `python3 impact_session.py prepare --run "$RUN/pair" --case impact-ParameterizedTypeName-1 --arm source --model gpt-6.2-sol-low`.
+Give an independent participant the printed shell. They read `task.txt` first,
+send Bash on standard input and call the shell once with `--submit` to seal
+`impact.txt`. Time `kast workspace wait --workspace "$REVIEW_CHECKOUTS/kotlinpoet"`
+separately before preparing the other arm with `--arm kast`. Keep the same
+instructions and start a fresh session. Collect both submissions with
+`python3 impact_session.py collect --run "$RUN/pair" --out "$RUN/pair.tsv"`.
+Run `python3 impact_report.py "$RUN/pair.tsv" --phase tracer` to audit timing.

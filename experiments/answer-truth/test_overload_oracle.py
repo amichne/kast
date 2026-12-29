@@ -71,6 +71,31 @@ def fixture(root: Path) -> None:
 
 @unittest.skipUnless(shutil.which("javac"), "a JDK is required")
 class CompilerTest(unittest.TestCase):
+    def test_call_graph_resolves_overloads_and_distinguishes_lambdas_from_inner_methods(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture(root)
+            (root / "src/test/java/Test.java").write_text("package org.junit; public @interface Test {}\n")
+            (root / "src/test/java/Use.java").write_text(
+                "class Use {\n"
+                "  @org.junit.Test public void test() {\n"
+                "    Runnable viaLambda = () -> helper();\n"
+                "    Runnable ref = this::helper;\n"
+                "    Object obj = new Object() {\n"
+                "      public String toString() { new Api().add(1); return null; }\n"
+                "    };\n"
+                "  }\n"
+                "  private void helper() { new Api().add((Number) 1); }\n"
+                "}\n"
+            )
+            command = ["java", str(HERE / "ApiBindings.java"), "--graph"]
+            rows = subprocess.check_output(command, cwd=root, text=True).splitlines()
+            file, api = "src/test/java/Use.java", "src/main/java/Api.java"
+            self.assertIn(f"D\t{file}:2\ttest\ttrue", rows)
+            self.assertIn(f"D\t{file}:9\thelper\tfalse", rows)
+            self.assertCountEqual([f"C\t{file}:2\t{file}:9\t3", f"C\t{file}:6\t{api}:2\t6",
+                                   f"C\t{file}:9\t{api}:3\t9"], [line for line in rows if line.startswith("C\t")])
+
     def test_compatibility_api_compiles_a_miss_but_not_a_wrong_type(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
