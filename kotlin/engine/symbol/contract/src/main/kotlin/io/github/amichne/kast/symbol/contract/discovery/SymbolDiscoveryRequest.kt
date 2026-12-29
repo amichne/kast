@@ -146,8 +146,8 @@ sealed interface SymbolDiscoveryTarget {
         override fun admits(candidate: SymbolDiscoveryKind): Boolean = candidate == resultKind
     }
 
-    /** Each compiled declaration of [member]. The search starts at its owner, so a common name does not slow it. */
-    data class LibraryFunction(val member: LibraryMember) : ConstrainedSymbolDiscoveryTarget {
+    /** Each compiled declaration that [key] can mean. The search starts at the owner, so a common name is not slow. */
+    data class LibraryFunction(val key: DeclarationKey.Library) : ConstrainedSymbolDiscoveryTarget {
         override fun admits(candidate: SymbolDiscoveryKind): Boolean = candidate == SymbolDiscoveryKind.SYMBOL
     }
 

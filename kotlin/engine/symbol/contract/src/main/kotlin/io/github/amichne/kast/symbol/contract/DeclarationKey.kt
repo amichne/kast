@@ -92,7 +92,13 @@ sealed interface DeclarationKey {
      * one library or a JVM descriptor would be another kind, and no key of these two kinds would change.
      */
     @ConsistentCopyVisibility
-    data class Library internal constructor(override val value: String, val member: LibraryMember) : DeclarationKey {
+    data class Library
+    internal constructor(
+        override val value: String,
+        val member: LibraryMember,
+        /** What tells the function from its overloads, in the grammar of the kind of [member]. */
+        val signature: String,
+    ) : DeclarationKey {
         override val qualifiedName: String
             get() = member.qualifiedName
 
@@ -215,10 +221,12 @@ private fun parseLibrary(raw: String, fields: List<String>): Refinement<Declarat
     if (!isQualifiedName(name)) return Refinement.Rejected(DeclarationKeyFailure.INVALID_QUALIFIED_NAME)
     return when (val member = LibraryMember.parse(kind, name)) {
         is Refinement.Rejected -> Refinement.Rejected(DeclarationKeyFailure.INVALID_QUALIFIED_NAME)
-        is Refinement.Refined ->
-            if (kind.admitsSignature(fields.getOrElse(2) { "" }))
-                Refinement.Refined(DeclarationKey.Library(raw, member.value))
+        is Refinement.Refined -> {
+            val signature = fields.getOrElse(2) { "" }
+            if (kind.admitsSignature(signature))
+                Refinement.Refined(DeclarationKey.Library(raw, member.value, signature))
             else Refinement.Rejected(DeclarationKeyFailure.INVALID_SIGNATURE)
+        }
     }
 }
 

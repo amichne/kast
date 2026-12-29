@@ -36,7 +36,7 @@ internal fun ruleDeclarationKey(
 ): RuleDeclarationKey? {
     val file = declaration.containingFile?.virtualFile ?: return null
     val detached =
-        when (val found = detachRelationFile(file, workspaceRoot)) {
+        when (val found = detachRelationFile(declaration.project, file, workspaceRoot)) {
             is IntellijDetachedRelationFile.Found -> found.identity
             IntellijDetachedRelationFile.Unsupported -> return null
         }
