@@ -180,6 +180,27 @@ Build both checkouts before a run, and [install Kast from the latest main](../AG
 Kast cannot analyze generated sources and gives partial answers. To make the cases again, see the usage text of
 [`tool_suites_freeze.py`](tool_suites_freeze.py).
 
+### Cost and throughput per trusted answer
+
+For each arm, the report divides all recorded spend, tokens and session
+seconds by the number of trusted answers. A cautious answer contributes
+to the bill even when every line is correct. A timeout keeps its grade
+and leaves its price unknown. A missing receipt makes the corresponding
+per-answer measure `null`. So does a zero count of trusted answers.
+
+Use `usd_per_trusted`, `tokens_per_trusted` and `seconds_per_trusted` for
+a set of attempts with the same case mix and repeat counts. Check
+`no_answer` for harness failures before comparing arms. The denominator
+in `trusted_per_hour` sums session durations recorded by the provider.
+It excludes project preparation before the model starts. This rate can
+differ from observed team throughput when agents run at the same time.
+Promptfoo replay latency does not enter any of these measures.
+
+Using the rounded totals in the [comparison](#comparison-the-result),
+the price per trusted answer was about $0.991 with source tools, $0.378
+with Kast and $0.465 with the extra prompt. See the
+[comparison with caller reviews](productivity.md#what-did-an-installed-skill-change).
+
 ## Features without a suite
 
 - **Deterministic tests decide these:** `kast edit restore`, the SARIF output, evidence classes and waivers of rules. An agent decides nothing there.

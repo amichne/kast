@@ -99,6 +99,59 @@ class FrozenCasesTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_per_trusted_answer_charges_the_whole_attempt_even_when_wrong(self):
+        case = next(iter(suites.load()))
+        records = []
+        for control, usd, seconds, tokens in ((Control.CORRECT, 0.8, 80, 2000),
+                                               (Control.CAUTIOUS, 0.1, 10, 400),
+                                               (Control.OMITTED, 0.3, 30, 600)):
+            response = {"output": suites.control_reply(case, control), "cost": usd,
+                        "metadata": {"seconds": seconds}, "tokenUsage": {"total": tokens}}
+            records.append({"vars": {"case": case.id}, "provider": {"label": "source"},
+                            "latencyMs": 5, "response": response})
+        with tempfile.TemporaryDirectory() as made:
+            path = Path(made) / "results.json"
+            path.write_text(json.dumps({"results": {"results": records}}), encoding="utf-8")
+            episodes, failed = suites.read_results(path)
+        self.assertFalse(failed)
+        result = suites.summarize(episodes)[suites.ALL]["arms"]["source"]
+        self.assertEqual(1, result["trusted"])
+        self.assertEqual(1.2, result["usd_per_trusted"])
+        self.assertEqual(3000, result["tokens_per_trusted"])
+        self.assertEqual(120, result["seconds_per_trusted"])
+        self.assertEqual(30, result["trusted_per_hour"])
+
+    def test_no_price_for_a_partial_bill_or_for_an_arm_without_a_trusted_answer(self):
+        good = suites.Episode("p", Suite.TYPE_FACTS, "kast", Verdict.TRUSTED, suites.Spent(0.6), 0, 0, 90, 500)
+        limit = suites.Episode("q", Suite.TYPE_FACTS, "kast", Verdict.TIMED_OUT, suites.UnknownCost.TIME_LIMIT, 1, 0)
+        cautious = dataclasses.replace(good, verdict=Verdict.CAUTIOUS)
+        for items, rate in (([good, limit], None), ([cautious], 0)):
+            measured = suites.summarize(items)[suites.ALL]["arms"]["kast"]
+            for metric in ("usd_per_trusted", "tokens_per_trusted", "seconds_per_trusted"):
+                self.assertIsNone(measured[metric])
+            self.assertEqual(rate, measured["trusted_per_hour"])
+        old = dataclasses.replace(good, seconds=None, tokens=None)
+        measured = suites.summarize([old, good])[suites.ALL]["arms"]["kast"]
+        self.assertEqual(0.6, measured["usd_per_trusted"])
+        self.assertIsNone(measured["tokens_per_trusted"])
+        self.assertIsNone(measured["seconds_per_trusted"])
+        self.assertIsNone(measured["trusted_per_hour"])
+
+    def test_price_ratio_needs_a_positive_source_price(self):
+        free = suites.Episode("p", Suite.TYPE_FACTS, "source", Verdict.TRUSTED, suites.Spent(0), 0, 0)
+        paid = dataclasses.replace(free, arm="kast", cost=suites.Spent(0.2))
+        result = suites.summarize([free, paid])[suites.ALL]
+        self.assertEqual(0, result["arms"]["source"]["usd_per_trusted"])
+        self.assertNotIn("cost_ratio", result["against_source"]["kast"])
+
+    def test_invalid_usage_stops_the_report(self):
+        for value in (-1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                suites.Spent(value)
+        for seconds, tokens in ((-3, 2), (0, 2), (float("nan"), 2), (1, -4), (1, 3.1)):
+            with self.assertRaises(ValueError):
+                suites.Episode("x", Suite.TYPE_FACTS, "kast", Verdict.TRUSTED, suites.Spent(1), 0, 0, seconds, tokens)
+
     def test_pairs_and_cost(self):
         episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 0, 0)
         summary = suites.summarize([

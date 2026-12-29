@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import itertools
 import json
+import math
 import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -294,6 +295,10 @@ TIME_LIMIT = "TIME_LIMIT"
 class Spent:
     usd: float
 
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.usd) or self.usd < 0:
+            raise ValueError("Expected a finite, non-negative session price")
+
 
 class UnknownCost(Enum):
     """The time limit ended the session before it could report its cost."""
@@ -310,6 +315,14 @@ class Episode:
     cost: Spent | UnknownCost
     missed: int
     extra: int
+    seconds: float | None = None
+    tokens: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.seconds is not None and (not math.isfinite(self.seconds) or self.seconds <= 0):
+            raise ValueError("Expected a positive session duration")
+        if self.tokens is not None and (type(self.tokens) is not int or self.tokens < 0):
+            raise ValueError("Expected whole non-negative token counts")
 
 
 def read_results(path: Path) -> tuple[tuple[Episode, ...], tuple[str, ...]]:
@@ -327,7 +340,10 @@ def read_results(path: Path) -> tuple[tuple[Episode, ...], tuple[str, ...]]:
             continue
         result = grade(parse(response["output"], case), case)
         cost = Spent(float(response["cost"]))
-        episodes.append(Episode(case.id, case.suite, arm, result.verdict, cost, len(result.missed), len(result.extra)))
+        seconds = (response.get("metadata") or {}).get("seconds")
+        tokens = (response.get("tokenUsage") or {}).get("total")
+        episodes.append(Episode(case.id, case.suite, arm, result.verdict, cost, len(result.missed), len(result.extra),
+                                seconds, tokens))
     return tuple(episodes), tuple(failed)
 
 
@@ -344,13 +360,24 @@ def _summary(held: Sequence[Episode]) -> Record:
     arms: Record = {}
     for arm in sorted({e.arm for e in held}):
         mine = [e for e in held if e.arm == arm]
+        trusted = sum(e.verdict is Verdict.TRUSTED for e in mine)
+        prices = _known(mine)
+        seconds = [e.seconds for e in mine if e.seconds is not None]
+        tokens = [e.tokens for e in mine if e.tokens is not None]
+        elapsed = math.fsum(seconds) if len(seconds) == len(mine) else None
+        spend = math.fsum(prices)
         arms[arm] = {
             "sessions": len(mine),
             **{v.name.lower(): sum(e.verdict is v for e in mine) for v in Verdict},
             "items_missed": sum(e.missed for e in mine),
             "items_extra": sum(e.extra for e in mine),
-            "usd": round(sum(_known(mine)), 4),
-            "cost_unknown": len(mine) - len(_known(mine)),
+            "usd": round(spend, 4),
+            "cost_unknown": len(mine) - len(prices),
+            # Charge every attempted session. A partial receipt cannot price the delivered work.
+            "usd_per_trusted": round(spend / trusted, 6) if trusted and len(prices) == len(mine) else None,
+            "tokens_per_trusted": round(sum(tokens) / trusted, 2) if trusted and len(tokens) == len(mine) else None,
+            "seconds_per_trusted": round(elapsed / trusted, 2) if trusted and elapsed else None,
+            "trusted_per_hour": round(3600 * trusted / elapsed, 2) if elapsed else None,
         }
     return {"arms": arms, "against_source": {arm: _paired(held, arm) for arm in arms if arm != BASE_ARM}}
 
@@ -376,6 +403,7 @@ def _paired(episodes: Sequence[Episode], arm: str) -> Record:
     # A case with an unknown cost says nothing about the cost, but it still counts for the trusted answers.
     priced = [p for p in pairs if all(len(_known(p[a])) == len(p[a]) for a in (arm, BASE_ARM))]
     costs = [(statistics.fmean(_known(p[arm])), statistics.fmean(_known(p[BASE_ARM]))) for p in priced]
+    base_spend = sum(base for _, base in costs)
     less, more = sum(mine < base for mine, base in costs), sum(mine > base for mine, base in costs)
     return {
         "pairs": len(pairs),
@@ -383,7 +411,7 @@ def _paired(episodes: Sequence[Episode], arm: str) -> Record:
         "only_source_trusted": only_source,
         "trusted_p": round(exact_mcnemar(only_kast, only_source), 5),
         "cost_pairs": len(costs),
-        **({"cost_ratio": round(sum(mine for mine, _ in costs) / sum(base for _, base in costs), 3)} if costs else {}),
+        **({"cost_ratio": round(sum(mine for mine, _ in costs) / base_spend, 3)} if base_spend else {}),
         "costs_less": less,
         "costs_more": more,
         "cost_p": round(exact_mcnemar(less, more), 5),

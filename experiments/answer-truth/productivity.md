@@ -42,6 +42,53 @@ The task is especially costly when a search returns many namesakes. In the [http
 Sonnet spent $0.256 per common-name case with source and $0.068 with Kast. For rare names the gap was
 only $0.084 against $0.064. On Konsist the trend across name frequencies did not meet the registered threshold.
 
+### What did the largest verified reviews cost?
+
+Use the [corpus size rule](corpus.md#admit-a-task) to select reviews
+before checking prices. Require more than four functions **and** more
+than 56 call sites. That picks out exactly the six wide cases on each
+project. This is a retrospective breakdown of the rows above. These
+reviews meet the size rule but have no room for an accuracy gain on
+Sonnet. Both arms got every list right and marked it complete.
+
+| Sonnet 5.6 | Lists | Call sites | Source tokens | Kast tokens | Source total | Kast total | Savings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| http4k | 75 | 791 | 1,091,425 | 613,843 | $1.565 | $0.862 | 44.9% |
+| Konsist, clearer rules | 82 | 711 | 730,958 | 471,223 | $1.286 | $0.963 | 25.1% |
+
+Kast cost less in **all 12 paired reviews**. Leave out any one review
+and the savings range from 40.5% to 51.8% on http4k and 19.8% to 27.6%
+on Konsist. The dollar differences leave room for an average of **11.7
+cents** and **5.4 cents** of additional infrastructure cost per review,
+respectively, before those savings disappear. This divides the difference
+in recorded prices by six. The studies did not meter that infrastructure.
+
+On the same size filter, Haiku delivered 8 versus 13 verified batches
+on http4k and 5 versus 16 on Konsist across 18 attempts per arm.
+On http4k its total price fell only 4.5%, from $0.254 to $0.242.
+Kast used more tokens there and the number of misleading lists rose from
+one to four. The lower cost per verified batch depends on how many reviews
+pass. Keep the three attempts per case together.
+
+Reproduce the size filter and leave-one-out ranges from this directory.
+
+```python
+from pathlib import Path
+from change_sets import SOLVED, Size
+from name_frequency import Arm, cost_stability, productivity, read_ledger
+
+for file in ("name-frequency.tsv", "name-frequency-konsist-clear-rules.tsv", "name-frequency-konsist.tsv"):
+    rows = read_ledger(Path(file))
+    for model in sorted({r.model for r in rows}):
+        group = [r for r in rows if r.model == model]
+        productivity(group)
+        wide = [r for r in group if Size(r.functions, r.calls).exceeds(SOLVED)]
+        assert set(r.case for r in wide) == {r.case for r in group if not r.in_frequency_set}
+        first = [r for r in wide if r.arm == Arm.SOURCE and r.run == 1]
+        print(file, model, sum(r.functions for r in first), sum(r.calls for r in first))
+        print(productivity(wide), cost_stability(wide))
+```
+
 ### Does a single case drive the result?
 
 Sonnet spent less with Kast on 47 of 48 cases across http4k and the clearer Konsist run,
@@ -61,6 +108,32 @@ all repeats together. Recompute total spend divided by verified batches for each
 and then the percentage reduction. Repeat 20,000 times with seed 20261222. Every draw
 had verified batches in both arms. This exploratory bootstrap describes sensitivity
 within these workloads. It cannot account for other repositories, models or prices.
+
+## What did an installed skill change?
+
+The separate [tool suites](tool-suites.md#comparison-the-result)
+let Sonnet choose whether to invoke Kast. They covered inferred return
+types, functions without direct test calls, and rule baselines. Divide
+the published total session price by the number of trusted answers
+(exact and marked complete). Count the spend on failures too.
+
+| 20 cases in each arm | Trusted | Model spend | Dollars per trusted answer | Summed session minutes |
+| --- | ---: | ---: | ---: | ---: |
+| Source | 14 | $13.88 | $0.991 | 45 |
+| Kast and its skill | 20 | $7.56 | $0.378 | 56 |
+| Kast plus a pointer to a skill section | 18 | $8.37 | $0.465 | 91 |
+
+Kast cut total spend by about 46% and spend per trusted answer by
+about **62%**. The sessions took longer in aggregate. They ran
+concurrently on a shared host. Report both time and price, since they
+can move in opposite directions. Telling the agent which section to
+read had a higher price and two fewer trusted answers than Kast alone.
+
+These are calculations from the [published totals](tool-suites.md),
+rounded to cents and minutes. The raw receipts for that study are
+outside this checkout. The 60 counted sessions used Kast 0.0.6305,
+main `4c580bcbb4eb49cc0437269cabbdfebfe60d8cea`, and skill `831549d5e`.
+They are separate from the 432 caller reviews and from the Sol runs.
 
 ## Which tasks justified the extra report?
 
