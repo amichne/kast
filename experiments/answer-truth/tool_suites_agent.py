@@ -1,7 +1,7 @@
 """The Promptfoo provider that runs one Claude Code session for one case and one arm.
 
 Each arm gets the same prompt, the same read-only checkout and the same tools. Arm `source` cannot reach Kast. Arm `kast` also
-gets the `kast` command and the installed Kast skill, and its use is optional. Arm `guided` is arm `kast` and one line that names
+gets the installed `kast` command and the Kast skill of this checkout, and its use is optional. Arm `guided` is arm `kast` and one line that names
 the section of the skill for the task.
 
 A private mount namespace keeps the answers away from every arm: this repository, the build output of the checkout, the
@@ -38,6 +38,8 @@ from typing import cast
 from tool_suites import Case, Record, Suite, Workspace, by_id
 
 REPOSITORY = Path(__file__).resolve().parents[2]
+# The sessions read this skill in the place of the installed one, so that a run can measure a change before its release.
+SKILL = REPOSITORY / "agent-tools" / "skills" / "kast"
 TIME_LIMIT_SECONDS = 1500
 TOOLS = "Bash,Read,Grep,Glob"
 _KAST = re.compile(r"(?<![\w.-])kast(?![\w-])")
@@ -128,6 +130,8 @@ def isolation(arm: Arm, work: Path, inputs: Path, records: Path, kast: Kast) -> 
     hold = "/run/tool-suites"
     lines = ["set -eu", "mount --make-rprivate /", f"mkdir -p {hold}", f"mount -t tmpfs tmpfs {hold}"]
     lines += [f"mkdir {hold}/{n}; mount --rbind {q(path)} {hold}/{n}" for n, path in enumerate(keep)]
+    if arm is not Arm.SOURCE:
+        lines.append(f"mount --bind {q(SKILL)} {q(kast.skill)}")
     hidden = [REPOSITORY, records, Path.home() / ".claude" / "projects", Path("/tmp")]
     if arm is Arm.SOURCE:
         hidden += [kast.installation, kast.store]
@@ -160,7 +164,7 @@ def arm_text(arm: Arm, suite: Suite, kast: Kast) -> str:
 
 
 def skill_text(kast: Kast) -> str:
-    skill = (kast.skill / "SKILL.md").read_text(encoding="utf-8")
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     return (
         f"\nThe command `kast` is installed, and this project is ready for it. You can use it or not. "
         f"Its skill is below. The files that it names are in {kast.skill}.\n\n{skill}"

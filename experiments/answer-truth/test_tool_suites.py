@@ -117,7 +117,7 @@ class AgentTest(unittest.TestCase):
         finally:
             agent.build_directories = original
 
-    def test_both_arms_lose_the_answers_and_only_source_loses_kast(self):
+    def test_each_arm_loses_the_answers_and_only_source_loses_kast(self):
         with tempfile.TemporaryDirectory() as made:
             root = Path(made)
             source, kast, guided = (self.isolation(arm, root).splitlines() for arm in (agent.Arm.SOURCE, agent.Arm.KAST, agent.Arm.GUIDED))
@@ -127,15 +127,16 @@ class AgentTest(unittest.TestCase):
             for hidden in (root / "kast", root / "store", root / "work/build"):
                 self.assertTrue(any(line.endswith(f"mount -t tmpfs tmpfs {hidden}") for line in source), hidden)
             self.assertIn(f"mount --bind /dev/null {root / 'bin/kast'}", source)
-            self.assertFalse([line for line in kast if str(root / "kast") in line or str(root / "store") in line])
+            changed = [line for line in kast if str(root / "kast") in line or str(root / "store") in line]
+            installed = root / "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast"
+            self.assertEqual([f"mount --bind {agent.SKILL} {installed}"], changed)
             self.assertEqual(f"mount -o remount,bind,ro {root / 'work'}", source[-1])
 
     def test_each_guide_names_a_heading_that_the_skill_ships(self):
-        skill = agent.REPOSITORY / "agent-tools/skills/kast"
         for suite in Suite:
             section = agent.guide(suite)
             headings = [line.lstrip("#").strip().removeprefix("Example — ").removeprefix("Details — ")
-                        for line in (skill / section.file).read_text(encoding="utf-8").splitlines() if line.startswith("#")]
+                        for line in (agent.SKILL / section.file).read_text(encoding="utf-8").splitlines() if line.startswith("#")]
             self.assertIn(section.heading, headings)
 
     def test_a_missing_setting_has_a_name(self):
