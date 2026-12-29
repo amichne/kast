@@ -341,3 +341,24 @@ Alongside the full stability check, `four_submissions` keeps only sets
 with an on-time answer from both arms in both passes. This additional
 check excludes the declined assignment from repeatability counts. It
 keeps all wrong submissions. Neither pass becomes a new case.
+
+### Did the agent read the supplied reports?
+
+Before opening the reverse-order assignments, add a passive read check.
+Run the [observer](observe_walks.py) on Linux outside the participant
+shells. It has no input to the score. On a new run directory, start
+`uv run --locked --script observe_walks.py "$RUN" "$OUTPUT.tsv"`.
+Wait for the ready message. After preparing a Kast episode, touch
+`"$RUN/watch/$CASE"` and wait for its armed message before dispatch.
+After the last submission, touch `"$RUN/watch/finish"` and wait for
+exit before reading or collecting any evidence. No other process
+should open the reports during this interval.
+
+The observer records the first Linux `IN_ACCESS` event for each JSON
+file. Directory listings, metadata checks and opens alone do not count.
+Milliseconds refer to event receipt relative to the first shell command.
+Flag late starts, events outside the timed session and missing submissions.
+A lost watch or a queue overflow invalidates this diagnostic. An observed
+read may be a partial read or an incidental search. It does not demonstrate
+reliance on that file. An absent event cannot rule out every access method,
+including memory mapping. The original comparison had no observer.
