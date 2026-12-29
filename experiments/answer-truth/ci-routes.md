@@ -100,3 +100,10 @@ exit code 100. Use the same [isolated session procedure](test-impact.md#reproduc
 with `impact_session.py --routes prepare` and `impact_session.py --routes collect`.
 Use `route_report.py` for elapsed time, quality and pairing. Keep screen,
 tracer, comparison and repeat in separate directories and separate tables.
+
+For a paired run pass `--by-case NEW_FILE.tsv` to `route_report.py` to see
+each project's raw counts per case and total milliseconds including queries.
+The report also recalculates the ratio of total times and the mean quality
+difference after excluding each case in turn. This additional descriptive
+check asks whether one expensive case accounts for the effect. It leaves
+the registered test and sample unchanged.

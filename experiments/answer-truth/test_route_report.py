@@ -37,6 +37,21 @@ class RouteReportTest(unittest.TestCase):
         expected = len(first.expected) + len(second.expected)
         self.assertEqual(expected - 1, result["source"]["valid"])
         self.assertEqual(60000 * expected / 27000, result["kast"]["proofs_per_minute_with_setup"])
+        self.assertAlmostEqual(0.44, result["time_ratio"])
+        self.assertAlmostEqual(0.54, result["time_ratio_with_setup"])
+        self.assertEqual([0.4, 0.5], result["leave_one_out_time_ratio"])
+        self.assertEqual([0.0, 1.0 - (len(first.expected) - 1) / len(first.expected)],
+                         result["leave_one_out_quality_change"])
+        self.assertIsNone(report.summarize(pairs[:1])["leave_one_out_time_ratio"])
+        self.assertEqual(2, len(report.by_case(pairs)))
+        details = report.by_case(pairs)[0]
+        self.assertEqual(first.name, details["case"])
+        self.assertEqual(1000, details["query_ms"])
+        self.assertEqual(20000, details["source_ms"])
+        self.assertEqual(10000, details["kast_ms"])
+        self.assertEqual(1, details["source_missed"])
+        self.assertEqual(0, details["kast_missed"])
+        self.assertNotIn("answer", details)
         self.assertIsNone(report.summarize(pairs[:1])["source"]["ms_per_exact"])
 
     def test_reject_mixed_builds_missing_rows_and_unearned_credit_after_timeout(self):

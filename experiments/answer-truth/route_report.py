@@ -34,11 +34,41 @@ def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
     }
 
 
+def by_case(pairs: list[report.Pair]) -> list[dict]:
+    """One short audit row per case. Keep full submissions in the replay ledger."""
+    result = []
+    for source, kast in pairs:
+        line = {"case": source.case.name, "tests": source.grade.required}
+        for label, arm in (("source", source), ("kast", kast)):
+            for field in ("valid", "missed", "extra", "broken", "long", "invalid", "quality", "exact"):
+                line[f"{label}_{field}"] = getattr(arm.grade, field)
+            line[f"{label}_ms"] = arm.total_ms
+            line[f"{label}_commands"] = arm.commands
+        line.update(query_ms=kast.query_ms, complete_reports=kast.complete_reports,
+                    time_ratio=kast.total_ms / source.total_ms)
+        result.append(line)
+    return result
+
+
+def bounds(values: list[float]) -> list[float] | None:
+    return [min(values), max(values)] if values else None
+
+
 def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
     both = [(s, k) for s, k in pairs if s.grade.exact and k.grade.exact]
     differences = [k.grade.quality - s.grade.quality for s, k in pairs]
+    source = aggregate([s for s, _ in pairs])
+    kast = aggregate([k for _, k in pairs], cold_ms)
+    ratios, changes = [], []
+    if len(pairs) > 1:
+        for i, (s, k) in enumerate(pairs):
+            ratios.append((kast["total_ms"] - k.total_ms) / (source["total_ms"] - s.total_ms))
+            changes.append(mean(differences[:i] + differences[i+1:]))
     return {
-        "source": aggregate([s for s, _ in pairs]), "kast": aggregate([k for _, k in pairs], cold_ms),
+        "source": source, "kast": kast,
+        "time_ratio": kast["total_ms"] / source["total_ms"],
+        "time_ratio_with_setup": (kast["total_ms"] + cold_ms) / source["total_ms"],
+        "leave_one_out_time_ratio": bounds(ratios), "leave_one_out_quality_change": bounds(changes),
         "quality": {**report.signs(differences), "mean_change": mean(differences), "median_change": median(differences)},
         "exact": report.signs([k.grade.exact - s.grade.exact for s, k in pairs]),
         "both_exact": len(both), "both_source_ms": sum(s.total_ms for s, _ in both),
@@ -73,6 +103,7 @@ def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str,
             result[project] = summarize([p for p in pairs if p[0].case.project == project], ms)
     if phase == "comparison":
         result["outside_screen"] = summarize([p for p in pairs if p[0].case.name not in screen], cold_ms)
+    result["cases"] = by_case(pairs)
     return result
 
 
@@ -81,13 +112,22 @@ def main():
     parser.add_argument("table", type=Path)
     parser.add_argument("--phase", choices=("screen", "tracer", "comparison"), default="comparison")
     parser.add_argument("--cold-ms", type=int, default=0)
+    parser.add_argument("--by-case", type=Path, help="Write per-case totals to a new TSV for paired runs")
     parser.add_argument("--java", nargs=2, metavar=("GSON_MS", "LANG_MS"), type=int,
                         help="Analyze the Java replication with the two measured setup times")
     args = parser.parse_args()
     with args.table.open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     setup = dict(zip(routes.JAVA, args.java, strict=True)) if args.java else None
-    print(json.dumps(analyze(rows, args.phase, args.cold_ms, java_setup=setup), indent=2))
+    result = analyze(rows, args.phase, args.cold_ms, java_setup=setup)
+    if args.by_case:
+        if args.phase == "screen":
+            parser.error("--by-case needs both arms")
+        with args.by_case.open("x", newline="") as out:
+            writer = csv.DictWriter(out, fieldnames=list(result["cases"][0]), delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(result["cases"])
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
