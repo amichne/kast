@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -43,6 +44,31 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("kast find FIELD --in API --relation-in CONSUMER", lookup)
         self.assertIn("no uses", lookup)
         self.assertIn("complete", lookup)
+
+    def test_each_link_in_the_skill_names_a_heading_that_it_ships(self):
+        skill = PLUGIN / "skills/kast"
+        for source in ("SKILL.md", "recipes.md", "public-cli.md"):
+            text = (skill / source).read_text(encoding="utf-8")
+            for target, anchor in re.findall(r"\]\(([\w-]*(?:\.md)?)#([^)]+)\)", text):
+                shipped = (skill / (target or source)).read_text(encoding="utf-8")
+                headings = re.findall(r"^#+ (.+)$", shipped, re.MULTILINE)
+                slugs = {
+                    re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+                    for heading in headings
+                }
+                with self.subTest(source=source, target=target, anchor=anchor):
+                    self.assertIn(anchor, slugs)
+
+    def test_skill_names_the_command_for_each_whole_set(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        for command in (
+            "--return-type",
+            "--library",
+            "anti join",
+            "kast rule check",
+            "kast edit plan-call-replacement",
+        ):
+            self.assertIn(command, text)
 
     def test_find_recipe_checks_both_lists_in_one_consumer(self):
         recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
