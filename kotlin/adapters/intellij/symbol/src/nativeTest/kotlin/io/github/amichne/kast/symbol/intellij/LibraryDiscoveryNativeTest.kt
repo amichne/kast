@@ -7,6 +7,8 @@ import com.intellij.openapi.module.JavaModuleType
 import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
@@ -16,10 +18,12 @@ import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBudget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteLimit
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateLocation
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -31,6 +35,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
@@ -46,7 +51,11 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import java.nio.file.Files
 import java.nio.file.Path
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
 
 /** A library search selects compiled Kotlin, and a Java declaration it cannot select never reads as absent. */
 class LibraryDiscoveryNativeTest : HeavyPlatformTestCase() {
@@ -71,6 +80,48 @@ class LibraryDiscoveryNativeTest : HeavyPlatformTestCase() {
             val file = (candidate.location as SymbolDiscoveryCandidateLocation.Declaration).file
             assertTrue(file.toString(), file is SymbolDiscoveryFileIdentity.External)
         }
+    }
+
+    /** A use binds to the class file, so the same function in the source of the library is no other subject. */
+    fun testTheAttachedSourceOfALibraryIsNoDeclarationOfItsOwn() {
+        val discovered = discoverWithScope("kotlin.collections", "listOfNotNull")
+        val found =
+            discovered.outcome.batch().candidates.map {
+                checkNotNull(it.location as? SymbolDiscoveryCandidateLocation.Declaration)
+            }
+        assertEquals(found.toString(), 2, found.size)
+        assertTrue(found.toString(), found.none { "attached-sources" in it.file.toString() })
+        val onlyInSource = discover("kotlin.collections", "onlyInSource")
+        assertTrue(onlyInSource.toString(), onlyInSource is SymbolDiscoveryOutcome.Complete)
+        assertEquals(0, onlyInSource.batch().candidates.size)
+
+        var lookup: IntellijLiveExactDeclarationLookupResult? = null
+        ApplicationManager.getApplication().runReadAction {
+            val source =
+                KotlinTopLevelFunctionFqnNameIndex.get(
+                        "kotlin.collections.onlyInSource",
+                        project,
+                        GlobalSearchScope.allScope(project),
+                    )
+                    .single()
+            lookup =
+                IntellijPsiExactDeclarationLookup(project)
+                    .findLive(
+                        discovered.scope,
+                        IntellijExactDeclarationLookupKey(
+                            file =
+                                SymbolDiscoveryFileIdentity.External(
+                                    DetachedVirtualFileUrl.parse(source.containingFile.virtualFile.url).refined()
+                                ),
+                            offset = SymbolDiscoverySourceOffset.parse(source.textRange.startOffset).refined(),
+                            name = SymbolDiscoveryCandidateName.parse("onlyInSource").refined(),
+                        ),
+                    )
+        }
+        assertEquals(
+            IntellijLiveExactDeclarationLookupResult.Rejected(IntellijExactDeclarationLookupRejection.OUTSIDE_SCOPE),
+            lookup,
+        )
     }
 
     fun testAnAbsentNameIsComplete() {
@@ -184,9 +235,22 @@ class LibraryDiscoveryNativeTest : HeavyPlatformTestCase() {
                 val library = model.moduleLibraryTable.createLibrary("discovery-stdlib").modifiableModel
                 val jar = Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
                 library.addRoot("jar://$jar!/", OrderRootType.CLASSES)
+                library.addRoot("jar://${attachSource()}!/", OrderRootType.SOURCES)
                 library.commit()
             }
         }
+    }
+
+    /** The source of one function of the library, as a build tool downloads it beside the classes. */
+    private fun attachSource(): Path {
+        val archive = Files.createTempDirectory("library-discovery").resolve("attached-sources.jar")
+        JarOutputStream(Files.newOutputStream(archive)).use { output ->
+            output.putNextEntry(JarEntry("kotlin/collections/Attached.kt"))
+            output.write(LIBRARY_SOURCE.toByteArray())
+            output.closeEntry()
+        }
+        checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(archive))
+        return archive
     }
 
     private fun request(owner: String, name: String): SymbolDiscoveryRequest {
@@ -265,3 +329,12 @@ class LibraryDiscoveryNativeTest : HeavyPlatformTestCase() {
         const val BYTE_GRANT = 100_000L
     }
 }
+
+private val LIBRARY_SOURCE =
+    """
+    package kotlin.collections
+    public fun <T : Any> listOfNotNull(element: T?): List<T> = TODO()
+    public fun <T : Any> listOfNotNull(vararg elements: T?): List<T> = TODO()
+    public fun onlyInSource(): Int = 1
+    """
+        .trimIndent()
