@@ -181,3 +181,85 @@ ROUTE_SUBMISSIONS="$PWD/core-routes-tracer.tsv" promptfoo eval \
   -c promptfooconfig-core-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
   --filter-pattern '^core-10 '
 ```
+
+## What happened on all ten http4k sets?
+
+**The KotlinPoet result did not carry over.** The two groups each
+missed two required tests. Only the Kast participant on set 05 submitted
+an exact plan. The source participant there selected all 154 required
+tests, added 52 others and gave one broken explanation. Even on the four
+sets outside the screen (01, 04, 05 and 07), neither group could deliver
+a second exact plan.
+
+| Ten paired sets | Source | With Kast |
+| --- | ---: | ---: |
+| Exact test lists | 0 | 1 |
+| Exact plans with proofs | 0 | 1 |
+| Shortest proofs out of 1,892 | 1,825 | 1,843 |
+| Broken proofs | 65 | 47 |
+| Extra tests | 559 | 506 |
+| Mean usable work per set | 82.02% | 85.27% |
+| Shell commands | 300 | 278 |
+| Minutes including queries, workspace ready | 43.58 | 40.13 |
+| Minutes with one project wait | 43.58 | 40.98 |
+| Shortest proofs per minute with one wait | 41.9 | 45.0 |
+
+The [per-set results](core-routes-main-cases.tsv) show six quality
+wins for Kast, one loss and three ties (two-sided sign test, p = 0.125).
+The mean difference was 3.25 percentage points and the median only
+0.56. Leaving out 05 cut the mean to 0.75 points. On the four sets
+outside the screen the means were 79.03% and 86.16%, with three wins
+and one loss (p = 0.625). The one difference in exact plans across the
+ten pairs gives p = 1.
+
+Kast was faster on seven sets (p = 0.344), with 103.253 seconds of
+query time included. For ten plans on one project, adding the tracer's
+50.651-second workspace wait once leaves a 6.0% saving. For isolated
+plans, adding that wait each time makes Kast **11.5% slower** overall.
+The time advantage disappears at 20.669 seconds of setup per plan.
+We have no model charges for these sessions.
+
+### Why did so many plans fail?
+
+On 01 both answers added 139 tests and on 02 both added 261. For
+example, the source answer on 01 cites
+[`Request(GET, "http://httpbin.org")`](https://github.com/http4k/http4k/blob/6d7181f6338246ac2c7b1bb9e935fda6f090033d/http4k-core/src/test/kotlin/org/http4k/CurlTest.kt#L15-L17)
+and [the call to `Uri.of` inside `invoke`](https://github.com/http4k/http4k/blob/6d7181f6338246ac2c7b1bb9e935fda6f090033d/http4k-core/src/main/kotlin/org/http4k/core/http.kt#L257-L258).
+That is a real dependency. Its first step falls outside the requested
+explicit calls. A team selecting tests for execution may want that test.
+
+Excluding all possible implicit paths as planned above leaves 1,439
+decisions. Source supplies 1,432 shortest proofs and Kast 1,435.
+There are 11 versus 12 extra tests and two omissions each. Exact plans
+rise to four and seven. Mean quality rises to 98.86% and 99.21% with
+three Kast wins, two losses and five ties (p = 1). Much of the apparent
+difficulty here comes from the boundary of the assignment.
+
+Only nine of the [50 walks](core-routes-main-queries.tsv) were complete.
+Under the report matching rule, complete walks supported a shortest
+path for 396 decisions, partial walks alone for 776, and neither for 720.
+[Ten of the partial walks](core-routes-main-failures.tsv) returned exit
+10, no records and a single `READER_CONTRACT_VIOLATION`. The last column
+links the reason from the JSON to the original report by SHA-256.
+A reader failure provides no evidence that the function has no callers.
+We retained every report and charged its time.
+
+### Replay the twenty submissions
+
+We used the same main revision, installed build, project and date as
+the timing tracer. All twenty fresh Sol 6.2 low sessions submitted.
+[First reads](core-routes-main-reads.tsv) of all fifty reports occurred
+during the respective assignments. Three participants verified their
+fixture mapping, two while timed. Two others confirmed the assignment
+before starting. The first recipients of Kast 09 and source 10 declined
+without opening the tasks. We verified empty command histories and no
+recorded task access before reassigning the unchanged fixtures. No
+attempted task was removed. Promptfoo 0.127.0 replayed the
+[answers](core-routes-main.tsv) with one pass, 19 failures and zero errors.
+
+```sh
+python3 route_report.py core-routes-main.tsv --core --cold-ms 50651 \
+  --queries core-routes-main-queries.tsv
+ROUTE_SUBMISSIONS="$PWD/core-routes-main.tsv" promptfoo eval \
+  -c promptfooconfig-core-routes.yaml --no-share --no-cache --no-write --max-concurrency 1
+```

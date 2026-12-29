@@ -79,6 +79,20 @@ and `setup_each_time`. For the first pass use `both_submitted`. For observed cal
 `python3 route_execution.py report TABLE.tsv` on each full submission
 ledger and count sets absent from `omitted_entered_by_case` for each arm.
 
+## Does the result hold in a second Kotlin project?
+
+On [ten http4k plans](core-routes.md#what-happened-on-all-ten-http4k-sets)
+only one Kast participant and no source participant got everything
+right. Each side missed two required tests. Mean usable work rose
+from 82.02% to 85.27%. With one setup Kast saved 6% of total time.
+With a setup per plan it took 11% longer. Ten of 50 walks failed
+without returning records.
+
+Both groups included many tests that relied on implicit Kotlin
+operators. Excluding all tests with such paths lifted both groups
+above 98% usable work. The large KotlinPoet gain is specific to a
+workflow and codebase. It does not yet generalize to HTTP code.
+
 ## What did agents spend?
 
 The Sol sessions above did not expose model usage or charges. The

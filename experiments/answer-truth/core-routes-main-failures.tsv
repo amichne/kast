@@ -1,0 +1,11 @@
+case	label	name	file	line	reason	sha256
+core-01	F04	of	src/main/kotlin/org/http4k/core/Uri.kt	15	READER_CONTRACT_VIOLATION	221aca7a974c089e4eaff52a8a4329f9a5f052bbcaba5f03529814179af04f40
+core-02	F01	header	src/main/kotlin/org/http4k/core/http.kt	226	READER_CONTRACT_VIOLATION	3b6b0a64cf6e07ac15ed8085ae10f42cc7b0ebcba860ed903ec31f86db67e60b
+core-02	F02	parseAuthority	src/main/kotlin/org/http4k/core/Uri.kt	22	READER_CONTRACT_VIOLATION	f379903406f2e680158e3b3cec9bb25b591b39884c1502511caf66ce1d0b7071
+core-03	F01	body	src/main/kotlin/org/http4k/core/http.kt	335	READER_CONTRACT_VIOLATION	342b9e5015aa7b98444ed180a365a2aaae57ed3cdcadbd938b5923597e910086
+core-04	F01	header	src/main/kotlin/org/http4k/core/http.kt	321	READER_CONTRACT_VIOLATION	15e1e12c19145a2be225556f1f11662b342f09f944d12981d0125bcce2c24966
+core-04	F04	appendIf	src/main/kotlin/org/http4k/KotlinExtensions.kt	39	READER_CONTRACT_VIOLATION	ee760195ef274d0b4b21ceee8a572d9f3e969a4e39256656e445810396c8c37e
+core-06	F05	quoted	src/main/kotlin/org/http4k/KotlinExtensions.kt	26	READER_CONTRACT_VIOLATION	e648a055e50cced779dc5451aaca592f66901439ebcde627b7c4ad2c0664133b
+core-07	F02	body	src/main/kotlin/org/http4k/core/http.kt	238	READER_CONTRACT_VIOLATION	1d9bc881f4343148fb4bae6fb3e5cc421241b3755f152f7b74c844ebe7533e45
+core-08	F01	body	src/main/kotlin/org/http4k/core/http.kt	333	READER_CONTRACT_VIOLATION	b25eaf4088bf755408c5f8d9ee524a96be04c82293b011681afc07c69adaf390
+core-08	F03	urlEncoded	src/main/kotlin/org/http4k/KotlinExtensions.kt	51	READER_CONTRACT_VIOLATION	e380d29a24ecb5e7917b679f69e9bf1f3f71b5e052796e97817e54c2586a444b
