@@ -380,6 +380,13 @@ class EpisodeTest(unittest.TestCase):
                 assert not (Path(sys.argv[sys.argv.index("--agent-dir") + 1]) / "auth.json").exists()
                 sys.exit()
             assert "PROVIDER_CREDENTIAL" not in os.environ
+            assert "--no-approve" in sys.argv and "--offline" in sys.argv
+            assert not {"--tools", "--no-tools", "--no-context-files"} & set(sys.argv)
+            settings = json.loads((agent / "settings.json").read_text())
+            assert settings["retry"] == {"enabled": False, "maxRetries": 0, "provider": {"maxRetries": 0}}
+            assert settings["cacheWarming"] == "off"
+            assert settings["transport"] == "sse"
+            assert settings["compaction"]["enabled"] is False
             provider, model = sys.argv[sys.argv.index("--model") + 1].split("/")
             level = sys.argv[sys.argv.index("--thinking") + 1]
             auth = json.loads((agent / "auth.json").read_text())
@@ -392,8 +399,9 @@ class EpisodeTest(unittest.TestCase):
             sessions = Path(os.environ["PI_CODING_AGENT_SESSION_DIR"])
             (sessions / "run.jsonl").write_text(json.dumps({"type": "thinking_level_change", "thinkingLevel": level}))
             print(json.dumps({"type": "message_end", "message": {"role": "assistant", "provider": provider,
-                  "model": model, "content": [{"type": "text", "text": token}],
+                  "model": model, "stopReason": "stop", "content": [{"type": "text", "text": token}],
                   "usage": {"input": 3, "output": 1, "cacheRead": 4, "cacheWrite": 5, "totalTokens": 13}}}))
+            print(json.dumps({"type": "agent_settled", "aborted": False}))
             """).replace("WRITE_SECRET", str(write_secret)))
         kast = self.pi.parent / "kast"
         kast.write_text("#!/bin/sh\nexit 0\n")
@@ -443,6 +451,15 @@ class EpisodeTest(unittest.TestCase):
         result = self.exported_episode(write_secret=True)
         self.assertEqual(result["failure_reason"], "CREDENTIAL_LEAK")
         self.assertEqual(result["patch_bytes"], 0)
+
+    def test_campaign_settings_preserve_installed_pi_packages_and_tools(self):
+        settings = self.root / "settings.json"
+        settings.write_text(json.dumps({"packages": ["installed"], "defaultTools": ["read", "bash"]}))
+        runner.configure_campaign(self.root)
+        merged = json.loads(settings.read_text())
+        self.assertEqual(merged["packages"], ["installed"])
+        self.assertEqual(merged["defaultTools"], ["read", "bash"])
+        self.assertFalse(merged["retry"]["enabled"])
 
     def test_expired_before_checkout_or_after_preparation_never_starts_pi(self):
         expiry = 4_102_444_800
@@ -616,11 +633,53 @@ class TraceSummaryTest(unittest.TestCase):
 
     def test_incomplete_token_receipt_prevents_admission(self):
         for usage in (None, {}, {"input": -1, "output": 1, "totalTokens": 2},
+                      {"input": 0, "output": 0, "totalTokens": 0},
                       {"input": True, "output": 2, "totalTokens": 3}):
             with self.subTest(usage=usage):
                 result = runner.summarize_trace(self.assistant(usage, []), "source", model="terra")
                 self.assertEqual(result["failure_reason"], "MISSING_USAGE")
                 self.assertEqual(result["missing_usage"], 1)
+
+    def campaign(self, *, events=(), settled=False, **overrides):
+        message = {"role": "assistant", "provider": "openai-codex", "model": "terra", "stopReason": "stop",
+                   "usage": {"input": 2, "output": 3, "reasoning": 1, "totalTokens": 5}, **overrides}
+        rows = [{"type": "message_end", "message": message}, *events]
+        if settled is not None:
+            rows.append({"type": "agent_settled", "aborted": settled})
+        trace = "\n".join(json.dumps(row, ensure_ascii=False) for row in rows)
+        return runner.summarize_trace(trace, "source", model="terra", thinking="low", campaign=True)
+
+    def test_effective_model_and_thinking_must_match_even_when_requested_values_match(self):
+        for values, reason in (({"responseModel": "terra-preview", "thinkingLevel": "low"}, "MODEL_MISMATCH"),
+                               ({"thinkingLevel": "low", "providerThinkingLevel": "high"}, "THINKING_MISMATCH"),
+                               ({"thinkingLevel": "low", "events": [{"type": "thinking_level_changed", "level": "high"}]},
+                                "THINKING_MISMATCH"), ({}, "THINKING_MISMATCH")):
+            with self.subTest(reason=reason):
+                result = self.campaign(**values)
+                self.assertEqual(result["failure_reason"], reason)
+                self.assertNotIn("terra-preview", json.dumps(result))
+
+    def test_reasoning_is_a_subset_of_output_and_unicode_separators_are_not_record_boundaries(self):
+        row = self.campaign(responseModel="terra", providerThinkingLevel="low",
+                            content=[{"type": "text", "text": "a\u2028b\u2029c"}])
+        self.assertIsNone(row["failure_reason"])
+        self.assertEqual((row["total_tokens"], row["output_tokens"], row["reasoning_tokens"]), (5, 3, 1))
+
+    def test_incomplete_print_mode_run_cannot_pass_on_exit_code_alone(self):
+        for event in ({"settled": True}, {"settled": None}, {"stopReason": "length"},
+                      {"stopReason": "toolUse"}, {"events": [{"type": "agent_end", "willRetry": True}]}):
+            with self.subTest(event=event):
+                self.assertIsNotNone(self.campaign(thinkingLevel="low", **event)["failure_reason"])
+
+    def test_quota_signals_include_pi_retry_and_compaction_events(self):
+        for event in ({"type": "auto_retry_end", "finalError": "usage_limit_reached"},
+                      {"type": "compaction_end", "errorMessage": "usage_not_included"},
+                      {"type": "summarization_retry_scheduled", "errorMessage": "quota exceeded"},
+                      {"type": "error", "errorMessage": "subscription_sharing_usage_limit_exceeded"}):
+            with self.subTest(event=event):
+                row = self.campaign(events=[event], thinkingLevel="low")
+                self.assertEqual(row["failure_reason"], "QUOTA_EXHAUSTED")
+                self.assertTrue(row["quota_exhausted"])
 
 
 if __name__ == "__main__":

@@ -412,6 +412,24 @@ def run_bounded(command: list[str], cwd: Path, env: dict, stdout: Path, stderr: 
             return process.returncode, True
 
 
+def configure_campaign(agent: Path) -> None:
+    """Keep installed Pi packages and tool selection. No retries or extra paid cache-warming requests."""
+    path = agent / "settings.json"
+    if path.is_symlink():
+        raise RunnerError(Failure.RECORD_MALFORMED)
+    try:
+        settings = json.loads(path.read_text()) if path.exists() else {}
+    except (ValueError, RecursionError):
+        raise RunnerError(Failure.RECORD_MALFORMED) from None
+    if not isinstance(settings, dict):
+        raise RunnerError(Failure.RECORD_MALFORMED)
+    # Pi 1.7 retries a truncated response after overflow compaction independently of retry.enabled.
+    # Its automatic WebSocket fallback also retries requests before the first streamed event.
+    settings.update(retry={"enabled": False, "maxRetries": 0, "provider": {"maxRetries": 0}},
+                    cacheWarming="off", compaction={"enabled": False}, transport="sse")
+    path.write_text(json.dumps(settings))
+
+
 def episode(args: argparse.Namespace) -> dict:
     task = validate_public(json.loads(Path(args.task_json).read_text()))
     if args.arm not in ARMS:
@@ -495,6 +513,8 @@ def episode(args: argparse.Namespace) -> dict:
             phases["kast_prewarm_seconds"] = round(time.monotonic() - mark, 1)
             phases["kast_prewarm_exit"] = warm.returncode
             phases["kast_prewarm_attempts"] = attempts
+        if args.export:
+            configure_campaign(root / "agent")
         listing = subprocess.run([pi, "--agent-dir", str(root / "agent"), "list"], capture_output=True, text=True,
                                  env={"HOME": str(root / "home"), "PATH": episode_path})
         (record / "pi-list.txt").write_text(listing.stdout + listing.stderr)
@@ -503,7 +523,9 @@ def episode(args: argparse.Namespace) -> dict:
         env = {"HOME": str(root / "home"), "PATH": episode_path, "JAVA_HOME": str(java_home),
                "GRADLE_USER_HOME": gradle_home, "TERM": "dumb", "LANG": args.lang,
                "PI_CODING_AGENT_DIR": str(root / "agent"), "PI_CODING_AGENT_SESSION_DIR": str(root / "sessions")}
-        command = [pi, "--agent-dir", str(root / "agent"), "--session-dir", str(root / "sessions"),
+        # Ignore trust-gated project .pi settings. Pi still loads repository AGENTS.md and CLAUDE.md.
+        isolation = ["--no-approve", "--offline"] if args.export else []
+        command = [pi, *isolation, "--agent-dir", str(root / "agent"), "--session-dir", str(root / "sessions"),
                    "--print", "--mode", "json", "--model", f"{args.provider}/{args.model}",
                    "--thinking", args.thinking, task["prompt"]]
         # An import may have consumed the remaining lifetime. Recheck before exposing even the access token.
@@ -534,7 +556,7 @@ def episode(args: argparse.Namespace) -> dict:
         path.write_bytes(redact(path.read_bytes(), secrets))
     evidence = summarize_trace(trace.read_text(errors="replace"), args.arm, provider=args.provider,
                                model=args.model, thinking=args.thinking, stderr=stderr.read_text(errors="replace"),
-                               levels=session_levels(root / "sessions"))
+                               levels=session_levels(root / "sessions"), campaign=bool(args.export))
     if unsafe or binary:
         evidence["failure_reason"] = (Failure.CREDENTIAL_LEAK if unsafe else Failure.PATCH_FAILED).value
     elif not evidence["quota_exhausted"] and (timed_out or status != 0):
@@ -687,7 +709,8 @@ KAST_SEMANTIC = re.compile(
 
 
 QUOTA = re.compile(
-    r"\b429\b|rate[ _-]?limit|quota[ _-]?(?:exceeded|exhausted)|insufficient_quota|usage limit|too many requests",
+    r"\b429\b|rate[ _-]?limit|quota[ _-]?(?:exceeded|exhausted)|insufficient_quota|usage[ _-]?limit"
+    r"|usage_not_included|too many requests|out of budget|credit balance is too low|rate increased too quickly",
     re.IGNORECASE,
 )
 
@@ -752,18 +775,22 @@ def session_levels(sessions: Path) -> tuple[str, ...]:
 def valid_usage(usage: object) -> bool:
     if not isinstance(usage, dict):
         return False
-    fields = ("input", "output", "totalTokens", "cacheRead", "cacheWrite", "reasoningTokens")
-    return all(type(usage.get(key, 0)) is int and 0 <= usage.get(key, 0) < 2**53 for key in fields)
+    fields = ("input", "output", "totalTokens", "cacheRead", "cacheWrite", "reasoning", "reasoningTokens")
+    return (all(type(usage.get(key, 0)) is int and 0 <= usage.get(key, 0) < 2**53 for key in fields)
+            and usage.get("totalTokens", 0) > 0)
 
 
 def summarize_trace(trace: str, arm: str, *, provider: str = CREDENTIAL_PROVIDER, model: str | None = None,
-                    thinking: str | None = None, stderr: str = "", levels: tuple[str, ...] = ()) -> TraceEvidence:
+                    thinking: str | None = None, stderr: str = "", levels: tuple[str, ...] = (),
+                    campaign: bool = False) -> TraceEvidence:
     """Only expose matches against trusted inputs. Pi text, errors and arbitrary model names stay local."""
     usage, missing, tool_calls, kast_calls, semantic = [], 0, 0, 0, 0
     providers, models, observed_levels = [], [], list(levels)
     quota = bool(QUOTA.search(stderr))
-    malformed = failed = False
-    for line in trace.splitlines():
+    malformed = failed = settled = False
+    last_stop = None
+    # Pi frames its stream with LF. Unicode paragraph separators are legal in message text.
+    for line in trace.split("\n"):
         if not line.strip():
             continue
         try:
@@ -774,12 +801,22 @@ def summarize_trace(trace: str, arm: str, *, provider: str = CREDENTIAL_PROVIDER
         if not isinstance(event, dict):
             malformed = True
             continue
-        if event.get("type") == "thinking_level_change":
+        kind = event.get("type")
+        if kind == "thinking_level_change":
             observed_levels.append(event.get("thinkingLevel"))
-        if event.get("type") in ("error", "auto_retry_start", "auto_retry_end"):
-            quota |= bool(QUOTA.search(str(event.get("errorMessage", event.get("error", "")))))
-            failed |= event.get("type") == "error"
-        if event.get("type") != "message_end":
+        if kind == "thinking_level_changed":
+            observed_levels.append(event.get("level"))
+        if kind in ("error", "auto_retry_start", "auto_retry_end", "compaction_end", "summarization_retry_scheduled"):
+            quota |= any(QUOTA.search(str(event.get(key, ""))) for key in ("errorMessage", "error", "finalError"))
+            failed |= kind == "error" or campaign
+        if kind == "agent_settled":
+            settled = event.get("aborted") is False
+            failed |= not settled
+        if kind in ("agent_start", "message_start", "message_end"):
+            settled = False
+        if kind == "agent_end" and event.get("willRetry") is True and campaign:
+            failed = True
+        if kind != "message_end":
             continue
         message = event.get("message")
         if not isinstance(message, dict):
@@ -789,11 +826,14 @@ def summarize_trace(trace: str, arm: str, *, provider: str = CREDENTIAL_PROVIDER
             continue
         providers.append(message.get("provider"))
         models.append(message.get("model"))
-        for key in ("thinkingLevel", "reasoningEffort"):
+        if "responseModel" in message:
+            models.append(message["responseModel"])
+        for key in ("thinkingLevel", "providerThinkingLevel", "reasoningEffort"):
             if key in message:
                 observed_levels.append(message[key])
         quota |= bool(QUOTA.search(str(message.get("errorMessage", ""))))
-        failed |= message.get("stopReason") in ("error", "aborted")
+        last_stop = message.get("stopReason")
+        failed |= last_stop in ("error", "aborted") or campaign and last_stop not in ("stop", "toolUse")
         receipt = message.get("usage")
         if not valid_usage(receipt) or (model and not {"input", "output", "totalTokens"}.issubset(receipt)):
             missing += 1
@@ -814,6 +854,10 @@ def summarize_trace(trace: str, arm: str, *, provider: str = CREDENTIAL_PROVIDER
     provider_ok = bool(providers) and all(value == provider for value in providers)
     model_ok = (bool(models) and all(value == model for value in models)) if model else None
     thinking_ok = all(value == thinking for value in observed_levels) if thinking else None
+    if campaign:
+        # Print mode can return zero even after a truncated, aborted or incomplete response.
+        failed |= not settled or last_stop != "stop"
+        thinking_ok = bool(observed_levels) and thinking_ok
     source_leak = arm == "source" and re.search(r"kast", trace, re.IGNORECASE) is not None
     failures = (
         (quota, Failure.QUOTA_EXHAUSTED), (malformed, Failure.INVALID_TRACE),
@@ -823,7 +867,9 @@ def summarize_trace(trace: str, arm: str, *, provider: str = CREDENTIAL_PROVIDER
     )
     inputs = sum(u.get("input", 0) for u in usage)
     outputs = sum(u.get("output", 0) for u in usage)
-    reasoning = [u["reasoningTokens"] for u in usage if "reasoningTokens" in u]
+    # Pi 1.7 includes reasoning in output. Never add this breakdown back into the total.
+    reasoning = [u.get("reasoning", u.get("reasoningTokens")) for u in usage
+                 if "reasoning" in u or "reasoningTokens" in u]
     return TraceEvidence(
         calls=len(usage), missing_usage=missing, total_tokens=sum(u.get("totalTokens", 0) for u in usage),
         input_tokens=inputs, output_tokens=outputs, input_plus_output=inputs + outputs,

@@ -89,9 +89,17 @@ Give `episode --credential` a private file and use `--consume-credential` to rem
 For a separate, opt-in comparison, `--provider anthropic` takes a raw Anthropic API key file and uses API billing.
 Keep these observations separate from the registered study. Give both arms the same Pi version, exact model ID,
 thinking level, prompt, tools and timeout. The runner checks every assistant message against the selected provider
-and model. `thinking_source` distinguishes a setting observed in Pi's journal or events from an argument alone.
-An observed conflict, a missing usage receipt or a source-arm leak invalidates the episode. A provider quota error
-sets `quota_exhausted` so the caller can pause admission without replaying any episode.
+and exact model, including any concrete `responseModel` the provider reports. Campaign exports require the effective
+thinking level in the journal or events (`thinking_source` must be `trace`). A command argument alone is insufficient.
+Each assistant turn needs a nonzero token receipt. Reported reasoning tokens are part of the output count.
+The last assistant message must finish with `stop` and Pi must emit `agent_settled` without an abort.
+A source-arm leak invalidates the episode. A provider quota error sets `quota_exhausted` so the caller can pause admission.
+
+For campaign episodes (`--export`), Pi 1.7.0 uses server-sent events and disables agent retries, provider retries,
+cache warming and automatic compaction. This avoids a second paid request after a transport failure or a truncated
+response. `--offline` disables startup catalog refreshes while allowing the requested model call. `--no-approve`
+ignores project-local Pi configuration. Repository `AGENTS.md` and `CLAUDE.md` still load, and both arms keep Pi's
+default tools.
 
 Use separate directories for `--record` and `--export`. Keep the raw record on the disposable worker. For an episode,
 the export contains only `episode.json` and `patch.diff`. Grade only a record with a null `failure_reason`. For a grade,
