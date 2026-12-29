@@ -195,6 +195,44 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         )
     }
 
+    /** `remove(int)` is the overload without a key. The class file says that it is another function. */
+    fun testAKeyStandsWhenOnlyAnotherOverloadHasNone() = runBlocking {
+        val kotlin =
+            """
+            package demo
+            fun remove(names: java.util.ArrayList<String>, sizes: java.util.ArrayList<Int>, last: java.util.LinkedList<Int>) {
+                names.remove("a")
+                sizes.remove(1)
+                sizes.removeAt(0)
+                last.remove(1)
+                last.removeAt(0)
+            }
+            """
+        val java =
+            """
+            package demo;
+            class Removal {
+                void remove(java.util.ArrayList<Integer> sizes) {
+                    sizes.remove(Integer.valueOf(1));
+                    sizes.remove(0);
+                }
+            }
+            """
+        val sources = mapOf("demo/Remove.kt" to kotlin.trimIndent(), "demo/Removal.java" to java.trimIndent())
+        val fixture = checkout("only", sdk(), SOURCES + sources)
+
+        assertEquals(
+            mapOf(
+                "v1:library:java_method:java.util.ArrayList.remove:(java.lang.Object)" to
+                    listOf("Removal.java", "Remove.kt", "Remove.kt"),
+                "v1:library:java_method:java.util.LinkedList.remove:(java.lang.Object)" to listOf("Remove.kt"),
+            ),
+            listOf("ArrayList", "LinkedList")
+                .map { "v1:library:java_method:java.util.$it.remove:(java.lang.Object)" }
+                .associateWith { fixture.references(it) },
+        )
+    }
+
     private fun addLibrary(archive: Path) = addLibraryRoot("jar://$archive!/")
 
     private fun addLibraryRoot(url: String) =

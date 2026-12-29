@@ -70,7 +70,7 @@ internal class IntellijSupplementalDiscoveryQuery(
             }
             is SymbolDiscoveryTarget.LibraryFunction ->
                 collectLibraryFunctions(
-                    compiled = compiledFunctions(project, target.member, compiledScope.nativeScope),
+                    compiled = compiledFunctions(project, target.key, compiledScope.nativeScope),
                     request = request,
                     collector = collector,
                 )

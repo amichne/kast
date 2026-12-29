@@ -62,11 +62,13 @@ private fun KaSession.libraryOverload(declaration: PsiNamedElement): Declaration
     when (declaration) {
         is KtNamedFunction -> overloadOf(declaration.symbol, emptyList())
         is KtLightElement<*, *> -> DeclarationOverload.Unstated
-        is PsiMethod ->
-            if (declaration.isConstructor) DeclarationOverload.Unstated
-            else DeclarationOverload.ofJava(declaration.parameterList.parameters.map { it.type.erased() })
+        is PsiMethod -> if (declaration.isConstructor) DeclarationOverload.Unstated else declaration.erasedOverload()
         else -> DeclarationOverload.Unstated
     }
+
+/** The overload that the class file of a Java method states, without the compiler. */
+fun PsiMethod.erasedOverload(): DeclarationOverload =
+    DeclarationOverload.ofJava(parameterList.parameters.map { it.type.erased() })
 
 /** A parameter with `...` is an array here, as it is in the class file. */
 private fun PsiType.erased(): String =

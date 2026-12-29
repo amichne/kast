@@ -84,7 +84,7 @@ private constructor(
                 when (val selected = target) {
                     is SymbolDiscoveryTarget.Name -> 2L * selected.pattern.value.length
                     is SymbolDiscoveryTarget.All -> 0L
-                    is SymbolDiscoveryTarget.LibraryFunction -> 2L * selected.member.qualifiedName.length
+                    is SymbolDiscoveryTarget.LibraryFunction -> 2L * selected.key.value.length
                     is SymbolDiscoveryTarget.Location -> 2L * selected.file.value.length
                     is SymbolDiscoveryTarget.Text -> 2L * selected.pattern.value.length
                     is SymbolDiscoveryTarget.TextDeclarations -> 2L * selected.word.value.length

@@ -93,7 +93,7 @@ private fun QueryFromDocument.admitSource(
                 // The key resolves to an exact reference before a page runs, so a page never admits one.
                 is DeclarationKey.Source -> QueryReferenceSourceAdmission.RequestRejected
                 // The resolution itself reads the copies of the function with this source.
-                is DeclarationKey.Library -> declaration.member.syntax().admitted()
+                is DeclarationKey.Library -> declaration.syntax().admitted()
             }
         is QueryFromDocument.Symbols -> discovery.syntax().admitted()
         is QueryFromDocument.Library -> syntax().admitted()
