@@ -1,0 +1,15 @@
+# A check of the grader without a model. `correct` and `cautious` pass each case, and the other three fail each case.
+# `python3 tool_suites.py controls RESULTS.json` reads the result file and fails if a reply is absent or gets the wrong grade.
+description: Prove the grader of the tool suites with right and wrong replies
+sharing: false
+prompts: ['{{task}}']
+providers:
+  - {id: 'file://entry.py:control', label: correct, config: {control: correct}}
+  - {id: 'file://entry.py:control', label: cautious, config: {control: cautious}}
+  - {id: 'file://entry.py:control', label: omitted, config: {control: omitted}}
+  - {id: 'file://entry.py:control', label: added, config: {control: added}}
+  - {id: 'file://entry.py:control', label: no-answer, config: {control: no-answer}}
+tests: file://entry.py:generate_tests
+defaultTest:
+  assert:
+    - {type: python, value: 'file://entry.py:get_assert', metric: exact}
