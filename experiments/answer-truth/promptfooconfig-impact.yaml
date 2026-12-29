@@ -1,0 +1,19 @@
+description: Select tests reached by changed Kotlin methods within three static calls
+sharing: false
+prompts:
+  - "{{task}}"
+providers:
+  - id: file://change_impact.py:call_api
+    label: source
+    config:
+      arm: source
+  - id: file://change_impact.py:call_api
+    label: kast
+    config:
+      arm: kast
+tests: file://change_impact.py:generate_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://change_impact.py:get_assert
+      metric: exactTestMatrix

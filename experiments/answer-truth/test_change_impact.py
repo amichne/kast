@@ -1,0 +1,44 @@
+"""Use the same impact assertion for direct calls, shortest distances and duplicate evidence."""
+
+import unittest
+from unittest.mock import patch
+
+import change_impact as impact
+from name_frequency import Arm
+
+
+class ImpactTest(unittest.TestCase):
+    def test_shortest_distance_survives_two_paths_a_cycle_and_the_depth_bound(self):
+        callers = {"change": {"a", "b"}, "a": {"b", "test"}, "b": {"a", "c"}, "c": {"test", "x"}, "x": {"tooFar"}}
+        self.assertEqual({"a": 1, "b": 1, "c": 2, "test": 2, "x": 3}, impact.walk("change", callers))
+
+    def test_right_test_wrong_distance_and_right_test_wrong_root_both_fail(self):
+        case = impact.Case("trial", (
+            impact.Root("f", "src/main/F.kt", 11, 10, {"T001": 1, "T002": 3}),
+            impact.Root("g", "src/main/F.kt", 21, 51, {"T003": 2}),
+        ))
+        with patch.object(impact, "catalog", return_value={"trial": case}):
+            [test] = impact.generate_tests()
+            self.assertNotIn("T003", test["vars"]["task"])
+            self.assertNotIn("evidence/", impact.instructions(case, Arm.SOURCE))
+            self.assertIn("evidence/", impact.instructions(case, Arm.KAST))
+            correct = "F02 T003 2\nF01 T001 1\nF01 T002 3\n"
+            self.assertTrue(impact.get_assert(correct, test)["pass"])
+            for wrong in (correct.replace("T002 3", "T002 2"), correct.replace("F02", "F01"),
+                          correct + "F02 T001 1", correct + "F02 T003 2", correct[11:], "", "none"):
+                with self.subTest(answer=wrong):
+                    self.assertFalse(impact.get_assert(wrong, test)["pass"])
+            shifted = impact.score(case, correct.replace("T002 3", "T002 2"))
+            self.assertEqual((0, 0, 1), (shifted.missed, shifted.extra, shifted.wrong_depth))
+
+    def test_frozen_cases_clear_both_solved_sizes_without_reusing_a_root(self):
+        cases = list(impact.catalog().values())
+        self.assertEqual(25, len(cases))
+        self.assertEqual(125, len({(r.file, r.line) for c in cases for r in c.roots}))
+        self.assertEqual(13955, sum(len(c.expected) for c in cases))
+        self.assertEqual(10425, sum(d > 1 for c in cases for d in c.expected.values()))
+        self.assertEqual(6, len(impact.screen()))
+        for c in cases:
+            self.assertEqual(5, len(c.roots))
+            self.assertGreater(sum(r.direct_lines for r in c.roots), 56)
+            self.assertGreater(len(c.expected), 56)

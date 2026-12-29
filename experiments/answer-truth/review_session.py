@@ -72,7 +72,7 @@ def sandbox(episode: Path) -> list[str]:
              "--ro-bind", str((episode / "source").resolve(strict=True)), f"/work/{module}/src"]
     if (episode / "edits").is_dir():
         args += ["--bind", str(episode / "edits"), f"/work/{module}/src/test/java"]
-    for name in ("changes.tsv", "task.txt", "evidence"):
+    for name in ("changes.tsv", "task.txt", "tests.tsv", "evidence"):
         if (episode / name).exists():
             args += ["--ro-bind", str(episode / name), f"/work/{name}"]
     return [*args, "--chdir", "/work", "/bin/bash", "--noprofile", "--norc"]
@@ -90,18 +90,21 @@ def isolate(episode: Path, source: Path, module: str, *, writable_tests: bool = 
 
 
 def capture(case: nf.Case | migration.Batch, checkout: Path, episode: Path, scope: str) -> None:
-    """Save each real uses reply verbatim, preserving incomplete answers and their exit status."""
+    commands = [(label, ["kast", "uses", "--name", t.name, "--file", t.file, "--line", str(t.line),
+                         "--relation-in", scope, "--json"]) for label, t in case.labelled]
+    reports(commands, checkout, episode)
+
+
+def reports(commands: list[tuple[str, list[str]]], checkout: Path, episode: Path) -> None:
+    """Save each reply verbatim, preserving incomplete answers and their exit status."""
     evidence = episode / "evidence"
     evidence.mkdir()
     with (episode / "queries.tsv").open("x", newline="") as stream:
         log = csv.writer(stream, delimiter="\t", lineterminator="\n")
         log.writerow(("label", "exit", "state", "milliseconds", "bytes", "sha256"))
-        for label, t in case.labelled:
+        for label, command in commands:
             start = time.monotonic_ns()
-            result = subprocess.run(
-                ["kast", "uses", "--name", t.name, "--file", t.file, "--line", str(t.line),
-                 "--relation-in", scope, "--json"], cwd=checkout, capture_output=True, timeout=600,
-            )
+            result = subprocess.run(command, cwd=checkout, capture_output=True, timeout=600)
             ms = (time.monotonic_ns() - start) // 1_000_000
             if result.returncode not in (0, 10):
                 raise ValueError(f"Kast rejected {label}, exit {result.returncode}: {result.stdout[:300]!r}")

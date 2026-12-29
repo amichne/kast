@@ -1,0 +1,64 @@
+# Which tests does this change reach?
+
+## Plan recorded on 29 December 2026, before the first task read
+
+A CI engineer needs to route five changes in one production file to the tests that
+exercise them. Build a matrix of change, test and shortest static call distance, up
+to three hops. A test can cover more than one change. A route through a helper matters
+even when a search for the changed name in the test comes up empty.
+
+**The primary outcome is a complete, exact matrix for all five changes.** Also count
+correct per-function matrices, missing pairs, extra pairs, incorrect shortest distances,
+omitted tests and unnecessary tests in the union that CI would run. A repeated row or
+invalid format fails the matrix. A script can write the file. There is no output-size cap.
+
+### Independent population
+
+Use the same [KotlinPoet pin and environment](builders.md) as the builder screen. Resolve
+unmodified production and test sources together with Kotlin's 1.8.21 JVM compiler.
+For each explicit Kotlin call expression that resolves to a named Kotlin function, add
+an edge from the surrounding named function. Include calls in lambdas. Exclude constructors,
+property reads, infix and operator syntax, function references, external libraries and
+runtime dispatch. The [test inventory](cases/impact-tests.tsv) contains all 825 Kotlin
+functions annotated with `@Test`. The agent sees this inventory in each arm.
+
+[Select](change_impact.py) from the compiler edges. Do not consult Kast for selection.
+One development probe of `FunSpec.addStatement` at line 531 established how to read
+the walk response, so exclude that root. Take production functions with identifier names
+that reach at least five tests, including at least one indirectly. Group by file. Take
+the methods with the most distinct direct call lines until the assigned count exceeds
+56. Fill to five with the most indirectly covered of the remaining methods. Rank ties by
+the full declaration path and line string. Discard batches with fewer than 20 indirect
+pairs. Repeat without replacement. The [frozen key](cases/impact.tsv) covers 125 different
+functions in 12 files and 13,955 change-test pairs in 25 cases. Of those pairs 10,425
+are indirect. Tests and intermediate paths can recur. These are not 13,955 independent trials.
+
+### Run order and controls
+
+Sort cases by the number of expected pairs, then ID. Split at the integer parts of
+`25 × i / 6` for i from 1 to 5. In each group take the lowest SHA-256 of
+`impact-20261229:` plus ID. Run these six with source only, starting with the smallest
+stratum. They are `impact-ParameterizedTypeName-1`, `impact-FunSpec-4`, `impact-TypeSpec-2`,
+`impact-ParameterSpec-1`, `impact-PropertySpec-1` and `impact-FunSpec-1`.
+Use the [admission rule](corpus.md#admit-a-task). At least two misses are needed.
+Reject the whole family if there is insufficient room. Discard the screen and a separate
+fresh pair on `impact-ParameterizedTypeName-1` that checks timing and report handoff.
+
+Run fresh Sol 6.2 low sessions in the [isolated shell](review_session.py) with the same
+instructions, source tree, list of changes, test inventory, scripting tools and 25 minutes.
+Only the Kast arm also gets the five original `kast walk --relation callers --depth 3 --json`
+reports and the field guidance in its task. Retain incomplete answers. Walk follows the
+callers and reports their depth. It does not deliver the requested test matrix. The agent
+must map declarations to tests, handle overlaps and verify the result. Source can script
+its own analysis. Agents work from source without the project build or the hidden compiler.
+The study tests a workflow that supplies reports, not voluntary adoption.
+
+If admitted, compare one fresh pair per case on all 25 cases in key order. Alternate the
+first arm, starting with source. Compare exact outcomes with two-sided exact McNemar at 0.05.
+For a stability check repeat with reversed first arm and report it separately. Include a
+sensitivity check aggregated by production file, because cases share a project and paths.
+Charge from first task read to submission, plus the serial queries. Include every attempt
+in elapsed time per exact matrix. Show paired median ratio, cases both solved and the cold
+workspace wait separately. Timing is secondary. A timeout or absent submission fails and
+uses the full allowance. Record failed launches before task access and infrastructure
+replacements separately. No token or price claim is possible without session receipts.
