@@ -1,5 +1,8 @@
 # Answer-truth suite
 
+[Agent productivity and cost](agent-productivity.md) compares time to a complete CI plan,
+model spend for the same verified work and the effect of accepting small errors.
+
 This suite asks Kast fixed questions and compares each answer with expected values that never came from Kast.
 The retrieval checks run without a model. [Cases](#cases) describes gates A, B and D.
 
