@@ -1,0 +1,6 @@
+case	main	kast	label	exit	state	milliseconds	bytes	sha256	records	gaps	limitations
+impact-ParameterizedTypeName-1	c800d9fabdf1c1fead152731b0f101742313529b	0.0.6297	F01	0	COMPLETE	20142	74576	c4e94a2eb637bc72a8e2b59fd0230cd5e5c5a25e616436277d4742451fff65b1	104	-	-
+impact-ParameterizedTypeName-1	c800d9fabdf1c1fead152731b0f101742313529b	0.0.6297	F02	0	COMPLETE	1122	18905	5b0a4f1de8ee7d2a32b653a8ad7f08a9e20db8082f0e0ccf6e63b2d42f6fbf5a	26	-	-
+impact-ParameterizedTypeName-1	c800d9fabdf1c1fead152731b0f101742313529b	0.0.6297	F03	0	COMPLETE	1350	28981	f3f0568345c4253cc9c202262577cb69f635698348c9d0ba9608ee6dce1d3b6f	41	-	-
+impact-ParameterizedTypeName-1	c800d9fabdf1c1fead152731b0f101742313529b	0.0.6297	F04	0	COMPLETE	1397	36870	ab18b358e52a9f7df472092a7a287c5572129f1cf7d813dda339e9d7933bcc62	53	-	-
+impact-ParameterizedTypeName-1	c800d9fabdf1c1fead152731b0f101742313529b	0.0.6297	F05	0	COMPLETE	692	6238	0d7f323f4da5fbb0dd35882e59c379961ac67954620515238c0542ca80f5c27f	8	-	-

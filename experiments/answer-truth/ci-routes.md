@@ -100,6 +100,9 @@ exit code 100. Use the same [isolated session procedure](test-impact.md#reproduc
 with `impact_session.py --routes prepare` and `impact_session.py --routes collect`.
 Use `route_report.py` for elapsed time, quality and pairing. Keep screen,
 tracer, comparison and repeat in separate directories and separate tables.
+Use `--reports NEW_FILE.tsv` when collecting a paired run to see every
+walk's duration, status, byte count, record count, gaps, limitations and
+SHA-256. A partial walk stays partial even when the submitted plan passes.
 
 For a paired run pass `--by-case NEW_FILE.tsv` to `route_report.py` to see
 each project's raw counts per case and total milliseconds including queries.

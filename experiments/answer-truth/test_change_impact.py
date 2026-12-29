@@ -1,15 +1,39 @@
 """Use the same impact assertion for direct calls, shortest distances and duplicate evidence."""
 
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import change_impact as impact
+import impact_session as delivery
 from name_frequency import Arm
 
 
 class ImpactTest(unittest.TestCase):
+    def test_partial_walk_receipt_reports_actual_coverage_and_rejects_changed_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "evidence").mkdir()
+            raw = json.dumps({"walk": {"relation": "CALLERS", "depth": 3}, "records": [{}, {}],
+                              "completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE"]},
+                              "unproven": {"limitations": ["WORK_LIMIT_REACHED"]}}).encode()
+            (root / "evidence/F01.json").write_bytes(raw)
+            row = {"label": "F01", "exit": "10", "milliseconds": "1300", "bytes": str(len(raw)),
+                   "state": "PARTIAL", "sha256": hashlib.sha256(raw).hexdigest()}
+            receipt = delivery.walk_receipt(root, row, 3)
+            self.assertEqual(2, receipt["records"])
+            self.assertEqual("NOT_EXHAUSTIVE", receipt["gaps"])
+            self.assertEqual("WORK_LIMIT_REACHED", receipt["limitations"])
+            for bad in (dict(row, exit="0"), dict(row, state="COMPLETE"), dict(row, bytes="3"),
+                        dict(row, sha256="other"), dict(row, milliseconds="-1")):
+                with self.assertRaises(ValueError):
+                    delivery.walk_receipt(root, bad, 3)
+            with self.assertRaises(ValueError):
+                delivery.walk_receipt(root, row, 4)
+
     def test_unresolved_graph_endpoints_and_duplicate_definitions_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -3,6 +3,7 @@
 import argparse
 import csv
 import hashlib
+import json
 import subprocess
 from dataclasses import asdict
 from pathlib import Path
@@ -101,7 +102,21 @@ def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str) ->
     return session.launcher(episode)
 
 
-def observation(episode: Path, study=impact) -> dict:
+def walk_receipt(episode: Path, row: dict, depth: int) -> dict:
+    raw = (episode / "evidence" / (row["label"] + ".json")).read_bytes()
+    data = json.loads(raw)
+    state = data["completeness"]["state"]
+    if (hashlib.sha256(raw).hexdigest() != row["sha256"] or len(raw) != int(row["bytes"])
+            or int(row["milliseconds"]) < 0 or state != row["state"]
+            or int(row["exit"]) != (0 if state == "COMPLETE" else 10)
+            or data["walk"]["relation"] != "CALLERS" or data["walk"]["depth"] != depth):
+        raise ValueError("Changed evidence or inconsistent query receipt")
+    return {**row, "records": len(data["records"]),
+            "gaps": ",".join(data["completeness"].get("gaps", ())) or "-",
+            "limitations": ",".join((data.get("unproven") or {}).get("limitations", ())) or "-"}
+
+
+def observation(episode: Path, study=impact, reports: list[dict] | None = None) -> dict:
     case = lookup(episode.parent.name, study)
     arm = Arm(episode.name)
     name, project = workspace(case)
@@ -122,9 +137,9 @@ def observation(episode: Path, study=impact) -> dict:
     if arm is Arm.KAST:
         with (episode / "queries.tsv").open() as stream:
             for row in csv.DictReader(stream, delimiter="\t"):
-                raw = (episode / "evidence" / (row["label"] + ".json")).read_bytes()
-                if hashlib.sha256(raw).hexdigest() != row["sha256"]:
-                    raise ValueError("Changed evidence")
+                receipt = walk_receipt(episode, row, study.DEPTH)
+                if reports is not None:
+                    reports.append({"case": case.name, "main": record["main"], "kast": record["kast"], **receipt})
                 complete += row["state"] == "COMPLETE"
     return {**record, **asdict(work), "total_ms": work.total_ms, "complete_reports": complete,
             "timed_out": int(timeout), "task_sha256": study.fingerprint(case, arm),
@@ -204,6 +219,7 @@ def main():
     finish = commands.add_parser("collect")
     finish.add_argument("--run", type=Path, required=True)
     finish.add_argument("--out", type=Path, required=True)
+    finish.add_argument("--reports", type=Path, help="Also write an audit row per Kast query")
     control = commands.add_parser("controls")
     control.add_argument("--out", type=Path, required=True)
     control.add_argument("--java", action="store_true")
@@ -216,7 +232,13 @@ def main():
     elif args.action == "prepare":
         print(prepare(args.run.resolve(), lookup(args.case, study), Arm(args.arm), args.model))
     elif args.action == "collect":
-        write([observation(f.parent, study) for f in sorted(args.run.glob("*/*/session.tsv"))], args.out)
+        reports = []
+        rows = [observation(f.parent, study, reports) for f in sorted(args.run.glob("*/*/session.tsv"))]
+        if args.reports and not reports:
+            parser.error("--reports needs Kast sessions")
+        write(rows, args.out)
+        if args.reports:
+            write(reports, args.reports)
     else:
         if args.java and not args.routes:
             parser.error("Java controls require --routes")

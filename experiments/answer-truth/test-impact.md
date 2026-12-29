@@ -105,7 +105,8 @@ before any task access. Both participants started fresh on the new build.
 
 Source included `aliasedImports` and `filerClassesWithTabIndent`. Each test
 is four calls from `parameterizedBy` at line 132. All five Kast walks reported
-complete. The first query alone took 20.142 seconds. Waiting for the new
+complete. The [query receipts](impact-tracer-queries.tsv) show that the
+first query alone took 20.142 seconds. Waiting for the new
 build to prepare the existing workspace took another 61.565 seconds, making
 the first total 168.424 seconds with setup. A single pair does not establish
 a speedup. The study stays closed. Promptfoo returned one pass, one failure
