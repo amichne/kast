@@ -25,18 +25,22 @@ internal fun KtReference.namesDeclarationSet(): Boolean =
 /**
  * A reference that names a declaration set references the subject when one candidate is the subject. It is different
  * only when every candidate is a source-less symbol or another projected declaration; any other candidate keeps the
- * occurrence unresolved.
+ * occurrence unresolved. A candidate that a type inherits from two supertypes stands for both declarations.
  */
 internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
     reference: KtReference,
     subject: RelationEndpoint,
-): IntellijReferenceTargetResult =
-    confirmCandidates(
+): IntellijReferenceTargetResult {
+    val candidates =
         observation.observedAnalyze(reference.element) {
             reference.resolveToSymbols().map { IntellijNamedTarget.of(it.psi) }
-        },
-        subject,
-    )
+        }
+    return when (val named = confirmCandidates(candidates, subject)) {
+        IntellijReferenceTargetResult.Different -> confirmMergedMember(reference, subject)
+        is IntellijReferenceTargetResult.Confirmed,
+        IntellijReferenceTargetResult.Unresolved -> named
+    }
+}
 
 /**
  * A Javadoc `{@link Type#member}` or `@see Type#member` without a parameter list names every overload, and so does a

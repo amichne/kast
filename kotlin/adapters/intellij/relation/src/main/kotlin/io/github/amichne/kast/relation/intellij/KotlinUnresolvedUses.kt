@@ -1,13 +1,16 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiReference
+import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
+import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
 /**
  * ReferencesSearch can drop an unresolved name before the relation provider sees it. Check the indexed Kotlin names in
@@ -56,8 +59,17 @@ internal sealed interface KotlinUnresolvedUses {
             val work = SelectorWork(collector)
             val exhausted =
                 observation.forEachKotlinName(subject.project, indexedNames(work), admission) { site ->
-                    val candidate = subject.isOpenAt(site, observation) || isMergedAt(site, observation)
-                    !candidate || process(site.mainReference)
+                    when {
+                        isMergedAt(site, observation) ->
+                            process(site.mainReference) &&
+                                aliasUses(site)
+                                    .filter { it !in known && canContribute(it) }
+                                    .all { use ->
+                                        work.reserve() && (!isMergedAt(use, observation) || process(use.mainReference))
+                                    }
+                        subject.isOpenAt(site, observation) -> process(site.mainReference)
+                        else -> true
+                    }
                 }
             return work.finish(exhausted)
         }
@@ -78,16 +90,24 @@ internal sealed interface KotlinUnresolvedUses {
                 scope = sources.nativeScope,
                 restrict = { it.intersectWith(subject.declaration.namedScope()) },
                 packages = destination.constraints.packageName?.let { KotlinNamePackages(it, auxiliary) },
-                eligible = { site -> site !in known && subject.canBeNamedAt(site) && canContribute(site) },
+                eligible = { site ->
+                    site !in known &&
+                        (subject.canBeNamedAt(site) || canBeMerged && site.isImported()) &&
+                        canContribute(site)
+                },
                 reserve = work::reserve,
             )
 
-        /** A lambda can be registered in one file and invoked by a caller in another. */
+        /**
+         * A lambda can be registered in one file and invoked by a caller in another. The name that registers it can be
+         * an alias, so an import can lead to it.
+         */
         private val auxiliary: ((KtSimpleNameExpression) -> Boolean)? =
             if (destination.request.meaning == RelationMeaning.Callers)
                 { site ->
                     site is KtNameReferenceExpression &&
-                        IntellijCallbackCallerProjection.isCandidate(site.mainReference)
+                        (canBeMerged && site.isImported() ||
+                            IntellijCallbackCallerProjection.isCandidate(site.mainReference))
                 }
             else null
 
@@ -110,6 +130,15 @@ internal sealed interface KotlinUnresolvedUses {
                     if (destination.request.meaning == RelationMeaning.TypeUses) None
                     else Named(subject, destination, sources)
             }
+    }
+}
+
+/** An alias has effect in the file of its import only, and does not contain the name that the word index finds. */
+private fun aliasUses(site: KtSimpleNameExpression): List<KtSimpleNameExpression> {
+    val alias = site.getStrictParentOfType<KtImportDirective>()?.aliasName
+    if (alias == null) return emptyList()
+    return PsiTreeUtil.collectElementsOfType(site.containingFile, KtSimpleNameExpression::class.java).filter {
+        it.getReferencedName() == alias
     }
 }
 
