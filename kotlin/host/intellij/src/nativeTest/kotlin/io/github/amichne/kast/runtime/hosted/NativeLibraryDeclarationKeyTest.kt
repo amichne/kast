@@ -7,16 +7,10 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.search.UseScopeEnlarger
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.IndexingTestUtil
-import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.DeclarationKeyAbsenceDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
-import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
-import io.github.amichne.kast.protocol.contract.QueryOutputDocument
-import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
-import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
-import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.relation.intellij.LibraryDirectoryUseScope
 import java.nio.file.Files
 import java.nio.file.Path
@@ -310,25 +304,6 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         for ((name, owner) in listOf("Path" to "java.nio.file", "Regex" to "kotlin.text", "indices" to "kotlin.text")) {
             val rows = fixture.rows(run(QueryFromDocument.Library(packetQueryText(name), packetQueryText(owner))))
             assertEquals(name, setOf(absent), rows.map { it.key }.toSet())
-        }
-    }
-
-    private fun related(kind: RelationKindDocument) =
-        QueryStepDocument.Related(kind, QueryExpansionScopeDocument.Workspace)
-
-    /** The file of each reference to each copy of the function, in a complete answer. */
-    private suspend fun NativeScopedTraceFixture.references(key: String): List<String> {
-        val question =
-            run(source(key), related(RelationKindDocument.REFERENCES)).copy(output = QueryOutputDocument.Occurrences)
-        return when (val answer = answer(question)) {
-            is OperationOutcome.Complete ->
-                answer.evidence.payload.items.values
-                    .map { checkNotNull(it as? QueryResultItemDocument.ReferenceOccurrence) }
-                    .map { it.occurrence.occurrence.file.value }
-                    .map { it.substringAfterLast('/') }
-                    .sorted()
-            is OperationOutcome.Qualified -> error("$key: ${answer.qualification}")
-            is OperationOutcome.Rejected -> error("$key: ${answer.reason}")
         }
     }
 }
