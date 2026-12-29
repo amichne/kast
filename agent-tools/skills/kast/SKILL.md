@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Find Kotlin and Java callers, overrides, implementations and edit impact in Gradle projects. For a known declaration, run `kast uses --name NAME --file PATH --line LINE`. Add `--relation-in DIR` to scope uses. Check calls and callable references. For a name alone, run `kast find NAME`. Read the skill for relations, absence proofs, declared effects or a rejected call.
+description: Find Kotlin and Java callers, overrides, implementations and edit impact in Gradle projects. For a known declaration, run `kast uses --name NAME --file PATH --line LINE`. Add `--relation-in DIR` to scope uses. Check calls and callable references. For a name alone, run `kast find NAME`. Read the skill for relations, functions by return type, calls of library functions, untested functions, call rules, absence proofs, declared effects or a rejected call.
 ---
 
 # Kast
@@ -80,6 +80,19 @@ A `callers` answer that is not complete, such as `CALLBACK_GRAPH_UNPROVEN`, can 
 When the question is which lines to change, answer it from `uses`.
 Do not compose `kast query` calls when a verb answers the question. A verb applies the paging, recovery and
 completeness checks for you.
+
+### Details — Choose a command for a whole set
+
+Text does not show an inferred type, the overload of a call, or the class that owns a member. When the question asks for each match,
+start with the command, and read its section first:
+
+| Question | Command |
+| --- | --- |
+| Which functions return a type, or have an annotation or a modifier? | [`kast recipe collect --all --kind function --in DIR --return-type CLASS`](recipes.md#find-declarations-by-annotation-modifier-or-type) |
+| Where does the project call a JDK or library function? | [`kast recipe collect --library PACKAGE --name NAME`](recipes.md#find-uses-of-a-library-declaration), then `kast uses --ref "$ref"` |
+| Which functions does no test call? | [One query with an anti join](recipes.md#find-public-functions-without-direct-test-calls) |
+| Do the calls agree with a rule and its baseline? | [`kast rule check RULE_FILE --baseline BASELINE_FILE`](public-cli.md#example--check-a-committed-rule) |
+| Which calls can one replacement change, and which stay? | [`kast edit plan-call-replacement --request FILE`](public-cli.md#details--preview-a-call-replacement) |
 
 ### Example — Check diagnostics after an edit
 
