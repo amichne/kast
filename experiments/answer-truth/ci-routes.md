@@ -194,3 +194,18 @@ ROUTE_SUBMISSIONS="$PWD/routes-tracer.tsv" promptfoo eval \
 ```
 
 The replay had one pass, one failure and no errors.
+
+### Productivity checks for the comparisons
+
+Before the full comparisons, add two descriptive checks to help interpret
+the timing results. Count exact plans per hour by dividing verified plans
+by total time across all attempts, including failed sessions and queries.
+Report it again after adding one measured setup per workspace. The hours
+are the sum of individual delivery times, even when sessions ran in parallel.
+
+Also count pairs where one arm finishes strictly sooner with at least the
+other arm's fraction of verified proofs. Report faster but lower-quality
+deliveries and elapsed-time ties separately. Charge queries to each pair.
+Keep shared setup out of this per-pair count. Apply both checks to the
+[Java comparison](java-routes.md) as well. These checks do not change the
+primary outcome, planned population or admission rule.

@@ -21,6 +21,24 @@ def receipt(case, arm, elapsed=10_000, *, omit=False):
 
 
 class RouteReportTest(unittest.TestCase):
+    def test_productivity_separates_fast_but_worse_work_and_charges_every_attempt(self):
+        cases = list(routes.catalog().values())[:4]
+        rows = []
+        for case, (source_time, kast_time, error) in zip(
+            cases, [(20000, 10000, None), (30000, 12000, Arm.KAST), (11000, 18000, None),
+                    (17000, 17000, Arm.SOURCE)], strict=True
+        ):
+            rows.extend([receipt(case, Arm.SOURCE, source_time, omit=error is Arm.SOURCE),
+                         receipt(case, Arm.KAST, kast_time, omit=error is Arm.KAST)])
+        pairs = report.paired(rows, [c.name for c in cases])
+        result = report.summarize(pairs, cold_ms=5000)
+        self.assertEqual({"kast": 1, "source": 1, "faster_but_worse": 1, "same_time": 1},
+                         result["faster_without_quality_loss"])
+        self.assertAlmostEqual(3 * 3_600_000 / 78000, result["source"]["exact_per_hour"])
+        self.assertAlmostEqual(3 * 3_600_000 / 57000, result["kast"]["exact_per_hour"])
+        self.assertAlmostEqual(3 * 3_600_000 / 62000, result["kast"]["exact_per_hour_with_setup"])
+        self.assertEqual(0, report.summarize(pairs[1:2])["kast"]["exact_per_hour"])
+
     def test_charge_queries_and_all_attempts_even_where_one_success_is_missing(self):
         first, second = list(routes.catalog().values())[:2]
         rows = [receipt(first, Arm.SOURCE, 20000, omit=True), receipt(first, Arm.KAST),

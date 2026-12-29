@@ -34,6 +34,8 @@ def aggregate(items: list[report.Observation], cold_ms: int = 0) -> dict:
         "query_ms": sum(i.query_ms for i in items), "complete_reports": sum(i.complete_reports for i in items),
         "commands": sum(i.commands for i in items), "output_bytes": sum(i.output_bytes for i in items),
         "ms_per_exact": elapsed / exact if exact else None,
+        "exact_per_hour": 3_600_000 * exact / elapsed,
+        "exact_per_hour_with_setup": 3_600_000 * exact / (elapsed + cold_ms),
         "proofs_per_minute": 60_000 * totals["valid"] / elapsed, "setup_ms": cold_ms,
         "proofs_per_minute_with_setup": 60_000 * totals["valid"] / (elapsed + cold_ms),
     }
@@ -59,6 +61,19 @@ def bounds(values: list[float]) -> list[float] | None:
     return [min(values), max(values)] if values else None
 
 
+def faster_without_quality_loss(pairs: list[report.Pair]) -> dict[str, int]:
+    """Count strictly faster deliveries, distinguishing quality ties from a quality tradeoff."""
+    result = {"kast": 0, "source": 0, "faster_but_worse": 0, "same_time": 0}
+    for source, kast in pairs:
+        if source.total_ms == kast.total_ms:
+            result["same_time"] += 1
+        elif kast.total_ms < source.total_ms:
+            result["kast" if kast.grade.quality >= source.grade.quality else "faster_but_worse"] += 1
+        else:
+            result["source" if source.grade.quality >= kast.grade.quality else "faster_but_worse"] += 1
+    return result
+
+
 def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
     both = [(s, k) for s, k in pairs if s.grade.exact and k.grade.exact]
     differences = [k.grade.quality - s.grade.quality for s, k in pairs]
@@ -80,6 +95,7 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
         "both_exact": len(both), "both_source_ms": sum(s.total_ms for s, _ in both),
         "both_kast_ms": sum(k.total_ms for _, k in both),
         "time": report.signs([s.total_ms - k.total_ms for s, k in pairs]),
+        "faster_without_quality_loss": faster_without_quality_loss(pairs),
         "median_time_ratio": median(k.total_ms / s.total_ms for s, k in pairs),
     }
 
