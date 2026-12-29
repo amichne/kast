@@ -37,13 +37,15 @@ sealed interface TemplateValue {
     data class Argument(val of: ParameterName) : TemplateValue
 
     /** A new instance that [constructor] makes from arguments of the old call. */
-    data class Construct(val constructor: DeclarationKey, val arguments: List<TemplateHole>) : TemplateValue
+    data class Construct(val constructor: DeclarationKey.Source, val arguments: List<TemplateHole>) : TemplateValue
 }
 
 data class TemplateArgument(val parameter: ParameterName, val value: TemplateValue)
 
 /** Why a recipe has no meaning, whatever the source contains. */
 enum class CallReplacementRecipeProblem {
+    /** A library declares the function, and a recipe names only functions and constructors of the source. */
+    NOT_IN_SOURCE,
     /** The old or the new declaration is not a function. */
     NOT_A_FUNCTION,
     /** The key of a constructed value names no constructor. */
@@ -86,13 +88,13 @@ sealed interface CallReplacementRecipeFailure {
 @ConsistentCopyVisibility
 data class CallReplacementRecipe
 private constructor(
-    val old: DeclarationKey,
-    val new: DeclarationKey,
+    val old: DeclarationKey.Source,
+    val new: DeclarationKey.Source,
     val guards: List<ArgumentGuard>,
     val arguments: List<TemplateArgument>,
 ) {
     /** Each constructor that the new call needs, in the order of first use. */
-    val constructors: List<DeclarationKey> =
+    val constructors: List<DeclarationKey.Source> =
         arguments
             .mapNotNull { argument ->
                 when (val value = argument.value) {
@@ -105,8 +107,8 @@ private constructor(
     companion object {
         /** Admits a recipe in which each argument of the old call has at most one use and each parameter one value. */
         fun admit(
-            old: DeclarationKey,
-            new: DeclarationKey,
+            old: DeclarationKey.Source,
+            new: DeclarationKey.Source,
             guards: List<ArgumentGuard>,
             arguments: List<TemplateArgument>,
         ): Refinement<CallReplacementRecipe, CallReplacementRecipeFailure> {
@@ -149,7 +151,7 @@ private fun DeclarationKey.problem(problem: CallReplacementRecipeProblem) =
     CallReplacementRecipeFailure.OfDeclaration(problem, this)
 
 private fun List<ParameterName>.repeated(
-    declaration: DeclarationKey,
+    declaration: DeclarationKey.Source,
     problem: CallReplacementRecipeProblem,
 ): CallReplacementRecipeFailure? = groupBy {
     it

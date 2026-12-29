@@ -1,11 +1,8 @@
 package io.github.amichne.kast.relation.intellij
 
-import com.intellij.psi.PsiCompiledElement
 import com.intellij.psi.PsiMember
-import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
-import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
 /**
@@ -31,6 +28,3 @@ internal fun IntellijRelationSubjectLookup.Found.admitBinary(meaning: RelationMe
                 RelationMeaning.Supers -> this
             }
     }
-
-internal fun PsiNamedElement.isBinaryDeclaration(): Boolean =
-    (containingFile as? KtFile)?.isCompiled == true || this is PsiCompiledElement

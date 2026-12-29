@@ -212,7 +212,7 @@ An operator, a loop, a delegate or a Kotlin property name can call a function wi
 
 ## Know what the rule leaves open
 
-- The rule covers calls that the compiler binds to this exact function. A call through an interface binds to the function of the interface. Write a second rule for that one. A function of a library, such as `Runnable.run`, has no key, so no rule can cover a call through it.
+- The rule covers calls that the compiler binds to this exact function. A call through an interface binds to the function of the interface. Write a second rule for that one. Kast rejects the key of a library function, so no rule can cover a call through `Runnable.run`.
 - A function that calls `refund` for its caller does not violate the rule in the caller. To follow those paths, use [`kast walk`](/queries#follow-several-relationships).
 - Reflection and dependency injection can run a function that no source calls.
 - The compiler writes some calls that the source does not contain. A class that implements an interface with `by` forwards to the functions of its delegate, and the report does not list these calls. A call through such a class, as in `wrapper.save()`, is in the source, and the report lists it.

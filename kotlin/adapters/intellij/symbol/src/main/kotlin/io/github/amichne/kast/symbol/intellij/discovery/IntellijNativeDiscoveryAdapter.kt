@@ -61,6 +61,7 @@ internal class IntellijNativeDiscoveryAdapter(
                                 is SymbolDiscoveryTarget.Name ->
                                     discoverIndexed(project, compiledScope, request, allowance)
                                 is SymbolDiscoveryTarget.TextDeclarations,
+                                is SymbolDiscoveryTarget.LibraryFunction,
                                 is SymbolDiscoveryTarget.Location,
                                 is SymbolDiscoveryTarget.Text ->
                                     IntellijSupplementalDiscoveryQuery(
@@ -146,6 +147,7 @@ internal fun SymbolDiscoveryTarget.discoveryKind(): SymbolNameDiscoveryKind =
         is SymbolDiscoveryTarget.All -> kind
         is SymbolDiscoveryTarget.Name -> kind
         is SymbolDiscoveryTarget.TextDeclarations,
+        is SymbolDiscoveryTarget.LibraryFunction,
         is SymbolDiscoveryTarget.Location,
         is SymbolDiscoveryTarget.Text -> error("Supplemental discovery targets do not use Choose-by-Name contributors")
     }

@@ -12,7 +12,7 @@ enum class ParameterPresence {
 data class SignatureParameter(val name: ParameterName, val presence: ParameterPresence)
 
 /** The value parameters of one declaration, in the order of its source. */
-data class CallableSignature(val declaration: DeclarationKey, val parameters: List<SignatureParameter>)
+data class CallableSignature(val declaration: DeclarationKey.Source, val parameters: List<SignatureParameter>)
 
 /** The signatures that the compiler gives for the declarations of one recipe. */
 data class RecipeSignatures(
@@ -34,7 +34,7 @@ data class PassedHole(val passing: ArgumentPassing, val of: ParameterName)
 sealed interface PassedValue {
     data class Hole(val of: ParameterName) : PassedValue
 
-    data class Construct(val constructor: DeclarationKey, val arguments: List<PassedHole>) : PassedValue
+    data class Construct(val constructor: DeclarationKey.Source, val arguments: List<PassedHole>) : PassedValue
 }
 
 data class PassedArgument(val passing: ArgumentPassing, val value: PassedValue)

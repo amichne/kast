@@ -11,6 +11,7 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiParameter
 import com.intellij.psi.PsiType
 import com.intellij.psi.PsiVariable
+import com.intellij.psi.util.TypeConversionUtil
 import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.DeclarationOverloadFacts
 import io.github.amichne.kast.symbol.contract.DeclarationParameter
@@ -35,14 +36,17 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.deprecation
+import org.jetbrains.kotlin.asJava.elements.KtLightElement
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
+import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /**
  * What tells [declaration] from another callable with its kind and name. Every adapter reads it here, so they give one
  * declaration the same overload. A declaration without a qualified name has none, because its position identifies it.
  *
- * A declaration outside the workspace has none either. It has no key, and the session of a workspace file cannot read
- * the source that a library attaches.
+ * In a library, a function has one, because it can have a key. Its class file gives the facts: the session of a
+ * workspace file cannot read the source that the library attaches. A Java method gives the erased types of its
+ * parameters, because the Kotlin types change with the annotations of each version of the library.
  */
 fun KaSession.declarationOverload(
     declaration: PsiNamedElement,
@@ -50,8 +54,23 @@ fun KaSession.declarationOverload(
 ): DeclarationOverload =
     when (file) {
         is SymbolDiscoveryFileIdentity.Workspace -> workspaceOverload(declaration)
-        is SymbolDiscoveryFileIdentity.External -> DeclarationOverload.Unstated
+        is SymbolDiscoveryFileIdentity.External ->
+            if (declaration.isBinaryDeclaration()) libraryOverload(declaration) else DeclarationOverload.Unstated
     }
+
+private fun KaSession.libraryOverload(declaration: PsiNamedElement): DeclarationOverload =
+    when (declaration) {
+        is KtNamedFunction -> overloadOf(declaration.symbol, emptyList())
+        is KtLightElement<*, *> -> DeclarationOverload.Unstated
+        is PsiMethod ->
+            if (declaration.isConstructor) DeclarationOverload.Unstated
+            else DeclarationOverload.ofJava(declaration.parameterList.parameters.map { it.type.erased() })
+        else -> DeclarationOverload.Unstated
+    }
+
+/** A parameter with `...` is an array here, as it is in the class file. */
+private fun PsiType.erased(): String =
+    TypeConversionUtil.erasure(if (this is PsiEllipsisType) toArrayType() else this).canonicalText
 
 private fun KaSession.workspaceOverload(declaration: PsiNamedElement): DeclarationOverload =
     when (declaration) {

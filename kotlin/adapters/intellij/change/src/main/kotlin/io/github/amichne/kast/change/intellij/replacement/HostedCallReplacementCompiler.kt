@@ -156,7 +156,7 @@ private class HostedCallReplacementCompiler(
         private fun plan(
             file: PsiFile,
             uses: List<Pair<RelationOccurrence, UseSyntax>>,
-            functions: Map<DeclarationKey, KtFunction>,
+            functions: Map<DeclarationKey.Source, KtFunction>,
         ): List<PlannedReference> {
             val root = rootDetail(file)
             val decisions = uses.map { (occurrence, syntax) -> decide(occurrence, syntax, root, functions) }
@@ -169,7 +169,7 @@ private class HostedCallReplacementCompiler(
             occurrence: RelationOccurrence,
             syntax: UseSyntax,
             root: ResidueDetail?,
-            functions: Map<DeclarationKey, KtFunction>,
+            functions: Map<DeclarationKey.Source, KtFunction>,
         ): UseDecision =
             when (syntax) {
                 is UseSyntax.NameOnly -> UseDecision.Decided(PlannedReference.NameOnly(occurrence, syntax.kind))
@@ -220,7 +220,7 @@ private class HostedCallReplacementCompiler(
                 WorkspaceSourceRootProvenance.UNKNOWN -> ResidueDetail.SOURCE_ROOT_UNKNOWN
             }
 
-        private fun Map<DeclarationKey, KtFunction>.holdInReplacement(call: PsiElement): Boolean {
+        private fun Map<DeclarationKey.Source, KtFunction>.holdInReplacement(call: PsiElement): Boolean {
             val holders =
                 listOf(getValue(recipe.new.key)) +
                     recipe.constructors.map { getValue(it.key).let { made -> made.containingClassOrObject ?: made } }
@@ -230,7 +230,7 @@ private class HostedCallReplacementCompiler(
         private fun rewrite(
             file: KtFile,
             uses: List<UseDecision.Open>,
-            functions: Map<DeclarationKey, KtFunction>,
+            functions: Map<DeclarationKey.Source, KtFunction>,
         ): List<PlannedReference> {
             val check =
                 ReplacementFileCheck(
@@ -256,7 +256,7 @@ private class HostedCallReplacementCompiler(
                 }
         }
 
-        private fun intended(functions: Map<DeclarationKey, KtFunction>): IntendedBindings =
+        private fun intended(functions: Map<DeclarationKey.Source, KtFunction>): IntendedBindings =
             IntendedBindings(
                 functions.getValue(recipe.new.key).target(),
                 replacement.arguments.mapIndexedNotNull { index, argument ->

@@ -2,7 +2,6 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.protocol.contract.DeclarationKeyAbsenceDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
-import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
 import kotlinx.coroutines.runBlocking
@@ -56,13 +55,6 @@ internal class NativeDeclarationKeyTest : NativeDeclarationKeyCase() {
         val fixture = checkout("only", sdk(), SOURCES)
         val local = fixture.rows(run(named("step", QueryLocalDeclarationsDocument.INCLUDE))).single()
         assertEquals(QuerySymbolKeyDocument.Unavailable(DeclarationKeyAbsenceDocument.LOCAL_DECLARATION), local.key)
-        val compiled =
-            QueryFromDocument.Library(packetQueryText("listOfNotNull"), packetQueryText("kotlin.collections"))
-        val library = fixture.rows(run(compiled))
-        assertEquals(
-            setOf(QuerySymbolKeyDocument.Unavailable(DeclarationKeyAbsenceDocument.LIBRARY_DECLARATION)),
-            library.map { it.key }.toSet(),
-        )
     }
 }
 

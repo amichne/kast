@@ -21,6 +21,7 @@ fun QueryReferenceRejectionReason.rejectionOrigin(): ReadRejectionOrigin = recov
 fun DeclarationKeyRejectionReason.rejectionOrigin(): ReadRejectionOrigin =
     when (this) {
         DeclarationKeyRejectionReason.NOT_FOUND,
+        DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES,
         DeclarationKeyRejectionReason.AMBIGUOUS -> ReadRejectionOrigin.REQUEST
         DeclarationKeyRejectionReason.SEARCH_INCOMPLETE -> ReadRejectionOrigin.PROOF
     }

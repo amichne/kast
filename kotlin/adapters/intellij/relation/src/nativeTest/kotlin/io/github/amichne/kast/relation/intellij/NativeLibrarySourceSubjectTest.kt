@@ -17,6 +17,7 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.jar.JarEntry

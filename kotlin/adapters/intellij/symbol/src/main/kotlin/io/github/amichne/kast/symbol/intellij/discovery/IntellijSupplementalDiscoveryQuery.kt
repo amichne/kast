@@ -29,6 +29,8 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
+import io.github.amichne.kast.symbol.intellij.discovery.CompiledFunctions
+import io.github.amichne.kast.symbol.intellij.discovery.compiledFunctions
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import java.nio.file.Path
 import org.jetbrains.kotlin.psi.KtClassOrObject
@@ -67,6 +69,12 @@ internal class IntellijSupplementalDiscoveryQuery(
                     ) ?: return collector.unsupported()
                 collectLocation(file = file, offset = target.offset.value, request = request, collector = collector)
             }
+            is SymbolDiscoveryTarget.LibraryFunction ->
+                collectLibraryFunctions(
+                    compiled = compiledFunctions(project, target.member, compiledScope.nativeScope),
+                    request = request,
+                    collector = collector,
+                )
             is SymbolDiscoveryTarget.TextDeclarations ->
                 return discoverTextDeclarations(compiledScope, request, allowance, target)
             is SymbolDiscoveryTarget.Text -> {
@@ -92,6 +100,19 @@ internal class IntellijSupplementalDiscoveryQuery(
         }
         return collector.finish()
     }
+
+    private fun collectLibraryFunctions(
+        compiled: CompiledFunctions,
+        request: SymbolDiscoveryRequest,
+        collector: SupplementalCollector,
+    ) =
+        when (compiled) {
+            is CompiledFunctions.Declared ->
+                for (function in compiled.functions) {
+                    if (!collector.accept(function.candidate(request, SymbolDiscoveryKind.SYMBOL))) break
+                }
+            CompiledFunctions.InTwoLanguages -> collector.qualify(SymbolDiscoveryQualification.UNSUPPORTED_ITEM)
+        }
 
     private fun collectLocation(
         file: PsiFile,

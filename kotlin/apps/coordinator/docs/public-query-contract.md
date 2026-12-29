@@ -96,7 +96,8 @@ Kast writes each type itself, so an update of the compiler does not change a key
 | Private top-level declaration | Two files of one package can each declare it with the same key. `scope` separates them only when their directories or source sets differ. |
 | Generated member, such as `copy` | It has no source declaration, so no row and no key. Use the class or the constructor property. |
 | Local declaration, or a member of a local class | `UNAVAILABLE` with `LOCAL_DECLARATION`. |
-| Library declaration | `UNAVAILABLE` with `LIBRARY_DECLARATION`. The key does not name an artifact. |
+| Function of the JDK or of another library | It has a [library key](#library-keys). |
+| Other library declaration | `UNAVAILABLE` with `LIBRARY_DECLARATION`. No kind of key names a class, constructor, property or field of a library. |
 | Declaration in a generated source root | `UNAVAILABLE` with `NOT_AUTHORED_SOURCE`. The search for a key reads authored source only. |
 | Declaration with a type that does not resolve, or with a name that the JVM does not permit | `UNAVAILABLE` with `UNSUPPORTED_SIGNATURE`. |
 
@@ -104,15 +105,36 @@ These changes keep the key: a move within a file, a move to another file of the 
 These changes give another key: a new name for the declaration, its class, its package or a type parameter in its overload, and a different bound, receiver, context or parameter type.
 A key holds no file, snapshot or workspace, so another checkout of the repository gives the same one.
 
-Kast searches the scope for the name and compares the compiler identity of each match. A match runs the rest of the query on that declaration.
+#### Library keys
+
+A function that a class file declares has a key with the kind `library`. The functions that the compiler adds, such as `values()` of an enum and the accessors of a Java record, have none. The key of a function whose class has no package gives `SEARCH_INCOMPLETE`. A second kind says how the library declares the function, and so how the key writes the parameters:
+
+| Function | Key |
+|---|---|
+| Method of a Java class | `v1:library:java_method:java.nio.file.Path.of:(java.lang.String,java.lang.String[])` |
+| Kotlin function | `v1:library:function:kotlin.io.println:(kotlin.Any?)` |
+
+A Java method states the erased Java type of each parameter: `java.util.List` without its type argument, the first bound of a type parameter, and an array for `String...`. The Kotlin type is not stable there, because a new version of a library can add `@NotNull` to a parameter. A Kotlin function has the overload part of a source key.
+
+The key names no library and no version. The build can hold more than one copy of a function, such as the JDK of two toolchains or two versions of a library, and a call binds to one of them. So a library key means each copy, and the query starts from all of them. A row can appear once for each copy.
+
+The copies have one key only while the function is the same in each version:
+
+- When one version declares the function in Java and another in Kotlin, no key names both. Kast rejects both keys with `SEARCH_INCOMPLETE`. Use one version of the library.
+- A new version can change the text of the key: a new parameter, also one with a default value, a new name for a type parameter, or `T?` in place of `T`. The key then names the versions with the old text only. Ask with each key that `kast query --library` prints for the name.
+
+Kast searches for the class or package that the name gives, so a common name such as `start` does not make the search longer. It reads class files only, so a function that only a source archive declares is `NOT_FOUND`. A library key admits no `scope`, because a scope selects source. Kast can add other kinds later, for example for one library or for a JVM descriptor. The two kinds above then keep their meaning.
+
+For a source key, Kast searches the scope for the name and compares the compiler identity of each match. A match runs the rest of the query on that declaration.
 The search always must be complete, also when `accepted_completeness` is `PARTIAL`. It uses the budget of the query.
 `DECLARATION_KEY_REJECTED` states the key and one reason:
 
 | Reason | Meaning | `next_action` |
 |---|---|---|
 | `NOT_FOUND` | No declaration has the key. `candidates` lists those with the same name and kind. | `CORRECT_REQUEST` |
-| `AMBIGUOUS` | More than one declaration has the key. `candidates` lists them. Narrow `scope`. | `CORRECT_REQUEST` |
-| `SEARCH_INCOMPLETE` | The search did not finish, so it proves neither. | `ADJUST_BUDGET_OR_SCOPE` |
+| `AMBIGUOUS` | More than one source declaration has the key. `candidates` lists them. Narrow `scope`. | `CORRECT_REQUEST` |
+| `SCOPE_WITHOUT_LIBRARIES` | The key names a library function and the source has a `scope`. Remove `scope`. | `CORRECT_REQUEST` |
+| `SEARCH_INCOMPLETE` | The search did not finish, the compiler does not resolve a type of a library function with this name, or two versions of a library declare the function in Java and in Kotlin. So it proves neither. | `ADJUST_BUDGET_OR_SCOPE` |
 
 Each candidate has its key, file and offset. The list holds at most 20, and `omitted_candidates` counts the rest.
 

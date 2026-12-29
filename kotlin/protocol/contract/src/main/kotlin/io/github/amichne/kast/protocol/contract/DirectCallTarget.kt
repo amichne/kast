@@ -11,6 +11,9 @@ sealed interface DirectCallTargetFailure {
     /** Source does not call a class, a property or a type alias. It calls a constructor or a function. */
     data object NotAFunction : DirectCallTargetFailure
 
+    /** A library declares the function, and Kast proves only that nothing calls a function of the source. */
+    data object InLibrary : DirectCallTargetFailure
+
     /** An enum constant without arguments calls the constructor, but the search for references does not find it. */
     data object Constructor : DirectCallTargetFailure
 
@@ -21,7 +24,7 @@ sealed interface DirectCallTargetFailure {
     data object Equality : DirectCallTargetFailure
 }
 
-/** The key of one function whose every direct call in source is a reference that Kast finds. */
+/** The key of one source function whose every direct call in source is a reference that Kast finds. */
 @JvmInline
 value class DirectCallTarget private constructor(val key: DeclarationKeyDocument) {
     companion object {
@@ -30,12 +33,16 @@ value class DirectCallTarget private constructor(val key: DeclarationKeyDocument
 
         fun parse(raw: String): Refinement<DirectCallTarget, DirectCallTargetFailure> =
             when (val key = DeclarationKey.parse(raw)) {
-                is Refinement.Refined -> admit(key.value)
+                is Refinement.Refined ->
+                    when (val declaration = key.value) {
+                        is DeclarationKey.Source -> admit(declaration)
+                        is DeclarationKey.Library -> Refinement.Rejected(DirectCallTargetFailure.InLibrary)
+                    }
                 is Refinement.Rejected ->
                     Refinement.Rejected(DirectCallTargetFailure.InvalidKey(key.failure.document()))
             }
 
-        private fun admit(key: DeclarationKey): Refinement<DirectCallTarget, DirectCallTargetFailure> =
+        private fun admit(key: DeclarationKey.Source): Refinement<DirectCallTarget, DirectCallTargetFailure> =
             when (key.kind) {
                 CompilerSymbolKind.FUNCTION ->
                     when {

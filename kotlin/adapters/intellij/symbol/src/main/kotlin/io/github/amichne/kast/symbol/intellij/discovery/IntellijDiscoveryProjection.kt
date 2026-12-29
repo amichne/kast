@@ -140,6 +140,7 @@ internal object IntellijPsiDiscoveryCandidateProjector : IntellijDiscoveryCandid
                 is SymbolDiscoveryTarget.All -> target.resultKind
                 is SymbolDiscoveryTarget.Name -> target.resultKind
                 is SymbolDiscoveryTarget.TextDeclarations,
+                is SymbolDiscoveryTarget.LibraryFunction,
                 is SymbolDiscoveryTarget.Location,
                 is SymbolDiscoveryTarget.Text ->
                     return Refinement.Rejected(SymbolDiscoveryCandidateFailure.TARGET_KIND_MISMATCH)

@@ -51,7 +51,24 @@ kast query --key 'v1:function:shop.orders.refund:(shop.orders.Order)' --relation
 
 The key holds the kind, the qualified name, and what tells overloads apart: type parameters with their bounds, the receiver, and the parameter types. It stays the same when the declaration moves within its file or to another file of the package, when the Host restarts, and in another checkout of the repository. It changes when you rename the declaration or its package, or change a parameter type. Kast then rejects the query and lists the declarations that have the same name, with the key of each one.
 
-Kast also rejects a key that more than one declaration has, such as a `main` function in two modules. Add `--in` or `--source-set` to choose one. Two private functions with the same signature in one directory cannot be told apart by a key, so select those by file and line. A declaration in a function body, in a library or in generated source has no key, and the `key` field says why.
+Kast also rejects a key that more than one declaration has, such as a `main` function in two modules. Add `--in` or `--source-set` to choose one. Two private functions with the same signature in one directory cannot be told apart by a key, so select those by file and line. A declaration in a function body or in generated source has no key, and the `key` field says why.
+
+A function of the JDK or of another library has a key too. Name its package to read the key:
+
+```shell
+kast query --name of --library java.nio.file --fields key --json --jq '[.document.items[].key]'
+```
+
+You can also write the key yourself. When a parameter type is wrong, Kast rejects the key and lists the overloads that exist.
+
+Then find each use of it in your source:
+
+```shell
+kast query --key 'v1:library:java_method:java.nio.file.Path.of:(java.lang.String,java.lang.String[])' \
+  --relation references --output occurrences
+```
+
+A library key names no version, so it stays the same after an update of the library. When the build holds more than one copy of the function, such as two JDKs, the query reads the uses of each copy. A library key takes no `--in` or `--source-set`, and a class, constructor, property or field of a library has no key.
 
 ## Filter declarations
 

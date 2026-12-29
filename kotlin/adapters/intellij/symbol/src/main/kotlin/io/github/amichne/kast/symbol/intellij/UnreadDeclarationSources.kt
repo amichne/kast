@@ -62,7 +62,9 @@ internal class UnreadDeclarationSources(private val project: Project, private va
     private fun candidates(request: SymbolDiscoveryRequest): List<Path> =
         when (val target = request.target) {
             // One file of the imported model.
-            is SymbolDiscoveryTarget.Location -> emptyList()
+            is SymbolDiscoveryTarget.Location,
+            // No source file declares a compiled function.
+            is SymbolDiscoveryTarget.LibraryFunction -> emptyList()
             is SymbolDiscoveryTarget.All -> sites(request, UnreadSourceEvidence.Declarations)
             is SymbolDiscoveryTarget.Text -> sites(request, UnreadSourceEvidence.Text(target.pattern.value))
             is SymbolDiscoveryTarget.TextDeclarations ->

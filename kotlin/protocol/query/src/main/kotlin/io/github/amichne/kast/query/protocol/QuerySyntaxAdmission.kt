@@ -27,6 +27,7 @@ import io.github.amichne.kast.query.contract.QueryPlanSyntax
 import io.github.amichne.kast.query.contract.QuerySourceSyntax
 import io.github.amichne.kast.query.contract.QueryStepSyntax
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -87,8 +88,13 @@ private fun QueryFromDocument.admitSource(
                     QueryReferenceSourceAdmission.Admitted(QuerySourceSyntax.Location(admitted.value))
                 is Refinement.Rejected -> QueryReferenceSourceAdmission.RequestRejected
             }
-        // The key resolves to an exact reference before a page runs, so a page never admits one.
-        is QueryFromDocument.DeclarationKey -> QueryReferenceSourceAdmission.RequestRejected
+        is QueryFromDocument.DeclarationKey ->
+            when (val declaration = DeclarationKey.parse(key.value).required()) {
+                // The key resolves to an exact reference before a page runs, so a page never admits one.
+                is DeclarationKey.Source -> QueryReferenceSourceAdmission.RequestRejected
+                // The resolution itself reads the copies of the function with this source.
+                is DeclarationKey.Library -> declaration.member.syntax().admitted()
+            }
         is QueryFromDocument.Symbols -> discovery.syntax().admitted()
         is QueryFromDocument.Library -> syntax().admitted()
         is QueryFromDocument.TextWord ->

@@ -40,7 +40,10 @@ sealed interface QueryFromDocument {
     data class Library(val name: ProtocolText, @SerialName("package") val packageName: ProtocolText) :
         QuerySubquerySourceDocument
 
-    /** The one source declaration in this scope that has the key. The key holds no location and never expires. */
+    /**
+     * The one source declaration in this scope that has the key, or each copy of the library function that has it. A
+     * key of a library function admits no scope. The key holds no location and never expires.
+     */
     @Serializable
     @SerialName("DECLARATION_KEY")
     data class DeclarationKey(val key: DeclarationKeyDocument, val scope: QueryScopeDocument) :

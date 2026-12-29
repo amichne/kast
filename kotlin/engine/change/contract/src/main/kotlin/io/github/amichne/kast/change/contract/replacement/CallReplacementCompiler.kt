@@ -6,7 +6,7 @@ import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 
 /** One key of a recipe and the declaration that it selects in this snapshot. */
-data class SelectedDeclaration(val key: DeclarationKey, val selector: SymbolSelector)
+data class SelectedDeclaration(val key: DeclarationKey.Source, val selector: SymbolSelector)
 
 data class SelectedRecipe(
     val old: SelectedDeclaration,
@@ -34,7 +34,7 @@ enum class CallReplacementCompilerFailure {
 }
 
 sealed interface SignatureReadFailure {
-    data class Unsupported(val declaration: DeclarationKey, val shape: UnsupportedDeclarationShape) :
+    data class Unsupported(val declaration: DeclarationKey.Source, val shape: UnsupportedDeclarationShape) :
         SignatureReadFailure
 
     data class Unavailable(val failure: CallReplacementCompilerFailure) : SignatureReadFailure

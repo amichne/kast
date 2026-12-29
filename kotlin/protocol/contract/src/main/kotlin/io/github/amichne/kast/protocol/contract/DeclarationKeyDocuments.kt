@@ -20,7 +20,7 @@ enum class DeclarationKeyDocumentFailure {
     INVALID_SIGNATURE,
 }
 
-/** The text of an admitted [DeclarationKey]. It names a source declaration without a location or a snapshot. */
+/** The text of an admitted [DeclarationKey]. It names a declaration without a location or a snapshot. */
 @JvmInline
 @Serializable(with = DeclarationKeyDocumentSerializer::class)
 value class DeclarationKeyDocument private constructor(val value: String) {
@@ -85,9 +85,14 @@ enum class DeclarationKeyRejectionReason {
     AMBIGUOUS,
     /** The search did not read every declaration, so it proves neither one match nor none. */
     SEARCH_INCOMPLETE,
+    /** The key names a library function, and the scope selects workspace source, which declares none. */
+    SCOPE_WITHOUT_LIBRARIES,
 }
 
-/** One declaration that a rejected key could mean. A `LOCATION` source with this file and offset selects it. */
+/**
+ * One declaration that a rejected key could mean. A `LOCATION` source with this file and offset selects it, except when
+ * the file is a class file of a library.
+ */
 @Serializable
 data class DeclarationKeyCandidateDocument(
     val key: DeclarationKeyDocument,

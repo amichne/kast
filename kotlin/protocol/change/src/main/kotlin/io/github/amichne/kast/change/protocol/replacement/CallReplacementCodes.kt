@@ -57,6 +57,7 @@ internal fun NameOnlyReference.document(): CallReplacementNameKindDocument =
 
 internal fun CallReplacementRecipeProblem.document(): CallReplacementRecipeProblemDocument =
     when (this) {
+        CallReplacementRecipeProblem.NOT_IN_SOURCE -> CallReplacementRecipeProblemDocument.NOT_IN_SOURCE
         CallReplacementRecipeProblem.NOT_A_FUNCTION -> CallReplacementRecipeProblemDocument.NOT_A_FUNCTION
         CallReplacementRecipeProblem.NOT_A_CONSTRUCTOR -> CallReplacementRecipeProblemDocument.NOT_A_CONSTRUCTOR
         CallReplacementRecipeProblem.SAME_FUNCTION -> CallReplacementRecipeProblemDocument.SAME_FUNCTION

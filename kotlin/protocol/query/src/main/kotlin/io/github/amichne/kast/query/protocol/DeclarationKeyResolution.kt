@@ -34,7 +34,8 @@ import io.github.amichne.kast.symbol.contract.DeclarationKeySearch
 private const val MAXIMUM_CANDIDATES = 20
 
 /**
- * Replaces a key source with an exact reference to the one declaration that has the key.
+ * Replaces a key source with an exact reference to the one source declaration that has the key, or to each copy of the
+ * library function that has it.
  *
  * The key names a declaration and not a place, so a search by name finds the declarations that could have it, and the
  * compiler identity of each one decides. Only a complete search counts, whatever the run accepts: a partial one can
@@ -62,32 +63,73 @@ internal class DeclarationKeyResolution(
     private suspend fun resolve(
         source: QueryFromDocument.DeclarationKey
     ): Refinement<QueryFromDocument, QueryRunRejection> {
-        val key = DeclarationKey.parse(source.key.value).required()
+        val matches =
+            when (val key = DeclarationKey.parse(source.key.value).required()) {
+                is DeclarationKey.Source -> declaration(source, key)
+                is DeclarationKey.Library -> copies(source, key)
+            }
+        return when (matches) {
+            is Refinement.Refined -> references(matches.value)
+            is Refinement.Rejected -> matches
+        }
+    }
+
+    private fun references(matches: List<KeyedDeclaration>): Refinement<QueryFromDocument, QueryRunRejection> {
+        val references = mutableListOf<QueryReferenceDocument.ExactSymbol>()
+        for (match in matches) {
+            when (val issued = authority.issueExact(match.symbol.selector)) {
+                is ExactSelectorIssuance.Issued -> references += QueryReferenceDocument.ExactSymbol(issued.selector)
+                is ExactSelectorIssuance.Rejected ->
+                    return Refinement.Rejected(
+                        QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION)
+                    )
+            }
+        }
+        return Refinement.Refined(QueryFromDocument.References(bounded(references)))
+    }
+
+    /** The one declaration of the source that has [key]. */
+    private suspend fun declaration(
+        source: QueryFromDocument.DeclarationKey,
+        key: DeclarationKey.Source,
+    ): Refinement<List<KeyedDeclaration>, QueryRunRejection> {
         val found =
             when (val declarations = declarations(source, key.search)) {
                 is Refinement.Refined -> declarations.value
                 is Refinement.Rejected -> return declarations
             }
         val matches = found.filter { it.key == key }
-        val match =
-            matches.singleOrNull()
-                ?: return Refinement.Rejected(
-                    if (matches.isEmpty())
-                        source.rejection(
-                            DeclarationKeyRejectionReason.NOT_FOUND,
-                            found.sortedByDescending { it.key.qualifiedName == key.qualifiedName },
-                        )
-                    else source.rejection(DeclarationKeyRejectionReason.AMBIGUOUS, matches)
-                )
-        return when (val issued = authority.issueExact(match.symbol.selector)) {
-            is ExactSelectorIssuance.Issued ->
-                Refinement.Refined(
-                    QueryFromDocument.References(bounded(listOf(QueryReferenceDocument.ExactSymbol(issued.selector))))
-                )
-            is ExactSelectorIssuance.Rejected ->
-                Refinement.Rejected(
-                    QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION)
-                )
+        return when (matches.size) {
+            0 -> source.absent(key, found)
+            1 -> Refinement.Refined(matches)
+            else -> Refinement.Rejected(source.rejection(DeclarationKeyRejectionReason.AMBIGUOUS, matches))
+        }
+    }
+
+    /**
+     * Each library of the build that declares the function has its own copy, and a call binds to one of them. So a key
+     * means all copies, and one that the compiler gives no key can be the copy that some call binds to.
+     */
+    private suspend fun copies(
+        source: QueryFromDocument.DeclarationKey,
+        key: DeclarationKey.Library,
+    ): Refinement<List<KeyedDeclaration>, QueryRunRejection> {
+        if (source.scope != wholeWorkspace)
+            return Refinement.Rejected(
+                source.rejection(DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES, emptyList())
+            )
+        val symbols =
+            when (val declared = symbols(source, source)) {
+                is Refinement.Refined -> declared.value
+                is Refinement.Rejected -> return declared
+            }
+        val found = symbols.mapNotNull { it.keyed(authority) }
+        val copies = found.filter { it.key == key }
+        return when {
+            found.size < symbols.size ->
+                Refinement.Rejected(source.rejection(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, emptyList()))
+            copies.isEmpty() -> source.absent(key, found.distinctBy { it.key })
+            else -> Refinement.Refined(copies)
         }
     }
 
@@ -111,7 +153,7 @@ internal class DeclarationKeyResolution(
      */
     private suspend fun constructors(
         source: QueryFromDocument.DeclarationKey,
-        owner: DeclarationKey,
+        owner: DeclarationKey.Source,
     ): Refinement<List<KeyedDeclaration>, QueryRunRejection> {
         val classes =
             when (val found = declarations(source, owner.search)) {
@@ -146,10 +188,19 @@ internal class DeclarationKeyResolution(
         scope: QueryScopeDocument,
         match: QueryMatchDocument,
         kind: QueryDeclarationKindDocument,
-    ): Refinement<List<KeyedDeclaration>, QueryRunRejection> {
+    ): Refinement<List<KeyedDeclaration>, QueryRunRejection> =
+        when (val found = symbols(source, QueryFromDocument.Symbols(match, scope, bounded(listOf(kind))))) {
+            is Refinement.Refined -> Refinement.Refined(found.value.mapNotNull { it.keyed(authority) })
+            is Refinement.Rejected -> found
+        }
+
+    private suspend fun symbols(
+        source: QueryFromDocument.DeclarationKey,
+        from: QueryFromDocument,
+    ): Refinement<List<QuerySymbol>, QueryRunRejection> {
         val request =
             QueryRunRequest.Run(
-                from = QueryFromDocument.Symbols(match, scope, bounded(listOf(kind))),
+                from = from,
                 steps = bounded(emptyList()),
                 output = QueryOutputDocument.Symbols(bounded(emptyList())),
                 execution = run.execution,
@@ -173,14 +224,12 @@ internal class DeclarationKeyResolution(
         val rows = (execution as? QueryExecutionResult.Complete)?.result?.rows
         val callbacks = QueryCallbackCompletion.from(QueryQuestionDocument.from(request))
         return if (rows is QueryRows.Symbols && completionProof(execution, callbacks) is Refinement.Refined)
-            Refinement.Refined(
-                rows.values.mapNotNull { it.keyed(authority) }.distinctBy { it.symbol.selector.fingerprint }
-            )
+            Refinement.Refined(rows.values.distinctBy { it.selector.fingerprint })
         else Refinement.Rejected(source.rejection(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, emptyList()))
     }
 }
 
-/** A source declaration with the key that its compiler identity gives. */
+/** A declaration with the key that its compiler identity gives. */
 private data class KeyedDeclaration(val key: DeclarationKey, val symbol: QuerySymbol)
 
 private fun QuerySymbol.keyed(authority: QueryReferenceAuthority): KeyedDeclaration? =
@@ -194,6 +243,20 @@ private fun QuerySymbol.directory(): ProtocolText {
     val relative = selector.file.stableValue.removePrefix(selector.lease.workspaceRoot.value.removeSuffix("/") + "/")
     return ProtocolText.parse(relative.substringBeforeLast('/', missingDelimiterValue = ".")).required()
 }
+
+private val wholeWorkspace = QueryScopeDocument(sourceSets = null, directory = null, packageName = null)
+
+/** The declarations with the name of [key] come first, because another signature is the likely mistake. */
+private fun QueryFromDocument.DeclarationKey.absent(
+    key: DeclarationKey,
+    found: List<KeyedDeclaration>,
+): Refinement.Rejected<QueryRunRejection> =
+    Refinement.Rejected(
+        rejection(
+            DeclarationKeyRejectionReason.NOT_FOUND,
+            found.sortedByDescending { it.key.qualifiedName == key.qualifiedName },
+        )
+    )
 
 private fun QueryFromDocument.DeclarationKey.rejection(
     reason: DeclarationKeyRejectionReason,

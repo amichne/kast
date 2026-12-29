@@ -123,12 +123,22 @@ private constructor(
     }
 }
 
-/** Dependency names are unbounded, so a library search needs one exact name in one package family. */
+/**
+ * Dependency names are unbounded, so a library search needs one exact name in one package family, or the class or
+ * package that declares the function.
+ */
 private fun SymbolDiscoveryRequest.unsupportedByBoundHost(): Boolean {
     if (scope.scope.unsupportedByBoundHost(constraints)) return true
     if (!scope.scope.includesLibraries()) return false
-    val name = target as? SymbolDiscoveryTarget.Name ?: return true
-    return name.match != SymbolDiscoveryMatch.EXACT_NAME || name.kind == SymbolNameDiscoveryKind.FILE
+    return when (val selected = target) {
+        is SymbolDiscoveryTarget.LibraryFunction -> false
+        is SymbolDiscoveryTarget.Name ->
+            selected.match != SymbolDiscoveryMatch.EXACT_NAME || selected.kind == SymbolNameDiscoveryKind.FILE
+        is SymbolDiscoveryTarget.All,
+        is SymbolDiscoveryTarget.TextDeclarations,
+        is SymbolDiscoveryTarget.Location,
+        is SymbolDiscoveryTarget.Text -> true
+    }
 }
 
 internal fun SymbolSearchScope.unsupportedByBoundHost(constraints: SymbolDiscoveryConstraints): Boolean =

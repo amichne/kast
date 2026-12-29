@@ -45,7 +45,7 @@ import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 /** Finds what a request names in the source of the workspace. */
 interface CallReplacementLookup {
     /** The one declaration that has [key]. */
-    suspend fun declaration(key: DeclarationKey): Refinement<SymbolSelector, CallReplacementPlanRejection>
+    suspend fun declaration(key: DeclarationKey.Source): Refinement<SymbolSelector, CallReplacementPlanRejection>
 
     /** The occurrence that Kast issued as [call] in this snapshot. After a change of the source it names nothing. */
     fun occurrence(call: ProtocolText): Refinement<RelationOccurrence, CallReplacementPlanRejection>

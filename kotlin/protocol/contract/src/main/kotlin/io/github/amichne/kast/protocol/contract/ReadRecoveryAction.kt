@@ -74,6 +74,7 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
 private fun DeclarationKeyRejectionReason.recoveryAction(): ReadRecoveryAction =
     when (this) {
         DeclarationKeyRejectionReason.NOT_FOUND,
+        DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES,
         DeclarationKeyRejectionReason.AMBIGUOUS -> ReadRecoveryAction.CORRECT_REQUEST
         DeclarationKeyRejectionReason.SEARCH_INCOMPLETE -> ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
     }

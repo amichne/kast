@@ -142,6 +142,7 @@ internal class QueryExecutionState(
     fun discoveryBudget(match: QueryMatch, resultCapacity: Int): SymbolDiscoveryBudget? =
         when (match) {
             QueryMatch.All -> discoveryBudget(resultCapacity)
+            is QueryMatch.LibraryFunction -> indexedDiscoveryBudget()
             is QueryMatch.Name ->
                 when (match.policy) {
                     SymbolDiscoveryMatch.EXACT_NAME -> indexedDiscoveryBudget()
