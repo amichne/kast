@@ -117,7 +117,7 @@ internal class QueryReadStages(
                                     match = match.policy,
                                     locals = match.locals,
                                 )
-                            is QueryMatch.LibraryFunction -> SymbolDiscoveryTarget.LibraryFunction(match.member)
+                            is QueryMatch.LibraryFunction -> SymbolDiscoveryTarget.LibraryFunction(match.key)
                         },
                     budget = childBudget,
                     constraints = constraints(syntax, kind),

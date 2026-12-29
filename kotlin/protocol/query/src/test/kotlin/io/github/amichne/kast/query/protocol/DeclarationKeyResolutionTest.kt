@@ -29,7 +29,6 @@ import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.query.contract.QueryWorkCount
 import io.github.amichne.kast.symbol.contract.DeclarationKey
-import io.github.amichne.kast.symbol.contract.LibraryMember
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
@@ -152,8 +151,8 @@ internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_P
             assertEquals(reason, rejection(outcome).reason)
             val matches = executions.map { (it.plan as? AdmittedQueryPlan.Symbols)?.source?.match }
             assertEquals(
-                List(searches) { library.member() },
-                matches.map { (it as? QueryMatch.LibraryFunction)?.member },
+                List(searches) { DeclarationKey.parse(library.value).refined() },
+                matches.map { (it as? QueryMatch.LibraryFunction)?.key },
             )
         }
     }
@@ -258,12 +257,6 @@ internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_P
             QueryRunRejection.DeclarationKeyRejected::class.java,
             assertInstanceOf(OperationOutcome.Rejected::class.java, outcome).reason,
         )
-
-    private fun DeclarationKeyDocument.member(): LibraryMember =
-        when (val key = DeclarationKey.parse(value).refined()) {
-            is DeclarationKey.Library -> key.member
-            is DeclarationKey.Source -> error("$key names no library function")
-        }
 
     private fun keyed() = request.copy(from = source)
 

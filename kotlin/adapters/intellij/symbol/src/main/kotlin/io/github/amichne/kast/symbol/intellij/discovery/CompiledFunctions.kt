@@ -6,9 +6,12 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
+import io.github.amichne.kast.symbol.contract.DeclarationKey
+import io.github.amichne.kast.symbol.contract.DeclarationOverload
 import io.github.amichne.kast.symbol.contract.LibraryMember
 import io.github.amichne.kast.symbol.contract.LibraryMemberKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceMembership
+import io.github.amichne.kast.workspace.intellij.read.erasedOverload
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import org.jetbrains.kotlin.asJava.elements.KtLightElement
 import org.jetbrains.kotlin.asJava.toLightMethods
@@ -32,14 +35,15 @@ internal sealed interface CompiledFunctions {
 }
 
 /**
- * The compiled declarations of [member] in each library of [scope]. The attached source of a library is not one of
- * them, because no use in the workspace binds to it.
+ * The compiled declarations that [key] can mean in each library of [scope]. The attached source of a library is not one
+ * of them, because no use in the workspace binds to it.
  */
 internal fun compiledFunctions(
     project: Project,
-    member: LibraryMember,
+    key: DeclarationKey.Library,
     scope: GlobalSearchScope,
 ): CompiledFunctions {
+    val member = key.member
     val libraries = CompiledLibraries(project, scope)
     val functions =
         when (member.kind) {
@@ -59,8 +63,27 @@ internal fun compiledFunctions(
                     .flatMap { (owner, name) -> libraries.javaMethods(owner, name) }
         }.filter(libraries::contain)
     return if (functions.isNotEmpty() && otherLanguage.isNotEmpty()) CompiledFunctions.InTwoLanguages
-    else CompiledFunctions.Declared(functions)
+    else CompiledFunctions.Declared(functions.thatCanHave(key))
 }
+
+/**
+ * A class file states the parameters of each Java method, so an overload with other parameters is no copy of the
+ * function. The compiler gives some overloads no identity, such as `remove(int)` of a list, and no search needs them.
+ * Without a match each overload stays, because the answer names them. Only the compiler can read a Kotlin signature.
+ */
+private fun List<PsiNamedElement>.thatCanHave(key: DeclarationKey.Library): List<PsiNamedElement> =
+    when (key.member.kind) {
+        LibraryMemberKind.JAVA_METHOD ->
+            filterIsInstance<PsiMethod>().filter { it.states(key.signature) }.ifEmpty { this }
+        LibraryMemberKind.FUNCTION -> this
+    }
+
+private fun PsiMethod.states(signature: String): Boolean =
+    when (val overload = erasedOverload()) {
+        is DeclarationOverload.JavaErased -> overload.text == signature
+        is DeclarationOverload.Stated,
+        DeclarationOverload.Unstated -> false
+    }
 
 private class CompiledLibraries(private val project: Project, private val scope: GlobalSearchScope) {
     /** The scope also has the source of the workspace, which can declare the class of a library in Kotlin. */
