@@ -9,6 +9,9 @@ agent studies were removed because source search was sufficient.
 [Name frequency](name-frequency.md) is the headline test: it compares the cost of a complete caller list when the names are rare or common.
 [Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. Kast cost less there for both models.
 
+[Cost per verified batch](productivity.md) charges every attempt to the work the agent got right.
+It also compares spending when both agents delivered every requested list.
+
 [The output comparison](output-comparison.md) measures the lines a name search misses or adds across six JVM workspaces.
 It also checks overload selection, shared callers, walks, value paths, diff reviews and rules.
 

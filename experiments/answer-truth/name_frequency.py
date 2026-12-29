@@ -21,6 +21,7 @@ Usage:
   python name_frequency.py grade --workspace http4k --checkout DIR --case NAME --answer ANSWER.txt
   python name_frequency.py freeze --workspace konsist --checkout DIR --batch BATCH.json
   python name_frequency.py report --ledger LEDGER.tsv
+  python name_frequency.py productivity --ledger LEDGER.tsv
 
 An answer holds one line for each label: the label, `complete` or `not-proven`, then `path:line` items, or `-` for no call.
 """
@@ -406,6 +407,17 @@ class Episode:
     text_lines: int
     verdicts: Mapping[Verdict, int]
     usd: float
+    run: int
+    tokens: int
+    calls: int
+
+    @property
+    def functions(self) -> int:
+        return sum(self.verdicts.values())
+
+    @property
+    def complete(self) -> bool:
+        return self.verdicts[Verdict.TRUSTED] == self.functions
 
     @property
     def in_frequency_set(self) -> bool:
@@ -413,14 +425,56 @@ class Episode:
 
 
 def read_ledger(path: Path) -> tuple[Episode, ...]:
+    episodes = []
     with path.open(encoding="utf-8", newline="") as source:
-        return tuple(
-            Episode(
+        for row in csv.DictReader(source, delimiter="\t"):
+            episode = Episode(
                 row["model"], row["case"], Arm(row["arm"]), int(row["text_lines"]),
                 {verdict: int(row[verdict.name.lower()]) for verdict in Verdict}, float(row["usd"]),
+                int(row["run"]), int(row["tokens"]), int(row["calls"]),
             )
-            for row in csv.DictReader(source, delimiter="\t")
-        )
+            if episode.functions != int(row["functions"]) or not 0 <= int(row["unreadable"]) <= episode.verdicts[Verdict.WARNED]:
+                raise ValueError(f"Invalid verdict counts for {episode.case}")
+            if episode.arm is Arm.SOURCE and int(row["kast_commands"]) != 0:
+                raise ValueError(f"Source session used Kast on {episode.case}")
+            episodes.append(episode)
+    return tuple(episodes)
+
+
+def productivity(episodes: Sequence[Episode]) -> dict[str, dict[str, int | float | None]]:
+    """Descriptive cost per fully verified batch. Every attempt contributes its entire session cost."""
+    if len({e.model for e in episodes}) != 1:
+        raise ValueError("Choose one model and one study")
+    pairs: dict[tuple[str, int], dict[Arm, Episode]] = {}
+    for e in episodes:
+        if (min(e.functions, e.run, e.tokens, e.calls) <= 0 or min(e.verdicts.values()) < 0
+                or not math.isfinite(e.usd) or e.usd <= 0):
+            raise ValueError(f"Invalid session for {e.case}")
+        pair = pairs.setdefault((e.case, e.run), {})
+        if e.arm in pair:
+            raise ValueError(f"Duplicate session for {e.case}")
+        pair[e.arm] = e
+    for (case, _), pair in pairs.items():
+        if set(pair) != set(Arm) or len({(e.functions, e.calls, e.text_lines) for e in pair.values()}) != 1:
+            raise ValueError(f"Missing or unequal comparison for {case}")
+    matched = [pair for pair in pairs.values() if all(e.complete for e in pair.values())]
+    result = {}
+    for arm in Arm:
+        sessions = [pair[arm] for pair in pairs.values()]
+        complete = sum(e.complete for e in sessions)
+        usd = math.fsum(e.usd for e in sessions)
+        result[arm.value] = {
+            "sessions": len(sessions),
+            "exact": sum(e.verdicts[Verdict.TRUSTED] + e.verdicts[Verdict.CAUTIOUS] == e.functions for e in sessions),
+            "complete": complete,
+            "misleading_lists": sum(e.verdicts[Verdict.MISLEADING] for e in sessions),
+            "tokens": sum(e.tokens for e in sessions),
+            "usd": round(usd, 6),
+            "usd_per_complete": round(usd / complete, 6) if complete else None,
+            "both_complete": len(matched),
+            "usd_when_both_complete": round(math.fsum(pair[arm].usd for pair in matched), 6),
+        }
+    return result
 
 
 def _ranks(values: Sequence[float]) -> list[float]:
@@ -501,12 +555,14 @@ def main() -> None:
     freeze.add_argument("--workspace", choices=["konsist"], required=True)
     freeze.add_argument("--checkout", type=Path, required=True)
     freeze.add_argument("--batch", type=Path, required=True)
-    commands.add_parser("report").add_argument("--ledger", type=Path, required=True)
+    for name in ("report", "productivity"):
+        commands.add_parser(name).add_argument("--ledger", type=Path, required=True)
     arguments = parser.parse_args()
-    if arguments.command == "report":
+    if arguments.command in ("report", "productivity"):
         episodes = read_ledger(arguments.ledger)
         models = sorted({episode.model for episode in episodes})
-        print(json.dumps({model: report([e for e in episodes if e.model == model]) for model in models}, indent=1))
+        summarize = report if arguments.command == "report" else productivity
+        print(json.dumps({model: summarize([e for e in episodes if e.model == model]) for model in models}, indent=1))
         return
     checkout = arguments.checkout.resolve()
     if arguments.command == "freeze":

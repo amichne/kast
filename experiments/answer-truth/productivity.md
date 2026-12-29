@@ -1,0 +1,66 @@
+# What did a verified caller review cost?
+
+**On http4k, Sonnet spent 9 cents per verified batch with Kast and 21 cents with source tools alone.**
+On Konsist with the clearer instructions it spent 14 cents and 29 cents, respectively.
+Even on the 22 http4k batches both arms got right, Kast reduced total spend from $4.09 to $2.01.
+
+A batch asks for the direct callers of 5 to 26 functions. One wrong or uncertain list keeps
+the whole batch out of the verified count. Each list must match the compiler's set of
+`path:line` pairs exactly and the agent must mark it complete. A confident wrong answer fails.
+The price per verified batch divides **all** session spend, including failed attempts, by that count.
+It measures the cost of delivering this mix of reviews. It does not predict the price of retrying a specific failure.
+
+## All attempts
+
+Each cell runs from **source only → source plus Kast**. Both arms could search source and run scripts.
+The second could also use Kast and received its instructions. The session cost includes those instructions.
+
+| Study and agent | Verified batches | Total tokens, millions | Total list price | Price per verified batch | Reduction per verified batch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| http4k · Sonnet 5.6 | 22 → 24 of 24 | 3.63 → 1.68 | $4.51 → $2.16 | $0.205 → $0.090 | 56% |
+| Konsist, clearer rules · Sonnet 5.6 | 19 → 24 of 24 | 4.48 → 2.69 | $5.59 → $3.42 | $0.294 → $0.142 | 52% |
+| http4k · Haiku 5.5 | 40 → 65 of 72 | 12.66 → 9.62 | $1.06 → $0.72 | $0.0266 → $0.0110 | 58% |
+| Konsist · Haiku 5.5 | 17 → 63 of 72 | 16.71 → 9.59 | $1.52 → $0.68 | $0.0896 → $0.0107 | 88% |
+| Konsist, original rules · Sonnet 5.6 | 12 → 22 of 24 | 4.86 → 2.50 | $5.77 → $3.11 | $0.481 → $0.141 | 71% |
+
+The last row uses an ambiguous prompt about overrides and documentation. Prefer the clearer repeat for Sonnet.
+Konsist used the same cases twice. Haiku made three attempts per case. No row has more than 24 distinct cases.
+The [Konsist study](name-frequency-konsist.md#amendment) explains why it repeated the first Kast arm.
+The void sessions contribute to neither arm here.
+
+### Does the saving depend on source failures?
+
+Restricting Sonnet to pairs where **both** delivered a verified batch gives a useful sensitivity check.
+It selects on success, so keep the full table above for planning.
+
+| Same verified work | Pairs | Source | With Kast | Spend reduction |
+| --- | ---: | ---: | ---: | ---: |
+| http4k | 22 | $4.093 | $2.013 | 51% |
+| Konsist, clearer rules | 19 | $4.286 | $2.576 | 40% |
+
+The task is especially costly when a search returns many namesakes. In the [http4k study](name-frequency.md#cost)
+Sonnet spent $0.256 per common-name case with source and $0.068 with Kast. For rare names the gap was
+only $0.084 against $0.064. On Konsist the trend across name frequencies did not meet the registered threshold.
+
+## Reproduce the calculation
+
+This is a descriptive reanalysis of 432 recorded sessions, made on 29 December 2026.
+It leaves the original registered tests and their conclusions unchanged. In particular,
+the [clearer Sonnet run](name-frequency-konsist.md#results-of-the-second-run) did not establish a reliability gain.
+These are low-effort Claude Code session prices. They exclude machine setup, hosting and human review.
+The studies did not measure time saved by a developer or the cost of an entire repair.
+
+| Records | Workspace revision | Kast used in those sessions |
+| --- | --- | --- |
+| [http4k](name-frequency.tsv) | [3200e873](https://github.com/http4k/http4k/commit/3200e87303028fd098792f49eca11711aa678037) | [1.0.2](compiler-oracle.md#results-on-kast-102-28-december-2026), reported 0.0.6083, main `24af03e41672f0f108771fa6446679e3b8b4d2f8` |
+| [Konsist](name-frequency-konsist.tsv) and [clearer repeat](name-frequency-konsist-clear-rules.tsv) | [d292a43d](https://github.com/LemonAppDev/konsist/commit/d292a43d7bc25b6558a692bd4bf8a8b2e4042cda) | [0.0.5729](https://github.com/amichne/kast/tree/developer-v0.0.5729), tag commit `c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59` |
+
+Run from this directory. The [calculator](name_frequency.py) pairs each model by case and repeat.
+It rejects a missing arm, a repeated session or mismatched workloads. It reads the recorded dollars
+directly because cached and uncached tokens have different prices.
+
+```sh
+python3 name_frequency.py productivity --ledger name-frequency.tsv
+python3 name_frequency.py productivity --ledger name-frequency-konsist.tsv
+python3 name_frequency.py productivity --ledger name-frequency-konsist-clear-rules.tsv
+```

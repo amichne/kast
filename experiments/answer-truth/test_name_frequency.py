@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
+from pathlib import Path
 
 import name_frequency as nf
 
@@ -95,7 +97,7 @@ class AnswerTest(unittest.TestCase):
 
 def episode(case: str, arm: nf.Arm, usd: float, misleading: int = 0, text_lines: int = 10) -> nf.Episode:
     verdicts = {verdict: 0 for verdict in nf.Verdict} | {nf.Verdict.MISLEADING: misleading}
-    return nf.Episode("model", case, arm, text_lines, verdicts, usd)
+    return nf.Episode("model", case, arm, text_lines, verdicts, usd, run=1, tokens=100, calls=3)
 
 
 class WorkspaceTest(unittest.TestCase):
@@ -144,6 +146,41 @@ class WorkspaceTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_productivity_charges_every_attempt_and_requires_all_lists_in_a_session(self) -> None:
+        trusted = {v: 0 for v in nf.Verdict} | {nf.Verdict.TRUSTED: 2}
+        check = trusted | {nf.Verdict.TRUSTED: 1, nf.Verdict.CAUTIOUS: 1}
+        first = nf.Episode("model", "a", nf.Arm.SOURCE, 20, trusted, 0.6, 1, 100, 3)
+        second = replace(first, case="b", verdicts=check, tokens=200, usd=0.4)
+        result = nf.productivity([first, second, replace(first, arm=nf.Arm.KAST, usd=0.3),
+                                  replace(second, arm=nf.Arm.KAST, verdicts=trusted, usd=0.2)])
+        self.assertEqual(2, result["source"]["exact"])
+        self.assertEqual(1, result["source"]["complete"])
+        self.assertEqual(300, result["source"]["tokens"])
+        self.assertEqual(1.0, result["source"]["usd_per_complete"])
+        self.assertEqual(0.25, result["kast"]["usd_per_complete"])
+        self.assertEqual(1, result["source"]["both_complete"])
+        self.assertEqual(0.6, result["source"]["usd_when_both_complete"])
+        self.assertEqual(0.3, result["kast"]["usd_when_both_complete"])
+
+    def test_no_success_has_no_unit_price_and_missing_or_unequal_pairs_are_rejected(self) -> None:
+        lost = {v: 0 for v in nf.Verdict} | {nf.Verdict.MISLEADING: 1}
+        left = nf.Episode("model", "a", nf.Arm.SOURCE, 20, lost, 0.6, 1, 100, 3)
+        right = replace(left, arm=nf.Arm.KAST)
+        self.assertIsNone(nf.productivity([left, right])["source"]["usd_per_complete"])
+        for rows in ([left], [left, left, right], [left, replace(right, run=2)],
+                     [left, replace(right, model="other")], [left, replace(right, calls=4)]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                nf.productivity(rows)
+
+    def test_checked_in_session_ledgers_keep_all_pairs(self) -> None:
+        for filename, count in (("name-frequency", 192), ("name-frequency-konsist", 192),
+                                ("name-frequency-konsist-clear-rules", 48)):
+            episodes = nf.read_ledger(Path(__file__).with_name(f"{filename}.tsv"))
+            self.assertEqual(count, len(episodes))
+            for model in {e.model for e in episodes}:
+                result = nf.productivity([e for e in episodes if e.model == model])
+                self.assertEqual(24 * (3 if model == "Haiku 5.5" else 1), result["source"]["sessions"])
+
     def test_the_rank_correlation_follows_the_direction_and_shares_tied_ranks(self) -> None:
         self.assertAlmostEqual(-1.0, nf.spearman([1, 2, 3], [9, 5, 1]))
         self.assertEqual([1.5, 1.5, 3.0], nf._ranks([4, 4, 7]))
