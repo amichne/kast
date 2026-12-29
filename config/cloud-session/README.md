@@ -45,11 +45,11 @@ If a session starts without Kast or its index, read the setup output for the sta
 
 `mise run cloud-session:verify` clones the committed `HEAD` into a fresh Ubuntu container and runs `setup`. It uses the public `latest` seed unless you set `CLOUD_SEED_IMAGE`. After setup it disconnects the container from the network.
 
-1. In a shell that reads no profile, like the agent's, it runs `./gradlew --offline :cli:installDist` and stops Gradle.
+1. In a shell that reads no profile, like the agent's, it checks that Git reports a clean checkout and that the CLI distribution is absent. It then runs `./gradlew --offline :cli:installDist` and stops Gradle.
 2. In a login shell, the installed `kast` queries the checkout for `KastDirectToolSession`. The Gradle launcher accepts only `--version`, so the check also runs the same query through the Control entry in the freshly built JARs. Both clients must return exactly one declaration with the expected name and file in this checkout.
 3. The login shell runs `./gradlew --offline --quiet help` to check Gradle configuration with the profile.
 
-Each answer must report exhaustive coverage and final row and evidence windows. The check rejects failures or omissions in either the returned page or the original evidence summary.
+Each answer must report exhaustive coverage and include all evidence. The check accepts one row from a completed inline query or the entire result in a single page. It rejects failures or omissions in either the returned page or the original evidence summary.
 
 The setup summary reports `seconds` for setup, including restoration. The verifier reports `compileSeconds` for the Gradle build, `firstQuerySeconds` for the first public query and `compiledCliQuerySeconds` for the second query. These intervals exclude container provisioning and the shutdowns after each check.
 
