@@ -10,6 +10,7 @@ from pathlib import Path
 from statistics import median
 
 import change_impact as impact
+import ci_routes as routes
 from name_frequency import Arm
 from overload_workspaces import POET
 from review_placement import exact_mcnemar
@@ -17,32 +18,35 @@ from review_placement import exact_mcnemar
 
 @dataclass(frozen=True)
 class Observation:
-    case: impact.Case
-    grade: impact.Grade
+    case: impact.Case | routes.Case
+    grade: impact.Grade | routes.Grade
     total_ms: int
     query_ms: int
     commands: int
     output_bytes: int
     complete_reports: int
+    timed_out: bool
 
 
-def observation(row: dict) -> Observation:
-    case = impact.catalog()[row["case"]]
+def observation(row: dict, study=impact) -> Observation:
+    case = study.catalog()[row["case"]]
     arm = Arm(row["arm"])
-    grade = impact.score(case, row["answer"])
+    grade = study.score(case, row["answer"])
+    timeout = int(row.get("timed_out", "0"))
     elapsed, query, total, commands, size, complete = (
         int(row[k]) for k in ("session_ms", "query_ms", "total_ms", "commands", "output_bytes", "complete_reports"))
-    if (row["task_sha256"] != impact.fingerprint(case, arm)
+    if (row["task_sha256"] != study.fingerprint(case, arm)
             or (row["revision"], row["tree"]) != (POET.revision, POET.tree)
             or total != elapsed + query or elapsed <= 0 or query < 0 or commands < 1 or size < 0
+            or timeout not in (0, 1) or elapsed > 1_500_000 or (timeout and (elapsed != 1_500_000 or row["answer"]))
             or (arm is Arm.SOURCE) != (query == 0)
             or not 0 <= complete <= (len(case.roots) if arm is Arm.KAST else 0)):
         raise ValueError(f"Inconsistent inputs for {case.name} {arm.value}")
-    return Observation(case, grade, total, query, commands, size, complete)
+    return Observation(case, grade, total, query, commands, size, complete, bool(timeout))
 
 
-def index(rows: list[dict], names: list[str], arms: tuple[Arm, ...]) -> dict:
-    records = {(r["case"], Arm(r["arm"])): observation(r) for r in rows}
+def index(rows: list[dict], names: list[str], arms: tuple[Arm, ...], study=impact) -> dict:
+    records = {(r["case"], Arm(r["arm"])): observation(r, study) for r in rows}
     if set(records) != {(name, arm) for name in names for arm in arms} or len(rows) != len(records):
         raise ValueError("Require one receipt per planned case and arm")
     if len({(r["main"], r["kast"], r["model"]) for r in rows}) != 1:
@@ -53,8 +57,8 @@ def index(rows: list[dict], names: list[str], arms: tuple[Arm, ...]) -> dict:
 Pair = tuple[Observation, Observation]
 
 
-def paired(rows: list[dict], names: list[str]) -> list[Pair]:
-    records = index(rows, names, (Arm.SOURCE, Arm.KAST))
+def paired(rows: list[dict], names: list[str], study=impact) -> list[Pair]:
+    records = index(rows, names, (Arm.SOURCE, Arm.KAST), study)
     return [(records[n, Arm.SOURCE], records[n, Arm.KAST]) for n in names]
 
 
@@ -79,7 +83,7 @@ def aggregate(items: list[Observation]) -> dict:
     }
 
 
-def signs(differences: list[int]) -> dict:
+def signs(differences: list[float]) -> dict:
     positive = sum(d > 0 for d in differences)
     negative = sum(d < 0 for d in differences)
     return {"kast_better": positive, "source_better": negative,

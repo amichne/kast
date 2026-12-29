@@ -1,0 +1,56 @@
+"""Protect the case-level unit, unsuccessful attempts and measured wall clock."""
+
+import unittest
+
+import ci_routes as routes
+import route_report as report
+from name_frequency import Arm
+from overload_workspaces import POET
+
+
+def receipt(case, arm, elapsed=10_000, *, omit=False):
+    body = routes.example(case)
+    query = 1000 if arm is Arm.KAST else 0
+    return {
+        "case": case.name, "arm": arm.value, "answer": body.split("\n", 1)[1] if omit else body,
+        "main": "main", "kast": "release", "model": "sol", "revision": POET.revision, "tree": POET.tree,
+        "commands": "3", "output_bytes": "1024", "session_ms": str(elapsed - query),
+        "query_ms": str(query), "total_ms": str(elapsed), "timed_out": "0",
+        "complete_reports": "5" if query else "0", "task_sha256": routes.fingerprint(case, arm),
+    }
+
+
+class RouteReportTest(unittest.TestCase):
+    def test_charge_queries_and_all_attempts_even_where_one_success_is_missing(self):
+        first, second = list(routes.catalog().values())[:2]
+        rows = [receipt(first, Arm.SOURCE, 20000, omit=True), receipt(first, Arm.KAST),
+                receipt(second, Arm.SOURCE, 30000), receipt(second, Arm.KAST, 12000)]
+        pairs = report.paired(rows, [first.name, second.name])
+        result = report.summarize(pairs, cold_ms=5000)
+        self.assertEqual(1, result["quality"]["kast_better"])
+        self.assertEqual(1, result["quality"]["tied"])
+        self.assertEqual(1, result["both_exact"])
+        self.assertEqual((30000, 12000), (result["both_source_ms"], result["both_kast_ms"]))
+        self.assertEqual(50000, result["source"]["ms_per_exact"])
+        self.assertEqual(11000, result["kast"]["ms_per_exact"])
+        self.assertEqual(2000, result["kast"]["query_ms"])
+        expected = len(first.expected) + len(second.expected)
+        self.assertEqual(expected - 1, result["source"]["valid"])
+        self.assertEqual(60000 * expected / 27000, result["kast"]["proofs_per_minute_with_setup"])
+        self.assertIsNone(report.summarize(pairs[:1])["source"]["ms_per_exact"])
+
+    def test_reject_mixed_builds_missing_rows_and_unearned_credit_after_timeout(self):
+        first = next(iter(routes.catalog().values()))
+        src, kast = receipt(first, Arm.SOURCE), receipt(first, Arm.KAST)
+        for other in ([kast, kast], [], [dict(kast, timed_out="1", session_ms="1500000", total_ms="1501000")],
+                      [dict(kast, model="other")], [dict(kast, query_ms="0")], [dict(kast, task_sha256="other")],
+                      [dict(kast, main="other")], [dict(kast, revision="other")]):
+            with self.subTest(n=len(other)), self.assertRaises(ValueError):
+                report.paired([src, *other], [first.name])
+        kast.update(timed_out="1", session_ms="1500000", total_ms="1501000", answer="")
+        pairs = report.paired([src, kast], [first.name])
+        result = report.summarize(pairs)
+        self.assertEqual(0, result["kast"]["valid"])
+        self.assertEqual(1, result["kast"]["timeouts"])
+        self.assertEqual(1, result["quality"]["source_better"])
+        self.assertEqual(1501000, result["kast"]["total_ms"])

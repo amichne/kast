@@ -62,3 +62,31 @@ in elapsed time per exact matrix. Show paired median ratio, cases both solved an
 workspace wait separately. Timing is secondary. A timeout or absent submission fails and
 uses the full allowance. Record failed launches before task access and infrastructure
 replacements separately. No token or price claim is possible without session receipts.
+
+## Source screen
+
+**Retire this family.** Sol 6.2 low found all 2,865 required pairs and added
+four. It got 29 of 30 functions and five of six entire matrices right. At
+one miss in six the optimistic minimum is 36 cases, more than the 25 available.
+The [next study](ci-routes.md) asks the agent to justify each selection with
+actual call sites.
+
+| Change set | Required pairs | Missing | Extra | Seconds |
+| --- | ---: | ---: | ---: | ---: |
+| ParameterizedTypeName 1 | 113 | 0 | 0 | 108.0 |
+| FunSpec 4 | 164 | 0 | 0 | 130.5 |
+| TypeSpec 2 | 480 | 0 | 0 | 118.2 |
+| ParameterSpec 1 | 551 | 0 | 4 | 197.7 |
+| PropertySpec 1 | 741 | 0 | 0 | 248.9 |
+| FunSpec 1 | 816 | 0 | 0 | 308.6 |
+
+The four extra tests are `T172` through `T175` in `FileSpecTest.kt`. Each calls
+`importStaticTypeSpec`. The helper is three edges from the changed `build`
+at `ParameterSpec.kt:158`, putting those tests four calls away. The compiler
+confirmed that all four fall outside the requested bound.
+
+The [six receipts](impact-screen.tsv) record historical main
+`383b4a33fff0186a2acaa1cc7e6c84be993f1ff8`, Kast 0.0.6291, and KotlinPoet
+`cfacd265062785a143e8540eca275999ff78ad43`. No participant in the screen had
+Kast access. They took 1,111.893 seconds and 131 shell calls in total.
+Promptfoo 0.127.0 replayed five passes, one failure and zero errors.

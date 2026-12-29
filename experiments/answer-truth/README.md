@@ -15,6 +15,10 @@ It also compares spending when both agents delivered every requested list.
 [Package reviews](package-review.md) ask an agent to inventory ten changes at a time.
 Promptfoo checks the submitted files against the compiler, including implicit calls and overloads.
 
+[Java overload migrations](overloads.md) and [Kotlin builder migrations](builders.md) require
+compiled consumer patches. [Test selection](test-impact.md) asks which tests reach each change.
+[CI call paths](ci-routes.md) require the exact call sites that justify running each test.
+
 [The output comparison](output-comparison.md) measures the lines a name search misses or adds across six JVM workspaces.
 It also checks overload selection, shared callers, walks, value paths, diff reviews and rules.
 
