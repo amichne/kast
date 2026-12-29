@@ -354,6 +354,7 @@ Kast rejects an unused or unbound parameter, and a file that holds a ref, a resu
 ### Example — Check a committed rule
 
 A `RULE_FILE` forbids direct calls of one function in one scope. `kast describe rule.check` prints its schema and an example.
+For a JDK or library function, use its `v1:library:` key and leave `target.scope` out.
 
 ```sh
 kast rule check rules/no-direct-refund.json
