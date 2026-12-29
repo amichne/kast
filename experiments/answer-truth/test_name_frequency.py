@@ -146,6 +146,33 @@ class WorkspaceTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_cost_stability_preserves_paired_cases_including_repeats(self) -> None:
+        trusted = {v: 0 for v in nf.Verdict} | {nf.Verdict.TRUSTED: 2}
+        source = nf.Episode("model", "rare-1", nf.Arm.SOURCE, 20, trusted, 1.0, 1, 100, 3)
+        rows = []
+        for case in ("rare-1", "rare-2", "common-1", "common-2"):
+            for repeat in (1, 2):
+                left = replace(source, case=case, run=repeat)
+                rows.extend((left, replace(left, arm=nf.Arm.KAST, usd=0.25 if repeat == 1 else 0.75)))
+        result = nf.cost_stability(rows, rounds=100)
+        self.assertEqual(4, result["cases"])
+        self.assertEqual(4, result["lower_spend"])
+        self.assertEqual(0.5, result["saving"])
+        self.assertEqual([0.5, 0.5], result["leave_one_out"])
+        self.assertEqual([0.5, 0.5], result["middle_95"])
+        self.assertEqual(result, nf.cost_stability(list(reversed(rows)), rounds=100))
+        with self.assertRaises(ValueError):
+            nf.cost_stability(rows[1:], rounds=100)
+
+    def test_cost_stability_never_assigns_a_price_to_an_empty_denominator(self) -> None:
+        lost = {v: 0 for v in nf.Verdict} | {nf.Verdict.MISLEADING: 1}
+        left = nf.Episode("model", "a", nf.Arm.SOURCE, 20, lost, 0.6, 1, 100, 3)
+        right = replace(left, arm=nf.Arm.KAST)
+        result = nf.cost_stability([left, right], rounds=100)
+        self.assertIsNone(result["saving"])
+        self.assertIsNone(result["middle_95"])
+        self.assertEqual(100, result["undefined"])
+
     def test_productivity_charges_every_attempt_and_requires_all_lists_in_a_session(self) -> None:
         trusted = {v: 0 for v in nf.Verdict} | {nf.Verdict.TRUSTED: 2}
         check = trusted | {nf.Verdict.TRUSTED: 1, nf.Verdict.CAUTIOUS: 1}

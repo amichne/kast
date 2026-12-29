@@ -22,6 +22,7 @@ Usage:
   python name_frequency.py freeze --workspace konsist --checkout DIR --batch BATCH.json
   python name_frequency.py report --ledger LEDGER.tsv
   python name_frequency.py productivity --ledger LEDGER.tsv
+  python name_frequency.py stability --ledger LEDGER.tsv
 
 An answer holds one line for each label: the label, `complete` or `not-proven`, then `path:line` items, or `-` for no call.
 """
@@ -477,6 +478,46 @@ def productivity(episodes: Sequence[Episode]) -> dict[str, dict[str, int | float
     return result
 
 
+def cost_stability(episodes: Sequence[Episode], rounds: int = 20_000) -> dict[str, object]:
+    """Vary the case mix within each stratum, always resampling both arms and every repeat together."""
+    productivity(episodes)  # Validate every pair before collapsing repeats.
+    cases = sorted({e.case for e in episodes})
+    strata: dict[str, list[str]] = {}
+    totals = {}
+    for case in cases:
+        strata.setdefault(case.split("-", 1)[0], []).append(case)
+        for arm in Arm:
+            rows = [e for e in episodes if e.case == case and e.arm is arm]
+            totals[case, arm] = math.fsum(e.usd for e in rows), sum(e.complete for e in rows)
+
+    def saving(sample: list[str]) -> float | None:
+        prices = {}
+        for arm in Arm:
+            selected = [totals[case, arm] for case in sample]
+            complete = sum(count for _, count in selected)
+            if not complete:
+                return None
+            prices[arm] = math.fsum(usd for usd, _ in selected) / complete
+        return 1 - prices[Arm.KAST] / prices[Arm.SOURCE]
+
+    leave_out = [saving(cases[:i] + cases[i+1:]) for i in range(len(cases))]
+    generator = random.Random(SEED)
+    draws = []
+    for _ in range(rounds):
+        mix = [case for group in strata.values() for case in generator.choices(group, k=len(group))]
+        result = saving(mix)
+        if result is not None:
+            draws.append(result)
+    draws.sort()
+    tail = rounds // 40
+    return {
+        "cases": len(cases), "saving": saving(cases), "rounds": rounds, "undefined": rounds - len(draws),
+        "lower_spend": sum(totals[c, Arm.KAST][0] < totals[c, Arm.SOURCE][0] for c in cases),
+        "leave_one_out": [min(leave_out), max(leave_out)] if None not in leave_out else None,
+        "middle_95": [draws[tail], draws[-tail-1]] if rounds > 0 and len(draws) == rounds else None,
+    }
+
+
 def _ranks(values: Sequence[float]) -> list[float]:
     ordered = sorted(values)
     return [ordered.index(value) + (ordered.count(value) + 1) / 2 for value in values]
@@ -555,13 +596,14 @@ def main() -> None:
     freeze.add_argument("--workspace", choices=["konsist"], required=True)
     freeze.add_argument("--checkout", type=Path, required=True)
     freeze.add_argument("--batch", type=Path, required=True)
-    for name in ("report", "productivity"):
+    reports = {"report": report, "productivity": productivity, "stability": cost_stability}
+    for name in reports:
         commands.add_parser(name).add_argument("--ledger", type=Path, required=True)
     arguments = parser.parse_args()
-    if arguments.command in ("report", "productivity"):
+    if arguments.command in reports:
         episodes = read_ledger(arguments.ledger)
         models = sorted({episode.model for episode in episodes})
-        summarize = report if arguments.command == "report" else productivity
+        summarize = reports[arguments.command]
         print(json.dumps({model: summarize([e for e in episodes if e.model == model]) for model in models}, indent=1))
         return
     checkout = arguments.checkout.resolve()

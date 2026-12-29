@@ -42,6 +42,26 @@ The task is especially costly when a search returns many namesakes. In the [http
 Sonnet spent $0.256 per common-name case with source and $0.068 with Kast. For rare names the gap was
 only $0.084 against $0.064. On Konsist the trend across name frequencies did not meet the registered threshold.
 
+### Does a single case drive the result?
+
+Sonnet spent less with Kast on 47 of 48 cases across http4k and the clearer Konsist run,
+before considering whether the answer was right. Removing any one case still left at
+least a 49% reduction in cost per verified batch on both projects.
+
+| Study and agent | Cases where Kast cost less | Reduction leaving out one case at a time | Middle 95% of resampled reductions |
+| --- | ---: | ---: | ---: |
+| http4k · Sonnet 5.6 | 24/24 | 52–59% | 46–65% |
+| Konsist, clearer rules · Sonnet 5.6 | 23/24 | 49–53% | 45–58% |
+| http4k · Haiku 5.5 | 20/24 | 53–61% | 46–68% |
+| Konsist · Haiku 5.5 | 22/24 | 85–90% | 80–94% |
+
+The last column varies the mix of cases. Within each of the four groups (rare, medium,
+common and wide), sample six cases with replacement. Keep each case's two arms and
+all repeats together. Recompute total spend divided by verified batches for each arm
+and then the percentage reduction. Repeat 20,000 times with seed 20261222. Every draw
+had verified batches in both arms. This exploratory bootstrap describes sensitivity
+within these workloads. It cannot account for other repositories, models or prices.
+
 ## Reproduce the calculation
 
 This is a descriptive reanalysis of 432 recorded sessions, made on 29 December 2026.
@@ -63,4 +83,8 @@ directly because cached and uncached tokens have different prices.
 python3 name_frequency.py productivity --ledger name-frequency.tsv
 python3 name_frequency.py productivity --ledger name-frequency-konsist.tsv
 python3 name_frequency.py productivity --ledger name-frequency-konsist-clear-rules.tsv
+for file in name-frequency.tsv name-frequency-konsist.tsv name-frequency-konsist-clear-rules.tsv
+do
+  python3 name_frequency.py stability --ledger "$file"
+done
 ```
