@@ -58,3 +58,31 @@ done
 python3 impact_session.py collect --run "$RUN/local" --out "$RUN/local.tsv"
 python3 impact_report.py "$RUN/local.tsv" --phase tracer
 ```
+
+## Result on 29 December 2026
+
+**Both sessions expired.** After reading the task and a short table, each
+local agent requested output the size of the entire 75,568-byte test inventory.
+Neither finished processing that request within 25 minutes. The two complete
+model turns per arm in the [usage log](local-tracer-usage.tsv) omit the final,
+interrupted request. A zero in the first cached column confirms that the
+sessions started independently. The prefixes cannot establish a token ratio
+or a price.
+
+The [timing ledger](local-tracer.tsv) charges 1,500 seconds in each arm and
+6.133 seconds for five complete Kast queries. Each arm earned zero of 113
+required test pairs. The CPU server ran at low priority on a shared machine
+and restarted between arms. The small quantized model and this machine's
+throughput limit what the check can show. Keep local inference off during the
+main Sol comparison.
+
+The pilot used main `c800d9fabdf1c1fead152731b0f101742313529b`, Kast
+`0.0.6297` and the KotlinPoet revision in the ledger. Promptfoo 0.127.0
+graded both timeouts as failures with no provider errors.
+
+```sh
+python3 impact_report.py local-tracer.tsv --phase tracer
+IMPACT_SUBMISSIONS="$PWD/local-tracer.tsv" promptfoo eval \
+  -c promptfooconfig-impact.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^impact-ParameterizedTypeName-1 '
+```
