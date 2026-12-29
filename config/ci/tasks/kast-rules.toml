@@ -1,0 +1,12 @@
+# Tasks for .github/workflows/kast-rules.yml. The contract is in config/ci/tasks/ci.toml.
+# config/kast-rules/kast-rules describes both commands. They use the `kast` on PATH.
+
+["kast-rules:check"]
+extends = "fixed"
+description = "Prove each rule of config/kast-rules/kernel with the installed Kast; fails on a violation and on a rule that is not proven"
+run = "config/kast-rules/kast-rules check"
+
+["kast-rules:compare"]
+extends = "fixed"
+description = "Compare the modules that call each ruled function with the ones that verifyKastArchitecture reads from class files"
+run = "config/kast-rules/kast-rules compare"
