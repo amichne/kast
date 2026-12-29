@@ -87,3 +87,88 @@ check. Report total time across attempts divided by exact patches, the paired me
 subset where both succeeded. Shell commands and output bytes are diagnostics. For tokens or
 dollars require full session receipts. Keep the [historical price study](productivity.md)
 separate from new results.
+
+
+## Outcome
+
+**Reject this family for a correctness comparison.** In the [screen](overload-screen.tsv),
+Sol with source alone delivered all seven patches exactly. All 879 invocation tokens across
+61 declarations were right. No other bytes changed. The aggregate time from opening the
+tasks through submission was 305.0 seconds, with a median of 27.1 seconds. The installed
+Java runtime supports running a source file and the compiler API. On Gson the baseline
+agent wrote its own compiler analysis. This capability was available to both arms.
+We did not run the other 21 cases on agents.
+
+Both fresh sessions on the [Gson tracer](overload-tracer.tsv) made all 158 required edits and
+compiled. With a ready workspace, Kast cut the observed time for this one patch by 49%.
+The result reversed when charging a cold start.
+
+| Workflow | Agent seconds | Report seconds | Ready workspace | Including first wait | Shell commands |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source | 97.08 | 0 | 97.08 s | 97.08 s | 9 |
+| Source + Kast | 31.00 | 18.32 | 49.32 s | 119.32 s | 5 |
+
+The initial Gson workspace wait took 69.995 seconds. All ten queries reported complete.
+The extra time covers the actual serial CLI invocations, including process startup.
+Neither workflow time includes preparation of the shared fixture, agent dispatch or hidden
+grading. The shell clock runs from the first task read to submission. Times depend on the
+machine, load and service. This one pair is a harness check. It cannot establish a typical
+saving, an improvement in accuracy or a dollar price.
+
+The comparison used Kast 0.0.6291 on main `383b4a33fff0186a2acaa1cc7e6c84be993f1ff8`.
+The [plan and key](https://github.com/amichne/kast/tree/e6e347ed6fd081a8bbeebcf75f15095300e176b6/experiments/answer-truth)
+preceded the first task read. Two dispatches for `lang-removeAll` stopped before opening the
+task. The replacement had the same unopened shell. We confirmed the provenance of the
+local launcher for the tracer agents before task access. There was no discarded answer.
+The agent service provided no billing or token receipts.
+
+### Replay without a model, checkout or Kast
+
+Use Python 3.12, Node 22 or newer and Promptfoo 0.127.0 on the path. Run from this directory.
+The tables contain every submitted substitution, the task digest, the revision and the
+timing inputs. The provider reads the submitted edits. The assertion independently compares
+them with javac's binding sites.
+
+```sh
+python3 overload_report.py overload-screen.tsv --phase screen
+python3 overload_report.py overload-tracer.tsv --phase tracer
+export PROMPTFOO_PYTHON="$(command -v python3)"
+OVERLOAD_SUBMISSIONS="$PWD/overload-screen.tsv" promptfoo eval \
+  -c promptfooconfig-overload.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-providers source --filter-pattern '^(gson-fromJson|lang-(toPrimitive|getInstance|subarray|removeAll|contains|accept)) '
+OVERLOAD_SUBMISSIONS="$PWD/overload-tracer.tsv" promptfoo eval \
+  -c promptfooconfig-overload.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^gson-fromJson '
+```
+
+Promptfoo returned 7/7 and 2/2 with zero errors. To check the assertion, use
+`python3 overload_session.py controls --out controls.tsv` and replay that table with
+`--filter-pattern '^gson-(add|get|fromJson) '` for both arms. These six synthetic inputs
+use the provider labels only to route examples. They are never agent measurements.
+The three exact patches passed. The omission, swap and collateral edit failed, even though
+the omission and collateral edit compiled. The expected exit status is 100.
+
+### Rebuild and collect
+
+With JDK 25, Gradle dependency access, Git, Bubblewrap and ripgrep, choose a new absolute
+directory in `RUN`. From this directory run
+
+```sh
+python3 overload_workspaces.py "$RUN"
+export REVIEW_CHECKOUTS="$RUN/work"
+python3 overload_session.py prepare --run "$RUN/tracer" --case gson-fromJson \
+  --arm source --model gpt-6.2-sol-low
+```
+
+The first command fetches the pins, checks the source trees, compiles all expected patches
+and rejects any difference from the checked-in keys. Use `--sources DIR` to read pinned
+blobs from local clones. The second Python command verifies the installed main build and
+prints the private shell path. Give a fresh agent that path, ask it to read `task.txt` first
+and work by sending Bash commands to the shell's standard input. Have it invoke the same
+path with `--submit` exactly once to close the session. Prepare the separate `--arm kast`
+episode after timing `kast workspace wait --workspace "$REVIEW_CHECKOUTS/gson"`. Then run
+
+```sh
+python3 overload_session.py collect --run "$RUN/tracer" --api "$RUN/api" --out "$RUN/tracer.tsv"
+python3 overload_report.py "$RUN/tracer.tsv" --phase tracer
+```

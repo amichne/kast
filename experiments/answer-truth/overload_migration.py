@@ -222,14 +222,31 @@ def call_api(prompt: str, options: Record, context: Record) -> Record:
     return {"output": rows[0]["patch"]}
 
 
+@dataclass(frozen=True)
+class Grade:
+    missing: int
+    extra: int
+    invalid: int
+    exact_targets: int
+
+    @property
+    def exact(self) -> bool:
+        return self.missing == self.extra == self.invalid == 0
+
+
+def grade(batch: Batch, patch: Patch) -> Grade:
+    expected = batch.edits
+    affected = {edit.label for edit in expected ^ patch.edits}
+    exact = sum(label not in affected for label, _ in batch.labelled)
+    return Grade(len(expected - patch.edits), len(patch.edits - expected), patch.invalid, exact)
+
+
 def get_assert(output: object, context: Record) -> Record:
     batch = question(context)
     if not isinstance(output, str):
         raise ValueError("Expected a submitted patch")
-    patch = Patch.decode(output)
-    expected = batch.edits
-    missing, extra = len(expected - patch.edits), len(patch.edits - expected)
-    exact = missing == extra == patch.invalid == 0
-    return {"pass": exact, "score": float(exact),
-            "reason": f"{len(expected)-missing}/{len(expected)} edits, {missing} missed, "
-                      f"{extra} extra, {patch.invalid} invalid changes"}
+    result = grade(batch, Patch.decode(output))
+    n = len(batch.edits)
+    return {"pass": result.exact, "score": float(result.exact),
+            "reason": f"{n-result.missing}/{n} edits, {result.missing} missed, "
+                      f"{result.extra} extra, {result.invalid} invalid changes"}
