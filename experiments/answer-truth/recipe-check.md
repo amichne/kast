@@ -61,3 +61,38 @@ or empty file. Both rows have arm `kast`. The `condition` column identifies
 the two prompts. The report prints set, condition, valid proofs, required
 proofs, omissions, extras, broken paths, long paths, invalid rows, total
 milliseconds and milliseconds spent querying.
+
+## KotlinPoet regression examples
+
+On 29 December 2026 four fresh Sol 6.2 low sessions used main
+`3f8b5612a2c8761052108eeafa6cec6203393f06`, Kast `0.0.6318`.
+[Both pairs](recipe-regression.tsv) used the KotlinPoet revision from
+the [main study](ci-routes-results.md). The first read in each shell
+returned exactly the task bytes plus either zero or 1,699 bytes.
+The tasks, all five report files and the query receipts matched byte
+for byte within each pair.
+
+| Set | Guidance | Valid proofs | Omitted | Extra | Broken | Agent plus queries, seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 06 | Control | 654/675 | 0 | 13 | 21 | 210.398 |
+| 06 | Recipe | 675/675 | 0 | 0 | 0 | 209.978 |
+| 02 | Recipe | 703/703 | 0 | 0 | 0 | 204.829 |
+| 02 | Control | 703/703 | 0 | 0 | 0 | 249.753 |
+
+On 06 the control followed calls that implicitly invoke an object.
+The participant with the recipe avoided the 13 extra tests and found
+a shortest explicit path for every required test. On 02 **both**
+participants handled the overloads. No paths were longer than needed
+and there were no invalid rows.
+
+Both conditions include 77.874 seconds of queries on 06 and 34.214 on
+02. Readying the project once took another 76.771 seconds. One win and
+a tie on deliberately selected examples cannot establish a general
+improvement. Promptfoo 0.127.0 replayed three passes, one failure and
+zero errors.
+
+```sh
+python3 recipe_check.py report recipe-regression.tsv routes-06 routes-02
+RECIPE_SUBMISSIONS="$PWD/recipe-regression.tsv" promptfoo eval -c promptfooconfig-recipe.yaml \
+  --no-share --no-cache --no-write --max-concurrency 1 --filter-pattern '^routes-(06|02) '
+```
