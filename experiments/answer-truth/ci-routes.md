@@ -125,3 +125,39 @@ test once, no extra tests and no invalid rows, regardless of the explanation.
 The depth breakdown groups required and valid proofs by the shortest number of
 calls in the compiler graph, even if the agent supplied a longer route.
 Neither breakdown changes the primary measure or which cases qualify.
+
+## Admission result
+
+**Admit the entire family.** In the [six source sessions](routes-screen.tsv)
+only one plan was exact. Even if Kast corrected every miss, at the observed
+rate the [minimum useful comparison](corpus.md#admit-a-task) would require
+eight pairs. Eighteen are available. The rule only tests whether there is
+room for a difference. It is not a power guarantee.
+
+| Set | Valid proofs | Missing tests | Disconnected proofs | Longer proofs | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 01 | 762/763 | 1 | 0 | 0 | 461.9 |
+| 14 | 472/472 | 0 | 0 | 0 | 506.2 |
+| 17 | 416/422 | 2 | 4 | 0 | 349.4 |
+| 04 | 670/676 | 0 | 0 | 6 | 528.7 |
+| 06 | 669/675 | 2 | 4 | 0 | 447.1 |
+| 08 | 621/624 | 0 | 3 | 0 | 522.0 |
+
+Three of six test lists were exact. There were no extra tests, malformed
+rows or timeouts. Source got all 847 direct calls and 3,610 of 3,632 total
+proofs right. The headroom in individual proof quality is small. Checking
+complete plans and elapsed time matters here. These source sessions and the
+tracer below are excluded from the comparison. A separate model usage pilot
+shared the machine during part of calibration.
+
+The six participants were fresh Sol 6.2 low sessions on 29 December 2026.
+The installation check verified `0.0.6297` on main
+`c800d9fabdf1c1fead152731b0f101742313529b`. No source participant received
+reports. Promptfoo 0.127.0 returned one pass, five failures and zero errors.
+
+```sh
+python3 route_report.py routes-screen.tsv --phase screen
+ROUTE_SUBMISSIONS="$PWD/routes-screen.tsv" promptfoo eval \
+  -c promptfooconfig-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-providers source --filter-pattern '^routes-(01|14|17|04|06|08) '
+```
