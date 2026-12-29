@@ -50,6 +50,21 @@ object KotlinMappedType {
             "Double",
         )
 
+    /** Kotlin and Java can both name these Java classes, but a call through the Kotlin type names the Kotlin type. */
+    private val atomics =
+        mapOf(
+            "AtomicInt" to "AtomicInteger",
+            "AtomicLong" to "AtomicLong",
+            "AtomicBoolean" to "AtomicBoolean",
+            "AtomicReference" to "AtomicReference",
+            "AtomicIntArray" to "AtomicIntegerArray",
+            "AtomicLongArray" to "AtomicLongArray",
+            "AtomicArray" to "AtomicReferenceArray",
+        )
+
+    private val companions =
+        listOf("Boolean", "Char", "Byte", "Short", "Int", "Long", "Float", "Double", "String", "Enum")
+
     private val containers = listOf("Iterator", "Collection", "List", "Set", "ListIterator", "Map")
 
     private val types: Set<String> = buildSet {
@@ -60,6 +75,16 @@ object KotlinMappedType {
             add("kotlin.collections.$type")
             add("kotlin.collections.Mutable$type")
         }
+        for ((kotlin, java) in atomics) {
+            add("kotlin.concurrent.atomics.$kotlin")
+            add("java.util.concurrent.atomic.$java")
+        }
+        for (type in companions) {
+            add("kotlin.$type.Companion")
+            add("kotlin.jvm.internal.${type}CompanionObject")
+        }
+        add("kotlin.Nothing")
+        add("java.lang.Void")
         add("java.lang.annotation.Annotation")
         add("java.util.Map.Entry")
         add("kotlin.collections.Map.Entry")

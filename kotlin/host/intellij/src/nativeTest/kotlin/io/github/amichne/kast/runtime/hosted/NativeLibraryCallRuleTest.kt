@@ -21,8 +21,13 @@ import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument.C
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument.FUNCTION_VALUE
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument.MENTION
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap
+import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap.mapJavaToKotlin
+import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap.mapKotlinToJava
+import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap.mutabilityMappings
+import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
+import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
+import org.jetbrains.kotlin.name.FqNameUnsafe
 
 /** The query of a rule whose target is a function of the JDK or of a Kotlin library. */
 internal class NativeLibraryCallRuleTest : NativeDeclarationKeyCase() {
@@ -44,18 +49,24 @@ internal class NativeLibraryCallRuleTest : NativeDeclarationKeyCase() {
         val fixture = checkout("only", sdk(), SOURCES)
         assertEquals(1, fixture.rows(run(source(UNUSED.first()))).size)
         val java = runReadAction { PACKAGES.flatMap(::classes) }.toSet()
-        val mapped = java.filter { JavaToKotlinClassMap.mapJavaToKotlin(FqName(it)) != null }.toSet()
-        val kotlin =
-            mapped.map { checkNotNull(JavaToKotlinClassMap.mapJavaToKotlin(FqName(it))).asFqNameString() } +
-                JavaToKotlinClassMap.mutabilityMappings.flatMap {
-                    listOf(it.kotlinReadOnly.asFqNameString(), it.kotlinMutable.asFqNameString())
-                }
+        val toKotlin = java.mapNotNull { name -> mapJavaToKotlin(FqName(name))?.let { name to it.asFqNameString() } }
+        // The compiler keeps the Java name of some types, such as `AtomicInteger`, so only this direction has them.
+        val kotlin = runReadAction { KotlinFullClassNameIndex.getAllKeys(project) }.filter { it.startsWith("kotlin.") }
+        val toJava = kotlin.mapNotNull { name ->
+            mapKotlinToJava(FqNameUnsafe(name))?.let { it.asFqNameString() to name }
+        }
+        val mutable = mutabilityMappings.flatMap {
+            listOf(it.kotlinReadOnly, it.kotlinMutable).map(ClassId::asFqNameString)
+        }
+        val pairs = toKotlin + toJava
 
-        assertTrue("$mapped", "java.util.List" in mapped && "kotlin.jvm.functions.Function1" in mapped)
+        assertTrue("$pairs", ("java.util.List" to "kotlin.collections.List") in toKotlin)
+        assertTrue("$pairs", ("java.util.concurrent.atomic.AtomicInteger" to "$ATOMICS.AtomicInt") in toJava)
         // The compiler gives this Java type no single Kotlin name, because it stands for each larger function type.
         val largeFunction = "kotlin.jvm.functions.FunctionN"
-        assertEquals(mapped + largeFunction, java.filter(KotlinMappedType::contains).toSet())
-        assertEquals(emptyList<String>(), kotlin.filterNot(KotlinMappedType::contains))
+        val mapped = pairs.map { it.first }.toSet() + largeFunction
+        assertEquals(mapped, (java + mapped).filter(KotlinMappedType::contains).toSet())
+        assertEquals(emptyList<String>(), (pairs.map { it.second } + mutable).filterNot(KotlinMappedType::contains))
     }
 
     private fun classes(name: String): List<String> {
@@ -94,8 +105,11 @@ internal class NativeLibraryCallRuleTest : NativeDeclarationKeyCase() {
     }
 }
 
+private const val ATOMICS = "kotlin.concurrent.atomics"
+
 private val PACKAGES =
-    listOf("java.lang", "java.lang.annotation", "java.util", "java.util.function", "kotlin", "kotlin.jvm.functions")
+    listOf("java.lang", "java.lang.annotation", "java.util", "java.util.function", "java.util.concurrent.atomic") +
+        listOf("kotlin", "kotlin.jvm.functions", "kotlin.jvm.internal")
 
 private val RULE_SCOPE =
     QueryExpansionScopeDocument.Sources(

@@ -239,6 +239,8 @@ class PublicRuleCheckTest {
                 RULE.replace(key, "v1:class:shop.Order") to "RULE_TARGET_NOT_A_FUNCTION",
                 RULE.replace(key, "v1:property:shop.total") to "RULE_TARGET_NOT_A_FUNCTION",
                 RULE.replace(key, "v1:library:java_method:java.util.List.size:()") to "RULE_TARGET_HAS_TWO_NAMES",
+                RULE.replace(key, "v1:library:java_method:java.util.concurrent.atomic.AtomicInteger.get:()") to
+                    "RULE_TARGET_HAS_TWO_NAMES",
                 RULE.replace(key, "v1:constructor:shop.Order:()") to "RULE_TARGET_IS_A_CONSTRUCTOR",
                 RULE.replace(key, "v1:function:shop.Order.toString:()") to "RULE_TARGET_CONVERTS_TO_STRING",
                 RULE.replace(key, "v1:function:shop.Order.hashCode:()") to "RULE_TARGET_COMPARES_VALUES",
