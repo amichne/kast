@@ -107,7 +107,7 @@ A key holds no file, snapshot or workspace, so another checkout of the repositor
 
 #### Library keys
 
-A function that a class file declares has a key with the kind `library`. A second kind says how the library declares the function, and so how the key writes the parameters:
+A function that a class file declares has a key with the kind `library`. The functions that the compiler adds, such as `values()` of an enum and the accessors of a Java record, have none. A second kind says how the library declares the function, and so how the key writes the parameters:
 
 | Function | Key |
 |---|---|
@@ -117,6 +117,11 @@ A function that a class file declares has a key with the kind `library`. A secon
 A Java method states the erased Java type of each parameter: `java.util.List` without its type argument, the first bound of a type parameter, and an array for `String...`. The Kotlin type is not stable there, because a new version of a library can add `@NotNull` to a parameter. A Kotlin function has the overload part of a source key.
 
 The key names no library and no version. The build can hold more than one copy of a function, such as the JDK of two toolchains or two versions of a library, and a call binds to one of them. So a library key means each copy, and the query starts from all of them. A row can appear once for each copy.
+
+The copies have one key only while the function is the same in each version:
+
+- When one version declares the function in Java and another in Kotlin, no key names both. Kast rejects both keys with `SEARCH_INCOMPLETE`. Use one version of the library.
+- A new version can change the text of the key: a new parameter, also one with a default value, a new name for a type parameter, or `T?` in place of `T`. The key then names the versions with the old text only. Ask with each key that `kast query --library` prints for the name.
 
 Kast searches for the class or package that the name gives, so a common name such as `start` does not make the search longer. It reads class files only, so a function that only a source archive declares is `NOT_FOUND`. A library key admits no `scope`, because a scope selects source. Kast can add other kinds later, for example for one library or for a JVM descriptor. The two kinds above then keep their meaning.
 
@@ -129,7 +134,7 @@ The search always must be complete, also when `accepted_completeness` is `PARTIA
 | `NOT_FOUND` | No declaration has the key. `candidates` lists those with the same name and kind. | `CORRECT_REQUEST` |
 | `AMBIGUOUS` | More than one source declaration has the key. `candidates` lists them. Narrow `scope`. | `CORRECT_REQUEST` |
 | `SCOPE_WITHOUT_LIBRARIES` | The key names a library function and the source has a `scope`. Remove `scope`. | `CORRECT_REQUEST` |
-| `SEARCH_INCOMPLETE` | The search did not finish, or the compiler does not resolve a type of a library function with this name. So it proves neither. | `ADJUST_BUDGET_OR_SCOPE` |
+| `SEARCH_INCOMPLETE` | The search did not finish, the compiler does not resolve a type of a library function with this name, or two versions of a library declare the function in Java and in Kotlin. So it proves neither. | `ADJUST_BUDGET_OR_SCOPE` |
 
 Each candidate has its key, file and offset. The list holds at most 20, and `omitted_candidates` counts the rest.
 

@@ -15,7 +15,11 @@ import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.org.objectweb.asm.ClassWriter
+import org.jetbrains.org.objectweb.asm.Opcodes
 
 /** The key of a JDK or library function leads to its declaration in the class file, and from there to each use. */
 internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
@@ -55,15 +59,58 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         val sdk = sdk()
         val copy = Files.createTempDirectory("library-key").resolve("copied-stdlib.jar")
         Files.copy(Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar"), copy)
-        ApplicationManager.getApplication().invokeAndWait {
-            ModuleRootModificationUtil.addModuleLibrary(module, "copied-stdlib", listOf("jar://$copy!/"), emptyList())
-        }
+        addLibrary(copy)
         val fixture = checkout("only", sdk, SOURCES)
         val key = "v1:library:function:kotlin.text.Regex.matches:(kotlin.CharSequence)"
 
         val archives = fixture.rows(run(source(key))).map { it.location?.file?.value?.substringBefore("!/") }
         assertEquals(archives.toString(), 2, archives.distinct().size)
         assertEquals(listOf("Use.kt"), fixture.references(key))
+    }
+
+    /** A library that changed from Java to Kotlin: a call binds to a function that a key of the other kind names. */
+    fun testAFunctionInTwoLanguagesHasNoCompleteAnswer() = runBlocking {
+        val sdk = sdk()
+        val olderVersion = Files.createTempDirectory("library-key").resolve("older-version.jar")
+        JarOutputStream(Files.newOutputStream(olderVersion)).use { jar ->
+            jar.write(owner = "kotlin/text/Regex", method = "matches", descriptor = "(Ljava/lang/CharSequence;)Z")
+            jar.write(owner = "kotlin/io/ConsoleKt", method = "println", descriptor = "(Ljava/lang/Object;)V")
+        }
+        addLibrary(olderVersion)
+        val fixture = checkout("only", sdk, SOURCES)
+
+        for (key in
+            listOf(
+                "v1:library:function:kotlin.text.Regex.matches:(kotlin.CharSequence)",
+                "v1:library:java_method:kotlin.text.Regex.matches:(java.lang.CharSequence)",
+                "v1:library:function:kotlin.io.println:(kotlin.Any?)",
+                "v1:library:java_method:kotlin.io.ConsoleKt.println:(java.lang.Object)",
+            )) assertEquals(
+            key,
+            DeclarationKeyRejectionReason.SEARCH_INCOMPLETE,
+            fixture.rejection(source(key)).reason,
+        )
+    }
+
+    private fun addLibrary(archive: Path) =
+        ApplicationManager.getApplication().invokeAndWait {
+            ModuleRootModificationUtil.addModuleLibrary(
+                module,
+                archive.fileName.toString(),
+                listOf("jar://$archive!/"),
+                emptyList(),
+            )
+        }
+
+    /** The class file of a Java class with one abstract method. */
+    private fun JarOutputStream.write(owner: String, method: String, descriptor: String) {
+        val type = ClassWriter(0)
+        type.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, owner, null, "java/lang/Object", null)
+        type.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, method, descriptor, null, null).visitEnd()
+        type.visitEnd()
+        putNextEntry(JarEntry("$owner.class"))
+        write(type.toByteArray())
+        closeEntry()
     }
 
     fun testAnAbsentLibraryKeyNamesTheOverloadsThatExist() = runBlocking {

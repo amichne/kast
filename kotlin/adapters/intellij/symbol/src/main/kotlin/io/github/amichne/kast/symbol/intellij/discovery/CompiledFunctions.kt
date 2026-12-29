@@ -2,15 +2,28 @@ package io.github.amichne.kast.symbol.intellij.discovery
 
 import com.intellij.openapi.project.Project
 import com.intellij.psi.JavaPsiFacade
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.symbol.contract.LibraryMember
 import io.github.amichne.kast.symbol.contract.LibraryMemberKind
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import org.jetbrains.kotlin.asJava.elements.KtLightElement
+import org.jetbrains.kotlin.asJava.toLightMethods
 import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
 import org.jetbrains.kotlin.psi.KtNamedFunction
+
+/** What the libraries of a build declare under the name of one function. */
+internal sealed interface CompiledFunctions {
+    data class Declared(val functions: List<PsiNamedElement>) : CompiledFunctions
+
+    /**
+     * One version of a library declares the function in Java and another version in Kotlin. A key names the function in
+     * one of the languages, so the uses of the functions with that key are not all uses.
+     */
+    data object InTwoLanguages : CompiledFunctions
+}
 
 /**
  * The compiled declarations of [member] in each library of [scope]. The attached source of a library is not one of
@@ -20,18 +33,45 @@ internal fun compiledFunctions(
     project: Project,
     member: LibraryMember,
     scope: GlobalSearchScope,
-): List<PsiNamedElement> =
-    when (member.kind) {
-        LibraryMemberKind.JAVA_METHOD ->
-            JavaPsiFacade.getInstance(project)
-                .findClasses(member.owner, scope)
-                // The Java view of a Kotlin class. Its functions have the other kind.
-                .filterNot { it is KtLightElement<*, *> }
-                .flatMap { it.findMethodsByName(member.simpleName, false).toList() }
-                .filterNot { it.isConstructor }
-        LibraryMemberKind.FUNCTION ->
-            KotlinTopLevelFunctionFqnNameIndex.get(member.qualifiedName, project, scope) +
-                KotlinFullClassNameIndex.get(member.owner, project, scope).flatMap { owner ->
-                    owner.declarations.filterIsInstance<KtNamedFunction>().filter { it.name == member.simpleName }
-                }
-    }.filter { it.isBinaryDeclaration() }
+): CompiledFunctions {
+    val libraries = CompiledLibraries(project, scope)
+    val functions =
+        when (member.kind) {
+            LibraryMemberKind.JAVA_METHOD -> libraries.javaMethods(member.owner, member.simpleName)
+            LibraryMemberKind.FUNCTION -> libraries.kotlinFunctions(member)
+        }.filter { it.isBinaryDeclaration() }
+    val otherLanguage =
+        when (member.kind) {
+            LibraryMemberKind.JAVA_METHOD -> libraries.javaViewsOfKotlin(member.owner, member.simpleName)
+            LibraryMemberKind.FUNCTION ->
+                // Java names a top-level function by the class of its file, and the older version is that class.
+                functions
+                    .filterIsInstance<KtNamedFunction>()
+                    .flatMap { it.toLightMethods() }
+                    .mapNotNull { view -> view.containingClass?.qualifiedName?.let { it to view.name } }
+                    .distinct()
+                    .flatMap { (owner, name) -> libraries.javaMethods(owner, name) }
+        }
+    return if (functions.isNotEmpty() && otherLanguage.isNotEmpty()) CompiledFunctions.InTwoLanguages
+    else CompiledFunctions.Declared(functions)
+}
+
+private class CompiledLibraries(private val project: Project, private val scope: GlobalSearchScope) {
+    fun javaMethods(owner: String, name: String): List<PsiMethod> =
+        methods(owner, name).filterNot { it is KtLightElement<*, *> || it.isConstructor }
+
+    /** The Java view of a Kotlin function, or of the getter or setter of a property. */
+    fun javaViewsOfKotlin(owner: String, name: String): List<PsiMethod> =
+        methods(owner, name).filter { it is KtLightElement<*, *> }
+
+    fun kotlinFunctions(member: LibraryMember): List<KtNamedFunction> =
+        KotlinTopLevelFunctionFqnNameIndex.get(member.qualifiedName, project, scope) +
+            KotlinFullClassNameIndex.get(member.owner, project, scope).flatMap { owner ->
+                owner.declarations.filterIsInstance<KtNamedFunction>().filter { it.name == member.simpleName }
+            }
+
+    private fun methods(owner: String, name: String): List<PsiMethod> =
+        JavaPsiFacade.getInstance(project).findClasses(owner, scope).flatMap {
+            it.findMethodsByName(name, false).toList()
+        }
+}
