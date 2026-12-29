@@ -4,6 +4,8 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.psi.search.UseScopeEnlarger
+import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.DeclarationKeyAbsenceDocument
@@ -15,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolKeyDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
+import io.github.amichne.kast.relation.intellij.LibraryDirectoryUseScope
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.jar.JarEntry
@@ -125,6 +128,43 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         assertEquals(1, fixture.rows(run(source("v1:library:java_method:acme.Tool.run:()"))).size)
     }
 
+    /** A build can use class files that no archive holds, and another module can have their directory. */
+    fun testAClassDirectoryBelowTheWorkspaceRootIsALibrary() = runBlocking {
+        ExtensionTestUtil.addExtensions(
+            UseScopeEnlarger.EP_NAME,
+            listOf(LibraryDirectoryUseScope()),
+            testRootDisposable,
+        )
+        val use =
+            """
+            package demo;
+            class Tools {
+                void run(acme.Tool tool) { tool.run(); }
+                void close(acme.Tool tool) { try (acme.Tool open = tool) {} }
+                boolean match(Object value) { return value instanceof acme.Size(int width); }
+            }
+            """
+        val fixture = checkout("only", sdk(), SOURCES + ("demo/Tools.java" to use.trimIndent()))
+        val classes = Path.of(checkNotNull(project.basePath)).resolve("only/classes")
+        val tool = Files.createDirectories(classes.resolve("acme")).resolve("Tool.class")
+        val methods = mapOf("run" to "()V", "close" to "()V")
+        Files.write(tool, classFile("acme/Tool", methods, listOf("java/lang/AutoCloseable")))
+        val size = tool.resolveSibling("Size.class")
+        Files.write(size, recordFile(owner = "acme/Size", component = "width"))
+        listOf(tool, size).forEach { checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(it)) }
+        addLibraryRoot("file://$classes")
+        ModuleRootModificationUtil.addContentRoot(createModule("holder"), classes.toString())
+        IndexingTestUtil.waitUntilIndexesAreReady(project)
+        val key = "v1:library:java_method:acme.Tool.run:()"
+
+        val named = fixture.rows(run(QueryFromDocument.Library(packetQueryText("run"), packetQueryText("acme"))))
+        assertEquals(listOf(key), named.map { text(checkNotNull(it.key)) })
+        assertEquals(named.map { it.symbolId }, fixture.rows(run(source(key))).map { it.symbolId })
+        // No name stands at the calls of `close` and `width`, so the search reads each file that can hold one.
+        val keys = listOf("Tool.run", "Tool.close", "Size.width").map { "v1:library:java_method:acme.$it:()" }
+        assertEquals(keys.associateWith { listOf("Tools.java") }, keys.associateWith { fixture.references(it) })
+    }
+
     /** A key does not state where its package ends, and here it seems to be `Utility`. No other package can use it. */
     fun testAFunctionOfAClassWithoutAPackageHasNoCompleteAnswer() = runBlocking {
         val sdk = sdk()
@@ -155,25 +195,41 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         )
     }
 
-    private fun addLibrary(archive: Path) =
+    private fun addLibrary(archive: Path) = addLibraryRoot("jar://$archive!/")
+
+    private fun addLibraryRoot(url: String) =
         ApplicationManager.getApplication().invokeAndWait {
-            ModuleRootModificationUtil.addModuleLibrary(
-                module,
-                archive.fileName.toString(),
-                listOf("jar://$archive!/"),
-                emptyList(),
-            )
+            ModuleRootModificationUtil.addModuleLibrary(module, url, listOf(url), emptyList())
         }
 
-    /** The class file of a Java class with one abstract method. */
     private fun JarOutputStream.write(owner: String, method: String, descriptor: String) {
-        val type = ClassWriter(0)
-        type.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, owner, null, "java/lang/Object", null)
-        type.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, method, descriptor, null, null).visitEnd()
-        type.visitEnd()
         putNextEntry(JarEntry("$owner.class"))
-        write(type.toByteArray())
+        write(classFile(owner, mapOf(method to descriptor)))
         closeEntry()
+    }
+
+    /** The class file of a Java record with one `int`. */
+    private fun recordFile(owner: String, component: String): ByteArray {
+        val type = ClassWriter(0)
+        type.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_RECORD, owner, null, "java/lang/Record", null)
+        type.visitRecordComponent(component, "I", null).visitEnd()
+        type.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_NATIVE, component, "()I", null, null).visitEnd()
+        type.visitEnd()
+        return type.toByteArray()
+    }
+
+    /** The class file of an abstract Java class. [methods] gives the descriptor of each abstract method. */
+    private fun classFile(
+        owner: String,
+        methods: Map<String, String>,
+        interfaces: List<String> = emptyList(),
+    ): ByteArray {
+        val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT
+        val type = ClassWriter(0)
+        type.visit(Opcodes.V17, access, owner, null, "java/lang/Object", interfaces.toTypedArray())
+        methods.forEach { (method, descriptor) -> type.visitMethod(access, method, descriptor, null, null).visitEnd() }
+        type.visitEnd()
+        return type.toByteArray()
     }
 
     fun testAnAbsentLibraryKeyNamesTheOverloadsThatExist() = runBlocking {

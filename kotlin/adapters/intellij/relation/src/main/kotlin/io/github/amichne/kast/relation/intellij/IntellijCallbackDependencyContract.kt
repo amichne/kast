@@ -322,7 +322,7 @@ internal fun org.jetbrains.kotlin.analysis.api.KaSession.contractTarget(
     file: com.intellij.openapi.vfs.VirtualFile,
 ): CompilerGroundedSymbolEvidence? {
     val detached =
-        when (val value = detachRelationFile(file, read.workspaceRoot)) {
+        when (val value = detachRelationFile(declaration.project, file, read.workspaceRoot)) {
             is IntellijDetachedRelationFile.Found -> value.identity
             IntellijDetachedRelationFile.Unsupported -> return null
         }

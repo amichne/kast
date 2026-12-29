@@ -3,7 +3,6 @@ package io.github.amichne.kast.symbol.intellij
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiJavaFile
@@ -210,13 +209,13 @@ internal class SupplementalCollector(
         val start = element.textRange.startOffset + offsetInElement
         return accept(
             SymbolDiscoveryCandidate.fromBoundary(
-                SymbolDiscoveryKind.TEXT,
-                query,
-                request.scope.lease,
-                file.nioPath(),
-                file.url,
-                start,
-                start + query.length,
+                kind = SymbolDiscoveryKind.TEXT,
+                rawName = query,
+                lease = request.scope.lease,
+                nativePath = declarationPath(element.project, file),
+                virtualFileUrl = file.url,
+                rawOffset = start,
+                rawEndOffset = start + query.length,
             )
         )
     }
@@ -349,12 +348,12 @@ private fun PsiNamedElement.candidate(
 ): Refinement<SymbolDiscoveryCandidate, *> {
     val file = containingFile?.virtualFile ?: return Refinement.Rejected(Unit)
     return SymbolDiscoveryCandidate.fromBoundary(
-        kind,
-        name.orEmpty(),
-        request.scope.lease,
-        file.nioPath(),
-        file.url,
-        textRange.startOffset,
+        kind = kind,
+        rawName = name.orEmpty(),
+        lease = request.scope.lease,
+        nativePath = declarationPath(project, file),
+        virtualFileUrl = file.url,
+        rawOffset = textRange.startOffset,
     )
 }
 
@@ -362,14 +361,6 @@ private fun KtNamedDeclaration.discoveryKind(): SymbolDiscoveryKind =
     when (this) {
         is KtClassOrObject -> SymbolDiscoveryKind.CLASS
         else -> SymbolDiscoveryKind.SYMBOL
-    }
-
-/** A file in an archive has no path of its own, also when the archive is below the workspace root. */
-private fun VirtualFile.nioPath(): Path? =
-    when (val path = nativePath(this)) {
-        is IntellijVirtualFilePath.Absolute -> path.value
-        IntellijVirtualFilePath.Relative,
-        IntellijVirtualFilePath.Unavailable -> null
     }
 
 private fun Long.byteCount(): SymbolDiscoveryByteCount =

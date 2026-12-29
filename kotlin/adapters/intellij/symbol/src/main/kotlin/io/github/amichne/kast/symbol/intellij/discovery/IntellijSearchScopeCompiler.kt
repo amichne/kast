@@ -336,3 +336,16 @@ internal fun nativePath(file: VirtualFile): IntellijVirtualFilePath =
         null -> IntellijVirtualFilePath.Unavailable
         else -> IntellijVirtualFilePath.classify(path)
     }
+
+/**
+ * The path that can make [file] a file of the workspace. A class file of a library has none, also when the archive or
+ * the directory of the library is below the workspace root.
+ */
+internal fun declarationPath(project: Project, file: VirtualFile): Path? =
+    if (IntellijProjectSourceMembership.isCompiledLibraryFile(project, file)) null
+    else
+        when (val path = nativePath(file)) {
+            is IntellijVirtualFilePath.Absolute -> path.value
+            IntellijVirtualFilePath.Relative,
+            IntellijVirtualFilePath.Unavailable -> null
+        }
