@@ -135,6 +135,10 @@ run = "python3 packaging/internal/verification/harness_launchd.py"
 description = "Preview the documentation with the locked Mintlify CLI"
 run = ".github/tools/mintlify/mint.sh dev"
 
+[host-work]
+description = "Measure the work of a Kast Host for a fixed command, and compare it with the kept records: measure, compare, history, keep, rulers"
+run = "python3 experiments/host-work/host_work.py"
+
 [storage-inventory]
 description = "Report allocated space for repository build outputs"
 run = "python3 .github/scripts/ci/build_storage.py inventory"

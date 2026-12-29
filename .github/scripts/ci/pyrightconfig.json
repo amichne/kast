@@ -1,6 +1,7 @@
 {
   "pythonVersion": "3.12",
   "typeCheckingMode": "strict",
+  "extraPaths": ["../../../experiments/host-work"],
   "include": [
     "required_checks.py",
     "directory_toolchains.py",
@@ -25,6 +26,7 @@
     "mac_runner.py",
     "verification_plan.py",
     "rollout.py",
+    "../../../experiments/host-work",
     "../../../distribution/release/run_product_gate.py"
   ],
   "reportMatchNotExhaustive": "error",

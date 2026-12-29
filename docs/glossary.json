@@ -286,6 +286,37 @@
       "rejectedForms": []
     },
     {
+      "id": "reference-step",
+      "term": "reference step",
+      "definition": "The clock-independent unit of Host work. A scale gives each counted native operation a fixed price in steps, and the work of a command is the sum of count times price.",
+      "scope": "Current Kast documentation and agent instructions.",
+      "example": "mise run host-work measure reports the reference steps of kast affected for a fixed edit.",
+      "distinction": "A reference step is a measurement unit for contributors. It is not a unit of the SEMANTIC_WORK budget, which limits one read, and it is not clock time.",
+      "justification": "scale.json owns the prices; read_work computes the steps from the counts of the Host read receipts.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/blob/67f5df8a9477eed6c75bc8d2ed023ed13843a82b/docs/hosted-read-configuration.md",
+          "locator": "Read the evidence",
+          "examined": "2026-12-28",
+          "meaning": "The receipts supply the exact operation counts that the prices multiply."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "experiments/host-work/scale.py",
+          "locator": "read_work"
+        },
+        {
+          "path": "experiments/host-work/scale.json",
+          "locator": "prices"
+        }
+      ],
+      "related": [
+        "host"
+      ],
+      "rejectedForms": []
+    },
+    {
       "id": "workspace-root",
       "term": "workspace root",
       "definition": "The canonical root of the exact repository or worktree that Kast admits for a call.",

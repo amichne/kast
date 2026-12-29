@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "rulers": [
+    {
+      "id": "affected-small",
+      "commit": "67f5df8a9477eed6c75bc8d2ed023ed13843a82b",
+      "history": 1,
+      "patch": "rulers/affected-small.patch",
+      "arguments": [
+        "affected",
+        "--base",
+        "HEAD",
+        "--json"
+      ],
+      "purpose": "Two edited properties of one data class. Each property also needs its component calls, so a second property shows if the Host shares that work."
+    }
+  ]
+}

@@ -51,6 +51,7 @@ SOURCE_REQUIRED = frozenset(
         ":naturalTaskTest",
         ":answerTruthTest",
         ":siteMigrationTest",
+        ":hostWorkTest",
         ":managedInstallationTest",
         ":developerPublicationTest",
         ":verifyDocumentationGlossary",

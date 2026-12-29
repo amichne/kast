@@ -125,6 +125,19 @@ Source evidence:
 - [`HostedEndpointService`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt), checked 2026-10-15.
 - `kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt`: `HostedEndpointService`.
 
+### reference step
+
+The clock-independent unit of Host work. A scale gives each counted native operation a fixed price in steps, and the work of a command is the sum of count times price.
+
+Example: mise run host-work measure reports the reference steps of kast affected for a fixed edit.
+Keep distinct: A reference step is a measurement unit for contributors. It is not a unit of the SEMANTIC_WORK budget, which limits one read, and it is not clock time.
+
+Source evidence:
+
+- [`Read the evidence`](https://github.com/amichne/kast/blob/67f5df8a9477eed6c75bc8d2ed023ed13843a82b/docs/hosted-read-configuration.md), checked 2026-12-28.
+- `experiments/host-work/scale.py`: `read_work`.
+- `experiments/host-work/scale.json`: `prices`.
+
 ### workspace root
 
 The canonical root of the exact repository or worktree that Kast admits for a call.

@@ -296,6 +296,8 @@ def plan(
         tasks.update((":answerTruthTest", ":siteMigrationTest"))
     if any(path.startswith("experiments/site-migration/") for path in paths):
         tasks.add(":siteMigrationTest")
+    if any(path.startswith("experiments/host-work/") for path in paths):
+        tasks.add(":hostWorkTest")
     return Plan(
         1,
         revision,

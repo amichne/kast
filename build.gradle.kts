@@ -740,8 +740,16 @@ val siteMigrationTest = tasks.register<Exec>("siteMigrationTest") {
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/site-migration", "-p", "test_*.py")
 }
 
+val hostWorkTest = tasks.register<Exec>("hostWorkTest") {
+    dependsOn(preparePythonTestEnvironment)
+    group = "verification"
+    description = "Checks the Host work measurement and that each kept record matches its ruler."
+    inputs.dir(layout.projectDirectory.dir("experiments/host-work"))
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/host-work", "-p", "test_*.py")
+}
+
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, hostWorkTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

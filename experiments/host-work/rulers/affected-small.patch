@@ -1,0 +1,15 @@
+diff --git a/kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt b/kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt
+index a21c45052..dad8dc795 100644
+--- a/kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt
++++ b/kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt
+@@ -79,8 +79,8 @@ value class RelationByteLimit private constructor(val value: Long) {
+ 
+ data class RelationBudget(
+     val resources: ResourceBudget,
+-    val returnedBytes: RelationByteLimit,
+-    val pageResults: ResultLimit,
++    val returnedBytes: RelationByteLimit, // measured
++    val pageResults: ResultLimit, // measured
+ ) {
+     constructor(
+         resources: ResourceBudget.Bounded,
