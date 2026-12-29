@@ -81,8 +81,13 @@ class AgentOnboardingTest(unittest.TestCase):
         recipes = (directory / "recipes.md").read_text(encoding="utf-8")
         trace = recipes.split("## Trace a test to a change\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn("--relation callers --depth", trace)
-        for field in ("walk.subject", "ref", "edge.from", "edge.site.file", "edge.site.line", "completeness.state"):
+        for field in (
+            "walk.subject", "ref", "edge.from", "edge.site.file", "edge.site.line",
+            "signature.qualified_identity", "signature.value_parameters", "completeness.state",
+        ):
             self.assertIn(f"`{field}`", trace)
+        self.assertIn("overload", trace)
+        self.assertIn("implicit", trace)
         self.assertIn("exit 10", trace)
         self.assertIn("shorter", trace)
 
