@@ -134,6 +134,8 @@ def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str, li
     if libraries is not None:
         compiler_access.verify(libraries)
         (episode / "libraries").symlink_to(libraries.resolve(strict=True), target_is_directory=True)
+    if isinstance(case, routes.Case) and case.project in routes.JAVA:
+        (episode / "system-jdk").mkdir()
     study = routes if isinstance(case, routes.Case) else impact
     if isinstance(case, routes.Case):
         (episode / "files.tsv").write_text(case.graph.file_inventory())

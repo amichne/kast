@@ -74,3 +74,30 @@ class CompilerAccessTest(unittest.TestCase):
             (episode / "libraries").symlink_to(base / "libraries")
             subprocess.run(review_session.sandbox(episode),
                            input=b"test -f /opt/kotlin/one.jar && test ! -w /opt/kotlin/one.jar", check=True)
+
+    @unittest.skipUnless(shutil.which("bwrap") and shutil.which("rg") and
+                         Path("/etc/java-21-openjdk/security/java.security").exists(),
+                         "Requires Debian OpenJDK 21 and Linux review tools")
+    def test_compiler_shell_can_launch_java_source_with_the_system_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            src = base / "src"
+            src.mkdir()
+            (src / "Main.java").write_text("class Main {}")
+            episode = base / "episode"
+            episode.mkdir()
+            review_session.isolate(episode, src, ".")
+            script = """
+                set -eu
+                test ! -w /etc/java-21-openjdk/security/java.security
+                test ! -e /etc/java-21-openjdk/management
+                echo 'class Demo { public static void main(String[] args) { System.out.print("ok"); }}' > Demo.java
+                java Demo.java
+            """
+            for marker in ("libraries", "system-jdk"):
+                with self.subTest(marker=marker):
+                    (episode / marker).mkdir()
+                    result = subprocess.run(review_session.sandbox(episode), text=True, input=script, capture_output=True)
+                    (episode / marker).rmdir()
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual("ok", result.stdout)

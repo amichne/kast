@@ -107,6 +107,10 @@ def sandbox(episode: Path) -> list[str]:
         args += ["--bind", str(episode / "edits"), f"/work/{module}/src/test/java"]
     if (episode / "libraries").is_dir():
         args += ["--ro-bind", str((episode / "libraries").resolve(strict=True)), "/opt/kotlin"]
+    if (episode / "libraries").is_dir() or (episode / "system-jdk").is_dir():
+        # Debian links the JDK's security providers file outside /usr/lib.
+        for policy in Path("/etc").glob("java-*-openjdk/security/java.security"):
+            args += ["--ro-bind", str(policy), str(policy)]
     for name in ("changes.tsv", "task.txt", "tests.tsv", "files.tsv", "evidence"):
         if (episode / name).exists():
             args += ["--ro-bind", str(episode / name), f"/work/{name}"]

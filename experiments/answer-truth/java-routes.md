@@ -112,6 +112,14 @@ The six runs on 29 December 2026 verified main
 before preparing the source shells. Promptfoo 0.127.0 returned six passes,
 zero failures and zero errors.
 
+The screen exposed the runtime without the Debian configuration file
+that its Java launcher expects. Participants could supply their own
+configuration in the private scratch directory. After a [direct launcher
+check](compiler-access.md#check-tool-access-before-opening-an-assignment)
+we mounted the standard `java.security` file read-only for both arms of
+the Java timing tracers. The screen answered the admission question
+despite this inconvenience. Keep its times separate from the tracers.
+
 ```sh
 python3 route_report.py java-routes-screen.tsv --phase screen --java 0 0
 ROUTE_SUBMISSIONS="$PWD/java-routes-screen.tsv" promptfoo eval \

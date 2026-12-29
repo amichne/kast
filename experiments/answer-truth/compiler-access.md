@@ -61,3 +61,36 @@ with `ready-` in place of `routes-` in the case ID. Pass
 `--libraries "$RUN/libraries"` to `prepare`. The runner checks the
 manifest at preparation and collection. Pass `--ready` to
 `route_report.py`. Keep the three phases in different directories.
+
+### Check tool access before opening an assignment
+
+A disposable shell on Debian ran `java -version` but failed to launch
+a Java source file because the JDK links `java.security` outside
+`/usr/lib`. Both compiler conditions and the two Java timing tracers
+now mount this configuration file read-only. The original KotlinPoet
+and http4k shells, including the reverse-order comparison, stay unchanged.
+No scored compiler-access assignment had opened at the time of the fix.
+
+In a **throwaway** shell with the libraries mounted, verify the launcher
+and the Kotlin compiler. Keep the generated classes out of all episodes.
+
+```sh
+cat > CompilerAvailable.java <<'JAVA'
+public class CompilerAvailable {
+  public static void main(String[] args) {
+    System.out.println(org.jetbrains.kotlin.config.KotlinCompilerVersion.VERSION);
+  }
+}
+JAVA
+java -cp '/opt/kotlin/compiler/*' CompilerAvailable.java
+deps=$(find /opt/kotlin/deps -name '*.jar' | paste -sd: -)
+java -cp '/opt/kotlin/compiler/*' org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+  -no-reflect -no-stdlib -jvm-target 17 -Xjvm-default=all \
+  -opt-in=com.squareup.kotlinpoet.DelicateKotlinPoetApi -classpath "$deps" \
+  -d /tmp/check.jar $(find src -name '*.kt' -o -name '*.java')
+```
+
+The 29 December check launched Java 21, printed `1.8.21` and built
+the jar from production and test sources. Promptfoo 0.127.0 accepted
+all six compiler-derived positive controls, rejected all six deliberate
+faults and reported no errors.
