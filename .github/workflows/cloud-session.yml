@@ -38,8 +38,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # A branch tests its own setup with the same default as a new session.
-        seed: ${{ fromJSON(github.event_name == 'push' && '["latest"]' || '["matching", "earlier"]') }}
+        # Branch seeds have commit tags. Only main can promote a seed to latest.
+        seed: [matching, earlier]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
