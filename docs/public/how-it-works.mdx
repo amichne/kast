@@ -73,7 +73,7 @@ One missing row can turn a subtraction into a wrong answer, so Kast refuses to s
 
 The first query in a project starts a **Host**, a private runtime on your machine that Kast builds from JetBrains’ open-source build of IntelliJ IDEA. The Host imports your Gradle build and indexes the code, which can take several minutes. It then stays ready for later queries and stops after 30 idle minutes by default. It’s separate from any IDE window you have open.
 
-Kast works from saved files. If you add a source directory after the import, Kast tells you to run `kast stop` so that the next query imports it.
+Kast works from saved files. If you add a source directory after the import, Kast tells you to run `kast stop` so that the next query imports it. A library needs no such step: when a build replaces, removes or creates a JAR or a directory of class files, the next query reads the new content.
 
 Importing a Gradle project runs its build code with your permissions. That’s why Kast needs a query from the exact project root before it trusts a project.
 

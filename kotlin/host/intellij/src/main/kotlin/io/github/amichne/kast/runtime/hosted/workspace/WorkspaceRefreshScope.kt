@@ -21,7 +21,7 @@ internal data class WorkspaceRefreshInputs(
     val modelFiles: Collection<String>,
 )
 
-/** Disk coverage of one read-preparation refresh, never wider than the workspace root. */
+/** Disk coverage of one read-preparation refresh below the workspace root. [LibraryFiles] covers the libraries. */
 internal sealed interface WorkspaceRefreshScope {
     /** No imported source root is known, so imported ownership cannot bound the refresh. */
     data object WholeWorkspace : WorkspaceRefreshScope
@@ -89,23 +89,26 @@ internal data class WorkspaceRefreshScopeObservation(
     val scope: WorkspaceRefreshScopeKind,
     val recursiveRoots: Int,
     val flatDirectories: Int,
+    val outsideLibraries: Int,
     val planning: WorkspaceRefreshPlanning,
 )
 
-internal fun WorkspaceRefreshScope.observation(): WorkspaceRefreshScopeObservation =
+internal fun WorkspaceRefreshScope.observation(libraries: LibraryFiles): WorkspaceRefreshScopeObservation =
     when (this) {
         WorkspaceRefreshScope.WholeWorkspace ->
             WorkspaceRefreshScopeObservation(
-                WorkspaceRefreshScopeKind.WHOLE_WORKSPACE,
+                scope = WorkspaceRefreshScopeKind.WHOLE_WORKSPACE,
                 recursiveRoots = 1,
                 flatDirectories = 0,
+                outsideLibraries = libraries.outside.size,
                 planning = WorkspaceRefreshPlanning.COMPUTED,
             )
         is WorkspaceRefreshScope.Imported ->
             WorkspaceRefreshScopeObservation(
-                WorkspaceRefreshScopeKind.IMPORTED,
-                recursive.size,
-                flat.size,
-                WorkspaceRefreshPlanning.COMPUTED,
+                scope = WorkspaceRefreshScopeKind.IMPORTED,
+                recursiveRoots = recursive.size,
+                flatDirectories = flat.size,
+                outsideLibraries = libraries.outside.size,
+                planning = WorkspaceRefreshPlanning.COMPUTED,
             )
     }
