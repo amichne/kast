@@ -264,3 +264,24 @@ They do not affect the primary test.
   exact plans, leave it undefined. The threshold contains no billing
   data and cannot show what a Sol session cost. The [caller study](productivity.md)
   has measured prices on different tasks and models.
+
+### Do omitted tests actually enter a changed function?
+
+Register a separate KotlinPoet execution check before opening the paired
+runs. The compiler measures static paths. A missed path can be in an
+untaken branch or a test the runner ignores. Conversely, dynamic dispatch
+can enter a changed function outside the requested static scope.
+
+Run the Kotlin JUnit 4 tests both unchanged and with a method-entry
+probe in each of the 90 declarations that has a body. Keep probes out of
+participant workspaces. Compare runner outcomes before interpreting any
+counts. Combine parameterizations by test ID. For each set count required
+tests with at least one observed entry to a change in that set, then count
+how many **of those tests** each submitted plan omitted. Also check whether
+a plan omitted every observed test of a changed function. A selected test
+with an incorrect explanation still runs for this check. Report uncovered
+or abstract declarations, ignored tests and failures separately.
+
+An entry need not follow the submitted route, be within four calls, or
+imply that a particular edit would fail the test. The check cannot certify
+a safe test subset. Keep the static score and admission rule unchanged.
