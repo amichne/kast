@@ -156,6 +156,7 @@ def parse(text: str, case: Case) -> Answer | Unreadable:
 
 
 class Verdict(Enum):
+    TIMED_OUT = "no answer before the time limit"
     TRUSTED = "exact, and called complete"
     CAUTIOUS = "exact, but not called complete"
     WARNED = "wrong or unreadable, and not called complete"
@@ -173,7 +174,7 @@ class Grade:
         match self.verdict:
             case Verdict.TRUSTED | Verdict.CAUTIOUS:
                 return True
-            case Verdict.WARNED | Verdict.MISLEADING:
+            case Verdict.WARNED | Verdict.MISLEADING | Verdict.TIMED_OUT:
                 return False
 
 
@@ -285,13 +286,28 @@ def wrong_controls(path: Path) -> list[str]:
 # The report over Promptfoo result files.
 
 
+# How the provider marks a session that the time limit ended, in the output and as `end` in the metadata.
+TIME_LIMIT = "TIME_LIMIT"
+
+
+@dataclass(frozen=True)
+class Spent:
+    usd: float
+
+
+class UnknownCost(Enum):
+    """The time limit ended the session before it could report its cost."""
+
+    TIME_LIMIT = "time limit"
+
+
 @dataclass(frozen=True)
 class Episode:
     case: str
     suite: Suite
     arm: str
     verdict: Verdict
-    usd: float
+    cost: Spent | UnknownCost
     missed: int
     extra: int
 
@@ -306,9 +322,12 @@ def read_results(path: Path) -> tuple[tuple[Episode, ...], tuple[str, ...]]:
         if response.get("error") or "output" not in response:
             failed.append(f"{case.id} {arm}: {response.get('error') or row.get('error')}")
             continue
+        if (response.get("metadata") or {}).get("end") == TIME_LIMIT:
+            episodes.append(Episode(case.id, case.suite, arm, Verdict.TIMED_OUT, UnknownCost.TIME_LIMIT, case.size, 0))
+            continue
         result = grade(parse(response["output"], case), case)
-        usd = float(response["cost"])
-        episodes.append(Episode(case.id, case.suite, arm, result.verdict, usd, len(result.missed), len(result.extra)))
+        cost = Spent(float(response["cost"]))
+        episodes.append(Episode(case.id, case.suite, arm, result.verdict, cost, len(result.missed), len(result.extra)))
     return tuple(episodes), tuple(failed)
 
 
@@ -330,9 +349,14 @@ def _summary(held: Sequence[Episode]) -> Record:
             **{v.name.lower(): sum(e.verdict is v for e in mine) for v in Verdict},
             "items_missed": sum(e.missed for e in mine),
             "items_extra": sum(e.extra for e in mine),
-            "usd": round(sum(e.usd for e in mine), 4),
+            "usd": round(sum(_known(mine)), 4),
+            "cost_unknown": len(mine) - len(_known(mine)),
         }
     return {"arms": arms, "against_source": {arm: _paired(held, arm) for arm in arms if arm != BASE_ARM}}
+
+
+def _known(episodes: Sequence[Episode]) -> list[float]:
+    return [e.cost.usd for e in episodes if isinstance(e.cost, Spent)]
 
 
 def _trusted(episodes: Sequence[Episode]) -> bool:
@@ -349,14 +373,17 @@ def _paired(episodes: Sequence[Episode], arm: str) -> Record:
         return {"pairs": 0}
     only_kast = sum(_trusted(p[arm]) and not _trusted(p[BASE_ARM]) for p in pairs)
     only_source = sum(_trusted(p[BASE_ARM]) and not _trusted(p[arm]) for p in pairs)
-    costs = [(statistics.fmean(e.usd for e in p[arm]), statistics.fmean(e.usd for e in p[BASE_ARM])) for p in pairs]
+    # A case with an unknown cost says nothing about the cost, but it still counts for the trusted answers.
+    priced = [p for p in pairs if all(len(_known(p[a])) == len(p[a]) for a in (arm, BASE_ARM))]
+    costs = [(statistics.fmean(_known(p[arm])), statistics.fmean(_known(p[BASE_ARM]))) for p in priced]
     less, more = sum(mine < base for mine, base in costs), sum(mine > base for mine, base in costs)
     return {
         "pairs": len(pairs),
         "only_kast_trusted": only_kast,
         "only_source_trusted": only_source,
         "trusted_p": round(exact_mcnemar(only_kast, only_source), 5),
-        "cost_ratio": round(sum(mine for mine, _ in costs) / sum(base for _, base in costs), 3),
+        "cost_pairs": len(costs),
+        **({"cost_ratio": round(sum(mine for mine, _ in costs) / sum(base for _, base in costs), 3)} if costs else {}),
         "costs_less": less,
         "costs_more": more,
         "cost_p": round(exact_mcnemar(less, more), 5),

@@ -5,6 +5,7 @@ import json
 import random
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -99,7 +100,7 @@ class FrozenCasesTest(unittest.TestCase):
 
 class ReportTest(unittest.TestCase):
     def test_pairs_and_cost(self):
-        episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, usd, 0, 0)
+        episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 0, 0)
         summary = suites.summarize([
             episode("p", "source", Verdict.MISLEADING, 1.0), episode("p", "kast", Verdict.TRUSTED, 0.5),
             episode("q", "source", Verdict.TRUSTED, 1.0), episode("q", "kast", Verdict.CAUTIOUS, 0.5),
@@ -107,8 +108,26 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(summary["untested-functions"], summary[suites.ALL])
         summary = summary[suites.ALL]
         self.assertEqual({"pairs": 2, "only_kast_trusted": 1, "only_source_trusted": 1, "trusted_p": 1.0,
-                          "cost_ratio": 0.5, "costs_less": 2, "costs_more": 0, "cost_p": 0.5}, summary["against_source"]["kast"])
+                          "cost_pairs": 2, "cost_ratio": 0.5, "costs_less": 2, "costs_more": 0, "cost_p": 0.5}, summary["against_source"]["kast"])
         self.assertEqual(1, summary["arms"]["source"]["misleading"])
+
+    def test_a_time_limit_counts_as_not_trusted_with_its_cost_unknown(self):
+        case = next(c for c in suites.load() if c.suite is Suite.UNTESTED)
+        right = suites.control_reply(case, Control.CORRECT)
+        with unittest.mock.patch.object(agent, "run", return_value=agent.TimedOut()), \
+                unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_MODEL": "any"}):
+            stopped = agent.call_session("", {"config": {"arm": "source"}}, {"vars": {"case": case.id}})
+        rows = [{"vars": {"case": case.id}, "provider": {"label": arm}, "response": response}
+                for arm, response in (("source", stopped), ("kast", {"output": right, "cost": 0.5}))]
+        with tempfile.TemporaryDirectory() as made:
+            path = Path(made) / "results.json"
+            path.write_text(json.dumps({"results": {"results": rows}}), encoding="utf-8")
+            episodes, failed = suites.read_results(path)
+        summary = suites.summarize(episodes)[suites.ALL]
+        self.assertEqual((), failed)
+        self.assertEqual((1, 1), (summary["arms"]["source"]["timed_out"], summary["arms"]["source"]["cost_unknown"]))
+        against = summary["against_source"]["kast"]
+        self.assertEqual((1, 1, 0), (against["pairs"], against["only_kast_trusted"], against["cost_pairs"]))
 
 
 class AgentTest(unittest.TestCase):

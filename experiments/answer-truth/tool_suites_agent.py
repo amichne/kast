@@ -35,7 +35,7 @@ from enum import Enum
 from pathlib import Path
 from typing import cast
 
-from tool_suites import Case, Record, Suite, Workspace, by_id
+from tool_suites import TIME_LIMIT, Case, Record, Suite, Workspace, by_id
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 # The sessions read this skill in the place of the installed one, so that a run can measure a change before its release.
@@ -195,6 +195,11 @@ class Session:
     tokens: Mapping[str, int]
 
 
+@dataclass(frozen=True)
+class TimedOut:
+    """The agent gave no answer before the time limit. This is a result of its arm, and its cost is unknown."""
+
+
 class NoAnswer(Exception):
     """The harness ended without a result, so the session says nothing about its arm."""
 
@@ -225,7 +230,7 @@ def command(model: str, effort: str) -> list[str]:
             "--allowed-tools", TOOLS, "--no-session-persistence"]
 
 
-def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session:
+def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session | TimedOut:
     if shutil.which("unshare") is None or os.geteuid() != 0:
         raise SetupError("NO_ISOLATION: the sessions need unshare and root, so that no arm can read the answers")
     kast, work, records = Kast.find(), checkout(case.workspace), Path(setting("TOOL_SUITES_RECORDS")).resolve()
@@ -244,8 +249,8 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session:
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
         try:
             output, errors = process.communicate(prompt.replace("INPUTS", str(inputs)) + arm_text(arm, case.suite, kast), TIME_LIMIT_SECONDS)
-        except subprocess.TimeoutExpired as error:
-            raise NoAnswer(f"TIME_LIMIT: {TIME_LIMIT_SECONDS} s") from error
+        except subprocess.TimeoutExpired:
+            return TimedOut()
         finally:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
@@ -270,6 +275,14 @@ def call_session(prompt: str, options: Mapping[str, object], context: Mapping[st
         session = run(case, arm, setting("TOOL_SUITES_MODEL"), os.environ.get("TOOL_SUITES_EFFORT", "low"), prompt)
     except (NoAnswer, SetupError) as error:
         return {"error": str(error)}
+    match session:
+        case TimedOut():
+            return {"output": TIME_LIMIT, "metadata": {"end": TIME_LIMIT}}
+        case Session():
+            return _response(session)
+
+
+def _response(session: Session) -> Record:
     counted: Sequence[str] = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
     prompt_tokens, output_tokens = sum(session.tokens[k] for k in counted), session.tokens["output_tokens"]
     return {
