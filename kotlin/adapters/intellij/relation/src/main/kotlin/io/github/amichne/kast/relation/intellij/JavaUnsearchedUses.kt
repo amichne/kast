@@ -97,7 +97,7 @@ internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning:
                             }
                         }
                     },
-                    admission.wrap(java).intersectWith(helper.getUseScope(subject)),
+                    admission.wrap(java).intersectWith(subject.namedScope()),
                     name,
                     UsageSearchContext.IN_CODE,
                     true,

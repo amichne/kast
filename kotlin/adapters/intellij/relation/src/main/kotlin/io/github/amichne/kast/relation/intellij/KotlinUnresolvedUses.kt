@@ -1,7 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiReference
-import com.intellij.psi.search.PsiSearchHelper
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -77,9 +76,7 @@ internal sealed interface KotlinUnresolvedUses {
             KotlinNameSearch(
                 name = subject.name,
                 scope = sources.nativeScope,
-                restrict = {
-                    it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject.declaration))
-                },
+                restrict = { it.intersectWith(subject.declaration.namedScope()) },
                 packages = destination.constraints.packageName?.let { KotlinNamePackages(it, auxiliary) },
                 eligible = { site -> site !in known && subject.canBeNamedAt(site) && canContribute(site) },
                 reserve = work::reserve,
@@ -150,4 +147,18 @@ internal fun IntellijReferenceTargetResult.unlessOpen(
         target is KotlinUseTarget.Named && site is KtSimpleNameExpression && target.isOpenAt(site, observation) ||
             plan.conventionSyntax?.admits(site) == true && site.hasOpenConventionOperand(observation)
     return if (open) IntellijReferenceTargetResult.Unresolved else this
+}
+
+/**
+ * An import and a callable reference call nothing, so a read of callers does not confirm their target. But an import
+ * with an alias stands for calls that do not contain the name, and an inline function can call `door::open` where it
+ * stands.
+ */
+internal fun KotlinUseTarget.hidesCallAt(reference: KtReference, observation: IntellijReadObservation): Boolean {
+    val site = reference.element
+    return this is KotlinUseTarget.Named &&
+        isCompiled &&
+        site is KtSimpleNameExpression &&
+        (site.isImported() || reference.callableReferenceExpression() != null) &&
+        isOpenAt(site, observation)
 }

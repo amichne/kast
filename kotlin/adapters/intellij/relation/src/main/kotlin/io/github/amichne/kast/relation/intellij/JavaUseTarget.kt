@@ -24,6 +24,8 @@ import com.intellij.psi.util.JavaPsiRecordUtil
 import com.intellij.psi.util.PsiTypesUtil
 import com.intellij.psi.util.PsiUtil
 import com.intellij.psi.util.TypeConversionUtil
+import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
+import org.jetbrains.kotlin.asJava.elements.KtLightElement
 import org.jetbrains.kotlin.asJava.elements.KtLightField
 import org.jetbrains.kotlin.asJava.toLightClass
 import org.jetbrains.kotlin.asJava.toLightElements
@@ -99,7 +101,28 @@ private fun PsiMethod.leavesConstructionOpen(site: PsiJavaCodeReferenceElement):
     }
 
 private fun PsiMethod.leavesCallOpen(site: PsiJavaCodeReferenceElement): Boolean =
-    site.names(this) && (isOverloadThatFails(site) || isUndecidedOverload(site))
+    site.names(this) && (isOverloadThatFails(site) || isUndecidedOverload(site) || canWinAt(site))
+
+/**
+ * Whether Java selects another method at [site] only because it cannot read a class. That class can have this compiled
+ * method. In a module that reads each library, no such class exists.
+ */
+private fun PsiMethod.canWinAt(site: PsiJavaCodeReferenceElement): Boolean {
+    val owner = (site.resolve() as? PsiMethod)?.containingClass
+    if (owner == null || !isCompiled() || owner.qualifiedName == containingClass?.qualifiedName) return false
+    val call = site.parent as? PsiMethodCallExpression
+    if (site !is PsiMethodReferenceExpression && (call == null || !takes(call.argumentList.expressionCount)))
+        return false
+    val receiver = site.receiver()
+    return receiver is JavaReceiver.Scopes &&
+        receiver.nearestFirst.firstOrNull { it.inherits(owner) || !it.isRead() }?.isRead() == false
+}
+
+/** Java sees a compiled Kotlin function as a light method. */
+private fun PsiMethod.isCompiled(): Boolean {
+    val origin = (this as? KtLightElement<*, *>)?.kotlinOrigin as? PsiNamedElement
+    return (origin ?: this).isBinaryDeclaration()
+}
 
 /** Whether this method fits [site], and Java cannot prove that it selects this method or another one. */
 private fun PsiMethod.isUndecidedOverload(site: PsiJavaCodeReferenceElement): Boolean {

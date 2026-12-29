@@ -90,11 +90,24 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
                 "v1:library:java_method:kotlin.io.ConsoleKt.println:(java.lang.Object)",
                 "v1:library:function:kotlin.time.Duration.isNegative:()",
                 "v1:library:function:kotlin.uuid.Uuid.Companion.parse:(kotlin.String)",
+                "v1:library:java_method:kotlin.uuid.Uuid.parse:(java.lang.String)",
             )) assertEquals(
             key,
             DeclarationKeyRejectionReason.SEARCH_INCOMPLETE,
             fixture.rejection(source(key)).reason,
         )
+    }
+
+    /** A repository can hold the source of a library beside a module that uses a published version. */
+    fun testSourceInAnotherLanguageIsNoCopyOfTheLibrary() = runBlocking {
+        val sdk = sdk()
+        val published = Files.createTempDirectory("library-key").resolve("published.jar")
+        JarOutputStream(Files.newOutputStream(published)).use { it.write("acme/Tool", "run", "()V") }
+        addLibrary(published)
+        val tool = "package acme\nclass Tool { fun run() {} }\n"
+        val fixture = checkout("only", sdk, SOURCES + ("acme/Tool.kt" to tool))
+
+        assertEquals(1, fixture.rows(run(source("v1:library:java_method:acme.Tool.run:()"))).size)
     }
 
     /** A key does not state where its package ends, and here it seems to be `Utility`. No other package can use it. */

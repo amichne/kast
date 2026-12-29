@@ -1,8 +1,13 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiMember
+import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.psi.search.PsiSearchHelper
+import com.intellij.psi.search.SearchScope
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
 /**
@@ -28,3 +33,12 @@ internal fun IntellijRelationSubjectLookup.Found.admitBinary(meaning: RelationMe
                 RelationMeaning.Supers -> this
             }
     }
+
+/**
+ * Where source can name this declaration. The platform takes only the modules that read the library of a compiled one.
+ * Another module can have the same dependency without a readable copy, and its calls then do not resolve.
+ */
+internal fun PsiNamedElement.namedScope(): SearchScope {
+    val native = PsiSearchHelper.getInstance(project).getUseScope(this)
+    return if (isBinaryDeclaration()) native.union(GlobalSearchScope.projectScope(project)) else native
+}

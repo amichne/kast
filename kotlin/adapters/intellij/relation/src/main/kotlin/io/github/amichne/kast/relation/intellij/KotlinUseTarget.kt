@@ -16,6 +16,7 @@ import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.InheritanceUtil
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousFunctionSymbol
@@ -73,30 +74,55 @@ internal sealed interface KotlinUseTarget {
         val project: Project
             get() = declaration.project
 
+        val isCompiled = declaration.isBinaryDeclaration()
+        private val unreadLibrary =
+            if (isCompiled && form is KotlinUseForm.Call) KotlinUnreadLibrary(form.owner, name) else null
+
         /** Syntax alone, so that the word index gives few candidates to K2. */
         fun canBeNamedAt(site: KtSimpleNameExpression): Boolean =
-            if (site.parent is KtValueArgumentName) declaration is KtParameter && site.namesArgumentOf(declaration)
-            else
-                when (form) {
-                    is KotlinUseForm.Call -> site.argumentCount().let { it == null || form.takes(it) } && site.calls()
-                    is KotlinUseForm.Value ->
-                        form.hasReceiver && site is KtNameReferenceExpression && site.canUsePropertySyntax()
-                }
+            when {
+                site.parent is KtValueArgumentName -> declaration is KtParameter && site.namesArgumentOf(declaration)
+                site.isImported() -> isCompiled && form is KotlinUseForm.Call && isRenamedBy(site, form)
+                else ->
+                    when (form) {
+                        is KotlinUseForm.Call ->
+                            site.argumentCount().let { it == null || form.takes(it) } && site.calls()
+                        is KotlinUseForm.Value ->
+                            (form.hasReceiver || isCompiled) &&
+                                site is KtNameReferenceExpression &&
+                                site.canUsePropertySyntax()
+                    }
+            }
+
+        /**
+         * The calls after `import kotlin.io.println as show` do not contain the name, so the import stands for them.
+         * Only a member can have another owner there, as in `import acme.Server.serve as work` for a function of a
+         * superclass.
+         */
+        private fun isRenamedBy(site: KtSimpleNameExpression, form: KotlinUseForm.Call): Boolean {
+            val directive = site.getStrictParentOfType<KtImportDirective>()
+            val isTopLevel = declaration is KtNamedFunction && declaration.isTopLevel
+            return directive?.alias != null && (!isTopLevel || directive.importedFqName == form.owner.child(name))
+        }
 
         /**
          * Whether K2 leaves open that [site] names this declaration: its receiver has no type, the name does not
-         * resolve where a receiver can be implicit, or an argument without a type decides between overloads.
+         * resolve where a receiver can be implicit, or an argument without a type decides between overloads. A name
+         * that does not resolve can always be a compiled declaration, because its module can lack a readable copy of
+         * the library. [KotlinUnreadLibrary] decides when a name that resolves can be one too.
          */
         fun isOpenAt(site: KtSimpleNameExpression, observation: IntellijReadObservation): Boolean =
             site.getReferencedNameAsName() == name &&
-                site.getStrictParentOfType<KtImportDirective>() == null &&
                 canBeNamedAt(site) &&
                 observation.observedAnalyze(site) { isOpen(site) }
 
         private fun KaSession.isOpen(site: KtSimpleNameExpression): Boolean {
             val receiver = site.explicitReceiver()
             return when {
+                isCompiled && site.mainReference.resolveToSymbols().isEmpty() -> true
                 site.parent is KtValueArgumentName -> site.mainReference.resolveToSymbols().isEmpty()
+                site.isImported() -> false
+                unreadLibrary?.run { canWinAt(site, receiver) } == true -> true
                 receiver != null -> form.hasReceiver && receiverChainHasError(receiver) || isOverloadOpen(site)
                 form.hasReceiver && !site.canHaveImplicitReceiver(declaration) -> false
                 else -> form.hasReceiver && isImplicitReceiverOpen(site) || isOverloadOpen(site)
@@ -257,6 +283,8 @@ private fun KtSimpleNameExpression.calls(): Boolean =
         this is KtNameReferenceExpression &&
             ((parent as? KtCallExpression)?.calleeExpression === this ||
                 (parent as? KtCallableReferenceExpression)?.callableReference === this)
+
+internal fun KtSimpleNameExpression.isImported(): Boolean = getStrictParentOfType<KtImportDirective>() != null
 
 /** Null for a callable reference, which writes no arguments. */
 private fun KtSimpleNameExpression.argumentCount(): Int? =

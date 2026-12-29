@@ -5,6 +5,7 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.util.PsiUtilCore
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationProviderItemDescriptor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
@@ -247,6 +248,14 @@ internal fun ContainingDeclaration.Deferred.enclosingDeclaration(): ContainingDe
     }
     return current
 }
+
+/** A caller is a callable. Each other relation names the nearest declaration. */
+internal fun PsiElement.relatedOwner(
+    meaning: RelationMeaning,
+    projection: IntellijK2RelationProjection,
+): SupportedContainingDeclaration =
+    if (meaning == RelationMeaning.Callers) nearestSupportedCallable(projection)
+    else nearestSupportedDeclaration(projection)
 
 /** Both call directions consume the same retained K2 ownership admission. */
 internal fun PsiElement.nearestSupportedCallable(

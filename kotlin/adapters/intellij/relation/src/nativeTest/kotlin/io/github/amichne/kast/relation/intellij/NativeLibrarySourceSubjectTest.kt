@@ -5,7 +5,6 @@ import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiCompiledElement
@@ -18,11 +17,7 @@ import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
-import java.nio.file.Files
 import java.nio.file.Path
-import java.util.jar.JarEntry
-import java.util.jar.JarOutputStream
-import javax.tools.ToolProvider
 import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelPropertyFqnNameIndex
@@ -149,7 +144,7 @@ class NativeLibrarySourceSubjectTest : NativeLibraryFixture() {
     private fun everything() = GlobalSearchScope.allScope(project)
 
     private fun libraryFixture(): NativeReferenceFixture {
-        val library = compiledLibrary()
+        val library = compiledLibrary(LIBRARY)
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
             fixture = prepareReferenceFixture()
@@ -170,33 +165,6 @@ class NativeLibrarySourceSubjectTest : NativeLibraryFixture() {
             IndexingTestUtil.waitUntilIndexesAreReady(project)
         }
         return fixture
-    }
-
-    private fun compiledLibrary(): Path {
-        val root = createTempDirectory().toPath()
-        val sources = Files.createDirectories(root.resolve("sources/library"))
-        val classes = Files.createDirectories(root.resolve("classes"))
-        val files = LIBRARY.map { (name, text) -> Files.writeString(sources.resolve(name), text) }
-        val compiler = ToolProvider.getSystemJavaCompiler()
-        compiler.getStandardFileManager(null, null, null).use { manager ->
-            val units = manager.getJavaFileObjectsFromPaths(files)
-            assertTrue(compiler.getTask(null, manager, null, listOf("-d", classes.toString()), null, units).call())
-        }
-        archive(root.resolve("library.jar"), classes)
-        archive(root.resolve("library-sources.jar"), root.resolve("sources"))
-        return root
-    }
-
-    private fun archive(target: Path, directory: Path) {
-        val files = Files.walk(directory).use { found -> found.filter(Files::isRegularFile).sorted().toList() }
-        JarOutputStream(Files.newOutputStream(target)).use { output ->
-            for (file in files) {
-                output.putNextEntry(JarEntry(directory.relativize(file).joinToString("/")))
-                Files.copy(file, output)
-                output.closeEntry()
-            }
-        }
-        checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target))
     }
 }
 

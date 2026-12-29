@@ -2,16 +2,20 @@ package io.github.amichne.kast.symbol.intellij.discovery
 
 import com.intellij.openapi.project.Project
 import com.intellij.psi.JavaPsiFacade
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.symbol.contract.LibraryMember
 import io.github.amichne.kast.symbol.contract.LibraryMemberKind
+import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceMembership
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import org.jetbrains.kotlin.asJava.elements.KtLightElement
 import org.jetbrains.kotlin.asJava.toLightMethods
 import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
+import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
@@ -44,19 +48,27 @@ internal fun compiledFunctions(
         }.filter { it.isBinaryDeclaration() }
     val otherLanguage =
         when (member.kind) {
-            LibraryMemberKind.JAVA_METHOD -> libraries.javaViewsOfKotlin(member.owner, member.simpleName)
+            LibraryMemberKind.JAVA_METHOD ->
+                libraries.javaViewsOfKotlin(member.owner, member.simpleName) +
+                    libraries.functionsWithCompanion(member.owner, member.simpleName)
             LibraryMemberKind.FUNCTION ->
                 functions
                     .filterIsInstance<KtNamedFunction>()
                     .flatMap { it.namesInJava() + it.nameInTheClassAround() }
                     .distinct()
                     .flatMap { (owner, name) -> libraries.javaMethods(owner, name) }
-        }
+        }.filter(libraries::contain)
     return if (functions.isNotEmpty() && otherLanguage.isNotEmpty()) CompiledFunctions.InTwoLanguages
     else CompiledFunctions.Declared(functions)
 }
 
 private class CompiledLibraries(private val project: Project, private val scope: GlobalSearchScope) {
+    /** The scope also has the source of the workspace, which can declare the class of a library in Kotlin. */
+    fun contain(element: PsiElement): Boolean =
+        element.containingFile?.virtualFile?.let {
+            IntellijProjectSourceMembership.isCompiledLibraryFile(project, it)
+        } == true
+
     fun javaMethods(owner: String, name: String): List<PsiMethod> =
         methods(owner, name).filterNot { it is KtLightElement<*, *> || it.isConstructor }
 
@@ -66,9 +78,18 @@ private class CompiledLibraries(private val project: Project, private val scope:
 
     fun kotlinFunctions(member: LibraryMember): List<KtNamedFunction> =
         KotlinTopLevelFunctionFqnNameIndex.get(member.qualifiedName, project, scope) +
-            KotlinFullClassNameIndex.get(member.owner, project, scope).flatMap { owner ->
-                owner.declarations.filterIsInstance<KtNamedFunction>().filter { it.name == member.simpleName }
-            }
+            classes(member.owner).flatMap { it.functions(member.simpleName) }
+
+    /** The functions of a Kotlin class and of its companion, which can take the place of a static method. */
+    fun functionsWithCompanion(owner: String, name: String): List<KtNamedFunction> =
+        classes(owner)
+            .flatMap { listOf(it) + (it as? KtClass)?.companionObjects.orEmpty() }
+            .flatMap { it.functions(name) }
+
+    private fun classes(name: String): Collection<KtClassOrObject> = KotlinFullClassNameIndex.get(name, project, scope)
+
+    private fun KtClassOrObject.functions(name: String): List<KtNamedFunction> =
+        declarations.filterIsInstance<KtNamedFunction>().filter { it.name == name }
 
     private fun methods(owner: String, name: String): List<PsiMethod> =
         JavaPsiFacade.getInstance(project).findClasses(owner, scope).flatMap {
