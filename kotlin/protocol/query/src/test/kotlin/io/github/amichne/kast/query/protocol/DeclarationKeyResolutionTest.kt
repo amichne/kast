@@ -123,11 +123,14 @@ internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_P
     @Test
     fun `a library key reads the copies of its function, and no scope of source narrows it`() = runTest {
         val library = DeclarationKeyDocument.parse("v1:library:function:sample.subject:()").refined()
-        val scoped = source.copy(key = library, scope = source.scope.copy(directory = src))
+        val scoped = source.within(library, src)
+        val rootFiles = root.copy(containment = QueryContainmentDocument.DIRECT)
 
         for ((from, reason, searches) in
             listOf(
                 Triple(source.copy(key = library), DeclarationKeyRejectionReason.NOT_FOUND, 1),
+                Triple(source.within(library, root), DeclarationKeyRejectionReason.NOT_FOUND, 1),
+                Triple(source.within(library, rootFiles), DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES, 0),
                 Triple(scoped, DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES, 0),
             )) {
             val executions = mutableListOf<QueryExecutionRequest>()
@@ -171,6 +174,15 @@ internal class DeclarationKeyResolutionTest : AutomaticSymbolQueryCase(WITHOUT_P
 
         assertEquals(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, rejection(outcome).reason)
     }
+
+    private fun QueryFromDocument.DeclarationKey.within(
+        key: DeclarationKeyDocument,
+        directory: QueryDirectoryScopeDocument,
+    ) = copy(key = key, scope = scope.copy(directory = directory))
+
+    /** A public request without a scope arrives with this directory. */
+    private val root =
+        QueryDirectoryScopeDocument(ProtocolText.parse(".").refined(), QueryContainmentDocument.DESCENDANTS)
 
     private val src =
         QueryDirectoryScopeDocument(ProtocolText.parse("src").refined(), QueryContainmentDocument.DESCENDANTS)

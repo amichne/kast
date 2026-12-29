@@ -364,7 +364,13 @@ private fun KtNamedDeclaration.discoveryKind(): SymbolDiscoveryKind =
         else -> SymbolDiscoveryKind.SYMBOL
     }
 
-private fun VirtualFile.nioPath(): Path? = runCatching { Path.of(path) }.getOrNull()
+/** A file in an archive has no path of its own, also when the archive is below the workspace root. */
+private fun VirtualFile.nioPath(): Path? =
+    when (val path = nativePath(this)) {
+        is IntellijVirtualFilePath.Absolute -> path.value
+        IntellijVirtualFilePath.Relative,
+        IntellijVirtualFilePath.Unavailable -> null
+    }
 
 private fun Long.byteCount(): SymbolDiscoveryByteCount =
     (SymbolDiscoveryByteCount.parse(this) as Refinement.Refined).value

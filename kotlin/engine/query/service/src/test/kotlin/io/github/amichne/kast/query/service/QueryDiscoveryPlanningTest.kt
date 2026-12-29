@@ -5,6 +5,7 @@ import io.github.amichne.kast.query.contract.QueryContainingDeclaration
 import io.github.amichne.kast.query.contract.QueryDeclarationKinds
 import io.github.amichne.kast.query.contract.QueryDiscoverySyntax
 import io.github.amichne.kast.query.contract.QueryExecutionResult
+import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryMatch
 import io.github.amichne.kast.query.contract.QueryOutputSyntax
 import io.github.amichne.kast.query.contract.QueryPlanAdmission
@@ -16,6 +17,8 @@ import io.github.amichne.kast.query.contract.QueryStepSyntax
 import io.github.amichne.kast.query.contract.QuerySymbolFields
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.LibraryMember
+import io.github.amichne.kast.symbol.contract.LibraryMemberKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteCount
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
@@ -36,6 +39,7 @@ import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -194,34 +198,70 @@ class QueryDiscoveryPlanningTest {
         assertEquals(4, refinements)
     }
 
-    private fun twoCandidates(offsets: List<Int> = listOf(7, 8)): SymbolDiscoveryOperations =
-        SymbolDiscoveryOperations { child ->
-            val candidates = offsets.map { offset ->
-                SymbolDiscoveryCandidate.fromBoundary(
-                        SymbolDiscoveryKind.CLASS,
-                        "PaymentService",
-                        child.scope.lease,
-                        Path.of("/workspace/services/payments/PaymentService.kt"),
-                        "file:///workspace/services/payments/PaymentService.kt",
-                        offset,
-                    )
-                    .refined()
-            }
-            val ordered = candidates.sortedWith(child.candidateOrder())
-            val batch =
-                SymbolDiscoveryBatch.create(
-                        child,
-                        ordered,
-                        SymbolDiscoveryByteCount.parse(ordered.sumOf { it.projectedUtf8Size().value }).refined(),
-                        SymbolDiscoveryWorkCount.parse(2L).refined(),
-                        SymbolDiscoveryTimings(
-                            SymbolDiscoveryElapsedNanoseconds.parse(1L).refined(),
-                            SymbolDiscoveryElapsedNanoseconds.parse(1L).refined(),
-                        ),
-                    )
-                    .refined()
-            SymbolDiscoveryResult.Discovered(SymbolDiscoveryOutcome.Complete(batch), assumedImported)
+    /** The scope of a library removes source. For a library function, a removed candidate can be one of its copies. */
+    @Test
+    fun `a library function without one of its candidates has no complete answer`() = runTest {
+        val fixture = QueryServiceTest()
+        val service =
+            fixture.service(
+                discovery = twoCandidates(offsets = listOf(7), kind = SymbolDiscoveryKind.SYMBOL),
+                exact = fixture.exactOperations { error("No declaration of source may be refined") },
+            )
+        val function = LibraryMember.parse(LibraryMemberKind.FUNCTION, "demo.PaymentService").refined()
+        val syntax =
+            QueryDiscoverySyntax(
+                QueryMatch.LibraryFunction(function),
+                QueryScope.Library(function.packages),
+                QueryDeclarationKinds.from(setOf(CompilerSymbolKind.FUNCTION)).refined(),
+            )
+        val admission =
+            QueryPlanCompiler.admit(
+                QueryPlanSyntax(
+                    QuerySourceSyntax.Symbols(syntax),
+                    emptyList(),
+                    QueryOutputSyntax.Symbols(QuerySymbolFields.from(emptySet()).refined()),
+                )
+            )
+        val plan = assertInstanceOf(QueryPlanAdmission.Admitted::class.java, admission).plan
+
+        val answer = service.run(fixture.request(plan, workLimit = 8L))
+
+        assertEquals(
+            listOf(QueryLimitation.REFINEMENT_INCOMPLETE),
+            assertInstanceOf(QueryExecutionResult.Qualified::class.java, answer).coverage.limitations,
+        )
+    }
+
+    private fun twoCandidates(
+        offsets: List<Int> = listOf(7, 8),
+        kind: SymbolDiscoveryKind = SymbolDiscoveryKind.CLASS,
+    ): SymbolDiscoveryOperations = SymbolDiscoveryOperations { child ->
+        val candidates = offsets.map { offset ->
+            SymbolDiscoveryCandidate.fromBoundary(
+                    kind = kind,
+                    rawName = "PaymentService",
+                    lease = child.scope.lease,
+                    nativePath = Path.of("/workspace/services/payments/PaymentService.kt"),
+                    virtualFileUrl = "file:///workspace/services/payments/PaymentService.kt",
+                    rawOffset = offset,
+                )
+                .refined()
         }
+        val ordered = candidates.sortedWith(child.candidateOrder())
+        val batch =
+            SymbolDiscoveryBatch.create(
+                    child,
+                    ordered,
+                    SymbolDiscoveryByteCount.parse(ordered.sumOf { it.projectedUtf8Size().value }).refined(),
+                    SymbolDiscoveryWorkCount.parse(2L).refined(),
+                    SymbolDiscoveryTimings(
+                        SymbolDiscoveryElapsedNanoseconds.parse(1L).refined(),
+                        SymbolDiscoveryElapsedNanoseconds.parse(1L).refined(),
+                    ),
+                )
+                .refined()
+        SymbolDiscoveryResult.Discovered(SymbolDiscoveryOutcome.Complete(batch), assumedImported)
+    }
 
     private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value =
         when (this) {

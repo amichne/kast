@@ -33,12 +33,6 @@ enum class QueryDeclarationKindDocument {
 }
 
 @Serializable
-enum class QueryContainmentDocument {
-    DIRECT,
-    DESCENDANTS,
-}
-
-@Serializable
 sealed interface QueryMatchDocument {
     @Serializable @SerialName("ALL") data object All : QueryMatchDocument
 
@@ -56,29 +50,6 @@ sealed interface QueryMatchDocument {
         @ProtocolStringConstraint(pattern = "^[A-Za-z_][A-Za-z0-9_]*$", maximumLength = 256) val word: ProtocolText
     ) : QueryMatchDocument
 }
-
-@Serializable
-data class QueryDirectoryScopeDocument(
-    @ProtocolStringConstraint(pattern = "^(?:\\.|(?!/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)[^\\x00-\\x1F\\x7F]+)$")
-    val path: ProtocolText,
-    val containment: QueryContainmentDocument,
-)
-
-@Serializable
-data class QueryPackageScopeDocument(
-    @ProtocolStringConstraint(pattern = "^(?!.*\\.(?:[0-9.]|$))[A-Za-z_][A-Za-z0-9_.]*$") val name: ProtocolText,
-    val containment: QueryContainmentDocument,
-)
-
-/** Intersected source-set, directory, and semantic-package discovery domain. */
-@Serializable
-data class QueryScopeDocument(
-    @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-    @SerialName("source_sets")
-    val sourceSets: BoundedProtocolList<ProtocolText>? = null,
-    val directory: QueryDirectoryScopeDocument?,
-    @SerialName("package_name") val packageName: QueryPackageScopeDocument?,
-)
 
 @Serializable
 data class QueryDiscoveryDocument(

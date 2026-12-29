@@ -1,6 +1,10 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.encodeToJsonElement
@@ -9,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -120,6 +125,26 @@ class PublicCliPipelineTest {
         assertTrue("app" in placed.toString())
         assertTrue(admission(placed) is Refinement.Refined)
         assertTrue(admission(arguments(query("query", "--key", "demo.Order"))) is Refinement.Rejected)
+    }
+
+    @Test
+    fun `a key searches the whole workspace unless a flag narrows it`() {
+        val key = "v1:library:java_method:java.util.UUID.randomUUID:()"
+        for ((place, whole) in
+            listOf(
+                emptyList<String>() to true,
+                listOf("--in", ".") to true,
+                listOf("--in", "app") to false,
+                listOf("--source-set", "main") to false,
+            )) {
+            val admitted = admission(arguments(query("query", "--key", key, *place.toTypedArray())))
+            val refined = assertInstanceOf(Refinement.Refined::class.java, admitted)
+            val canonical = assertInstanceOf(AdmittedPublicTool::class.java, refined.value).canonical
+            val query = assertInstanceOf(PublicToolCanonical.Query::class.java, canonical)
+            val run = assertInstanceOf(QueryRunRequest.Run::class.java, query.request)
+            val source = assertInstanceOf(QueryFromDocument.DeclarationKey::class.java, run.from)
+            assertEquals(whole, source.scope.isWholeWorkspace, "$place")
+        }
     }
 
     @Test

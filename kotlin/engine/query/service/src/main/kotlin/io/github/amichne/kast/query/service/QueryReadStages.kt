@@ -135,7 +135,11 @@ internal class QueryReadStages(
             val batch = outcome.batch()
             state.consume(batch.examinedWorkUnits.value)
             observeDiscoveryLimitations(outcome, state)
-            selections += batch.selections(state).filter(syntax.scope::admits)
+            val found = batch.selections(state)
+            val admitted = found.filter(syntax.scope::admits)
+            if (syntax.match.admitsEachCandidate() && admitted.size < found.size)
+                state.limit(QueryLimitation.REFINEMENT_INCOMPLETE)
+            selections += admitted
             progress =
                 DiscoveryExecution.Discovered(
                     selections.toList(),
@@ -145,6 +149,14 @@ internal class QueryReadStages(
         }
         return progress
     }
+
+    /** A search by name also finds source, and the scope removes it. Each copy of a library function counts. */
+    private fun QueryMatch.admitsEachCandidate(): Boolean =
+        when (this) {
+            QueryMatch.All,
+            is QueryMatch.Name -> false
+            is QueryMatch.LibraryFunction -> true
+        }
 
     private fun SymbolDiscoveryBatch.selections(state: QueryExecutionState): List<SymbolDiscoverySelection> =
         candidates.indices.mapNotNull { ordinal ->

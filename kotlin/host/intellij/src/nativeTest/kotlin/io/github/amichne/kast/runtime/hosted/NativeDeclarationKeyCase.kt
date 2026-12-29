@@ -112,7 +112,8 @@ internal abstract class NativeDeclarationKeyCase : NativeSmartModeFixtureTest() 
             previewBytes = CanonicalQueryCliDocuments::previewBytes,
         )
 
-    private val everywhere = QueryScopeDocument(sourceSets = null, directory = null, packageName = null)
+    /** The scope of a public request that states none. */
+    private val everywhere = QueryScopeDocument(sourceSets = null, directory = within("."), packageName = null)
 
     protected val everything =
         QueryFromDocument.Symbols(
@@ -128,16 +129,14 @@ internal abstract class NativeDeclarationKeyCase : NativeSmartModeFixtureTest() 
             packetQueryList(QueryDeclarationKindDocument.entries - QueryDeclarationKindDocument.CONSTRUCTOR),
         )
 
-    protected fun source(key: String, directory: String? = null) =
+    protected fun source(key: String, directory: String = ".") =
         QueryFromDocument.DeclarationKey(
             DeclarationKeyDocument.parse(key).packetQueryRefined(),
-            everywhere.copy(
-                directory =
-                    directory?.let {
-                        QueryDirectoryScopeDocument(packetQueryText(it), QueryContainmentDocument.DESCENDANTS)
-                    }
-            ),
+            everywhere.copy(directory = within(directory)),
         )
+
+    private fun within(directory: String) =
+        QueryDirectoryScopeDocument(packetQueryText(directory), QueryContainmentDocument.DESCENDANTS)
 
     protected fun run(source: QueryFromDocument, vararg steps: QueryStepDocument) =
         QueryRunRequest.Run(
