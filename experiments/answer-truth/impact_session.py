@@ -3,7 +3,6 @@
 import argparse
 import csv
 import hashlib
-import shutil
 import subprocess
 from dataclasses import asdict
 from pathlib import Path
@@ -15,7 +14,7 @@ import review_session as session
 from name_frequency import Arm
 from output_comparison import installed
 from overload_session import write
-from overload_workspaces import POET, clean
+from overload_workspaces import POET, PROJECTS, Project, clean
 
 
 def rebuild(directory: Path) -> None:
@@ -47,10 +46,40 @@ def verify_routes(graph: Path) -> None:
     print(f"Verified {len(routes.catalog())} change sets. Source screen: {', '.join(routes.screen())}")
 
 
+def rebuild_java(directory: Path) -> None:
+    helper = Path(__file__).with_name("ApiBindings.java").resolve()
+    for name in routes.JAVA:
+        root = directory / "work" / name
+        clean(root, PROJECTS[name].tree)
+        graph = directory / f"{name}-calls.tsv"
+        with graph.open("x") as out:
+            subprocess.run(["java", "-Xmx2g", str(helper), "--graph"], cwd=root, stdout=out, check=True)
+        key = routes.java_key(name)
+        routes.freeze(graph, directory / key.name)
+        if (directory / key.name).read_bytes() != key.read_bytes():
+            raise ValueError(f"Unexpected javac call graph for {name}")
+    print(f"Verified {len(routes.java_catalog())} sets. Source screen: {', '.join(routes.java_screen())}")
+
+
+def workspace(case: impact.Case | routes.Case) -> tuple[str, Project]:
+    if isinstance(case, routes.Case) and case.project in routes.JAVA:
+        return case.project, PROJECTS[case.project]
+    return POET.module, POET
+
+
+def lookup(name: str, study) -> impact.Case | routes.Case:
+    return routes.lookup(name) if study is routes else impact.catalog()[name]
+
+
+def inventory(case: impact.Case | routes.Case) -> bytes:
+    return routes.inventory(case) if isinstance(case, routes.Case) else impact.TESTS.read_bytes()
+
+
 def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str) -> Path:
     main, version = installed("kast")
-    root = reviews.checkout(POET.module)
-    clean(root, POET.tree)
+    name, project = workspace(case)
+    root = reviews.checkout(name)
+    clean(root, project.tree)
     episode = run / case.name / arm.value
     episode.mkdir(parents=True, mode=0o700)
     study = routes if isinstance(case, routes.Case) else impact
@@ -58,9 +87,9 @@ def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str) ->
         (episode / "files.tsv").write_text(case.graph.file_inventory())
     (episode / "task.txt").write_text(study.instructions(case, arm))
     (episode / "changes.tsv").write_text(impact.declarations(case))
-    shutil.copyfile(impact.TESTS, episode / "tests.tsv")
+    (episode / "tests.tsv").write_bytes(inventory(case))
     write([{"case": case.name, "arm": arm.value, "model": model, "main": main, "kast": version,
-            "revision": POET.revision, "tree": POET.tree}], episode / "session.tsv")
+            "revision": project.revision, "tree": project.tree}], episode / "session.tsv")
     if arm is Arm.KAST:
         commands = [
             (label, ["kast", "walk", "--name", r.name, "--file", r.file, "--line", str(r.line),
@@ -73,18 +102,19 @@ def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str) ->
 
 
 def observation(episode: Path, study=impact) -> dict:
-    case = study.catalog()[episode.parent.name]
+    case = lookup(episode.parent.name, study)
     arm = Arm(episode.name)
-    root = reviews.checkout(POET.module)
-    clean(root, POET.tree)
+    name, project = workspace(case)
+    root = reviews.checkout(name)
+    clean(root, project.tree)
     with (episode / "session.tsv").open() as stream:
         [record] = csv.DictReader(stream, delimiter="\t")
     if ((record["case"], record["arm"], record["revision"], record["tree"])
-            != (case.name, arm.value, POET.revision, POET.tree)
+            != (case.name, arm.value, project.revision, project.tree)
             or (episode / "task.txt").read_text() != study.instructions(case, arm)
             or (isinstance(case, routes.Case) and (episode / "files.tsv").read_text() != case.graph.file_inventory())
             or (episode / "changes.tsv").read_text() != impact.declarations(case)
-            or (episode / "tests.tsv").read_bytes() != impact.TESTS.read_bytes()
+            or (episode / "tests.tsv").read_bytes() != inventory(case)
             or (episode / "source").resolve(strict=True) != root / "src"):
         raise ValueError(f"Episode inputs changed: {episode}")
     work, timeout = session.timed_work(episode, len(case.roots) if arm is Arm.KAST else 0)
@@ -131,11 +161,12 @@ def longer_proof(case: routes.Case) -> str:
     raise ValueError("No non-minimal proof found")
 
 
-def route_controls() -> list[dict]:
+def route_controls(java: bool = False) -> list[dict]:
     rows = []
     faults = ("omit", "extra", "wrong_file", "long", "repeat", "wrong_site")
-    for name, fault in zip(routes.screen(), faults, strict=True):
-        case = routes.catalog()[name]
+    names = routes.java_screen() if java else routes.screen()
+    for name, fault in zip(names, faults, strict=True):
+        case = routes.lookup(name)
         answer = routes.example(case)
         wrong = answer.splitlines()
         if fault == "omit":
@@ -145,7 +176,7 @@ def route_controls() -> list[dict]:
             wrong.append(f"{absent} F01 K001:1")
         elif fault == "long":
             proof = longer_proof(case)
-            wrong = [proof if line[:4] == proof[:4] else line for line in wrong]
+            wrong = [proof if line.split()[0] == proof.split()[0] else line for line in wrong]
         elif fault == "repeat":
             wrong.append(wrong[0])
         else:
@@ -164,6 +195,7 @@ def main():
     parser.add_argument("--routes", action="store_true", help="Require a shortest proof per selected test")
     commands = parser.add_subparsers(required=True, dest="action")
     commands.add_parser("rebuild").add_argument("directory", type=Path)
+    commands.add_parser("rebuild-java").add_argument("directory", type=Path)
     start = commands.add_parser("prepare")
     start.add_argument("--run", type=Path, required=True)
     start.add_argument("--case", required=True)
@@ -172,17 +204,23 @@ def main():
     finish = commands.add_parser("collect")
     finish.add_argument("--run", type=Path, required=True)
     finish.add_argument("--out", type=Path, required=True)
-    commands.add_parser("controls").add_argument("--out", type=Path, required=True)
+    control = commands.add_parser("controls")
+    control.add_argument("--out", type=Path, required=True)
+    control.add_argument("--java", action="store_true")
     args = parser.parse_args()
     study = routes if args.routes else impact
     if args.action == "rebuild":
         rebuild(args.directory.resolve())
+    elif args.action == "rebuild-java":
+        rebuild_java(args.directory.resolve())
     elif args.action == "prepare":
-        print(prepare(args.run.resolve(), study.catalog()[args.case], Arm(args.arm), args.model))
+        print(prepare(args.run.resolve(), lookup(args.case, study), Arm(args.arm), args.model))
     elif args.action == "collect":
         write([observation(f.parent, study) for f in sorted(args.run.glob("*/*/session.tsv"))], args.out)
     else:
-        write(route_controls() if args.routes else controls(), args.out)
+        if args.java and not args.routes:
+            parser.error("Java controls require --routes")
+        write(route_controls(args.java) if args.routes else controls(), args.out)
 
 
 if __name__ == "__main__":

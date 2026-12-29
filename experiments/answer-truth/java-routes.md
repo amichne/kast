@@ -56,3 +56,28 @@ source first on odd positions, Kast first on even positions. Use the same
 the combined 18-pair Java comparison and the cases outside the screen separately.
 Keep the Kotlin study separate. This tests transfer across two libraries within
 a bounded workload. It cannot estimate the effect on all Java projects.
+
+## Rebuild and replay
+
+From this directory prepare a new absolute `RUN` with
+`python3 overload_workspaces.py "$RUN"` on JDK 25. Use JDK 21 for
+`python3 impact_session.py rebuild-java "$RUN"`. The second command checks the
+clean trees and regenerates both graphs from Java sources and dependency jars.
+The [Gson](cases/routes-gson.tsv) and [Commons Lang](cases/routes-lang.tsv) keys
+must match byte for byte. No Kast query is involved.
+
+```sh
+export REVIEW_CHECKOUTS="$RUN/work"
+python3 impact_session.py --routes controls --java --out "$RUN/controls.tsv"
+ROUTE_SUBMISSIONS="$RUN/controls.tsv" promptfoo eval \
+  -c promptfooconfig-java-routes.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^(gson-(02|08)|lang-(21|10|11|01)) '
+```
+
+The [six control defects](ci-routes.md#reproduce-the-grader) gave six passes
+and six failures in Promptfoo 0.127.0 with zero errors. The expected exit
+code is 100. These are fabricated control responses. To run a real case,
+use the same [shell procedure](ci-routes.md#reproduce-the-grader), passing
+the Java case name. Run `route_report.py TABLE --phase screen --java 0 0` on
+the six source rows. For the two-project tracer or comparison, replace the
+phase and pass the measured setup times in milliseconds for Gson then Lang.

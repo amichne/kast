@@ -48,18 +48,30 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
     }
 
 
-def analyze(rows: list[dict], phase: str, cold_ms: int) -> dict:
+def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str, int] | None = None) -> dict:
+    if java_setup is None:
+        screen = routes.screen()
+        tracer = screen[:1]
+        cases = routes.catalog()
+    else:
+        if cold_ms or java_setup.keys() != routes.JAVA.keys() or min(java_setup.values()) < 0:
+            raise ValueError("Count startup for each Java workspace separately")
+        cold_ms = sum(java_setup.values())
+        screen = routes.java_screen()
+        tracer = routes.java_tracers()
+        cases = routes.java_catalog()
     if phase == "screen":
-        names = routes.screen()
-        result = aggregate(list(report.index(rows, names, (Arm.SOURCE,), study=routes).values()))
-        misses = len(names) - result["exact"]
-        result["optimistic_minimum"] = math.ceil(6 * len(names) / misses) if misses else None
+        result = aggregate(list(report.index(rows, screen, (Arm.SOURCE,), study=routes).values()))
+        misses = len(screen) - result["exact"]
+        result["optimistic_minimum"] = math.ceil(6 * len(screen) / misses) if misses else None
         return result
-    names = routes.screen()[:1] if phase == "tracer" else list(routes.catalog())
+    names = tracer if phase == "tracer" else list(cases)
     pairs = paired(rows, names)
     result = summarize(pairs, cold_ms)
+    if java_setup is not None:
+        for project, ms in java_setup.items():
+            result[project] = summarize([p for p in pairs if p[0].case.project == project], ms)
     if phase == "comparison":
-        screen = set(routes.screen())
         result["outside_screen"] = summarize([p for p in pairs if p[0].case.name not in screen], cold_ms)
     return result
 
@@ -69,10 +81,13 @@ def main():
     parser.add_argument("table", type=Path)
     parser.add_argument("--phase", choices=("screen", "tracer", "comparison"), default="comparison")
     parser.add_argument("--cold-ms", type=int, default=0)
+    parser.add_argument("--java", nargs=2, metavar=("GSON_MS", "LANG_MS"), type=int,
+                        help="Analyze the Java replication with the two measured setup times")
     args = parser.parse_args()
     with args.table.open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
-    print(json.dumps(analyze(rows, args.phase, args.cold_ms), indent=2))
+    setup = dict(zip(routes.JAVA, args.java, strict=True)) if args.java else None
+    print(json.dumps(analyze(rows, args.phase, args.cold_ms, java_setup=setup), indent=2))
 
 
 if __name__ == "__main__":

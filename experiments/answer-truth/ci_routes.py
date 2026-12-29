@@ -16,6 +16,7 @@ from navigation import Record
 
 KEY = impact.KEY.with_name("routes.tsv")
 DEPTH = 4
+JAVA = {"gson": ("Gson", 6), "lang": ("Apache Commons Lang", 12)}
 
 
 def freeze(events: Path, key: Path) -> None:
@@ -71,6 +72,11 @@ def read(key: Path) -> Graph:
 @dataclass(frozen=True)
 class Case(impact.Changes):
     graph: Graph
+
+    @property
+    def project(self) -> str:
+        prefix = self.name.split("-", 1)[0]
+        return prefix if prefix in JAVA else "kotlinpoet"
 
     @property
     def expected(self) -> dict[str, int]:
@@ -156,6 +162,42 @@ def screen() -> list[str]:
                 key=lambda c: hashlib.sha256(("routes-20261229:" + c.name).encode()).digest()).name for i in range(6)]
 
 
+def java_key(project: str) -> Path:
+    return KEY.with_name(f"routes-{project}.tsv")
+
+
+@functools.cache
+def java_catalog() -> dict[str, Case]:
+    result = {}
+    for project, (_, count) in JAVA.items():
+        cases = list(select(read(java_key(project)), project).values())
+        result.update((case.name, case) for case in diverse(cases, count))
+    return result
+
+
+def by_size(project: str) -> list[Case]:
+    return sorted((c for c in java_catalog().values() if c.project == project),
+                  key=lambda c: (sum(c.expected.values()), c.name))
+
+
+def java_screen() -> list[str]:
+    picks = []
+    for project in JAVA:
+        cases = by_size(project)
+        for i in range(0, len(cases), 3):
+            picks.append(min(cases[i:i+3],
+                             key=lambda c: hashlib.sha256(("routes-java-20261229:" + c.name).encode()).digest()).name)
+    return picks
+
+
+def java_tracers() -> list[str]:
+    return [by_size(project)[0].name for project in JAVA]
+
+
+def lookup(name: str) -> Case:
+    return (java_catalog() if name.split("-", 1)[0] in JAVA else catalog())[name]
+
+
 @dataclass(frozen=True)
 class Grade:
     required: int
@@ -230,18 +272,41 @@ def example(case: Case) -> str:
     return "\n".join(rows) + "\n"
 
 
+def inventory(case: Case) -> bytes:
+    if case.project == "kotlinpoet":
+        return impact.TESTS.read_bytes()
+    lines = ["test\tfile\tline\tname\n"]
+    for test, node in sorted(case.graph.tests.items(), key=lambda pair: int(pair[0][1:])):
+        file, line = node.rsplit(":", 1)
+        lines.append(f"{test}\t{file}\t{line}\t{case.graph.names[node]}\n")
+    return "".join(lines).encode()
+
+
 def instructions(case: Case, arm: Arm) -> str:
-    text = (
-        "Plan regression tests for one KotlinPoet change set. A reviewer needs a concrete reason "
-        "to run each test. From tests.tsv, select every test that reaches ANY declaration in changes.tsv "
-        "by one to four direct Kotlin calls. Give ONE shortest call path per selected test, minimizing "
-        "over all five changes together. Any equally short path to any tied change is acceptable. "
-        "Omit unreachable tests and tests needing five or more calls.\n"
+    project, language = "KotlinPoet", "Kotlin"
+    semantics = (
         "Use static Kotlin resolution in this checkout. Count explicit function call expressions, including "
         "overloads, extensions, implicit receivers and calls with trailing lambdas. Calls inside lambdas "
         "belong to the enclosing named function. Include production and test helpers. Exclude constructors, "
         "property reads, operator or infix syntax, function references, unresolved dynamic calls and runtime "
         "dispatch to overrides. Only Kotlin sources count.\n"
+    )
+    if case.project in JAVA:
+        project, language = JAVA[case.project][0], "Java"
+        semantics = (
+            "Use static Java resolution in this checkout. Count explicit method calls, including overloads, "
+            "static imports and calls with implicit receivers. Calls inside lambdas belong to the enclosing "
+            "method. Methods of nested classes have their own calls. Include production and test helpers. "
+            "Exclude constructors, initializers, method references and runtime dispatch to overrides. "
+            "Only Java sources count. Use the exact test IDs in the inventory, including four-digit IDs.\n"
+        )
+    text = (
+        f"Plan regression tests for one {project} change set. A reviewer needs a concrete reason "
+        "to run each test. From tests.tsv, select every test that reaches ANY declaration in changes.tsv "
+        f"by one to four direct {language} calls. Give ONE shortest call path per selected test, minimizing "
+        "over all five changes together. Any equally short path to any tied change is acceptable. "
+        "Omit unreachable tests and tests needing five or more calls.\n"
+        f"{semantics}"
         "Write impact.txt with one whitespace-separated row per selected test. Write the test ID, "
         "the reached change ID, then each CALL SITE in order from test to change. Each site is a file ID "
         "from files.tsv and the 1-based line of the called name token in that caller. Do not use declaration "
@@ -262,7 +327,7 @@ def instructions(case: Case, arm: Arm) -> str:
 
 
 def fingerprint(case: Case, arm: Arm) -> str:
-    return hashlib.sha256(instructions(case, arm).encode() + impact.TESTS.read_bytes()
+    return hashlib.sha256(instructions(case, arm).encode() + inventory(case)
                           + case.graph.file_inventory().encode()).hexdigest()
 
 
@@ -271,8 +336,13 @@ def generate_tests() -> list[Record]:
             for c in catalog().values()]
 
 
+def generate_java_tests() -> list[Record]:
+    return [{"description": f"{c.name} shortest CI paths", "vars": {"case_id": c.name, "task": instructions(c, Arm.SOURCE)}}
+            for c in java_catalog().values()]
+
+
 def question(context: Record) -> Case:
-    case = catalog()[context["vars"]["case_id"]]
+    case = lookup(context["vars"]["case_id"])
     if context["vars"]["task"].strip() != instructions(case, Arm.SOURCE).strip():
         raise ValueError("Changed task")
     return case

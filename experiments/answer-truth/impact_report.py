@@ -11,8 +11,8 @@ from statistics import median
 
 import change_impact as impact
 import ci_routes as routes
+from impact_session import lookup, workspace
 from name_frequency import Arm
-from overload_workspaces import POET
 from review_placement import exact_mcnemar
 
 
@@ -29,14 +29,15 @@ class Observation:
 
 
 def observation(row: dict, study=impact) -> Observation:
-    case = study.catalog()[row["case"]]
+    case = lookup(row["case"], study)
+    _, project = workspace(case)
     arm = Arm(row["arm"])
     grade = study.score(case, row["answer"])
     timeout = int(row.get("timed_out", "0"))
     elapsed, query, total, commands, size, complete = (
         int(row[k]) for k in ("session_ms", "query_ms", "total_ms", "commands", "output_bytes", "complete_reports"))
     if (row["task_sha256"] != study.fingerprint(case, arm)
-            or (row["revision"], row["tree"]) != (POET.revision, POET.tree)
+            or (row["revision"], row["tree"]) != (project.revision, project.tree)
             or total != elapsed + query or elapsed <= 0 or query < 0 or commands < 1 or size < 0
             or timeout not in (0, 1) or elapsed > 1_500_000 or (timeout and (elapsed != 1_500_000 or row["answer"]))
             or (arm is Arm.SOURCE) != (query == 0)
