@@ -3,6 +3,8 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.roots.ModuleRootModificationUtil
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.DeclarationKeyAbsenceDocument
 import io.github.amichne.kast.protocol.contract.DeclarationKeyRejectionReason
@@ -106,6 +108,19 @@ internal class NativeLibraryDeclarationKeyTest : NativeDeclarationKeyCase() {
         addLibrary(published)
         val tool = "package acme\nclass Tool { fun run() {} }\n"
         val fixture = checkout("only", sdk, SOURCES + ("acme/Tool.kt" to tool))
+
+        assertEquals(1, fixture.rows(run(source("v1:library:java_method:acme.Tool.run:()"))).size)
+    }
+
+    /** A build can commit an archive, and the metadata of a multiplatform library is below the root too. */
+    fun testAnArchiveBelowTheWorkspaceRootIsALibrary() = runBlocking {
+        val fixture = checkout("only", sdk(), SOURCES)
+        val root = Path.of(checkNotNull(project.basePath)).resolve("only")
+        val archive = Files.createDirectory(root.resolve("libs")).resolve("acme.jar")
+        JarOutputStream(Files.newOutputStream(archive)).use { it.write("acme/Tool", "run", "()V") }
+        checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(archive))
+        addLibrary(archive)
+        IndexingTestUtil.waitUntilIndexesAreReady(project)
 
         assertEquals(1, fixture.rows(run(source("v1:library:java_method:acme.Tool.run:()"))).size)
     }
