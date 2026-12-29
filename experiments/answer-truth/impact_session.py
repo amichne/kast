@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import shutil
+import subprocess
 from dataclasses import asdict
 from pathlib import Path
 
@@ -14,6 +15,26 @@ from name_frequency import Arm
 from output_comparison import installed
 from overload_session import write
 from overload_workspaces import POET, clean
+
+
+def rebuild(directory: Path) -> None:
+    """Read only the original sources and Gradle's dependency jars, then compare the two keys."""
+    root = directory / "work" / POET.module
+    build = directory / "api" / POET.module / "build"
+    clean(root, POET.tree)
+    graph = directory / "calls.tsv"
+    with graph.open("x") as out:
+        subprocess.run(
+            ["java", "-Xmx2600m", "-cp", (build / "compiler.cp").read_text(),
+             str(Path(__file__).with_name("ImpactGraph.java").resolve()), str(build / "test.cp")],
+            cwd=root, stdout=out, check=True,
+        )
+    key = directory / impact.KEY.name
+    tests = directory / impact.TESTS.name
+    impact.select(graph, key, tests)
+    if key.read_bytes() != impact.KEY.read_bytes() or tests.read_bytes() != impact.TESTS.read_bytes():
+        raise ValueError("Kotlin compiler output differs from the checked-in key")
+    print(f"Verified {len(impact.catalog())} matrices. Source screen: {', '.join(impact.screen())}")
 
 
 def prepare(run: Path, case: impact.Case, arm: Arm, model: str) -> Path:
@@ -87,6 +108,7 @@ def controls() -> list[dict]:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True, dest="action")
+    commands.add_parser("rebuild").add_argument("directory", type=Path)
     start = commands.add_parser("prepare")
     start.add_argument("--run", type=Path, required=True)
     start.add_argument("--case", required=True)
@@ -97,7 +119,9 @@ def main():
     finish.add_argument("--out", type=Path, required=True)
     commands.add_parser("controls").add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    if args.action == "prepare":
+    if args.action == "rebuild":
+        rebuild(args.directory.resolve())
+    elif args.action == "prepare":
         print(prepare(args.run.resolve(), impact.catalog()[args.case], Arm(args.arm), args.model))
     elif args.action == "collect":
         write([observation(f.parent) for f in sorted(args.run.glob("*/*/session.tsv"))], args.out)

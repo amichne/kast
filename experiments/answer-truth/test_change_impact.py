@@ -1,6 +1,8 @@
 """Use the same impact assertion for direct calls, shortest distances and duplicate evidence."""
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import change_impact as impact
@@ -8,6 +10,16 @@ from name_frequency import Arm
 
 
 class ImpactTest(unittest.TestCase):
+    def test_unresolved_graph_endpoints_and_duplicate_definitions_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            graph = root / "graph.tsv"
+            declaration = "D\tsrc/main/A.kt:1\tload\tfalse\n"
+            for wrong in (declaration, "C\tsrc/main/A.kt:1\tmissing:2\t6\n"):
+                graph.write_text(declaration + wrong)
+                with self.assertRaises(ValueError):
+                    impact.select(graph, root / "key", root / "inventory")
+
     def test_shortest_distance_survives_two_paths_a_cycle_and_the_depth_bound(self):
         callers = {"change": {"a", "b"}, "a": {"b", "test"}, "b": {"a", "c"}, "c": {"test", "x"}, "x": {"tooFar"}}
         self.assertEqual({"a": 1, "b": 1, "c": 2, "test": 2, "x": 3}, impact.walk("change", callers))
@@ -38,7 +50,12 @@ class ImpactTest(unittest.TestCase):
         self.assertEqual(13955, sum(len(c.expected) for c in cases))
         self.assertEqual(10425, sum(d > 1 for c in cases for d in c.expected.values()))
         self.assertEqual(6, len(impact.screen()))
+        with impact.TESTS.open() as stream:
+            tests = [row.split("\t", 1)[0] for row in stream.read().splitlines()[1:]]
+        self.assertEqual([f"T{i:03}" for i in range(1, 826)], tests)
+        known = set(tests)
         for c in cases:
             self.assertEqual(5, len(c.roots))
             self.assertGreater(sum(r.direct_lines for r in c.roots), 56)
             self.assertGreater(len(c.expected), 56)
+            self.assertTrue(all(test in known and depth in (1, 2, 3) for (_, test), depth in c.expected.items()))
