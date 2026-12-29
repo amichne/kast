@@ -109,3 +109,24 @@ workspace was denied. The invocation receipts recorded two help or
 version requests, one complete answer and one denial. The digest of
 the bytes inside the shell matched the runner's output digest. Neither
 throwaway pair enters the comparison.
+
+## Timing tracer
+
+On 29 December 2026 two fresh Sol 6.2 low sessions ran set 01
+sequentially, source first. Both delivered all 763 shortest paths.
+The source session used 36 shell commands in 414.776 seconds. The
+optional session used 30 in 320.162 seconds. Even after charging the
+14.765 second workspace wait once, this pair took 19.25% less time
+with Kast. Promptfoo 0.127.0 accepted both [sealed submissions](choice-tracer.tsv)
+with zero evaluator errors. See the [timings](choice-tracer-cases.tsv).
+
+The optional session made two help requests and 180 semantic requests
+(171 walks, eight uses, one callers). Of those, 174 returned complete
+and six partial answers. The agent scripted 159 depth-one walks from
+references. Across all requests the invocations summed to 151.216
+seconds. Some shell commands overlapped, so at least one request was
+in flight for 150.451 seconds. Both measures are inside the clock.
+
+This pair established that an agent can choose and script the CLI.
+It does not enter the 18-pair comparison below. No instructions or
+grading rules changed after the tracer.
