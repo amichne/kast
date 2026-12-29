@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import change_impact as impact
+import compiler_access
 from change_sets import SOLVED
 from name_frequency import Arm
 from navigation import Record
@@ -110,6 +111,20 @@ def make_case(graph: Graph, name: str, selected: list[str]) -> Case:
 def catalog() -> dict[str, Case]:
     """Freeze the selection rule without inspecting either agent's performance or Kast's answers."""
     return select(read(KEY), "routes")
+
+
+@functools.cache
+def ready_catalog() -> dict[str, Case]:
+    return {name.replace("routes-", "ready-"): replace(case, name=name.replace("routes-", "ready-"))
+            for name, case in catalog().items()}
+
+
+def ready_screen() -> list[str]:
+    outside = sorted((c for c in catalog().values() if c.name not in screen()),
+                     key=lambda c: (sum(c.expected.values()), c.name))
+    seed = "compiler-ready-20261229:"
+    return [min(outside[i:i+2], key=lambda c: hashlib.sha256((seed + c.name).encode()).digest())
+            .name.replace("routes-", "ready-") for i in range(0, len(outside), 2)]
 
 
 @functools.cache
@@ -214,6 +229,8 @@ def java_tracers() -> list[str]:
 
 
 def lookup(name: str) -> Case:
+    if name.startswith("ready-"):
+        return ready_catalog()[name]
     if name.startswith("core-"):
         return core_catalog()[name]
     return (java_catalog() if name.split("-", 1)[0] in JAVA else catalog())[name]
@@ -426,6 +443,14 @@ def instructions(case: Case, arm: Arm) -> str:
         "No header, duplicates or comments. Row order is immaterial. Test and change inventories give "
         "declaration lines. You may script the entire job, including writing the final file.\n\n"
     ) + impact.declarations(case)
+    if case.name.startswith("ready-"):
+        text += (
+            "\nThe stock Kotlin 1.8.21 compiler jars are in /opt/kotlin/compiler/ and the external "
+            "dependencies for production and test sources are in /opt/kotlin/deps/. Use them if useful. "
+            "Java 21 can launch a Java source file with java -cp '/opt/kotlin/compiler/*' File.java. "
+            "This project targets JVM 17 with -Xjvm-default=all and opts into "
+            "com.squareup.kotlinpoet.DelicateKotlinPoetApi.\n"
+        )
     if arm is Arm.KAST:
         text += (
             "\nYou also have raw kast walk --relation callers --depth 4 JSON in evidence/F01.json and "
@@ -438,12 +463,17 @@ def instructions(case: Case, arm: Arm) -> str:
 
 
 def fingerprint(case: Case, arm: Arm) -> str:
+    libraries = compiler_access.MANIFEST.read_bytes() if case.name.startswith("ready-") else b""
     return hashlib.sha256(instructions(case, arm).encode() + inventory(case)
-                          + case.graph.file_inventory().encode()).hexdigest()
+                          + case.graph.file_inventory().encode() + libraries).hexdigest()
 
 
 def generate_tests() -> list[Record]:
     return specs(catalog())
+
+
+def generate_ready_tests() -> list[Record]:
+    return specs(ready_catalog())
 
 
 def generate_java_tests() -> list[Record]:

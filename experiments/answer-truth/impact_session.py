@@ -11,6 +11,7 @@ from pathlib import Path
 
 import change_impact as impact
 import ci_routes as routes
+import compiler_access
 import package_review as reviews
 import review_session as session
 from name_frequency import Arm
@@ -121,13 +122,18 @@ def inventory(case: impact.Case | routes.Case) -> bytes:
     return routes.inventory(case) if isinstance(case, routes.Case) else impact.TESTS.read_bytes()
 
 
-def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str) -> Path:
+def prepare(run: Path, case: impact.Case | routes.Case, arm: Arm, model: str, libraries: Path | None = None) -> Path:
     main, version = installed("kast")
     name, project = workspace(case)
     root = reviews.checkout(name)
     clean(root, project.tree)
+    if case.name.startswith("ready-") != (libraries is not None):
+        raise ValueError("Provide the verified libraries only for compiler-access cases")
     episode = run / case.name / arm.value
     episode.mkdir(parents=True, mode=0o700)
+    if libraries is not None:
+        compiler_access.verify(libraries)
+        (episode / "libraries").symlink_to(libraries.resolve(strict=True), target_is_directory=True)
     study = routes if isinstance(case, routes.Case) else impact
     if isinstance(case, routes.Case):
         (episode / "files.tsv").write_text(case.graph.file_inventory())
@@ -167,6 +173,11 @@ def walk_receipt(episode: Path, row: dict, depth: int, case: routes.Case | None 
 
 def observation(episode: Path, study=impact, reports: list[dict] | None = None) -> dict:
     case = lookup(episode.parent.name, study)
+    libraries = episode / "libraries"
+    if case.name.startswith("ready-"):
+        compiler_access.verify(libraries.resolve(strict=True))
+    elif libraries.exists():
+        raise ValueError("Unexpected compiler access in a source-tools comparison")
     arm = Arm(episode.name)
     name, project = workspace(case)
     root = reviews.checkout(name)
@@ -225,10 +236,12 @@ def longer_proof(case: routes.Case) -> str:
     raise ValueError("No non-minimal proof found")
 
 
-def route_controls(java: bool = False, core: bool = False) -> list[dict]:
+def route_controls(java: bool = False, core: bool = False, ready: bool = False) -> list[dict]:
     rows = []
     faults = ("omit", "extra", "wrong_file", "long", "repeat", "wrong_site")
     names = routes.java_screen() if java else routes.core_screen() if core else routes.screen()
+    if ready:
+        names = routes.ready_screen()
     for name, fault in zip(names, faults, strict=True):
         case = routes.lookup(name)
         answer = routes.example(case)
@@ -268,6 +281,7 @@ def main():
     start.add_argument("--case", required=True)
     start.add_argument("--arm", choices=[a.value for a in Arm], required=True)
     start.add_argument("--model", required=True)
+    start.add_argument("--libraries", type=Path, help="Pinned stock jars for the compiler-access check")
     finish = commands.add_parser("collect")
     finish.add_argument("--run", type=Path, required=True)
     finish.add_argument("--out", type=Path, required=True)
@@ -277,6 +291,7 @@ def main():
     family = control.add_mutually_exclusive_group()
     family.add_argument("--java", action="store_true")
     family.add_argument("--core", action="store_true")
+    family.add_argument("--ready", action="store_true")
     args = parser.parse_args()
     study = routes if args.routes else impact
     if args.action == "rebuild":
@@ -286,7 +301,7 @@ def main():
     elif args.action == "rebuild-core":
         rebuild_core(args.directory.resolve(), args.sources)
     elif args.action == "prepare":
-        print(prepare(args.run.resolve(), lookup(args.case, study), Arm(args.arm), args.model))
+        print(prepare(args.run.resolve(), lookup(args.case, study), Arm(args.arm), args.model, args.libraries))
     elif args.action == "collect":
         reports = []
         rows = [observation(f.parent, study, reports) for f in sorted(args.run.glob("*/*/session.tsv"))]
@@ -296,9 +311,9 @@ def main():
         if args.reports:
             write(reports, args.reports)
     else:
-        if (args.java or args.core) and not args.routes:
+        if (args.java or args.core or args.ready) and not args.routes:
             parser.error("Project-specific controls require --routes")
-        write(route_controls(args.java, args.core) if args.routes else controls(), args.out)
+        write(route_controls(args.java, args.core, args.ready) if args.routes else controls(), args.out)
 
 
 if __name__ == "__main__":

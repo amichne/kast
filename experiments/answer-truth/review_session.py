@@ -105,6 +105,8 @@ def sandbox(episode: Path) -> list[str]:
              "--ro-bind", str((episode / "source").resolve(strict=True)), f"/work/{module}/src"]
     if (episode / "edits").is_dir():
         args += ["--bind", str(episode / "edits"), f"/work/{module}/src/test/java"]
+    if (episode / "libraries").is_dir():
+        args += ["--ro-bind", str((episode / "libraries").resolve(strict=True)), "/opt/kotlin"]
     for name in ("changes.tsv", "task.txt", "tests.tsv", "files.tsv", "evidence"):
         if (episode / name).exists():
             args += ["--ro-bind", str(episode / name), f"/work/{name}"]

@@ -36,3 +36,28 @@ because a compiler competes for local CPU and memory.
 
 The check concerns the option to use a stock compiler in a fresh shell.
 A team reusing a working analysis tool has different costs.
+
+## Reproduce the task
+
+Use JDK 21 with the original [KotlinPoet fixture](builders.md) at `RUN`.
+The compiler and test classpaths come from its dependency resolution.
+Keep only external jars. The [manifest](cases/kotlin-libraries.tsv)
+fixes the 9 compiler jars and 25 dependency jars by name and SHA-256.
+The shell mounts these read-only under `/opt/kotlin`. The participant sees
+the two directories and the project's language options, without instructions
+about how to recover call edges.
+
+```sh
+python3 compiler_access.py "$RUN/api/kotlinpoet/build" "$RUN/libraries"
+export REVIEW_CHECKOUTS="$RUN/work"
+python3 impact_session.py --routes controls --ready --out "$RUN/ready-controls.tsv"
+ROUTE_SUBMISSIONS="$RUN/ready-controls.tsv" promptfoo eval \
+  -c promptfooconfig-ready.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^ready-(13|15|03|05|09|12) '
+```
+
+Use the [original preparation and collection commands](ci-routes.md#reproduce-the-grader)
+with `ready-` in place of `routes-` in the case ID. Pass
+`--libraries "$RUN/libraries"` to `prepare`. The runner checks the
+manifest at preparation and collection. Pass `--ready` to
+`route_report.py`. Keep the three phases in different directories.

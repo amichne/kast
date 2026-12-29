@@ -26,7 +26,7 @@ def invoke_check(rows: list[dict], *, core: bool) -> dict:
     grades = {}
     for row in rows:
         case = routes.lookup(row["case"])
-        grade = routes.unambiguous(case, row["answer"], excluded[case.name])
+        grade = routes.unambiguous(case, row["answer"], excluded[case.name.replace("ready-", "routes-")])
         grades.setdefault(row["arm"], {})[case.name] = grade
     result = {}
     for arm, items in grades.items():
@@ -232,10 +232,14 @@ def without_timeouts(pairs: list[report.Pair], cold_ms: int) -> dict | None:
 
 
 def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str, int] | None = None,
-            core: bool = False) -> dict:
-    if core:
-        if java_setup is not None:
-            raise ValueError("Select only one family")
+            core: bool = False, ready: bool = False) -> dict:
+    if sum((core, ready, java_setup is not None)) > 1:
+        raise ValueError("Select only one family")
+    if ready:
+        screen = routes.ready_screen()
+        tracer = screen[:1]
+        cases = routes.ready_catalog()
+    elif core:
         screen = routes.core_screen()
         tracer = screen[:1]
         cases = routes.core_catalog()
@@ -282,17 +286,18 @@ def main():
     family.add_argument("--java", nargs=2, metavar=("GSON_MS", "LANG_MS"), type=int,
                         help="Analyze the Java replication with the two measured setup times")
     family.add_argument("--core", action="store_true", help="Analyze the http4k Kotlin cases")
+    family.add_argument("--ready", action="store_true", help="Analyze the compiler-access check")
     args = parser.parse_args()
     with args.table.open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     setup = dict(zip(routes.JAVA, args.java, strict=True)) if args.java else None
-    result = analyze(rows, args.phase, args.cold_ms, java_setup=setup, core=args.core)
+    result = analyze(rows, args.phase, args.cold_ms, java_setup=setup, core=args.core, ready=args.ready)
     if not args.java:
         result["without_implicit_invoke"] = invoke_check(rows, core=args.core)
     if args.repeat_queries and not (args.repeat and args.queries):
         parser.error("--repeat-queries needs --repeat and --queries")
     if args.repeat:
-        if args.phase != "comparison" or args.java or args.core:
+        if args.phase != "comparison" or args.java or args.core or args.ready:
             parser.error("--repeat needs the two full KotlinPoet comparisons")
         with args.repeat.open() as stream:
             repeat = list(csv.DictReader(stream, delimiter="\t"))

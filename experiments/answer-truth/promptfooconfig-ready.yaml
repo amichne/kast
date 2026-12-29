@@ -1,0 +1,19 @@
+description: Verify shortest CI paths with Kotlin compiler access in both arms
+sharing: false
+prompts:
+  - "{{task}}"
+providers:
+  - id: file://ci_routes.py:call_api
+    label: source
+    config:
+      arm: source
+  - id: file://ci_routes.py:call_api
+    label: kast
+    config:
+      arm: kast
+tests: file://ci_routes.py:generate_ready_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://ci_routes.py:get_assert
+      metric: shortestProofQuality
