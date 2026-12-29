@@ -6,6 +6,7 @@ import hashlib
 from dataclasses import asdict
 from pathlib import Path
 
+import builder_oracle
 import overload_migration as m
 import overload_oracle as oracle
 import package_review as reviews
@@ -61,7 +62,12 @@ def observation(episode: Path, api: Path) -> dict:
         raise ValueError(f"Episode inputs changed: {episode}")
     work = session.work(episode, len(batch.targets) if arm is Arm.KAST else 0)
     patch = m.extract(batch, root / "src/test/java", episode / "edits")
-    compiled = "invalid" if patch.invalid else oracle.compiles(api / batch.project, batch, patch.edits)
+    if patch.invalid:
+        compiled = "invalid"
+    elif batch.files:
+        compiled = builder_oracle.compile_patch(api / batch.project, root, batch, patch)
+    else:
+        compiled = oracle.compiles(api / batch.project, batch, patch.edits)
     if not compiled and patch.edits == batch.edits:
         raise ValueError(f"Exact patch did not compile: {batch.name}")
     return {**row, **asdict(work), "total_ms": work.total_ms, "compiled": compiled,

@@ -47,6 +47,24 @@ POET = Project("square/kotlinpoet", "cfacd265062785a143e8540eca275999ff78ad43",
                "53c7af6e11e02b133bcbfca03901ab7b69b514f5", "kotlinpoet", "")
 
 
+POET_BUILD = """plugins { kotlin("jvm") version "1.8.21" }
+dependencies {
+    implementation(kotlin("reflect"))
+    testImplementation(kotlin("test-junit"))
+    testImplementation("com.google.truth:truth:1.1.3")
+    testImplementation("com.google.testing.compile:compile-testing:0.21.0")
+    testImplementation("com.google.jimfs:jimfs:1.2")
+    testImplementation("org.eclipse.jdt.core.compiler:ecj:4.6.1")
+}
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    kotlinOptions.jvmTarget = "17"
+    kotlinOptions.freeCompilerArgs += listOf("-Xjvm-default=all", "-opt-in=com.squareup.kotlinpoet.DelicateKotlinPoetApi")
+}
+
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+"""
+
+
 def project_for(batch: Batch) -> Project:
     return POET if batch.project == POET.module else PROJECTS[batch.project]
 
@@ -72,7 +90,8 @@ def copy_sources(root: Path, clone: Path, project: Project) -> None:
         for entry in tree.decode().rstrip("\0").split("\0"):
             metadata, name = entry.split("\t", 1)
             path = Path(name)
-            if path.suffix != ".java" or path.name == "module-info.java":
+            languages = {".java", ".kt"} if project == POET else {".java"}
+            if path.suffix not in languages or path.name == "module-info.java":
                 continue
             mode, _, blob = metadata.split()
             if not path.is_relative_to(directory) or ".." in path.parts or mode not in ("100644", "100755"):
@@ -86,7 +105,7 @@ def copy_sources(root: Path, clone: Path, project: Project) -> None:
 
 
 def stage(root: Path, name: str, sources: Path | None) -> None:
-    project = PROJECTS[name]
+    project = POET if name == POET.module else PROJECTS[name]
     root.mkdir(parents=True)
     if sources is None:
         with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
@@ -106,11 +125,22 @@ def stage(root: Path, name: str, sources: Path | None) -> None:
     (root / "settings.gradle.kts").write_text(
         f'rootProject.name = "{name}"\ndependencyResolutionManagement {{ repositories {{ mavenCentral() }} }}\n'
     )
-    (root / "build.gradle.kts").write_text(
-        "plugins { java }\ndependencies {\n" + project.dependencies + "\n}\n"
-        'tasks.register("classPath") {\n    val jars = configurations["testCompileClasspath"]\n'
-        '    doLast { file("build/test.cp").writeText(jars.asPath) }\n}\n'
-    )
+    if project == POET:
+        wrapper = root / "gradle/wrapper/gradle-wrapper.properties"
+        lines = wrapper.read_text().splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith("distributionUrl="):
+                lines[i] = line[:line.rindex("/")+1] + "gradle-8.10.2-bin.zip"
+            elif line.startswith("distributionSha256Sum="):
+                lines[i] = "distributionSha256Sum=31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26"
+        wrapper.write_text("\n".join(lines) + "\n")
+        (root / "build.gradle.kts").write_text(POET_BUILD)
+    else:
+        (root / "build.gradle.kts").write_text(
+            "plugins { java }\ndependencies {\n" + project.dependencies + "\n}\n"
+            'tasks.register("classPath") {\n    val jars = configurations["testCompileClasspath"]\n'
+            '    doLast { file("build/test.cp").writeText(jars.asPath) }\n}\n'
+        )
     commit(root, f"{project.repository}@{project.revision}")
     clean(root, project.tree)
 

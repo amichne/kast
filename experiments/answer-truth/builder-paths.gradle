@@ -1,0 +1,11 @@
+gradle.projectsEvaluated {
+  def root = rootProject
+  root.tasks.register('exportCheckPaths') { task ->
+    def compiler = root.configurations.getByName('kotlinCompilerClasspath')
+    def cp = root.sourceSets.test.compileClasspath
+    doLast {
+      new File(root.buildDir,'compiler.cp').text = compiler.asPath
+      new File(root.buildDir,'test.cp').text = cp.asPath
+    }
+  }
+}

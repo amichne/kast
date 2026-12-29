@@ -11,7 +11,7 @@ from statistics import median
 
 import overload_migration as m
 from name_frequency import Arm
-from overload_workspaces import PROJECTS
+from overload_workspaces import PROJECTS, project_for
 from review_placement import exact_mcnemar
 
 
@@ -27,9 +27,9 @@ class Observation:
 
 
 def read(row: dict) -> Observation:
-    batch = m.catalog()[row["case"]]
+    batch = m.lookup(row["case"])
     arm = Arm(row["arm"])
-    project = PROJECTS[batch.project]
+    project = project_for(batch)
     result = m.grade(batch, m.Patch.decode(row["patch"]))
     elapsed, query, total = (int(row[k]) for k in ("session_ms", "query_ms", "total_ms"))
     if ((row["revision"], row["tree"]) != (project.revision, project.tree)
@@ -95,20 +95,23 @@ def summary(items: list[tuple[Observation, Observation]]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("table", type=Path)
+    parser.add_argument("--builders", action="store_true")
     parser.add_argument("--phase", choices=("screen", "tracer", "comparison"), default="comparison")
     args = parser.parse_args()
     with args.table.open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     if args.phase == "screen":
-        names = m.screen(m.catalog().values())
+        names = m.builder_screen() if args.builders else m.screen(m.catalog().values())
         result = costs(list(index(rows, names, (Arm.SOURCE,)).values()))
         misses = len(names) - result["exact"]
         result["optimistic_minimum"] = math.ceil(6 * len(names) / misses) if misses else None
     else:
-        names = ["gson-fromJson"] if args.phase == "tracer" else list(m.catalog())
+        names = list(m.builders() if args.builders else m.catalog())
+        if args.phase == "tracer":
+            names = ["kotlinpoet-JvmAnnotationsTest" if args.builders else "gson-fromJson"]
         observations = pairs(rows, names)
         result = summary(observations)
-        if args.phase == "comparison":
+        if args.phase == "comparison" and not args.builders:
             result["projects"] = {
                 p: summary([pair for pair in observations if pair[0].batch.project == p]) for p in PROJECTS
             }

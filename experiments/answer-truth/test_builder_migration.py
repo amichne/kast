@@ -1,13 +1,37 @@
 """Exercise the builder migration as an agent sees it and as Promptfoo grades it."""
 
+import tempfile
 import unittest
 from collections import Counter
+from pathlib import Path
 
+import builder_oracle
 import overload_migration as m
 from name_frequency import Arm
 
 
 class BuilderTest(unittest.TestCase):
+    def test_only_the_selected_method_is_copied_and_the_old_one_remains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "Example.kt"
+            source = (
+                "class Example {\n  class Builder {\n"
+                "    public fun add(\n      s: String,\n    ): Builder = apply {\n      println(s)\n    }\n"
+                "    public fun add(i: Int) = this\n  }\n}\n"
+            )
+            file.write_text(source)
+            builder_oracle.clone_methods(file, {3: ("add", "addString")})
+            result = file.read_text()
+            self.assertEqual(2, result.count("println(s)"))
+            self.assertEqual(1, result.count("i: Int"))
+            self.assertIn("public fun addString(", result)
+            self.assertIn("public fun add(", result)
+
+    def test_marker_avoids_multiline_deprecation_and_overrides(self):
+        headers = ["    @Deprecated(", '      "removed",', "    )", "    public fun old() = 1", "",
+                   "    public override fun notOwned() = 1", "    public fun valid() = 1"]
+        self.assertEqual(["valid"], [d.name for d in builder_oracle.eligible({"Api.kt": headers})])
+
     def test_scopes_are_disjoint_and_answer_keys_stay_private(self):
         batches = m.builders()
         self.assertEqual(14, len(batches))

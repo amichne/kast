@@ -101,7 +101,8 @@ def parse(output: str, checkout: Path, functions: Sequence[Declared], marked: Ma
     return tuple(oracle.Compiled(f.id, frozenset(found)) for f, found in zip(functions, uses, strict=True))
 
 
-def probe(checkout: Path, module: str, tasks: Sequence[str]) -> tuple[oracle.Compiled, ...]:
+def probe(checkout: Path, module: str, tasks: Sequence[str], *,
+          select: Callable[[Mapping[str, Sequence[str]]], Sequence[Declared]] = declared) -> tuple[oracle.Compiled, ...]:
     """Mark every function under the module's main sources, compile once, and put each file back.
 
     The compile is never incremental and always runs every task. An incremental compile prints warnings only for the files
@@ -110,7 +111,7 @@ def probe(checkout: Path, module: str, tasks: Sequence[str]) -> tuple[oracle.Com
     oracle._require_clean(checkout)
     originals = {p: p.read_bytes() for p in sorted((checkout / module / "src" / "main").rglob("*.kt"))}
     files = {p.relative_to(checkout).as_posix(): body.decode("utf-8").split("\n") for p, body in originals.items()}
-    functions = declared(files)
+    functions = select(files)
     marked = mark(files, functions)
     try:
         for file, lines in marked.items():

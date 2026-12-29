@@ -54,3 +54,46 @@ serial report generation, total time per exact patch, paired median ratio, commo
 and a cold workspace sensitivity check. For a stability check, reverse the order of arms
 in a second pass over the same cases. Report it separately. Treat the results as within
 one project. Repeated uses of the same builder are not independent confirmations.
+
+
+## Decision
+
+**Stop after the tracer.** Source alone made all 403 changes exactly across all four
+[screen cases](builder-screen.tsv), leaving no observed correctness gap. The [tracer](builder-tracer.tsv)
+also had two exact patches. Both agents migrated all 170 calls in `JvmAnnotationsTest`.
+The agent spent 32.93 s with source and 19.74 s with reports. Generating the reports took
+33.53 s, bringing the latter workflow to **53.27 s** even with a ready workspace. The
+initial wait added 93.80 s before the first query. All twelve queries reported complete.
+One pair gives no estimate of a typical difference. No other pairs were run.
+
+All six submitted patches compiled and Promptfoo 0.127.0 accepted them with zero errors.
+Both phases used Kast 0.0.6291 and main `383b4a33fff0186a2acaa1cc7e6c84be993f1ff8`.
+The first screen agent received a clarification about authorization before opening the task.
+No task was reassigned after opening it. These observations are separate from the
+[CI matrix study](test-impact.md).
+
+### Reproduction
+
+Use Python 3.12 and Promptfoo 0.127.0 on the path, from this directory. The exact test
+edits are in the tables, so replay needs no model.
+
+```sh
+python3 overload_report.py builder-screen.tsv --builders --phase screen
+python3 overload_report.py builder-tracer.tsv --builders --phase tracer
+export PROMPTFOO_PYTHON="$(command -v python3)"
+OVERLOAD_SUBMISSIONS="$PWD/builder-screen.tsv" promptfoo eval -c promptfooconfig-builders.yaml \
+  --no-share --no-cache --no-write --max-concurrency 1 --filter-providers source \
+  --filter-pattern '^kotlinpoet-(JvmAnnotationsTest|ParameterSpecTest|MemberNameTest|LineWrappingTest) '
+OVERLOAD_SUBMISSIONS="$PWD/builder-tracer.tsv" promptfoo eval -c promptfooconfig-builders.yaml \
+  --no-share --no-cache --no-write --max-concurrency 1 --filter-pattern '^kotlinpoet-JvmAnnotationsTest '
+```
+
+To regenerate the key, run `python3 builder_oracle.py "$RUN"` with JDK 21 on a new
+absolute directory. Add `--sources DIR` if `DIR/kotlinpoet` already has the pinned commit.
+The first build fills Gradle's cache for the offline marked compile. The script compares
+the regenerated key with the frozen bytes before compiling the combined migration. It
+keeps a private grading build with the added API and exports its compiler classpaths.
+For agent runs follow the [Java shell procedure](overloads.md#rebuild-and-collect) with
+the same `REVIEW_CHECKOUTS`, `--api` and the case ID `kotlinpoet-JvmAnnotationsTest`.
+Use JDK 21 for compilation. Each submitted scope is compiled from trusted sources plus
+the exact substitutions with the expanded API on the classpath.
