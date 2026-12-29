@@ -38,6 +38,7 @@ class HostedQueryService(
     private val epochDiagnostics = HostedEpochVfsDiagnostics(project, owner, hostLifetime)
     private val freshnessOwner = HostedReadFreshnessOwner(project, owner, liveAuthorities)
     private val namedSourceScope = HostedNamedGradleSourceScope()
+    private val sourceFiles = HostedSourceFileAdmissions(project)
     // A policy is retained admission authority, not just equal metadata. Reuse its
     // original proof for every request in this endpoint lifetime.
     private val packagedCompatibility by lazy(::packagedHostedCompatibility)
@@ -182,7 +183,7 @@ class HostedQueryService(
                             HostedSemanticReadContext(
                                 authority = authority,
                                 model = sourceScope.model,
-                                sourceFiles = HostedSourceFileAdmission(project, sourceScope, progress.observation),
+                                sourceFiles = sourceFiles.under(authority, sourceScope, progress.observation),
                                 vacantRoots = sourceScope.vacantRoots,
                                 observation = progress.observation,
                                 limits = progress.limits,
