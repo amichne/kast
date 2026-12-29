@@ -63,8 +63,10 @@ internal sealed interface KotlinUnresolvedUses {
                         isMergedAt(site, observation) ->
                             process(site.mainReference) &&
                                 aliasUses(site)
-                                    .filter { it !in known && canContribute(it) && isMergedAt(it, observation) }
-                                    .all { process(it.mainReference) }
+                                    .filter { it !in known && canContribute(it) }
+                                    .all { use ->
+                                        work.reserve() && (!isMergedAt(use, observation) || process(use.mainReference))
+                                    }
                         subject.isOpenAt(site, observation) -> process(site.mainReference)
                         else -> true
                     }
