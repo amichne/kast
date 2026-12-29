@@ -17,11 +17,13 @@ A usable answer needs a shortest chain for the test. Extra tests and
 malformed rows count against the score.
 
 **The baseline matters.** The original source shells had no Kotlin
-compiler. Give fresh agents the [compiler and resolved dependencies](compiler-access.md#screen-result)
-and they solve **six of six** plans without Kast. On the same sets,
+compiler. Fresh agents with the [compiler and resolved dependencies](compiler-access.md#screen-result)
+solved **six of six** plans without Kast. On the same sets,
 the earlier source agents solved one of six in each pass. That
-screen closed the compiler comparison. The gains above apply to
-teams starting from source and a test inventory. They do not show
+screen closed the compiler comparison. In a [separate timing pair](compiler-access.md#one-fresh-timing-pair),
+both solved the task. Source took 129 seconds and Kast 195, including
+queries. The gains above apply to teams starting from source
+and a test inventory. They do not show
 an advantage over a ready compiler or an existing analysis script.
 
 These are fresh Sol 6.2 low participants. Both sides could script the

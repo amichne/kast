@@ -1,0 +1,2 @@
+case	tests	source_valid	source_missed	source_extra	source_broken	source_long	source_invalid	source_quality	source_exact_selection	source_exact	source_ms	source_commands	kast_valid	kast_missed	kast_extra	kast_broken	kast_long	kast_invalid	kast_quality	kast_exact_selection	kast_exact	kast_ms	kast_commands	query_ms	complete_reports	time_ratio
+ready-13	479	479	0	0	0	0	0	1.0	True	True	128883	20	479	0	0	0	0	0	1.0	True	True	194863	18	52376	4	1.511937183336825

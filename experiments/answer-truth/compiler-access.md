@@ -139,3 +139,37 @@ ROUTE_SUBMISSIONS="$PWD/ready-screen.tsv" promptfoo eval \
   -c promptfooconfig-ready.yaml --no-share --no-cache --no-write --max-concurrency 1 \
   --filter-providers source --filter-pattern '^ready-(13|15|03|05|09|12) '
 ```
+
+## One fresh timing pair
+
+On set 13 [both plans](ready-tracer.tsv) were exact. Both participants
+wrote a compiler helper. The participant with Kast also wrote scripts
+to compare the supplied reports with that analysis. The [five walks](ready-tracer-queries.tsv)
+contained a shortest path for every required test, with 283 supported
+by complete reports and a further 196 by the one partial report.
+
+The participants chose different valid explanations for 110 of the
+479 tests. For example, both proofs of `T031` reached
+`CodeBlock.isNotEmpty` through `FileSpec.toString`, `writeTo` and
+`emit`. The source participant followed the call to `emit` in the
+import collection lambda on line 68 of `FileSpec.kt`. The other used
+the call on line 70 to write the file. Both are shortest paths.
+A grader checking strings against one expected answer would reject
+valid work here.
+
+Source took 128.883 seconds. The agent with Kast took 142.487 seconds
+in the shell, plus 52.376 seconds of query time. A measured restart with
+disk caches adds 15.575 seconds. The [timings](ready-tracer-cases.tsv)
+show no saving on this one pair. The screen provides no paired estimate.
+Neither study records model charges.
+
+We used the same release, model and date as the screen, launching source
+first. Promptfoo 0.127.0 graded both plans as passes with zero errors.
+
+```sh
+python3 route_report.py ready-tracer.tsv --ready --phase tracer --cold-ms 15575 \
+  --queries ready-tracer-queries.tsv
+ROUTE_SUBMISSIONS="$PWD/ready-tracer.tsv" promptfoo eval \
+  -c promptfooconfig-ready.yaml --no-share --no-cache --no-write --max-concurrency 1 \
+  --filter-pattern '^ready-13 '
+```
