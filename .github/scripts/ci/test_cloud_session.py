@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SETUP = ROOT / "config/cloud-session/setup"
 TOOLS = ROOT / "config/cloud-session/kast-cloud-tools"
 TASKS = ROOT / "config/ci/tasks/cloud-session.toml"
+NATIVE_ANSWERS = ROOT / "kotlin/apps/control/src/test/resources/query-presentation-native.json"
 
 
 @dataclass
@@ -37,6 +38,8 @@ class CloudSessionVerificationTest(unittest.TestCase):
         (self.root / "config/cloud-seed").mkdir(parents=True)
         shutil.copy2(ROOT / "config/cloud-seed/settings.sh", self.root / "config/cloud-seed")
         self.git("init", "-q")
+        # The fake registry, container home and command logs share this temporary checkout.
+        (self.root / ".git/info/exclude").write_text("/*\n")
         self.git("commit", "-qm", "main", "--allow-empty")
         self.main = self.git("rev-parse", "HEAD")
         self.git("commit", "-qm", "seed", "--allow-empty")
@@ -55,7 +58,8 @@ esac
         self.command("bin/docker", """
 case "$1 $2" in
   "run --detach") echo session ;;
-  "cp --quiet" | "rm --force") ;;
+  "cp --quiet") ;;
+  "rm --force") rm -f "$HOME/kotlin/apps/control/build/install/kast" ;;
   "exec session")
     case "$3" in
       bash) echo setup >> "$HOME/calls" ;;
@@ -69,9 +73,13 @@ esac
 """)
         self.command("gradlew", """
 echo "gradle $*" >> "$HOME/calls"
-if [[ $* == *installDist* ]]; then exit "$BUILD_EXIT"; fi
+if [[ $* == *installDist* ]]; then
+  if [[ $BUILD_EXIT != 0 ]]; then exit "$BUILD_EXIT"; fi
+  mkdir -p kotlin/apps/control/build/install
+  ln -s "$HOME/distribution" kotlin/apps/control/build/install/kast
+fi
 """)
-        self.command("kotlin/apps/control/build/install/kast/bin/kast", '[[ $* == --version ]]')
+        self.command("distribution/bin/kast", '[[ $* == --version ]]')
         receipt = self.root / ".local/share/kast/management.json"
         receipt.parent.mkdir(parents=True)
         build = InstalledBuild(self.head, str(self.root / "runtime"))
@@ -167,6 +175,22 @@ esac
         self.assertNotIn("kast query", self.calls.read_text())
         self.assertRegex(result.stderr, r"agentShellGradleOffline=failed compileSeconds=\d+")
 
+    def test_setup_must_leave_a_clean_checkout(self) -> None:
+        self.git("add", "--force", "gradlew")
+        self.assert_checkout_rejected()
+
+    def test_setup_must_not_install_the_distribution(self) -> None:
+        install = self.root / "kotlin/apps/control/build/install"
+        install.mkdir(parents=True)
+        (install / "kast").symlink_to(self.root / "distribution")
+        self.assert_checkout_rejected()
+
+    def assert_checkout_rejected(self) -> None:
+        result = self.verify()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("CHECKOUT_NOT_CLEAN", result.stderr)
+        self.assertEqual(self.calls.read_text().splitlines(), ["setup", "disconnect"])
+
     def test_a_failed_first_query_reports_its_duration_and_stops(self) -> None:
         result = self.verify(query_exit=1)
         self.assertEqual(result.returncode, 1)
@@ -177,6 +201,42 @@ esac
         self.answer["document"]["status"] = "PARTIAL"
         self.assert_first_query_rejected()
 
+    def use_inline_answer(self) -> None:
+        # A direct CLI invocation has an inline preview instead of a retained row window.
+        native = json.loads(NATIVE_ANSWERS.read_text())["cases"]["empty"]["reply"]["document"]
+        document = self.answer["document"]
+        del document["row_window"]
+        document["retention"] = native["retention"]
+        invocation = document["invocation"] = native["invocation"]
+        invocation["accumulated_row_count"] = invocation["preview"]["row_count"] = 1
+        invocation["preview"]["encoded_bytes"] = len(json.dumps(document["items"], separators=(",", ":")).encode())
+
+    def test_a_completed_inline_invocation_does_not_need_a_row_window(self) -> None:
+        self.use_inline_answer()
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("compiledCliQuery=complete", result.stdout)
+
+    def test_an_inline_preview_must_be_the_whole_completed_result(self) -> None:
+        self.use_inline_answer()
+        original = self.answer
+        for section, key, value in (
+            ("stop", "type", "TIME_LIMIT_REACHED"),
+            ("preview", "type", "PREFIX"),
+            ("preview", "row_count", 0),
+            (None, "accumulated_row_count", 2),
+        ):
+            with self.subTest(section=section, key=key):
+                self.answer = deepcopy(original)
+                invocation = self.answer["document"]["invocation"]
+                target = invocation[section] if section else invocation
+                target[key] = value
+                self.assert_first_query_rejected()
+
+    def test_no_proof_of_row_completion_is_rejected(self) -> None:
+        del self.answer["document"]["row_window"]
+        self.assert_first_query_rejected()
+
     def test_a_complete_page_must_cover_the_entire_result_in_this_checkout(self) -> None:
         original = self.answer
         for section, key, value in (
@@ -185,8 +245,10 @@ esac
             ("original_evidence_summary", "omission_count", 1),
             ("row_window", "type", "MORE"),
             ("row_window", "total", 2),
+            ("row_window", "end", 0),
             ("evidence_window", "type", "DEFERRED_DETAIL"),
             ("evidence_window", "start", 1),
+            ("evidence_window", "total", 1),
             ("live", "root", "/other/checkout"),
         ):
             with self.subTest(section=section, key=key):
