@@ -63,3 +63,46 @@ session and requires a fresh run. Keep those events separate. No cap is imposed 
   Include the ten queries in a second time comparison. Show the cases that both arms got right.
 - Report total session tokens and list-price dollars only with provider receipts. Shell bytes and wall time
   cannot establish a saving in tokens or money. Keep [earlier measured costs](productivity.md) separate.
+
+## Decision after the screen
+
+**Stop after calibration.** In the six [source sessions](package-review.tsv), Sol delivered five
+perfect reviews and 58 of 60 exact lists. In `http4k-routing-2` it moved three calls from one
+`routes` overload to another and marked both lists complete. Even if Kast fixed every miss,
+the observed rate implies a minimum of 36 pairs. The family has only 18. No confirmatory run followed.
+
+On a fresh pair for `http4k-lens-1`, both agents got all ten lists right. The agent spent
+60.45 s with source alone and 44.76 s with the reports. The ten serial queries cost 33.67 s,
+so the latter workflow took **78.42 s** even with the workspace ready. The successful
+initial workspace wait on a new checkout took another 673.60 s after resolving Gradle and JDK
+setup issues. That time is separate from both sessions. A single pair cannot estimate an average.
+
+Promptfoo 0.127.0 recorded five passes, one failure and no errors on the screen and two passes
+on the tracer. In a separate check it accepted three exact files and rejected three altered files
+(an omission, an addition and a swap). The screen, tracer and controls stay out of the migration study.
+Each row records the version, main commit, source revision and elapsed milliseconds.
+
+### Reproduce the procedure
+
+Point `REVIEW_CHECKOUTS` at the parent of clean `http4k` and `konsist` checkouts.
+Use a fresh absolute directory for `REVIEW_SUBMISSIONS` in each phase. Run from this directory
+on Linux with Bubblewrap, ripgrep and the installed build matching `origin/main`.
+
+```sh
+python3 package_review.py
+python3 review_session.py prepare --run "$REVIEW_SUBMISSIONS" --case http4k-lens-1 \
+  --arm source --model gpt-6.2-sol-low
+```
+
+Give a new agent only the printed shell path. Have it read `task.txt` first, send Bash on stdin
+and invoke the same shell with `--submit` once it has written `impact.txt`. Repeat with `--arm kast`
+for the tracer. To score both artifacts, use
+
+```sh
+promptfoo eval -c promptfooconfig-package-review.yaml --no-share --no-write --no-cache \
+  --filter-pattern '^http4k-lens-1 ' --max-concurrency 1
+```
+
+For the screen use `--filter-providers source` and a pattern matching the six IDs above.
+The provider reads the agent's submission. Promptfoo does not launch the agent.
+The results file contains measurements, so replaying the grades requires the submitted files.

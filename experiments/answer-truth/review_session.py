@@ -13,11 +13,42 @@ import shutil
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import name_frequency as nf
 import package_review as reviews
 from output_comparison import installed
+
+
+@dataclass(frozen=True)
+class Work:
+    commands: int
+    output_bytes: int
+    session_ms: int
+    query_ms: int
+
+    @property
+    def total_ms(self) -> int:
+        return self.session_ms + self.query_ms
+
+
+def work(episode: Path, expected_queries: int) -> Work:
+    """Charge from opening the task through submission, plus serial report generation."""
+    with (episode / "commands.tsv").open() as stream:
+        steps = list(csv.DictReader(stream, delimiter="\t"))
+    queries = []
+    if (episode / "queries.tsv").exists():
+        with (episode / "queries.tsv").open() as stream:
+            queries = list(csv.DictReader(stream, delimiter="\t"))
+    if [q["label"] for q in queries] != [f"F{i+1:02}" for i in range(expected_queries)]:
+        raise ValueError("Missing or unexpected reports")
+    end = int((episode / "submitted").read_text())
+    if not steps or end < max(int(s["end_ns"]) for s in steps):
+        raise ValueError("Invalid session clock")
+    elapsed = (end - int(steps[0]["start_ns"])) // 1_000_000
+    return Work(len(steps), sum(int(s["output_bytes"]) for s in steps), elapsed,
+                sum(int(q["milliseconds"]) for q in queries))
 
 
 def sandbox(episode: Path) -> list[str]:

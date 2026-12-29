@@ -9,6 +9,26 @@ from pathlib import Path
 import review_session as session
 
 
+class MeterTest(unittest.TestCase):
+    def test_counts_failures_and_charges_for_every_query(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "commands.tsv").write_text(
+                "start_ns\tend_ns\texit\tinput_bytes\toutput_bytes\n"
+                "1000000\t2000000\t1\t9\t111\n3000000\t7000000\t0\t3\t4\n"
+            )
+            (root / "submitted").write_text("11000000")
+            self.assertEqual(session.Work(2, 115, 10, 0), session.work(root, 0))
+            with self.assertRaises(ValueError):
+                session.work(root, 2)
+            (root / "queries.tsv").write_text("label\tmilliseconds\nF01\t3\nF02\t5\n")
+            observed = session.work(root, 2)
+            self.assertEqual(session.Work(2, 115, 10, 8), observed)
+            self.assertEqual(18, observed.total_ms)
+            with self.assertRaises(ValueError):
+                session.work(root, 0)
+
+
 @unittest.skipUnless(shutil.which("bwrap") and shutil.which("rg"), "Linux review tools are not installed")
 class SessionTest(unittest.TestCase):
     def test_source_can_script_but_cannot_see_the_answer_or_the_other_arm(self) -> None:

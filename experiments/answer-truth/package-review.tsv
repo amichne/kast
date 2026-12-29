@@ -1,0 +1,9 @@
+phase	case	arm	model	main	kast	revision	exact_lists	trusted	misleading	missing	extra	functions	malformed	commands	output_bytes	session_ms	query_ms	total_ms
+screen	http4k-core-2	source	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	3200e87303028fd098792f49eca11711aa678037	10	10	0	0	0	10	False	14	190298	68936	0	68936
+screen	http4k-core-4	source	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	3200e87303028fd098792f49eca11711aa678037	10	10	0	0	0	10	False	6	41234	30746	0	30746
+screen	http4k-lens-1	source	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	3200e87303028fd098792f49eca11711aa678037	10	10	0	0	0	10	False	10	123028	63919	0	63919
+screen	http4k-routing-2	source	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	3200e87303028fd098792f49eca11711aa678037	8	8	2	3	3	10	False	13	181035	84304	0	84304
+screen	konsist-container-1	source	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	d292a43d7bc25b6558a692bd4bf8a8b2e4042cda	10	10	0	0	0	10	False	5	129528	26585	0	26585
+screen	konsist-util-1	source	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	d292a43d7bc25b6558a692bd4bf8a8b2e4042cda	10	10	0	0	0	10	False	10	162731	60622	0	60622
+tracer	http4k-lens-1	kast	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	3200e87303028fd098792f49eca11711aa678037	10	10	0	0	0	10	False	9	66466	44756	33665	78421
+tracer	http4k-lens-1	source	gpt-6.2-sol-low	383b4a33fff0186a2acaa1cc7e6c84be993f1ff8	0.0.6291	3200e87303028fd098792f49eca11711aa678037	10	10	0	0	0	10	False	11	135013	60453	0	60453
