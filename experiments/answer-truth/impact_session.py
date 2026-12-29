@@ -15,7 +15,7 @@ import review_session as session
 from name_frequency import Arm
 from output_comparison import installed
 from overload_session import write
-from overload_workspaces import POET, PROJECTS, Project, clean
+from overload_workspaces import HTTP4K, POET, PROJECTS, Project, clean, stage
 
 
 def rebuild(directory: Path) -> None:
@@ -62,7 +62,28 @@ def rebuild_java(directory: Path) -> None:
     print(f"Verified {len(routes.java_catalog())} sets. Source screen: {', '.join(routes.java_screen())}")
 
 
+def rebuild_core(directory: Path, sources: Path | None) -> None:
+    root = directory / "work/core"
+    stage(root, "core", sources)
+    subprocess.run(["./gradlew", "--no-daemon", "testClasses", "classPath"], cwd=root, check=True)
+    graph = directory / "core-calls.tsv"
+    with graph.open("x") as out:
+        subprocess.run(
+            ["java", "-Xmx2600m", "-cp", (root / "build/compiler.cp").read_text(),
+             str(Path(__file__).with_name("ImpactGraph.java").resolve()), "build/test.cp", "--core"],
+            cwd=root, stdout=out, check=True,
+        )
+    key = directory / routes.CORE_KEY.name
+    routes.freeze(graph, key)
+    clean(root, HTTP4K.tree)
+    if key.read_bytes() != routes.CORE_KEY.read_bytes():
+        raise ValueError("Unexpected http4k call graph")
+    print(f"Verified {len(routes.core_catalog())} sets. Source screen: {', '.join(routes.core_screen())}")
+
+
 def workspace(case: impact.Case | routes.Case) -> tuple[str, Project]:
+    if isinstance(case, routes.Case) and case.project == "core":
+        return "core", HTTP4K
     if isinstance(case, routes.Case) and case.project in routes.JAVA:
         return case.project, PROJECTS[case.project]
     return POET.module, POET
@@ -179,10 +200,10 @@ def longer_proof(case: routes.Case) -> str:
     raise ValueError("No non-minimal proof found")
 
 
-def route_controls(java: bool = False) -> list[dict]:
+def route_controls(java: bool = False, core: bool = False) -> list[dict]:
     rows = []
     faults = ("omit", "extra", "wrong_file", "long", "repeat", "wrong_site")
-    names = routes.java_screen() if java else routes.screen()
+    names = routes.java_screen() if java else routes.core_screen() if core else routes.screen()
     for name, fault in zip(names, faults, strict=True):
         case = routes.lookup(name)
         answer = routes.example(case)
@@ -214,6 +235,9 @@ def main():
     commands = parser.add_subparsers(required=True, dest="action")
     commands.add_parser("rebuild").add_argument("directory", type=Path)
     commands.add_parser("rebuild-java").add_argument("directory", type=Path)
+    core = commands.add_parser("rebuild-core")
+    core.add_argument("directory", type=Path)
+    core.add_argument("--sources", type=Path, help="Directory containing a local http4k clone")
     start = commands.add_parser("prepare")
     start.add_argument("--run", type=Path, required=True)
     start.add_argument("--case", required=True)
@@ -225,13 +249,17 @@ def main():
     finish.add_argument("--reports", type=Path, help="Also write an audit row per Kast query")
     control = commands.add_parser("controls")
     control.add_argument("--out", type=Path, required=True)
-    control.add_argument("--java", action="store_true")
+    family = control.add_mutually_exclusive_group()
+    family.add_argument("--java", action="store_true")
+    family.add_argument("--core", action="store_true")
     args = parser.parse_args()
     study = routes if args.routes else impact
     if args.action == "rebuild":
         rebuild(args.directory.resolve())
     elif args.action == "rebuild-java":
         rebuild_java(args.directory.resolve())
+    elif args.action == "rebuild-core":
+        rebuild_core(args.directory.resolve(), args.sources)
     elif args.action == "prepare":
         print(prepare(args.run.resolve(), lookup(args.case, study), Arm(args.arm), args.model))
     elif args.action == "collect":
@@ -243,9 +271,9 @@ def main():
         if args.reports:
             write(reports, args.reports)
     else:
-        if args.java and not args.routes:
-            parser.error("Java controls require --routes")
-        write(route_controls(args.java) if args.routes else controls(), args.out)
+        if (args.java or args.core) and not args.routes:
+            parser.error("Project-specific controls require --routes")
+        write(route_controls(args.java, args.core) if args.routes else controls(), args.out)
 
 
 if __name__ == "__main__":

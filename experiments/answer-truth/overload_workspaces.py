@@ -46,6 +46,40 @@ PROJECTS = {
 POET = Project("square/kotlinpoet", "cfacd265062785a143e8540eca275999ff78ad43",
                "53c7af6e11e02b133bcbfca03901ab7b69b514f5", "kotlinpoet", "")
 
+HTTP4K = Project("http4k/http4k", "6d7181f6338246ac2c7b1bb9e935fda6f090033d",
+                 "c2a97ffac1c224cab32dffe3899ee80d771cf8a1", "http4k-core", "")
+
+CORE_BUILD = """plugins { kotlin("jvm") version "1.9.25" }
+configurations.all { exclude(group = "org.http4k", module = "http4k-core") }
+dependencies {
+    implementation("javax.servlet:javax.servlet-api:4.0.1")
+    implementation("jakarta.servlet:jakarta.servlet-api:6.0.0")
+    implementation("dev.forkhandles:result4k:2.6.0.0")
+    implementation("dev.forkhandles:values4k:2.6.0.0")
+    for (module in listOf("client-apache", "testing-approval", "testing-hamkrest",
+                          "format-jackson", "client-websocket", "server-apache")) {
+        testImplementation("org.http4k:http4k-$module:5.6.0.0")
+    }
+    testImplementation("org.junit.jupiter:junit-jupiter-params:5.10.0")
+    testImplementation("org.apache.httpcomponents:httpcore:4.4.16")
+}
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    kotlinOptions.jvmTarget = "17"
+    kotlinOptions.freeCompilerArgs += listOf("-Xjvm-default=all")
+}
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+tasks.register("classPath") {
+    dependsOn("jar")
+    val jars = configurations["testCompileClasspath"]
+    val compiler = configurations["kotlinCompilerClasspath"]
+    val core = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    doLast {
+        file("build/test.cp").writeText(jars.asPath + File.pathSeparator + core.get().asFile.absolutePath)
+        file("build/compiler.cp").writeText(compiler.asPath)
+    }
+}
+"""
+
 
 POET_BUILD = """plugins { kotlin("jvm") version "1.8.21" }
 dependencies {
@@ -85,12 +119,13 @@ def commit(root: Path, message: str) -> None:
 
 def copy_sources(root: Path, clone: Path, project: Project) -> None:
     revision = f"{project.revision}:{project.module}"
-    for directory in ("src/main/java", "src/test/java"):
+    folder = "kotlin" if project == HTTP4K else "java"
+    languages = {POET: {".java", ".kt"}, HTTP4K: {".kt"}}.get(project, {".java"})
+    for directory in (f"src/main/{folder}", f"src/test/{folder}"):
         tree = git(clone, "ls-tree", "-rz", revision, "--", directory)
         for entry in tree.decode().rstrip("\0").split("\0"):
             metadata, name = entry.split("\t", 1)
             path = Path(name)
-            languages = {".java", ".kt"} if project == POET else {".java"}
             if path.suffix not in languages or path.name == "module-info.java":
                 continue
             mode, _, blob = metadata.split()
@@ -105,7 +140,7 @@ def copy_sources(root: Path, clone: Path, project: Project) -> None:
 
 
 def stage(root: Path, name: str, sources: Path | None) -> None:
-    project = POET if name == POET.module else PROJECTS[name]
+    project = {**PROJECTS, POET.module: POET, "core": HTTP4K}[name]
     root.mkdir(parents=True)
     if sources is None:
         with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
@@ -125,7 +160,7 @@ def stage(root: Path, name: str, sources: Path | None) -> None:
     (root / "settings.gradle.kts").write_text(
         f'rootProject.name = "{name}"\ndependencyResolutionManagement {{ repositories {{ mavenCentral() }} }}\n'
     )
-    if project == POET:
+    if project in (POET, HTTP4K):
         wrapper = root / "gradle/wrapper/gradle-wrapper.properties"
         lines = wrapper.read_text().splitlines()
         for i, line in enumerate(lines):
@@ -134,7 +169,7 @@ def stage(root: Path, name: str, sources: Path | None) -> None:
             elif line.startswith("distributionSha256Sum="):
                 lines[i] = "distributionSha256Sum=31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26"
         wrapper.write_text("\n".join(lines) + "\n")
-        (root / "build.gradle.kts").write_text(POET_BUILD)
+        (root / "build.gradle.kts").write_text(POET_BUILD if project == POET else CORE_BUILD)
     else:
         (root / "build.gradle.kts").write_text(
             "plugins { java }\ndependencies {\n" + project.dependencies + "\n}\n"

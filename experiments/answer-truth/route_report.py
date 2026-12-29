@@ -108,6 +108,28 @@ def faster_without_quality_loss(pairs: list[report.Pair]) -> dict[str, int]:
     return result
 
 
+def stability(initial: list[dict], repeat: list[dict], names: list[str]) -> dict:
+    """Count which paired results recur when launch order reverses. Keep one vote per change set."""
+    first = paired(initial, names)
+    second = paired(repeat, names)
+    if first == second:
+        raise ValueError("Refusing to compare a run with itself")
+    if initial[0]["model"] != repeat[0]["model"]:
+        raise ValueError("The repeat must use the same agent")
+    result = {"sets": len(names)}
+    for i, label in enumerate(("source", "kast")):
+        exact = better = faster = without_loss = 0
+        for runs in zip(first, second, strict=True):
+            exact += all(pair[i].grade.exact for pair in runs)
+            better += all(pair[i].grade.quality > pair[1 - i].grade.quality for pair in runs)
+            quicker = all(pair[i].total_ms < pair[1 - i].total_ms for pair in runs)
+            faster += quicker
+            without_loss += quicker and all(pair[i].grade.quality >= pair[1 - i].grade.quality for pair in runs)
+        result[label] = {"exact_twice": exact, "higher_quality_twice": better, "faster_twice": faster,
+                         "faster_without_loss_twice": without_loss}
+    return result
+
+
 def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
     both = [(s, k) for s, k in pairs if s.grade.exact and k.grade.exact]
     differences = [k.grade.quality - s.grade.quality for s, k in pairs]
@@ -134,8 +156,15 @@ def summarize(pairs: list[report.Pair], cold_ms: int = 0) -> dict:
     }
 
 
-def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str, int] | None = None) -> dict:
-    if java_setup is None:
+def analyze(rows: list[dict], phase: str, cold_ms: int, *, java_setup: dict[str, int] | None = None,
+            core: bool = False) -> dict:
+    if core:
+        if java_setup is not None:
+            raise ValueError("Select only one family")
+        screen = routes.core_screen()
+        tracer = screen[:1]
+        cases = routes.core_catalog()
+    elif java_setup is None:
         screen = routes.screen()
         tracer = screen[:1]
         cases = routes.catalog()
@@ -170,13 +199,21 @@ def main():
     parser.add_argument("--cold-ms", type=int, default=0)
     parser.add_argument("--by-case", type=Path, help="Write per-case totals to a new TSV for paired runs")
     parser.add_argument("--queries", type=Path, help="Audit shortest proofs available in complete and partial walks")
-    parser.add_argument("--java", nargs=2, metavar=("GSON_MS", "LANG_MS"), type=int,
+    parser.add_argument("--repeat", type=Path, help="Check how often the KotlinPoet outcomes recurred in a fresh pass")
+    family = parser.add_mutually_exclusive_group()
+    family.add_argument("--java", nargs=2, metavar=("GSON_MS", "LANG_MS"), type=int,
                         help="Analyze the Java replication with the two measured setup times")
+    family.add_argument("--core", action="store_true", help="Analyze the http4k Kotlin cases")
     args = parser.parse_args()
     with args.table.open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     setup = dict(zip(routes.JAVA, args.java, strict=True)) if args.java else None
-    result = analyze(rows, args.phase, args.cold_ms, java_setup=setup)
+    result = analyze(rows, args.phase, args.cold_ms, java_setup=setup, core=args.core)
+    if args.repeat:
+        if args.phase != "comparison" or args.java or args.core:
+            parser.error("--repeat needs the two full KotlinPoet comparisons")
+        with args.repeat.open() as stream:
+            result["stability"] = stability(rows, list(csv.DictReader(stream, delimiter="\t")), list(routes.catalog()))
     if args.queries:
         if args.phase == "screen":
             parser.error("--queries needs both arms")

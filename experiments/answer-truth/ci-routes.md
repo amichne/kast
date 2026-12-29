@@ -229,3 +229,10 @@ deliveries and elapsed-time ties separately. Charge queries to each pair.
 Keep shared setup out of this per-pair count. Apply both checks to the
 [Java comparison](java-routes.md) as well. These checks do not change the
 primary outcome, planned population or admission rule.
+
+For KotlinPoet, pass `--repeat SECOND_TABLE.tsv` with the first table.
+Count how many sets each arm gets exactly right twice. Also count where
+each arm delivers higher quality twice, finishes sooner twice, or finishes
+sooner with at least the same quality twice. Each set contributes at most
+once per measure. The reverse-order run uses a restarted host with a new
+workspace wait, preserving the existing checkout and on-disk caches.

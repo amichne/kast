@@ -15,6 +15,7 @@ from name_frequency import Arm
 from navigation import Record
 
 KEY = impact.KEY.with_name("routes.tsv")
+CORE_KEY = KEY.with_name("routes-core.tsv")
 DEPTH = 4
 JAVA = {"gson": ("Gson", 6), "lang": ("Apache Commons Lang", 12)}
 
@@ -76,7 +77,7 @@ class Case(impact.Changes):
     @property
     def project(self) -> str:
         prefix = self.name.split("-", 1)[0]
-        return prefix if prefix in JAVA else "kotlinpoet"
+        return prefix if prefix == "core" or prefix in JAVA else "kotlinpoet"
 
     @property
     def expected(self) -> dict[str, int]:
@@ -110,20 +111,29 @@ def catalog() -> dict[str, Case]:
     return select(read(KEY), "routes")
 
 
-def select(graph: Graph, prefix: str) -> dict[str, Case]:
+@functools.cache
+def core_catalog() -> dict[str, Case]:
+    return select(read(CORE_KEY), "core", deep_roots=4)
+
+
+def select(graph: Graph, prefix: str, *, deep_roots: int = impact.WIDTH) -> dict[str, Case]:
     reach = {}
+    deep = set()
     for root, name in graph.names.items():
         if root == impact.CALIBRATION or not root.startswith("src/main/") or not name.isidentifier():
             continue
         tests = distances(graph, root)
-        if len(tests) >= 10 and max(tests.values()) >= 3:
+        if len(tests) >= 10 and max(tests.values()) >= 2:
             reach[root] = set(tests)
+            if max(tests.values()) >= 3:
+                deep.add(root)
     cases, remaining = {}, set(reach)
     while len(remaining) >= impact.WIDTH:
         picks, owners, covered = [], set(), set()
         direct = 0
         for _ in range(impact.WIDTH):
-            eligible = [r for r in remaining if r.rsplit(":", 1)[0] not in owners]
+            need_deep = deep_roots - len(deep.intersection(picks)) == impact.WIDTH - len(picks)
+            eligible = [r for r in remaining if r.rsplit(":", 1)[0] not in owners and (not need_deep or r in deep)]
             if not eligible:
                 break
             if direct <= SOLVED.sites:
@@ -157,9 +167,17 @@ def diverse(cases: list[Case], count: int) -> list[Case]:
 
 
 def screen() -> list[str]:
-    ordered = sorted(catalog().values(), key=lambda c: (sum(c.expected.values()), c.name))
+    return stratified(catalog(), "routes-20261229:")
+
+
+def core_screen() -> list[str]:
+    return stratified(core_catalog(), "routes-core-20261229:")
+
+
+def stratified(cases: dict[str, Case], seed: str) -> list[str]:
+    ordered = sorted(cases.values(), key=lambda c: (sum(c.expected.values()), c.name))
     return [min(ordered[i * len(ordered) // 6:(i + 1) * len(ordered) // 6],
-                key=lambda c: hashlib.sha256(("routes-20261229:" + c.name).encode()).digest()).name for i in range(6)]
+                key=lambda c: hashlib.sha256((seed + c.name).encode()).digest()).name for i in range(6)]
 
 
 def java_key(project: str) -> Path:
@@ -195,6 +213,8 @@ def java_tracers() -> list[str]:
 
 
 def lookup(name: str) -> Case:
+    if name.startswith("core-"):
+        return core_catalog()[name]
     return (java_catalog() if name.split("-", 1)[0] in JAVA else catalog())[name]
 
 
@@ -323,7 +343,8 @@ def inventory(case: Case) -> bytes:
 
 
 def instructions(case: Case, arm: Arm) -> str:
-    project, language = "KotlinPoet", "Kotlin"
+    project = "http4k core" if case.project == "core" else "KotlinPoet"
+    language = "Kotlin"
     semantics = (
         "Use static Kotlin resolution in this checkout. Count explicit function call expressions, including "
         "overloads, extensions, implicit receivers and calls with trailing lambdas. Calls inside lambdas "
@@ -372,13 +393,20 @@ def fingerprint(case: Case, arm: Arm) -> str:
 
 
 def generate_tests() -> list[Record]:
-    return [{"description": f"{c.name} shortest CI paths", "vars": {"case_id": c.name, "task": instructions(c, Arm.SOURCE)}}
-            for c in catalog().values()]
+    return specs(catalog())
 
 
 def generate_java_tests() -> list[Record]:
+    return specs(java_catalog())
+
+
+def generate_core_tests() -> list[Record]:
+    return specs(core_catalog())
+
+
+def specs(cases: dict[str, Case]) -> list[Record]:
     return [{"description": f"{c.name} shortest CI paths", "vars": {"case_id": c.name, "task": instructions(c, Arm.SOURCE)}}
-            for c in java_catalog().values()]
+            for c in cases.values()]
 
 
 def question(context: Record) -> Case:

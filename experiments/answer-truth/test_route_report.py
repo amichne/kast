@@ -21,6 +21,30 @@ def receipt(case, arm, elapsed=10_000, *, omit=False):
 
 
 class RouteReportTest(unittest.TestCase):
+    def test_stability_compares_the_same_cases_without_counting_repeats_as_new_pairs(self):
+        first, second, third = list(routes.catalog().values())[:3]
+        cases = [first.name, second.name, third.name]
+        initial = [receipt(first, Arm.SOURCE, 20000, omit=True), receipt(first, Arm.KAST),
+                   receipt(second, Arm.SOURCE), receipt(second, Arm.KAST, 15000),
+                   receipt(third, Arm.SOURCE, 16000), receipt(third, Arm.KAST, omit=True)]
+        repeat = [receipt(first, Arm.SOURCE, 19000, omit=True), receipt(first, Arm.KAST),
+                  receipt(second, Arm.SOURCE), receipt(second, Arm.KAST, 13000),
+                  receipt(third, Arm.SOURCE, 16000, omit=True), receipt(third, Arm.KAST)]
+        result = report.stability(initial, list(reversed(repeat)), cases)
+        self.assertEqual(3, result["sets"])
+        self.assertEqual(1, result["kast"]["higher_quality_twice"])
+        self.assertEqual(2, result["kast"]["faster_twice"])
+        self.assertEqual(1, result["kast"]["faster_without_loss_twice"])
+        self.assertEqual(2, result["kast"]["exact_twice"])
+        self.assertEqual(1, result["source"]["exact_twice"])
+        self.assertEqual(1, result["source"]["faster_without_loss_twice"])
+        with self.assertRaises(ValueError):
+            report.stability(initial, initial, cases)
+        with self.assertRaises(ValueError):
+            report.stability(initial, repeat[:-1], cases)
+        with self.assertRaises(ValueError):
+            report.stability(initial, [dict(row, model="changed") for row in repeat], cases)
+
     def test_report_support_counts_tests_once_and_preserves_partial_status(self):
         case = next(iter(routes.catalog().values()))
         tests = sorted(case.expected)[:3]

@@ -1,0 +1,1773 @@
+id	declaration	name	test	calls
+1	src/main/kotlin/org/http4k/KotlinExtensions.kt:10	base64Encode	-	-
+2	src/main/kotlin/org/http4k/KotlinExtensions.kt:12	base64EncodeArray	-	-
+3	src/main/kotlin/org/http4k/KotlinExtensions.kt:14	length	-	-
+4	src/main/kotlin/org/http4k/KotlinExtensions.kt:16	asString	-	16:3
+5	src/main/kotlin/org/http4k/KotlinExtensions.kt:18	base64Encode	-	18:1
+6	src/main/kotlin/org/http4k/KotlinExtensions.kt:20	base64Decoded	-	-
+7	src/main/kotlin/org/http4k/KotlinExtensions.kt:22	base64DecodedByteBuffer	-	22:6 22:21
+8	src/main/kotlin/org/http4k/KotlinExtensions.kt:24	asByteBuffer	-	24:21
+9	src/main/kotlin/org/http4k/KotlinExtensions.kt:26	quoted	-	-
+10	src/main/kotlin/org/http4k/KotlinExtensions.kt:28	unquoted	-	-
+11	src/main/kotlin/org/http4k/KotlinExtensions.kt:30	appendIfNotBlank	-	31:14
+12	src/main/kotlin/org/http4k/KotlinExtensions.kt:33	appendIfNotEmpty	-	34:14
+13	src/main/kotlin/org/http4k/KotlinExtensions.kt:36	appendIfPresent	-	37:14
+14	src/main/kotlin/org/http4k/KotlinExtensions.kt:39	appendIf	-	-
+15	src/main/kotlin/org/http4k/KotlinExtensions.kt:43	base64Decoded	-	43:16
+16	src/main/kotlin/org/http4k/KotlinExtensions.kt:45	base64DecodedArray	-	-
+17	src/main/kotlin/org/http4k/KotlinExtensions.kt:47	base64DecodedByteBuffer	-	47:16 47:21
+18	src/main/kotlin/org/http4k/KotlinExtensions.kt:49	base64Encode	-	49:1
+19	src/main/kotlin/org/http4k/KotlinExtensions.kt:51	urlEncoded	-	-
+20	src/main/kotlin/org/http4k/KotlinExtensions.kt:53	urlDecoded	-	-
+21	src/main/kotlin/org/http4k/KotlinExtensions.kt:8	asByteBuffer	-	-
+22	src/main/kotlin/org/http4k/client/Java8HttpClient.kt:27	invoke	-	27:23
+23	src/main/kotlin/org/http4k/client/Java8HttpClient.kt:31	invoke	-	55:24 62:37 64:37 66:37 36:114 60:235 55:241
+24	src/main/kotlin/org/http4k/client/Java8HttpClient.kt:71	body	-	72:25
+25	src/main/kotlin/org/http4k/client/Java8HttpClient.kt:74	resolveStream	-	-
+26	src/main/kotlin/org/http4k/client/JavaHttpClient.kt:35	invoke	-	36:28
+27	src/main/kotlin/org/http4k/client/JavaHttpClient.kt:41	invoke	-	42:29 45:30 47:30 50:37 52:37 54:37 45:241 47:243
+28	src/main/kotlin/org/http4k/client/JavaHttpClient.kt:63	defaultJavaHttpClient	-	-
+29	src/main/kotlin/org/http4k/client/JavaHttpClient.kt:69	toJavaHttpRequest	-	76:31 71:114
+30	src/main/kotlin/org/http4k/client/JavaHttpClient.kt:80	coreResponse	-	81:236
+31	src/main/kotlin/org/http4k/client/JavaHttpClient.kt:88	toRequestPublisher	-	-
+32	src/main/kotlin/org/http4k/client/ext.kt:10	invoke	-	-
+33	src/main/kotlin/org/http4k/client/ext.kt:11	close	-	-
+34	src/main/kotlin/org/http4k/client/ext.kt:19	withAsyncApi	-	-
+35	src/main/kotlin/org/http4k/client/ext.kt:20	invoke	-	-
+36	src/main/kotlin/org/http4k/client/ext.kt:22	invoke	-	22:35
+37	src/main/kotlin/org/http4k/client/ext.kt:25	toClientStatus	-	25:96
+38	src/main/kotlin/org/http4k/core/Accept.kt:8	accepts	-	8:42
+39	src/main/kotlin/org/http4k/core/BodyMode.kt:20	invoke	-	-
+40	src/main/kotlin/org/http4k/core/BodyMode.kt:24	invoke	-	-
+41	src/main/kotlin/org/http4k/core/ContentType.kt:11	toHeaderValue	-	-
+42	src/main/kotlin/org/http4k/core/ContentType.kt:17	equalsIgnoringDirectives	-	17:46
+43	src/main/kotlin/org/http4k/core/ContentType.kt:20	Text	-	-
+44	src/main/kotlin/org/http4k/core/ContentType.kt:23	MultipartFormWithBoundary	-	-
+45	src/main/kotlin/org/http4k/core/ContentType.kt:24	MultipartMixedWithBoundary	-	-
+46	src/main/kotlin/org/http4k/core/ContentType.kt:9	withNoDirectives	-	-
+47	src/main/kotlin/org/http4k/core/Headers.kt:11	replaceHeader	-	11:54
+48	src/main/kotlin/org/http4k/core/Headers.kt:13	toHeaderMessage	-	-
+49	src/main/kotlin/org/http4k/core/Headers.kt:15	areSameHeadersAs	-	18:50 20:50
+50	src/main/kotlin/org/http4k/core/Headers.kt:24	withSameFieldNames	-	-
+51	src/main/kotlin/org/http4k/core/Headers.kt:3	headerValue	-	-
+52	src/main/kotlin/org/http4k/core/Headers.kt:30	safeLong	-	-
+53	src/main/kotlin/org/http4k/core/Headers.kt:5	headerValues	-	-
+54	src/main/kotlin/org/http4k/core/Headers.kt:7	removeHeader	-	-
+55	src/main/kotlin/org/http4k/core/Headers.kt:9	removeHeaders	-	-
+56	src/main/kotlin/org/http4k/core/Http4k.kt:13	then	-	-
+57	src/main/kotlin/org/http4k/core/Http4k.kt:15	then	-	-
+58	src/main/kotlin/org/http4k/core/Http4k.kt:17	then	-	17:723
+59	src/main/kotlin/org/http4k/core/HttpTransaction.kt:17	label	-	-
+60	src/main/kotlin/org/http4k/core/HttpTransaction.kt:18	label	-	-
+61	src/main/kotlin/org/http4k/core/MimeTypes.kt:14	invoke	-	-
+62	src/main/kotlin/org/http4k/core/MimeTypes.kt:19	loadStandard	-	20:880
+63	src/main/kotlin/org/http4k/core/MimeTypes.kt:8	forFile	-	-
+64	src/main/kotlin/org/http4k/core/Parameters.kt:10	toUrlFormEncoded	-	10:72
+65	src/main/kotlin/org/http4k/core/Parameters.kt:12	toParametersMap	-	-
+66	src/main/kotlin/org/http4k/core/Parameters.kt:14	getFirst	-	-
+67	src/main/kotlin/org/http4k/core/Parameters.kt:16	toParameters	-	-
+68	src/main/kotlin/org/http4k/core/Parameters.kt:18	findSingle	-	-
+69	src/main/kotlin/org/http4k/core/Parameters.kt:20	findMultiple	-	-
+70	src/main/kotlin/org/http4k/core/Parameters.kt:22	toParameter	-	-
+71	src/main/kotlin/org/http4k/core/Parameters.kt:24	fromFormEncoded	-	24:20
+72	src/main/kotlin/org/http4k/core/Parameters.kt:26	toFormEncoded	-	26:19
+73	src/main/kotlin/org/http4k/core/Parameters.kt:8	queries	-	8:67
+74	src/main/kotlin/org/http4k/core/RequestContext.kt:11	lensForStore	-	12:579 13:585
+75	src/main/kotlin/org/http4k/core/RequestContext.kt:15	invoke	-	-
+76	src/main/kotlin/org/http4k/core/RequestContext.kt:17	invoke	-	-
+77	src/main/kotlin/org/http4k/core/RequestContext.kt:22	get	-	-
+78	src/main/kotlin/org/http4k/core/RequestContext.kt:24	set	-	-
+79	src/main/kotlin/org/http4k/core/RequestContexts.kt:14	invoke	-	-
+80	src/main/kotlin/org/http4k/core/RequestContexts.kt:17	invoke	-	-
+81	src/main/kotlin/org/http4k/core/RequestContexts.kt:22	remove	-	-
+82	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:10	private	-	10:91
+83	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:12	noCache	-	12:90
+84	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:14	onlyIfCached	-	14:90
+85	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:16	mustRevalidate	-	16:90
+86	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:18	noStore	-	18:90
+87	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:20	maxAge	-	20:181 20:237 20:297
+88	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:22	staleWhileRevalidate	-	22:181 22:237 22:297
+89	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:24	staleIfError	-	24:181 24:237 24:297
+90	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:26	addCacheability	-	27:93 27:181 27:237
+91	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:29	addCacheability	-	30:181 30:237
+92	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:36	invoke	-	-
+93	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:45	ensureOnlyOnceIn	-	-
+94	src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:8	public	-	8:91
+95	src/main/kotlin/org/http4k/core/Status.kt:123	fromCode	-	-
+96	src/main/kotlin/org/http4k/core/Status.kt:132	description	-	-
+97	src/main/kotlin/org/http4k/core/Status.kt:134	hashCode	-	-
+98	src/main/kotlin/org/http4k/core/Status.kt:136	toString	-	-
+99	src/main/kotlin/org/http4k/core/Status.kt:138	equals	-	-
+100	src/main/kotlin/org/http4k/core/Store.kt:7	remove	-	-
+101	src/main/kotlin/org/http4k/core/Uri.kt:101	extend	-	102:64 102:67 102:102
+102	src/main/kotlin/org/http4k/core/Uri.kt:104	appendToPath	-	-
+103	src/main/kotlin/org/http4k/core/Uri.kt:15	of	-	18:104
+104	src/main/kotlin/org/http4k/core/Uri.kt:22	parseAuthority	-	-
+105	src/main/kotlin/org/http4k/core/Uri.kt:39	scheme	-	-
+106	src/main/kotlin/org/http4k/core/Uri.kt:40	userInfo	-	-
+107	src/main/kotlin/org/http4k/core/Uri.kt:41	host	-	-
+108	src/main/kotlin/org/http4k/core/Uri.kt:42	port	-	-
+109	src/main/kotlin/org/http4k/core/Uri.kt:43	path	-	-
+110	src/main/kotlin/org/http4k/core/Uri.kt:44	query	-	-
+111	src/main/kotlin/org/http4k/core/Uri.kt:45	fragment	-	-
+112	src/main/kotlin/org/http4k/core/Uri.kt:47	authority	-	47:104
+113	src/main/kotlin/org/http4k/core/Uri.kt:51	compareTo	-	51:114
+114	src/main/kotlin/org/http4k/core/Uri.kt:53	toString	-	54:11 55:11 61:11 62:11
+115	src/main/kotlin/org/http4k/core/Uri.kt:65	removeQuery	-	65:64 65:67
+116	src/main/kotlin/org/http4k/core/Uri.kt:67	removeQueries	-	68:64 68:67
+117	src/main/kotlin/org/http4k/core/Uri.kt:70	query	-	71:64 71:67
+118	src/main/kotlin/org/http4k/core/Uri.kt:73	queryParametersEncoded	-	74:64 74:67
+119	src/main/kotlin/org/http4k/core/Uri.kt:85	isAsciiLetter	-	-
+120	src/main/kotlin/org/http4k/core/Uri.kt:87	isValidSpecialPathSegmentChar	-	-
+121	src/main/kotlin/org/http4k/core/Uri.kt:89	toPathSegmentEncoded	-	94:19 92:119 92:120
+122	src/main/kotlin/org/http4k/core/Uri.kt:98	toPathSegmentDecoded	-	99:20
+123	src/main/kotlin/org/http4k/core/UriTemplate.kt:20	from	-	20:124
+124	src/main/kotlin/org/http4k/core/UriTemplate.kt:22	trimSlashes	-	-
+125	src/main/kotlin/org/http4k/core/UriTemplate.kt:25	matches	-	25:124
+126	src/main/kotlin/org/http4k/core/UriTemplate.kt:27	extract	-	28:124 28:128
+127	src/main/kotlin/org/http4k/core/UriTemplate.kt:30	generate	-	33:121
+128	src/main/kotlin/org/http4k/core/UriTemplate.kt:36	findParameterValues	-	37:122
+129	src/main/kotlin/org/http4k/core/UriTemplate.kt:39	replace	-	-
+130	src/main/kotlin/org/http4k/core/UriTemplate.kt:54	toString	-	-
+131	src/main/kotlin/org/http4k/core/body/FormBody.kt:18	form	-	18:68 18:134
+132	src/main/kotlin/org/http4k/core/body/FormBody.kt:20	formAsMap	-	20:65 20:134
+133	src/main/kotlin/org/http4k/core/body/FormBody.kt:22	toBody	-	22:64
+134	src/main/kotlin/org/http4k/core/body/FormBody.kt:24	form	-	24:67 24:192
+135	src/main/kotlin/org/http4k/core/body/FormBody.kt:26	form	-	26:133 26:134 26:208
+136	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:26	domain	-	-
+137	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:27	maxAge	-	-
+138	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:28	path	-	-
+139	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:29	secure	-	-
+140	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:30	httpOnly	-	-
+141	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:31	expires	-	-
+142	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:32	expires	-	-
+143	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:33	sameSite	-	-
+144	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:35	toString	-	35:158
+145	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:37	attributes	-	38:156 39:156 40:156 41:156 44:156 42:157 43:157
+146	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:48	parse	-	57:10 58:147 58:148 58:149 59:150 59:151 59:152 59:153
+147	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:64	maxAge	-	-
+148	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:65	expires	-	65:154
+149	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:66	domain	-	-
+150	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:67	path	-	-
+151	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:68	secure	-	-
+152	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:69	httpOnly	-	-
+153	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:70	sameSite	-	70:155
+154	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:72	parseDate	-	-
+155	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:82	parseSameSite	-	-
+156	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:89	appendIfPresent	-	-
+157	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:93	appendIfTrue	-	-
+158	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:97	fullCookieString	-	97:9 97:145
+159	src/main/kotlin/org/http4k/core/cookie/Cookie.kt:98	keyValueCookieString	-	98:9
+160	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:10	removeCookie	-	11:164 11:166 11:206
+161	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:13	removeCookie	-	14:191 16:235 15:239
+162	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:19	replaceCookie	-	19:161 19:172
+163	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:21	cookie	-	21:166 21:168 21:204
+164	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:23	cookie	-	23:166 23:168 23:204
+165	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:25	toCookieList	-	25:10
+166	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:27	cookies	-	29:165
+167	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:32	cookie	-	32:166
+168	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:36	toCookieString	-	-
+169	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:38	cookies	-	38:146 38:191
+170	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:40	invalidate	-	40:137 40:142
+171	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:42	invalidateCookie	-	42:162 42:170
+172	src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:8	cookie	-	8:158 8:235
+173	src/main/kotlin/org/http4k/core/curl.kt:15	truncated	-	-
+174	src/main/kotlin/org/http4k/core/curl.kt:7	toCurl	-	10:9 11:9 11:11 10:12 11:173
+175	src/main/kotlin/org/http4k/core/etag/ETagValidationRequestParser.kt:27	parse	-	29:176
+176	src/main/kotlin/org/http4k/core/etag/ETagValidationRequestParser.kt:32	parseTag	-	35:177 35:178
+177	src/main/kotlin/org/http4k/core/etag/ETagValidationRequestParser.kt:40	isWeak	-	-
+178	src/main/kotlin/org/http4k/core/etag/ETagValidationRequestParser.kt:41	tag	-	-
+179	src/main/kotlin/org/http4k/core/etag/ETagValidationRequestParser.kt:7	toHeaderString	-	-
+180	src/main/kotlin/org/http4k/core/http.kt:101	toMessage	-	-
+181	src/main/kotlin/org/http4k/core/http.kt:106	header	-	106:51
+182	src/main/kotlin/org/http4k/core/http.kt:111	header	-	-
+183	src/main/kotlin/org/http4k/core/http.kt:116	headers	-	-
+184	src/main/kotlin/org/http4k/core/http.kt:121	replaceHeaders	-	-
+185	src/main/kotlin/org/http4k/core/http.kt:126	replaceHeader	-	-
+186	src/main/kotlin/org/http4k/core/http.kt:131	removeHeader	-	-
+187	src/main/kotlin/org/http4k/core/http.kt:136	removeHeaders	-	-
+188	src/main/kotlin/org/http4k/core/http.kt:141	body	-	-
+189	src/main/kotlin/org/http4k/core/http.kt:146	body	-	-
+190	src/main/kotlin/org/http4k/core/http.kt:151	body	-	-
+191	src/main/kotlin/org/http4k/core/http.kt:156	headerValues	-	156:53
+192	src/main/kotlin/org/http4k/core/http.kt:161	bodyString	-	-
+193	src/main/kotlin/org/http4k/core/http.kt:172	close	-	-
+194	src/main/kotlin/org/http4k/core/http.kt:189	method	-	-
+195	src/main/kotlin/org/http4k/core/http.kt:194	uri	-	-
+196	src/main/kotlin/org/http4k/core/http.kt:199	query	-	-
+197	src/main/kotlin/org/http4k/core/http.kt:204	query	-	-
+198	src/main/kotlin/org/http4k/core/http.kt:209	queries	-	-
+199	src/main/kotlin/org/http4k/core/http.kt:214	removeQuery	-	-
+200	src/main/kotlin/org/http4k/core/http.kt:219	removeQueries	-	-
+201	src/main/kotlin/org/http4k/core/http.kt:224	source	-	-
+202	src/main/kotlin/org/http4k/core/http.kt:226	header	-	-
+203	src/main/kotlin/org/http4k/core/http.kt:228	headers	-	-
+204	src/main/kotlin/org/http4k/core/http.kt:230	replaceHeader	-	-
+205	src/main/kotlin/org/http4k/core/http.kt:232	replaceHeaders	-	-
+206	src/main/kotlin/org/http4k/core/http.kt:234	removeHeader	-	-
+207	src/main/kotlin/org/http4k/core/http.kt:236	removeHeaders	-	-
+208	src/main/kotlin/org/http4k/core/http.kt:238	body	-	-
+209	src/main/kotlin/org/http4k/core/http.kt:240	body	-	-
+210	src/main/kotlin/org/http4k/core/http.kt:242	body	-	-
+211	src/main/kotlin/org/http4k/core/http.kt:244	toMessage	-	245:48 245:192
+212	src/main/kotlin/org/http4k/core/http.kt:251	invoke	-	-
+213	src/main/kotlin/org/http4k/core/http.kt:257	invoke	-	258:103
+214	src/main/kotlin/org/http4k/core/http.kt:260	invoke	-	261:130
+215	src/main/kotlin/org/http4k/core/http.kt:274	method	-	-
+216	src/main/kotlin/org/http4k/core/http.kt:276	uri	-	-
+217	src/main/kotlin/org/http4k/core/http.kt:278	query	-	278:117
+218	src/main/kotlin/org/http4k/core/http.kt:280	query	-	280:68 280:73
+219	src/main/kotlin/org/http4k/core/http.kt:282	queries	-	282:69 282:73
+220	src/main/kotlin/org/http4k/core/http.kt:284	header	-	-
+221	src/main/kotlin/org/http4k/core/http.kt:286	replaceHeaders	-	-
+222	src/main/kotlin/org/http4k/core/http.kt:288	headers	-	-
+223	src/main/kotlin/org/http4k/core/http.kt:290	replaceHeader	-	290:47
+224	src/main/kotlin/org/http4k/core/http.kt:292	source	-	-
+225	src/main/kotlin/org/http4k/core/http.kt:294	removeHeader	-	294:54
+226	src/main/kotlin/org/http4k/core/http.kt:296	removeHeaders	-	296:55
+227	src/main/kotlin/org/http4k/core/http.kt:298	removeQuery	-	298:115
+228	src/main/kotlin/org/http4k/core/http.kt:300	removeQueries	-	300:116
+229	src/main/kotlin/org/http4k/core/http.kt:302	body	-	-
+230	src/main/kotlin/org/http4k/core/http.kt:304	body	-	-
+231	src/main/kotlin/org/http4k/core/http.kt:306	body	-	-
+232	src/main/kotlin/org/http4k/core/http.kt:308	toString	-	308:211
+233	src/main/kotlin/org/http4k/core/http.kt:310	equals	-	311:49
+234	src/main/kotlin/org/http4k/core/http.kt:32	invoke	-	-
+235	src/main/kotlin/org/http4k/core/http.kt:321	header	-	-
+236	src/main/kotlin/org/http4k/core/http.kt:323	headers	-	-
+237	src/main/kotlin/org/http4k/core/http.kt:325	replaceHeader	-	-
+238	src/main/kotlin/org/http4k/core/http.kt:327	replaceHeaders	-	-
+239	src/main/kotlin/org/http4k/core/http.kt:329	removeHeader	-	-
+240	src/main/kotlin/org/http4k/core/http.kt:331	removeHeaders	-	-
+241	src/main/kotlin/org/http4k/core/http.kt:333	body	-	-
+242	src/main/kotlin/org/http4k/core/http.kt:335	body	-	-
+243	src/main/kotlin/org/http4k/core/http.kt:337	body	-	-
+244	src/main/kotlin/org/http4k/core/http.kt:339	status	-	-
+245	src/main/kotlin/org/http4k/core/http.kt:341	toMessage	-	342:48 342:192
+246	src/main/kotlin/org/http4k/core/http.kt:348	invoke	-	-
+247	src/main/kotlin/org/http4k/core/http.kt:36	invoke	-	-
+248	src/main/kotlin/org/http4k/core/http.kt:360	header	-	-
+249	src/main/kotlin/org/http4k/core/http.kt:362	headers	-	-
+250	src/main/kotlin/org/http4k/core/http.kt:364	replaceHeader	-	364:47
+251	src/main/kotlin/org/http4k/core/http.kt:366	replaceHeaders	-	-
+252	src/main/kotlin/org/http4k/core/http.kt:368	removeHeader	-	368:54
+253	src/main/kotlin/org/http4k/core/http.kt:370	removeHeaders	-	370:55
+254	src/main/kotlin/org/http4k/core/http.kt:372	body	-	-
+255	src/main/kotlin/org/http4k/core/http.kt:374	body	-	-
+256	src/main/kotlin/org/http4k/core/http.kt:376	status	-	-
+257	src/main/kotlin/org/http4k/core/http.kt:378	body	-	-
+258	src/main/kotlin/org/http4k/core/http.kt:380	toString	-	380:245
+259	src/main/kotlin/org/http4k/core/http.kt:382	equals	-	383:49
+260	src/main/kotlin/org/http4k/core/http.kt:390	with	-	-
+261	src/main/kotlin/org/http4k/core/http.kt:392	with	-	-
+262	src/main/kotlin/org/http4k/core/http.kt:43	invoke	-	-
+263	src/main/kotlin/org/http4k/core/http.kt:58	close	-	-
+264	src/main/kotlin/org/http4k/core/http.kt:60	toString	-	60:4
+265	src/main/kotlin/org/http4k/core/http.kt:74	close	-	-
+266	src/main/kotlin/org/http4k/core/http.kt:78	toString	-	-
+267	src/main/kotlin/org/http4k/core/http.kt:80	equals	-	-
+268	src/main/kotlin/org/http4k/core/http.kt:87	hashCode	-	-
+269	src/main/kotlin/org/http4k/core/parser.kt:12	parse	-	17:235 17:241 13:270 14:271 16:273 16:274 15:275 15:277
+270	src/main/kotlin/org/http4k/core/parser.kt:20	lines	-	-
+271	src/main/kotlin/org/http4k/core/parser.kt:24	parseStatus	-	-
+272	src/main/kotlin/org/http4k/core/parser.kt:3	parse	-	9:202 8:208 4:270 7:273 7:274 6:275 6:277 5:278
+273	src/main/kotlin/org/http4k/core/parser.kt:31	parseBody	-	-
+274	src/main/kotlin/org/http4k/core/parser.kt:33	bodyLines	-	-
+275	src/main/kotlin/org/http4k/core/parser.kt:35	parseHeaders	-	-
+276	src/main/kotlin/org/http4k/core/parser.kt:37	parseHeader	-	-
+277	src/main/kotlin/org/http4k/core/parser.kt:39	headerLines	-	-
+278	src/main/kotlin/org/http4k/core/parser.kt:41	parseRequestLine	-	46:103
+279	src/main/kotlin/org/http4k/events/EventFilters.kt:14	AddEventName	-	-
+280	src/main/kotlin/org/http4k/events/EventFilters.kt:26	AddServiceName	-	-
+281	src/main/kotlin/org/http4k/events/EventFilters.kt:35	AddTimestamp	-	-
+282	src/main/kotlin/org/http4k/events/EventFilters.kt:44	AddZipkinTraces	-	46:448
+283	src/main/kotlin/org/http4k/events/HttpEvent.kt:33	toString	-	-
+284	src/main/kotlin/org/http4k/events/HttpEvent.kt:51	toString	-	-
+285	src/main/kotlin/org/http4k/events/HttpEvent.kt:54	equals	-	-
+286	src/main/kotlin/org/http4k/events/HttpEvent.kt:69	hashCode	-	72:97
+287	src/main/kotlin/org/http4k/events/events.kt:16	then	-	-
+288	src/main/kotlin/org/http4k/events/events.kt:23	invoke	-	-
+289	src/main/kotlin/org/http4k/events/events.kt:27	then	-	-
+290	src/main/kotlin/org/http4k/events/events.kt:28	then	-	-
+291	src/main/kotlin/org/http4k/events/events.kt:31	toString	-	-
+292	src/main/kotlin/org/http4k/events/events.kt:37	plus	-	-
+293	src/main/kotlin/org/http4k/filter/CachingFilters.kt:104	invoke	-	120:295
+294	src/main/kotlin/org/http4k/filter/CachingFilters.kt:106	addDefaultHeaderIfAbsent	-	107:181 107:237
+295	src/main/kotlin/org/http4k/filter/CachingFilters.kt:109	addDefaultCacheHeadersIfAbsent	-	110:294 115:294 116:294 111:296
+296	src/main/kotlin/org/http4k/filter/CachingFilters.kt:15	toHeaderValue	-	-
+297	src/main/kotlin/org/http4k/filter/CachingFilters.kt:16	replaceIn	-	19:296 21:296
+298	src/main/kotlin/org/http4k/filter/CachingFilters.kt:45	AddIfModifiedSince	-	47:204
+299	src/main/kotlin/org/http4k/filter/CachingFilters.kt:58	headersFor	-	-
+300	src/main/kotlin/org/http4k/filter/CachingFilters.kt:60	invoke	-	64:237 63:299
+301	src/main/kotlin/org/http4k/filter/CachingFilters.kt:73	invoke	-	-
+302	src/main/kotlin/org/http4k/filter/CachingFilters.kt:74	headersFor	-	-
+303	src/main/kotlin/org/http4k/filter/CachingFilters.kt:82	invoke	-	-
+304	src/main/kotlin/org/http4k/filter/CachingFilters.kt:83	headersFor	-	84:296 85:305
+305	src/main/kotlin/org/http4k/filter/CachingFilters.kt:88	now	-	90:181
+306	src/main/kotlin/org/http4k/filter/ClientFilters.kt:105	ApiKeyAuth	-	-
+307	src/main/kotlin/org/http4k/filter/ClientFilters.kt:110	invoke	-	-
+308	src/main/kotlin/org/http4k/filter/ClientFilters.kt:111	invoke	-	-
+309	src/main/kotlin/org/http4k/filter/ClientFilters.kt:114	invoke	-	-
+310	src/main/kotlin/org/http4k/filter/ClientFilters.kt:115	invoke	-	-
+311	src/main/kotlin/org/http4k/filter/ClientFilters.kt:119	invoke	-	-
+312	src/main/kotlin/org/http4k/filter/ClientFilters.kt:120	invoke	-	-
+313	src/main/kotlin/org/http4k/filter/ClientFilters.kt:121	invoke	-	-
+314	src/main/kotlin/org/http4k/filter/ClientFilters.kt:122	invoke	-	-
+315	src/main/kotlin/org/http4k/filter/ClientFilters.kt:128	invoke	-	132:316
+316	src/main/kotlin/org/http4k/filter/ClientFilters.kt:138	withBasicAuth	-	139:202
+317	src/main/kotlin/org/http4k/filter/ClientFilters.kt:141	invoke	-	-
+318	src/main/kotlin/org/http4k/filter/ClientFilters.kt:144	invoke	-	-
+319	src/main/kotlin/org/http4k/filter/ClientFilters.kt:147	invoke	-	-
+320	src/main/kotlin/org/http4k/filter/ClientFilters.kt:151	invoke	-	155:202
+321	src/main/kotlin/org/http4k/filter/ClientFilters.kt:161	invoke	-	-
+322	src/main/kotlin/org/http4k/filter/ClientFilters.kt:163	invoke	-	-
+323	src/main/kotlin/org/http4k/filter/ClientFilters.kt:167	makeRequest	-	173:208 173:323 175:323 173:324 175:324 173:325 175:325 171:326 169:327
+324	src/main/kotlin/org/http4k/filter/ClientFilters.kt:180	toNewLocation	-	180:195 180:328 180:329
+325	src/main/kotlin/org/http4k/filter/ClientFilters.kt:182	location	-	182:181
+326	src/main/kotlin/org/http4k/filter/ClientFilters.kt:184	assureBodyIsConsumed	-	-
+327	src/main/kotlin/org/http4k/filter/ClientFilters.kt:186	isRedirection	-	187:181
+328	src/main/kotlin/org/http4k/filter/ClientFilters.kt:189	ensureValidMethodForRedirect	-	190:194
+329	src/main/kotlin/org/http4k/filter/ClientFilters.kt:192	newLocation	-	193:103 194:105 194:112
+330	src/main/kotlin/org/http4k/filter/ClientFilters.kt:197	invoke	-	197:323
+331	src/main/kotlin/org/http4k/filter/ClientFilters.kt:205	then	-	205:330
+332	src/main/kotlin/org/http4k/filter/ClientFilters.kt:209	invoke	-	217:169 216:333 215:334 217:456
+333	src/main/kotlin/org/http4k/filter/ClientFilters.kt:222	withLocalCookies	-	224:163 222:458
+334	src/main/kotlin/org/http4k/filter/ClientFilters.kt:226	removeExpired	-	227:455 227:457 227:458
+335	src/main/kotlin/org/http4k/filter/ClientFilters.kt:229	now	-	-
+336	src/main/kotlin/org/http4k/filter/ClientFilters.kt:235	AcceptGZip	-	-
+337	src/main/kotlin/org/http4k/filter/ClientFilters.kt:242	GZip	-	244:56
+338	src/main/kotlin/org/http4k/filter/ClientFilters.kt:250	CleanProxy	-	252:203 252:208 253:236 253:241
+339	src/main/kotlin/org/http4k/filter/ClientFilters.kt:38	RequestTracing	-	44:452
+340	src/main/kotlin/org/http4k/filter/ClientFilters.kt:55	ResetRequestTracing	-	57:441 57:447
+341	src/main/kotlin/org/http4k/filter/ClientFilters.kt:66	SetHostFrom	-	68:105 68:107 68:108 68:195 69:204
+342	src/main/kotlin/org/http4k/filter/ClientFilters.kt:77	SetBaseUriFrom	-	77:56 78:101 78:195 77:341
+343	src/main/kotlin/org/http4k/filter/ClientFilters.kt:85	SetXForwardedHost	-	87:181 88:204
+344	src/main/kotlin/org/http4k/filter/ClientFilters.kt:98	invoke	-	100:260
+345	src/main/kotlin/org/http4k/filter/DebuggingFilters.kt:21	invoke	-	26:347
+346	src/main/kotlin/org/http4k/filter/DebuggingFilters.kt:36	invoke	-	44:347
+347	src/main/kotlin/org/http4k/filter/DebuggingFilters.kt:58	printable	-	59:189
+348	src/main/kotlin/org/http4k/filter/DebuggingFilters.kt:65	invoke	-	66:56
+349	src/main/kotlin/org/http4k/filter/DebuggingFilters.kt:70	debug	-	71:57
+350	src/main/kotlin/org/http4k/filter/DebuggingFilters.kt:73	debug	-	74:58
+351	src/main/kotlin/org/http4k/filter/DebuggingFilters.kt:76	inIntelliJOnly	-	-
+352	src/main/kotlin/org/http4k/filter/FlashAttributesFilter.kt:14	invoke	-	17:353 17:355 18:357
+353	src/main/kotlin/org/http4k/filter/FlashAttributesFilter.kt:25	flash	-	25:167
+354	src/main/kotlin/org/http4k/filter/FlashAttributesFilter.kt:26	withFlash	-	27:164
+355	src/main/kotlin/org/http4k/filter/FlashAttributesFilter.kt:29	flash	-	29:169
+356	src/main/kotlin/org/http4k/filter/FlashAttributesFilter.kt:30	withFlash	-	31:172
+357	src/main/kotlin/org/http4k/filter/FlashAttributesFilter.kt:33	removeFlash	-	34:172
+358	src/main/kotlin/org/http4k/filter/Gzip.kt:131	read	-	135:359
+359	src/main/kotlin/org/http4k/filter/Gzip.kt:145	read	-	156:360 170:360 179:361
+360	src/main/kotlin/org/http4k/filter/Gzip.kt:197	deflatePendingInput	-	-
+361	src/main/kotlin/org/http4k/filter/Gzip.kt:210	createTrailer	-	-
+362	src/main/kotlin/org/http4k/filter/Gzip.kt:224	available	-	-
+363	src/main/kotlin/org/http4k/filter/Gzip.kt:232	close	-	-
+364	src/main/kotlin/org/http4k/filter/Gzip.kt:34	apply	-	36:202 38:208
+365	src/main/kotlin/org/http4k/filter/Gzip.kt:40	apply	-	44:181 42:235 45:237 50:241
+366	src/main/kotlin/org/http4k/filter/Gzip.kt:53	gzipped	-	56:371
+367	src/main/kotlin/org/http4k/filter/Gzip.kt:60	gunzipped	-	-
+368	src/main/kotlin/org/http4k/filter/Gzip.kt:66	gzippedStream	-	67:370
+369	src/main/kotlin/org/http4k/filter/Gzip.kt:76	gunzippedStream	-	79:370
+370	src/main/kotlin/org/http4k/filter/Gzip.kt:84	sampleStream	-	-
+371	src/main/kotlin/org/http4k/filter/Gzip.kt:99	GZIPOutputStreamWith	-	-
+372	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:13	AllowAll	-	-
+373	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:16	invoke	-	-
+374	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:22	Only	-	-
+375	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:23	invoke	-	-
+376	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:29	AnyOf	-	-
+377	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:30	invoke	-	-
+378	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:36	AnyOf	-	36:376
+379	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:41	Pattern	-	-
+380	src/main/kotlin/org/http4k/filter/OriginPolicy.kt:42	invoke	-	-
+381	src/main/kotlin/org/http4k/filter/RequestFilters.kt:19	invoke	-	-
+382	src/main/kotlin/org/http4k/filter/RequestFilters.kt:31	invoke	-	33:364
+383	src/main/kotlin/org/http4k/filter/RequestFilters.kt:42	invoke	-	44:181 46:208
+384	src/main/kotlin/org/http4k/filter/RequestFilters.kt:61	invoke	-	-
+385	src/main/kotlin/org/http4k/filter/RequestFilters.kt:69	invoke	-	72:96 71:112 71:181 71:195
+386	src/main/kotlin/org/http4k/filter/RequestFilters.kt:80	Base64DecodeBody	-	81:7 81:208
+387	src/main/kotlin/org/http4k/filter/RequestFilters.kt:87	SetHeader	-	87:202
+388	src/main/kotlin/org/http4k/filter/RequestFilters.kt:92	Modify	-	92:260
+389	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:106	invoke	-	109:181 110:365
+390	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:121	invoke	-	124:181 123:202 126:241
+391	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:135	Base64EncodeBody	-	136:5 136:242
+392	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:144	invoke	-	147:393
+393	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:152	checkEtag	-	153:181 159:181 163:235 160:394 154:395 161:396 157:398
+394	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:169	closeOldResponse	-	171:193
+395	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:175	isStreamingResponse	-	-
+396	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:177	withSafeHeadersFrom	-	181:181 179:397
+397	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:185	headerIfPresent	-	186:235
+398	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:191	generateStrongEtag	-	191:399 191:400
+399	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:193	hash	-	-
+400	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:195	toHex	-	-
+401	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:205	SetHeader	-	205:235
+402	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:210	Modify	-	210:260
+403	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:25	invoke	-	-
+404	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:41	invoke	-	-
+405	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:61	invoke	-	-
+406	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:82	invoke	-	85:365 84:407 84:409
+407	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:92	isCompressible	-	93:408
+408	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:95	mimeTypeOf	-	96:181
+409	src/main/kotlin/org/http4k/filter/ResponseFilters.kt:98	requestAcceptsGzip	-	99:181
+410	src/main/kotlin/org/http4k/filter/ServerFilters.kt:110	invoke	-	114:235
+411	src/main/kotlin/org/http4k/filter/ServerFilters.kt:122	invoke	-	-
+412	src/main/kotlin/org/http4k/filter/ServerFilters.kt:127	invoke	-	-
+413	src/main/kotlin/org/http4k/filter/ServerFilters.kt:132	invoke	-	138:235 137:260
+414	src/main/kotlin/org/http4k/filter/ServerFilters.kt:150	invoke	-	-
+415	src/main/kotlin/org/http4k/filter/ServerFilters.kt:155	invoke	-	157:417
+416	src/main/kotlin/org/http4k/filter/ServerFilters.kt:164	invoke	-	168:260 166:417
+417	src/main/kotlin/org/http4k/filter/ServerFilters.kt:173	bearerToken	-	173:181
+418	src/main/kotlin/org/http4k/filter/ServerFilters.kt:187	invoke	-	-
+419	src/main/kotlin/org/http4k/filter/ServerFilters.kt:201	invoke	-	-
+420	src/main/kotlin/org/http4k/filter/ServerFilters.kt:226	CatchLensFailure	-	231:422
+421	src/main/kotlin/org/http4k/filter/ServerFilters.kt:243	CatchLensFailure	-	245:96 252:422
+422	src/main/kotlin/org/http4k/filter/ServerFilters.kt:257	handleLensFailure	-	265:562
+423	src/main/kotlin/org/http4k/filter/ServerFilters.kt:279	invoke	-	-
+424	src/main/kotlin/org/http4k/filter/ServerFilters.kt:291	originalBehaviour	-	296:242
+425	src/main/kotlin/org/http4k/filter/ServerFilters.kt:304	invoke	-	307:181 307:235
+426	src/main/kotlin/org/http4k/filter/ServerFilters.kt:319	invoke	-	320:56
+427	src/main/kotlin/org/http4k/filter/ServerFilters.kt:332	invoke	-	333:56
+428	src/main/kotlin/org/http4k/filter/ServerFilters.kt:341	invoke	-	347:100 345:547
+429	src/main/kotlin/org/http4k/filter/ServerFilters.kt:357	invoke	-	359:260
+430	src/main/kotlin/org/http4k/filter/ServerFilters.kt:370	extension	-	-
+431	src/main/kotlin/org/http4k/filter/ServerFilters.kt:371	filename	-	-
+432	src/main/kotlin/org/http4k/filter/ServerFilters.kt:376	invoke	-	382:235 379:430 384:431
+433	src/main/kotlin/org/http4k/filter/ServerFilters.kt:400	invoke	-	408:242 408:687 401:688
+434	src/main/kotlin/org/http4k/filter/ServerFilters.kt:52	joined	-	-
+435	src/main/kotlin/org/http4k/filter/ServerFilters.kt:54	invoke	-	58:181 70:235 73:235 76:235 65:260 67:434 69:434 73:434 66:585 67:585 68:585
+436	src/main/kotlin/org/http4k/filter/ServerFilters.kt:86	invoke	-	92:440 95:447
+437	src/main/kotlin/org/http4k/filter/TrafficFilters.kt:18	invoke	-	-
+438	src/main/kotlin/org/http4k/filter/TrafficFilters.kt:25	invoke	-	27:208 29:241
+439	src/main/kotlin/org/http4k/filter/TrafficFilters.kt:40	invoke	-	44:855 44:856
+440	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:102	ensureCurrentSpan	-	107:447 103:448
+441	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:14	new	-	17:878
+442	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:29	from	-	-
+443	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:48	set	-	49:260
+444	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:57	get	-	59:441 60:441
+445	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:68	invoke	-	-
+446	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:69	invoke	-	-
+447	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:74	setForCurrentThread	-	-
+448	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:75	forCurrentThread	-	-
+449	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:79	initialValue	-	79:441
+450	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:83	setForCurrentThread	-	-
+451	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:84	forCurrentThread	-	-
+452	src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:92	inChildSpan	-	93:440 94:441 95:447
+453	src/main/kotlin/org/http4k/filter/conditional.kt:18	thenIfNot	-	18:454
+454	src/main/kotlin/org/http4k/filter/conditional.kt:9	thenIf	-	9:56
+455	src/main/kotlin/org/http4k/filter/cookie/clientCookies.kt:11	isExpired	-	-
+456	src/main/kotlin/org/http4k/filter/cookie/clientCookies.kt:23	store	-	-
+457	src/main/kotlin/org/http4k/filter/cookie/clientCookies.kt:24	remove	-	-
+458	src/main/kotlin/org/http4k/filter/cookie/clientCookies.kt:25	retrieve	-	-
+459	src/main/kotlin/org/http4k/filter/cookie/clientCookies.kt:31	store	-	-
+460	src/main/kotlin/org/http4k/filter/cookie/clientCookies.kt:33	retrieve	-	-
+461	src/main/kotlin/org/http4k/filter/cookie/clientCookies.kt:35	remove	-	-
+462	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:101	basicCredentials	-	110:18 106:466
+463	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:112	enum	-	-
+464	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:113	caseInsensitiveEnum	-	-
+465	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:118	csv	-	-
+466	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:123	safeBase64Decoded	-	124:15
+467	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:128	asString	-	-
+468	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:130	asSafeBoolean	-	-
+469	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:47	map	-	-
+470	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:51	invoke	-	-
+471	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:54	invoke	-	-
+472	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:57	invoke	-	-
+473	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:65	int	-	-
+474	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:66	long	-	-
+475	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:67	double	-	-
+476	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:68	float	-	-
+477	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:69	bigDecimal	-	-
+478	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:70	bigInteger	-	-
+479	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:71	boolean	-	-
+480	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:72	nonEmpty	-	-
+481	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:73	nonBlank	-	-
+482	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:74	regex	-	-
+483	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:75	regexObject	-	-
+484	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:76	urlEncoded	-	-
+485	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:77	duration	-	-
+486	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:78	uri	-	-
+487	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:79	url	-	-
+488	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:80	uuid	-	-
+489	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:81	base64	-	-
+490	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:83	instant	-	-
+491	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:84	yearMonth	-	-
+492	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:85	localTime	-	-
+493	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:86	localDate	-	-
+494	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:87	localDateTime	-	-
+495	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:88	zonedDateTime	-	-
+496	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:89	offsetTime	-	-
+497	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:90	offsetDateTime	-	-
+498	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:91	zoneId	-	-
+499	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:92	zoneOffset	-	-
+500	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:93	eventCategory	-	-
+501	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:94	traceId	-	-
+502	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:95	samplingDecision	-	-
+503	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:96	throwable	-	-
+504	src/main/kotlin/org/http4k/lens/BiDiMapping.kt:97	locale	-	-
+505	src/main/kotlin/org/http4k/lens/ParamMeta.kt:7	itemType	-	-
+506	src/main/kotlin/org/http4k/lens/RequestContextKey.kt:12	required	-	-
+507	src/main/kotlin/org/http4k/lens/RequestContextKey.kt:24	optional	-	-
+508	src/main/kotlin/org/http4k/lens/RequestContextKey.kt:29	defaulted	-	-
+509	src/main/kotlin/org/http4k/lens/Validator.kt:11	invoke	-	12:510
+510	src/main/kotlin/org/http4k/lens/Validator.kt:20	collectErrors	-	-
+511	src/main/kotlin/org/http4k/lens/body.kt:103	httpBodyRoot	-	110:188 110:260
+512	src/main/kotlin/org/http4k/lens/body.kt:120	invoke	-	-
+513	src/main/kotlin/org/http4k/lens/body.kt:159	string	-	164:4 163:511 164:523
+514	src/main/kotlin/org/http4k/lens/body.kt:166	nonEmptyString	-	170:480 170:513 170:518
+515	src/main/kotlin/org/http4k/lens/body.kt:172	nonBlankString	-	176:481 176:513 176:518
+516	src/main/kotlin/org/http4k/lens/body.kt:178	binary	-	182:511 183:523
+517	src/main/kotlin/org/http4k/lens/body.kt:185	regex	-	192:482 192:513 192:518
+518	src/main/kotlin/org/http4k/lens/body.kt:194	map	-	194:523
+519	src/main/kotlin/org/http4k/lens/body.kt:22	invoke	-	-
+520	src/main/kotlin/org/http4k/lens/body.kt:43	invoke	-	-
+521	src/main/kotlin/org/http4k/lens/body.kt:57	toLens	-	-
+522	src/main/kotlin/org/http4k/lens/body.kt:65	map	-	65:582
+523	src/main/kotlin/org/http4k/lens/body.kt:82	map	-	83:582 83:606
+524	src/main/kotlin/org/http4k/lens/body.kt:88	toLens	-	-
+525	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:10	defaulted	-	-
+526	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:14	of	-	-
+527	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:16	required	-	16:633
+528	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:18	optional	-	18:632
+529	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:20	defaulted	-	20:634
+530	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:24	of	-	-
+531	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:26	required	-	26:633
+532	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:28	optional	-	28:632
+533	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:30	defaulted	-	30:634
+534	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:34	of	-	-
+535	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:36	required	-	36:575
+536	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:38	optional	-	38:574
+537	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:40	defaulted	-	40:576
+538	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:44	of	-	-
+539	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:46	required	-	46:575
+540	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:48	optional	-	48:574
+541	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:50	defaulted	-	50:576
+542	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:8	required	-	-
+543	src/main/kotlin/org/http4k/lens/delegatedProperties.kt:9	optional	-	-
+544	src/main/kotlin/org/http4k/lens/extensions.kt:12	asResult	-	-
+545	src/main/kotlin/org/http4k/lens/extensions.kt:13	invoke	-	14:551
+546	src/main/kotlin/org/http4k/lens/extensions.kt:23	matches	-	29:726
+547	src/main/kotlin/org/http4k/lens/extractInject.kt:12	inject	-	12:555
+548	src/main/kotlin/org/http4k/lens/extractInject.kt:17	set	-	17:547
+549	src/main/kotlin/org/http4k/lens/extractInject.kt:22	of	-	22:555
+550	src/main/kotlin/org/http4k/lens/extractInject.kt:27	restrictInto	-	-
+551	src/main/kotlin/org/http4k/lens/extractInject.kt:36	invoke	-	-
+552	src/main/kotlin/org/http4k/lens/extractInject.kt:43	extract	-	43:551
+553	src/main/kotlin/org/http4k/lens/extractInject.kt:48	get	-	48:552
+554	src/main/kotlin/org/http4k/lens/extractInject.kt:53	restrictFrom	-	-
+555	src/main/kotlin/org/http4k/lens/extractInject.kt:7	invoke	-	-
+556	src/main/kotlin/org/http4k/lens/header.kt:56	parseValueAndDirectives	-	-
+557	src/main/kotlin/org/http4k/lens/header.kt:66	enum	-	67:463 67:464 66:628
+558	src/main/kotlin/org/http4k/lens/lens.kt:10	iterator	-	-
+559	src/main/kotlin/org/http4k/lens/lens.kt:12	toString	-	-
+560	src/main/kotlin/org/http4k/lens/lens.kt:14	invoke	-	-
+561	src/main/kotlin/org/http4k/lens/lens.kt:34	invoke	-	-
+562	src/main/kotlin/org/http4k/lens/lensFailure.kt:19	overall	-	-
+563	src/main/kotlin/org/http4k/lens/lensFailure.kt:37	toString	-	-
+564	src/main/kotlin/org/http4k/lens/lensFailure.kt:41	toString	-	-
+565	src/main/kotlin/org/http4k/lens/lensFailure.kt:45	toString	-	-
+566	src/main/kotlin/org/http4k/lens/lensSpec.kt:106	required	-	-
+567	src/main/kotlin/org/http4k/lens/lensSpec.kt:113	defaulted	-	114:568
+568	src/main/kotlin/org/http4k/lens/lensSpec.kt:120	defaulted	-	-
+569	src/main/kotlin/org/http4k/lens/lensSpec.kt:133	optional	-	-
+570	src/main/kotlin/org/http4k/lens/lensSpec.kt:146	required	-	-
+571	src/main/kotlin/org/http4k/lens/lensSpec.kt:167	defaulted	-	-
+572	src/main/kotlin/org/http4k/lens/lensSpec.kt:168	optional	-	-
+573	src/main/kotlin/org/http4k/lens/lensSpec.kt:169	required	-	-
+574	src/main/kotlin/org/http4k/lens/lensSpec.kt:173	optional	-	-
+575	src/main/kotlin/org/http4k/lens/lensSpec.kt:174	required	-	-
+576	src/main/kotlin/org/http4k/lens/lensSpec.kt:175	defaulted	-	-
+577	src/main/kotlin/org/http4k/lens/lensSpec.kt:176	defaulted	-	-
+578	src/main/kotlin/org/http4k/lens/lensSpec.kt:18	invoke	-	-
+579	src/main/kotlin/org/http4k/lens/lensSpec.kt:193	map	-	193:580
+580	src/main/kotlin/org/http4k/lens/lensSpec.kt:195	mapWithNewMeta	-	196:582 196:606
+581	src/main/kotlin/org/http4k/lens/lensSpec.kt:198	defaulted	-	199:583
+582	src/main/kotlin/org/http4k/lens/lensSpec.kt:20	map	-	-
+583	src/main/kotlin/org/http4k/lens/lensSpec.kt:201	defaulted	-	-
+584	src/main/kotlin/org/http4k/lens/lensSpec.kt:210	optional	-	-
+585	src/main/kotlin/org/http4k/lens/lensSpec.kt:219	required	-	-
+586	src/main/kotlin/org/http4k/lens/lensSpec.kt:23	invoke	-	-
+587	src/main/kotlin/org/http4k/lens/lensSpec.kt:231	defaulted	-	232:588
+588	src/main/kotlin/org/http4k/lens/lensSpec.kt:238	defaulted	-	-
+589	src/main/kotlin/org/http4k/lens/lensSpec.kt:251	optional	-	-
+590	src/main/kotlin/org/http4k/lens/lensSpec.kt:260	required	-	-
+591	src/main/kotlin/org/http4k/lens/lensSpec.kt:28	invoke	-	-
+592	src/main/kotlin/org/http4k/lens/lensSpec.kt:286	string	-	-
+593	src/main/kotlin/org/http4k/lens/lensSpec.kt:287	nonEmptyString	-	287:480 287:629
+594	src/main/kotlin/org/http4k/lens/lensSpec.kt:288	nonBlankString	-	288:481 288:629
+595	src/main/kotlin/org/http4k/lens/lensSpec.kt:289	int	-	289:473 289:628
+596	src/main/kotlin/org/http4k/lens/lensSpec.kt:290	long	-	290:474 290:628
+597	src/main/kotlin/org/http4k/lens/lensSpec.kt:291	double	-	291:475 291:628
+598	src/main/kotlin/org/http4k/lens/lensSpec.kt:292	float	-	292:476 292:628
+599	src/main/kotlin/org/http4k/lens/lensSpec.kt:293	boolean	-	293:479 293:628
+600	src/main/kotlin/org/http4k/lens/lensSpec.kt:294	bigInteger	-	294:478 294:628
+601	src/main/kotlin/org/http4k/lens/lensSpec.kt:295	bigDecimal	-	295:477 295:628
+602	src/main/kotlin/org/http4k/lens/lensSpec.kt:296	uuid	-	296:488 296:629
+603	src/main/kotlin/org/http4k/lens/lensSpec.kt:297	uri	-	297:486 297:629
+604	src/main/kotlin/org/http4k/lens/lensSpec.kt:298	bytes	-	298:636
+605	src/main/kotlin/org/http4k/lens/lensSpec.kt:299	regex	-	300:482 300:629
+606	src/main/kotlin/org/http4k/lens/lensSpec.kt:30	map	-	-
+607	src/main/kotlin/org/http4k/lens/lensSpec.kt:302	urlEncoded	-	302:484 302:629
+608	src/main/kotlin/org/http4k/lens/lensSpec.kt:303	regexObject	-	303:483 303:629
+609	src/main/kotlin/org/http4k/lens/lensSpec.kt:304	duration	-	304:485 304:629
+610	src/main/kotlin/org/http4k/lens/lensSpec.kt:305	base64	-	305:489 305:629
+611	src/main/kotlin/org/http4k/lens/lensSpec.kt:306	instant	-	306:490 306:629
+612	src/main/kotlin/org/http4k/lens/lensSpec.kt:307	yearMonth	-	307:491 307:629
+613	src/main/kotlin/org/http4k/lens/lensSpec.kt:308	dateTime	-	309:494 309:629
+614	src/main/kotlin/org/http4k/lens/lensSpec.kt:311	zonedDateTime	-	312:495 312:629
+615	src/main/kotlin/org/http4k/lens/lensSpec.kt:314	localDate	-	315:493 315:629
+616	src/main/kotlin/org/http4k/lens/lensSpec.kt:317	localTime	-	318:492 318:629
+617	src/main/kotlin/org/http4k/lens/lensSpec.kt:320	offsetTime	-	321:496 321:629
+618	src/main/kotlin/org/http4k/lens/lensSpec.kt:323	offsetDateTime	-	324:497 324:629
+619	src/main/kotlin/org/http4k/lens/lensSpec.kt:326	zoneId	-	326:498 326:629
+620	src/main/kotlin/org/http4k/lens/lensSpec.kt:327	zoneOffset	-	327:499 327:629
+621	src/main/kotlin/org/http4k/lens/lensSpec.kt:328	locale	-	328:504 328:629
+622	src/main/kotlin/org/http4k/lens/lensSpec.kt:329	basicCredentials	-	329:462 329:629
+623	src/main/kotlin/org/http4k/lens/lensSpec.kt:33	invoke	-	-
+624	src/main/kotlin/org/http4k/lens/lensSpec.kt:330	csv	-	331:465 331:629
+625	src/main/kotlin/org/http4k/lens/lensSpec.kt:333	csv	-	333:624
+626	src/main/kotlin/org/http4k/lens/lensSpec.kt:335	enum	-	336:463 336:628
+627	src/main/kotlin/org/http4k/lens/lensSpec.kt:338	enum	-	341:628
+628	src/main/kotlin/org/http4k/lens/lensSpec.kt:343	mapWithNewMeta	-	344:580
+629	src/main/kotlin/org/http4k/lens/lensSpec.kt:348	map	-	349:579
+630	src/main/kotlin/org/http4k/lens/lensSpec.kt:354	composite	-	358:566
+631	src/main/kotlin/org/http4k/lens/lensSpec.kt:360	composite	-	367:585
+632	src/main/kotlin/org/http4k/lens/lensSpec.kt:45	optional	-	-
+633	src/main/kotlin/org/http4k/lens/lensSpec.kt:50	required	-	-
+634	src/main/kotlin/org/http4k/lens/lensSpec.kt:55	defaulted	-	-
+635	src/main/kotlin/org/http4k/lens/lensSpec.kt:60	defaulted	-	-
+636	src/main/kotlin/org/http4k/lens/lensSpec.kt:75	map	-	75:582
+637	src/main/kotlin/org/http4k/lens/lensSpec.kt:77	defaulted	-	78:638
+638	src/main/kotlin/org/http4k/lens/lensSpec.kt:80	defaulted	-	-
+639	src/main/kotlin/org/http4k/lens/lensSpec.kt:93	optional	-	-
+640	src/main/kotlin/org/http4k/lens/path.kt:102	fixed	-	-
+641	src/main/kotlin/org/http4k/lens/path.kt:108	toString	-	-
+642	src/main/kotlin/org/http4k/lens/path.kt:110	iterator	-	-
+643	src/main/kotlin/org/http4k/lens/path.kt:115	string	-	-
+644	src/main/kotlin/org/http4k/lens/path.kt:116	nonEmptyString	-	116:480 116:668
+645	src/main/kotlin/org/http4k/lens/path.kt:117	nonBlankString	-	117:481 117:668
+646	src/main/kotlin/org/http4k/lens/path.kt:118	int	-	118:473 118:669
+647	src/main/kotlin/org/http4k/lens/path.kt:119	long	-	119:474 119:669
+648	src/main/kotlin/org/http4k/lens/path.kt:120	double	-	120:475 120:669
+649	src/main/kotlin/org/http4k/lens/path.kt:121	float	-	121:476 121:669
+650	src/main/kotlin/org/http4k/lens/path.kt:122	bigInteger	-	122:478 122:669
+651	src/main/kotlin/org/http4k/lens/path.kt:123	bigDecimal	-	123:477 123:669
+652	src/main/kotlin/org/http4k/lens/path.kt:124	boolean	-	124:479 124:669
+653	src/main/kotlin/org/http4k/lens/path.kt:125	base64	-	125:489 125:668
+654	src/main/kotlin/org/http4k/lens/path.kt:126	uuid	-	126:488 126:668
+655	src/main/kotlin/org/http4k/lens/path.kt:127	uri	-	127:486 127:668
+656	src/main/kotlin/org/http4k/lens/path.kt:128	regex	-	128:482 128:668
+657	src/main/kotlin/org/http4k/lens/path.kt:129	regexObject	-	129:483 129:668
+658	src/main/kotlin/org/http4k/lens/path.kt:130	urlEncoded	-	130:484 130:668
+659	src/main/kotlin/org/http4k/lens/path.kt:131	duration	-	131:485 131:668
+660	src/main/kotlin/org/http4k/lens/path.kt:132	yearMonth	-	132:491 132:668
+661	src/main/kotlin/org/http4k/lens/path.kt:133	instant	-	133:490 133:668
+662	src/main/kotlin/org/http4k/lens/path.kt:134	dateTime	-	134:494 134:668
+663	src/main/kotlin/org/http4k/lens/path.kt:135	zonedDateTime	-	136:495 136:668
+664	src/main/kotlin/org/http4k/lens/path.kt:138	localDate	-	138:493 138:668
+665	src/main/kotlin/org/http4k/lens/path.kt:139	localTime	-	139:492 139:668
+666	src/main/kotlin/org/http4k/lens/path.kt:141	enum	-	142:463 142:464 141:669
+667	src/main/kotlin/org/http4k/lens/path.kt:145	enum	-	145:669
+668	src/main/kotlin/org/http4k/lens/path.kt:148	map	-	148:675
+669	src/main/kotlin/org/http4k/lens/path.kt:150	mapWithNewMeta	-	151:676
+670	src/main/kotlin/org/http4k/lens/path.kt:21	invoke	-	-
+671	src/main/kotlin/org/http4k/lens/path.kt:27	toString	-	-
+672	src/main/kotlin/org/http4k/lens/path.kt:36	invoke	-	-
+673	src/main/kotlin/org/http4k/lens/path.kt:43	of	-	-
+674	src/main/kotlin/org/http4k/lens/path.kt:53	map	-	53:582
+675	src/main/kotlin/org/http4k/lens/path.kt:66	map	-	67:582 67:606
+676	src/main/kotlin/org/http4k/lens/path.kt:69	mapWithNewMeta	-	73:582 73:606
+677	src/main/kotlin/org/http4k/lens/path.kt:78	of	-	-
+678	src/main/kotlin/org/http4k/lens/query.kt:14	enum	-	15:463 15:464 14:628
+679	src/main/kotlin/org/http4k/lens/values4kExtensions.kt:14	value	-	14:579
+680	src/main/kotlin/org/http4k/lens/values4kExtensions.kt:9	value	-	9:675
+681	src/main/kotlin/org/http4k/lens/webForm.kt:18	plus	-	-
+682	src/main/kotlin/org/http4k/lens/webForm.kt:21	minus	-	-
+683	src/main/kotlin/org/http4k/lens/webForm.kt:24	webForm	-	26:4 29:64 25:511 26:523 27:523 30:523 28:684
+684	src/main/kotlin/org/http4k/lens/webForm.kt:34	formParametersFrom	-	-
+685	src/main/kotlin/org/http4k/lens/webForm.kt:42	enum	-	42:463 42:629
+686	src/main/kotlin/org/http4k/metrics/MetricsDefaults.kt:14	replaceRegexes	-	-
+687	src/main/kotlin/org/http4k/routing/ResourceLoader.kt:13	load	-	-
+688	src/main/kotlin/org/http4k/routing/ResourceLoader.kt:16	Classpath	-	-
+689	src/main/kotlin/org/http4k/routing/ResourceLoader.kt:36	load	-	-
+690	src/main/kotlin/org/http4k/routing/ResourceLoader.kt:39	Directory	-	-
+691	src/main/kotlin/org/http4k/routing/ResourceLoader.kt:42	load	-	44:692
+692	src/main/kotlin/org/http4k/routing/ResourceLoader.kt:48	isUnder	-	-
+693	src/main/kotlin/org/http4k/routing/Router.kt:104	match	-	105:705 107:714
+694	src/main/kotlin/org/http4k/routing/Router.kt:110	withBasePath	-	110:696 110:706
+695	src/main/kotlin/org/http4k/routing/Router.kt:112	withFilter	-	112:696 112:707
+696	src/main/kotlin/org/http4k/routing/Router.kt:117	from	-	-
+697	src/main/kotlin/org/http4k/routing/Router.kt:122	match	-	-
+698	src/main/kotlin/org/http4k/routing/Router.kt:124	withBasePath	-	126:123 125:724
+699	src/main/kotlin/org/http4k/routing/Router.kt:129	withFilter	-	131:57 130:723
+700	src/main/kotlin/org/http4k/routing/Router.kt:138	match	-	139:123 139:125
+701	src/main/kotlin/org/http4k/routing/Router.kt:143	withBasePath	-	-
+702	src/main/kotlin/org/http4k/routing/Router.kt:152	match	-	153:125
+703	src/main/kotlin/org/http4k/routing/Router.kt:158	withBasePath	-	159:123 161:724
+704	src/main/kotlin/org/http4k/routing/Router.kt:165	withFilter	-	167:57 166:723
+705	src/main/kotlin/org/http4k/routing/Router.kt:21	match	-	-
+706	src/main/kotlin/org/http4k/routing/Router.kt:26	withBasePath	-	26:782
+707	src/main/kotlin/org/http4k/routing/Router.kt:31	withFilter	-	-
+708	src/main/kotlin/org/http4k/routing/Router.kt:54	invoke	-	-
+709	src/main/kotlin/org/http4k/routing/Router.kt:55	aggregatedBy	-	-
+710	src/main/kotlin/org/http4k/routing/Router.kt:59	aggregatedBy	-	-
+711	src/main/kotlin/org/http4k/routing/Router.kt:63	aggregatedBy	-	-
+712	src/main/kotlin/org/http4k/routing/Router.kt:67	aggregatedBy	-	-
+713	src/main/kotlin/org/http4k/routing/Router.kt:70	compareTo	-	-
+714	src/main/kotlin/org/http4k/routing/Router.kt:71	aggregatedBy	-	-
+715	src/main/kotlin/org/http4k/routing/Router.kt:74	and	-	-
+716	src/main/kotlin/org/http4k/routing/Router.kt:84	match	-	85:705 87:714
+717	src/main/kotlin/org/http4k/routing/Router.kt:90	withBasePath	-	90:706 90:719
+718	src/main/kotlin/org/http4k/routing/Router.kt:92	withFilter	-	92:707 92:719
+719	src/main/kotlin/org/http4k/routing/Router.kt:99	from	-	-
+720	src/main/kotlin/org/http4k/routing/RouterBasedHttpHandler.kt:19	invoke	-	-
+721	src/main/kotlin/org/http4k/routing/RouterBasedHttpHandler.kt:25	withFilter	-	27:57 28:57 26:707
+722	src/main/kotlin/org/http4k/routing/RouterBasedHttpHandler.kt:31	withBasePath	-	31:706
+723	src/main/kotlin/org/http4k/routing/RoutingHttpHandler.kt:17	withFilter	-	-
+724	src/main/kotlin/org/http4k/routing/RoutingHttpHandler.kt:18	withBasePath	-	-
+725	src/main/kotlin/org/http4k/routing/RoutingHttpHandler.kt:22	to	-	26:123 25:722 24:729 25:729 26:729 24:781 25:782 26:782 24:802
+726	src/main/kotlin/org/http4k/routing/extensions.kt:14	asRouter	-	-
+727	src/main/kotlin/org/http4k/routing/extensions.kt:16	match	-	-
+728	src/main/kotlin/org/http4k/routing/extensions.kt:20	path	-	21:126
+729	src/main/kotlin/org/http4k/routing/extensions.kt:25	asRouter	-	-
+730	src/main/kotlin/org/http4k/routing/extensions.kt:26	match	-	-
+731	src/main/kotlin/org/http4k/routing/extensions.kt:33	withBasePath	-	-
+732	src/main/kotlin/org/http4k/routing/extensions.kt:36	and	-	36:729 36:782
+733	src/main/kotlin/org/http4k/routing/extensions.kt:38	bind	-	38:729
+734	src/main/kotlin/org/http4k/routing/extensions.kt:39	bind	-	39:729
+735	src/main/kotlin/org/http4k/routing/inspect/inspection.kt:11	prettify	-	11:737
+736	src/main/kotlin/org/http4k/routing/inspect/inspection.kt:13	prettify	-	13:737
+737	src/main/kotlin/org/http4k/routing/inspect/inspection.kt:30	prettify	-	31:738 32:739 33:744
+738	src/main/kotlin/org/http4k/routing/inspect/inspection.kt:36	orRendering	-	44:737 38:744 43:744 44:744 45:744
+739	src/main/kotlin/org/http4k/routing/inspect/inspection.kt:49	andRenderer	-	54:737 51:744 53:744 54:744 55:744
+740	src/main/kotlin/org/http4k/routing/inspect/inspection.kt:59	resolveStyle	-	-
+741	src/main/kotlin/org/http4k/routing/inspect/style.kt:33	invoke	-	-
+742	src/main/kotlin/org/http4k/routing/inspect/style.kt:38	pseudo	-	-
+743	src/main/kotlin/org/http4k/routing/inspect/style.kt:40	pseudo	-	-
+744	src/main/kotlin/org/http4k/routing/inspect/style.kt:6	styled	-	-
+745	src/main/kotlin/org/http4k/routing/messages.kt:23	equals	-	-
+746	src/main/kotlin/org/http4k/routing/messages.kt:25	hashCode	-	-
+747	src/main/kotlin/org/http4k/routing/messages.kt:27	toString	-	-
+748	src/main/kotlin/org/http4k/routing/messages.kt:29	method	-	29:194
+749	src/main/kotlin/org/http4k/routing/messages.kt:31	uri	-	31:195
+750	src/main/kotlin/org/http4k/routing/messages.kt:33	query	-	33:196
+751	src/main/kotlin/org/http4k/routing/messages.kt:35	removeQuery	-	35:199
+752	src/main/kotlin/org/http4k/routing/messages.kt:37	removeQueries	-	37:200
+753	src/main/kotlin/org/http4k/routing/messages.kt:39	source	-	39:201
+754	src/main/kotlin/org/http4k/routing/messages.kt:41	header	-	41:202
+755	src/main/kotlin/org/http4k/routing/messages.kt:43	headers	-	43:203
+756	src/main/kotlin/org/http4k/routing/messages.kt:45	replaceHeader	-	45:204
+757	src/main/kotlin/org/http4k/routing/messages.kt:47	replaceHeaders	-	47:205
+758	src/main/kotlin/org/http4k/routing/messages.kt:49	removeHeader	-	49:206
+759	src/main/kotlin/org/http4k/routing/messages.kt:51	removeHeaders	-	51:207
+760	src/main/kotlin/org/http4k/routing/messages.kt:53	body	-	53:208
+761	src/main/kotlin/org/http4k/routing/messages.kt:55	body	-	55:209
+762	src/main/kotlin/org/http4k/routing/messages.kt:57	body	-	57:210
+763	src/main/kotlin/org/http4k/routing/messages.kt:61	equals	-	-
+764	src/main/kotlin/org/http4k/routing/messages.kt:63	hashCode	-	-
+765	src/main/kotlin/org/http4k/routing/messages.kt:65	toString	-	-
+766	src/main/kotlin/org/http4k/routing/messages.kt:67	header	-	67:235
+767	src/main/kotlin/org/http4k/routing/messages.kt:69	headers	-	69:236
+768	src/main/kotlin/org/http4k/routing/messages.kt:71	replaceHeader	-	71:237
+769	src/main/kotlin/org/http4k/routing/messages.kt:73	replaceHeaders	-	73:238
+770	src/main/kotlin/org/http4k/routing/messages.kt:75	removeHeader	-	75:239
+771	src/main/kotlin/org/http4k/routing/messages.kt:77	removeHeaders	-	77:240
+772	src/main/kotlin/org/http4k/routing/messages.kt:79	body	-	79:241
+773	src/main/kotlin/org/http4k/routing/messages.kt:81	body	-	81:242
+774	src/main/kotlin/org/http4k/routing/messages.kt:83	body	-	83:243
+775	src/main/kotlin/org/http4k/routing/messages.kt:85	status	-	85:244
+776	src/main/kotlin/org/http4k/routing/routing.kt:12	routes	-	12:719
+777	src/main/kotlin/org/http4k/routing/routing.kt:14	bind	-	-
+778	src/main/kotlin/org/http4k/routing/routing.kt:15	bind	-	15:724
+779	src/main/kotlin/org/http4k/routing/routing.kt:16	bind	-	17:123
+780	src/main/kotlin/org/http4k/routing/routing.kt:19	bind	-	20:782
+781	src/main/kotlin/org/http4k/routing/routing.kt:22	bind	-	22:782
+782	src/main/kotlin/org/http4k/routing/routing.kt:23	and	-	23:696
+783	src/main/kotlin/org/http4k/routing/routing.kt:29	reverseProxy	-	29:784
+784	src/main/kotlin/org/http4k/routing/routing.kt:34	reverseProxyRouting	-	34:776 37:785
+785	src/main/kotlin/org/http4k/routing/routing.kt:41	hostHeaderOrUri	-	43:191 44:726
+786	src/main/kotlin/org/http4k/routing/routing.kt:49	query	-	50:198 50:726
+787	src/main/kotlin/org/http4k/routing/routing.kt:55	query	-	55:786
+788	src/main/kotlin/org/http4k/routing/routing.kt:60	queries	-	60:197 60:726
+789	src/main/kotlin/org/http4k/routing/routing.kt:65	header	-	66:191 66:726
+790	src/main/kotlin/org/http4k/routing/routing.kt:71	header	-	71:789
+791	src/main/kotlin/org/http4k/routing/routing.kt:76	headers	-	76:181 76:726
+792	src/main/kotlin/org/http4k/routing/routing.kt:81	body	-	81:726
+793	src/main/kotlin/org/http4k/routing/routing.kt:87	body	-	87:192 87:726
+794	src/main/kotlin/org/http4k/routing/routing.kt:9	routes	-	10:776
+795	src/main/kotlin/org/http4k/routing/spa.kt:17	singlePageApp	-	18:688
+796	src/main/kotlin/org/http4k/routing/spa.kt:31	invoke	-	32:803 37:803
+797	src/main/kotlin/org/http4k/routing/spa.kt:46	match	-	-
+798	src/main/kotlin/org/http4k/routing/spa.kt:51	withFilter	-	52:801
+799	src/main/kotlin/org/http4k/routing/spa.kt:54	withBasePath	-	55:802
+800	src/main/kotlin/org/http4k/routing/static.kt:24	static	-	25:688
+801	src/main/kotlin/org/http4k/routing/static.kt:38	withFilter	-	38:56
+802	src/main/kotlin/org/http4k/routing/static.kt:40	withBasePath	-	-
+803	src/main/kotlin/org/http4k/routing/static.kt:45	match	-	46:57
+804	src/main/kotlin/org/http4k/routing/static.kt:49	invoke	-	-
+805	src/main/kotlin/org/http4k/routing/static.kt:59	invoke	-	62:63 66:241 65:260 61:687 60:806
+806	src/main/kotlin/org/http4k/routing/static.kt:71	convertPath	-	-
+807	src/main/kotlin/org/http4k/routing/webJars.kt:8	webJars	-	8:688 8:800
+808	src/main/kotlin/org/http4k/security/CredentialsProvider.kt:17	Refreshing	-	-
+809	src/main/kotlin/org/http4k/security/CredentialsProvider.kt:26	invoke	-	33:810 28:811 29:811
+810	src/main/kotlin/org/http4k/security/CredentialsProvider.kt:35	refresh	-	40:811 44:811
+811	src/main/kotlin/org/http4k/security/CredentialsProvider.kt:53	expiresWithin	-	-
+812	src/main/kotlin/org/http4k/security/HmacSha256.kt:10	hash	-	10:813
+813	src/main/kotlin/org/http4k/security/HmacSha256.kt:12	hash	-	12:878
+814	src/main/kotlin/org/http4k/security/HmacSha256.kt:14	hmacSHA256	-	-
+815	src/main/kotlin/org/http4k/server/HttpExchangeHandler.kt:15	populate	-	-
+816	src/main/kotlin/org/http4k/server/HttpExchangeHandler.kt:25	toRequest	-	31:52 29:103 30:103 29:110 33:201 32:203 31:210 26:829
+817	src/main/kotlin/org/http4k/server/HttpExchangeHandler.kt:36	handle	-	39:815 39:816
+818	src/main/kotlin/org/http4k/server/SunHttp.kt:14	toServer	-	14:820
+819	src/main/kotlin/org/http4k/server/SunHttpLoom.kt:12	toServer	-	13:820
+820	src/main/kotlin/org/http4k/server/SunHttpServer.kt:10	SunHttpServer	-	-
+821	src/main/kotlin/org/http4k/server/SunHttpServer.kt:16	port	-	-
+822	src/main/kotlin/org/http4k/server/SunHttpServer.kt:20	start	-	-
+823	src/main/kotlin/org/http4k/server/SunHttpServer.kt:26	stop	-	-
+824	src/main/kotlin/org/http4k/server/http4kServer.kt:10	block	-	-
+825	src/main/kotlin/org/http4k/server/http4kServer.kt:11	close	-	12:831
+826	src/main/kotlin/org/http4k/server/http4kServer.kt:15	port	-	-
+827	src/main/kotlin/org/http4k/server/http4kServer.kt:32	toServer	-	-
+828	src/main/kotlin/org/http4k/server/http4kServer.kt:35	asServer	-	35:827
+829	src/main/kotlin/org/http4k/server/http4kServer.kt:37	supportedOrNull	-	-
+830	src/main/kotlin/org/http4k/server/http4kServer.kt:8	start	-	-
+831	src/main/kotlin/org/http4k/server/http4kServer.kt:9	stop	-	-
+832	src/main/kotlin/org/http4k/servlet/Http4kServletAdapter.kt:19	handle	-	19:833 19:834
+833	src/main/kotlin/org/http4k/servlet/Http4kServletAdapter.kt:23	transferTo	-	-
+834	src/main/kotlin/org/http4k/servlet/Http4kServletAdapter.kt:29	asHttp4kRequest	-	31:52 30:103 32:201 31:203 31:210 31:835 30:837
+835	src/main/kotlin/org/http4k/servlet/Http4kServletAdapter.kt:34	headerParameters	-	35:836
+836	src/main/kotlin/org/http4k/servlet/Http4kServletAdapter.kt:37	asPairs	-	-
+837	src/main/kotlin/org/http4k/servlet/Http4kServletAdapter.kt:39	toQueryString	-	-
+838	src/main/kotlin/org/http4k/servlet/HttpHandlerServlet.kt:14	service	-	14:832
+839	src/main/kotlin/org/http4k/servlet/HttpHandlerServlet.kt:17	asServlet	-	-
+840	src/main/kotlin/org/http4k/servlet/jakarta/Http4kJakartaServletAdapter.kt:21	handle	-	22:841 22:842
+841	src/main/kotlin/org/http4k/servlet/jakarta/Http4kJakartaServletAdapter.kt:26	transferTo	-	-
+842	src/main/kotlin/org/http4k/servlet/jakarta/Http4kJakartaServletAdapter.kt:32	asHttp4kRequest	-	34:52 33:103 35:201 34:203 34:210 32:829 34:843 33:845
+843	src/main/kotlin/org/http4k/servlet/jakarta/Http4kJakartaServletAdapter.kt:38	headerParameters	-	39:844
+844	src/main/kotlin/org/http4k/servlet/jakarta/Http4kJakartaServletAdapter.kt:41	asPairs	-	-
+845	src/main/kotlin/org/http4k/servlet/jakarta/Http4kJakartaServletAdapter.kt:43	toQueryString	-	-
+846	src/main/kotlin/org/http4k/servlet/jakarta/HttpHandlerServlet.kt:14	service	-	14:840
+847	src/main/kotlin/org/http4k/servlet/jakarta/HttpHandlerServlet.kt:17	asServlet	-	-
+848	src/main/kotlin/org/http4k/testing/RecordingEvents.kt:13	iterator	-	-
+849	src/main/kotlin/org/http4k/testing/RecordingEvents.kt:15	invoke	-	-
+850	src/main/kotlin/org/http4k/testing/RecordingEvents.kt:19	toString	-	-
+851	src/main/kotlin/org/http4k/traffic/ReadWriteCache.kt:15	Disk	-	17:867 16:872
+852	src/main/kotlin/org/http4k/traffic/ReadWriteCache.kt:22	Memory	-	24:868 23:873
+853	src/main/kotlin/org/http4k/traffic/ReadWriteStream.kt:15	Disk	-	16:857 16:869
+854	src/main/kotlin/org/http4k/traffic/ReadWriteStream.kt:21	Memory	-	22:861 22:870
+855	src/main/kotlin/org/http4k/traffic/Replay.kt:13	requests	-	-
+856	src/main/kotlin/org/http4k/traffic/Replay.kt:14	responses	-	-
+857	src/main/kotlin/org/http4k/traffic/Replay.kt:20	DiskStream	-	-
+858	src/main/kotlin/org/http4k/traffic/Replay.kt:21	requests	-	21:860
+859	src/main/kotlin/org/http4k/traffic/Replay.kt:23	responses	-	23:860
+860	src/main/kotlin/org/http4k/traffic/Replay.kt:25	read	-	26:874
+861	src/main/kotlin/org/http4k/traffic/Replay.kt:34	MemoryStream	-	-
+862	src/main/kotlin/org/http4k/traffic/Replay.kt:35	requests	-	-
+863	src/main/kotlin/org/http4k/traffic/Replay.kt:36	responses	-	-
+864	src/main/kotlin/org/http4k/traffic/Responder.kt:21	from	-	21:57
+865	src/main/kotlin/org/http4k/traffic/Responder.kt:26	from	-	31:57 27:856
+866	src/main/kotlin/org/http4k/traffic/Sink.kt:13	set	-	-
+867	src/main/kotlin/org/http4k/traffic/Sink.kt:19	DiskTree	-	20:874 20:875 21:877 22:877
+868	src/main/kotlin/org/http4k/traffic/Sink.kt:28	MemoryMap	-	-
+869	src/main/kotlin/org/http4k/traffic/Sink.kt:36	DiskStream	-	42:877 43:877
+870	src/main/kotlin/org/http4k/traffic/Sink.kt:49	MemoryStream	-	-
+871	src/main/kotlin/org/http4k/traffic/Source.kt:12	get	-	-
+872	src/main/kotlin/org/http4k/traffic/Source.kt:18	DiskTree	-	20:269 19:874 19:875
+873	src/main/kotlin/org/http4k/traffic/Source.kt:27	MemoryMap	-	-
+874	src/main/kotlin/org/http4k/traffic/internal.kt:17	toBaseFolder	-	-
+875	src/main/kotlin/org/http4k/traffic/internal.kt:19	toFolder	-	20:1
+876	src/main/kotlin/org/http4k/traffic/internal.kt:23	toFile	-	-
+877	src/main/kotlin/org/http4k/traffic/internal.kt:9	writeTo	-	10:876
+878	src/main/kotlin/org/http4k/util/Hex.kt:4	hex	-	-
+879	src/main/kotlin/org/http4k/util/Hex.kt:6	unhex	-	-
+880	src/main/kotlin/org/http4k/util/loadMetaResource.kt:3	loadMetaResource	-	-
+881	src/test/kotlin/org/http4k/CurlTest.kt:15	generates for simple get request	T001	16:174
+882	src/test/kotlin/org/http4k/CurlTest.kt:21	generates for request with query	T002	22:174 22:196
+883	src/test/kotlin/org/http4k/CurlTest.kt:27	includes headers	T003	28:174 28:202
+884	src/test/kotlin/org/http4k/CurlTest.kt:33	deals with headers with quotes	T004	34:174 34:202
+885	src/test/kotlin/org/http4k/CurlTest.kt:39	includes body data	T005	40:133 40:174 40:208
+886	src/test/kotlin/org/http4k/CurlTest.kt:45	escapes body form	T006	46:133 46:174 46:208
+887	src/test/kotlin/org/http4k/CurlTest.kt:51	escapes body string	T007	52:174 52:209
+888	src/test/kotlin/org/http4k/CurlTest.kt:57	does not realise stream body	T008	59:174 58:210
+889	src/test/kotlin/org/http4k/CurlTest.kt:65	limits the entity if it's too large	T009	67:174 67:209
+890	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:35	start	-	37:56 38:57 39:826 39:828 39:830 37:892 36:893
+891	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:41	clientFor	-	43:56 44:57 43:103 42:339 43:342 43:895
+892	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:46	makeCalls	-	-
+893	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:53	recordTraces	-	-
+894	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:54	traces	-	-
+895	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:55	port	-	-
+896	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:58	single server call	T010	59:890 60:891 64:894
+897	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:71	server to server call	T011	72:890 73:890 73:891 74:891 78:894 79:894
+898	src/test/kotlin/org/http4k/TracingFunctionalTest.kt:87	multiple calls	T012	88:890 89:890 90:890 90:891 91:891 95:894 96:894 97:894
+899	src/test/kotlin/org/http4k/client/AbstractHttpClientContract.kt:22	before	-	24:56 25:57 24:351 26:828 26:830
+900	src/test/kotlin/org/http4k/client/AbstractHttpClientContract.kt:29	testImageBytes	-	-
+901	src/test/kotlin/org/http4k/client/AbstractHttpClientContract.kt:32	after	-	33:831
+902	src/test/kotlin/org/http4k/client/AsyncHttpHandlerContract.kt:25	close	-	26:33
+903	src/test/kotlin/org/http4k/client/AsyncHttpHandlerContract.kt:30	can make call	T013	36:181 37:181 38:181 39:192 33:196 34:202 34:209
+904	src/test/kotlin/org/http4k/client/AsyncHttpHandlerContract.kt:47	socket timeouts are converted into 504	T014	-
+905	src/test/kotlin/org/http4k/client/AsyncHttpHandlerContract.kt:57	fails with no protocol	T015	59:202
+906	src/test/kotlin/org/http4k/client/HttpClientContract.kt:105	does not store cookies	T023	111:192 106:196
+907	src/test/kotlin/org/http4k/client/HttpClientContract.kt:115	filters enable cookies and redirects	T024	116:56 116:57 121:192 118:196
+908	src/test/kotlin/org/http4k/client/HttpClientContract.kt:125	empty body	T025	128:192
+909	src/test/kotlin/org/http4k/client/HttpClientContract.kt:132	redirection response	T026	134:57 136:192 134:196
+910	src/test/kotlin/org/http4k/client/HttpClientContract.kt:140	send binary data	T027	142:192 141:208 141:900
+911	src/test/kotlin/org/http4k/client/HttpClientContract.kt:147	download binary data	T028	149:192 149:900
+912	src/test/kotlin/org/http4k/client/HttpClientContract.kt:153	socket timeouts are converted into 504	T029	-
+913	src/test/kotlin/org/http4k/client/HttpClientContract.kt:160	connection refused are converted into 503	T030	-
+914	src/test/kotlin/org/http4k/client/HttpClientContract.kt:167	unknown host are converted into 503	T031	-
+915	src/test/kotlin/org/http4k/client/HttpClientContract.kt:174	can retrieve body for different statuses	T032	178:192 176:196
+916	src/test/kotlin/org/http4k/client/HttpClientContract.kt:183	handles response with custom status message	T033	185:196
+917	src/test/kotlin/org/http4k/client/HttpClientContract.kt:193	handles empty response body for different statuses	T034	197:192 195:196
+918	src/test/kotlin/org/http4k/client/HttpClientContract.kt:202	requests have expected headers	T035	210:919 211:919 212:919 213:919 214:919 215:919
+919	src/test/kotlin/org/http4k/client/HttpClientContract.kt:203	checkNoBannedHeaders	-	205:192 206:192 208:193
+920	src/test/kotlin/org/http4k/client/HttpClientContract.kt:219	can send multiple headers with same name	T036	220:202
+921	src/test/kotlin/org/http4k/client/HttpClientContract.kt:226	can receive multiple headers with same name	T037	229:191
+922	src/test/kotlin/org/http4k/client/HttpClientContract.kt:233	can send multiple cookies	T038	234:164
+923	src/test/kotlin/org/http4k/client/HttpClientContract.kt:240	can receive multiple cookies	T039	243:169
+924	src/test/kotlin/org/http4k/client/HttpClientContract.kt:247	unhandled exceptions converted into 500	T040	-
+925	src/test/kotlin/org/http4k/client/HttpClientContract.kt:254	unknown host is correctly reported	T041	258:98
+926	src/test/kotlin/org/http4k/client/HttpClientContract.kt:262	fails with no protocol	T042	264:202
+927	src/test/kotlin/org/http4k/client/HttpClientContract.kt:269	host header not abusable	T043	271:192 270:202
+928	src/test/kotlin/org/http4k/client/HttpClientContract.kt:276	sanitises uri	T044	278:192
+929	src/test/kotlin/org/http4k/client/HttpClientContract.kt:44	can forward response body to another request	T016	47:192 46:208
+930	src/test/kotlin/org/http4k/client/HttpClientContract.kt:51	can make call	T017	57:181 58:181 59:181 60:192 53:196 54:202 54:209
+931	src/test/kotlin/org/http4k/client/HttpClientContract.kt:64	performs simple GET request	T018	68:192 65:196
+932	src/test/kotlin/org/http4k/client/HttpClientContract.kt:72	performs simple POST request	T019	76:192 73:209
+933	src/test/kotlin/org/http4k/client/HttpClientContract.kt:80	performs simple POST request - stream	T020	84:192 81:210
+934	src/test/kotlin/org/http4k/client/HttpClientContract.kt:88	performs simple DELETE request	T021	93:192
+935	src/test/kotlin/org/http4k/client/HttpClientContract.kt:97	does not follow redirects	T022	101:181
+936	src/test/kotlin/org/http4k/client/Java8HttpClientTest.kt:22	allow configuring read timeout	T045	24:196
+937	src/test/kotlin/org/http4k/client/Java8HttpClientTest.kt:29	allow configuring connect timeout	T046	-
+938	src/test/kotlin/org/http4k/client/JavaHttpClientTest.kt:23	handles response with custom status message	-	24:916
+939	src/test/kotlin/org/http4k/client/JavaHttpClientTest.kt:28	supports gzipped content	T047	29:57 33:202 29:242 33:826 29:828 30:830 37:831
+940	src/test/kotlin/org/http4k/client/JavaHttpClientTest.kt:42	unknown host is correctly reported	-	-
+941	src/test/kotlin/org/http4k/client/ServerForClientContract.kt:100	testImageBytes	-	-
+942	src/test/kotlin/org/http4k/client/ServerForClientContract.kt:26	invoke	-	-
+943	src/test/kotlin/org/http4k/core/BodyTest.kt:11	body string	T048	12:192 12:242
+944	src/test/kotlin/org/http4k/core/BodyTest.kt:16	body bytebuffer	T049	17:192 17:241
+945	src/test/kotlin/org/http4k/core/BodyTest.kt:22	body stream	T050	23:241
+946	src/test/kotlin/org/http4k/core/BodyTest.kt:28	string body can be streamed	T051	-
+947	src/test/kotlin/org/http4k/core/BodyTest.kt:33	stream body allow for equality by consuming its stream	T052	-
+948	src/test/kotlin/org/http4k/core/BodyTest.kt:38	can consume stream body as payload more than once	T053	-
+949	src/test/kotlin/org/http4k/core/BodyTest.kt:45	can not consume stream body as stream more than once	T054	-
+950	src/test/kotlin/org/http4k/core/BodyTest.kt:52	stream body generates consistent hashing by consuming its stream	T055	-
+951	src/test/kotlin/org/http4k/core/BodyTest.kt:57	can construct with array backed ByteBuffer	T056	-
+952	src/test/kotlin/org/http4k/core/BodyTest.kt:65	can construct with read only array backed ByteBuffer	T057	-
+953	src/test/kotlin/org/http4k/core/BodyTest.kt:73	can construct with non-array backed ByteBuffer	T058	-
+954	src/test/kotlin/org/http4k/core/BodyTest.kt:86	correct length and bytes when created from ByteBuffer	T059	-
+955	src/test/kotlin/org/http4k/core/BodyTest.kt:99	correct string contents when created from ByteBuffer	T060	-
+956	src/test/kotlin/org/http4k/core/ContentTypeTest.kt:16	compare content types without directive	T061	17:42 18:42 19:42 20:42
+957	src/test/kotlin/org/http4k/core/ContentTypeTest.kt:24	directive to header value	T062	25:41 26:41 27:41 28:41 29:41 30:41 26:44
+958	src/test/kotlin/org/http4k/core/FilterTest.kt:20	can manipulate value on way in and out of service	T063	21:56 21:57 22:103 23:181 24:181
+959	src/test/kotlin/org/http4k/core/FilterTest.kt:28	applies in order of chain	T064	40:56 40:57 41:103 31:181 36:181 42:181 41:202 31:204 36:204
+960	src/test/kotlin/org/http4k/core/FilterTest.kt:46	application order equivalence	T065	48:56 49:56 53:56 55:56 50:57 57:57 59:103 61:181 62:181 48:962 49:962 54:962 55:962
+961	src/test/kotlin/org/http4k/core/FilterTest.kt:66	initiates filter only once	T066	74:57 76:103 77:103
+962	src/test/kotlin/org/http4k/core/FilterTest.kt:82	appendHeader	-	83:181 83:204
+963	src/test/kotlin/org/http4k/core/FormTest.kt:14	can add to request and extract it	T067	17:133 19:134 17:208
+964	src/test/kotlin/org/http4k/core/FormTest.kt:25	can add individual form parameters	T068	28:134 26:135
+965	src/test/kotlin/org/http4k/core/FormTest.kt:35	can handle stream body	T069	38:133 40:134 38:210
+966	src/test/kotlin/org/http4k/core/HttpHandlerTest.kt:14	basic_handler	T070	-
+967	src/test/kotlin/org/http4k/core/HttpHandlerTest.kt:21	query_parameters	T071	23:196 22:197 22:242 24:242
+968	src/test/kotlin/org/http4k/core/HttpHandlerTest.kt:28	form_handling	T072	29:131 32:133 34:192 32:208 29:242
+969	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:100	cannot invalid request method	T080	101:272 101:974
+970	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:105	cannot parse invalid request line	T081	106:272 106:974
+971	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:110	cannot parse empty response	T082	111:269 111:974
+972	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:115	cannot parse invalid response status code	T083	116:269 116:974
+973	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:120	parse using other character as line break	T084	122:103 122:208 121:272
+974	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:126	assertParsingFailure	-	-
+975	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:135	toPayload	-	-
+976	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:14	represents request as string	T073	15:103 16:202 17:202 18:202 19:208 26:975
+977	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:30	represents response as string	T074	32:235 33:235 34:235 35:242 42:975
+978	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:46	parses request string	T075	53:103 54:202 55:202 56:202 57:202 58:208 47:272 53:975
+979	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:63	parses response string	T076	72:235 73:235 74:235 75:235 76:242 64:269 71:975
+980	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:81	parse response with other status	T077	82:242 83:242 82:269
+981	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:87	parse status without description	T078	88:269 91:975
+982	src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt:95	cannot parse empty request	T079	96:272 96:974
+983	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:14	can_modify_body	T085	16:241
+984	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:20	can_modify_status	T086	21:244
+985	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:25	can_add_headers	T087	26:235
+986	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:32	can_remove_header	T088	33:235 33:239
+987	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:39	can_remove_headers_response	T089	40:235 40:240
+988	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:45	can_remove_headers_response_default	T090	46:235 46:240
+989	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:51	can_remove_headers_request	T091	52:202 52:207
+990	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:57	can_remove_queries	T092	59:73 58:196 58:200
+991	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:63	can_remove_queries_default	T093	65:73 64:196 64:200
+992	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:69	can_remove_headers_request_default	T094	70:202 70:207
+993	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:75	header_removal_is_case_insensitive	T095	76:235 76:239
+994	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:82	can_replace_header	T096	83:235 83:237 83:239
+995	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:89	can_replace_headers	T097	90:235 91:235 91:238
+996	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:97	multiple headers with different cases are all retreived	T098	107:997 108:997
+997	src/test/kotlin/org/http4k/core/HttpMessageTest.kt:98	checkHeaderInsensitivity	-	100:182 101:182 102:182 104:191
+998	src/test/kotlin/org/http4k/core/HttpTransactionTest.kt:17	cannot get the routing group from a standard Response	T099	18:103
+999	src/test/kotlin/org/http4k/core/HttpTransactionTest.kt:22	can get the routing group from a RoutedResponse	T100	24:103 23:123
+1000	src/test/kotlin/org/http4k/core/HttpTransactionTest.kt:28	can create with request and response extensions	T101	33:123 36:123
+1001	src/test/kotlin/org/http4k/core/MimeTypesTest.kt:18	uses known content types from mime types file	T102	19:46 20:46 21:46 19:1005 20:1005 21:1005
+1002	src/test/kotlin/org/http4k/core/MimeTypesTest.kt:25	defaults back to octet stream for unknown file type	T103	26:46 27:46 26:1005 27:1005
+1003	src/test/kotlin/org/http4k/core/MimeTypesTest.kt:31	reuses standard types	T104	-
+1004	src/test/kotlin/org/http4k/core/MimeTypesTest.kt:36	can override content type	T105	37:1005
+1005	src/test/kotlin/org/http4k/core/MimeTypesTest.kt:40	assertCorrectContentTypeFoundFor	-	41:63 42:63
+1006	src/test/kotlin/org/http4k/core/ParametersTest.kt:10	extract_query_parameters	T106	11:67 12:67 13:67 14:67 11:68 12:68 13:68 14:68
+1007	src/test/kotlin/org/http4k/core/ParametersTest.kt:18	query_parameters_are_decoded	T107	19:67 20:67 19:68 20:68
+1008	src/test/kotlin/org/http4k/core/ParametersTest.kt:24	round_trip	T108	25:64 25:67
+1009	src/test/kotlin/org/http4k/core/ParametersTest.kt:29	can convert parameters to map	T109	30:65 36:66 37:66 38:66
+1010	src/test/kotlin/org/http4k/core/ParametersTest.kt:42	should split query param only into 2 strings	T110	43:67
+1011	src/test/kotlin/org/http4k/core/RequestContextTest.kt:12	can set and get a typed value from a RequestContext	T111	15:77
+1012	src/test/kotlin/org/http4k/core/RequestContextTest.kt:19	updating a value to null removes it	T112	-
+1013	src/test/kotlin/org/http4k/core/RequestContextTest.kt:27	returns null when missing	T113	-
+1014	src/test/kotlin/org/http4k/core/RequestContextsTest.kt:13	can get and set and remove a request context using just the request	T114	21:81 17:181 16:547 19:552 23:552
+1015	src/test/kotlin/org/http4k/core/RequestContextsTest.kt:27	you can roll your own	T115	-
+1016	src/test/kotlin/org/http4k/core/RequestContextsTest.kt:30	invoke	-	-
+1017	src/test/kotlin/org/http4k/core/RequestContextsTest.kt:31	invoke	-	-
+1018	src/test/kotlin/org/http4k/core/RequestContextsTest.kt:37	remove	-	-
+1019	src/test/kotlin/org/http4k/core/RequestTest.kt:11	extracts query parameters	T116	13:197 12:198 14:198 12:1022 13:1022 14:1022
+1020	src/test/kotlin/org/http4k/core/RequestTest.kt:18	differences in header order do not invalidate equality	T117	19:202 20:202
+1021	src/test/kotlin/org/http4k/core/RequestTest.kt:25	if multiple headers with the same key exist in two headers, they must be in the same order for the headers to be equal	T118	27:202 28:202 29:202 30:202 31:202 33:202 34:202 35:202 36:202 37:202 39:202 40:202 41:202 42:202 43:202
+1022	src/test/kotlin/org/http4k/core/RequestTest.kt:49	requestWithQuery	-	49:103
+1023	src/test/kotlin/org/http4k/core/RequestTest.kt:52	request has default src ip and port	T119	-
+1024	src/test/kotlin/org/http4k/core/RequestTest.kt:58	request has modifiable src ip and port	T120	60:201
+1025	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:12	adds public to response Cache-Control header	T121	13:94 15:181
+1026	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:19	adds private to response Cache-Control header	T122	20:82 22:181
+1027	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:26	adds no-cache to response Cache-Control header	T123	27:83 29:181
+1028	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:33	adds only-if-cached to response Cache-Control header	T124	34:84 36:181
+1029	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:40	adds must-revalidate to response Cache-Control header	T125	41:85 43:181
+1030	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:47	adds no-store to response Cache-Control header	T126	48:86 50:181
+1031	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:54	adds max-age to response Cache-Control header	T127	55:87 57:181
+1032	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:61	adds stale-while-revalidate to response Cache-Control header	T128	62:88 64:181
+1033	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:68	adds stale-if-error to response Cache-Control header	T129	69:89 71:181
+1034	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:75	can chain together multiple calls to add to the header	T130	76:82 76:87 76:94 78:181
+1035	src/test/kotlin/org/http4k/core/ResponseCacheExtTest.kt:82	should overwrite existing headers with new values	T131	84:82 85:83 86:86 87:87 88:89 84:94 90:181
+1036	src/test/kotlin/org/http4k/core/ResponseTest.kt:10	differences in header order do not invalidate equality	T132	11:235 12:235
+1037	src/test/kotlin/org/http4k/core/ResponseTest.kt:17	if multiple headers with the same key exist in two headers, they must be in the same order for the headers to be equal	T133	19:235 20:235 21:235 22:235 23:235 25:235 26:235 27:235 28:235 29:235 31:235 32:235 33:235 34:235 35:235
+1038	src/test/kotlin/org/http4k/core/StatusTest.kt:13	can override description	T134	14:96 16:98
+1039	src/test/kotlin/org/http4k/core/StatusTest.kt:20	equality does not include description	T135	21:96 22:96
+1040	src/test/kotlin/org/http4k/core/StatusTest.kt:26	hashcode does not include description	T136	27:96 28:96 27:97 28:97
+1041	src/test/kotlin/org/http4k/core/StatusTest.kt:32	can lookup server code by code	T137	34:95
+1042	src/test/kotlin/org/http4k/core/StatusTest.kt:39	use default description when there is no matching description for the status code	T138	-
+1043	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:101	canExtractFromUriWithEncodedSpace	T149	102:123 103:126
+1044	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:107	canGenerateUri	T150	108:123 109:127 109:1052 109:1053
+1045	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:113	doesNotDecodeSlashesWhenCapturing	T151	114:123 114:126
+1046	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:12	encodesOnlyPathParamsWhichDontContainForwardSlashes	T139	13:123 16:127 20:127 16:1052 20:1052 16:1053 20:1053
+1047	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:120	matchedValuesArePathDecoded	T152	121:123 121:126
+1048	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:126	capturingPathVariableWithSlashes	T153	127:123 128:125 129:126
+1049	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:133	doesNotMatchPathWithSlashesForUnnamedVariable	T154	134:123 135:123 134:125 135:125
+1050	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:139	doesNotMatchEmptyPathSegment	T155	140:123 141:123 140:125 141:125
+1051	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:146	greedyQualifiersAreNotReplaced	T156	148:123 148:125
+1052	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:151	pathParameters	-	-
+1053	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:153	pair	-	-
+1054	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:25	supportsMultiplePathParams	T140	26:123 27:125 28:126 31:127 31:1052 31:1053
+1055	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:35	doesNotCaptureEnd	T141	36:123 38:123 37:125 39:125 40:125 41:127 41:1052 41:1053
+1056	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:45	supportsCustomRegex	T142	46:123 47:125 48:125 49:126
+1057	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:53	canMatch	T143	54:123 55:123 56:123 57:123 58:123 54:125 55:125 56:125 57:125 58:125
+1058	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:62	canExtractFromUri	T144	63:123 64:126
+1059	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:68	fallbackDoesNotWork	T145	69:123 70:125
+1060	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:74	canExtractFromUri_withLeadingSlash	T146	75:123 76:126
+1061	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:82	canExtractFromUri_withTrailingSlash	T147	83:123 84:126 87:126
+1062	src/test/kotlin/org/http4k/core/UriTemplateTest.kt:93	canExtractFromUri_withMultipleSlashes	T148	94:123 95:126
+1063	src/test/kotlin/org/http4k/core/UriTest.kt:10	parsing a full uri	T157	12:103 20:114
+1064	src/test/kotlin/org/http4k/core/UriTest.kt:100	can extend existing uri path	T167	101:101 102:101 103:101 104:101 105:101 101:103 102:103 103:103 104:103 105:103
+1065	src/test/kotlin/org/http4k/core/UriTest.kt:109	can extend existing uri	T168	110:101 110:103
+1066	src/test/kotlin/org/http4k/core/UriTest.kt:114	can encode query param values	T169	119:73 115:103 118:114 117:118
+1067	src/test/kotlin/org/http4k/core/UriTest.kt:24	creating a full uri by hand	T158	25:103 26:105 27:106 28:107 29:108 31:109 32:110 30:111 34:114
+1068	src/test/kotlin/org/http4k/core/UriTest.kt:38	handles no prefixed slash in a path	T159	39:103 40:105 41:107 42:108 43:109 45:114
+1069	src/test/kotlin/org/http4k/core/UriTest.kt:49	equality for round tripping	T160	50:103 50:114
+1070	src/test/kotlin/org/http4k/core/UriTest.kt:54	can_parse_minimal_uri	T161	56:103 65:114
+1071	src/test/kotlin/org/http4k/core/UriTest.kt:69	handles_empty_uri	T162	70:103 70:114
+1072	src/test/kotlin/org/http4k/core/UriTest.kt:74	can_add_parameter	T163	75:103 75:114 75:117
+1073	src/test/kotlin/org/http4k/core/UriTest.kt:79	can_remove_parameter	T164	80:103 84:114 84:115 81:117 82:117 83:117
+1074	src/test/kotlin/org/http4k/core/UriTest.kt:88	parameters_can_be_defined_in_value	T165	89:103 89:117
+1075	src/test/kotlin/org/http4k/core/UriTest.kt:93	can encode a path segment correctly	T166	96:121
+1076	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:105	cookies can be added to the response	T179	110:144 108:172
+1077	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:114	cookies can be removed from the response	T180	119:161 116:235 117:235 118:235
+1078	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:128	cookies can be removed from the request	T181	133:160 130:202 131:202 132:202
+1079	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:142	cookies can be replaced in the response	T182	148:144 146:162 146:172
+1080	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:152	cookies can be stored in request	T183	153:163
+1081	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:159	cookies can be retrieved from request	T184	162:167 160:202
+1082	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:166	request stores multiple cookies in single header	T185	167:163
+1083	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:173	request can store cookies with special characters	T186	174:163
+1084	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:180	cookies can be extracted from response	T187	181:137 185:169
+1085	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:189	cookie without quoted value can be parsed	T188	190:138 190:146
+1086	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:194	cookie can be invalidated	T189	196:137 196:142 195:170
+1087	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:200	cookie can be invalidated at response level	T190	201:137 201:169 202:170 201:171 201:172
+1088	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:206	cookie with domain can be invalidated at response level	T191	207:137 207:169 208:170 207:171 207:172
+1089	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:21	full cookie creation	T170	25:136 23:137 26:138 27:139 28:140 24:142 29:143 31:144
+1090	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:212	cookie with various expires date formats parsed	T192	213:142 215:146 216:146 217:146 218:146 219:146 220:146 221:146
+1091	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:225	ignores unrecognized SameSite attribute	T193	228:146
+1092	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:232	forgives SameSite attributes that aren't strictly correct	T194	235:146 236:146 237:146
+1093	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:36	cookie expiry date is always in english	T171	40:142 42:144
+1094	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:49	cookie creation and parsing round trip	T172	53:136 51:137 54:138 55:139 56:140 52:142 57:143 59:144 59:146
+1095	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:65	can parse cookie with ending with semicolon	T173	66:146
+1096	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:70	cookies can be extracted from request	T174	71:163 71:166
+1097	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:75	cookies can be extracted from a http2 request with multiple cookie headers	T175	79:166 77:202 78:202
+1098	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:87	cookies with ending semicolon can be extracted from request	T176	88:166 88:202
+1099	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:92	cookie values are quoted	T177	93:144
+1100	src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:98	cookies with equals signs inside quotes can be extracted from request	T178	99:166 100:166 101:166 99:202 100:202 101:202
+1101	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:12	strong etag with empty quotes	T195	13:175
+1102	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:17	weak etag with empty quotes	T196	18:175
+1103	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:22	no etags	T197	23:175
+1104	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:27	strong etag	T198	28:175
+1105	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:32	ignore content after matching quotes	T199	33:175
+1106	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:36	ignore content before matching quotes	T200	37:175
+1107	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:41	weak etag	T201	42:175
+1108	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:46	weak etag followed by a comma	T202	47:175
+1109	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:51	weak etag followed by a space and a comma	T203	52:175
+1110	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:56	weak etag preceded by spaces followed by a space and a comma	T204	57:175
+1111	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:61	two weak etags comma and space separated	T205	62:175
+1112	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:66	two weak etags with no separator extract just the first one	T206	67:175
+1113	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:71	two strong etags comma separated	T207	72:175
+1114	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:76	strong etag followed by few commas and quotes	T208	77:175
+1115	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:81	strong etag followed by comma quote letter comma	T209	82:175
+1116	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:86	mix of weak and strong etags with invalid tag in between	T210	87:175
+1117	src/test/kotlin/org/http4k/core/etag/ETagValidationRequestParserTest.kt:92	a mix of well formed weak and strong etags	T211	93:175
+1118	src/test/kotlin/org/http4k/core/http4kTest.kt:13	can convert a synchronous HttpHandler to mimic the AsyncHttpClient API	T212	15:34
+1119	src/test/kotlin/org/http4k/events/EventFiltersTests.kt:16	AddEventName captures name of event	T213	17:279 17:290
+1120	src/test/kotlin/org/http4k/events/EventFiltersTests.kt:26	AddServiceName captures name of event	T214	27:280 27:290
+1121	src/test/kotlin/org/http4k/events/EventFiltersTests.kt:36	AddEventName captures name of metadata wrapped event	T215	37:279 37:290
+1122	src/test/kotlin/org/http4k/events/EventFiltersTests.kt:46	AddTimestamp captures instant	T216	48:281 48:290 53:1772
+1123	src/test/kotlin/org/http4k/events/EventFiltersTests.kt:57	AddZipkinTraces captures traces	T217	59:282 59:290 58:448
+1124	src/test/kotlin/org/http4k/events/EventTest.kt:9	combines into a singular event with metadata	T218	-
+1125	src/test/kotlin/org/http4k/events/EventsTest.kt:11	error has correct category	T219	-
+1126	src/test/kotlin/org/http4k/events/EventsTest.kt:16	can combine events implementations with and()	T220	21:287
+1127	src/test/kotlin/org/http4k/events/HttpEventTest.kt:22	outgoing equals	T221	-
+1128	src/test/kotlin/org/http4k/events/HttpEventTest.kt:27	outgoing uses template if available	T222	30:123
+1129	src/test/kotlin/org/http4k/events/HttpEventTest.kt:34	incoming uses template if available	T223	39:123
+1130	src/test/kotlin/org/http4k/events/HttpEventTest.kt:46	incoming equals	T224	-
+1131	src/test/kotlin/org/http4k/extensions.kt:6	toHttpHandler	-	-
+1132	src/test/kotlin/org/http4k/filter/ApiKeyAuthenticationTest.kt:17	lens key	T225	19:57 20:196 21:196 18:585 18:595
+1133	src/test/kotlin/org/http4k/filter/ApiKeyAuthenticationTest.kt:26	is success	T226	27:57
+1134	src/test/kotlin/org/http4k/filter/ApiKeyAuthenticationTest.kt:32	is failure	T227	33:57
+1135	src/test/kotlin/org/http4k/filter/ApiKeyAuthenticationTest.kt:38	client sets value on request	T228	43:56 47:56 44:57 48:57 42:306 46:306 40:585
+1136	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:20	wrong_token_type	T229	21:57 23:202
+1137	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:28	invalid_base64	T230	29:57 31:202
+1138	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:36	fails_to_authenticate	T231	37:57 40:181
+1139	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:44	authenticate_using_client_extension	T232	45:57 46:57
+1140	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:51	authenticate_with_colons_in_password	T233	52:57 53:57
+1141	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:58	fails_to_authenticate_with_non_basic_token	T234	59:57 60:57
+1142	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:65	fails_to_authenticate_if_credentials_do_not_match	T235	66:57 67:57
+1143	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:72	allow_injecting_authorize_function	T236	73:57 74:57
+1144	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:79	allow_injecting_credential_provider	T237	80:57 81:57
+1145	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:86	when_no_credentials_return_unuathorised	T238	87:57 88:57
+1146	src/test/kotlin/org/http4k/filter/BasicAuthenticationTest.kt:93	populates_request_context_for_later_retrieval	T239	99:56 100:57 102:57 104:192 100:242 95:506
+1147	src/test/kotlin/org/http4k/filter/BearerAuthenticationTest.kt:22	wrong_token_type	T240	23:57 25:57
+1148	src/test/kotlin/org/http4k/filter/BearerAuthenticationTest.kt:30	fails_to_authenticate	T241	31:57
+1149	src/test/kotlin/org/http4k/filter/BearerAuthenticationTest.kt:37	authenticate_using_client_extension	T242	38:57 39:57
+1150	src/test/kotlin/org/http4k/filter/BearerAuthenticationTest.kt:44	fails_to_authentic_with_non_bearer_token	T243	45:57 46:57
+1151	src/test/kotlin/org/http4k/filter/BearerAuthenticationTest.kt:51	fails_to_authenticate_if_credentials_do_not_match	T244	52:57 53:57
+1152	src/test/kotlin/org/http4k/filter/BearerAuthenticationTest.kt:58	when_no_credentials_return_unuathorised	T245	59:57 60:57
+1153	src/test/kotlin/org/http4k/filter/BearerAuthenticationTest.kt:65	populates_request_context_for_later_retrieval	T246	71:56 72:57 74:57 76:192 72:242 67:506
+1154	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:106	NoCache - does not add headers if response fails predicate	T253	107:1159
+1155	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:112	MaxAge - does not cache non-GET requests	T254	113:1159
+1156	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:118	MaxAge - adds correct headers to GET responses	T255	119:1159
+1157	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:125	MaxAge - adds correct headers to GET when illegal header value	T256	128:57 126:235
+1158	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:134	MaxAge - does not add headers if response fails predicate	T257	135:1159
+1159	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:139	responseFor	-	139:57
+1160	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:40	Adds If-Modified-Since to Request	T247	42:57 45:181 43:235 42:298
+1161	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:56	getResponseWith	-	57:57
+1162	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:60	FallbackCacheControl - adds the headers if they are not set	T248	63:1161
+1163	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:74	FallbackCacheControl - does not overwrite the headers if they are set	T249	76:235 77:1161
+1164	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:85	FallbackCacheControl - renders cache header correctly if some directives have an empty Duration	T250	87:1161
+1165	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:93	NoCache - does not cache non-GET requests	T251	94:1159
+1166	src/test/kotlin/org/http4k/filter/CachingFiltersTest.kt:99	NoCache - adds correct headers to GET responses	T252	100:1159
+1167	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:113	counterCookie	-	113:167
+1168	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:114	counterCookie	-	114:172
+1169	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:26	can store and send cookies across multiple calls	T258	29:57 27:1167 27:1168
+1170	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:38	expired cookies are removed from storage and not sent	T259	58:57 42:167 41:172 42:242 62:460 66:1174
+1171	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:50	withZone	-	-
+1172	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:51	getZone	-	-
+1173	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:52	instant	-	-
+1174	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:53	add	-	-
+1175	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:72	cookie expiry uses the same timezone as cookie parsing	T260	98:57 75:146 82:167 81:172 82:242 102:460 107:1179
+1176	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:90	withZone	-	-
+1177	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:91	getZone	-	-
+1178	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:92	instant	-	-
+1179	src/test/kotlin/org/http4k/filter/ClientCookiesTest.kt:93	add	-	-
+1180	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:105	supports absolute redirects	T267	106:242
+1181	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:110	discards query parameters in relative redirects	T268	111:242
+1182	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:115	discards charset from location header	T269	116:242
+1183	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:120	prevents redirection loop after 10 redirects	T270	-
+1184	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:130	before	-	-
+1185	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:135	adds request tracing to outgoing request when already present	T271	145:57 142:339 137:447
+1186	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:158	adds new request tracing to outgoing request when not present	T272	159:57 159:339
+1187	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:170	set host on client	T273	171:57 171:103 171:114 171:181 171:235 171:242 171:341
+1188	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:176	set content type on client	T274	177:57 177:236
+1189	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:182	set host without port on client	T275	183:57 183:103 183:114 183:181 183:235 183:242 183:341
+1190	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:188	set host without port on client does not set path	T276	189:57 189:103 189:114 189:181 189:235 189:242 189:341
+1191	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:194	set base uri appends path	T277	195:57 195:103 195:114 195:181 195:235 195:242 195:342
+1192	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:200	set x-forwarded-host	T278	201:57 205:114 203:181 204:181 207:202 203:235 204:235 205:242 201:343
+1193	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:213	set base uri appends path and copy other uri details	T279	214:57 214:103 214:181 218:192 216:196 219:196 219:202 214:235 214:242 218:272 214:342
+1194	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:225	requests have an accept-encoding encoding with gzip	T280	226:57 226:337
+1195	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:235	gzip request and gunzip in-memory response	T281	236:57 241:209 238:235 238:241 236:337 237:366
+1196	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:245	in-memory empty bodies are not encoded	T282	246:57 251:208 248:241 246:337
+1197	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:255	in-memory encoded empty responses are handled	T283	256:57 260:208 257:235 257:241 256:337
+1198	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:264	gzip request and gunzip streamed response	T284	265:57 270:209 267:235 267:241 265:337 266:368 267:368
+1199	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:274	streaming empty bodies are not encoded	T285	275:57 280:208 277:241 275:337
+1200	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:284	streaming encoded empty responses are handled	T286	285:57 289:208 286:235 286:241 285:337
+1201	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:293	passes through non-gzipped response	T287	294:57 298:209 295:242 294:337
+1202	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:305	request bodies are not encoded	T288	306:57 312:209 306:336
+1203	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:316	requests have an accept-encoding encoding with gzip	T289	317:57 317:336
+1204	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:326	in-memory encoded empty responses are handled	T290	327:57 331:208 328:235 328:241 327:336
+1205	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:335	streaming encoded empty responses are handled	T291	336:57 337:235 337:241 336:336
+1206	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:344	in-memory responses are ungzipped	T292	345:57 346:235 347:241 345:336 347:368
+1207	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:354	in-memory responses with compression level are ungzipped	T293	355:57 356:235 357:241 355:336 357:368
+1208	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:364	streaming responses are ungzipped	T294	365:57 366:235 367:241 365:336 367:368
+1209	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:374	streaming responses with compression level are ungzipped	T295	375:57 376:235 377:241 375:336 377:368
+1210	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:384	passes through non-gzipped response	T296	385:57 386:242 385:336
+1211	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:394	clean proxy cleans request and response by reconstructing it on the way in and out	T297	402:57 404:123 407:123 402:338
+1212	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:414	can do proxy basic auth	T298	416:57 418:242
+1213	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:425	set x-forwarded-host header from the host header	T299	426:57 430:202 426:343
+1214	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:66	see other redirect doesn't forward any payload	T261	67:209
+1215	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:73	does not follow redirect by default	T262	75:235
+1216	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:79	follows redirect for temporary redirect response	T263	80:242
+1217	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:84	follows redirect for post	T264	85:242
+1218	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:89	follows redirect for put	T265	90:242
+1219	src/test/kotlin/org/http4k/filter/ClientFiltersTest.kt:94	follow redirects in-memory routed handler	T266	97:235 99:331 95:776
+1220	src/test/kotlin/org/http4k/filter/DebuggingFiltersTest.kt:20	prints request and response	T300	24:349 24:1131
+1221	src/test/kotlin/org/http4k/filter/DebuggingFiltersTest.kt:31	prints request and response when handler blows up	T301	36:57
+1222	src/test/kotlin/org/http4k/filter/DebuggingFiltersTest.kt:47	suppresses stream body by default	T302	52:57 54:209 49:210 55:242 50:243 52:1131
+1223	src/test/kotlin/org/http4k/filter/DebuggingFiltersTest.kt:59	can print stream body	T303	64:57 61:210 62:243 64:1131
+1224	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:102	a round-trip of an empty body works	T312	103:368 103:369
+1225	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:107	a round-trip of a memory body works	T313	108:368 108:369
+1226	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:112	a round-trip of a streaming body works	T314	113:368 113:369
+1227	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:118	the content-encoding for a compressed body is correct	T315	119:368
+1228	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:123	the content-encoding for an unmodified body is correct	T316	124:366
+1229	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:23	a round-trip of a body works	T304	24:366 24:367
+1230	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:28	the content-encoding for a compressed body is correct	T305	29:366
+1231	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:33	the content-encoding for an unmodified body is correct	T306	34:366
+1232	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:41	a gzipped body can be decompressed by the standard library	T307	42:368
+1233	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:52	a large randomised gzipped body can be decompressed by the standard library	T308	54:368 53:1234
+1234	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:63	randomContent	-	-
+1235	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:72	a body gzipped by the standard library can be decompressed	T309	80:4 78:369
+1236	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:84	a empty in-memory body can be decompressed	T310	89:4 87:369
+1237	src/test/kotlin/org/http4k/filter/GzipBodyTest.kt:93	a empty stream body can be decompressed	T311	98:4 96:369
+1238	src/test/kotlin/org/http4k/filter/InitialiseRequestContextFilterTests.kt:20	initialises request context for use further down the stack	T317	23:56 29:57 29:77 29:242
+1239	src/test/kotlin/org/http4k/filter/InitialiseRequestContextFilterTests.kt:35	can use request context keys with nested contexts	T318	44:56 45:56 52:57 53:242 48:260 39:506 40:506
+1240	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:100	gzip request and add do not content encoding where request is empty	T324	101:57 105:208
+1241	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:109	gunzip request which has gzip content encoding	T325	117:1242 118:1242
+1242	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:110	assertSupportsUnzipping	-	111:57 115:202 115:208 115:366
+1243	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:122	passthrough gunzip request with no transfer encoding	T326	124:57 128:209
+1244	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:132	base 64 decode body	T327	134:18 133:56 133:57 134:209 133:386
+1245	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:138	set header	T328	139:56 139:57 139:387
+1246	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:144	modify request	T329	145:56 149:57 145:388
+1247	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:30	proxy host - http	T319	31:57 31:114 33:202 37:202 31:242
+1248	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:44	proxy host - https	T320	45:57 45:114 47:202 51:202 45:242
+1249	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:58	proxy host - port	T321	59:57 59:114 61:202 65:202 69:202 73:202 59:242
+1250	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:80	tap passes request through to function	T322	83:57 83:1131
+1251	src/test/kotlin/org/http4k/filter/RequestFiltersTest.kt:88	gzip request and add content encoding	T323	89:57 96:209 92:366
+1252	src/test/kotlin/org/http4k/filter/RequestTracingTest.kt:20	before	-	-
+1253	src/test/kotlin/org/http4k/filter/RequestTracingTest.kt:25	request traces are copied correctly from inbound to outbound requests	T330	31:57 42:57 31:339
+1254	src/test/kotlin/org/http4k/filter/RequestTracingTest.kt:50	client should create new span_id even if parent null	T331	52:57 51:339 58:447 61:447
+1255	src/test/kotlin/org/http4k/filter/RequestTracingTest.kt:66	request traces may be copied to child threads	T332	72:57 86:57 72:339 89:447 87:448
+1256	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:101	gzip response and adds gzip content encoding if the request has accept-encoding of gzip	T337	102:57 103:202 102:242 104:366
+1257	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:108	do not gzip response nor add content encoding if the request body is empty	T338	109:57 110:202 109:235 109:242
+1258	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:115	gzip response updates content-length if the contents had a content-length before	T339	119:57 124:202 120:235 121:235 121:242 117:366
+1259	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:132	gzip response does update content-length if the contents did not have a content-length before	T340	135:57 139:202 136:235 136:242 134:366
+1260	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:148	gzip response and adds gzip content encoding if the request has accept-encoding of gzip and content type is acceptable	T341	149:57 150:202 149:235 149:242 151:366
+1261	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:155	gzip response and adds gzip content encoding if the request has accept-encoding of gzip and content type with a charset is acceptable	T342	156:57 157:202 156:235 156:242 158:366
+1262	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:162	do not gzip response if content type is missing	T343	163:57 164:202 163:242
+1263	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:169	do not gzip response if content type is not acceptable	T344	170:57 171:202 170:235 170:242
+1264	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:176	gunzip response which has gzip content encoding	T345	181:1265 182:1265
+1265	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:177	assertSupportsUnzipping	-	178:57 178:235 178:241 178:366
+1266	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:186	gunzip empty response which has gzip content encoding	T346	187:57 187:235 187:241
+1267	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:195	gunzip response handling sets the accept-encoding header to gzip on requests	T347	196:57
+1268	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:204	gzip response and adds gzip content encoding if the request has accept-encoding of gzip	T348	205:57 206:202 205:242 207:368
+1269	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:211	do not gzip response nor add content encoding if the request body is empty	T349	212:57 213:202 212:235 212:242
+1270	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:218	gzip response and adds gzip content encoding if the request has accept-encoding of gzip and content type is acceptable	T350	220:57 221:202 220:235 220:242 222:368
+1271	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:226	gzip response and adds gzip content encoding if the request has accept-encoding of gzip and content type with a charset is acceptable	T351	227:57 228:202 227:235 227:242 229:368
+1272	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:233	do not gzip response if content type is missing	T352	234:57 235:202 234:242
+1273	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:239	do not gzip response if content type is not acceptable	T353	240:57 241:202 240:235 240:242
+1274	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:245	gunzip response which has gzip content encoding	T354	250:1275 251:1275
+1275	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:246	assertSupportsUnzipping	-	247:57 247:235 247:241 247:366
+1276	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:255	gunzip empty response which has gzip content encoding	T355	256:57 256:235 256:241
+1277	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:262	passthrough gunzip response with no content encoding when request has no accept-encoding of gzip	T356	264:57 264:235 264:242
+1278	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:269	reporting latency for unknown route	T357	272:57
+1279	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:280	reporting latency for known route	T358	283:58 283:776
+1280	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:291	reporting http transaction for unknown route	T359	296:57
+1281	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:306	reporting http transaction for known route	T360	313:58 314:776
+1282	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:326	base 64 encode body	T361	329:18 327:57 327:242 327:391
+1283	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:336	calculates strong etag and formats it correctly	T362	337:57 338:242
+1284	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:348	reuses upstream etag if present	T363	349:57 355:191 352:235 351:242
+1285	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:360	only applies etags to OK responses to GETs	T364	361:57 367:57 362:242 368:242
+1286	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:375	does not attempt to generate an etag for a streaming response	T365	376:57 377:243
+1287	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:384	reuses upstream etags for a streaming response	T366	385:57 388:235 387:243
+1288	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:395	returns not modified if the etag matches	T367	396:57 399:202 397:242
+1289	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:407	the original response is closed when the new response is created	T368	417:57 422:202 419:235 420:243
+1290	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:410	close	-	-
+1291	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:427	only safe headers are copied to the not-modified response	T369	428:57 438:202 431:235 432:235 433:235 430:242
+1292	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:450	set header	T370	451:57 451:401
+1293	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:456	modify response	T371	457:57 457:402
+1294	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:49	tap passes response through to function	T333	52:57 52:1131
+1295	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:57	reporting latency for request	T334	67:57
+1296	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:73	prioritises routed response when reporting a transaction	T335	84:57 75:123 76:123
+1297	src/test/kotlin/org/http4k/filter/ResponseFiltersTest.kt:92	gunzip response handling sets the accept-encoding header to gzip on requests	T336	93:57
+1298	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:131	GET - Cors headers are set correctly	T375	132:57
+1299	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:145	GET - with exposed headers	T376	147:57 146:372
+1300	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:155	GET - with max age	T377	157:57 156:372
+1301	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:165	OPTIONS - requests are intercepted and returned with expected headers	T378	166:57 167:202 166:378
+1302	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:177	OPTIONS - requests are returned with expected headers when origin does not match	T379	178:57 179:202 178:378
+1303	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:189	OPTIONS - requests are returned with expected headers when origin is not set	T380	190:57 190:378
+1304	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:201	OPTIONS - requests are returned with expected headers when AllowAll OriginPolicy is used	T381	202:57 203:202 202:372
+1305	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:213	OPTIONS - requests are returned with expected headers when Only OriginPolicy is used	T382	214:57 215:202 214:374
+1306	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:225	OPTIONS - requests are returned with expected headers when AnyOf OriginPolicy is used	T383	226:57 227:202 226:376
+1307	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:237	OPTIONS - requests are returned with expected headers when Pattern OriginPolicy is used	T384	238:57 239:202 238:379
+1308	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:249	catch all exceptions	T385	251:57 253:202
+1309	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:262	catch all exceptions but let out just throwables	T386	264:57 267:202
+1310	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:275	copy headers from request to response	T387	276:57 278:202
+1311	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:285	copy only headers specified in filter	T388	286:57 288:202
+1312	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:296	gunzip request and gzip response	T389	297:57 302:202 302:208 299:241 302:366 303:366
+1313	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:307	handle empty messages with incorrect content-encoding	T390	308:57 313:202 313:208 310:241
+1314	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:318	passes through non-gzipped request	T391	319:57 324:209 321:242
+1315	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:328	gunzip request and gzip response with matching content type	T392	329:57 334:202 334:208 331:235 331:241 334:366 335:366
+1316	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:339	gunzip request and do not gzip response with unmatched content type	T393	340:57 345:202 345:208 342:235 342:241 345:366
+1317	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:350	passes through non-gzipped request despite content type	T394	351:57 356:209 353:242
+1318	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:363	gunzip request and gzip response	T395	364:57 369:202 369:208 366:241 369:366 370:368
+1319	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:374	handle empty messages with incorrect content-encoding	T396	375:57 380:202 380:208 377:241
+1320	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:385	passes through non-gzipped request	T397	386:57 391:209 388:242
+1321	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:395	gunzip request and gzip response with matching content type	T398	396:57 401:202 401:208 398:235 398:241 401:366 402:368
+1322	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:406	gunzip request and do not gzip response with unmatched content type	T399	407:57 412:202 412:208 409:235 409:241 412:366
+1323	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:417	passes through non-gzipped request despite content type	T400	418:57 423:209 420:242
+1324	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:428	catch lens failure - custom response	T401	431:57 430:242 430:420 429:585
+1325	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:439	catch lens failure - custom response with request	T402	442:38 448:57 450:202 443:235 443:242 445:242 441:421 440:585
+1326	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:456	catch lens failure - invalid	T403	458:57 458:421 457:585
+1327	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:467	catch lens failure - invalid from Response is rethrown	T404	469:57 469:421 468:585
+1328	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:474	catch lens failure - invalid from RequestContext is rethrown	T405	476:57 476:421 475:585
+1329	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:481	catch lens failure - unsupported	T406	483:57 483:421 482:585
+1330	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:491	replace response contents with static file	T407	495:98 494:1331 495:1331
+1331	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:492	returning	-	492:57 492:98 492:242
+1332	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:499	set content type	T408	500:57
+1333	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:506	get flash attributes are null if not set	T409	508:57 508:242 508:353
+1334	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:515	retrieve flash attributes if set	T410	516:57 516:242 519:355 516:356
+1335	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:523	remove flash attributes after usage	T411	524:57 524:242 526:354 528:355
+1336	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:53	before	-	-
+1337	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:532	does not add content disposition if response is not 2xx	T412	533:57 536:181
+1338	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:540	adds content disposition attachment for all extensions by default	T413	541:57 543:181 544:181 545:181 546:181 541:242
+1339	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:550	adds content disposition for selected types	T414	551:57 553:181 554:181 555:181 556:181 557:181 558:181 551:242
+1340	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:58	initialises request tracing on request and sets on outgoing response when not present	T372	60:57 61:448
+1341	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:82	uses a new request trace every time	T373	85:57
+1342	src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:97	uses existing request tracing from request and sets on outgoing response	T374	109:57 110:448
+1343	src/test/kotlin/org/http4k/filter/TrafficFiltersTest.kt:31	RecordTo stores traffic in underlying storage	T415	34:57 32:854 38:855 39:856
+1344	src/test/kotlin/org/http4k/filter/TrafficFiltersTest.kt:43	RecordTo stores traffic in underlying storage on server	T416	50:57 54:57 53:103 59:192 60:192 61:192 62:192 46:209 47:209 53:342 53:826 51:828 52:830 44:854 59:855 60:855 61:856 62:856 50:1345 61:1345 62:1345
+1345	src/test/kotlin/org/http4k/filter/TrafficFiltersTest.kt:65	responseFor	-	66:243
+1346	src/test/kotlin/org/http4k/filter/TrafficFiltersTest.kt:69	ServeCachedFrom serves stored requests later or falls back	T417	73:57 70:852
+1347	src/test/kotlin/org/http4k/filter/TrafficFiltersTest.kt:80	ReplayFrom serves stored requests later or returns 400	T418	85:57 81:854
+1348	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:17	creates a new random	T419	19:441 20:441
+1349	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:27	accepts valid values	T420	28:442 29:442
+1350	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:33	defaults to sample	T421	34:442
+1351	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:38	parses invalid values as sample	T422	39:442 40:442 41:442
+1352	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:63	generates a new set of traces from a request	T423	-
+1353	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:71	gets a set of traces from a request without a sampling decision	T424	-
+1354	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:76	gets a set of traces from a request with a sampling decision	T425	-
+1355	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:81	puts expected things onto a request	T426	82:202
+1356	src/test/kotlin/org/http4k/filter/ZipkinTracesTest.kt:87	puts expected things onto a request with a sampling decision	T427	-
+1357	src/test/kotlin/org/http4k/filter/conditionalFiltersTests.kt:32	should run filter when condition is satisfied	T428	36:181 33:202
+1358	src/test/kotlin/org/http4k/filter/conditionalFiltersTests.kt:40	should not run filter when condition is not satisfied	T429	44:181
+1359	src/test/kotlin/org/http4k/filter/conditionalFiltersTests.kt:65	should run filter when condition is not satisfied	T430	66:196
+1360	src/test/kotlin/org/http4k/filter/conditionalFiltersTests.kt:73	should not run filter when condition is satisfied	T431	74:196
+1361	src/test/kotlin/org/http4k/filter/cookie/LocalCookieTest.kt:17	cookie without time attributes does not expire	T432	18:455
+1362	src/test/kotlin/org/http4k/filter/cookie/LocalCookieTest.kt:22	cookie with maxAge zero expires straight away	T433	24:137 26:455
+1363	src/test/kotlin/org/http4k/filter/cookie/LocalCookieTest.kt:30	expiration for cookie with maxAge only	T434	32:137 34:455 35:455
+1364	src/test/kotlin/org/http4k/filter/cookie/LocalCookieTest.kt:39	expiration for cookies with expires only	T435	42:142 44:455 45:455
+1365	src/test/kotlin/org/http4k/junit/TestResources.kt:10	bytes	-	-
+1366	src/test/kotlin/org/http4k/junit/TestResources.kt:11	stream	-	-
+1367	src/test/kotlin/org/http4k/junit/TestResources.kt:16	supportsParameter	-	-
+1368	src/test/kotlin/org/http4k/junit/TestResources.kt:18	resolveParameter	-	-
+1369	src/test/kotlin/org/http4k/junit/TestResources.kt:20	bytes	-	20:1371
+1370	src/test/kotlin/org/http4k/junit/TestResources.kt:22	text	-	22:1371
+1371	src/test/kotlin/org/http4k/junit/TestResources.kt:24	stream	-	-
+1372	src/test/kotlin/org/http4k/junit/TestResources.kt:9	text	-	-
+1373	src/test/kotlin/org/http4k/junit/TestResourcesTest.kt:13	can load resource that exists	T436	16:1365 15:1366 14:1372
+1374	src/test/kotlin/org/http4k/junit/TestResourcesTest.kt:20	cannot load resource that does not exist	T437	23:1365 22:1366 21:1372
+1375	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:110	bigInteger	T447	110:600 110:1532
+1376	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:113	local date	T448	114:615 113:1532
+1377	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:125	local time	T449	126:616 125:1532
+1378	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:137	offset time	T450	138:617 137:1532
+1379	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:149	offset date time	T451	150:618 149:1532
+1380	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:161	uuid	T452	162:602 161:1532
+1381	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:173	regex	T453	176:566 174:585 174:605 176:605 176:636 179:1533
+1382	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:184	boolean	T454	185:599 186:599 185:1532 186:1532
+1383	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:190	datetime	T455	191:613 190:1532
+1384	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:202	instant	T456	203:611 202:1532
+1385	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:214	zoned datetime	T457	215:614 214:1532
+1386	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:226	duration	T458	227:609 227:1532
+1387	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:230	zoneId	T459	231:619 230:1532
+1388	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:242	zoneOffset	T460	243:620 242:1532
+1389	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:254	uri	T461	256:103 255:603 254:1532
+1390	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:266	yearMonth	T462	267:612 266:1532
+1391	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:278	enum	T463	278:626 278:1532
+1392	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:281	value	T464	282:679 284:679 293:679 282:1532 283:1532 293:1532
+1393	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:297	bytes	T465	298:566 298:604 302:1533
+1394	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:307	locale	T466	308:621 307:1532
+1395	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:319	can composite object from several sources and decompose it again	T467	323:585 323:595 322:631
+1396	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:332	csv	T468	333:625 332:1532
+1397	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:344	csv - custom	T469	345:473 345:624 344:1532
+1398	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:43	nonEmptyString	T438	44:593 43:1532
+1399	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:55	nonBlankString	T439	56:594 55:1532
+1400	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:67	int	T440	67:595 67:1532
+1401	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:70	long	T441	70:596 70:1532
+1402	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:73	float	T442	73:598 73:1532
+1403	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:76	double	T443	76:597 76:1532
+1404	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:79	bigDecimal	T444	80:601 80:1532
+1405	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:83	base64	T445	87:18 85:610 84:1532
+1406	src/test/kotlin/org/http4k/lens/BiDiLensSpecTest.kt:97	urlEncoded	T446	99:607 98:1532
+1407	src/test/kotlin/org/http4k/lens/BodyTest.kt:106	can create a one way custom Body type	T481	109:41 109:202 110:209 107:513 107:521 107:522
+1408	src/test/kotlin/org/http4k/lens/BodyTest.kt:21	can get string body when lax	T470	24:41 24:202 23:209 24:209 22:513 22:524
+1409	src/test/kotlin/org/http4k/lens/BodyTest.kt:28	can get regex body	T471	30:209 31:209 29:517 29:524 31:1533
+1410	src/test/kotlin/org/http4k/lens/BodyTest.kt:35	non empty string	T472	37:209 38:209 36:514 36:524 38:1533
+1411	src/test/kotlin/org/http4k/lens/BodyTest.kt:42	non blank string	T473	44:209 45:209 46:209 43:515 43:524 45:1533 46:1533
+1412	src/test/kotlin/org/http4k/lens/BodyTest.kt:50	rejects invalid or missing content type when ContentNegotiation Strict	T474	53:202 52:209 53:209 51:513 51:524 52:1533 53:1533
+1413	src/test/kotlin/org/http4k/lens/BodyTest.kt:57	rejects invalid or missing content type when ContentNegotiation StrictNoDirective	T475	60:202 59:209 60:209 58:513 58:524 59:1533
+1414	src/test/kotlin/org/http4k/lens/BodyTest.kt:64	rejects invalid content type when ContentNegotiation NonStrict	T476	66:202 66:209 67:209 65:513 65:524 66:1533
+1415	src/test/kotlin/org/http4k/lens/BodyTest.kt:71	accept any content type when ContentNegotiation None	T477	74:202 73:209 74:209 72:513 72:524
+1416	src/test/kotlin/org/http4k/lens/BodyTest.kt:78	sets value on request	T478	80:260 79:513 79:524
+1417	src/test/kotlin/org/http4k/lens/BodyTest.kt:86	synonym methods roundtrip	T479	89:260 87:513 87:524 88:547 90:552
+1418	src/test/kotlin/org/http4k/lens/BodyTest.kt:94	can create a custom Body type and get and set on request	T480	100:192 95:513 95:523 95:524
+1419	src/test/kotlin/org/http4k/lens/CookiesTest.kt:20	value present	T482	23:566 28:572 27:573 21:584 22:585 23:636 24:636 24:639
+1420	src/test/kotlin/org/http4k/lens/CookiesTest.kt:32	value missing	T483	37:572 38:573 33:584 34:585 35:1533 39:1533
+1421	src/test/kotlin/org/http4k/lens/CookiesTest.kt:43	value replaced	T484	47:164 51:164 49:573 44:585
+1422	src/test/kotlin/org/http4k/lens/CookiesTest.kt:55	invalid value	T485	58:566 67:632 64:633 56:636 61:639 59:1533 62:1533 65:1533 68:1533
+1423	src/test/kotlin/org/http4k/lens/CookiesTest.kt:72	sets value on request	T486	73:585
+1424	src/test/kotlin/org/http4k/lens/CookiesTest.kt:80	can create a custom type and get and set on request	T487	86:167 81:579 81:585
+1425	src/test/kotlin/org/http4k/lens/CookiesTest.kt:92	toString is ok	T488	93:584
+1426	src/test/kotlin/org/http4k/lens/DelegatedPropertyTest.kt:17	extract and inject	T489	19:196 20:196 24:196 25:196 27:196 30:196 20:260 25:260 29:260
+1427	src/test/kotlin/org/http4k/lens/FormFieldTest.kt:13	value present	T490	16:566 21:572 20:573 14:584 15:585 16:636 17:636 17:639
+1428	src/test/kotlin/org/http4k/lens/FormFieldTest.kt:25	value missing	T491	30:572 31:573 26:584 27:585 28:1533 32:1533
+1429	src/test/kotlin/org/http4k/lens/FormFieldTest.kt:36	value replaced	T492	40:573 37:585
+1430	src/test/kotlin/org/http4k/lens/FormFieldTest.kt:46	invalid value	T493	47:566 56:632 53:633 47:636 50:636 53:636 56:636 50:639 48:1533 51:1533 54:1533 57:1533
+1431	src/test/kotlin/org/http4k/lens/FormFieldTest.kt:61	sets value on form	T494	62:585
+1432	src/test/kotlin/org/http4k/lens/FormFieldTest.kt:68	can create a custom type and get and set on request	T495	69:579 69:585
+1433	src/test/kotlin/org/http4k/lens/FormFieldTest.kt:80	toString is ok	T496	84:572 83:573 82:584 81:585
+1434	src/test/kotlin/org/http4k/lens/HeaderTest.kt:101	toString is ok	T503	105:572 104:573 103:584 102:585
+1435	src/test/kotlin/org/http4k/lens/HeaderTest.kt:109	content type serialises and deserialises correctly to message - with directive	T504	112:181 111:260
+1436	src/test/kotlin/org/http4k/lens/HeaderTest.kt:117	content type serialises and deserialises correctly to message - with illegal directive is ignored	T505	119:202
+1437	src/test/kotlin/org/http4k/lens/HeaderTest.kt:125	content type serialises and deserialises correctly to message - no directive	T506	128:181 127:260
+1438	src/test/kotlin/org/http4k/lens/HeaderTest.kt:133	accept header deserialises correctly from message	T507	137:38 138:38 136:46 134:202
+1439	src/test/kotlin/org/http4k/lens/HeaderTest.kt:142	multiple directives are parsed correctly	T508	143:556 144:556 145:556 146:556
+1440	src/test/kotlin/org/http4k/lens/HeaderTest.kt:152	enum	T509	154:202 157:202 153:557 156:557 156:584 153:585
+1441	src/test/kotlin/org/http4k/lens/HeaderTest.kt:162	mapped enum	T510	164:202 163:585 163:627
+1442	src/test/kotlin/org/http4k/lens/HeaderTest.kt:168	case-insensitive enum	T511	170:202 169:557 169:585
+1443	src/test/kotlin/org/http4k/lens/HeaderTest.kt:174	link header can get parsed and injected	T512	176:103 177:103 183:181 182:260
+1444	src/test/kotlin/org/http4k/lens/HeaderTest.kt:188	basic auth header parsed correctly from message	T513	189:202
+1445	src/test/kotlin/org/http4k/lens/HeaderTest.kt:195	basic auth header added correctly to message	T514	197:260
+1446	src/test/kotlin/org/http4k/lens/HeaderTest.kt:27	value present	T497	31:566 38:571 37:572 36:573 30:581 28:584 29:585 31:636 32:636 33:636 33:637 32:639
+1447	src/test/kotlin/org/http4k/lens/HeaderTest.kt:42	value replaced	T498	44:202 48:202 46:573 43:585
+1448	src/test/kotlin/org/http4k/lens/HeaderTest.kt:52	value missing	T499	61:572 62:573 57:581 58:581 53:584 54:585 55:1533 63:1533
+1449	src/test/kotlin/org/http4k/lens/HeaderTest.kt:67	invalid value	T500	68:566 77:632 74:633 68:636 71:636 74:636 77:636 71:639 69:1533 72:1533 75:1533 78:1533
+1450	src/test/kotlin/org/http4k/lens/HeaderTest.kt:82	sets value on request	T501	84:260 83:585
+1451	src/test/kotlin/org/http4k/lens/HeaderTest.kt:89	can create a custom type and get and set on request	T502	95:181 90:579 90:585
+1452	src/test/kotlin/org/http4k/lens/HttpMessageTest.kt:20	can bind many objects to a request	T515	28:181 27:192 29:197 21:260 22:513 22:524 23:585 24:585 23:595 24:599
+1453	src/test/kotlin/org/http4k/lens/HttpMessageTest.kt:34	can bind many objects to a response	T516	41:181 40:192 35:260 36:513 36:524 37:585 37:595
+1454	src/test/kotlin/org/http4k/lens/LensFailureTest.kt:16	overall returns invalid if there are no failures	T517	17:562
+1455	src/test/kotlin/org/http4k/lens/LensFailureTest.kt:21	overall returns unsupported if there any unsupported failures	T518	22:562
+1456	src/test/kotlin/org/http4k/lens/LensFailureTest.kt:26	overall returns invalid if there only invalid and missing failures	T519	27:562
+1457	src/test/kotlin/org/http4k/lens/LensFailureTest.kt:31	overall returns missing if there no invalid for unsupported ailures	T520	32:562
+1458	src/test/kotlin/org/http4k/lens/LensFailureTest.kt:36	failures have descriptive toString	T521	37:563 38:564 39:565
+1459	src/test/kotlin/org/http4k/lens/OptionalFormParameterExtractionTests.kt:23	int string should parse	T522	24:135
+1460	src/test/kotlin/org/http4k/lens/OptionalFormParameterExtractionTests.kt:29	no field should yield null	T523	-
+1461	src/test/kotlin/org/http4k/lens/OptionalFormParameterExtractionTests.kt:35	empty string yield parse to null	T524	36:135
+1462	src/test/kotlin/org/http4k/lens/PathTest.kt:104	toString is ok	T534	105:677
+1463	src/test/kotlin/org/http4k/lens/PathTest.kt:109	nonEmptyString	T535	110:644 110:677 112:1533
+1464	src/test/kotlin/org/http4k/lens/PathTest.kt:116	nonBlankString	T536	117:645 117:677 119:1533 120:1533
+1465	src/test/kotlin/org/http4k/lens/PathTest.kt:124	urlEncoded	T537	125:658 125:677
+1466	src/test/kotlin/org/http4k/lens/PathTest.kt:130	int	T538	130:646 130:1485
+1467	src/test/kotlin/org/http4k/lens/PathTest.kt:133	long	T539	133:647 133:1485
+1468	src/test/kotlin/org/http4k/lens/PathTest.kt:136	float	T540	136:649 136:1485
+1469	src/test/kotlin/org/http4k/lens/PathTest.kt:139	double	T541	139:648 139:1485
+1470	src/test/kotlin/org/http4k/lens/PathTest.kt:142	bigInteger	T542	142:650 142:1485
+1471	src/test/kotlin/org/http4k/lens/PathTest.kt:145	bigDecimal	T543	145:651 145:1485
+1472	src/test/kotlin/org/http4k/lens/PathTest.kt:148	uuid	T544	148:654 148:1485
+1473	src/test/kotlin/org/http4k/lens/PathTest.kt:151	regex	T545	151:656 151:1485
+1474	src/test/kotlin/org/http4k/lens/PathTest.kt:154	boolean	T546	155:652 156:652 155:1485 156:1485
+1475	src/test/kotlin/org/http4k/lens/PathTest.kt:160	datetime	T547	160:662 160:1485
+1476	src/test/kotlin/org/http4k/lens/PathTest.kt:163	base64	T548	163:18 163:653 163:1485
+1477	src/test/kotlin/org/http4k/lens/PathTest.kt:166	instant	T549	166:661 166:1485
+1478	src/test/kotlin/org/http4k/lens/PathTest.kt:169	local date	T550	169:664 169:1485
+1479	src/test/kotlin/org/http4k/lens/PathTest.kt:172	local time	T551	172:665 172:1485
+1480	src/test/kotlin/org/http4k/lens/PathTest.kt:175	zoned datetime	T552	175:663 175:1485
+1481	src/test/kotlin/org/http4k/lens/PathTest.kt:178	enum	T553	178:666 178:1485
+1482	src/test/kotlin/org/http4k/lens/PathTest.kt:181	case-insensitive enum	T554	182:666 182:677
+1483	src/test/kotlin/org/http4k/lens/PathTest.kt:187	mapped enum	T555	188:667 188:677
+1484	src/test/kotlin/org/http4k/lens/PathTest.kt:193	value	T556	194:680 195:680 194:1485 195:1485
+1485	src/test/kotlin/org/http4k/lens/PathTest.kt:198	checkContract	-	199:673 201:1533
+1486	src/test/kotlin/org/http4k/lens/PathTest.kt:29	fixed value cannot contain slash characters	T525	30:640
+1487	src/test/kotlin/org/http4k/lens/PathTest.kt:34	fixed value present	T526	35:640
+1488	src/test/kotlin/org/http4k/lens/PathTest.kt:39	fixed value mismatch	T527	40:640 40:1533
+1489	src/test/kotlin/org/http4k/lens/PathTest.kt:44	fixed toString	T528	45:640 45:671
+1490	src/test/kotlin/org/http4k/lens/PathTest.kt:49	value present	T529	51:673 51:674 50:677
+1491	src/test/kotlin/org/http4k/lens/PathTest.kt:55	value present in request when it has been pre-parsed	T530	56:123 59:552 60:673 60:674 58:677 59:677
+1492	src/test/kotlin/org/http4k/lens/PathTest.kt:64	invalid value	T531	65:673 65:674 66:1533
+1493	src/test/kotlin/org/http4k/lens/PathTest.kt:70	can create a custom type and get it	T532	71:673 71:674
+1494	src/test/kotlin/org/http4k/lens/PathTest.kt:76	sets value on request uri with proper encoding	T533	91:1495 93:1495 95:1495 96:1495 97:1495 98:1495 99:1496 100:1496
+1495	src/test/kotlin/org/http4k/lens/PathTest.kt:77	checkEncodeDecode	-	79:103 79:123 79:260 78:677
+1496	src/test/kotlin/org/http4k/lens/PathTest.kt:84	checkDecode	-	86:103 86:123 85:677
+1497	src/test/kotlin/org/http4k/lens/QueryTest.kt:109	required custom type with null value	T563	115:117 115:195 113:197 110:585
+1498	src/test/kotlin/org/http4k/lens/QueryTest.kt:122	optional custom type with null value	T564	131:114 138:114 145:114 130:117 130:195 127:197 132:197 139:197 146:197 128:198 133:198 140:198 147:198 137:260 144:260 123:579 123:584 124:584
+1499	src/test/kotlin/org/http4k/lens/QueryTest.kt:153	toString is ok	T565	157:572 156:573 155:584 154:585
+1500	src/test/kotlin/org/http4k/lens/QueryTest.kt:161	enum	T566	165:584 162:585 162:678 165:678
+1501	src/test/kotlin/org/http4k/lens/QueryTest.kt:171	mapped enum	T567	172:585 172:627
+1502	src/test/kotlin/org/http4k/lens/QueryTest.kt:177	case-insensitive enum	T568	178:585 178:678
+1503	src/test/kotlin/org/http4k/lens/QueryTest.kt:183	csv	T569	190:260 184:585 184:625
+1504	src/test/kotlin/org/http4k/lens/QueryTest.kt:21	value present	T557	24:566 29:572 28:573 22:584 23:585 24:636 25:636 25:639
+1505	src/test/kotlin/org/http4k/lens/QueryTest.kt:33	value missing	T558	42:572 43:573 34:584 36:585 39:1533 46:1533
+1506	src/test/kotlin/org/http4k/lens/QueryTest.kt:51	value replaced	T559	53:196 58:196 55:573 52:585
+1507	src/test/kotlin/org/http4k/lens/QueryTest.kt:63	invalid value	T560	64:566 82:632 76:633 64:636 70:636 76:636 82:636 70:639 67:1533 73:1533 79:1533 85:1533
+1508	src/test/kotlin/org/http4k/lens/QueryTest.kt:90	sets value on request	T561	92:260 91:585
+1509	src/test/kotlin/org/http4k/lens/QueryTest.kt:97	can create a custom type and get and set on request	T562	103:197 98:579 98:585
+1510	src/test/kotlin/org/http4k/lens/RequestContextKeyTest.kt:20	required key behaviour	T570	21:506 22:1529
+1511	src/test/kotlin/org/http4k/lens/RequestContextKeyTest.kt:28	optional key behaviour	T571	29:507
+1512	src/test/kotlin/org/http4k/lens/RequestContextKeyTest.kt:36	defaulted key behaviour	T572	37:508
+1513	src/test/kotlin/org/http4k/lens/ValidatorTest.kt:15	strict	T573	-
+1514	src/test/kotlin/org/http4k/lens/ValidatorTest.kt:20	feedback	T574	-
+1515	src/test/kotlin/org/http4k/lens/ValidatorTest.kt:25	ignore	T575	-
+1516	src/test/kotlin/org/http4k/lens/WebFormTest.kt:22	web form serialized into request	T576	33:192 28:260 29:261 26:524 23:585 24:585 24:595 26:683
+1517	src/test/kotlin/org/http4k/lens/WebFormTest.kt:37	web form blows up if not URL content type	T577	38:202 38:208 44:524 42:585 43:585 43:595 41:683 45:1533
+1518	src/test/kotlin/org/http4k/lens/WebFormTest.kt:49	web form extracts ok form values	T578	50:202 50:208 57:524 55:585 56:585 56:595 54:683
+1519	src/test/kotlin/org/http4k/lens/WebFormTest.kt:61	feedback web form extracts ok form values and errors	T579	62:202 62:208 68:524 64:585 67:585 67:595 65:683
+1520	src/test/kotlin/org/http4k/lens/WebFormTest.kt:72	strict web form blows up with invalid form values	T580	73:202 73:208 78:524 75:585 76:585 76:595 78:683 79:1533
+1521	src/test/kotlin/org/http4k/lens/WebFormTest.kt:84	can set multiple values on a form	T581	89:261 85:585 86:585 86:595
+1522	src/test/kotlin/org/http4k/lens/WsMessageLensTest.kt:13	can get string wsMessage	T582	-
+1523	src/test/kotlin/org/http4k/lens/WsMessageLensTest.kt:18	can get binary wsMessage	T583	-
+1524	src/test/kotlin/org/http4k/lens/WsMessageLensTest.kt:23	sets value on request	T584	-
+1525	src/test/kotlin/org/http4k/lens/WsMessageLensTest.kt:30	synonym methods roundtrip	T585	-
+1526	src/test/kotlin/org/http4k/lens/WsMessageLensTest.kt:38	failures produce LensFailure	T586	-
+1527	src/test/kotlin/org/http4k/lens/WsMessageLensTest.kt:44	can create a custom wsMessage type and get and set on request	T587	-
+1528	src/test/kotlin/org/http4k/lens/WsMessageLensTest.kt:56	can create a one way custom wsMessage type	T588	-
+1529	src/test/kotlin/org/http4k/lens/helpers.kt:106	targetIsA	-	-
+1530	src/test/kotlin/org/http4k/lens/helpers.kt:124	from	-	-
+1531	src/test/kotlin/org/http4k/lens/helpers.kt:125	to	-	-
+1532	src/test/kotlin/org/http4k/lens/helpers.kt:30	checkContract	-	32:547 35:548 33:552 39:552 58:566 83:571 47:572 65:573 74:581 37:584 32:585 33:585 34:585 35:585 56:585 49:632 67:633 85:634 40:636 49:636 58:636 67:636 76:636 85:636 76:637 40:639 43:1533 52:1533 59:1533 61:1533 68:1533 70:1533 79:1533 88:1533
+1533	src/test/kotlin/org/http4k/lens/helpers.kt:96	lensFailureWith	-	104:1529
+1534	src/test/kotlin/org/http4k/lens/helpers.kt:99	invoke	-	101:562
+1535	src/test/kotlin/org/http4k/routing/Issue57Test.kt:13	a	T589	14:776 15:800 16:800
+1536	src/test/kotlin/org/http4k/routing/Issue57Test.kt:24	b	T590	25:776 26:800 27:800
+1537	src/test/kotlin/org/http4k/routing/Issue57Test.kt:35	c	T591	36:776 37:800 38:800
+1538	src/test/kotlin/org/http4k/routing/Issue57Test.kt:46	d	T592	47:776 48:800 49:800
+1539	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:14	classpath loader loads existing file	T593	15:688 15:1546
+1540	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:19	classpath loader loads existing child file	T594	20:688 20:1546
+1541	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:24	classpath loader for missing file	T595	25:687 25:688
+1542	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:29	directory loader loads existing file	T596	30:690 30:1546
+1543	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:34	directory loader loads existing child file	T597	35:690 35:1546
+1544	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:39	directory loader should not load resources above the base directory	T598	40:687 41:687 40:690 41:690
+1545	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:45	directory loader for missing file	T599	46:687 46:690
+1546	src/test/kotlin/org/http4k/routing/ResourceLoaderTest.kt:49	checkContents	-	50:687
+1547	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:21	applies filter before routing	T600	26:57 24:202
+1548	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:41	does not match a particular route	T601	42:202 43:202 45:202 42:1589 43:1589
+1549	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:51	matching handler	T602	52:1553 53:1553 54:1553
+1550	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:60	with base path	T603	61:724 62:1553 63:1553 64:1553
+1551	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:69	with filter	T604	72:204 70:723 75:1553 76:1553
+1552	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:81	applies filter after routing	T605	86:58 84:204 87:1553
+1553	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:92	requestWithHost	-	92:202
+1554	src/test/kotlin/org/http4k/routing/ReverseProxyRoutingHttpHandlerTest.kt:94	hostFor	-	94:181 94:242 94:776
+1555	src/test/kotlin/org/http4k/routing/RoutedMessageTest.kt:23	routed request can be extended	T606	29:123 31:728 32:1556 34:1561
+1556	src/test/kotlin/org/http4k/routing/RoutedMessageTest.kt:25	query	-	26:750
+1557	src/test/kotlin/org/http4k/routing/RoutedMessageTest.kt:38	routed response can be extended	T607	44:123 46:1558
+1558	src/test/kotlin/org/http4k/routing/RoutedMessageTest.kt:40	header	-	41:766
+1559	src/test/kotlin/org/http4k/routing/RoutedMessageTest.kt:50	request manipulations maintain the same type	T608	54:103 53:748 54:749 55:750 57:751 58:752 59:753 56:755 61:1561
+1560	src/test/kotlin/org/http4k/routing/RoutedMessageTest.kt:65	response manipulations maintain the same type	T609	68:775 70:1561
+1561	src/test/kotlin/org/http4k/routing/RoutedMessageTest.kt:73	checkMessageFields	-	74:182 75:183 77:184 76:185 78:186 79:187 81:188 80:189 82:190
+1562	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:103	attempt to bind param handler without a verb - with header	T617	105:202 104:776 104:791
+1563	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:109	attempt to bind fallback handler without a verb - wrong route	T618	114:202 115:202 116:202 110:776 111:790 112:790
+1564	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:30	multi param routes - verb first	T610	33:242 33:728 31:776 32:776 31:794
+1565	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:41	multi param routes - verb middle	T611	43:242 43:728 42:776
+1566	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:50	multi param routes - verb second	T612	52:242 52:728 51:776
+1567	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:59	router + passthrough with filter	T613	66:58 68:196 62:197 62:209 66:241 66:776 66:788
+1568	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:72	path element still recoverable	T614	79:202 83:202 76:242 84:724 76:728 75:776 75:791 80:1589 85:1589
+1569	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:90	attempt to bind param handler without a verb - without header	T615	91:776 91:791
+1570	src/test/kotlin/org/http4k/routing/RouterBasedHttpHandlerTest.kt:96	attempt to bind param handler without a verb - wrong route	T616	98:202 97:776 97:791
+1571	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:103	body string router	T629	106:209 107:209 105:705 106:705 107:705 104:793
+1572	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:111	body router	T630	114:209 115:209 116:209 113:705 114:705 115:705 116:705 112:792
+1573	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:120	composite router	T631	122:196 123:196 125:196 122:202 123:202 124:202 122:705 123:705 124:705 125:705 121:732 121:782 121:787 121:790
+1574	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:129	composite router with a bound router	T632	133:202 132:705 133:705 130:734 130:782 130:790
+1575	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:24	lens router	T619	26:196 27:196 28:196 25:546 25:585 25:595 26:705 27:705 28:705
+1576	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:32	headers router	T620	34:202 35:202 36:202 37:202 34:705 35:705 36:705 37:705 33:791
+1577	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:41	header predicate router	T621	43:202 44:202 43:705 44:705 45:705 42:789
+1578	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:49	header value router	T622	51:202 52:202 51:705 52:705 53:705 50:790
+1579	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:57	query predicate router	T623	59:196 60:196 59:705 60:705 61:705 58:786
+1580	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:65	query value router	T624	67:196 68:196 67:705 68:705 69:705 66:787
+1581	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:73	queries router	T625	75:196 76:196 77:196 78:196 75:705 76:705 77:705 78:705 74:788
+1582	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:82	generic router	T626	84:705 85:705 83:726
+1583	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:90	method router	T627	92:705 93:705 91:729
+1584	src/test/kotlin/org/http4k/routing/RouterMatchingTest.kt:97	fallback router	T628	98:705 99:705
+1585	src/test/kotlin/org/http4k/routing/RouterTest.kt:17	orElse router catches everything	T633	18:726 19:776
+1586	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:108	with base path - multiple levels	T642	111:202 109:724 110:724 114:1589
+1587	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:119	can describe routing	T643	-
+1588	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:123	filterAppending	-	126:181 126:237
+1589	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:131	matchAndInvoke	-	131:705
+1590	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:38	matches a particular route	T634	41:202 42:202 41:1589
+1591	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:46	does not match a particular route	T635	47:202 48:202 47:1589
+1592	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:52	with filter - applies to matching handler	T636	55:202 53:723 53:1588 57:1589
+1593	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:62	with filter - applies when not found	T637	64:202 63:723 63:1588 66:1589
+1594	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:71	stacked filter application - applies when not found	T638	72:58 73:202 72:776 72:1588 75:1589
+1595	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:80	with filter - applies in correct order	T639	82:202 81:723 81:1588 84:1589
+1596	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:89	with base path - matches	T640	91:202 90:724 94:1589
+1597	src/test/kotlin/org/http4k/routing/RoutingHttpHandlerContract.kt:99	with base path - no longer matches original	T641	101:202 100:724 103:1589
+1598	src/test/kotlin/org/http4k/routing/RoutingTest.kt:104	can mix and match Route styles	T651	120:192 121:192 122:192 123:192 124:192 125:192 106:242 108:242 110:242 112:242 113:242 116:242 105:776 107:776 109:776 111:794
+1599	src/test/kotlin/org/http4k/routing/RoutingTest.kt:132	matches uses first match	T652	140:192 134:242 135:242 133:776
+1600	src/test/kotlin/org/http4k/routing/RoutingTest.kt:144	capture pattern until the end of the path	T653	149:192 150:192 146:242 146:728 145:776
+1601	src/test/kotlin/org/http4k/routing/RoutingTest.kt:154	path parameters are available in request	T654	161:192 156:242 156:728 155:776
+1602	src/test/kotlin/org/http4k/routing/RoutingTest.kt:165	matches uri with query	T655	166:776
+1603	src/test/kotlin/org/http4k/routing/RoutingTest.kt:174	matches regex uri with query	T656	176:192 175:242 175:728 175:776
+1604	src/test/kotlin/org/http4k/routing/RoutingTest.kt:180	does not matche request with extra path parts	T657	181:776
+1605	src/test/kotlin/org/http4k/routing/RoutingTest.kt:189	can stop matching extra parts	T658	190:776
+1606	src/test/kotlin/org/http4k/routing/RoutingTest.kt:198	breaks if trying to access path parameters without header present	T659	200:728
+1607	src/test/kotlin/org/http4k/routing/RoutingTest.kt:208	can put routes inside of routes	T660	220:58 210:181 225:181 226:192 216:204 210:235 210:242 209:776 220:776
+1608	src/test/kotlin/org/http4k/routing/RoutingTest.kt:230	group router shortcuts if parent prefix does not match	T661	232:242 231:776
+1609	src/test/kotlin/org/http4k/routing/RoutingTest.kt:241	route grouping prefix can contain a dynamic segment	T662	249:192 243:242 243:728 242:776 246:776
+1610	src/test/kotlin/org/http4k/routing/RoutingTest.kt:25	can bind a verb to a static handler	T644	26:776 27:800 28:800 29:800
+1611	src/test/kotlin/org/http4k/routing/RoutingTest.kt:254	can add filter to router	T663	258:58 259:103 256:109 256:195 258:800
+1612	src/test/kotlin/org/http4k/routing/RoutingTest.kt:264	can add filter to a RoutingHttpHandler	T664	268:58 269:103 266:109 266:195 268:800
+1613	src/test/kotlin/org/http4k/routing/RoutingTest.kt:274	can apply a filter to a RoutingHttpHandler	T665	276:57 276:181 281:192 275:202 276:242 278:776
+1614	src/test/kotlin/org/http4k/routing/RoutingTest.kt:285	RoutingHttpHandler with filters also applies when route is not found	T666	288:58 292:192 286:242 288:776
+1615	src/test/kotlin/org/http4k/routing/RoutingTest.kt:296	can apply a filter to a Router	T667	298:58 299:181 302:192 297:202 299:242 298:776
+1616	src/test/kotlin/org/http4k/routing/RoutingTest.kt:39	not found	T645	40:776
+1617	src/test/kotlin/org/http4k/routing/RoutingTest.kt:48	method not allowed	T646	50:242 49:776
+1618	src/test/kotlin/org/http4k/routing/RoutingTest.kt:59	mismatched path with no alternate method should be unmatched	T647	60:776
+1619	src/test/kotlin/org/http4k/routing/RoutingTest.kt:70	matches uri template and method	T648	77:192 72:242 71:776
+1620	src/test/kotlin/org/http4k/routing/RoutingTest.kt:82	matches empty uri template and method	T649	89:192 84:242 83:776
+1621	src/test/kotlin/org/http4k/routing/RoutingTest.kt:93	matches uri template only	T650	99:192 95:242 94:776
+1622	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:124	DSL construction defaults to using public as a root path	T675	125:795 129:1589 126:1623
+1623	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:133	isHomePage	-	-
+1624	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:34	with filter - applies in correct order	T668	35:723 35:1588 40:1589 37:1623
+1625	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:44	stacked filter application - applies when not found	T669	45:58 45:776 45:1588 50:1589 47:1623
+1626	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:54	with filter - applies when not found	T670	55:723 55:1588 60:1589 57:1623
+1627	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:64	does not match a particular route	T671	68:1589 66:1623
+1628	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:73	with base path - no longer matches original	T672	76:724 78:1589 74:1623
+1629	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:83	does not match non-GET requests for valid path	T673	84:1589 86:1589 86:1623
+1630	src/test/kotlin/org/http4k/routing/SinglePageAppRoutingHttpHandlerTest.kt:91	does not interfere with CORs policy	T674	93:58 103:202 108:202 113:202 118:202 95:242 95:728 94:776 96:795 114:1623
+1631	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:17	before	-	18:688 18:776 18:800
+1632	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:22	test static resource bar	T676	25:192
+1633	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:29	test static resource bar - index html	T677	32:192
+1634	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:36	test static resource bar - bar html	T678	39:192
+1635	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:43	test static resource bar - bar-xyz html	T679	46:192
+1636	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:50	test static resource bar - bar	T680	-
+1637	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:56	test static resource bar - bar - index html	T681	59:192
+1638	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:63	test static resource bar - bar - bar html	T682	66:192
+1639	src/test/kotlin/org/http4k/routing/StaticPrefixRoutingTest.kt:70	test static resource bar - bar - bar-xyz html	T683	73:192
+1640	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:100	can apply filters	T690	106:58 107:103 103:109 103:195 106:688 106:800 110:1589
+1641	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:115	non existing index html if is no route	T691	117:103 116:688 116:800 120:1589
+1642	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:125	looks up contents of existing subdir file - non-root context	T692	132:103 127:800 128:800 135:1589
+1643	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:141	looks up contents of existing subdir file	T693	143:103 142:800 146:1589
+1644	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:151	can alter the root path	T694	153:103 152:688 152:800 156:1589
+1645	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:161	looks up non existent-file	T695	163:103 162:800 166:1589
+1646	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:171	cannot serve a directory	T696	173:103 172:800 176:1589
+1647	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:181	looks up non existent path	T697	183:103 182:800 186:1589
+1648	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:191	can't subvert the path	T698	193:103 198:103 192:800 196:1589 200:1589
+1649	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:205	as a router when does not fine file	T699	208:103 208:705 206:800
+1650	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:212	as a router finds file	T700	214:103 213:800 216:1589
+1651	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:220	can add filter to router	T701	224:58 225:103 222:109 222:195 224:800 228:1589
+1652	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:233	can add filter to a RoutingHttpHandler	T702	241:58 242:103 238:109 238:195 241:800 245:1589
+1653	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:251	application of filter - nested and first	T703	252:776 252:800 254:1659 255:1659 256:1659 257:1659
+1654	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:261	application of filter - nested and middle	T704	262:776 264:800 268:1659 269:1659 270:1659 271:1659 272:1659
+1655	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:276	application of filter - nested and last	T705	277:776 280:800 282:1659 283:1659 284:1659 285:1659
+1656	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:289	application of filter - unnested	T706	290:800 291:1659 292:1659 293:1659
+1657	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:297	application of filter - raw	T707	298:800 299:1659 300:1659 301:1659
+1658	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:305	nested static	T708	306:776 306:800
+1659	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:311	assertFilterCalledOnce	-	313:58 314:103
+1660	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:39	looks up contents of existing root file	T684	42:103 40:800 45:1589
+1661	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:50	does not serve contents of existing root file outside the scope	T685	53:103 51:800 55:1589
+1662	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:60	can register custom mime types	T686	63:41 62:103 61:688 61:800 65:1589
+1663	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:70	defaults to index html if is no route	T687	72:103 71:800 75:1589
+1664	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:80	defaults to index html if is no route - root-context	T688	82:103 81:800 85:1589
+1665	src/test/kotlin/org/http4k/routing/StaticRoutingHttpHandlerTest.kt:90	defaults to index html if is no route - non-root-context	T689	92:103 91:688 91:800 95:1589
+1666	src/test/kotlin/org/http4k/routing/WildcardTest.kt:14	can get out multiple parts	T709	16:242 16:728 15:776
+1667	src/test/kotlin/org/http4k/routing/WildcardTest.kt:23	can get out path and headers	T710	31:202 27:242 27:728 25:776 26:776 26:791
+1668	src/test/kotlin/org/http4k/routing/inspect/RoutePrintingTest.kt:36	describe routes	T711	38:735 39:735 38:1763
+1669	src/test/kotlin/org/http4k/routing/inspect/RoutePrintingTest.kt:44	describe matching	T712	47:705 48:736 49:736 48:1763
+1670	src/test/kotlin/org/http4k/routing/inspect/StyleTest.kt:13	can print with full ansi style	T713	15:744
+1671	src/test/kotlin/org/http4k/routing/inspect/StyleTest.kt:19	can print with style disabled	T714	21:744
+1672	src/test/kotlin/org/http4k/routing/inspect/StyleTest.kt:25	can print with limited pseudo escaping	T715	27:744
+1673	src/test/kotlin/org/http4k/routing/inspect/StyleTest.kt:31	default style is ignored	T716	33:744 34:744 35:744
+1674	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:197	credentialsExpiringAt	-	-
+1675	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:203	getZone	-	-
+1676	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:205	withZone	-	-
+1677	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:207	instant	-	-
+1678	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:209	tickBy	-	-
+1679	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:22	gets credentials first time only	T717	27:808 25:1674 33:1678
+1680	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:39	gets credentials when expired time only	T718	46:808 42:1674 61:1674 54:1678 59:1678
+1681	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:71	on failure to refresh returns previous creds and then throws	T719	77:808 74:1674 86:1678 90:1678
+1682	src/test/kotlin/org/http4k/security/RefreshingCredentialsProviderTest.kt:96	uses almost-stale credentials when there is more than half of the grace period left	T720	105:808 99:1674 130:1674 158:1674 126:1678 156:1678
+1683	src/test/kotlin/org/http4k/server/ServerContract.kt:107	null header	T722	-
+1684	src/test/kotlin/org/http4k/server/ServerContract.kt:113	can return a large body - GET	T723	117:192 114:209
+1685	src/test/kotlin/org/http4k/server/ServerContract.kt:121	can return a large body - POST	T724	125:192 122:209
+1686	src/test/kotlin/org/http4k/server/ServerContract.kt:129	gets the body from the request	T725	133:192 130:209
+1687	src/test/kotlin/org/http4k/server/ServerContract.kt:137	can set multiple headers with the same name	T726	-
+1688	src/test/kotlin/org/http4k/server/ServerContract.kt:145	returns headers	T727	149:181 148:191
+1689	src/test/kotlin/org/http4k/server/ServerContract.kt:153	length is set on body if it is sent	T728	156:202 156:209
+1690	src/test/kotlin/org/http4k/server/ServerContract.kt:162	length is ignored on body if it not well formed	T729	163:202 163:209
+1691	src/test/kotlin/org/http4k/server/ServerContract.kt:168	gets the uri from the request	T730	172:192
+1692	src/test/kotlin/org/http4k/server/ServerContract.kt:176	endpoint that blows up results in 500	T731	-
+1693	src/test/kotlin/org/http4k/server/ServerContract.kt:183	can handle multiple request headers	T732	189:192 185:202
+1694	src/test/kotlin/org/http4k/server/ServerContract.kt:193	deals with streaming response	T733	197:192
+1695	src/test/kotlin/org/http4k/server/ServerContract.kt:201	ok when length already set	T734	204:181
+1696	src/test/kotlin/org/http4k/server/ServerContract.kt:208	can start on port zero and then get the port	T735	209:776 210:826 209:828 209:830
+1697	src/test/kotlin/org/http4k/server/ServerContract.kt:215	returns 501 on illegal request	T736	-
+1698	src/test/kotlin/org/http4k/server/ServerContract.kt:226	can resolve request source	T737	231:1699 233:1700
+1699	src/test/kotlin/org/http4k/server/ServerContract.kt:238	clientAddress	-	-
+1700	src/test/kotlin/org/http4k/server/ServerContract.kt:243	requestScheme	-	-
+1701	src/test/kotlin/org/http4k/server/ServerContract.kt:246	after	-	247:831
+1702	src/test/kotlin/org/http4k/server/ServerContract.kt:90	before	-	91:776 91:828 91:830
+1703	src/test/kotlin/org/http4k/server/ServerContract.kt:95	can call an endpoint with all supported Methods	T721	102:192
+1704	src/test/kotlin/org/http4k/servlet/fakes.kt:18	getMethod	-	-
+1705	src/test/kotlin/org/http4k/servlet/fakes.kt:19	getRequestURI	-	19:114
+1706	src/test/kotlin/org/http4k/servlet/fakes.kt:20	getQueryString	-	-
+1707	src/test/kotlin/org/http4k/servlet/fakes.kt:21	getHeaderNames	-	-
+1708	src/test/kotlin/org/http4k/servlet/fakes.kt:22	getHeader	-	22:181
+1709	src/test/kotlin/org/http4k/servlet/fakes.kt:23	getHeaders	-	23:191
+1710	src/test/kotlin/org/http4k/servlet/fakes.kt:24	getInputStream	-	-
+1711	src/test/kotlin/org/http4k/servlet/fakes.kt:27	read	-	-
+1712	src/test/kotlin/org/http4k/servlet/fakes.kt:29	isFinished	-	-
+1713	src/test/kotlin/org/http4k/servlet/fakes.kt:31	isReady	-	-
+1714	src/test/kotlin/org/http4k/servlet/fakes.kt:33	setReadListener	-	-
+1715	src/test/kotlin/org/http4k/servlet/fakes.kt:36	getRemoteAddr	-	-
+1716	src/test/kotlin/org/http4k/servlet/fakes.kt:37	getRemotePort	-	-
+1717	src/test/kotlin/org/http4k/servlet/fakes.kt:38	getScheme	-	-
+1718	src/test/kotlin/org/http4k/servlet/fakes.kt:44	setStatus	-	45:244
+1719	src/test/kotlin/org/http4k/servlet/fakes.kt:48	getOutputStream	-	-
+1720	src/test/kotlin/org/http4k/servlet/fakes.kt:49	write	-	50:192 50:242
+1721	src/test/kotlin/org/http4k/servlet/fakes.kt:53	isReady	-	-
+1722	src/test/kotlin/org/http4k/servlet/fakes.kt:55	setWriteListener	-	-
+1723	src/test/kotlin/org/http4k/servlet/fakes.kt:60	setStatus	-	61:1718
+1724	src/test/kotlin/org/http4k/streaming/MemoryStreamingTest.kt:13	toServer	-	-
+1725	src/test/kotlin/org/http4k/streaming/MemoryStreamingTest.kt:14	port	-	-
+1726	src/test/kotlin/org/http4k/streaming/MemoryStreamingTest.kt:15	start	-	-
+1727	src/test/kotlin/org/http4k/streaming/MemoryStreamingTest.kt:16	stop	-	-
+1728	src/test/kotlin/org/http4k/streaming/MemoryStreamingTest.kt:8	serverConfig	-	-
+1729	src/test/kotlin/org/http4k/streaming/MemoryStreamingTest.kt:9	createClient	-	-
+1730	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:31	baseUrl	-	31:826
+1731	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:35	serverConfig	-	-
+1732	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:36	createClient	-	-
+1733	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:50	set up	-	51:830
+1734	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:56	tear down	-	57:831
+1735	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:61	can stream response	T738	62:1730 62:1732 66:1737 64:1738 62:1739
+1736	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:70	can stream request	T739	71:210 71:1730 71:1732 75:1737 73:1738 71:1740
+1737	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:78	verifyStreamed	-	-
+1738	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:82	waitForCompletion	-	-
+1739	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:87	captureReceivedStream	-	-
+1740	src/test/kotlin/org/http4k/streaming/StreamingContract.kt:99	beeper	-	-
+1741	src/test/kotlin/org/http4k/streaming/SunHttpLoomStreamingTest.kt:11	createClient	-	-
+1742	src/test/kotlin/org/http4k/streaming/SunHttpLoomStreamingTest.kt:9	serverConfig	-	-
+1743	src/test/kotlin/org/http4k/streaming/SunHttpStreamingTest.kt:10	createClient	-	-
+1744	src/test/kotlin/org/http4k/streaming/SunHttpStreamingTest.kt:8	serverConfig	-	-
+1745	src/test/kotlin/org/http4k/testing/RecordingEventsTest.kt:16	can get list of events back from recording events	T740	-
+1746	src/test/kotlin/org/http4k/traffic/ReadWriteCacheTest.kt:16	Disk ReadWriteCache can store and retrieve cached data	T741	20:851 20:1748
+1747	src/test/kotlin/org/http4k/traffic/ReadWriteCacheTest.kt:24	Memory ReadWriteCache can store and retrieve cached data	T742	25:852 25:1748
+1748	src/test/kotlin/org/http4k/traffic/ReadWriteCacheTest.kt:28	testCache	-	30:242
+1749	src/test/kotlin/org/http4k/traffic/ReadWriteStreamTest.kt:16	Disk ReadWriteStream can store and retrieve cached data in order	T743	20:853 20:1751
+1750	src/test/kotlin/org/http4k/traffic/ReadWriteStreamTest.kt:24	Memory ReadWriteStream can store and retrieve cached data in order	T744	25:854 25:1751
+1751	src/test/kotlin/org/http4k/traffic/ReadWriteStreamTest.kt:28	testStream	-	31:242 32:242 36:855 37:856
+1752	src/test/kotlin/org/http4k/traffic/ResponderTest.kt:20	Responder from Source replays stored responses or falls back to Service Unavailable	T745	21:852 24:864
+1753	src/test/kotlin/org/http4k/traffic/ResponderTest.kt:30	Responder from Replay replays stored responses or falls back to Service Unavailable	T746	31:854 35:865
+1754	src/test/kotlin/org/http4k/util/HexTest.kt:18	converts byte array to hex	T747	19:878
+1755	src/test/kotlin/org/http4k/util/HexTest.kt:23	converts hex to byte array	T748	25:879
+1756	src/test/kotlin/org/http4k/util/HexTest.kt:29	checks for even input length	T749	30:879
+1757	src/test/kotlin/org/http4k/util/HexTest.kt:35	converts to hex and back again	T750	37:878 37:879 37:1759
+1758	src/test/kotlin/org/http4k/util/HexTest.kt:41	converts from hex string and back again	T751	43:878 43:879
+1759	src/test/kotlin/org/http4k/util/HexTest.kt:48	contentEquals	-	-
+1760	src/test/kotlin/org/http4k/util/HexTest.kt:50	invoke	-	-
+1761	src/test/kotlin/org/http4k/util/LoadMetaResouceTest.kt:14	can load file from meta-dir	T752	15:880
+1762	src/test/kotlin/org/http4k/util/LoadMetaResouceTest.kt:19	throws on missing	T753	21:880
+1763	src/test/kotlin/org/http4k/util/intellij.kt:5	inIntelliJOnly	-	-
+1764	src/test/kotlin/org/http4k/util/proxy.kt:5	proxy	-	-
+1765	src/test/kotlin/org/http4k/util/proxy.kt:7	proxyReturnNull	-	-
+1766	src/test/kotlin/org/http4k/util/testClocks.kt:12	tick	-	-
+1767	src/test/kotlin/org/http4k/util/testClocks.kt:16	withZone	-	-
+1768	src/test/kotlin/org/http4k/util/testClocks.kt:18	getZone	-	-
+1769	src/test/kotlin/org/http4k/util/testClocks.kt:20	instant	-	-
+1770	src/test/kotlin/org/http4k/util/testClocks.kt:24	withZone	-	-
+1771	src/test/kotlin/org/http4k/util/testClocks.kt:26	getZone	-	-
+1772	src/test/kotlin/org/http4k/util/testClocks.kt:28	instant	-	-

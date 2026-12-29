@@ -39,22 +39,24 @@ class ImpactGraph {
         return path + ":" + line;
     }
 
-    private static CompilerConfiguration configure(Path classpath) throws Exception {
+    private static CompilerConfiguration configure(Path classpath, boolean core) throws Exception {
         var config = new CompilerConfiguration();
         config.put(CommonConfigurationKeys.MODULE_NAME, "analysis");
         config.put(CLIConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.Companion.getNONE());
         config.put(JVMConfigurationKeys.JDK_HOME, new File(System.getProperty("java.home")));
         config.put(JVMConfigurationKeys.JVM_TARGET, JvmTarget.JVM_17);
         config.put(CommonConfigurationKeys.LANGUAGE_VERSION_SETTINGS,
-                new LanguageVersionSettingsImpl(LanguageVersion.KOTLIN_1_8, ApiVersion.KOTLIN_1_8,
+                new LanguageVersionSettingsImpl(core ? LanguageVersion.KOTLIN_1_9 : LanguageVersion.KOTLIN_1_8,
+                        core ? ApiVersion.KOTLIN_1_9 : ApiVersion.KOTLIN_1_8,
                         Map.of(JvmAnalysisFlags.getJvmDefaultMode(), JvmDefaultMode.ALL_INCOMPATIBLE,
-                               AnalysisFlags.getOptIn(), List.of("com.squareup.kotlinpoet.DelicateKotlinPoetApi"))));
+                               AnalysisFlags.getOptIn(), core ? List.of() : List.of("com.squareup.kotlinpoet.DelicateKotlinPoetApi"))));
         // Exclude all class output directories, including any compatibility versions from the builder study.
         for (String path : Files.readString(classpath).split(File.pathSeparator)) {
             if (path.endsWith(".jar")) JvmContentRootsKt.addJvmClasspathRoot(config, new File(path));
         }
         JvmContentRootsKt.configureJdkClasspathRoots(config);
-        for (String folder : List.of("src/main/java", "src/test/java")) {
+        String source = core ? "kotlin" : "java";
+        for (String folder : List.of("src/main/" + source, "src/test/" + source)) {
             ContentRootsKt.addKotlinSourceRoot(config, Path.of(folder).toAbsolutePath().toString());
             JvmContentRootsKt.addJavaSourceRoot(config, Path.of(folder).toFile());
         }
@@ -64,7 +66,8 @@ class ImpactGraph {
     public static void main(String[] args) throws Exception {
         var disposable = Disposer.newDisposable();
         try {
-            var env = KotlinCoreEnvironment.createForProduction(disposable, configure(Path.of(args[0])),
+            boolean core = args.length == 2 && args[1].equals("--core");
+            var env = KotlinCoreEnvironment.createForProduction(disposable, configure(Path.of(args[0]), core),
                     EnvironmentConfigFiles.JVM_CONFIG_FILES);
             var result = KotlinToJVMBytecodeCompiler.INSTANCE.analyze(env);
             if (result == null) throw new IllegalStateException("Kotlin analysis failed");

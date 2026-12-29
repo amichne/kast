@@ -18,6 +18,8 @@ Promptfoo checks the submitted files against the compiler, including implicit ca
 [Java overload migrations](overloads.md) and [Kotlin builder migrations](builders.md) require
 compiled consumer patches. [Test selection](test-impact.md) asks which tests reach each change.
 [CI call paths](ci-routes.md) require the exact call sites that justify running each test.
+The same task has separate checks on [Gson and Commons Lang](java-routes.md)
+and [http4k core](core-routes.md).
 
 [The output comparison](output-comparison.md) measures the lines a name search misses or adds across six JVM workspaces.
 It also checks overload selection, shared callers, walks, value paths, diff reviews and rules.
