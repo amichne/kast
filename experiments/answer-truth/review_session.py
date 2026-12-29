@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import name_frequency as nf
+import overload_migration as migration
 import package_review as reviews
 from output_comparison import installed
 
@@ -69,22 +70,26 @@ def sandbox(episode: Path) -> list[str]:
     args += ["--ro-bind", rg, "/opt/bin/rg", "--bind", str(episode / "tmp"), "/tmp",
              "--bind", str(episode / "work"), "/work",
              "--ro-bind", str((episode / "source").resolve(strict=True)), f"/work/{module}/src"]
+    if (episode / "edits").is_dir():
+        args += ["--bind", str(episode / "edits"), f"/work/{module}/src/test/java"]
     for name in ("changes.tsv", "task.txt", "evidence"):
         if (episode / name).exists():
             args += ["--ro-bind", str(episode / name), f"/work/{name}"]
     return [*args, "--chdir", "/work", "/bin/bash", "--noprofile", "--norc"]
 
 
-def isolate(episode: Path, source: Path, module: str) -> None:
+def isolate(episode: Path, source: Path, module: str, *, writable_tests: bool = False) -> None:
     (episode / "module").write_text(module)
     (episode / "source").symlink_to(source.resolve(strict=True), target_is_directory=True)
     (episode / "tmp").mkdir()
     (episode / "work").mkdir()
+    if writable_tests:
+        shutil.copytree(source / "test/java", episode / "edits")
     subprocess.run(sandbox(episode), input=f"git init --quiet && git add -f -- {shlex.quote(module)}/src\n",
                    text=True, check=True)
 
 
-def capture(case: nf.Case, checkout: Path, episode: Path) -> None:
+def capture(case: nf.Case | migration.Batch, checkout: Path, episode: Path, scope: str) -> None:
     """Save each real uses reply verbatim, preserving incomplete answers and their exit status."""
     evidence = episode / "evidence"
     evidence.mkdir()
@@ -95,7 +100,7 @@ def capture(case: nf.Case, checkout: Path, episode: Path) -> None:
             start = time.monotonic_ns()
             result = subprocess.run(
                 ["kast", "uses", "--name", t.name, "--file", t.file, "--line", str(t.line),
-                 "--relation-in", reviews.workspace(case).path, "--json"], cwd=checkout, capture_output=True, timeout=600,
+                 "--relation-in", scope, "--json"], cwd=checkout, capture_output=True, timeout=600,
             )
             ms = (time.monotonic_ns() - start) // 1_000_000
             if result.returncode not in (0, 10):
@@ -124,8 +129,12 @@ def prepare(run: Path, case_id: str, arm: nf.Arm, model: str) -> Path:
         log.writerow(("case", "arm", "model", "main", "kast", "revision"))
         log.writerow((case.name, arm.value, model, main, version, revision))
     if arm is nf.Arm.KAST:
-        capture(case, checkout, episode)
+        capture(case, checkout, episode, module)
     isolate(episode, checkout / module / "src", module)
+    return launcher(episode)
+
+
+def launcher(episode: Path) -> Path:
     (episode / "commands.tsv").write_text("start_ns\tend_ns\texit\tinput_bytes\toutput_bytes\n")
     runner = episode / "shell"
     launch = shlex.join([sys.executable, str(Path(__file__).resolve()), "shell", str(episode)])
@@ -137,7 +146,10 @@ def prepare(run: Path, case_id: str, arm: nf.Arm, model: str) -> Path:
 def shell(episode: Path, submit: bool) -> int:
     if (episode / "submitted").exists():
         raise ValueError("Session already submitted")
-    if submit:
+    patch = (episode / "edits").is_dir()
+    if submit and patch:
+        command = b"test -d src/test/java"
+    elif submit:
         # Read from inside the sandbox. A participant can create symlinks and other non-regular files.
         command = b"test -f impact.txt && test ! -L impact.txt && cat -- impact.txt"
     else:
@@ -148,10 +160,12 @@ def shell(episode: Path, submit: bool) -> int:
     end = time.monotonic_ns()
     if submit:
         if result.returncode:
-            raise ValueError("Write impact.txt as a regular file before submitting")
-        with (episode / "impact.txt").open("xb") as answer:
-            answer.write(result.stdout)
-        (episode / "submitted").write_text(str(end))
+            raise ValueError("Missing consumer tree or regular impact.txt")
+        if not patch:
+            with (episode / "impact.txt").open("xb") as answer:
+                answer.write(result.stdout)
+        with (episode / "submitted").open("x") as stamp:
+            stamp.write(str(end))
         print("Submitted")
     else:
         with (episode / "commands.tsv").open("a") as out:

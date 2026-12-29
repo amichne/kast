@@ -31,6 +31,32 @@ class MeterTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("bwrap") and shutil.which("rg"), "Linux review tools are not installed")
 class SessionTest(unittest.TestCase):
+    def test_migration_edits_only_the_private_copy_and_submits_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "repo/src"
+            (src / "test/java").mkdir(parents=True)
+            (src / "main/java").mkdir(parents=True)
+            production = src / "main/java/A.java"
+            consumer = src / "test/java/T.java"
+            production.write_text("class A {}\n")
+            consumer.write_text("class T {}\n")
+            episode = root / "migration"
+            episode.mkdir()
+            session.isolate(episode, src, ".", writable_tests=True)
+            commands = """
+                set -eu
+                test ! -w src/main/java/A.java
+                sed -i 's/class T/class Test/' src/test/java/T.java
+                git diff -- src/test/java | grep -q '+class Test'
+            """
+            subprocess.run(session.sandbox(episode), input=commands, text=True, check=True)
+            self.assertEqual(0, session.shell(episode, submit=True))
+            self.assertEqual("class Test {}\n", (episode / "edits/T.java").read_text())
+            self.assertEqual("class T {}\n", consumer.read_text())
+            with self.assertRaises(ValueError):
+                session.shell(episode, submit=True)
+
     def test_source_can_script_but_cannot_see_the_answer_or_the_other_arm(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
