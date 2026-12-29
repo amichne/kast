@@ -8,16 +8,20 @@ import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.impl.cache.CacheManager
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.UsageSearchContext
 import com.intellij.testFramework.runInEdtAndGet
 import com.intellij.testFramework.runInEdtAndWait
+import io.github.amichne.kast.runtime.hosted.workspace.LibraryFiles
 import io.github.amichne.kast.runtime.hosted.workspace.RefreshSessionRoots
 import io.github.amichne.kast.runtime.hosted.workspace.RestoredIndexCoverage
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
 
 private const val WORD = "createdWhileNoHostRan"
 
@@ -47,6 +51,28 @@ class NativeRestoredIndexCoverageTest : NativeSmartModeFixtureTest() {
         assertEquals(0, rescans.get())
     }
 
+    fun testNewLibraryArchiveRequestsOneRescan() {
+        val archive = Files.createTempDirectory("new-library").toRealPath().resolve("new.jar")
+        JarOutputStream(Files.newOutputStream(archive)).use { it.putNextEntry(JarEntry("acme/New.class")) }
+        val root = checkNotNull(VirtualFileManager.getInstance().refreshAndFindFileByUrl("jar://$archive!/"))
+        val libraries =
+            LibraryFiles(
+                outsideArchives = emptyList(),
+                outsideDirectories = emptyList(),
+                classArchiveRoots = listOf(root),
+                sourceArchiveRoots = emptyList(),
+                absent = emptyList(),
+            )
+        val rescans = rescans()
+        runInEdtAndWait { RestoredIndexCoverage(project) { true }.load(emptyList(), libraries) }
+        assertEquals(1, rescans.get())
+
+        // Control: the IDE lists an archive when it indexes it, so an archive with listed entries asks for nothing.
+        assertEquals(listOf("acme"), root.children.map { it.name })
+        runInEdtAndWait { RestoredIndexCoverage(project) { true }.load(emptyList(), libraries) }
+        assertEquals(1, rescans.get())
+    }
+
     private fun assertOneRescan(language: String, name: String, text: String) {
         val root = silentlyCreatedRoot(language, name, text)
         val rescans = rescans()
@@ -60,7 +86,9 @@ class NativeRestoredIndexCoverageTest : NativeSmartModeFixtureTest() {
     }
 
     private fun load(coverage: RestoredIndexCoverage, root: VirtualFile) {
-        runInEdtAndWait { coverage.load(listOf(RefreshSessionRoots(recursive = true, listOf(root)))) }
+        runInEdtAndWait {
+            coverage.load(listOf(RefreshSessionRoots(recursive = true, listOf(root))), LibraryFiles.NONE)
+        }
     }
 
     private fun rescans(): AtomicInteger {

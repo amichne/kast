@@ -5,6 +5,7 @@ internal object HostedWorkspaceRefreshAuthority {
     val owner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPort")
     val specOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPortKt")
     val childrenOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/WorkspaceRefreshCoveredChildrenKt")
+    val libraryOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/LibraryRefresh")
     val bundleOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/NativeHostBundleRefreshRoot")
     private val bundleSubmit = JvmMember.of(bundleOwner.internalName, "submit",
         "(Lkotlin/jvm/functions/Function0;)Lio/github/amichne/kast/runtime/hosted/lifecycle/HostRefreshSubmission;")
@@ -43,6 +44,20 @@ internal object HostedWorkspaceRefreshAuthority {
         JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
             "(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;"),
     )
+    private const val FILE = "com/intellij/openapi/vfs/VirtualFile"
+    private val compareLibraries = JvmMember.of(libraryOwner.internalName, "compareWithDisk", "(Ljava/util/List;)V")
+    private val compareTargets = setOf(
+        dirtyTree,
+        JvmMember.of("com/intellij/openapi/vfs/newvfs/RefreshQueue", "refresh",
+            "(ZZLjava/lang/Runnable;Ljava/util/Collection;)V"),
+    )
+    private val refreshLibraries = JvmMember.of(libraryOwner.internalName, "refresh",
+        "(Lio/github/amichne/kast/runtime/hosted/workspace/LibraryFiles;)V")
+    private val findLibrary = JvmMember.of("com/intellij/openapi/vfs/LocalFileSystem", "refreshAndFindFileByPath",
+        "(Ljava/lang/String;)L$FILE;")
+    private val knownEntries = JvmMember.of(libraryOwner.internalName, "knownEntries", "(L$FILE;)Ljava/util/List;")
+    private val visitEntries = JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
+        "(L$FILE;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;")
     val effectSetFilesOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetFiles")
     private val effectSetExpand = JvmMember.of(effectSetFilesOwner.internalName, "expand",
         "(Lio/github/amichne/kast/protocol/contract/DeclaredEffectSetGlob;)Lio/github/amichne/kast/protocol/contract/CallbackEffectGlobExpansion;")
@@ -66,6 +81,8 @@ internal object HostedWorkspaceRefreshAuthority {
                     when {
                         effect.caller.owner == owner -> effect.target in fileTargets
                         effect.caller == bundleSubmit -> effect.target in bundleTargets
+                        effect.caller == compareLibraries -> effect.target in compareTargets
+                        effect.caller == refreshLibraries -> effect.target == findLibrary
                         else -> false
                     }
             // Loads persisted VFS children of the imported refresh scope so the refresh lists those directories again.
@@ -77,6 +94,7 @@ internal object HostedWorkspaceRefreshAuthority {
                     else ->
                         effect.module == ModuleId.RUNTIME_HOSTED &&
                             ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
+                                (effect.caller == knownEntries && effect.target == visitEntries) ||
                                 (effect.caller == effectSetExpand && effect.target == effectSetWalk))
                 }
             ForbiddenEffect.PHYSICAL_SOURCE_READ ->

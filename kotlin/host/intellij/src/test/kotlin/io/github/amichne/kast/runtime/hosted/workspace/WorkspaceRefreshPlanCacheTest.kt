@@ -58,10 +58,12 @@ class WorkspaceRefreshPlanCacheTest {
             calls++
             return WorkspaceRefreshPlan(
                 sessions,
+                LibraryFiles.NONE,
                 WorkspaceRefreshScopeObservation(
-                    WorkspaceRefreshScopeKind.IMPORTED,
+                    scope = WorkspaceRefreshScopeKind.IMPORTED,
                     recursiveRoots = 2,
                     flatDirectories = 1,
+                    outsideLibraries = 0,
                     planning = WorkspaceRefreshPlanning.COMPUTED,
                 ),
             )
