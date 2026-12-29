@@ -16,6 +16,7 @@ import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.InheritanceUtil
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousFunctionSymbol
@@ -73,30 +74,51 @@ internal sealed interface KotlinUseTarget {
         val project: Project
             get() = declaration.project
 
+        private val isCompiled = declaration.isBinaryDeclaration()
+
         /** Syntax alone, so that the word index gives few candidates to K2. */
         fun canBeNamedAt(site: KtSimpleNameExpression): Boolean =
-            if (site.parent is KtValueArgumentName) declaration is KtParameter && site.namesArgumentOf(declaration)
-            else
-                when (form) {
-                    is KotlinUseForm.Call -> site.argumentCount().let { it == null || form.takes(it) } && site.calls()
-                    is KotlinUseForm.Value ->
-                        form.hasReceiver && site is KtNameReferenceExpression && site.canUsePropertySyntax()
-                }
+            when {
+                site.parent is KtValueArgumentName -> declaration is KtParameter && site.namesArgumentOf(declaration)
+                site.getStrictParentOfType<KtImportDirective>() != null -> isCompiled && isRenamedBy(site)
+                else ->
+                    when (form) {
+                        is KotlinUseForm.Call ->
+                            site.argumentCount().let { it == null || form.takes(it) } && site.calls()
+                        is KotlinUseForm.Value ->
+                            (form.hasReceiver || isCompiled) &&
+                                site is KtNameReferenceExpression &&
+                                site.canUsePropertySyntax()
+                    }
+            }
+
+        /**
+         * The calls after `import kotlin.io.println as show` do not contain the name, so the import stands for them.
+         */
+        private fun isRenamedBy(site: KtSimpleNameExpression): Boolean {
+            val directive = site.getStrictParentOfType<KtImportDirective>()
+            return form is KotlinUseForm.Call &&
+                directive?.alias != null &&
+                directive.importedFqName == form.owner.child(name)
+        }
 
         /**
          * Whether K2 leaves open that [site] names this declaration: its receiver has no type, the name does not
-         * resolve where a receiver can be implicit, or an argument without a type decides between overloads.
+         * resolve where a receiver can be implicit, or an argument without a type decides between overloads. A name
+         * that does not resolve can always be a compiled declaration, because its module can lack a readable copy of
+         * the library, and then K2 reads neither the class nor the function.
          */
         fun isOpenAt(site: KtSimpleNameExpression, observation: IntellijReadObservation): Boolean =
             site.getReferencedNameAsName() == name &&
-                site.getStrictParentOfType<KtImportDirective>() == null &&
                 canBeNamedAt(site) &&
                 observation.observedAnalyze(site) { isOpen(site) }
 
         private fun KaSession.isOpen(site: KtSimpleNameExpression): Boolean {
             val receiver = site.explicitReceiver()
             return when {
+                isCompiled && site.mainReference.resolveToSymbols().isEmpty() -> true
                 site.parent is KtValueArgumentName -> site.mainReference.resolveToSymbols().isEmpty()
+                site.getStrictParentOfType<KtImportDirective>() != null -> false
                 receiver != null -> form.hasReceiver && receiverChainHasError(receiver) || isOverloadOpen(site)
                 form.hasReceiver && !site.canHaveImplicitReceiver(declaration) -> false
                 else -> form.hasReceiver && isImplicitReceiverOpen(site) || isOverloadOpen(site)

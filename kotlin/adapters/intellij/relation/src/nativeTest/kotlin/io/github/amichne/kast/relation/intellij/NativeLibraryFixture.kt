@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.codeInsight.ExternalAnnotationsManager
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
 import io.github.amichne.kast.relation.contract.RelationBatch
@@ -16,6 +17,11 @@ import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import javax.tools.ToolProvider
 import kotlinx.coroutines.runBlocking
 
 /** A compiled declaration of a library is the subject of a read of the workspace. */
@@ -80,5 +86,33 @@ abstract class NativeLibraryFixture : NativeReferenceFixtureTest() {
             budget = request.budget,
             boundary = RelationSearchBoundary.WORKSPACE_EXPANSION,
         )
+    }
+
+    /** Compiles the Java [sources], and writes `library.jar` beside `library-sources.jar`. */
+    protected fun compiledLibrary(sources: Map<String, String>): Path {
+        val root = createTempDirectory().toPath()
+        val written = Files.createDirectories(root.resolve("sources/library"))
+        val classes = Files.createDirectories(root.resolve("classes"))
+        val files = sources.map { (name, text) -> Files.writeString(written.resolve(name), text) }
+        val compiler = ToolProvider.getSystemJavaCompiler()
+        compiler.getStandardFileManager(null, null, null).use { manager ->
+            val units = manager.getJavaFileObjectsFromPaths(files)
+            assertTrue(compiler.getTask(null, manager, null, listOf("-d", classes.toString()), null, units).call())
+        }
+        archive(root.resolve("library.jar"), classes)
+        archive(root.resolve("library-sources.jar"), root.resolve("sources"))
+        return root
+    }
+
+    private fun archive(target: Path, directory: Path) {
+        val files = Files.walk(directory).use { found -> found.filter(Files::isRegularFile).sorted().toList() }
+        JarOutputStream(Files.newOutputStream(target)).use { output ->
+            for (file in files) {
+                output.putNextEntry(JarEntry(directory.relativize(file).joinToString("/")))
+                Files.copy(file, output)
+                output.closeEntry()
+            }
+        }
+        checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target))
     }
 }

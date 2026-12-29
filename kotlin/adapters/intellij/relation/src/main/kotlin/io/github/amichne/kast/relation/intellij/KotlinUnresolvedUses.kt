@@ -1,7 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiReference
-import com.intellij.psi.search.PsiSearchHelper
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -77,9 +76,7 @@ internal sealed interface KotlinUnresolvedUses {
             KotlinNameSearch(
                 name = subject.name,
                 scope = sources.nativeScope,
-                restrict = {
-                    it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject.declaration))
-                },
+                restrict = { it.intersectWith(subject.declaration.namedScope()) },
                 packages = destination.constraints.packageName?.let { KotlinNamePackages(it, auxiliary) },
                 eligible = { site -> site !in known && subject.canBeNamedAt(site) && canContribute(site) },
                 reserve = work::reserve,
