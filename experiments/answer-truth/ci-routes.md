@@ -107,3 +107,11 @@ The report also recalculates the ratio of total times and the mean quality
 difference after excluding each case in turn. This additional descriptive
 check asks whether one expensive case accounts for the effect. It leaves
 the registered test and sample unchanged.
+
+## What counts as a missed test?
+
+The [first source omission](ci-example.md) follows a four-call path from
+`memberNameBuilder` through rendering to `CodeBlock.Builder.build`.
+A JUnit run under the debugger confirmed the same path at runtime.
+This check illustrates a failure after the fact. It does not change the
+compiler key or the scoring rule.
