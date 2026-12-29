@@ -30,6 +30,8 @@ and [http4k core](core-routes.md).
 [The output comparison](output-comparison.md) measures the lines a name search misses or adds across six JVM workspaces.
 It also checks overload selection, shared callers, walks, value paths, diff reviews and rules.
 
+[The tool suites](tool-suites.md) use Promptfoo to compare agents with and without Kast on what its newest commands answer.
+
 [Closure cases](#closure-cases) check each claim that a list is complete, on small projects that you can read in one sitting.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.

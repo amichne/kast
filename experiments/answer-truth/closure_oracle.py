@@ -89,6 +89,7 @@ class ClassMethod:
     descriptor: str
     flags: int
     first_line: int | None
+    returns_type_parameter: bool = False  # The descriptor then names the bound of the parameter.
 
 
 @dataclass(frozen=True)
@@ -204,8 +205,9 @@ def read_class(data: bytes) -> ClassType:
             member_flags, member, descriptor = u2(), text(u2()), text(u2())
             lines: list[int] = []
             invoked_here: list[int] = []
+            signatures: list[str] = []
 
-            def code(label: str, _end: int, invoked_here: list[int] = invoked_here) -> None:
+            def code(label: str, _end: int, invoked_here: list[int] = invoked_here, signatures: list[str] = signatures) -> None:
                 nonlocal at
                 if label == "Code":
                     u4()
@@ -215,6 +217,8 @@ def read_class(data: bytes) -> ClassType:
                     handlers = u2()
                     at += 8 * handlers
                     attributes(line_table)
+                elif label == "Signature":
+                    signatures.append(text(u2()))
 
             def line_table(label: str, _end: int, lines: list[int] = lines) -> None:
                 if label == "LineNumberTable":
@@ -224,7 +228,8 @@ def read_class(data: bytes) -> ClassType:
 
             attributes(code)
             if is_method:
-                methods.append(ClassMethod(member, descriptor, member_flags, lines[0] if lines else None))
+                methods.append(ClassMethod(member, descriptor, member_flags, lines[0] if lines else None,
+                                           any(")T" in signature for signature in signatures)))
                 invoked_at[f"{member} {descriptor}"] = invoked_here
 
     bootstraps: list[list[int]] = []
