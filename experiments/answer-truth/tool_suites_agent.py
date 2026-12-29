@@ -117,8 +117,14 @@ class Kast:
         found = shutil.which("kast")
         if found is None:
             raise SetupError("MISSING_TOOL: kast is not on PATH")
-        data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-        return Kast(Path(found), data / "kast", data / "kast-workspaces")
+        # Kast resolves its installation from the home directory alone and ignores XDG_DATA_HOME.
+        data = Path.home() / ".local" / "share"
+        kast = Kast(Path(found), data / "kast", data / "kast-workspaces")
+        for path in (kast.skill, kast.store):
+            # A wrong path would leave the real installation visible to `source`.
+            if not path.is_dir():
+                raise SetupError(f"KAST_NOT_INSTALLED: {path} is absent")
+        return kast
 
     @property
     def skill(self) -> Path:

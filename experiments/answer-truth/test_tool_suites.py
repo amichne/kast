@@ -159,6 +159,16 @@ class AgentTest(unittest.TestCase):
         with self.assertRaisesRegex(agent.SetupError, "ANSWERS_VISIBLE: /x/work/records is in /x/work"):
             agent.isolation(agent.Arm.SOURCE, Path("/x/work"), Path("/x/inputs"), Path("/x/work/records"), kast)
 
+    def test_the_installation_is_where_kast_looks_for_it(self):
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.shutil, "which", return_value="/x/kast"), \
+                unittest.mock.patch.dict(agent.os.environ, {"HOME": made, "XDG_DATA_HOME": "/elsewhere"}):
+            with self.assertRaisesRegex(agent.SetupError, f"KAST_NOT_INSTALLED: {made}/.local/share/kast/installation"):
+                agent.Kast.find()
+            share = Path(made) / ".local" / "share"
+            (share / "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast").mkdir(parents=True)
+            (share / "kast-workspaces").mkdir()
+            self.assertEqual((share / "kast", share / "kast-workspaces"), (agent.Kast.find().installation, agent.Kast.find().store))
+
     def test_only_the_sockets_of_a_host_stay_visible(self):
         with tempfile.TemporaryDirectory(prefix="kast-", dir="/tmp") as other, tempfile.TemporaryDirectory() as made:
             self.assertNotIn(other, self.isolation(agent.Arm.KAST, Path(made)))
