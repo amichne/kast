@@ -1,5 +1,7 @@
 # Which tests should run, and where does each call the changed code?
 
+See [paired results, delivery time and runtime checks](ci-routes-results.md).
+
 ## Plan recorded on 29 December 2026 before opening an episode
 
 A CI maintainer reviews five changes across five files. For each test that reaches
