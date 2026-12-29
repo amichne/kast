@@ -128,54 +128,6 @@
     "uses_total": 1,
     "accounted": "b.kt:1:12\nb.kt:2:8"
   },
-  "3172821e3a4500562ed60e0f": [
-    "1 result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 none none",
-    {
-      "state": "PARTIAL",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": [
-        "EVIDENCE_INCOMPLETE"
-      ]
-    },
-    [
-      {
-        "depth": 1,
-        "ref": "exact:v5:run",
-        "kind": "FUNCTION",
-        "name": "run",
-        "signature": {
-          "type": "FUNCTION",
-          "qualified_identity": "demo.Steps.run",
-          "receiver": {
-            "type": "ABSENT"
-          },
-          "context_receivers": [],
-          "value_parameters": [],
-          "type_parameter_count": 0
-        },
-        "file": "Steps.kt",
-        "start": 0,
-        "edge": {
-          "meaning": "CALLERS",
-          "from": "exact:v5:T",
-          "from_name": "demo.target",
-          "site": {
-            "file": "Steps.kt",
-            "start": 20
-          },
-          "attribution": {
-            "kind": "LEXICAL"
-          }
-        }
-      }
-    ]
-  ],
   "3252ce74cafaadd3baa07972": {
     "completeness": {
       "state": "COMPLETE",
@@ -198,21 +150,6 @@
     "uses_total": 2,
     "accounted": "b.kt:1:8\nb.kt:1:24"
   },
-  "32f0141bdd2e6f2351a43b5e": [
-    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d EXHAUSTIVE:0 none none",
-    {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 0,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": []
-    },
-    []
-  ],
   "3ace6d3ceeb67920d1928223": [
     "MORE 1 0",
     [
@@ -249,6 +186,21 @@
     "uses_total": 0,
     "accounted": ""
   },
+  "4bce413cf9fab42c29c61722": [
+    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",
+    {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 0,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": []
+    },
+    []
+  ],
   "5086ef6d5bf523ba4ee30625": [
     "null",
     [
@@ -330,21 +282,81 @@
     "uses_total": 3,
     "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
   },
-  "5a774d0ba3bdade775ace67a": [
-    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 OMITTED_EVIDENCE TRAVERSAL_INCOMPLETE",
+  "5c5b272501b341a787fc857c": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": [
+      {
+        "file": "a.kt",
+        "line": 2,
+        "context": "CODE"
+      }
+    ],
+    "callable_reference_sites": [
+      {
+        "file": "a.kt",
+        "line": 5
+      }
+    ],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 1,
+    "labels": 0
+  },
+  "6afb62e098fc8d7d47bb9d84": {
+    "type": "REJECTED_DOCUMENT",
+    "document": {
+      "operation": "query.run",
+      "status": "REJECTED",
+      "next_action": "REPORT_FAILURE",
+      "rejection": {
+        "type": "COMPLETION_UNPROVEN",
+        "detail": {
+          "model": "COMPILER_RESOLVED_STATIC_V1",
+          "cause": {
+            "type": "OMITTED_EVIDENCE"
+          },
+          "original_coverage": {
+            "type": "PARTIAL"
+          },
+          "stop": "COMPLETED",
+          "evidence": {
+            "type": "RETAINED",
+            "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
+            "next_query": {
+              "type": "READ_RESULT",
+              "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
+              "cursor": 0,
+              "output": {
+                "type": "TRAVERSAL_RECORDS"
+              },
+              "execution_budget": null
+            },
+            "instruction": "Retained output is available. Report these rows as an incomplete answer."
+          }
+        }
+      }
+    }
+  },
+  "6eb76522bc03a40fab183875": [
+    "1 result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 none none",
     {
       "state": "PARTIAL",
       "failures": 0,
-      "omissions": 1,
-      "total": 1,
+      "omissions": 0,
+      "total": 2,
       "excluded_callback_calls": 0,
       "proof_model": {
         "id": "COMPILER_RESOLVED_STATIC_V1"
       },
       "gaps": [
-        "NOT_EXHAUSTIVE",
-        "OMISSIONS",
-        "PARTIAL_REPLY"
+        "EVIDENCE_INCOMPLETE"
       ]
     },
     [
@@ -380,33 +392,6 @@
       }
     ]
   ],
-  "5c5b272501b341a787fc857c": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": [
-      {
-        "file": "a.kt",
-        "line": 2,
-        "context": "CODE"
-      }
-    ],
-    "callable_reference_sites": [
-      {
-        "file": "a.kt",
-        "line": 5
-      }
-    ],
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 1,
-    "labels": 0
-  },
   "760167b591c446a68748b78c": {
     "completeness": {
       "state": "COMPLETE",
@@ -514,6 +499,56 @@
     "uses_total": 3,
     "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
   },
+  "93197f356b3a612785d7e257": [
+    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 OMITTED_EVIDENCE TRAVERSAL_INCOMPLETE",
+    {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 1,
+      "total": 1,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": [
+        "NOT_EXHAUSTIVE",
+        "OMISSIONS",
+        "PARTIAL_REPLY"
+      ]
+    },
+    [
+      {
+        "depth": 1,
+        "ref": "exact:v5:run",
+        "kind": "FUNCTION",
+        "name": "run",
+        "signature": {
+          "type": "FUNCTION",
+          "qualified_identity": "demo.Steps.run",
+          "receiver": {
+            "type": "ABSENT"
+          },
+          "context_receivers": [],
+          "value_parameters": [],
+          "type_parameter_count": 0
+        },
+        "file": "Steps.kt",
+        "start": 0,
+        "edge": {
+          "meaning": "CALLERS",
+          "from": "exact:v5:T",
+          "from_name": "demo.target",
+          "site": {
+            "file": "Steps.kt",
+            "start": 20
+          },
+          "attribution": {
+            "kind": "LEXICAL"
+          }
+        }
+      }
+    ]
+  ],
   "983d61ff8540ff60318b905c": {
     "completeness": {
       "state": "COMPLETE",
@@ -570,20 +605,6 @@
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0
-  },
-  "a016f4dde0b557e2321279ff": {
-    "type": "REJECTED_DOCUMENT",
-    "document": {
-      "operation": "query.run",
-      "status": "REJECTED",
-      "next_action": "REPORT_FAILURE",
-      "rejection": {
-        "type": "INVALID_REQUEST",
-        "detail": {
-          "reason": "relation-unsupported-for-subject"
-        }
-      }
-    }
   },
   "a2f4260d46297047cdaf1b25": {
     "completeness": {
@@ -696,37 +717,36 @@
     "uses_total": 1,
     "accounted": "b.kt:2:8"
   },
-  "ba7f1fd95d03111dbc388936": {
+  "bc7cb6a5d789e634a645ad3f": [
+    "null none",
+    {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 4,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": []
+    },
+    [
+      "exact:v5:0|local function value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:1|local property value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:2|anonymous object|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:3|local declaration value|core/src/a.kt|0|15|4|FUNCTION"
+    ]
+  ],
+  "be9c17e6ad5f96d9f167535d": {
     "type": "REJECTED_DOCUMENT",
     "document": {
       "operation": "query.run",
       "status": "REJECTED",
       "next_action": "REPORT_FAILURE",
       "rejection": {
-        "type": "COMPLETION_UNPROVEN",
+        "type": "INVALID_REQUEST",
         "detail": {
-          "model": "COMPILER_RESOLVED_STATIC_V1",
-          "cause": {
-            "type": "OMITTED_EVIDENCE"
-          },
-          "original_coverage": {
-            "type": "PARTIAL"
-          },
-          "stop": "COMPLETED",
-          "evidence": {
-            "type": "RETAINED",
-            "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
-            "next_query": {
-              "type": "READ_RESULT",
-              "result": "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d",
-              "cursor": 0,
-              "output": {
-                "type": "TRAVERSAL_RECORDS"
-              },
-              "execution_budget": null
-            },
-            "instruction": "Retained output is available. Report these rows as an incomplete answer."
-          }
+          "reason": "relation-unsupported-for-subject"
         }
       }
     }
@@ -803,6 +823,37 @@
     "uses_total": 1,
     "accounted": "core/src/a.kt:2:8"
   },
+  "d8e8cd35018eae16be69930f": {
+    "completeness": {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "unreadable_libraries": [
+        {
+          "module": "shop.main",
+          "library": "pay.jar"
+        }
+      ],
+      "gaps": [
+        "OMISSIONS",
+        "PARTIAL_REPLY"
+      ]
+    },
+    "uses": [
+      {
+        "file": "b.kt",
+        "line": 1,
+        "context": "CODE"
+      }
+    ],
+    "callable_reference_sites": [],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0
+  },
   "de78b9f1b0779d672434c0f7": {
     "completeness": {
       "state": "COMPLETE",
@@ -830,26 +881,6 @@
     "uses_total": 5,
     "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
   },
-  "e29c8787a5b10879ccfee859": [
-    "null none",
-    {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 4,
-      "excluded_callback_calls": 0,
-      "proof_model": {
-        "id": "COMPILER_RESOLVED_STATIC_V1"
-      },
-      "gaps": []
-    },
-    [
-      "exact:v5:0|local function value|core/src/a.kt|0|15|4|FUNCTION",
-      "exact:v5:1|local property value|core/src/a.kt|0|15|4|FUNCTION",
-      "exact:v5:2|anonymous object|core/src/a.kt|0|15|4|FUNCTION",
-      "exact:v5:3|local declaration value|core/src/a.kt|0|15|4|FUNCTION"
-    ]
-  ],
   "e778a8a8df4a140e042e6884": {
     "completeness": {
       "state": "COMPLETE",
@@ -890,8 +921,8 @@
     "uses_total": 1,
     "accounted": "a.kt:2:11"
   },
-  "fa1afda22913507769b0fd74": [
-    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",
+  "fa65ba42a6313818f503490d": [
+    "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d EXHAUSTIVE:0 none none",
     {
       "state": "COMPLETE",
       "failures": 0,

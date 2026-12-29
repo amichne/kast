@@ -35,6 +35,10 @@ internal sealed interface RelationOmissionCauseWireDocument {
     @Serializable
     @SerialName("CONVENTION_SEARCH")
     data class ConventionSearch(val gap: ConventionSearchGapWireDocument) : RelationOmissionCauseWireDocument
+
+    @Serializable
+    @SerialName("UNREADABLE_LIBRARY")
+    data class UnreadableLibrary(val module: String, val library: String) : RelationOmissionCauseWireDocument
 }
 
 @Serializable
@@ -97,6 +101,8 @@ private fun RelationOmissionCauseDocument.toWireDocument(): RelationOmissionCaus
                         ConventionSearchGapWireDocument.CompiledDeclaration
                 }
             )
+        is RelationOmissionCauseDocument.UnreadableLibrary ->
+            RelationOmissionCauseWireDocument.UnreadableLibrary(module.value, library.value)
     }
 
 private fun RelationOmissionCauseWireDocument.toContract(): WireDocumentConversion<RelationOmissionCauseDocument> =
@@ -105,6 +111,12 @@ private fun RelationOmissionCauseWireDocument.toContract(): WireDocumentConversi
             WireDocumentConversion.Converted(RelationOmissionCauseDocument.Unattributed)
         is RelationOmissionCauseWireDocument.ConventionSearch ->
             gap.toContract().mapConverted(RelationOmissionCauseDocument::ConventionSearch)
+        is RelationOmissionCauseWireDocument.UnreadableLibrary ->
+            ProtocolText.parse(module).toWireDocumentConversion().flatMapConverted { module ->
+                ProtocolText.parse(library).toWireDocumentConversion().mapConverted { library ->
+                    RelationOmissionCauseDocument.UnreadableLibrary(module, library)
+                }
+            }
     }
 
 private fun ConventionSearchGapWireDocument.toContract(): WireDocumentConversion<ConventionSearchGapDocument> =

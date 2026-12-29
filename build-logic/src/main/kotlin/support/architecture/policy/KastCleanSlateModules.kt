@@ -422,10 +422,12 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
                 ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY,
             ),
-            // Only the names and the text of source that no Gradle import holds.
+            // The names and the text of source that no Gradle import holds, and whether a library is readable.
             scopedEffects = mapOf(
-                ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(UnreadSourceFilesAuthority.owner),
-                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(UnreadSourceFilesAuthority.owner),
+                ForbiddenEffect.PHYSICAL_SOURCE_READ to
+                    setOf(UnreadSourceFilesAuthority.owner, UnreadableLibrariesAuthority.owner),
+                ForbiddenEffect.REPOSITORY_TRAVERSAL to
+                    setOf(UnreadSourceFilesAuthority.owner, UnreadableLibrariesAuthority.owner),
             ),
         ),
         ModulePolicy(ModuleId.RUNTIME_COMPOSITION, ModuleLifecycle.RETIRED, ModuleRole.COMPOSITION, emptySet(), emptySet()),

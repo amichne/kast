@@ -107,6 +107,7 @@ private fun RelationOmissionCause.storageBytes(g: QueryImpactRetainedGraph): Lon
                         ConventionSearchGap.CompiledDeclaration -> 0L
                     }
                 }
+            is RelationOmissionCause.UnreadableLibrary -> g.text(module.value).saturatedAdd(g.text(library.value))
         }
     }
 

@@ -8,6 +8,7 @@ import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
+import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import java.nio.file.Path
 
@@ -35,6 +36,13 @@ internal constructor(
                 constraints.packageName,
             ),
         )
+
+    /** The modules with source that this scope searches. */
+    val searchedModules: Set<WorkspaceModuleIdentity>
+        get() =
+            sourceRoots
+                .filter { mayContainRequestedDirectory(it, request.subject.lease.workspaceRoot.value, constraints) }
+                .mapTo(linkedSetOf()) { it.module }
 
     /**
      * The same compiled scope for [question]. A scope depends on its request only through the subject's authority and

@@ -377,7 +377,7 @@ private fun matchesDirectory(path: Path, root: String, constraints: SymbolDiscov
 }
 
 /** Cheap directory intersection retains containing roots and eligible descendants before native enumeration. */
-private fun mayContainRequestedDirectory(
+internal fun mayContainRequestedDirectory(
     root: ModelOwnedSourceRoot,
     workspace: String,
     constraints: SymbolDiscoveryConstraints,

@@ -126,6 +126,9 @@ Use only requests present in the answer. Preserve the original expansion scope.
 - `omission_samples` in the original evidence summary lists up to five omitted locations as file, range and reason.
   `remaining` counts the omitted locations that the list does not show. To see them, limit the read to a
   directory with `--relation-in`.
+- `unreadable_libraries` in the same summary names a library or a JDK that Kast cannot read, with its module. Such an
+  omission has no location. A read names one, so repair it, run
+  `kast stop` and ask again.
 - `seed_query` asks for source uses of the same symbols. It can identify the enclosing declaration even when
   Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
   In that case use `kast uses --ref "$ref"` with the same relation scope for each exact ref.

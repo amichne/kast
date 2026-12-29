@@ -18,6 +18,7 @@ import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QuerySourceFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryUnreadableLibraryDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.query.contract.QueryItemFailure
@@ -31,6 +32,7 @@ import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
 import io.github.amichne.kast.relation.contract.RelationCallableTarget
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationScopeExclusionReason
 import io.github.amichne.kast.relation.contract.callbackRow
 import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
@@ -75,6 +77,7 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
         callableReferences =
             QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
         omissionSamples = omissionSamples(omissions, discoveryObservations.flatMap { it.unreadSources }),
+        unreadableLibraries = QueryOriginalEvidenceSummaryDocument.unreadable(omissions.mapNotNull { it.unreadable() }),
         libraryDeclarations = QueryLibraryDeclarations.of(libraryNames()),
         factsReasons = finite(failures.filterIsInstance<QueryItemFailure.Facts>().map { it.reason.document() }),
     )
@@ -121,6 +124,17 @@ private fun omissionSamples(
                     )
                 },
     )
+
+private fun QueryRelationOmission.unreadable(): QueryUnreadableLibraryDocument? =
+    when (val named = evidence.cause) {
+        is RelationOmissionCause.UnreadableLibrary ->
+            QueryUnreadableLibraryDocument(
+                module = ProtocolText.parse(named.module.value).required(),
+                library = ProtocolText.parse(named.library.value).required(),
+            )
+        is RelationOmissionCause.ConventionSearch,
+        RelationOmissionCause.Unattributed -> null
+    }
 
 /** The resolved callees and supers that are not rows because a library declares them. */
 private fun QueryResult.libraryNames(): List<ProtocolText> =
