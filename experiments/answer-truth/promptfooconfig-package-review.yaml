@@ -1,0 +1,19 @@
+description: Grade agent reviews of ten declarations against the Kotlin compiler
+sharing: false
+prompts:
+  - "{{task}}"
+providers:
+  - id: file://package_review.py:call_api
+    label: source
+    config:
+      arm: source
+  - id: file://package_review.py:call_api
+    label: kast
+    config:
+      arm: kast
+tests: file://package_review.py:generate_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://package_review.py:get_assert
+      metric: exactBatch

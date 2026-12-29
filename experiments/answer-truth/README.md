@@ -12,6 +12,9 @@ agent studies were removed because source search was sufficient.
 [Cost per verified batch](productivity.md) charges every attempt to the work the agent got right.
 It also compares spending when both agents delivered every requested list.
 
+[Package reviews](package-review.md) ask an agent to inventory ten changes at a time.
+Promptfoo checks the submitted files against the compiler, including implicit calls and overloads.
+
 [The output comparison](output-comparison.md) measures the lines a name search misses or adds across six JVM workspaces.
 It also checks overload selection, shared callers, walks, value paths, diff reviews and rules.
 

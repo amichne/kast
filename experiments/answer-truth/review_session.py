@@ -1,0 +1,151 @@
+"""Prepare a review and serve an external agent one private Linux shell per episode.
+
+The shell reads Bash from standard input. Only its public inputs, scratch files and output
+directory are mounted. The grader, other episodes, network, credentials and Kast are outside.
+"""
+
+import argparse
+import csv
+import hashlib
+import json
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import name_frequency as nf
+import package_review as reviews
+from output_comparison import installed
+
+
+def sandbox(episode: Path) -> list[str]:
+    module = (episode / "module").read_text()
+    rg = shutil.which("rg")
+    if not rg:
+        raise SystemExit("Install ripgrep")
+    args = [
+        "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
+        "--setenv", "PATH", "/opt/bin:/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8",
+        "--setenv", "HOME", "/tmp", "--dev", "/dev", "--proc", "/proc",
+    ]
+    for path in ("/usr/bin", "/usr/lib", "/usr/lib64", "/usr/share", "/etc/alternatives"):
+        if Path(path).exists():
+            args += ["--ro-bind", path, path]
+    for link in ("bin", "lib", "lib64"):
+        args += ["--symlink", f"usr/{link}", f"/{link}"]
+    args += ["--ro-bind", rg, "/opt/bin/rg", "--bind", str(episode / "tmp"), "/tmp",
+             "--bind", str(episode / "work"), "/work",
+             "--ro-bind", str((episode / "source").resolve(strict=True)), f"/work/{module}/src"]
+    for name in ("changes.tsv", "task.txt", "evidence"):
+        if (episode / name).exists():
+            args += ["--ro-bind", str(episode / name), f"/work/{name}"]
+    return [*args, "--chdir", "/work", "/bin/bash", "--noprofile", "--norc"]
+
+
+def isolate(episode: Path, source: Path, module: str) -> None:
+    (episode / "module").write_text(module)
+    (episode / "source").symlink_to(source.resolve(strict=True), target_is_directory=True)
+    (episode / "tmp").mkdir()
+    (episode / "work").mkdir()
+    subprocess.run(sandbox(episode), input=f"git init --quiet && git add -f -- {shlex.quote(module)}/src\n",
+                   text=True, check=True)
+
+
+def capture(case: nf.Case, checkout: Path, episode: Path) -> None:
+    """Save each real uses reply verbatim, preserving incomplete answers and their exit status."""
+    evidence = episode / "evidence"
+    evidence.mkdir()
+    with (episode / "queries.tsv").open("x", newline="") as stream:
+        log = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        log.writerow(("label", "exit", "state", "milliseconds", "bytes", "sha256"))
+        for label, t in case.labelled:
+            start = time.monotonic_ns()
+            result = subprocess.run(
+                ["kast", "uses", "--name", t.name, "--file", t.file, "--line", str(t.line),
+                 "--relation-in", reviews.workspace(case).path, "--json"], cwd=checkout, capture_output=True, timeout=600,
+            )
+            ms = (time.monotonic_ns() - start) // 1_000_000
+            if result.returncode not in (0, 10):
+                raise ValueError(f"Kast rejected {label}, exit {result.returncode}: {result.stdout[:300]!r}")
+            data = json.loads(result.stdout)
+            state = data["completeness"]["state"]
+            if (state == "COMPLETE") != (result.returncode == 0):
+                raise ValueError(f"Inconsistent completeness for {label}")
+            (evidence / f"{label}.json").write_bytes(result.stdout)
+            log.writerow((label, result.returncode, state, ms, len(result.stdout), hashlib.sha256(result.stdout).hexdigest()))
+
+
+def prepare(run: Path, case_id: str, arm: nf.Arm, model: str) -> Path:
+    main, version = installed("kast")
+    project = case_id.split("-", 1)[0]
+    checkout = reviews.checkout(project)
+    case = {c.name: c for c in reviews.cases_for(project)}[case_id]
+    module = reviews.workspace(case).path
+    episode = run / case.name / arm.value
+    episode.mkdir(parents=True, mode=0o700)
+    (episode / "task.txt").write_text(reviews.instructions(case, arm))
+    (episode / "changes.tsv").write_text(reviews.declarations(case))
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+    with (episode / "session.tsv").open("x", newline="") as out:
+        log = csv.writer(out, delimiter="\t", lineterminator="\n")
+        log.writerow(("case", "arm", "model", "main", "kast", "revision"))
+        log.writerow((case.name, arm.value, model, main, version, revision))
+    if arm is nf.Arm.KAST:
+        capture(case, checkout, episode)
+    isolate(episode, checkout / module / "src", module)
+    (episode / "commands.tsv").write_text("start_ns\tend_ns\texit\tinput_bytes\toutput_bytes\n")
+    runner = episode / "shell"
+    launch = shlex.join([sys.executable, str(Path(__file__).resolve()), "shell", str(episode)])
+    runner.write_text(f'#!/bin/sh\nexec {launch} "$@"\n')
+    runner.chmod(0o700)
+    return runner
+
+
+def shell(episode: Path, submit: bool) -> int:
+    if (episode / "submitted").exists():
+        raise ValueError("Session already submitted")
+    if submit:
+        # Read from inside the sandbox. A participant can create symlinks and other non-regular files.
+        command = b"test -f impact.txt && test ! -L impact.txt && cat -- impact.txt"
+    else:
+        command = sys.stdin.buffer.read()
+    start = time.monotonic_ns()
+    result = subprocess.run(sandbox(episode), input=command, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, timeout=1500)
+    end = time.monotonic_ns()
+    if submit:
+        if result.returncode:
+            raise ValueError("Write impact.txt as a regular file before submitting")
+        with (episode / "impact.txt").open("xb") as answer:
+            answer.write(result.stdout)
+        (episode / "submitted").write_text(str(end))
+        print("Submitted")
+    else:
+        with (episode / "commands.tsv").open("a") as out:
+            out.write(f"{start}\t{end}\t{result.returncode}\t{len(command)}\t{len(result.stdout)}\n")
+        sys.stdout.buffer.write(result.stdout)
+    return result.returncode
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True, dest="action")
+    start = commands.add_parser("prepare")
+    start.add_argument("--run", type=Path, required=True)
+    start.add_argument("--case", required=True)
+    start.add_argument("--arm", choices=[a.value for a in nf.Arm], required=True)
+    start.add_argument("--model", required=True)
+    participant = commands.add_parser("shell")
+    participant.add_argument("episode", type=Path)
+    participant.add_argument("--submit", action="store_true")
+    args = parser.parse_args()
+    if args.action == "shell":
+        return shell(args.episode, args.submit)
+    print(prepare(args.run.resolve(), args.case, nf.Arm(args.arm), args.model))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
