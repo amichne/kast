@@ -42,7 +42,10 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 SKILL = REPOSITORY / "agent-tools" / "skills" / "kast"
 TIME_LIMIT_SECONDS = 1500
 TOOLS = "Bash,Read,Grep,Glob"
-_KAST = re.compile(r"(?<![\w.-])kast(?![\w-])")
+# `kast` where a shell starts a command, so that a search for the word is no call.
+_KAST_CALL = re.compile(r"(?:^|[;&|(`\n]|\b(?:do|then|else|time|xargs|timeout \S+)\s)\s*(?:\w+=\S*\s+)*kast(?=\s)")
+# The name of the directory of one installation's sockets: `HostedEndpointPaths.root` in the distribution contract.
+_SOCKETS = re.compile(r"kast-[0-9a-f]{32}")
 # The recovery text of a coordinator that cannot read the directory of the request.
 _UNREACHABLE = "Run the command from a readable directory of the project."
 # A session gets these variables and no other one, so that no token or setting of the operator enters it.
@@ -138,14 +141,20 @@ def isolation(arm: Arm, work: Path, inputs: Path, records: Path, kast: Kast) -> 
     q = lambda path: shlex.quote(str(path))
     keep = [work, inputs]
     if arm is not Arm.SOURCE:
-        # The Host listens in a directory that Kast makes below /tmp.
-        keep += sorted(Path("/tmp").glob("kast-*"))
+        # The Host listens in a directory that Kast makes below /tmp. Each other name there can hold anything.
+        keep += sorted(path for path in Path("/tmp").iterdir() if _SOCKETS.fullmatch(path.name))
+    secret = [REPOSITORY, records, Path.home() / ".claude" / "projects"]
+    for path in secret:
+        # A kept directory comes back after the hidden ones, with all that it holds.
+        shown = next((kept for kept in keep if path.is_relative_to(kept)), None)
+        if shown is not None:
+            raise SetupError(f"ANSWERS_VISIBLE: {path} is in {shown}, which the sessions can read. Move it.")
     hold = "/run/tool-suites"
     lines = ["set -eu", "mount --make-rprivate /", f"mkdir -p {hold}", f"mount -t tmpfs tmpfs {hold}"]
     lines += [f"mkdir {hold}/{n}; mount --rbind {q(path)} {hold}/{n}" for n, path in enumerate(keep)]
     if arm is not Arm.SOURCE:
         lines.append(f"mount --bind {q(SKILL)} {q(kast.skill)}")
-    hidden = [REPOSITORY, records, Path.home() / ".claude" / "projects", Path("/tmp")]
+    hidden = [*secret, Path("/tmp")]
     if arm is Arm.SOURCE:
         hidden += [kast.installation, kast.store]
         lines.append(f"mount --bind /dev/null {q(kast.command)}")
@@ -212,7 +221,7 @@ def read_trace(trace: str, seconds: float) -> Session:
         except json.JSONDecodeError:
             continue
         if event.get("type") == "assistant":
-            commands += [json.dumps(part["input"]) for part in event["message"]["content"] if part.get("type") == "tool_use"]
+            commands += [str(part["input"].get("command", "")) for part in event["message"]["content"] if part.get("type") == "tool_use"]
         if event.get("type") == "result":
             result = event
             first = first or event
@@ -221,7 +230,7 @@ def read_trace(trace: str, seconds: float) -> Session:
     usage = result["usage"]
     tokens = {k: int(usage[k]) for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")}
     return Session(str(first["result"]), float(result["total_cost_usd"]), int(result["num_turns"]), round(seconds, 1),
-                   len(commands), sum(bool(_KAST.search(c)) for c in commands), tokens)
+                   len(commands), sum(bool(_KAST_CALL.search(c)) for c in commands), tokens)
 
 
 def command(model: str, effort: str) -> list[str]:
@@ -262,10 +271,7 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session |
         raise NoAnswer(f"HARNESS_ERROR: {errors[-300:]}")
     if _UNREACHABLE in output:
         raise NoAnswer("KAST_UNREACHABLE: the coordinator could not read the checkout")
-    session = read_trace(output, seconds)
-    if arm is Arm.SOURCE and session.kast_calls:
-        raise NoAnswer("KAST_IN_SOURCE_ARM: the session tried to use Kast")
-    return session
+    return read_trace(output, seconds)
 
 
 def call_session(prompt: str, options: Mapping[str, object], context: Mapping[str, object]) -> Record:

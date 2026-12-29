@@ -154,6 +154,23 @@ class AgentTest(unittest.TestCase):
             self.assertEqual([f"mount --bind {agent.SKILL} {installed}"], changed)
             self.assertEqual(f"mount -o remount,bind,ro {root / 'work'}", source[-1])
 
+    def test_answers_inside_a_directory_that_a_session_reads_stop_the_run(self):
+        kast = agent.Kast(Path("/x/bin/kast"), Path("/x/kast"), Path("/x/store"))
+        with self.assertRaisesRegex(agent.SetupError, "ANSWERS_VISIBLE: /x/work/records is in /x/work"):
+            agent.isolation(agent.Arm.SOURCE, Path("/x/work"), Path("/x/inputs"), Path("/x/work/records"), kast)
+
+    def test_only_the_sockets_of_a_host_stay_visible(self):
+        with tempfile.TemporaryDirectory(prefix="kast-", dir="/tmp") as other, tempfile.TemporaryDirectory() as made:
+            self.assertNotIn(other, self.isolation(agent.Arm.KAST, Path(made)))
+        self.assertTrue(agent._SOCKETS.fullmatch("kast-" + "0a" * 16))
+
+    def test_a_search_for_the_word_is_no_call_of_kast(self):
+        for text in ("kast find x", "cd a; kast uses --ref r", "for r in a; do kast uses --ref $r; done", "x=$(kast find y)", "timeout 30 kast status",
+                     "cat a | xargs kast find", "A=1 kast find x"):
+            self.assertTrue(agent._KAST_CALL.search(text), text)
+        for text in ("grep -rn kast .", "grep 'kast find' README.md", "cat docs/kast.md", "ls /tmp/kast-1", ""):
+            self.assertFalse(agent._KAST_CALL.search(text), text)
+
     def test_each_guide_names_a_heading_that_the_skill_ships(self):
         for suite in Suite:
             section = agent.guide(suite)
@@ -171,7 +188,8 @@ class AgentTest(unittest.TestCase):
 
         usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"), 1)
         result = {"type": "result", "result": "done", "total_cost_usd": 0.1, "num_turns": 3, "usage": usage}
-        trace = "\n".join(json.dumps(e) for e in (use("kast find x"), use("ls /tmp/kast-1"), use("grep x"), result))
+        search = {"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"pattern": "kast", "path": "."}}]}}
+        trace = "\n".join(json.dumps(e) for e in (use("kast find x"), use("ls /tmp/kast-1"), search, result))
         session = agent.read_trace(trace, 2.0)
         self.assertEqual(("done", 3, 1), (session.reply, session.tool_calls, session.kast_calls))
         with self.assertRaisesRegex(agent.NoAnswer, "HARNESS_ERROR"):
