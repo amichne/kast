@@ -43,6 +43,8 @@ SKILL = REPOSITORY / "agent-tools" / "skills" / "kast"
 TIME_LIMIT_SECONDS = 1500
 TOOLS = "Bash,Read,Grep,Glob"
 _KAST = re.compile(r"(?<![\w.-])kast(?![\w-])")
+# The recovery text of a coordinator that cannot read the directory of the request.
+_UNREACHABLE = "Run the command from a readable directory of the project."
 # A session gets these variables and no other one, so that no token or setting of the operator enters it.
 PASSED = ("HOME", "PATH", "LANG", "ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY",
           "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "JAVA_HOME", "JAVA_TOOL_OPTIONS", "GRADLE_USER_HOME")
@@ -118,6 +120,17 @@ class Kast:
     @property
     def skill(self) -> Path:
         return self.installation / "installation/share/kast/agent-tools/plugins/kast/skills/kast"
+
+
+def start_kast(kast: Kast, work: Path) -> None:
+    """Start the coordinator and the Host outside every session.
+
+    A session that finds no coordinator starts one in its own mount namespace. That one cannot read the checkout of another session.
+    """
+    asked = subprocess.run([str(kast.command), "query", "--name", "ToolSuitesReady", "--kind", "class", "--json"],
+                           cwd=work, capture_output=True, text=True, check=False, start_new_session=True, timeout=TIME_LIMIT_SECONDS)
+    if asked.returncode != 0:
+        raise SetupError(f"KAST_NOT_READY: {asked.stdout[-300:]}")
 
 
 def isolation(arm: Arm, work: Path, inputs: Path, records: Path, kast: Kast) -> str:
@@ -217,6 +230,8 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session:
         raise SetupError("NO_ISOLATION: the sessions need unshare and root, so that no arm can read the answers")
     kast, work, records = Kast.find(), checkout(case.workspace), Path(setting("TOOL_SUITES_RECORDS")).resolve()
     records.mkdir(parents=True, exist_ok=True)
+    if arm is not Arm.SOURCE:
+        start_kast(kast, work)
     with tempfile.TemporaryDirectory(prefix="case-inputs-") as made:
         inputs = Path(made)
         for name, text in case.inputs.items():
@@ -240,6 +255,8 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session:
     (records / f"{name}.jsonl").write_text(output, encoding="utf-8")
     if process.returncode != 0 and not output:
         raise NoAnswer(f"HARNESS_ERROR: {errors[-300:]}")
+    if _UNREACHABLE in output:
+        raise NoAnswer("KAST_UNREACHABLE: the coordinator could not read the checkout")
     session = read_trace(output, seconds)
     if arm is Arm.SOURCE and session.kast_calls:
         raise NoAnswer("KAST_IN_SOURCE_ARM: the session tried to use Kast")
