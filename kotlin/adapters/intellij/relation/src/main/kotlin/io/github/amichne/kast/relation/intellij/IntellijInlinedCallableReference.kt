@@ -36,6 +36,9 @@ internal sealed interface CallerReferenceAdmission {
     /** A callable reference that the compiler does not inline: a value, never a call. */
     data class CallableValue(val identity: CallableValueIdentity) : CallerReferenceAdmission
 
+    /** The reference can stand for a call of the subject in a module that cannot read the subject's library. */
+    data object Open : CallerReferenceAdmission
+
     data object Skipped : CallerReferenceAdmission
 }
 
@@ -62,6 +65,7 @@ internal fun IntellijRelationPlan.References.admitKotlin(
     meaning: RelationMeaning,
     observation: IntellijReadObservation,
 ): CallerReferenceAdmission {
+    if (kotlinTarget.hidesCallAt(reference, observation)) return CallerReferenceAdmission.Open
     if (meaning == RelationMeaning.Callers && reference.callableReferenceExpression() != null)
         return when (val supply = classifyCallableReferenceSupply(reference, observation)) {
             is CallableReferenceSupply.Inlined -> CallerReferenceAdmission.Admitted(admitInlined(supply, observation))

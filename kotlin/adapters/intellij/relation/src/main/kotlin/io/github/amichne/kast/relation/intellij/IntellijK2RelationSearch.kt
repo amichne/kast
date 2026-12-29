@@ -254,6 +254,8 @@ internal class IntellijK2RelationSearch(
                             CalleeProviderItem.Reference(reference, reference.element.nearestDeclaration()),
                             admission.identity,
                         )
+                    CallerReferenceAdmission.Open ->
+                        return incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference)
                     CallerReferenceAdmission.Skipped -> return collector.dismissProviderItem()
                     is CallerReferenceAdmission.Admitted -> admission.admitted
                 }
@@ -272,7 +274,7 @@ internal class IntellijK2RelationSearch(
         }
 
         private fun emitRelatedReference(reference: PsiReference): Boolean =
-            when (val related = reference.element.relatedOwner()) {
+            when (val related = reference.element.relatedOwner(request.meaning, projection)) {
                 is SupportedContainingDeclaration.Found -> emitNamedCall(reference, subject, related.projection)
                 SupportedContainingDeclaration.Unresolved ->
                     retainUnowned(reference, CallOwnershipFailure.UnresolvedArgumentMapping)
@@ -558,10 +560,6 @@ internal class IntellijK2RelationSearch(
                         incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
                 }
             else incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
-
-        private fun PsiElement.relatedOwner(): SupportedContainingDeclaration =
-            if (request.meaning == RelationMeaning.Callers) nearestSupportedCallable(projection)
-            else nearestSupportedDeclaration(projection)
 
         private fun packageDisposition(element: PsiElement): ProviderItemDisposition =
             when (request.searchConstraints.packageName.admitPackage { element.relationPackageEvidence() }) {

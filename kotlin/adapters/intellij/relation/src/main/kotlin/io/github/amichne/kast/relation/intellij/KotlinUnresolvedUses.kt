@@ -148,3 +148,17 @@ internal fun IntellijReferenceTargetResult.unlessOpen(
             plan.conventionSyntax?.admits(site) == true && site.hasOpenConventionOperand(observation)
     return if (open) IntellijReferenceTargetResult.Unresolved else this
 }
+
+/**
+ * An import and a callable reference call nothing, so a read of callers does not confirm their target. But an import
+ * with an alias stands for calls that do not contain the name, and an inline function can call `door::open` where it
+ * stands.
+ */
+internal fun KotlinUseTarget.hidesCallAt(reference: KtReference, observation: IntellijReadObservation): Boolean {
+    val site = reference.element
+    return this is KotlinUseTarget.Named &&
+        isCompiled &&
+        site is KtSimpleNameExpression &&
+        (site.isImported() || reference.callableReferenceExpression() != null) &&
+        isOpenAt(site, observation)
+}

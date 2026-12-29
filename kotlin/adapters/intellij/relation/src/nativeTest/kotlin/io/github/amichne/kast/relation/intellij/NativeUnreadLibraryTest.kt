@@ -45,14 +45,13 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
     override val fixtureSdkName = "unread-library-jdk"
 
     fun testEachCallOfAModuleThatCannotReadTheLibraryIsNamed() {
-        assertEquals(emptyList<String>(), blindFixture().unnamed(OPEN_SITES))
+        assertEquals(emptyList<String>(), blindFixture().unnamed(OPEN_SITES + WRONG_TARGET_SITES))
     }
 
     fun testACallThatNamesAnotherFunctionLeavesTheAnswerComplete() {
         val fixture = blindFixture()
-        val wrong = OTHER_SITES.mapNotNull { site ->
-            val read = fixture.read(site)
-            if (read is RelationCompilation.Complete) null else "$site: $read"
+        val wrong = OTHER_SITES.flatMap { site ->
+            fixture.reads(site).filterNot { it is RelationCompilation.Complete }.map { "$site: $it" }
         }
         assertEquals(emptyList<String>(), wrong)
     }
@@ -60,30 +59,42 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
     /** K2 reads no declaration from a class file whose metadata is of a later Kotlin version. */
     fun testEachKotlinCallOfALibraryWithNewerMetadataIsNamed() {
         val stdlib = kotlinStdlib()
-        val fixture = blindFixture(rewritten(stdlib, "newer.jar", ::withNewerMetadata))
+        val fixture = blindFixture(rewritten(stdlib, "newer.jar", change = ::withNewerMetadata))
         assertEquals(emptyList<String>(), fixture.unnamed(OPEN_SITES.filter { it.subject in KOTLIN_FUNCTIONS }))
     }
 
     fun testEachCallOfALibraryWithDamagedClassesIsNamed() {
-        val door = compiledLibrary(mapOf("Door.java" to DOOR)).resolve("library.jar")
+        val door = compiledLibrary(LIBRARY).resolve("library.jar")
         val fixture = blindFixture(rewritten(door, "damaged.jar") { it.copyOf(it.size / 2) })
         assertEquals(emptyList<String>(), fixture.unnamed(OPEN_SITES.filter { it.subject !in KOTLIN_FUNCTIONS }))
     }
 
-    private fun BlindFixture.unnamed(sites: List<BlindSite>): List<String> = sites.mapNotNull { site ->
-        val read = read(site)
-        val named = read.omitted()
-        if (named == listOf(site.source.indexOf(MARK))) null else "$site: $named in $read"
+    /** The module can read `Gate`, but not its superclass, which is in another library. */
+    fun testACallThroughAClassWithoutItsSuperclassIsNamed() {
+        val doors = compiledLibrary(LIBRARY).resolve("library.jar")
+        val fixture = blindFixture(rewritten(doors, "gate.jar", { "Gate" in it }) { it })
+        assertEquals(emptyList<String>(), fixture.unnamed(GATE_SITES))
     }
 
-    private fun rewritten(archive: Path, name: String, change: (ByteArray) -> ByteArray): Path {
+    private fun BlindFixture.unnamed(sites: List<BlindSite>): List<String> = sites.flatMap { site ->
+        reads(site)
+            .filterNot { it.omitted() == listOf(site.source.indexOf(MARK)) }
+            .map { "$site: ${it.omitted()} in $it" }
+    }
+
+    private fun rewritten(
+        archive: Path,
+        name: String,
+        keeps: (String) -> Boolean = { true },
+        change: (ByteArray) -> ByteArray,
+    ): Path {
         val target = createTempDirectory().toPath().resolve(name)
         val classes =
             JarFile(archive.toFile()).use { source ->
                 source
                     .entries()
                     .asSequence()
-                    .filter { it.name.endsWith(".class") }
+                    .filter { it.name.endsWith(".class") && keeps(it.name) }
                     .associate { it.name to change(source.getInputStream(it).readBytes()) }
             }
         JarOutputStream(Files.newOutputStream(target)).use { output ->
@@ -100,14 +111,21 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
     private fun kotlinStdlib(): Path =
         Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
 
-    private fun BlindFixture.read(site: BlindSite): RelationCompilation {
+    /** The uses, and the callers of a function. */
+    private fun BlindFixture.reads(site: BlindSite): List<RelationCompilation> {
         ApplicationManager.getApplication().invokeAndWait {
             write(kotlin, if (site.language == BlindLanguage.KOTLIN) site.text else "")
             write(java, if (site.language == BlindLanguage.JAVA) site.text else "")
             PsiDocumentManager.getInstance(project).commitAllDocuments()
             IndexingTestUtil.waitUntilIndexesAreReady(project)
         }
-        return fixture.read(RelationMeaning.References) { subject(site.subject) }
+        return listOfNotNull(
+                RelationMeaning.References,
+                RelationMeaning.Callers.takeIf { site.subject != WIDTH },
+            )
+            .map { meaning ->
+                fixture.read(meaning) { subject(site.subject) }
+            }
     }
 
     private fun write(file: VirtualFile, text: String) =
@@ -143,7 +161,7 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
 
     /** The main module reads the library. The module `blind` has a JDK and the [copies] that it cannot read. */
     private fun blindFixture(vararg copies: Path): BlindFixture {
-        val library = compiledLibrary(mapOf("Door.java" to DOOR)).resolve("library.jar")
+        val library = compiledLibrary(LIBRARY).resolve("library.jar")
         lateinit var fixture: BlindFixture
         ApplicationManager.getApplication().invokeAndWait {
             val single = prepareReferenceFixture()
@@ -241,6 +259,7 @@ private const val LATER_KOTLIN = 9
 private const val MARK = "|"
 
 private const val OPEN = "library.Door#open"
+private const val KNOCK = "library.Door#knock"
 private const val WIDTH = "library.Door#WIDTH"
 private const val SHUT = "library.Door#shut"
 private const val TOP_LEVEL = "kotlin.collections.listOfNotNull"
@@ -248,17 +267,30 @@ private const val EXTENSION = "kotlin.text.trimIndent"
 
 private val KOTLIN_FUNCTIONS = setOf(TOP_LEVEL, EXTENSION)
 
-private val DOOR =
-    """
-    package library;
-    public class Door {
-        public static final int WIDTH = 1;
-        public Door(String name) {}
-        public static Door open(String name) { return new Door(name); }
-        public void shut() {}
-    }
-    """
-        .trimIndent()
+private val LIBRARY =
+    mapOf(
+        "Door.java" to
+            """
+            package library;
+            public class Door {
+                public static final int WIDTH = 1;
+                public Door(String name) {}
+                public static Door open(String name) { return new Door(name); }
+                public void shut() {}
+                public void knock(String name) {}
+            }
+            """
+                .trimIndent(),
+        "Gate.java" to
+            """
+            package library;
+            public class Gate extends Door {
+                public Gate() { super("gate"); }
+                public void knock(int times) {}
+            }
+            """
+                .trimIndent(),
+    )
 
 private fun kotlinSite(subject: String, body: String) =
     BlindSite(subject, BlindLanguage.KOTLIN, "package blind\n$body\n")
@@ -266,8 +298,11 @@ private fun kotlinSite(subject: String, body: String) =
 private fun javaSite(subject: String, body: String, imports: String = "import library.Door;") =
     BlindSite(subject, BlindLanguage.JAVA, "package blind;\n$imports\nclass Blind { $body }\n")
 
+private const val OWN_DOOR = "import library.Door\nclass Mine : Door(\"a\")"
+
 private val OPEN_SITES =
     listOf(
+        kotlinSite(OPEN, "import library.Gate.|open as start\nfun use() = start(\"a\")"),
         kotlinSite(OPEN, "import library.Door\nfun use() = Door.|open(\"a\")"),
         kotlinSite(OPEN, "fun use() = library.Door.|open(\"a\")"),
         kotlinSite(OPEN, "import library.Door\nval use = Door::|open"),
@@ -297,8 +332,59 @@ private val OPEN_SITES =
         ),
     )
 
+/** Each name resolves, but only because the module does not see the function that the compiler selects. */
+private val WRONG_TARGET_SITES =
+    listOf(
+        kotlinSite(KNOCK, "$OWN_DOOR { fun knock(times: Int) = times\nfun use() = |knock(\"a\") }"),
+        kotlinSite(KNOCK, "$OWN_DOOR { fun knock(times: Int) = times }\nfun use(mine: Mine) = mine.|knock(\"a\")"),
+        kotlinSite(KNOCK, "$OWN_DOOR { fun use() = |knock(\"a\") }\nfun knock(name: String) = name"),
+        kotlinSite(KNOCK, "import library.Door\nfun Door.use() = |knock(\"a\")\nfun knock(name: String) = name"),
+        kotlinSite(
+            KNOCK,
+            "import library.Door\nfun Any.knock(name: String) = name\n" +
+                "fun use(door: Any) = if (door is Door) door.|knock(\"a\") else \"\"",
+        ),
+        kotlinSite(KNOCK, "import library.enter\nfun knock(name: String) = name\nval use = enter { |knock(\"a\") }"),
+        kotlinSite(
+            EXTENSION,
+            "import kotlin.text.trimIndent\nfun Any.trimIndent() = this\nfun use() = \"a\".|trimIndent()",
+        ),
+        kotlinSite(EXTENSION, "import kotlin.text.*\nfun Any.trimIndent() = this\nfun use() = \"a\".|trimIndent()"),
+        BlindSite(
+            EXTENSION,
+            BlindLanguage.KOTLIN,
+            "package kotlin.text\nfun Any.trimIndent() = this\nfun use() = \"a\".|trimIndent()\n",
+        ),
+        javaSite(KNOCK, "static class Mine extends Door { void knock(int times) {} void use() { |knock(\"a\"); } }"),
+        javaSite(
+            KNOCK,
+            "static class Mine extends Door { void knock(int times) {} } void use(Mine mine) { mine.|knock(\"a\"); }",
+        ),
+        javaSite(KNOCK, "void knock(String name) {} class Mine extends Door { void use() { |knock(\"a\"); } }"),
+    )
+
+private val GATE_SITES =
+    listOf(
+        kotlinSite(KNOCK, "import library.Gate\nfun use(gate: Gate) = gate.|knock(\"a\")"),
+        kotlinSite(KNOCK, "import library.Gate\nfun use(gate: Gate) = gate::|knock"),
+        kotlinSite(KNOCK, "import library.Gate\nclass Mine : Gate() { fun use() = |knock(\"a\") }"),
+        kotlinSite(OPEN, "import library.Gate\nfun use() = Gate.|open(\"a\")"),
+        javaSite(KNOCK, "void use(Gate gate) { gate.|knock(\"a\"); }", imports = "import library.Gate;"),
+        javaSite(OPEN, "Object use() { return Gate.|open(\"a\"); }", imports = "import library.Gate;"),
+    )
+
 private val OTHER_SITES =
     listOf(
+        kotlinSite(
+            KNOCK,
+            "import missing.Thing\nclass Other { fun knock(name: String) = name }\n" +
+                "fun use(other: Other) = other.knock(\"a\")",
+        ),
+        kotlinSite(
+            KNOCK,
+            "import missing.Thing\nclass Other { fun knock(name: String) = name\nfun use() = knock(\"a\") }",
+        ),
+        kotlinSite(KNOCK, "import java.util.*\nfun knock(name: String) = name\nfun use() = knock(\"a\")"),
         kotlinSite(OPEN, "class Other { fun open(name: String) = name }\nfun use(other: Other) = other.open(\"a\")"),
         kotlinSite(OPEN, "import library.Door\nfun use() = Door.open()"),
         kotlinSite(OPEN, "// Door.open(\"a\")\nval text = \"Door.open(a)\""),
