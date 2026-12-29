@@ -1,6 +1,7 @@
 """Checks the episode runner's planning, credential projection, checkout, patch, grading and trace summary."""
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -9,6 +10,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import episode_runner as runner  # noqa: E402
@@ -55,6 +57,13 @@ class TaskValidationTest(unittest.TestCase):
             runner.validate_task({**task("t", hidden={"h.java": "../escape.java"}), "id": "t"})
         self.assertEqual(caught.exception.detail["field"], "hidden")
 
+    def test_sources_and_reports_stay_inside_their_roots(self):
+        for fields in ({"hidden": {"../outside": "safe"}}, {"hidden": {"/etc/passwd": "safe"}},
+                       {"test_results_glob": "../*.xml"}, {"test_results_glob": "/reports/*.xml"}):
+            with self.subTest(fields=fields), self.assertRaises(runner.RunnerError) as caught:
+                runner.validate_task({**task("t", **fields), "id": "t"})
+            self.assertEqual(caught.exception.failure, runner.Failure.TASK_MALFORMED)
+
 
 class PlanTest(unittest.TestCase):
     def setUp(self):
@@ -93,9 +102,36 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(caught.exception.failure, runner.Failure.MATRIX_TOO_LARGE)
         self.assertEqual(caught.exception.detail["entries"], 264)
 
+    def test_shard_planner_can_get_the_same_order_beyond_one_matrix(self):
+        rows = runner.plan(self.tasks, self.receipts, "all", ["source", "kast"], ["terra", "sol"], 33, "c",
+                           matrix_limit=None)["include"]
+        self.assertEqual(len(rows), 264)
+        self.assertEqual(rows[255]["arm"], "kast")
+        self.assertEqual(rows[256]["id"], "c-r33-alpha-source-terra")
+
 
 class CredentialTest(unittest.TestCase):
     ENTRY = {"type": "oauth", "access": "access-value", "refresh": "refresh-value", "accountId": "acct", "expires": 10_000_000}
+
+    def test_worker_requires_both_two_hours_and_the_planned_budget(self):
+        for now, timeout, minimum in ((2801, 2400, 7200), (1000, 9001, 9001)):
+            with self.subTest(now=now), self.assertRaises(runner.RunnerError) as caught:
+                runner.project_provider({"openai-codex": self.ENTRY}, "openai-codex", now, timeout)
+            self.assertEqual(caught.exception.failure, runner.Failure.CREDENTIAL_EXPIRES_TOO_SOON)
+            self.assertEqual(caught.exception.detail["required_seconds"], minimum)
+        admitted = runner.project_provider({"openai-codex": self.ENTRY}, "openai-codex", 2800, 7200)
+        self.assertEqual(admitted, {"openai-codex": {**self.ENTRY, "refresh": ""}})
+
+    def test_auth_modes_cannot_be_substituted(self):
+        self.assertEqual(runner.project_provider("fake-key", "anthropic", 0, 2400),
+                         {"anthropic": {"type": "api_key", "key": "fake-key"}})
+        for provider, document in (("anthropic", {"openai-codex": self.ENTRY}), ("anthropic", "  "),
+                                   ("anthropic", "!some-command"), ("openai-codex", "fake-key"),
+                                   ("openai-codex", {"openai-codex": {**self.ENTRY, "type": "api_key"}})):
+            with self.subTest(provider=provider), self.assertRaises(runner.RunnerError) as caught:
+                runner.project_provider(document, provider, 0, 2400)
+            self.assertNotIn("fake-key", caught.exception.as_json())
+            self.assertNotIn("access-value", caught.exception.as_json())
 
     def test_projection_drops_the_refresh_token(self):
         projected = runner.project_credential({"openai-codex": self.ENTRY}, now_seconds=1_000, margin_seconds=3_600)
@@ -120,6 +156,13 @@ class CredentialTest(unittest.TestCase):
             with self.subTest(document=document), self.assertRaises(runner.RunnerError) as caught:
                 runner.project_credential(document, now_seconds=0, margin_seconds=0)
             self.assertEqual(caught.exception.failure, runner.Failure.CREDENTIAL_MALFORMED)
+
+    def test_malformed_metadata_cannot_echo_arbitrary_keys_or_overflow(self):
+        for document in ({"secret-key-canary": {}}, {"openai-codex": {**self.ENTRY, "expires": 10**400}}):
+            with self.assertRaises(runner.RunnerError) as caught:
+                runner.project_provider(document, "openai-codex", 0, 60)
+            self.assertEqual(caught.exception.failure, runner.Failure.CREDENTIAL_MALFORMED)
+            self.assertNotIn("secret-key-canary", caught.exception.as_json())
 
 
 class CheckoutAndPatchTest(unittest.TestCase):
@@ -209,13 +252,13 @@ class GradeTest(unittest.TestCase):
     def tearDown(self):
         self.directory.cleanup()
 
-    def grade(self, name: str, patch: str) -> dict:
+    def grade(self, name: str, patch: str, export: Path | None = None) -> dict:
         patch_file = self.root / f"{name}.diff"
         patch_file.write_text(patch)
         return runner.grade(argparse.Namespace(
             tasks=str(self.tasks), task_id="limit", hidden_root=str(self.root / "bundle"), patch=str(patch_file),
             java_home=str(self.java_home), work=str(self.root / f"work-{name}"), record=str(self.root / f"record-{name}"),
-            git_base_url=self.root.as_uri(), timeout_seconds=60))
+            git_base_url=self.root.as_uri(), timeout_seconds=60, export=export))
 
     def test_correct_patch_is_verified(self):
         result = self.grade("fix", "--- a/limit.txt\n+++ b/limit.txt\n@@ -1 +1 @@\n-1\n+2\n")
@@ -228,6 +271,53 @@ class GradeTest(unittest.TestCase):
     def test_patch_that_does_not_apply_is_not_verified(self):
         result = self.grade("stale", "--- a/limit.txt\n+++ b/limit.txt\n@@ -1 +1 @@\n-9\n+2\n")
         self.assertEqual((result["patch_applied"], result["ran"], result["verified"]), (False, 0, False))
+
+    def test_grade_has_a_fresh_home_and_exports_only_counts_and_patch_identity(self):
+        hidden = self.root / "bundle/hidden/probe.py"
+        hidden.write_text("import os\nassert 'PROVIDER_CREDENTIAL' not in os.environ\n"
+                          "assert 'GITHUB_OUTPUT' not in os.environ\n"
+                          "assert os.environ['HOME'] != '/home/canary'\n" + self.PROBE)
+        diff = "--- a/limit.txt\n+++ b/limit.txt\n@@ -1 +1 @@\n-1\n+2\n"
+        export = self.root / "export"
+        with patch.dict(os.environ, HOME="/home/canary", PROVIDER_CREDENTIAL="canary", GITHUB_OUTPUT="canary"):
+            result = self.grade("fixed", diff, export)
+        self.assertEqual([path.name for path in export.iterdir()], ["grade.json"])
+        self.assertEqual(json.loads((export / "grade.json").read_text()), {
+            "task": "limit", "exit": 0, "patch_bytes": len(diff), "patch_sha256": hashlib.sha256(diff.encode()).hexdigest(),
+            "patch_applied": True, "timed_out": False, "ran": 2, "failed": 0, "verified": True})
+        self.assertNotIn("hidden_cases", result)
+
+    def test_a_patch_cannot_redirect_the_hidden_probe_through_a_symlink(self):
+        outside = self.root / "outside"
+        outside.write_text("unchanged\n")
+        diff = ("diff --git a/probe.py b/probe.py\nnew file mode 120000\n--- /dev/null\n+++ b/probe.py\n"
+                "@@ -0,0 +1 @@\n+../../outside\n\\ No newline at end of file\n")
+        with self.assertRaises(runner.RunnerError):
+            self.grade("symlink", diff)
+        self.assertEqual(outside.read_text(), "unchanged\n")
+
+    def test_a_preexisting_report_does_not_qualify_a_repair(self):
+        (self.root / "bundle/hidden/probe.py").write_text("pass\n")
+        report = ("<testsuite><testcase classname='probe.Limit' name='a'/>"
+                  "<testcase classname='probe.Limit' name='b'/></testsuite>")
+        diff = ("diff --git a/reports/result.xml b/reports/result.xml\nnew file mode 100644\n"
+                "--- /dev/null\n+++ b/reports/result.xml\n@@ -0,0 +1 @@\n+" + report + "\n")
+        result = self.grade("preseeded", diff)
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["ran"], 0)
+
+    def test_redirected_report_is_rejected(self):
+        outside = self.root / "elsewhere.xml"
+        outside.write_text("<testsuite/>")
+        (self.root / "reports").mkdir()
+        (self.root / "reports/symlink.xml").symlink_to(outside)
+        with self.assertRaises(runner.RunnerError):
+            runner.junit_cases(self.root, "reports/*.xml")
+
+    def test_an_unrelated_class_sharing_a_name_prefix_cannot_pass(self):
+        spec = {"hidden_classes": ["probe.Limit"], "minimum_tests": 1}
+        result = runner.verdict(spec, True, {"probe.LimitSpoof.test": "passed"}, False)
+        self.assertFalse(result["verified"])
 
 
 class EpisodeTest(unittest.TestCase):
@@ -275,6 +365,122 @@ class EpisodeTest(unittest.TestCase):
 
     def tearDown(self):
         self.directory.cleanup()
+
+    def exported_episode(self, provider="openai-codex", arm="source", write_secret=False):
+        # Both providers run through the same subprocess boundary. The diagnostic stream
+        # intentionally echoes the access canary. The export must never include it.
+        self.pi.write_text(textwrap.dedent("""\
+            #!/usr/bin/env python3
+            import json, os, sys
+            from pathlib import Path
+            agent = Path(os.environ["PI_CODING_AGENT_DIR"]) if "PI_CODING_AGENT_DIR" in os.environ else None
+            if "--version" in sys.argv:
+                print("1.7.0"); sys.exit()
+            if "list" in sys.argv:
+                assert not (Path(sys.argv[sys.argv.index("--agent-dir") + 1]) / "auth.json").exists()
+                sys.exit()
+            assert "PROVIDER_CREDENTIAL" not in os.environ
+            provider, model = sys.argv[sys.argv.index("--model") + 1].split("/")
+            level = sys.argv[sys.argv.index("--thinking") + 1]
+            auth = json.loads((agent / "auth.json").read_text())
+            assert list(auth) == [provider]
+            entry = auth[provider]
+            assert not entry.get("refresh")
+            token = entry["access"] if provider == "openai-codex" else entry["key"]
+            print(token, file=sys.stderr)
+            Path("README").write_text(token if WRITE_SECRET else "repair\\n")
+            sessions = Path(os.environ["PI_CODING_AGENT_SESSION_DIR"])
+            (sessions / "run.jsonl").write_text(json.dumps({"type": "thinking_level_change", "thinkingLevel": level}))
+            print(json.dumps({"type": "message_end", "message": {"role": "assistant", "provider": provider,
+                  "model": model, "content": [{"type": "text", "text": token}],
+                  "usage": {"input": 3, "output": 1, "cacheRead": 4, "cacheWrite": 5, "totalTokens": 13}}}))
+            """).replace("WRITE_SECRET", str(write_secret)))
+        kast = self.pi.parent / "kast"
+        kast.write_text("#!/bin/sh\nexit 0\n")
+        kast.chmod(0o755)
+        if provider == "anthropic":
+            self.credential.write_text("anthropic-canary")
+        else:
+            self.credential.write_text(json.dumps({"openai-codex": {
+                "type": "oauth", "access": "access-canary", "accountId": "acct", "refresh": "refresh-canary",
+                "expires": 4_102_444_800_000}}))
+        export = self.root / f"export-{provider}-{arm}"
+        record = self.root / f"raw-{provider}-{arm}"
+        args = runner.parser().parse_args([
+            "episode", "--task-json", str(self.task_file), "--arm", arm, "--model", "demo", "--run", "c-r1",
+            "--provider", provider, "--export", str(export), "--pi", str(self.pi), "--kast", str(kast),
+            "--record", str(record), "--java-home", str(self.java_home), "--credential", str(self.credential),
+            "--consume-credential", "--tools", "git,python3", "--share-home", "", "--root-parent", str(self.root),
+            "--git-base-url", self.root.as_uri(), "--timeout-seconds", "60", "--keep-root"])
+        with patch.dict(os.environ, PROVIDER_CREDENTIAL="outside-canary", HOME=str(self.root)):
+            result = runner.episode(args)
+        self.assertEqual(sorted(p.name for p in export.iterdir()), ["episode.json", "patch.diff"])
+        self.assertFalse(self.credential.exists())
+        self.assertEqual(result, json.loads((export / "episode.json").read_text()))
+        self.assertNotIn("canary", "".join(p.read_text() for p in export.iterdir()))
+        self.assertNotIn("canary", (record / "events.jsonl").read_text())
+        self.assertNotIn("canary", (record / "pi-stderr.log").read_text())
+        diff = (export / "patch.diff").read_bytes()
+        self.assertEqual(result["patch_sha256"], hashlib.sha256(diff).hexdigest())
+        return result
+
+    def test_one_task_two_providers_two_arms_get_four_isolated_exports(self):
+        for provider in ("openai-codex", "anthropic"):
+            for arm in ("source", "kast"):
+                with self.subTest(provider=provider, arm=arm):
+                    row = self.exported_episode(provider, arm)
+                    self.assertIsNone(row["failure_reason"])
+                    self.assertEqual((row["observed_provider"], row["observed_model"]), (provider, "demo"))
+                    self.assertEqual((row["thinking"], row["thinking_source"]), ("low", "trace"))
+                    self.assertEqual([row[k] for k in ("input_tokens", "output_tokens", "cache_read",
+                                                       "cache_write", "total_tokens")], [3, 1, 4, 5, 13])
+                    self.assertIsNone(row["reasoning_tokens"])
+                    self.assertNotIn("host", row)
+        self.assertEqual(len(list(self.root.glob("ep-*/home"))), 4)
+        self.assertFalse(list(self.root.glob("ep-*/agent/auth.json")))
+
+    def test_participant_writing_the_access_token_invalidates_the_patch(self):
+        result = self.exported_episode(write_secret=True)
+        self.assertEqual(result["failure_reason"], "CREDENTIAL_LEAK")
+        self.assertEqual(result["patch_bytes"], 0)
+
+    def test_expired_before_checkout_or_after_preparation_never_starts_pi(self):
+        expiry = 4_102_444_800
+        for arm, times in (("source", [expiry]), ("kast", [expiry - 9000, expiry - 9000, expiry - 7199])):
+            with self.subTest(arm=arm), patch.object(runner.time, "time", side_effect=times):
+                with self.assertRaises(runner.RunnerError) as caught:
+                    self.exported_episode(arm=arm)
+                self.assertEqual(caught.exception.failure, runner.Failure.CREDENTIAL_EXPIRES_TOO_SOON)
+                self.assertFalse(list(self.root.glob("ep-*/agent/auth.json")))
+                self.assertFalse(list(self.root.glob("raw-*/events.jsonl")))
+                if arm == "source":
+                    self.assertFalse(list(self.root.glob("ep-*")))
+
+    def test_summarize_consumes_an_export_without_needing_the_original_trace(self):
+        row = self.exported_episode(provider="anthropic")
+        episodes = self.root / "episodes"
+        episodes.mkdir()
+        (self.root / "export-anthropic-source").rename(episodes / "episode-case")
+        grade = self.root / "grades/grade-case"
+        grade.mkdir(parents=True)
+        (grade / "grade.json").write_text(json.dumps({"task": "demo", "patch_sha256": row["patch_sha256"],
+                                                       "verified": True, "ran": 2, "failed": 0}))
+        result, = runner.summarize(episodes, grade.parent)
+        self.assertEqual((result["provider"], result["model_ok"], result["total_tokens"], result["verified"]),
+                         ("anthropic", True, 13, True))
+
+    def test_summarize_does_not_accept_an_unrelated_model_even_if_tests_pass(self):
+        episode, grade = self.root / "episodes/episode-case", self.root / "grades/grade-case"
+        episode.mkdir(parents=True)
+        grade.mkdir(parents=True)
+        (episode / "episode.json").write_text(json.dumps({"task": "demo", "model": "expected", "run": "c-r1",
+                                                           "arm": "source", "pi_exit": 0, "timed_out": False,
+                                                           "phases": {"participant_seconds": 1.0}}))
+        (episode / "events.jsonl").write_text(TraceSummaryTest.assistant({"input": 2, "output": 3, "totalTokens": 5}, []))
+        (grade / "grade.json").write_text(json.dumps({"task": "demo", "verified": True, "ran": 2, "failed": 0}))
+        result, = runner.summarize(episode.parent, grade.parent)
+        self.assertIsNone(result["verified"])
+        self.assertEqual(result["failure_reason"], "MODEL_MISMATCH")
 
     def test_source_episode_gets_an_access_only_credential_and_an_empty_home(self):
         record = self.root / "record"
@@ -380,6 +586,41 @@ class TraceSummaryTest(unittest.TestCase):
         trace = self.trace(json.dumps({"type": "message_end", "message": {"role": "assistant", "provider": "openai-codex",
                                                                          "content": []}}))
         self.assertEqual(runner.summarize_trace(trace, "source")["missing_usage"], 1)
+
+    def test_wrong_mixed_missing_and_malformed_models_fail_closed(self):
+        usage = {"input": 1, "output": 2, "totalTokens": 3}
+        right = self.assistant(usage, [])
+        wrong = right.replace("terra", "terra-mini")
+        missing = right.replace('"model": "terra", ', "")
+        for trace, reason in ((wrong, "MODEL_MISMATCH"), (self.trace(right, wrong), "MODEL_MISMATCH"),
+                              (missing, "MODEL_MISMATCH"), (self.trace(right, "{"), "INVALID_TRACE"),
+                              (self.trace(right, self.assistant(usage, [], "other")), "PROVIDER_MISMATCH"),
+                              (self.trace(right, '{"type":"thinking_level_change","thinkingLevel":"high"}'),
+                               "THINKING_MISMATCH")):
+            with self.subTest(reason=reason):
+                summary = runner.summarize_trace(trace, "source", model="terra", thinking="low")
+                self.assertEqual(summary["failure_reason"], reason)
+                self.assertNotIn("terra-mini", json.dumps(summary))
+
+    def test_quota_is_observed_from_provider_errors_but_never_from_user_text(self):
+        usage = {"input": 4, "output": 2, "totalTokens": 6}
+        success = self.assistant(usage, [{"type": "text", "text": "429 rate limit reached"}])
+        self.assertFalse(runner.summarize_trace(success, "source")["quota_exhausted"])
+        failure = json.loads(success)
+        failure["message"].update(stopReason="error", errorMessage="429: canary-secret")
+        for trace, stderr in ((json.dumps(failure), ""), ("", "usage limit reached: canary-secret")):
+            summary = runner.summarize_trace(trace, "source", model="terra", stderr=stderr)
+            self.assertTrue(summary["quota_exhausted"])
+            self.assertEqual(summary["failure_reason"], "QUOTA_EXHAUSTED")
+            self.assertNotIn("canary-secret", json.dumps(summary))
+
+    def test_incomplete_token_receipt_prevents_admission(self):
+        for usage in (None, {}, {"input": -1, "output": 1, "totalTokens": 2},
+                      {"input": True, "output": 2, "totalTokens": 3}):
+            with self.subTest(usage=usage):
+                result = runner.summarize_trace(self.assistant(usage, []), "source", model="terra")
+                self.assertEqual(result["failure_reason"], "MISSING_USAGE")
+                self.assertEqual(result["missing_usage"], 1)
 
 
 if __name__ == "__main__":
