@@ -2,6 +2,7 @@ package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.navigation.NavigationItem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VirtualFileSystem
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.LightVirtualFile
 import io.github.amichne.kast.kernel.Refinement
@@ -111,6 +112,6 @@ class DiscoveryDirectoryEnumerationWorkTest {
         LightVirtualFile(source.fileName.toString(), KotlinFileType.INSTANCE, "class Noise") {
         override fun getPath(): String = source.toString()
 
-        override fun toNioPath(): Path = source
+        override fun getFileSystem(): VirtualFileSystem = PathOnlyFileSystem { source }
     }
 }

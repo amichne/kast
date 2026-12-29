@@ -8,17 +8,17 @@ import java.nio.file.Path
 
 /** Case-owned VFS metadata; every unsupported observation remains a fixture failure. */
 internal class EnumerationTestFile(
-    private val nio: Path,
+    nio: Path,
     private val persistentId: Int,
     private val entries: List<EnumerationTestFile>? = null,
     private val valid: Boolean = true,
 ) : VirtualFile(), VirtualFileWithId {
+    private val files = PathOnlyFileSystem { nio }
+
     var childrenCalls = 0
         private set
 
     override fun getId(): Int = persistentId
-
-    override fun toNioPath(): Path = nio
 
     override fun isDirectory(): Boolean = entries != null
 
@@ -33,7 +33,7 @@ internal class EnumerationTestFile(
 
     override fun getPath(): String = error("Unexpected path")
 
-    override fun getFileSystem(): com.intellij.openapi.vfs.VirtualFileSystem = error("Unexpected filesystem")
+    override fun getFileSystem(): com.intellij.openapi.vfs.VirtualFileSystem = files
 
     override fun isWritable(): Boolean = error("Unexpected writable check")
 

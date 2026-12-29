@@ -3,6 +3,7 @@ package io.github.amichne.kast.symbol.intellij
 import com.intellij.navigation.NavigationItem
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VirtualFileSystem
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.LightVirtualFile
 import io.github.amichne.kast.kernel.Refinement
@@ -243,7 +244,7 @@ class DiscoveryDirectoryTreeWorkTest {
         LightVirtualFile(source.fileName.toString(), KotlinFileType.INSTANCE, "class Target") {
         override fun getPath(): String = source.toString()
 
-        override fun toNioPath(): Path = source
+        override fun getFileSystem(): VirtualFileSystem = PathOnlyFileSystem { source }
     }
 
     private fun <V, F> Refinement<V, F>.refined(): V =
