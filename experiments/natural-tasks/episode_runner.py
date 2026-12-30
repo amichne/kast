@@ -94,10 +94,10 @@ def validate_public(task: dict) -> dict:
             raise RunnerError(Failure.TASK_MALFORMED, task=task.get("id"), field=field,
                               reason="device-bound field; give java_version instead")
     checks = {
-        "id": lambda v: isinstance(v, str) and SAFE_NAME.match(v),
-        "repository": lambda v: isinstance(v, str) and REPOSITORY.match(v),
-        "workspace_name": lambda v: isinstance(v, str) and SAFE_NAME.match(v),
-        "base": lambda v: isinstance(v, str) and COMMIT.match(v),
+        "id": lambda v: isinstance(v, str) and SAFE_NAME.fullmatch(v),
+        "repository": lambda v: isinstance(v, str) and REPOSITORY.fullmatch(v),
+        "workspace_name": lambda v: isinstance(v, str) and SAFE_NAME.fullmatch(v),
+        "base": lambda v: isinstance(v, str) and COMMIT.fullmatch(v),
         "prompt": lambda v: isinstance(v, str) and v.strip(),
         "java_version": lambda v: isinstance(v, int) and not isinstance(v, bool) and v > 0,
     }
@@ -158,11 +158,11 @@ def split_list(value: str) -> list[str]:
 
 def plan(tasks: dict[str, dict], receipts: Path, select: str, arms: list[str], models: list[str], runs: int,
          campaign: str, *, matrix_limit: int | None = GITHUB_MATRIX_LIMIT) -> dict:
-    if not SAFE_NAME.match(campaign):
+    if not SAFE_NAME.fullmatch(campaign):
         raise RunnerError(Failure.INVALID_ARGUMENT, field="campaign", value=campaign)
     if not arms or any(arm not in ARMS for arm in arms):
         raise RunnerError(Failure.INVALID_ARGUMENT, field="arms", value=arms)
-    if not models or any(not SAFE_NAME.match(model) for model in models):
+    if not models or any(not SAFE_NAME.fullmatch(model) for model in models):
         raise RunnerError(Failure.INVALID_ARGUMENT, field="models", value=models)
     if runs < 1:
         raise RunnerError(Failure.INVALID_ARGUMENT, field="runs", value=runs)

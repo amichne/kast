@@ -53,6 +53,12 @@ class TaskValidationTest(unittest.TestCase):
             runner.validate_public({**task("t", base="abc123"), "id": "t"})
         self.assertEqual(caught.exception.detail["field"], "base")
 
+    def test_a_trailing_newline_is_not_part_of_a_name(self):
+        for field, value in (("id", "t"), ("repository", "upstream/project"), ("workspace_name", "project"), ("base", BASE)):
+            with self.subTest(field=field), self.assertRaises(runner.RunnerError) as caught:
+                runner.validate_public({**task("t"), "id": "t", field: value + "\n"})
+            self.assertEqual(caught.exception.detail["field"], field)
+
     def test_hidden_target_outside_checkout_is_rejected(self):
         with self.assertRaises(runner.RunnerError) as caught:
             runner.validate_task({**task("t", hidden={"h.java": "../escape.java"}), "id": "t"})
@@ -96,6 +102,12 @@ class PlanTest(unittest.TestCase):
             with self.subTest(select=select), self.assertRaises(runner.RunnerError) as caught:
                 runner.plan(self.tasks, self.receipts, select, ["source"], ["terra"], 1, "c")
             self.assertEqual(caught.exception.failure, failure)
+
+    def test_campaign_and_model_reject_a_trailing_newline(self):
+        for models, campaign in ((["terra"], "c\n"), (["terra\n"], "c")):
+            with self.subTest(models=models, campaign=campaign), self.assertRaises(runner.RunnerError) as caught:
+                runner.plan(self.tasks, self.receipts, "alpha", ["source"], models, 1, campaign)
+            self.assertEqual(caught.exception.failure, runner.Failure.INVALID_ARGUMENT)
 
     def test_matrix_above_github_limit_is_rejected(self):
         with self.assertRaises(runner.RunnerError) as caught:
