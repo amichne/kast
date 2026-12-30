@@ -28,7 +28,10 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
  * operator search follows the receiver type from declaration to declaration without a limit, so no read uses it.
  */
 internal sealed interface ConventionSearchCoverage {
-    /** Each use names the subject, so the name search holds every use. */
+    /**
+     * The name search holds every use, except in the syntax that [ConventionSiteSyntax.unreported] gives and that each
+     * read adds.
+     */
     data object NamedUses : ConventionSearchCoverage
 
     /** Elements of [syntax] can also call the subject. Their inventory is exhaustive by construction. */
@@ -59,7 +62,8 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(subject: PsiN
 
 /**
  * The elements of [syntax] in [searched] that can call [subject]. A plain function call is the only frequent element
- * that no convention can call, so K2 removes it before it enters the inventory.
+ * that no convention can call, so K2 removes it before it enters the inventory. K2 also gives each destructuring entry
+ * to the syntax that it proves, so two searches of one subject never read the same entry.
  */
 internal fun IntellijReadObservation.conventionSiteInventory(
     project: Project,
@@ -69,7 +73,20 @@ internal fun IntellijReadObservation.conventionSiteInventory(
 ): ConventionSiteSearch {
     val everywhere =
         ConventionSiteSearch.Inventory(project, syntax, conventionSiteScope(project, subject, searched)) { site ->
-            syntax != ConventionSiteSyntax.Invocation || site.canCallInvoke(this)
+            when (syntax) {
+                ConventionSiteSyntax.Invocation -> site.canCallInvoke(this)
+                is ConventionSiteSyntax.Destructuring -> !site.readsPropertyByName(this)
+                is NamedDestructuring -> !site.callsComponent(this)
+                is ConventionSiteSyntax.Operation,
+                ConventionSiteSyntax.IndexedRead,
+                ConventionSiteSyntax.IndexedWrite,
+                ConventionSiteSyntax.Loop,
+                is ConventionSiteSyntax.Delegate,
+                WhenEquality,
+                CollectionLiteral,
+                is ConventionSiteSyntax.JavaStatement,
+                is RecordPattern -> true
+            }
         }
     if (syntax != ConventionSiteSyntax.Invocation) return everywhere
     return when (val owner = InvokeOwner.of(subject)) {
