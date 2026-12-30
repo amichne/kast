@@ -183,9 +183,14 @@ print(json.dumps([look(path) for path in sys.argv[1:]]))
 """
 
 
+def python_inside() -> str:
+    """This Python without its virtual environment, which can be in the hidden repository."""
+    return str(Path(sys.executable).resolve())
+
+
 def look(sandbox: Sandbox, paths: Sequence[Path]) -> tuple[Seen, ...]:
     """Open each path in the sandbox, as a session would."""
-    asked = subprocess.run(sandbox.around([sys.executable, "-I", "-c", _LOOK, *map(str, paths)]), capture_output=True, text=True, check=False)
+    asked = subprocess.run(sandbox.around([python_inside(), "-I", "-c", _LOOK, *map(str, paths)]), capture_output=True, text=True, check=False)
     if asked.returncode != 0:
         said = asked.stderr.strip()
         raise NoIsolation(said if said.startswith("NO_ISOLATION") else f"NO_ISOLATION: {said[-300:]}")

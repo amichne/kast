@@ -220,7 +220,8 @@ class AgentTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as made:
             root = Path(made).resolve()
             confined = self.confined(agent.Arm.SOURCE, root)
-            for name, code in (("bin/kast", 126), ("work/build/a.class", 126), ("session/tmp/echo", 0)):
+            # The name stays `echo`, because one program can hold many commands and choose by its name.
+            for name, code in (("records/echo", 126), ("work/build/echo", 126), ("session/tmp/echo", 0)):
                 shutil.copy("/bin/echo", root / name)
                 self.assertEqual(0, agent.subprocess.run([root / name], capture_output=True, check=False).returncode)
                 asked = agent.subprocess.run(confined.around(["sh", "-c", f"'{root / name}'"]), capture_output=True, text=True, check=False)
@@ -277,7 +278,7 @@ class AgentTest(unittest.TestCase):
             root = Path(made).resolve()
             confined = self.confined(agent.Arm.SOURCE, root)
             source = root / "work/src/a.kt"
-            agent.subprocess.run(confined.around([sys.executable, "-I", "-c", "import os, sys; os.truncate(sys.argv[1], 0)", str(source)]), capture_output=True, check=False)
+            agent.subprocess.run(confined.around([sandbox.python_inside(), "-I", "-c", "import os, sys; os.truncate(sys.argv[1], 0)", str(source)]), capture_output=True, check=False)
             self.assertEqual("text", source.read_text(encoding="utf-8"))
 
     def test_the_installation_is_where_kast_looks_for_it(self):
@@ -301,7 +302,7 @@ class AgentTest(unittest.TestCase):
                     host.bind(str(sockets / "s"))
                     host.listen()
                     client = "import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])"
-                    asked = agent.subprocess.run(confined.around([sys.executable, "-I", "-c", client, str(sockets / "s")]), capture_output=True, text=True, check=False)
+                    asked = agent.subprocess.run(confined.around([sandbox.python_inside(), "-I", "-c", client, str(sockets / "s")]), capture_output=True, text=True, check=False)
                     self.assertEqual(0, asked.returncode, asked.stderr)
             finally:
                 shutil.rmtree(sockets)
