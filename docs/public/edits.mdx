@@ -196,6 +196,8 @@ Did you add a source directory after Kast imported the project? Kast then reject
 
 In the JSON, `next_action` is `READ_PHASE_DOCUMENT`, and `error.plan` holds `SOURCE_ROOTS_NOT_IMPORTED` with the same directories in `roots`.
 
+Did a Gradle file such as `build.gradle.kts` or `gradle.properties` change after Kast imported the project? Kast then refuses the edit before it writes, and `next_action` is `FIND_TARGET_AGAIN`. Run `kast find`, which imports the project again, then send the edit with the new reference.
+
 The two compiler fields are present only when the edited file has compiler errors. Lines and columns refer to the file with the edit in it. Line numbers in the restored file can differ.
 
 When `source` is `UNCONFIRMED`, `next_action` is always `INSPECT_SOURCE`. Look at the file and the diff, then [restore the file](#restore-the-file-after-an-interrupted-edit) before you edit again.
