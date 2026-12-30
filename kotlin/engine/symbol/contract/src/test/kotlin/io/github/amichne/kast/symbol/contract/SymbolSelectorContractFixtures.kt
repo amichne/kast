@@ -43,6 +43,7 @@ internal fun selection(
     root: Path = Path.of("/workspace"),
     file: Path = root.resolve("src/Service.kt"),
     offset: Int = 7,
+    name: String = "call",
 ): SymbolDiscoverySelection {
     val lease =
         SemanticReadLease(
@@ -53,7 +54,7 @@ internal fun selection(
     val candidate =
         SymbolDiscoveryCandidate.fromBoundary(
                 kind = SymbolDiscoveryKind.SYMBOL,
-                rawName = "call",
+                rawName = name,
                 lease = lease,
                 nativePath = file,
                 virtualFileUrl = "file://$file",

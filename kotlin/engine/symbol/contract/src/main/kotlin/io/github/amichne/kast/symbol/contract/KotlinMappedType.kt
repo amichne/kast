@@ -1,4 +1,4 @@
-package io.github.amichne.kast.protocol.contract
+package io.github.amichne.kast.symbol.contract
 
 /**
  * The library types that Kotlin and Java see under two names.
