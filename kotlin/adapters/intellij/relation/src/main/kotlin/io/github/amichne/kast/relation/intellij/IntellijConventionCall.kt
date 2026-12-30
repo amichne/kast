@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtCollectionLiteralExpression
 import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtForExpression
 import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
@@ -114,6 +115,7 @@ internal fun PsiElement.conventionRoles(): List<ConventionCallRole> =
         is KtCallExpression -> listOf(invokeRole())
         is KtWhenConditionWithExpression ->
             if (comparedWhen() == null) emptyList() else listOf(ConventionCallRole.OPERATOR)
+        is KtCollectionLiteralExpression -> literalRoles()
         else -> emptyList()
     }
 
@@ -123,6 +125,7 @@ private fun KtCallExpression.invokeRole(): ConventionCallRole =
 /** Every role at one site shares the native reference that owns the site's range. */
 internal fun PsiElement.conventionReferences(): List<KtReference> {
     if (this is KtWhenConditionWithExpression) return listOf(WhenEqualityReference(this))
+    if (this is KtCollectionLiteralExpression) return listOf(CollectionLiteralReference(this))
     val references = references.filterIsInstance<KtReference>()
     return if (this is KtCallExpression) references.filterIsInstance<KtInvokeFunctionReference>() else references
 }

@@ -82,7 +82,8 @@ internal fun IntellijReadObservation.conventionSiteInventory(
                 ConventionSiteSyntax.IndexedWrite,
                 ConventionSiteSyntax.Loop,
                 is ConventionSiteSyntax.Delegate,
-                ConventionSiteSyntax.WhenEquality,
+                WhenEquality,
+                CollectionLiteral,
                 is ConventionSiteSyntax.JavaStatement,
                 is RecordPattern -> true
             }
