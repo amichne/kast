@@ -4,39 +4,66 @@ import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
-class WorkspaceRefreshIncrementalRejoinTest {
+class WorkspaceRefreshIncrementalQueueTest {
     @Test
-    fun `cancelled sole read waiter rejoins retained incremental attempt before native settlement`() {
-        for (capacity in listOf(1, 4)) verifyRejoin(capacity, expired = false)
+    fun `a read completes only after a refresh that started after the read arrived`() {
+        val port = WorkspaceRefreshTestPort()
+        val service = WorkspaceRefreshService(port, { 0L })
+        val first = mutableListOf<WorkspaceRefreshStatus>()
+        val later = List(3) { mutableListOf<WorkspaceRefreshStatus>() }
+        val _ = service.refreshForRead(first::add)
+        // The active refresh can already have compared the file that changed before these reads.
+        for (outcomes in later) {
+            val _ = service.refreshForRead(outcomes::add)
+        }
+        assertEquals(1, port.incrementalEffects)
+        port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
+        assertEquals(listOf(WorkspaceRefreshStatus.Complete), first)
+        assertEquals(List(3) { emptyList<WorkspaceRefreshStatus>() }, later)
+        assertEquals(2, port.incrementalEffects)
+        port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
+        assertEquals(List(3) { listOf(WorkspaceRefreshStatus.Complete) }, later)
+        assertEquals(2, port.incrementalEffects)
+        assertEquals(false, service.hasWork())
     }
 
     @Test
-    fun `expired sole read waiter rejoins retained incremental attempt after history eviction`() {
-        for (capacity in listOf(1, 4)) verifyRejoin(capacity, expired = true)
+    fun `read after a cancelled sole waiter starts its refresh when the retained attempt settles`() {
+        for (capacity in listOf(1, 4)) verifyFollowUp(capacity, expired = false)
     }
 
-    private fun verifyRejoin(capacity: Int, expired: Boolean) {
+    @Test
+    fun `read after an expired sole waiter starts its refresh when the retained attempt settles`() {
+        for (capacity in listOf(1, 4)) verifyFollowUp(capacity, expired = true)
+    }
+
+    private fun verifyFollowUp(capacity: Int, expired: Boolean) {
         val port = WorkspaceRefreshTestPort()
         var now = 0L
-        val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10, capacity = capacity)
+        val service = WorkspaceRefreshService(port, nanoTime = { now }, pendingTimeoutNanos = 10, capacity = capacity)
         val first = mutableListOf<WorkspaceRefreshStatus>()
         val next = mutableListOf<WorkspaceRefreshStatus>()
         val cancel = service.refreshForRead(first::add)
         val originalCallback = port.callbacks.first()
-        val original = service.inspection() as WorkspaceRefreshInspection.Running
+        val original = assertInstanceOf<WorkspaceRefreshInspection.Running>(service.inspection())
         if (expired) now = 10 else cancel()
         val _ = service.refreshForRead(next::add)
-        val joined = service.inspection() as WorkspaceRefreshInspection.Running
+        val waiting = assertInstanceOf<WorkspaceRefreshInspection.Running>(service.inspection())
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
+        val followUp = assertInstanceOf<WorkspaceRefreshInspection.Running>(service.inspection())
         originalCallback(WorkspaceRefreshEffectResult.SUCCEEDED)
+        val beforeSettlement = next.toList()
+        port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         val expectedFailure =
             if (expired) WorkspaceRefreshFailure.DEADLINE_EXCEEDED else WorkspaceRefreshFailure.CANCELLED
         assertAll(
             { assertEquals(listOf(WorkspaceRefreshStatus.Failed(expectedFailure)), first) },
-            { assertEquals(original.active.id, joined.active.id) },
-            { assertEquals(emptyList<WorkspaceRefreshAttemptInspection>(), joined.queued) },
-            { assertEquals(1, port.incrementalEffects) },
+            { assertEquals(original.active.id, waiting.active.id) },
+            { assertEquals(listOf(followUp.active.id), waiting.queued.map { it.id }) },
+            { assertEquals(emptyList<WorkspaceRefreshStatus>(), beforeSettlement) },
+            { assertEquals(2, port.incrementalEffects) },
             { assertEquals(listOf(WorkspaceRefreshStatus.Complete), next) },
             { assertFalse(service.hasWork()) },
         )
@@ -62,7 +89,7 @@ class WorkspaceRefreshIncrementalRejoinTest {
     }
 
     @Test
-    fun `bounded incremental prefixes preserve shared native work and release current waiters`() {
+    fun `bounded incremental prefixes give each read a refresh that starts after it`() {
         forEachBoundedPrefix(listOf("read", "cancel", "expire", "settle", "stale"), 4) { prefix ->
             val case = IncrementalPrefixCase()
             prefix.forEach { event ->
@@ -77,12 +104,13 @@ class WorkspaceRefreshIncrementalRejoinTest {
 private class IncrementalPrefixCase {
     private val port = WorkspaceRefreshTestPort()
     private var now = 0L
-    private val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10, capacity = 4)
+    private val service = WorkspaceRefreshService(port, nanoTime = { now }, pendingTimeoutNanos = 10, capacity = 4)
     private val cancellations = mutableListOf<() -> Unit>()
     private val started = mutableListOf<Long>()
     private val expected = mutableListOf<WorkspaceRefreshStatus?>()
     private val actual = mutableListOf<MutableList<WorkspaceRefreshStatus>>()
     private val settledCallbacks = mutableListOf<(WorkspaceRefreshEffectResult) -> Unit>()
+    private val queued = mutableSetOf<Int>()
     private var active = false
     private var starts = 0
 
@@ -105,7 +133,8 @@ private class IncrementalPrefixCase {
     }
 
     private fun read() {
-        if (!active) {
+        if (active) queued += expected.size
+        else {
             starts++
             active = true
         }
@@ -127,8 +156,12 @@ private class IncrementalPrefixCase {
         if (!active) return
         val callback = port.callbacks.removeFirst()
         settledCallbacks += callback
-        active = false
-        expected.indices.filter { expected[it] == null }.forEach { expected[it] = WorkspaceRefreshStatus.Complete }
+        expected.indices
+            .filter { expected[it] == null && it !in queued }
+            .forEach { expected[it] = WorkspaceRefreshStatus.Complete }
+        active = queued.any { expected[it] == null }
+        if (active) starts++
+        queued.clear()
         callback(WorkspaceRefreshEffectResult.SUCCEEDED)
     }
 
