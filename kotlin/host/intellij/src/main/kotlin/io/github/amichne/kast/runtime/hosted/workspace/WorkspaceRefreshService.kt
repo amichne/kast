@@ -142,7 +142,10 @@ internal class WorkspaceRefreshService(
         return entries.getValue(waiter).status
     }
 
-    /** Incremental read preparation joins equivalent demand and leaves final semantic admission to the query owner. */
+    /**
+     * Refreshes the files for one read, and leaves final semantic admission to the query owner. A read joins only an
+     * attempt that has not started. An active one can already have compared a file that changed before this read came.
+     */
     @Synchronized
     fun refreshForRead(complete: (WorkspaceRefreshStatus) -> Unit): () -> Unit =
         refreshForRead(pendingTimeoutNanos.nanoseconds, complete)
@@ -162,16 +165,8 @@ internal class WorkspaceRefreshService(
             complete(WorkspaceRefreshStatus.Rejected(WorkspaceRefreshRejection.CAPACITY))
             return {}
         }
-        val equivalent =
-            active?.takeIf { it.work.effect == WorkspaceRefreshEffectKind.Incremental }
-                ?: entries.values
-                    .firstOrNull {
-                        it.attempt.work.effect == WorkspaceRefreshEffectKind.Incremental &&
-                            it.status is WorkspaceRefreshStatus.Pending
-                    }
-                    ?.attempt
         val work =
-            equivalent?.work
+            queue.firstOrNull { it.work.effect == WorkspaceRefreshEffectKind.Incremental }?.work
                 ?: when (val stamp = nextStamp()) {
                     is Refinement.Refined -> WorkspaceRefreshWork(WorkspaceRefreshEffectKind.Incremental, stamp.value)
                     is Refinement.Rejected -> {
@@ -180,7 +175,7 @@ internal class WorkspaceRefreshService(
                     }
                 }
         val waiter = WorkspaceRefreshWaiter.Read()
-        when (val added = add(waiter, work, complete, selectedAttempt = equivalent, allowance = allowance)) {
+        when (val added = add(waiter, work, complete, allowance = allowance)) {
             is Refinement.Rejected -> {
                 complete(WorkspaceRefreshStatus.Rejected(added.failure))
                 return {}
