@@ -132,6 +132,8 @@ The facts do not say if a type parameter belongs to the function or to its class
 <Accordion title="When a filter cannot decide">
   Kast never drops a declaration because a fact is missing. If an annotation or a type does not resolve, the answer is partial. It names the declaration in `failures` with a reason such as `ANNOTATION_UNRESOLVED`, and `qualification.limitations` contains `FACTS_INCOMPLETE`.
 
+  `TYPE_UNRESOLVED` means that the source uses a name that the compiler cannot find. Run `kast source read --ref REF` with the `ref` of the failure to get the file, then `kast check FILE`, which names each unresolved reference. A common cause is a class that the build generates, such as a template class. Generate it with Gradle and ask again. If Kast then rejects the query with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED`, run its `recovery_command`.
+
   The reason `TYPE_PARAMETERS_UNDECIDED` is rare. It means that a function has many type parameters with bounds that name each other, and that Kast stopped before it compared each possible pairing with the text.
 
   `--modality` uses the compiler plugins of the module, such as all-open. If Kast could not apply one of them, the reason is `MODALITY_PLUGIN_NOT_APPLIED`. In contrast, `--modifier open` reads the keyword in the source. A function with a body in an interface has no `open` keyword, but its modality is `open`.
