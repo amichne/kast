@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:PipelineTasks.kt:when (this) { is PipelineTask.TraceMembers, is PipelineTask.TraceMember, is PipelineTask.Discover, is PipelineTask.DiscoverText, is PipelineTask.DiscoverLocation, is PipelineTask.Revalidate, is PipelineTask.Related, is PipelineTask.Walk, is PipelineTask.Join -> true is PipelineTask.Binding -> false else -> false }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryPageCompletion.kt:when (this) { is AdmittedQueryPlan.Impact -> true is AdmittedQueryPlan.Retained -> { val retained = source as? QueryRetainedResult.ValuePaths retained != null &amp;&amp; retained.coverage is QueryCoverage.Complete &amp;&amp; retained.rows.accountingStatus == QueryValuePathAccountingStatus.Conserved } else -> false }</ID>
     <ID>LongMethod:QueryReadStages.kt:QueryReadStages$suspend fun discover: DiscoveryExecution</ID>
     <ID>LongParameterList:QueryService.kt:QueryService</ID>
@@ -21,8 +20,6 @@
     <ID>NamedArguments:QueryPageCompletion.kt:Qualified( result, coverage, continuation(count), investigationCompletion = originalCompletion, )</ID>
     <ID>NamedArguments:QueryPageFacts.kt:QueryPageFacts$QueryResult( rows, failures.toList(), omissions.toList(), walks.toList(), referenceObservations = references.toList(), discoveryObservations = java.util.Collections.unmodifiableList(discoveries.toList()), relationObservations = java.util.Collections.unmodifiableList(relations.toList()), )</ID>
     <ID>NamedArguments:QueryRelationStage.kt:QueryRelationStage$Read( symbols, cursor, omissions, if (independentOccurrences) references.map(QueryOccurrence::Reference) else emptyList(), if (independentOccurrences) emptyList() else references, when (result) { is RelationReadResult.Complete -> io.github.amichne.kast.query.contract.QueryRelationObservation.from(result) is RelationReadResult.Qualified -> io.github.amichne.kast.query.contract.QueryRelationObservation.from(result) is RelationReadResult.Rejected -> null }, result.extent(), )</ID>
-    <ID>NamedArguments:QueryRelationStage.kt:resume( value.selector, stage.meaning, budget, cursor, stage.expansion, )</ID>
-    <ID>NamedArguments:QueryRelationStage.kt:start(value.selector, stage.meaning, budget, stage.expansion)</ID>
     <ID>NamedArguments:QueryService.kt:QueryService.Execution$PipelineCheckpoint( seed.accounted(request.plan).also { seed = it }, request.lease, tasks.toList(), identityRows.snapshot(), joinStage.snapshot(), state.checkpointLimitations(request.plan, impactTasks::rowsState), emittedCount, if (request.plan is AdmittedQueryPlan.Impact) impactTasks.snapshot() else null, relationSeed, extent, )</ID>
     <ID>NamedArguments:QueryService.kt:QueryService.Execution$QueryImpactTasks(request, state, tasks, valueFlow, checkpoint?.impact)</ID>
     <ID>NamedArguments:QueryService.kt:QueryService.Execution$QueryJoinStage(request, state, tasks, checkpoint?.joinState)</ID>

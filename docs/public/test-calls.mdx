@@ -1,13 +1,11 @@
 ---
 title: "Which public functions have no direct test calls?"
 sidebarTitle: "Direct test calls"
-description: "Compare public functions in a Gradle module with the functions its tests call directly. Check completeness before you draw conclusions about missing calls."
+description: "List the public functions in a Gradle module that no test calls directly. Check completeness before you draw conclusions about missing calls."
 keywords:
   - "direct test calls"
-  - "callees"
   - "public functions"
-  - "sub-query"
-  - "anti join"
+  - "not-called-in"
   - "test source set"
 icon: "flask-conical"
 ---
@@ -16,9 +14,20 @@ You want better tests for `orders` and need somewhere to start. Take its public 
 
 <img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 
+## Ask for the functions that no test calls
+
+```shell
+kast recipe collect --all --kind function --in orders --source-set main \
+  --visibility public --not-called-in orders/src/test
+```
+
+`--not-called-in` takes a directory. For each function, Kast looks for a call in the Kotlin and Java files below it, also in a lambda, a property initializer or a helper of the tests. One call removes the function from the list. A callable reference such as `::refund` is not a call, so `refund` stays.
+
+Kast compares exact declarations, so a call to one overload cannot remove another. Check that `Completeness:` says [`complete`](/answers). A complete, empty answer means that a file below `orders/src/test` calls each selected function.
+
 ## Keep the question in one file
 
-Save this query as `untested.json` in your repository:
+Save this query as `untested.json` in your repository. It also leaves out `toString`, `equals` and `hashCode`:
 
 ```json
 {
@@ -37,21 +46,20 @@ Save this query as `untested.json` in your repository:
     },
     "steps": [
       { "type": "WHERE", "predicate": { "type": "VISIBILITY", "values": ["PUBLIC"] } },
+      { "type": "WHERE", "predicate": { "type": "PRIMITIVE", "field": "NAME", "operator": "NOT_EQUALS", "value": "toString" } },
+      { "type": "WHERE", "predicate": { "type": "PRIMITIVE", "field": "NAME", "operator": "NOT_EQUALS", "value": "equals" } },
+      { "type": "WHERE", "predicate": { "type": "PRIMITIVE", "field": "NAME", "operator": "NOT_EQUALS", "value": "hashCode" } },
       {
-        "type": "JOIN",
-        "mode": { "type": "ANTI" },
-        "right": {
-          "type": "QUERY",
-          "source": {
-            "type": "ALL_DECLARATIONS",
-            "declaration_kinds": ["FUNCTION"],
-            "scope": {
-              "type": "DIRECTORY",
-              "relative_directory_path": { "parameter": "module" },
-              "source_set_names": ["test"]
-            }
-          },
-          "steps": [{ "type": "EXPAND_RELATION", "relation": "CALLEES" }]
+        "type": "WHERE",
+        "predicate": {
+          "type": "NOT_CALLED_IN",
+          "expansion_scope": {
+            "type": "SOURCE_DOMAIN",
+            "directory": { "parameter": "module" },
+            "source_sets": ["test"],
+            "source_policy": "PRODUCTION_AND_TEST",
+            "generated_sources": "INCLUDE"
+          }
         }
       }
     ],
@@ -64,11 +72,7 @@ Save this query as `untested.json` in your repository:
 }
 ```
 
-The query in `right` starts with the functions in the `test` source set and follows their outgoing calls. Kast runs it first. The outer query selects the public functions in `main`, and its `ANTI` join removes the ones that the tests call.
-
-The file leaves the module open. `parameters` declares `module` as a directory, and `{ "parameter": "module" }` takes its value in both places.
-
-## Run the file
+The file leaves the module open. `parameters` declares `module` as a directory, and `{ "parameter": "module" }` takes its value in both places:
 
 ```shell
 kast recipe collect --request untested.json --bind module=orders
@@ -76,22 +80,14 @@ kast recipe collect --request untested.json --bind module=orders
 
 Bind another directory to ask the same question about another module. The file has no reference that can expire, so you can run it again after an edit, on another computer or in CI.
 
-Kast compares exact declarations, so a call to one overload cannot remove another. Check that `Completeness:` says [`complete`](/answers). A complete, empty answer means every selected public function has a direct call from the selected test functions.
-
 ## When Kast rejects the query
 
-An incomplete set of test calls could make a function appear to have none. Kast then rejects the whole query with `RIGHT_INPUT_INCOMPLETE`. To see what is missing, run the query in `right` alone:
+A call that Kast cannot see could make a function appear to have none. Kast then rejects the query with `COMPLETION_UNPROVEN` and names the reason:
 
-```shell
-kast recipe collect --all --kind function --in orders \
-  --source-set test --relation callees
-```
+- `CALLS_OF_TO_STRING_UNPROVEN` or `CALLS_OF_EQUALITY_UNPROVEN`: a string template can call `toString()`, and a data class can call `equals` and `hashCode`, but no reference shows it. The file above leaves out these names.
+- `VISIBILITY_INCOMPLETE`: Kast cannot read the visibility of a Java method in `main`, so it cannot tell which Java methods are public.
 
-A Java test method leaves this result incomplete, because Kast cannot read its callees.
-
-A Java method in `main` has another effect. Kast cannot read the visibility of a Java declaration, so it cannot tell which Java methods are public. It then rejects the query with `COMPLETION_UNPROVEN` and the limitation `VISIBILITY_INCOMPLETE`, and the query in `right` alone does not show the cause. To list the Kotlin functions that Kast can prove, add `"accepted_completeness": "PARTIAL"` to `request`. That answer is [not complete](/answers), and the command exits with `10`.
-
-A test can call production code in a lambda, such as `withOrder { cancel(it) }`. Kast lists `cancel` as a direct call when it proves that `withOrder` runs the lambda in place. If the lambda can run but Kast cannot establish that relationship, the result is incomplete. Read [what Kast proves about a lambda](/lambda-callers#what-kast-proves-without-a-declared-effect).
+To list the functions that Kast can prove, add `"accepted_completeness": "PARTIAL"` to `request`. That answer is [not complete](/answers), and the command exits with `10`.
 
 ## What the list leaves open
 

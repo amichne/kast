@@ -63,6 +63,8 @@ internal enum class PublicCliFlag(
     PARAMETERS("--parameters", repeated = true),
     /** One part that the declaration has none of. */
     NONE("--none", repeated = true),
+    /** The directory whose source does not call the function. */
+    NOT_CALLED_IN("--not-called-in", repeated = true),
     INTERSECT("--intersect", repeated = true),
     UNION("--union", repeated = true),
     MINUS("--minus", repeated = true),
@@ -137,6 +139,7 @@ private val queryFlags =
         PublicCliFlag.RETURN_TYPE,
         PublicCliFlag.PARAMETERS,
         PublicCliFlag.NONE,
+        PublicCliFlag.NOT_CALLED_IN,
         PublicCliFlag.INTERSECT,
         PublicCliFlag.UNION,
         PublicCliFlag.MINUS,

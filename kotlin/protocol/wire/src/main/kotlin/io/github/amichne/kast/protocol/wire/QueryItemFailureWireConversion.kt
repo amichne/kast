@@ -2,7 +2,6 @@ package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
-import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryRefinementLocationDocument
 import io.github.amichne.kast.protocol.contract.QuerySourceFailureDocument
@@ -19,11 +18,7 @@ internal fun QueryItemFailureDocument.toWire(): QueryItemFailureWireDocument =
                 ref.exactWire(),
                 QueryExactFailureWireDocument.valueOf(reason.name),
             )
-        is QueryItemFailureDocument.Predicate ->
-            QueryItemFailureWireDocument.Predicate(
-                ref.exactWire(),
-                QueryPredicateFailureWireDocument.valueOf(reason.name),
-            )
+        is QueryItemFailureDocument.Predicate -> QueryItemFailureWireDocument.Predicate(ref.exactWire(), reason)
         is QueryItemFailureDocument.Source ->
             QueryItemFailureWireDocument.Source(
                 ref.exactWire(),
@@ -63,10 +58,7 @@ internal fun QueryItemFailureWireDocument.toContract(): WireDocumentConversion<Q
             }
         is QueryItemFailureWireDocument.Predicate ->
             ref.token.queryProtocolText().mapConverted { token ->
-                QueryItemFailureDocument.Predicate(
-                    QueryReferenceDocument.ExactSymbol(token),
-                    QueryPredicateFailureDocument.valueOf(reason.name),
-                )
+                QueryItemFailureDocument.Predicate(QueryReferenceDocument.ExactSymbol(token), reason)
             }
         is QueryItemFailureWireDocument.Source ->
             ref.token.queryProtocolText().mapConverted { token ->

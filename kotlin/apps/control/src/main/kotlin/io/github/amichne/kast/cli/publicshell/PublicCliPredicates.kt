@@ -24,6 +24,10 @@ internal sealed interface CliPredicate {
     @Serializable @SerialName("PARAMETERS") data class Parameters(val list: String) : CliPredicate
 
     @Serializable @SerialName("NONE") data class None(val fact: CliAbsentFact) : CliPredicate
+
+    @Serializable
+    @SerialName("NOT_CALLED_IN")
+    data class NotCalledIn(@SerialName("expansion_scope") val expansionScope: CliSourceDomain) : CliPredicate
 }
 
 @Serializable

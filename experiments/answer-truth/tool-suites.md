@@ -5,7 +5,7 @@ Each suite covers one command. A case asks for one complete set, so a list with 
 
 | Suite | Command | Question | Cases | Lines in an answer |
 | --- | --- | --- | ---: | ---: |
-| `untested-functions` | The anti join of `kast query`, or `kast uses` for each function | Which functions of a package does no test call? | 9 | 11 to 137 |
+| `untested-functions` | `kast query --not-called-in`. The comparison below used an anti join or `kast uses` for each function | Which functions of a package does no test call? | 9 | 11 to 137 |
 | `type-facts` | `kast query --return-type` | Which functions return each of these types, also when the source does not write the type? | 6 | 87 to 257 |
 | `rule-baseline` | `kast rule check --baseline` | Where do four rules, their baselines and the code no longer agree? | 5 | 29 to 34 |
 | `library-uses` | `kast query --library` | Where does the code call each of these overloads of a library function? | 6 | 46 to 146 |
@@ -139,6 +139,7 @@ queries over all of `core` or `connect`.
    `core/template/jte` and `core/template/pug4j`. They compile without an error. The rows are right, but the agent then checks
    the rest by hand, which took most of the time in `type-facts`.
 3. **The documented anti join fails on http4k.** Over `core/core` it stops with `RIGHT_INPUT_INCOMPLETE`, so agents ask `kast uses` for each function.
+   The filter `--not-called-in` replaces it. One query for each http4k case is complete and gives the key: 124, 125, 137 and 66 functions. No session has used it yet.
 4. **Java library methods are refused.** The key of `library-uses-atomics` has no Kast answer, because a search that meets a Java library
    declaration is rejected.
 

@@ -2,6 +2,7 @@ package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.protocol.contract.ProtocolSourceText
 import io.github.amichne.kast.protocol.contract.QueryFactsFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QuerySourceWindowDocument
 import io.github.amichne.kast.protocol.contract.SourceLineRangeDocument
 import kotlinx.serialization.SerialName
@@ -32,7 +33,7 @@ internal sealed interface QueryItemFailureWireDocument {
     @SerialName("PREDICATE")
     data class Predicate(
         val ref: QueryReferenceWireDocument.ExactSymbol,
-        val reason: QueryPredicateFailureWireDocument,
+        val reason: QueryPredicateFailureDocument,
     ) : QueryItemFailureWireDocument
 
     @Serializable

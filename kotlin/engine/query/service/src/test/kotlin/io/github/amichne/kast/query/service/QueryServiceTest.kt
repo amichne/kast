@@ -633,7 +633,7 @@ class QueryServiceTest {
             is QueryExecutionResult.Rejected -> error("Expected symbol result, got $reason")
         }
 
-    internal fun selection(): SymbolDiscoverySelection {
+    internal fun selection(name: String = "PaymentService"): SymbolDiscoverySelection {
         val request =
             SymbolDiscoveryRequest(
                 scope =
@@ -658,12 +658,12 @@ class QueryServiceTest {
             )
         val candidate =
             SymbolDiscoveryCandidate.fromBoundary(
-                    SymbolDiscoveryKind.CLASS,
-                    "PaymentService",
-                    request.scope.lease,
-                    Path.of("/workspace/services/payments/PaymentService.kt"),
-                    "file:///workspace/services/payments/PaymentService.kt",
-                    7,
+                    kind = SymbolDiscoveryKind.CLASS,
+                    rawName = name,
+                    lease = request.scope.lease,
+                    nativePath = Path.of("/workspace/services/payments/PaymentService.kt"),
+                    virtualFileUrl = "file:///workspace/services/payments/PaymentService.kt",
+                    rawOffset = 7,
                 )
                 .refined()
         return SymbolDiscoverySelection.select(batch(request, listOf(candidate), 1L), 0).refined()

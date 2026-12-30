@@ -88,5 +88,18 @@
       "type": "NONE",
       "fact": "CONTEXT_PARAMETER"
     }
+  },
+  {
+    "flag": "--not-called-in",
+    "value": "services/orders/src/test",
+    "predicate": {
+      "type": "NOT_CALLED_IN",
+      "expansion_scope": {
+        "type": "SOURCE_DOMAIN",
+        "directory": "services/orders/src/test",
+        "source_policy": "PRODUCTION_AND_TEST",
+        "generated_sources": "INCLUDE"
+      }
+    }
   }
 ]

@@ -12,6 +12,7 @@ import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryTextDiscoverySyntax
 import io.github.amichne.kast.query.contract.QueryWalkObservation
 import io.github.amichne.kast.relation.contract.RelationContinuation
+import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.traversal.contract.TraversalContinuation
@@ -91,6 +92,15 @@ internal sealed interface PipelineTask : QueryCheckpointStorageOwner {
     data class Walk(val value: QuerySymbol, val stage: ExactQueryStage.Walk, val cursor: TraversalContinuation?) :
         PipelineTask
 
+    /** The search for a call of one function. Earlier pages found none, and [doubt] holds what they left open. */
+    data class CallAbsence(
+        val value: QuerySymbol,
+        val callers: RelationSearchBoundary,
+        val next: ExactQueryStage,
+        val cursor: RelationContinuation? = null,
+        val doubt: QueryCallAbsenceDoubt = QueryCallAbsenceDoubt.None,
+    ) : PipelineTask
+
     data class Join(val value: QuerySymbol, val stage: ExactQueryStage.Join, val cursor: QueryJoinCursor) : PipelineTask
 }
 
@@ -118,10 +128,27 @@ internal fun PipelineTask.needsWork(): Boolean =
         is PipelineTask.DiscoverLocation,
         is PipelineTask.Revalidate,
         is PipelineTask.Related,
+        is PipelineTask.CallAbsence,
         is PipelineTask.Walk,
         is PipelineTask.Join -> true
-        is PipelineTask.Binding -> false
-        else -> false
+        is PipelineTask.Binding,
+        is PipelineTask.Candidate,
+        is PipelineTask.DiscoveryObservation,
+        is PipelineTask.Failure,
+        is PipelineTask.Feed,
+        is PipelineTask.FlushDistinct,
+        is PipelineTask.FlushSet,
+        is PipelineTask.ImpactExplore,
+        PipelineTask.ImpactFinalize,
+        is PipelineTask.JoinEvidence,
+        is PipelineTask.Occurrence,
+        is PipelineTask.Omission,
+        is PipelineTask.ReferenceObservation,
+        is PipelineTask.RelationObservation,
+        is PipelineTask.Symbol,
+        is PipelineTask.ValuePath,
+        is PipelineTask.WalkObservation,
+        is PipelineTask.WalkRecord -> false
     }
 
 /** Retained evidence re-enters the pipeline in one fixed order beside its rows. */

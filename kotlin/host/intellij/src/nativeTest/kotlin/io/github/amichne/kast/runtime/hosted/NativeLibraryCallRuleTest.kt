@@ -7,7 +7,6 @@ import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.DirectCallTarget
-import io.github.amichne.kast.protocol.contract.KotlinMappedType
 import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
@@ -20,6 +19,7 @@ import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument.CALL
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument.FUNCTION_VALUE
 import io.github.amichne.kast.protocol.contract.RelationReferenceUsageDocument.MENTION
+import io.github.amichne.kast.symbol.contract.KotlinMappedType
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap.mapJavaToKotlin
 import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap.mapKotlinToJava

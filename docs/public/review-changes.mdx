@@ -46,18 +46,11 @@ Kast maps each changed line to the smallest enclosing declaration and each enclo
 
 ## Which changed functions have no direct test call?
 
-The report ends with a `Result:` reference for the declarations your diff changes. Save it as `changed`. Collect the functions that your tests call and save that reference as `tested`:
+The report ends with a `Result:` reference for the declarations your diff changes. Save it as `changed`. Then select the production functions that are in `changed` and that no test calls:
 
 ```shell
 kast recipe collect --all --kind function --in orders \
-  --source-set test --relation callees
-```
-
-Then select the production functions that are in `changed` and not in `tested`:
-
-```shell
-kast recipe collect --all --kind function --in orders \
-  --source-set main --intersect "$changed" --without "$tested"
+  --source-set main --intersect "$changed" --not-called-in orders/src/test
 ```
 
 A new test in the same diff counts, because Kast reads your working tree. The report also shows it, as in `used 1 time inside the diff (0 production, 1 test)`.

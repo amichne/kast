@@ -378,6 +378,9 @@
         },
         {
           "$ref": "#/$defs/NonePredicate"
+        },
+        {
+          "$ref": "#/$defs/NotCalledInPredicate"
         }
       ],
       "description": "A closed predicate over compiler-grounded symbol facts."
@@ -646,6 +649,27 @@
       "required": [
         "type",
         "fact"
+      ],
+      "additionalProperties": false
+    },
+    "NotCalledInPredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_CALLED_IN"
+          ],
+          "default": "NOT_CALLED_IN"
+        },
+        "expansion_scope": {
+          "$ref": "#/$defs/ExpansionScope",
+          "description": "Keep functions that no source of this scope calls. A callable reference such as ::save is not a call. Kast keeps a function only when it proves that there is no call; a function that it cannot decide makes the answer incomplete and names the reason."
+        }
+      },
+      "required": [
+        "type",
+        "expansion_scope"
       ],
       "additionalProperties": false
     },
@@ -4461,7 +4485,7 @@
           }
         },
         "functionsWithoutTestCalls": {
-          "summary": "List the public functions that no test calls directly, in one document. The sub-query collects what the tests call and runs first.",
+          "summary": "List the public functions that no test calls directly, in one document. The names of functions that Kotlin also calls without a source call stay out.",
           "value": {
             "request": {
               "type": "RUN",
@@ -4489,31 +4513,45 @@
                   }
                 },
                 {
-                  "type": "JOIN",
-                  "mode": {
-                    "type": "ANTI"
-                  },
-                  "right": {
-                    "type": "QUERY",
-                    "source": {
-                      "type": "ALL_DECLARATIONS",
-                      "declaration_kinds": [
-                        "FUNCTION"
+                  "type": "WHERE",
+                  "predicate": {
+                    "type": "PRIMITIVE",
+                    "field": "NAME",
+                    "operator": "NOT_EQUALS",
+                    "value": "toString"
+                  }
+                },
+                {
+                  "type": "WHERE",
+                  "predicate": {
+                    "type": "PRIMITIVE",
+                    "field": "NAME",
+                    "operator": "NOT_EQUALS",
+                    "value": "equals"
+                  }
+                },
+                {
+                  "type": "WHERE",
+                  "predicate": {
+                    "type": "PRIMITIVE",
+                    "field": "NAME",
+                    "operator": "NOT_EQUALS",
+                    "value": "hashCode"
+                  }
+                },
+                {
+                  "type": "WHERE",
+                  "predicate": {
+                    "type": "NOT_CALLED_IN",
+                    "expansion_scope": {
+                      "type": "SOURCE_DOMAIN",
+                      "directory": "services/orders",
+                      "source_sets": [
+                        "test"
                       ],
-                      "scope": {
-                        "type": "DIRECTORY",
-                        "relative_directory_path": "services/orders",
-                        "source_set_names": [
-                          "test"
-                        ]
-                      }
-                    },
-                    "steps": [
-                      {
-                        "type": "EXPAND_RELATION",
-                        "relation": "CALLEES"
-                      }
-                    ]
+                      "source_policy": "PRODUCTION_AND_TEST",
+                      "generated_sources": "INCLUDE"
+                    }
                   }
                 }
               ],

@@ -15,6 +15,7 @@ import io.github.amichne.kast.query.contract.QueryOutputSyntax
 import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryWalkArrival
+import io.github.amichne.kast.relation.contract.RelationContinuation
 import io.github.amichne.kast.source.contract.SourceReadPage
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -122,11 +123,8 @@ private fun PipelineTask.retainedPayloadBytes(graph: QueryImpactRetainedGraph): 
         is PipelineTask.WalkRecord -> saturatedMultiply(value.projectedUtf8Size(), RETAINED_EVIDENCE_MULTIPLIER)
         is PipelineTask.Symbol -> saturatedMultiply(value.projectedUtf8Size(), RETAINED_EVIDENCE_MULTIPLIER)
         is PipelineTask.Binding -> saturatedMultiply(value.projectedUtf8Size(), RETAINED_EVIDENCE_MULTIPLIER)
-        is PipelineTask.Related ->
-            saturatedAdd(
-                saturatedMultiply(value.projectedUtf8Size(), RETAINED_EVIDENCE_MULTIPLIER),
-                saturatedAdd(RELATION_CURSOR_BYTES, cursor?.providerState?.let(graph::providerState) ?: 0L),
-            )
+        is PipelineTask.Related -> graph.relationReadBytes(value.projectedUtf8Size(), cursor)
+        is PipelineTask.CallAbsence -> graph.relationReadBytes(projectedUtf8Size(), cursor)
         is PipelineTask.Walk ->
             saturatedAdd(
                 saturatedMultiply(value.projectedUtf8Size(), RETAINED_EVIDENCE_MULTIPLIER),
@@ -157,6 +155,15 @@ private fun PipelineTask.retainedPayloadBytes(graph: QueryImpactRetainedGraph): 
         is PipelineTask.DiscoverLocation -> DISCOVERY_TASK_BYTES
         is PipelineTask.DiscoverText -> DISCOVERY_TASK_BYTES
     }
+
+private fun PipelineTask.CallAbsence.projectedUtf8Size(): Long =
+    saturatedAdd(value.projectedUtf8Size(), doubt.omissions.sumOf { it.projectedUtf8Size() })
+
+private fun QueryImpactRetainedGraph.relationReadBytes(projectedBytes: Long, cursor: RelationContinuation?): Long =
+    saturatedAdd(
+        saturatedMultiply(projectedBytes, RETAINED_EVIDENCE_MULTIPLIER),
+        saturatedAdd(RELATION_CURSOR_BYTES, cursor?.providerState?.let(::providerState) ?: 0L),
+    )
 
 private fun PipelineTask.TraceTask.retainedTraceBytes(): Long {
     val evidenceBytes =

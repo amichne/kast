@@ -73,6 +73,15 @@
           "type": "NONE",
           "fact": "CONTEXT_PARAMETER"
         }
+      },
+      {
+        "type": "WHERE",
+        "predicate": {
+          "type": "NOT_CALLED_IN",
+          "expansion_scope": {
+            "type": "WORKSPACE"
+          }
+        }
       }
     ],
     "terminal_step": {

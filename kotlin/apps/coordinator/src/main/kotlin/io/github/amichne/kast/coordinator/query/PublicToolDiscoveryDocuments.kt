@@ -91,6 +91,12 @@ internal data class PublicToolNonePredicate(
 ) : PublicToolPredicate
 
 @Serializable
+@SerialName("NOT_CALLED_IN")
+internal data class PublicToolNotCalledInPredicate(
+    @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope,
+) : PublicToolPredicate
+
+@Serializable
 @SerialName("AT_LOCATION")
 internal data class PublicToolLocationSource(
     val file: ProtocolText,
