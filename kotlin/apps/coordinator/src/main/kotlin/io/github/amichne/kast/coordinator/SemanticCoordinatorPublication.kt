@@ -77,14 +77,54 @@ internal sealed interface SemanticPublicationState {
             return inspectOwned(installation, path, executable)
         }
 
-        fun inspectOwned(installation: Path, path: Path, executable: Path): SemanticPublicationState {
-            val document =
-                when (val read = privateDocument(installation, path)) {
-                    PrivateServiceDocument.Absent -> return withoutSocketRecord(installation, Missing)
-                    PrivateServiceDocument.Unadmitted ->
-                        return Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
-                    is PrivateServiceDocument.Admitted -> read.document
+        fun inspectOwned(installation: Path, path: Path, executable: Path): SemanticPublicationState =
+            inspectOwned(
+                installation = installation,
+                path = path,
+                executable = executable,
+                observeSocket = { CoordinatorSocketEvidence.observe(installation, null) },
+            )
+
+        /**
+         * A starting service writes its record before it binds the socket. So a socket without a record needs a second
+         * look at the record, which the service can have written after the first look.
+         */
+        internal fun inspectOwned(
+            installation: Path,
+            path: Path,
+            executable: Path,
+            observeSocket: () -> CoordinatorSocketEvidence,
+        ): SemanticPublicationState =
+            when (val read = privateDocument(installation, path)) {
+                PrivateServiceDocument.Unadmitted -> Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
+                is PrivateServiceDocument.Admitted ->
+                    inspectDocument(
+                        installation = installation,
+                        path = path,
+                        executable = executable,
+                        document = read.document,
+                    )
+                PrivateServiceDocument.Absent -> {
+                    val unrecorded = withoutSocketRecord(observeSocket(), Missing)
+                    if (unrecorded == Missing) return Missing
+                    val later = privateDocument(installation, path) as? PrivateServiceDocument.Admitted
+                    later?.let { recorded ->
+                        inspectDocument(
+                            installation = installation,
+                            path = path,
+                            executable = executable,
+                            document = recorded.document,
+                        )
+                    } ?: unrecorded
                 }
+            }
+
+        private fun inspectDocument(
+            installation: Path,
+            path: Path,
+            executable: Path,
+            document: CoordinatorServiceStateDocument,
+        ): SemanticPublicationState {
             if (
                 document.schemaVersion != COORDINATOR_SERVICE_STATE_SCHEMA_VERSION ||
                     document.serviceIdentity != semanticServiceIdentity(installation)
@@ -108,13 +148,15 @@ internal sealed interface SemanticPublicationState {
         }
 
         private fun withoutSocketRecord(
-            installation: Path,
+            socket: CoordinatorSocketEvidence,
             whenAbsent: SemanticPublicationState,
         ): SemanticPublicationState =
-            when (CoordinatorSocketEvidence.observe(installation, null)) {
+            when (socket) {
                 CoordinatorSocketEvidence.ABSENT -> whenAbsent
                 CoordinatorSocketEvidence.UNRECORDED -> Rejected(SemanticPublicationRejection.SOCKET_UNRECORDED)
-                else -> Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
+                CoordinatorSocketEvidence.MATCH,
+                CoordinatorSocketEvidence.MISMATCH,
+                CoordinatorSocketEvidence.UNVERIFIED -> Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
             }
 
         /** A legacy record without startup evidence keeps waiting; an exited startup is stale only without a socket. */
@@ -127,7 +169,10 @@ internal sealed interface SemanticPublicationState {
                 null,
                 SemanticPeerIncarnation.LIVE -> Starting(document.serviceInstanceId)
                 SemanticPeerIncarnation.EXITED ->
-                    withoutSocketRecord(installation, Stale(installation, path, document, StaleSocket.Unrecorded))
+                    withoutSocketRecord(
+                        CoordinatorSocketEvidence.observe(installation, null),
+                        Stale(installation, path, document, StaleSocket.Unrecorded),
+                    )
                 SemanticPeerIncarnation.UNPROVEN -> Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
             }
     }
