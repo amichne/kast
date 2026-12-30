@@ -90,8 +90,8 @@ class IdeaLibraryTransformTest {
     @Test
     fun `independent Gradle homes keep library times with a shared build cache`() {
         val project = fixture(mapOf("idea/plugins/Kotlin/lib/cache.jar" to "stable"))
-        val first = libraryPath(runner(project).withTestKitDir(root.resolve("producer").toFile()))
-        val second = libraryPath(runner(project).withTestKitDir(root.resolve("recipient").toFile()))
+        val first = libraryPath(runner(project).withTestKitDir(newGradleHome("producer").toFile()))
+        val second = libraryPath(runner(project).withTestKitDir(newGradleHome("recipient").toFile()))
 
         assertNotEquals(first, second)
         assertEquals("stable", Files.readString(second))
@@ -109,6 +109,14 @@ class IdeaLibraryTransformTest {
     }
 
     private val normalized = Instant.parse("1980-01-01T00:00:01Z")
+
+    // A TestKit daemon writes to its Gradle home until after this JVM exits, so no test may delete the home.
+    private fun newGradleHome(name: String): Path {
+        val homes = checkNotNull(System.getProperty("kast.isolatedGradleHomes")) {
+            "kast.isolatedGradleHomes is not set: run this test with Gradle"
+        }
+        return Files.createTempDirectory(Path.of(homes).createDirectories(), "$name-")
+    }
 
     private fun libraryPath(runner: GradleRunner): Path {
         val line = runner.build().output.lineSequence().single { it.startsWith("library: ") }
