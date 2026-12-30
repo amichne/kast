@@ -27,7 +27,8 @@ from typing import Any, cast
 
 import tool_suites_freeze as freezer
 from tool_suites import Case, Suite, load
-from tool_suites_agent import Arm, Kast, SetupError, check_version, checkout
+from tool_suites_agent import Arm, Kast, check_version, checkout
+from tool_suites_provider import SetupError
 from tool_suites_run import plan
 
 # Every answer here fits on one page of this size. A much larger budget ends in `INTERNAL_CONTRACT_VIOLATION`.
