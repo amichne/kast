@@ -60,7 +60,8 @@ Record = dict[str, Any]  # Inventory rows, report rows and a JSON object before 
 MARK = "kast-compiler-oracle"
 SCHEMA = "kast.answer-truth.compiler-oracle.v2"
 TAIL = 2000  # The most characters of compiler output that a failed probe keeps.
-_KOTLIN_WARNING = re.compile(r"^w: file://(?P<path>/[^:]+):(?P<line>[1-9]\d*):(?P<column>[1-9]\d*) (?P<message>.*)$")
+# Kotlin before 1.8 writes `w: /A.kt: (3, 5): message`, and later versions write `w: file:///A.kt:3:5 message`.
+_KOTLIN_WARNING = re.compile(r"^w: (?:file://)?(?P<path>/[^:]+):(?: \()?(?P<line>[1-9]\d*)(?::|, )(?P<column>[1-9]\d*)(?:\):)? (?P<message>.*)$")
 _JAVA_WARNING = re.compile(r"^(?P<path>/[^:]+\.java):(?P<line>[1-9]\d*): warning: \[deprecation\] (?P<message>.*)$")
 _IMPORT = re.compile(r"\s*import\b")
 _SITE = re.compile(r"(?:[\w.-]+/)+src/[\w.-]+/(?:kotlin|java)/[^:\n]+\.(?:kt|java):[1-9][0-9]*")
@@ -397,11 +398,15 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+class SourcesChanged(SystemExit):
+    """A tracked file of the checkout differs from its revision. A command that does not handle it stops with the list of files."""
+
+
 def _require_clean(checkout: Path) -> None:
     status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=checkout,
                             capture_output=True, text=True, check=True).stdout
     if status.strip():
-        raise SystemExit(f"The checkout has tracked changes:\n{status}")
+        raise SourcesChanged(f"The checkout has tracked changes:\n{status}")
 
 
 def first_error(output: str, checkout: Path) -> str:

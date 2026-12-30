@@ -42,12 +42,18 @@ _CLASS = re.compile(r"^(?:[a-z-]+ )*(?:class|interface|enum|record) (.+?) ?\{$")
 _UNKNOWN_HEADER = re.compile(r"^\S.*\{$")
 
 
+_CLAUSES = ("extends", "implements", "permits")
+
+
 def _header_words(text: str) -> list[str]:
-    """Words of a type header split at spaces and commas outside `<...>`: name, then its clauses."""
+    """Words of a type header split at spaces and commas outside `<...>`: name, then its clauses.
+
+    A comma before the first clause is part of the name, as in a lambda of ``fun `one, two`()``.
+    """
     words, word, depth = [], "", 0
     for character in text:
         depth += {"<": 1, ">": -1}.get(character, 0)
-        if character in " ," and depth == 0:
+        if depth == 0 and (character == " " or (character == "," and any(w in _CLAUSES for w in words))):
             if word:
                 words.append(word)
             word = ""
@@ -65,12 +71,12 @@ def _class_header(raw: str) -> tuple[str, list[str]] | None:
         return None
     words = _header_words(header.group(1))
     # A class named after a backticked function, such as a test's local object, has spaces in its name.
-    keywords = [index for index, word in enumerate(words) if word in ("extends", "implements", "permits")]
+    keywords = [index for index, word in enumerate(words) if word in _CLAUSES]
     split = keywords[0] if keywords else len(words)
     name, clauses = " ".join(words[:split]), words[split:]
     parents, clause = [], None
     for word in clauses:
-        if word in ("extends", "implements", "permits"):
+        if word in _CLAUSES:
             clause = word
         elif clause in ("extends", "implements"):
             parents.append(_class_name(word))

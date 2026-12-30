@@ -30,7 +30,7 @@ import tempfile
 import threading
 import time
 import uuid
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -259,6 +259,21 @@ def skill_text(skill: Path) -> str:
 
 
 @dataclass(frozen=True)
+class Task:
+    """What a suite gives to one session, besides its prompt. Another suite can make one and use this harness."""
+
+    id: str
+    work: Path
+    inputs: Mapping[str, str]
+    # The text of an arm that follows the prompt. It gets the copy of the skill that the session can read.
+    added: Callable[[Path], str]
+
+
+def task(case: Case, arm: Arm) -> Task:
+    return Task(case.id, checkout(case.workspace), case.inputs, lambda skill: arm_text(arm, case.suite, skill))
+
+
+@dataclass(frozen=True)
 class TimedOut:
     """The agent gave no answer before the time limit. This is a result of its arm, and its cost is unknown."""
 
@@ -283,32 +298,33 @@ class Prepared:
 
 
 @contextlib.contextmanager
-def prepared(case: Case, arm: Arm, subject: Subject, kast: Kast, records: Path) -> Iterator[Prepared]:
-    work = checkout(case.workspace)
+def prepared(task: Task, arm: Arm, subject: Subject, kast: Kast, records: Path) -> Iterator[Prepared]:
+    work = task.work
     with tempfile.TemporaryDirectory(prefix="case-") as made, tempfile.TemporaryDirectory(prefix="case-skill-") as unpacked, \
             tempfile.TemporaryDirectory(prefix="case-rules-") as rules:
-        place = Place.make(Path(made), case.inputs, skill_of(arm, Path(unpacked)))
+        place = Place.make(Path(made), task.inputs, skill_of(arm, Path(unpacked)))
         started = launch(subject, work, place.root, place.temporary)
         confined = Sandbox.write(isolation(arm, work, place, records, kast, started.writable), Path(rules) / "rules")
         yield Prepared(place, work, confined, started.command, started.environment)
 
 
-def question(prompt: str, suite: Suite, arm: Arm, place: Place) -> str:
+def question(prompt: str, place: Place, added: str) -> str:
+    """The text of a session. `added` tells the arm which tools and which skill it has."""
     return (f"{prompt.replace('INPUTS', str(place.inputs))}\nThe temporary directory is {place.temporary}. "
-            f"You can write nowhere else.\n{arm_text(arm, suite, place.skill)}")
+            f"You can write nowhere else.\n{added}")
 
 
-def run(case: Case, arm: Arm, subject: Subject, prompt: str) -> Session | TimedOut:
+def run(task: Task, arm: Arm, subject: Subject, prompt: str) -> Session | TimedOut:
     kast, records = Kast.find(), Path(setting("TOOL_SUITES_RECORDS")).resolve()
     check_version(arm, kast)
     records.mkdir(parents=True, exist_ok=True)
     if arm is not Arm.SOURCE:
-        start_kast(kast, checkout(case.workspace))
-    with prepared(case, arm, subject, kast, records) as ready:
-        task = question(prompt, case.suite, arm, ready.place)
-        trace, seconds, code, errors = _observe(ready.confined(ready.command), ready.environment, task, ready.work)
+        start_kast(kast, task.work)
+    with prepared(task, arm, subject, kast, records) as ready:
+        asked = question(prompt, ready.place, task.added(ready.place.skill))
+        trace, seconds, code, errors = _observe(ready.confined(ready.command), ready.environment, asked, ready.work)
     output = "\n".join(line.text for line in trace)
-    name = f"{case.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
+    name = f"{task.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
     (records / f"{name}.jsonl").write_text("".join(json.dumps({"at": line.at, "line": line.text}) + "\n" for line in trace), encoding="utf-8")
     if code is None:
         return TimedOut()
@@ -319,10 +335,10 @@ def run(case: Case, arm: Arm, subject: Subject, prompt: str) -> Session | TimedO
     return read_trace(subject, trace, seconds)
 
 
-def prove_isolation(case: Case, arm: Arm, subject: Subject, kast: Kast, records: Path) -> None:
+def prove_isolation(task: Task, arm: Arm, subject: Subject, kast: Kast, records: Path) -> None:
     """Open the answers and the inputs as a session of this arm would, without a model."""
     records.mkdir(parents=True, exist_ok=True)
-    with prepared(case, arm, subject, kast, records) as ready:
+    with prepared(task, arm, subject, kast, records) as ready:
         # A session can list these directories, so only a file in each one shows if it can read them.
         found_in = (next((path for path in directory.rglob("*") if path.is_file()), None) for directory in build_directories(ready.work))
         built = [path for path in found_in if path is not None]
@@ -384,8 +400,13 @@ def _observe(arguments: Sequence[str], environment: Mapping[str, str], question:
 def call_session(prompt: str, options: Mapping[str, object], context: Mapping[str, object]) -> Record:
     arm = Arm(cast(Record, options["config"])["arm"])
     case = by_id(str(cast(Record, context["vars"])["case"]))
+    return respond(lambda: run(task(case, arm), arm, Subject.chosen(), prompt))
+
+
+def respond(start: Callable[[], Session | TimedOut]) -> Record:
+    """The answer to Promptfoo for one session, also when the harness fails."""
     try:
-        session = run(case, arm, Subject.chosen(), prompt)
+        session = start()
     except (NoAnswer, SetupError, sandbox.NoIsolation) as error:
         return {"error": str(error)}
     match session:

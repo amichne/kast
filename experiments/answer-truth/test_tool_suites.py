@@ -142,7 +142,8 @@ class ReportTest(unittest.TestCase):
         case = next(c for c in suites.load() if c.suite is Suite.UNTESTED)
         right = suites.control_reply(case, Control.CORRECT)
         with unittest.mock.patch.object(agent, "run", return_value=agent.TimedOut()), \
-                unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_PROVIDER": "claude", "TOOL_SUITES_MODEL": "any"}):
+                unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_PROVIDER": "claude", "TOOL_SUITES_MODEL": "any",
+                                                                 "TOOL_SUITES_HTTP4K": "/nowhere"}):
             stopped = agent.call_session("", {"config": {"arm": "source"}}, {"vars": {"case": case.id}})
         rows = [{"vars": {"case": case.id}, "provider": {"label": arm}, "response": response}
                 for arm, response in (("source", stopped), ("kast", {"output": right, "cost": 0.5, "metadata": {"seconds": 30.0}}))]
