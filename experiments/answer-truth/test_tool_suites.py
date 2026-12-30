@@ -1,8 +1,11 @@
 """Checks of the tool suites that need no model, no Kast and no checkout of http4k."""
 
+import contextlib
 import dataclasses
+import io
 import json
 import random
+import tarfile
 import tempfile
 import unittest
 import unittest.mock
@@ -15,6 +18,7 @@ import replacement_workspace as replacement
 import tool_suites as suites
 import tool_suites_agent as agent
 import tool_suites_freeze as freezer
+import tool_suites_run as runner
 from tool_suites import Case, Control, Suite, Verdict, Workspace
 
 CASE = Case("one", Suite.TYPE_FACTS, Workspace.HTTP4K, "Which ones?", {}, {"a": frozenset({"x.kt:1", "x.kt:2"}), "b": frozenset()})
@@ -100,16 +104,32 @@ class FrozenCasesTest(unittest.TestCase):
 
 class ReportTest(unittest.TestCase):
     def test_pairs_and_cost(self):
-        episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 0, 0)
+        episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 60 * usd, 0, 0)
         summary = suites.summarize([
             episode("p", "source", Verdict.MISLEADING, 1.0), episode("p", "kast", Verdict.TRUSTED, 0.5),
             episode("q", "source", Verdict.TRUSTED, 1.0), episode("q", "kast", Verdict.CAUTIOUS, 0.5),
         ])
         self.assertEqual(summary["untested-functions"], summary[suites.ALL])
         summary = summary[suites.ALL]
-        self.assertEqual({"pairs": 2, "only_kast_trusted": 1, "only_source_trusted": 1, "trusted_p": 1.0,
-                          "cost_pairs": 2, "cost_ratio": 0.5, "costs_less": 2, "costs_more": 0, "cost_p": 0.5}, summary["against_source"]["kast"])
+        self.assertEqual({"pairs": 2, "time_ratio": 0.5, "faster": 2, "slower": 0, "time_p": 0.5,
+                          "only_kast_trusted": 1, "only_base_trusted": 1, "trusted_p": 1.0,
+                          "cost_pairs": 2, "cost_ratio": 0.5, "costs_less": 2, "costs_more": 0, "cost_p": 0.5}, summary["against"]["source"]["kast"])
         self.assertEqual(1, summary["arms"]["source"]["misleading"])
+        # The wrong answer is paid too.
+        self.assertEqual((2.0, 120.0), (summary["arms"]["source"]["usd_per_trusted"], summary["arms"]["source"]["seconds_per_trusted"]))
+
+    def test_the_new_kast_is_compared_with_each_base_and_each_group_of_cases_is_apart(self):
+        episode = lambda case, arm, seconds: suites.Episode(case, Suite.TYPE_FACTS, arm, Verdict.TRUSTED, suites.Spent(1.0), seconds, 0, 0)
+        summary = suites.summarize([episode(case, arm, seconds) for case in ("type-facts-core-routing", "type-facts-connect-amazon")
+                                    for arm, seconds in (("source", 10.0), ("kast", 20.0), ("kast-before", 40.0))])
+        for part in (suites.ALL, suites.DEVELOPED, suites.OTHER):
+            against = summary[part]["against"]
+            self.assertEqual({"source", "kast-before"}, set(against))
+            self.assertEqual((2.0, 0.5), (against["source"]["kast"]["time_ratio"], against["kast-before"]["kast"]["time_ratio"]))
+        self.assertEqual((2, 1, 1), tuple(summary[part]["arms"]["kast"]["sessions"] for part in (suites.ALL, suites.DEVELOPED, suites.OTHER)))
+
+    def test_each_case_that_a_change_was_developed_on_exists(self):
+        self.assertLessEqual(suites.DEVELOPED_ON, {case.id for case in suites.load()})
 
     def test_a_time_limit_counts_as_not_trusted_with_its_cost_unknown(self):
         case = next(c for c in suites.load() if c.suite is Suite.UNTESTED)
@@ -118,7 +138,7 @@ class ReportTest(unittest.TestCase):
                 unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_MODEL": "any"}):
             stopped = agent.call_session("", {"config": {"arm": "source"}}, {"vars": {"case": case.id}})
         rows = [{"vars": {"case": case.id}, "provider": {"label": arm}, "response": response}
-                for arm, response in (("source", stopped), ("kast", {"output": right, "cost": 0.5}))]
+                for arm, response in (("source", stopped), ("kast", {"output": right, "cost": 0.5, "metadata": {"seconds": 30.0}}))]
         with tempfile.TemporaryDirectory() as made:
             path = Path(made) / "results.json"
             path.write_text(json.dumps({"results": {"results": rows}}), encoding="utf-8")
@@ -126,7 +146,8 @@ class ReportTest(unittest.TestCase):
         summary = suites.summarize(episodes)[suites.ALL]
         self.assertEqual((), failed)
         self.assertEqual((1, 1), (summary["arms"]["source"]["timed_out"], summary["arms"]["source"]["cost_unknown"]))
-        against = summary["against_source"]["kast"]
+        self.assertEqual(suites.TIME_LIMIT_SECONDS, summary["arms"]["source"]["seconds"])
+        against = summary["against"]["source"]["kast"]
         self.assertEqual((1, 1, 0), (against["pairs"], against["only_kast_trusted"], against["cost_pairs"]))
 
 
@@ -192,18 +213,108 @@ class AgentTest(unittest.TestCase):
         with self.assertRaisesRegex(agent.SetupError, "MISSING_ENV: set TOOL_SUITES_ABSENT"):
             agent.setting("TOOL_SUITES_ABSENT")
 
+    def test_a_kast_arm_refuses_the_version_of_another_arm(self):
+        kast = agent.Kast(Path("/x/kast"), Path("/x"), Path("/x"))
+        with unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_KAST_VERSION": "0.0.9000"}), \
+                unittest.mock.patch.object(agent, "installed_version", return_value="0.0.9000"):
+            self.assertEqual("0.0.9000", agent.check_version(agent.Arm.KAST, kast))
+            with self.assertRaisesRegex(agent.SetupError, "WRONG_KAST: arm kast-before measures 0.0.6305, and 0.0.9000 is installed"):
+                agent.check_version(agent.Arm.BEFORE, kast)
+
+    def test_the_older_arm_gets_the_older_skill(self):
+        packed = io.BytesIO()
+        with tarfile.open(fileobj=packed, mode="w") as archive:
+            name = tarfile.TarInfo("agent-tools/skills/kast/SKILL.md")
+            name.size = 3
+            archive.addfile(name, io.BytesIO(b"old"))
+        original = agent.subprocess.run
+
+        def answer(arguments, **options):
+            return SimpleNamespace(returncode=0, stdout=packed.getvalue()) if arguments[0] == "git" else original(arguments, **options)
+
+        kast = agent.Kast(Path("/x/kast"), Path("/x"), Path("/x"))
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.subprocess, "run", answer):
+            old = agent.skill_of(agent.Arm.BEFORE, Path(made))
+            self.assertTrue(agent.arm_text(agent.Arm.BEFORE, Suite.UNTESTED, kast, old).endswith("old"))
+            self.assertEqual(agent.SKILL, agent.skill_of(agent.Arm.KAST, Path(made)))
+
+    def test_calls_beside_each_other_count_once(self):
+        self.assertEqual(6.0, agent.covered([(1.0, 4.0), (2.0, 3.0), (3.0, 5.0), (8.0, 10.0)]))
+
+    def test_the_process_gives_stamped_lines_and_a_time_limit_keeps_them(self):
+        environment = {"PATH": agent.os.environ["PATH"]}
+        trace, _, code, errors = agent._observe(["sh", "-c", "cat; echo wrong >&2; exit 3"], environment, "a\nb\n")
+        self.assertEqual((["a", "b"], 3, "wrong\n"), ([line.text for line in trace], code, errors))
+        with unittest.mock.patch.object(agent, "TIME_LIMIT_SECONDS", 0.5):
+            trace, seconds, code, _ = agent._observe(["sh", "-c", "echo first; sleep 30"], environment, "")
+        self.assertEqual((["first"], None), ([line.text for line in trace], code))
+        self.assertLess(seconds, 10)
+
     def test_the_trace_gives_the_reply_and_counts_kast(self):
-        def use(command):
-            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"command": command}}]}}
+        def use(command, name):
+            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": name, "input": {"command": command}}]}}
+
+        def done(name):
+            return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": name}]}}
 
         usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"), 1)
         result = {"type": "result", "result": "done", "total_cost_usd": 0.1, "num_turns": 3, "usage": usage}
-        search = {"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"pattern": "kast", "path": "."}}]}}
-        trace = "\n".join(json.dumps(e) for e in (use("kast find x"), use("ls /tmp/kast-1"), search, result))
-        session = agent.read_trace(trace, 2.0)
-        self.assertEqual(("done", 3, 1), (session.reply, session.tool_calls, session.kast_calls))
+        search = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "s", "input": {"pattern": "kast", "path": "."}}]}}
+        events = (use("kast find x", "k"), done("k"), use("ls /tmp/kast-1", "l"), done("l"), search, done("s"), result)
+        session = agent.read_trace([agent.Stamped(2.0 * n, json.dumps(e)) for n, e in enumerate(events, 1)], 14.0)
+        self.assertEqual(("done", 3, 1, 2.0), (session.reply, session.tool_calls, session.kast_calls, session.kast_seconds))
         with self.assertRaisesRegex(agent.NoAnswer, "HARNESS_ERROR"):
-            agent.read_trace(json.dumps(result | {"is_error": True}), 2.0)
+            agent.read_trace([agent.Stamped(1.0, json.dumps(result | {"is_error": True}))], 2.0)
+
+
+class RunTest(unittest.TestCase):
+    def test_the_plan_has_each_session_once_and_alternates_the_first_arm(self):
+        blocks = runner.plan(suites.load(), 1)
+        self.assertEqual([8, 42, 8], [len(sessions) for sessions in blocks.values()])
+        names = [planned.name for sessions in blocks.values() for planned in sessions]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual({agent.Arm.BEFORE}, {planned.arm for block in ("before-1", "before-2") for planned in blocks[block]})
+        pairs = blocks["pairs"]
+        for one, two in zip(pairs[::2], pairs[1::2], strict=True):
+            self.assertEqual((one.case, {agent.Arm.SOURCE, agent.Arm.KAST}), (two.case, {one.arm, two.arm}))
+        self.assertIn(sum(planned.arm is agent.Arm.SOURCE for planned in pairs[::2]), (10, 11))
+        self.assertEqual(blocks, runner.plan(suites.load(), 1))
+        self.assertNotEqual(blocks, runner.plan(suites.load(), 2))
+
+    def start(self, out, limit, cost=1.0, broken=()):
+        """Run three sessions with a provider that answers each one, or fails for the names in `broken`."""
+        asked = []
+
+        def ask(planned, target):
+            asked.append(planned.name)
+            response = {"error": "HARNESS_ERROR"} if planned.name in broken else {"output": "none", "cost": cost, "metadata": {"seconds": 5.0}}
+            row = {"vars": {"case": planned.case.id}, "provider": {"label": planned.arm.value}, "response": response}
+            target.write_text(json.dumps({"results": {"results": [row]}}), encoding="utf-8")
+
+        with unittest.mock.patch.object(runner, "ask", ask), contextlib.redirect_stdout(io.StringIO()) as said:
+            code = runner.run(self.sessions, out, limit)
+        return code, asked, said.getvalue()
+
+    def setUp(self):
+        self.sessions = runner.plan(suites.load(), 1)["pairs"][:3]
+
+    def test_a_block_continues_after_a_broken_session_and_keeps_it(self):
+        names = [planned.name for planned in self.sessions]
+        with tempfile.TemporaryDirectory() as made:
+            out = Path(made)
+            code, asked, said = self.start(out, 40.0, broken=(names[1],))
+            self.assertEqual((1, names[:2]), (code, asked))
+            self.assertIn("BROKEN_SESSION", said)
+            self.assertEqual((0, names[1:]), self.start(out, 40.0)[:2])
+            self.assertEqual((0, []), self.start(out, 40.0)[:2])
+            self.assertEqual(1, len(list(out.glob(f"{names[1]}.broken-*"))))
+            self.assertEqual(3.0 + runner.UNKNOWN_USD, runner.spent(out))
+
+    def test_the_limit_stops_the_run_before_the_next_session(self):
+        with tempfile.TemporaryDirectory() as made:
+            code, asked, said = self.start(Path(made), 2.0)
+        self.assertEqual((3, 2), (code, len(asked)))
+        self.assertIn("SPENDING_LIMIT: $2.00 of $2.00 is spent, and 1 sessions", said)
 
 
 SOURCE = ["package demo", "", "object Box {", "    fun of(): Uri = inner()", "    companion object {", "        fun one() = two()", "    }", "    val held = object : Job {", "        fun hidden() = two()", "    }", "    fun outer() {", "        fun local() = two()", "    }", "}", "", 'fun ((Int) -> Boolean).asJob(name: String = "") = Job(name)', "val job =", "    two()", ""]

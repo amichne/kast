@@ -1,0 +1,159 @@
+"""Runs the planned comparison of the tool suites, one session at a time. A run costs money.
+
+`tool-suites.md` holds the plan. One Kast can be installed at a time, so the sessions are in three blocks: half of arm `kast-before`,
+all pairs of `source` and `kast`, and the other half of `kast-before`. The seed decides the rest of the order.
+
+Each session has its own result file in the output directory. A second run of a block skips the sessions that have an answer.
+The run stops at the first session that the harness broke, and before a session when the recorded cost reached the limit.
+
+Usage:
+  python tool_suites_run.py plan --seed N
+  python tool_suites_run.py run BLOCK --seed N --out DIRECTORY --limit-usd AMOUNT
+
+BLOCK is `before-1`, `pairs` or `before-2`. The settings are the ones of `tool_suites_agent.py`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import subprocess
+import time
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Workspace, load, read_results
+from tool_suites_agent import Arm, Kast, SetupError, check_version, checkout
+
+CONFIGS = Path(__file__).resolve().parent / "tool-suites"
+SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
+BLOCKS = ("before-1", "pairs", "before-2")
+# What the limit counts for a session that ended without a known cost. It is more than twice the mean of the most expensive arm so far.
+UNKNOWN_USD = 2.0
+
+
+@dataclass(frozen=True)
+class Planned:
+    case: Case
+    arm: Arm
+
+    @property
+    def name(self) -> str:
+        return f"{self.case.id}.{self.arm.value}"
+
+
+def plan(cases: Sequence[Case], seed: int) -> dict[str, tuple[Planned, ...]]:
+    """The sessions of each block, in their order."""
+    chosen = [case for case in cases if case.suite in SUITES]
+    # No change concerns the other library cases, so the older Kast does not answer them.
+    changed = [case for case in chosen if case.suite is not Suite.LIBRARY_USES or case.id in DEVELOPED_ON]
+    order = random.Random(seed)
+    order.shuffle(chosen)
+    order.shuffle(changed)
+    first = [(Arm.SOURCE, Arm.KAST) if n % 2 else (Arm.KAST, Arm.SOURCE) for n in range(len(chosen))]
+    order.shuffle(first)
+    half = len(changed) // 2
+    before = tuple(Planned(case, Arm.BEFORE) for case in changed)
+    pairs = tuple(Planned(case, arm) for case, arms in zip(chosen, first, strict=True) for arm in arms)
+    return dict(zip(BLOCKS, (before[:half], pairs, before[half:]), strict=True))
+
+
+def spent(out: Path) -> float:
+    """The recorded cost of every session in the directory, repeats included."""
+    total = 0.0
+    for path in out.glob("*.result.json"):
+        episodes, failed = read_results(path)
+        total += UNKNOWN_USD * len(failed)
+        for episode in episodes:
+            match episode.cost:
+                case Spent(usd):
+                    total += usd
+                case UnknownCost.TIME_LIMIT:
+                    total += UNKNOWN_USD
+    return total
+
+
+def warm(sessions: Sequence[Planned], kast: Kast) -> dict[str, float]:
+    """Ask each project once for a type that no case asks for, so that no session pays for the start of the Host."""
+    seconds = {}
+    for workspace in sorted({planned.case.workspace for planned in sessions}, key=lambda w: w.value):
+        match workspace:
+            case Workspace.HTTP4K:
+                directory = "core"
+            case Workspace.KONSIST:
+                directory = "lib"
+            case Workspace.REPLACEMENT:
+                raise SetupError("NOT_PLANNED: the comparison has no case of the replacement project")
+        started = time.monotonic()
+        asked = subprocess.run([str(kast.command), "query", "--all", "--kind", "function", "--in", directory, "--return-type", "kotlin.Boolean",
+                                "--accepted-completeness=partial", "--json"], cwd=checkout(workspace), capture_output=True, text=True, check=False)
+        if asked.returncode != 0:
+            raise SetupError(f"KAST_NOT_READY: {workspace.value}: {asked.stdout[-300:]}")
+        seconds[workspace.value] = round(time.monotonic() - started, 1)
+    return seconds
+
+
+def ask(planned: Planned, target: Path) -> None:
+    subprocess.run(["promptfoo", "eval", "-c", f"{planned.case.suite.value}.yaml", "--no-cache", "--no-table", "--no-write", "-j", "1",
+                    "--filter-providers", f"^{planned.arm.value}$", "--filter-pattern", f"^{planned.case.id}$", "-o", str(target)],
+                   cwd=CONFIGS, check=False)
+    # Promptfoo also ends with an error when an answer is wrong, so only the file shows if there was a session.
+    if not target.is_file():
+        raise SetupError(f"NO_RESULT: Promptfoo wrote no result for {planned.name}")
+
+
+def run(sessions: Sequence[Planned], out: Path, limit_usd: float) -> int:
+    for number, planned in enumerate(sessions, 1):
+        target = out / f"{planned.name}.result.json"
+        if target.is_file():
+            if not read_results(target)[1]:
+                continue
+            # The broken session stays in the directory, for its cost and for the report.
+            target.rename(out / f"{planned.name}.broken-{time.time_ns()}.result.json")
+        paid = spent(out)
+        if paid >= limit_usd:
+            print(f"SPENDING_LIMIT: ${paid:.2f} of ${limit_usd:.2f} is spent, and {len(sessions) - number + 1} sessions of this block have not run")
+            return 3
+        ask(planned, target)
+        episodes, failed = read_results(target)
+        if failed or len(episodes) != 1:
+            print(f"BROKEN_SESSION: {planned.name}: {failed or f'{len(episodes)} results'}")
+            return 1
+        print(f"{number}/{len(sessions)} {planned.name} {episodes[0].verdict.name} {episodes[0].seconds:.0f}s", flush=True)
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("plan", "run"):
+        command = commands.add_parser(name)
+        command.add_argument("--seed", type=int, required=True)
+        if name == "run":
+            command.add_argument("block", choices=BLOCKS)
+            command.add_argument("--out", type=Path, required=True)
+            command.add_argument("--limit-usd", type=float, required=True)
+    arguments = parser.parse_args(argv)
+    blocks = plan(load(), arguments.seed)
+    if arguments.command == "plan":
+        for block, sessions in blocks.items():
+            for planned in sessions:
+                print(block, planned.case.id, planned.arm.value, sep="\t")
+        return 0
+    sessions, out = blocks[arguments.block], arguments.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        kast = Kast.find()
+        for arm in {planned.arm for planned in sessions}:
+            check_version(arm, kast)
+        (out / f"{arguments.block}.warm.json").write_text(json.dumps(warm(sessions, kast)) + "\n", encoding="utf-8")
+        return run(sessions, out, arguments.limit_usd)
+    except SetupError as error:
+        print(error)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

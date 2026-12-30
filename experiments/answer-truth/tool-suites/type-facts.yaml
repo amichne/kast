@@ -5,6 +5,7 @@ providers:
   - {id: 'file://entry.py:session', label: source, config: {arm: source, timeout: 1600000}}
   - {id: 'file://entry.py:session', label: kast, config: {arm: kast, timeout: 1600000}}
   - {id: 'file://entry.py:session', label: guided, config: {arm: guided, timeout: 1600000}}
+  - {id: 'file://entry.py:session', label: kast-before, config: {arm: kast-before, timeout: 1600000}}
 tests:
   - {path: 'file://entry.py:generate_tests', config: {suite: type-facts}}
 defaultTest:

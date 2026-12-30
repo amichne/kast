@@ -35,7 +35,14 @@ Record = dict[str, object]
 SCHEMA = "kast.answer-truth.tool-suites.v1"
 CASES = Path(__file__).resolve().parent / "cases" / "tool-suites.json"
 COMPLETE = "complete"
-BASE_ARM = "source"
+# The arms that another arm is compared with: no Kast, and the Kast from before the changes.
+BASE_ARMS = ("source", "kast-before")
+# The cases on which the changes after Kast 0.0.6305 were developed. A gain here says less about other code.
+DEVELOPED_ON = frozenset({
+    "type-facts-core-messages", "type-facts-core-lens-specs", "type-facts-core-routing", "type-facts-core-filters",
+    "untested-functions-http4k-core", "untested-functions-http4k-lens", "untested-functions-http4k-filter", "untested-functions-http4k-routing",
+    "library-uses-atomics",
+})
 
 
 class Suite(Enum):
@@ -288,6 +295,7 @@ def wrong_controls(path: Path) -> list[str]:
 
 # How the provider marks a session that the time limit ended, in the output and as `end` in the metadata.
 TIME_LIMIT = "TIME_LIMIT"
+TIME_LIMIT_SECONDS = 1500
 
 
 @dataclass(frozen=True)
@@ -308,6 +316,8 @@ class Episode:
     arm: str
     verdict: Verdict
     cost: Spent | UnknownCost
+    # The time limit, when that ended the session.
+    seconds: float
     missed: int
     extra: int
 
@@ -322,37 +332,46 @@ def read_results(path: Path) -> tuple[tuple[Episode, ...], tuple[str, ...]]:
         if response.get("error") or "output" not in response:
             failed.append(f"{case.id} {arm}: {response.get('error') or row.get('error')}")
             continue
-        if (response.get("metadata") or {}).get("end") == TIME_LIMIT:
-            episodes.append(Episode(case.id, case.suite, arm, Verdict.TIMED_OUT, UnknownCost.TIME_LIMIT, case.size, 0))
+        metadata = response["metadata"]
+        if metadata.get("end") == TIME_LIMIT:
+            episodes.append(Episode(case.id, case.suite, arm, Verdict.TIMED_OUT, UnknownCost.TIME_LIMIT, TIME_LIMIT_SECONDS, case.size, 0))
             continue
         result = grade(parse(response["output"], case), case)
         cost = Spent(float(response["cost"]))
-        episodes.append(Episode(case.id, case.suite, arm, result.verdict, cost, len(result.missed), len(result.extra)))
+        episodes.append(Episode(case.id, case.suite, arm, result.verdict, cost, float(metadata["seconds"]), len(result.missed), len(result.extra)))
     return tuple(episodes), tuple(failed)
 
 
 ALL = "all suites"
+DEVELOPED, OTHER = "cases used to develop a change", "cases not used to develop a change"
 
 
 def summarize(episodes: Sequence[Episode]) -> Record:
-    """Each suite apart, and then all of them. An arm is trusted on a case if more than half of its sessions are."""
+    """Each suite apart, then all of them, and then the two groups of cases. An arm is trusted on a case if more than half of its sessions are."""
     parts = {suite.value: [e for e in episodes if e.suite is suite] for suite in Suite}
-    return {name: _summary(held) for name, held in {**parts, ALL: list(episodes)}.items() if held}
+    groups = {DEVELOPED: [e for e in episodes if e.case in DEVELOPED_ON], OTHER: [e for e in episodes if e.case not in DEVELOPED_ON]}
+    return {name: _summary(held) for name, held in {**parts, ALL: list(episodes), **groups}.items() if held}
 
 
 def _summary(held: Sequence[Episode]) -> Record:
     arms: Record = {}
     for arm in sorted({e.arm for e in held}):
         mine = [e for e in held if e.arm == arm]
+        trusted, costs, seconds = sum(e.verdict is Verdict.TRUSTED for e in mine), _known(mine), sum(e.seconds for e in mine)
         arms[arm] = {
             "sessions": len(mine),
             **{v.name.lower(): sum(e.verdict is v for e in mine) for v in Verdict},
             "items_missed": sum(e.missed for e in mine),
             "items_extra": sum(e.extra for e in mine),
-            "usd": round(sum(_known(mine)), 4),
-            "cost_unknown": len(mine) - len(_known(mine)),
+            "usd": round(sum(costs), 4),
+            "cost_unknown": len(mine) - len(costs),
+            "seconds": round(seconds, 1),
+            # Each session counts, also a wrong one. Without a trusted answer, or with an unknown cost, there is no such number.
+            **({"usd_per_trusted": round(sum(costs) / trusted, 4)} if trusted and len(costs) == len(mine) else {}),
+            **({"seconds_per_trusted": round(seconds / trusted, 1)} if trusted else {}),
         }
-    return {"arms": arms, "against_source": {arm: _paired(held, arm) for arm in arms if arm != BASE_ARM}}
+    against = {base: {arm: _paired(held, arm, base) for arm in arms if arm not in BASE_ARMS} for base in BASE_ARMS if base in arms}
+    return {"arms": arms, "against": against}
 
 
 def _known(episodes: Sequence[Episode]) -> list[float]:
@@ -363,25 +382,31 @@ def _trusted(episodes: Sequence[Episode]) -> bool:
     return 2 * sum(e.verdict is Verdict.TRUSTED for e in episodes) > len(episodes)
 
 
-def _paired(episodes: Sequence[Episode], arm: str) -> Record:
-    """One Kast arm against the arm with source tools alone, over the cases that both have."""
+def _paired(episodes: Sequence[Episode], arm: str, base_arm: str) -> Record:
+    """One Kast arm against a base arm, over the cases that both have."""
     by_case: dict[str, dict[str, list[Episode]]] = {}
     for episode in episodes:
         by_case.setdefault(episode.case, {}).setdefault(episode.arm, []).append(episode)
-    pairs = [arms for arms in by_case.values() if {BASE_ARM, arm} <= arms.keys()]
+    pairs = [arms for arms in by_case.values() if {base_arm, arm} <= arms.keys()]
     if not pairs:
         return {"pairs": 0}
-    only_kast = sum(_trusted(p[arm]) and not _trusted(p[BASE_ARM]) for p in pairs)
-    only_source = sum(_trusted(p[BASE_ARM]) and not _trusted(p[arm]) for p in pairs)
+    only_kast = sum(_trusted(p[arm]) and not _trusted(p[base_arm]) for p in pairs)
+    only_base = sum(_trusted(p[base_arm]) and not _trusted(p[arm]) for p in pairs)
     # A case with an unknown cost says nothing about the cost, but it still counts for the trusted answers.
-    priced = [p for p in pairs if all(len(_known(p[a])) == len(p[a]) for a in (arm, BASE_ARM))]
-    costs = [(statistics.fmean(_known(p[arm])), statistics.fmean(_known(p[BASE_ARM]))) for p in priced]
+    priced = [p for p in pairs if all(len(_known(p[a])) == len(p[a]) for a in (arm, base_arm))]
+    costs = [(statistics.fmean(_known(p[arm])), statistics.fmean(_known(p[base_arm]))) for p in priced]
     less, more = sum(mine < base for mine, base in costs), sum(mine > base for mine, base in costs)
+    times = [(statistics.fmean(e.seconds for e in p[arm]), statistics.fmean(e.seconds for e in p[base_arm])) for p in pairs]
+    faster, slower = sum(mine < base for mine, base in times), sum(mine > base for mine, base in times)
     return {
         "pairs": len(pairs),
+        "time_ratio": round(sum(mine for mine, _ in times) / sum(base for _, base in times), 3),
+        "faster": faster,
+        "slower": slower,
+        "time_p": round(exact_mcnemar(faster, slower), 5),
         "only_kast_trusted": only_kast,
-        "only_source_trusted": only_source,
-        "trusted_p": round(exact_mcnemar(only_kast, only_source), 5),
+        "only_base_trusted": only_base,
+        "trusted_p": round(exact_mcnemar(only_kast, only_base), 5),
         "cost_pairs": len(costs),
         **({"cost_ratio": round(sum(mine for mine, _ in costs) / sum(base for _, base in costs), 3)} if costs else {}),
         "costs_less": less,

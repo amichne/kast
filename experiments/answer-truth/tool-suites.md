@@ -101,7 +101,7 @@ The harness now starts Kast outside the sessions. The same fault stopped the 5 `
 
 ## Next comparison: the plan
 
-Written on 30 December 2026, before the first session. Nothing in this section has run. The question has two parts:
+Written on 30 December 2026, before the first session. No session has run. The question has two parts:
 
 1. **Effect of the changes:** does a session with the new Kast take less time than one with Kast 0.0.6305?
 2. **Effect of Kast:** does a session with the new Kast take less time than one with source tools?
@@ -115,7 +115,7 @@ The changes are #2039 and #2040 (functions that the type filter could not decide
 | --- | --- | --- | ---: |
 | `source` | None | All of `type-facts`, `untested-functions` and `library-uses` | 21 |
 | `kast` | The developer release of the `main` commit under test, with the skill of that commit | The same | 21 |
-| `kast-before` | 0.0.6305 from `4c580bcbb`, with the skill at `831549d5e` | All of `type-facts` and `untested-functions`, and `library-uses-atomics` | 16 |
+| `kast-before` | 0.0.6305 from `4c580bcbb`, with the skill of `d5ba3cb6a` (#2034) | All of `type-facts` and `untested-functions`, and `library-uses-atomics` | 16 |
 
 `kast-before` is necessary for part 1. The old sessions ran beside each other, so their times cannot be compared with times from single sessions.
 It leaves out the other 5 `library-uses` cases, because no change was made for them.
@@ -157,8 +157,7 @@ exact each time, so expect a difference in time or cost and none in trusted answ
 
 These steps start no model. If one fails, the run does not start.
 
-1. **Prepare the harness.** It has no `kast-before` arm, reads the skill only from this checkout, always starts `source` first, and does not report time.
-   Add these parts with tests, and keep the time of each `kast` call. The branch `agent-productivity` already has the cost and time for each trusted answer.
+1. **Install the Kast of the block.** A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
 2. **Build both checkouts,** with `:http4k-template-rocker:compileTestRocker`. Without it, 3 functions stay undecided.
 3. **Check the grader** with `controls.yaml`.
 4. **Ask Kast each question directly,** with both versions. Record the completeness, the difference from the key and the time.
@@ -167,7 +166,7 @@ These steps start no model. If one fails, the run does not start.
 ### Order of the run
 
 1. One session runs at a time, with no build or other work on the machine.
-2. The run has three blocks: half of the `kast-before` cases, then all pairs of `source` and `kast`, then the other half of `kast-before`. Thus a slow
+2. The run has three blocks, which `tool_suites_run.py` makes: half of the `kast-before` cases, then all pairs of `source` and `kast`, then the other half of `kast-before`. Thus a slow
    hour of the model service does not fall on one version only. Only the start of a block changes the installed Kast.
 3. A recorded seed sets the order of the cases, the halves, and which arm of each pair starts. Each arm starts first in 10 or 11 pairs.
 4. The import and the start of the Host are outside the session time, and the report gives them apart. After each start, one query for a type that no case asks for warms the Host.
@@ -178,7 +177,7 @@ These steps start no model. If one fails, the run does not start.
 - A session that the harness broke runs again. No other session runs again. The report lists each repeat with its reason and its first answer.
 - After the first pair of each suite, check that the traces are readable, that `source` did not reach Kast, and that each Kast arm used its own version. Do not
   change a case, a prompt or the skill after that. If one must change, all sessions start again.
-- The run stops at $40 of recorded cost, repeats included, and then needs a new approval.
+- The run stops at $40 of recorded cost, repeats included, and then needs a new approval. A session without a known cost counts as $2 there.
 
 ### Estimate
 
@@ -284,6 +283,21 @@ python3 ../tool_suites.py report RESULTS.json...
 Build both checkouts before a run, and [install Kast from the latest main](../AGENTS.md#run-on-the-latest-main). Without the build,
 Kast cannot analyze generated sources and gives partial answers. To make the cases again, see the usage text of
 [`tool_suites_freeze.py`](tool_suites_freeze.py).
+
+The [next comparison](#next-comparison-the-plan) has its own command, because one Kast can be installed at a time. It costs money.
+
+```sh
+python3 tool_suites_run.py plan --seed SEED                                        # the sessions in their order
+kast upgrade --commit 4c580bcbb4eb49cc0437269cabbdfebfe60d8cea
+python3 tool_suites_run.py run before-1 --seed SEED --out RESULTS --limit-usd 40
+kast upgrade --commit MAIN
+python3 tool_suites_run.py run pairs --seed SEED --out RESULTS --limit-usd 40
+kast upgrade --commit 4c580bcbb4eb49cc0437269cabbdfebfe60d8cea
+python3 tool_suites_run.py run before-2 --seed SEED --out RESULTS --limit-usd 40
+python3 tool_suites.py report RESULTS/*.result.json
+```
+
+The run stops at a session that the harness broke. The same command continues, and keeps the result of the broken session.
 
 ## Features without a suite
 
