@@ -193,15 +193,14 @@ internal class HostedSemanticServices(
     val readReferences =
         ReacquiringQueryReferences(
             references,
-            ExactReferenceReacquisition { token, current ->
-                reacquireRead(token, current)
-            },
+            ExactReferenceReacquisition(::reacquire),
             acquisitionAccounting::remaining,
         )
 
-    private suspend fun reacquireRead(
+    private suspend fun reacquire(
         token: ProtocolText,
         current: SemanticReadAuthority,
+        policy: ExactRevalidationPolicy,
     ): CanonicalSelectorDecoding<SymbolSelector> {
         val budget =
             when (val remaining = acquisitionAccounting.remaining(context.executionBudget.resources)) {
@@ -215,20 +214,20 @@ internal class HostedSemanticServices(
             }
         val port =
             ProjectBoundExactRevalidationPort(
-                project,
-                context.model,
-                context.sourceFiles,
-                capture,
-                context.observation,
-                context.limits,
-                ExactRevalidationPolicy.CURRENT_DECLARATION,
-                budget,
+                project = project,
+                model = context.model,
+                files = context.sourceFiles,
+                capture = capture,
+                observation = context.observation,
+                limits = context.limits,
+                policy = policy,
+                acquisitionBudget = budget,
             )
         val service =
             ExactRevalidationService(
                 context.validation,
                 port,
-                ExactRevalidationPolicy.CURRENT_DECLARATION,
+                policy,
             )
         val started = System.nanoTime()
         val capturedWork = capture.chargedWork

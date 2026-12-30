@@ -75,6 +75,7 @@ internal class HostedGradleRevision(
     private var current = 0L
     private var imported = 0L
     private var latestOwnedImportCovered: Long? = null
+    private var firstRead: FirstRead = FirstRead.None
 
     /**
      * The revision a failed owned import covered. IntelliJ can apply the partial model of a failed import, so no input
@@ -92,13 +93,22 @@ internal class HostedGradleRevision(
         when (demand) {
             ModelInputDemand.Latest -> current
             ModelInputDemand.LastImport -> imported
+            ModelInputDemand.EarlierAnswer ->
+                when (val first = firstRead) {
+                    FirstRead.None -> current
+                    is FirstRead.Admitted -> if (current == first.revision) imported else current
+                }
             is ModelInputDemand.Before -> demand.request.value
         }
 
+    /** Admits one read. The first admitted read of a model fixes the changes that its answers can have. */
     @Synchronized
     fun coverage(demand: ModelInputDemand): ModelInputCoverage =
         if (pending(demand)) ModelInputCoverage.ReloadRequired(admitted(required(demand)))
-        else ModelInputCoverage.Covered
+        else {
+            if (firstRead == FirstRead.None) firstRead = FirstRead.Admitted(current)
+            ModelInputCoverage.Covered
+        }
 
     @Synchronized fun changesSoFar(): ModelInputDemand.Before = ModelInputDemand.Before(admitted(current))
 
@@ -138,6 +148,7 @@ internal class HostedGradleRevision(
 
     @Synchronized
     private fun acknowledge(startedAt: Long) {
+        firstRead = FirstRead.None
         imported = maxOf(imported, startedAt)
     }
 
@@ -150,6 +161,13 @@ internal class HostedGradleRevision(
     @Synchronized
     private fun importFailed(startedAt: Long) {
         failedImportCovered = maxOf(failedImportCovered ?: startedAt, startedAt)
+    }
+
+    /** The first read of the imported model, with the changes that the Host knew then. */
+    private sealed interface FirstRead {
+        data object None : FirstRead
+
+        data class Admitted(val revision: Long) : FirstRead
     }
 
     /**

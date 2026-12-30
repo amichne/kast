@@ -24,10 +24,14 @@ interface QueryReferenceAuthority {
 
     fun restoreExact(token: ProtocolText, current: SemanticReadAuthority): CanonicalSelectorDecoding<SymbolSelector>
 
-    /** Fresh read acquisition may perform one bounded compiler lookup; restoration never does. */
+    /**
+     * Fresh read acquisition may perform one bounded compiler lookup; restoration never does. The [policy] states what
+     * must still be the same as when the reference was issued.
+     */
     suspend fun acquireExact(
         token: ProtocolText,
         current: SemanticReadAuthority,
+        policy: ExactRevalidationPolicy,
     ): CanonicalSelectorDecoding<SymbolSelector> = restoreExact(token, current)
 
     fun remainingReadBudget(
@@ -58,8 +62,9 @@ interface QueryReferenceAuthority {
 internal suspend fun QueryReferenceAuthority.admitReadReferences(
     tokens: List<ProtocolText>,
     current: SemanticReadAuthority,
+    policy: ExactRevalidationPolicy,
 ): QueryReferenceAuthority {
-    val admitted = tokens.distinct().associateWith { acquireExact(it, current) }
+    val admitted = tokens.distinct().associateWith { acquireExact(it, current, policy) }
     val strict = this
     return object : QueryReferenceAuthority by strict {
         override fun restoreExact(

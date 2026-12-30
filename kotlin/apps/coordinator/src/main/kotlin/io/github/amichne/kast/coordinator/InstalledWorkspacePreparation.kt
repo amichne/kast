@@ -9,6 +9,7 @@ import io.github.amichne.kast.coordinator.ide.observeHostStage
 import io.github.amichne.kast.coordinator.runtime.ExistingWorkspaceDemand
 import io.github.amichne.kast.coordinator.runtime.JsonLineWorkspacePreparationObserver
 import io.github.amichne.kast.coordinator.runtime.PreparedWorkspaceDemand
+import io.github.amichne.kast.coordinator.runtime.RunningHostDemand
 import io.github.amichne.kast.coordinator.runtime.WorkspaceDemand
 import io.github.amichne.kast.coordinator.runtime.WorkspacePreparations
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
@@ -61,6 +62,7 @@ internal class InstalledWorkspacePreparation(
             },
             { workspace, attempt -> runInterruptible(ioDispatcher) { native.queryPrepared(workspace, attempt) } },
         )
+    val running: WorkspaceDemand = RunningHostDemand(existing, demand)
 
     suspend fun observeHost(target: IdeProjectTarget) =
         runInterruptible(ioDispatcher) {

@@ -196,7 +196,10 @@ Did you add a source directory after Kast imported the project? Kast then reject
 
 In the JSON, `next_action` is `READ_PHASE_DOCUMENT`, and `error.plan` holds `SOURCE_ROOTS_NOT_IMPORTED` with the same directories in `roots`.
 
-Did a Gradle file such as `build.gradle.kts` or `gradle.properties` change after Kast imported the project? Kast then refuses the edit before it writes, and `next_action` is `FIND_TARGET_AGAIN`. Run `kast find`, which imports the project again, then send the edit with the new reference.
+Did a Gradle file such as `build.gradle.kts` or `gradle.properties` change after Kast imported the project? Kast then imports the project again and finds the target in the new import before it plans the edit. In two cases it refuses the edit before it writes, and you run `kast find` and send the edit with the new reference:
+
+- The text of the target file changed after `kast find`.
+- A Gradle file changed between the plan and the write.
 
 The two compiler fields are present only when the edited file has compiler errors. Lines and columns refer to the file with the edit in it. Line numbers in the restored file can differ.
 

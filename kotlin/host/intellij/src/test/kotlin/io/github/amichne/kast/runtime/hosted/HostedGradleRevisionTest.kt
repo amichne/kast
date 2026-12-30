@@ -109,6 +109,56 @@ class HostedGradleRevisionTest {
         assertEquals(true, revision.pending(ModelInputDemand.LastImport))
     }
 
+    @Test
+    fun `an earlier answer stays usable when the build changed an input during its import`() {
+        val revision = HostedGradleRevision()
+        revision.changed()
+        val needs = reload(revision, ModelInputDemand.Latest)
+        importThatWritesAnInput(revision)
+        assertEquals(ModelInputCoverage.Covered, revision.coverage(ModelInputDemand.Before(needs)))
+
+        assertEquals(ModelInputCoverage.Covered, revision.coverage(ModelInputDemand.EarlierAnswer))
+        assertEquals(true, revision.pending(ModelInputDemand.Latest))
+    }
+
+    @Test
+    fun `a change after the first read makes the answers of the model out of date`() {
+        val revision = HostedGradleRevision()
+        revision.changed()
+        val needs = reload(revision, ModelInputDemand.Latest)
+        importThatWritesAnInput(revision)
+        val _ = revision.coverage(ModelInputDemand.Before(needs))
+        revision.changed()
+
+        val _ = reload(revision, ModelInputDemand.EarlierAnswer)
+        assertEquals(ModelInputCoverage.Covered, revision.coverage(ModelInputDemand.Before(needs)))
+        val _ = reload(revision, ModelInputDemand.EarlierAnswer)
+    }
+
+    @Test
+    fun `a new import has no earlier answer before its first read`() {
+        val revision = HostedGradleRevision()
+        assertEquals(ModelInputCoverage.Covered, revision.coverage(ModelInputDemand.Latest))
+        importThatWritesAnInput(revision)
+
+        val _ = reload(revision, ModelInputDemand.EarlierAnswer)
+    }
+
+    @Test
+    fun `a failed import leaves no usable answer`() {
+        val revision = HostedGradleRevision()
+        assertEquals(ModelInputCoverage.Covered, revision.coverage(ModelInputDemand.Latest))
+        revision.beginOwnedImport().settled(WorkspaceRefreshEffectResult.FAILED)
+
+        val _ = reload(revision, ModelInputDemand.EarlierAnswer)
+    }
+
+    private fun importThatWritesAnInput(revision: HostedGradleRevision) {
+        val import = revision.beginOwnedImport()
+        revision.changed()
+        import.settled(WorkspaceRefreshEffectResult.SUCCEEDED)
+    }
+
     private fun reload(revision: HostedGradleRevision, demand: ModelInputDemand): ModelInputRevision =
         assertInstanceOf<ModelInputCoverage.ReloadRequired>(revision.coverage(demand)).needs
 

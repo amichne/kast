@@ -8,39 +8,36 @@ import org.junit.jupiter.api.Test
 
 class WorkspaceOperationAdmissionTest {
     @Test
-    fun `source and retained authority cannot select lifecycle preparation`() {
-        val examples = PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS).examples
-        for (name in
+    fun `each start of a query selects the Hosts that can answer it`() {
+        assertAdmission(
+            WorkspaceOperationAdmission.PREPARE,
+            listOf("runByName", "containingDeclaration", "scopedTextWord"),
+        )
+        assertAdmission(
+            WorkspaceOperationAdmission.RUNNING_HOST,
+            listOf("directCallers", "readSourceExactSymbol"),
+        )
+        assertAdmission(
+            WorkspaceOperationAdmission.EXISTING_AUTHORITY,
             listOf(
                 "readCallbackSource",
-                "readSourceExactSymbol",
                 "enclosingOccurrenceSource",
                 "readRetained",
                 "resumeQuery",
-                "directCallers",
                 "intersectRetained",
                 "representationImpact",
-            )) {
+            ),
+        )
+    }
+
+    private fun assertAdmission(expected: WorkspaceOperationAdmission, names: List<String>) {
+        val examples = PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS).examples
+        for (name in names) {
             val admitted =
                 (PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, examples.getValue(name).value)
                         as Refinement.Refined)
                     .value
-            assertEquals(
-                WorkspaceOperationAdmission.EXISTING_AUTHORITY,
-                DaemonOperationCall.PublicTool(admitted).workspaceAdmission(),
-                name,
-            )
-        }
-        for (name in listOf("runByName", "containingDeclaration", "scopedTextWord")) {
-            val admitted =
-                (PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, examples.getValue(name).value)
-                        as Refinement.Refined)
-                    .value
-            assertEquals(
-                WorkspaceOperationAdmission.PREPARE,
-                DaemonOperationCall.PublicTool(admitted).workspaceAdmission(),
-                name,
-            )
+            assertEquals(expected, DaemonOperationCall.PublicTool(admitted).workspaceAdmission(), name)
         }
     }
 }
