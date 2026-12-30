@@ -3,6 +3,7 @@ package io.github.amichne.kast.symbol.intellij
 import com.intellij.psi.PsiElement
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
+import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtEnumEntry
@@ -29,8 +30,8 @@ internal fun PsiElement.discoveryDeclaration(request: SymbolDiscoveryRequest): K
 }
 
 /**
- * An object literal is an expression without a name, so no declaration universe holds it. Its members are declarations
- * of their own and are discovered as such.
+ * An object literal and an anonymous function are expressions without a name, so no declaration universe holds them.
+ * The declarations inside them are discovered on their own.
  */
 internal fun KtNamedDeclaration.discoveryCompilerKind(): CompilerSymbolKind? =
     when (this) {
@@ -38,9 +39,13 @@ internal fun KtNamedDeclaration.discoveryCompilerKind(): CompilerSymbolKind? =
         is KtObjectDeclaration -> if (isObjectLiteral()) null else CompilerSymbolKind.CLASSLIKE
         is KtClassOrObject -> CompilerSymbolKind.CLASSLIKE
         is KtConstructor<*> -> CompilerSymbolKind.CONSTRUCTOR
-        is KtNamedFunction -> CompilerSymbolKind.FUNCTION
+        is KtNamedFunction -> if (isAnonymousFunction()) null else CompilerSymbolKind.FUNCTION
         is KtProperty -> CompilerSymbolKind.PROPERTY
         is KtTypeAlias -> CompilerSymbolKind.TYPE_ALIAS
         is KtParameter -> if (hasValOrVar()) CompilerSymbolKind.PROPERTY else null
         else -> null
     }
+
+/** A function in a file or a class body is a declaration. One without a name there is an error in the source. */
+private fun KtNamedFunction.isAnonymousFunction(): Boolean =
+    nameIdentifier == null && parent !is KtFile && parent !is KtClassBody

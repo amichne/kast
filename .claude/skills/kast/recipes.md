@@ -406,6 +406,7 @@ kast recipe collect --ref "$B" --relation callers --intersect "$callersA"
 
 Write each class with its qualified name. The compiler evaluates each filter.
 A list keeps a declaration with any of its values. Repeat a flag to require each of several values.
+Lambdas and anonymous functions (`fun(id: String): Order { ... }`) are expressions, so no list contains them.
 
 `--none modifier` means none of the modifiers that `--modifier` accepts, not another keyword such as `lateinit`, `tailrec`, `inner`, `enum`, `static` or a visibility.
 `--parameters '()'` selects a function without parameters, and `<>(...)` one without type parameters.
