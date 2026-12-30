@@ -17,6 +17,7 @@ import closure_oracle
 import replacement_workspace as replacement
 import tool_suites as suites
 import tool_suites_agent as agent
+import tool_suites_ask as direct
 import tool_suites_freeze as freezer
 import tool_suites_run as runner
 from tool_suites import Case, Control, Suite, Verdict, Workspace
@@ -265,6 +266,25 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(("done", 3, 1, 2.0), (session.reply, session.tool_calls, session.kast_calls, session.kast_seconds))
         with self.assertRaisesRegex(agent.NoAnswer, "HARNESS_ERROR"):
             agent.read_trace([agent.Stamped(1.0, json.dumps(result | {"is_error": True}))], 2.0)
+
+
+class DirectTest(unittest.TestCase):
+    def test_each_overload_of_the_library_cases_has_a_key(self):
+        self.assertEqual({q.id: {f.label for f in q.functions} for q in freezer.LIBRARY_QUESTIONS}, {name: set(keys) for name, keys in direct.KEYS.items()})
+
+    def test_the_line_is_the_one_of_the_keyword_and_offsets_count_utf_16(self):
+        text = "// \U0001f600 fun\n@Fun\nprivate fun <T>\n    T.name() = 1\n"
+        with tempfile.TemporaryDirectory() as made:
+            Path(made, "A.kt").write_text(text, encoding="utf-8")
+            offset = len(text[: text.index("name")].encode("utf-16-le")) // 2
+            self.assertEqual("A.kt:3", direct.fun_line(Path(made), {"file": "A.kt", "name_offset": offset}))
+
+    def test_a_right_list_that_kast_calls_partial_is_exact_and_not_complete(self):
+        answered = direct.Answered(("COMPLETE", "PARTIAL"), 1.0, {"a": CASE.expected["a"]}, ())
+        row = direct.compare(CASE, agent.Arm.KAST, answered)
+        self.assertEqual((False, True), (row["complete"], row["exact"]))
+        row = direct.compare(CASE, agent.Arm.KAST, dataclasses.replace(answered, states=("COMPLETE",), lists={"b": frozenset({"x.kt:9"})}))
+        self.assertEqual((True, False, {"a": ["x.kt:1", "x.kt:2"]}, {"b": ["x.kt:9"]}), (row["complete"], row["exact"], row["missed"], row["extra"]))
 
 
 class RunTest(unittest.TestCase):
