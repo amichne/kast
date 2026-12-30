@@ -66,6 +66,18 @@ Once that answer checks out, ask about the work you have open. The plugin tells 
 
 If your agent ignores the plugin, [check its plugin list](/fix-errors#your-agent-does-not-use-kast).
 
+## Record how agents use Kast
+
+To see how often your agents use Kast, create this folder:
+
+```shell
+mkdir -p ~/.local/state/kast/records
+```
+
+While the folder exists, Kast appends one JSON line to `records.jsonl` in it for each command that reads or changes code. The line holds `"kind": "command"`, the time, the duration, the Kast build, the directory, the arguments and the exit code. An argument of more than 1,024 bytes is replaced by its size. Exit code 0 is a complete answer and 10 a partial one.
+
+The records stay on your machine. Arguments can name your code, so read the file before you share it. Remove the folder to stop.
+
 <div id="check-schemas-and-readiness-during-a-request" />
 
 ## Commands the agent runs

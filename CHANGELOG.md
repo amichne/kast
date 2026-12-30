@@ -3,6 +3,7 @@
 ## Unreleased
 
 - An agent session that starts in a folder above its checkouts gets Kast's instructions. The session hook names the Gradle projects one level below, and prepares the project when there is only one. Before, the hook said nothing there, so the agent used text search.
+- Kast can record how agents use it. While the folder `~/.local/state/kast/records` exists, each command that reads or changes code adds one line with its duration, build, arguments and exit code. Nothing is recorded or sent without the folder. [Record how agents use Kast](docs/public/agents.mdx#record-how-agents-use-kast) names the fields.
 - A list of all functions is complete when the source holds an anonymous function, such as `return fun(model: ViewModel): String { ... }`. It is an expression, as a lambda is, so no list contains it. Before, each query over all functions of such a directory was partial and named no declaration for it.
 - The skill names the command for a question about a whole set: the functions that return a type, the calls of a library function, the functions that no test calls, a rule with its baseline, and a call replacement. Before, only its long reference files named them. It also says how to finish a partial answer: `failures` of `kast query --json` names each declaration that Kast did not decide.
 - The skill has a recipe that traces a test to a change. It says how to follow the records of `kast walk --relation callers` from a test to the changed function, how to keep overloads apart, and why a partial walk can miss a test.
