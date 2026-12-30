@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "runs": {
+    "uses": {
+      "kast": "1.0.2",
+      "date": "2026-12-28",
+      "report": "experiments/answer-truth/compiler-oracle.md",
+      "figures": {
+        "declarations": { "value": 673, "unit": "declarations" },
+        "exact": { "value": 673, "unit": "declarations" },
+        "wrong": { "value": 0, "unit": "declarations" },
+        "build_exact": { "value": 673, "unit": "declarations" },
+        "build_modules": { "value": 14, "unit": "modules" },
+        "ungenerated_open": { "value": 21, "unit": "declarations" },
+        "search_exact": { "value": 234, "unit": "declarations" },
+        "search_extra": { "value": 24456, "unit": "lines" },
+        "search_missed": { "value": 46, "unit": "call sites" },
+        "search_build_exact": { "value": 227, "unit": "declarations" }
+      }
+    },
+    "lists": {
+      "kast": "1.0.2",
+      "date": "2026-12-28",
+      "report": "experiments/answer-truth/closure-oracle.md",
+      "figures": {
+        "questions": { "value": 2802, "unit": "questions" },
+        "complete": { "value": 2107, "unit": "complete lists" },
+        "wrong": { "value": 0, "unit": "complete lists" },
+        "open": { "value": 695, "unit": "incomplete lists" },
+        "callers": { "value": 536, "unit": "complete lists" },
+        "callees": { "value": 584, "unit": "complete lists" },
+        "implementations": { "value": 122, "unit": "complete lists" },
+        "supers": { "value": 480, "unit": "complete lists" },
+        "dispatch": { "value": 63, "unit": "complete lists" },
+        "absence": { "value": 153, "unit": "complete lists" },
+        "boundary": { "value": 169, "unit": "complete lists" }
+      }
+    },
+    "edits": {
+      "kast": "1.0.2",
+      "date": "2026-12-28",
+      "report": "experiments/answer-truth/closure-oracle.md",
+      "figures": {
+        "tried": { "value": 136, "unit": "edits" },
+        "moving": { "value": 20, "unit": "edits" },
+        "moving_refused": { "value": 20, "unit": "edits" },
+        "verified": { "value": 24, "unit": "edits" },
+        "verified_correct": { "value": 24, "unit": "edits" }
+      }
+    },
+    "review": {
+      "kast": "0.0.490984",
+      "agent": "GPT-6.1 Terra",
+      "date": "2026-12-08",
+      "report": "experiments/answer-truth/README.md",
+      "figures": {
+        "changes": { "value": 44, "unit": "changes" },
+        "listed": { "value": 44, "unit": "changes" },
+        "reviews": { "value": 220, "unit": "reviews" },
+        "alone": { "value": 23, "unit": "reviews" },
+        "with_list": { "value": 33, "unit": "reviews" },
+        "with_request": { "value": 44, "unit": "reviews" }
+      }
+    },
+    "review_repeat": {
+      "kast": "1.0.2",
+      "agent": "Haiku 5.5",
+      "date": "2026-12-28",
+      "report": "experiments/answer-truth/README.md",
+      "figures": {
+        "alone_low": { "value": 39, "unit": "reviews" },
+        "alone_high": { "value": 43, "unit": "reviews" },
+        "with_list_low": { "value": 43, "unit": "reviews" },
+        "with_list_high": { "value": 44, "unit": "reviews" },
+        "with_request": { "value": 44, "unit": "reviews" }
+      }
+    }
+  }
+}

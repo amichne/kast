@@ -35,3 +35,4 @@ Use `mise run host-work measure` for a performance change. It starts no agent, a
 
 Before every evaluation run, update to the latest `main` and install Kast from it. A result from an older
 build is stale: do not report it as current. Record the `main` commit and `kast --version` with each result.
+When a public page shows a figure of the run, [update its key](../docs/internal/documentation-structure.md#show-an-experiment-result) in the same change.

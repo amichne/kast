@@ -73,20 +73,20 @@ This traces references, implementations or overrides, direct callers and one mor
 
 ## Can my agent find a call I missed in a diff?
 
-We prepared [44 changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each left one call that needed updating. **Kast’s list of unchanged uses contained that call all 44 times.**
+We prepared [<span data-result="review.changes">44</span> changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each left one call that needed updating. Kast’s list of unchanged uses contained that call **<span data-result="review.listed">44</span> times**.
 
-We then gave one agent the same 44 changes under three conditions and scored whether it reported the call.
+We then gave one agent the same changes under three conditions and scored whether it reported the call.
 
 | What the agent received | Reviews that found the call |
 | --- | ---: |
-| The review task alone | 23 of 44 |
-| The task and Kast’s list of unchanged uses | 33 of 44 |
-| The task, the list and a request to check each use | **44 of 44** |
+| The review task alone | <span data-result="review.alone">23</span> of <span data-result="review.changes">44</span> |
+| The task and Kast’s list of unchanged uses | <span data-result="review.with_list">33</span> of <span data-result="review.changes">44</span> |
+| The task, the list and a request to check each use | **<span data-result="review.with_request">44</span> of <span data-result="review.changes">44</span>** |
 
 The list puts the missed call in front of the agent. The request makes the agent check it. The prompt at the top of this page asks for both.
 
 <Accordion title="How we ran the test">
-  Each change adds a parameter whose default value throws. A call that omits the argument compiles, then fails when it runs. The agent was GPT-6.1 Terra at low effort, with five conditions and 220 reviews.
+  Each change adds a parameter whose default value throws. A call that omits the argument compiles, then fails when it runs. The agent was <span data-result="review.agent">GPT-6.1 Terra</span> at low effort, with five conditions and <span data-result="review.reviews">220</span> reviews.
 
-  Haiku 5.5 reviewed the same changes in three runs, the last one with Kast 1.0.2. It found 39 to 43 of the 44 calls with the task alone, 43 or 44 with the list, and all 44 each time with the request to check each use. The [results](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results) give each run, its Kast build and the correct uses that an agent also flagged.
+  <span data-result="review_repeat.agent">Haiku 5.5</span> reviewed the same changes in three runs, the last one with Kast <span data-result="review_repeat.kast">1.0.2</span>. It found <span data-result="review_repeat.alone_low">39</span> to <span data-result="review_repeat.alone_high">43</span> of the calls with the task alone, <span data-result="review_repeat.with_list_low">43</span> to <span data-result="review_repeat.with_list_high">44</span> with the list, and <span data-result="review_repeat.with_request">44</span> each time with the request to check each use. The [results](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results) give each run, its Kast build and the correct uses that an agent also flagged.
 </Accordion>

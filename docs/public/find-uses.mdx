@@ -109,21 +109,21 @@ val order = orders[id]
 
 Searching for `get` misses this line. A parser recognizes an indexing expression. The Kotlin compiler uses the types of `orders` and `id` to determine **which `get` it calls**.
 
-We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, did the search find exactly the call sites the Kotlin compiler reported in that module? We excluded imports and callable references such as `::refund`. The Kast result is for Kast 1.0.2.
+We checked <span data-result="uses.declarations">673</span> declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, did the search find exactly the call sites the Kotlin compiler reported in that module? We excluded imports and callable references such as `::refund`. The Kast result is for Kast <span data-result="uses.kast">1.0.2</span>.
 
-| Method | Exact sets of call sites | Other results |
-| --- | ---: | --- |
-| Whole-word search | 234 | 439 sets differed from the compiler’s. |
-| Kast | **673** | None. |
+| Method | Exact sets of call sites |
+| --- | ---: |
+| Whole-word search | <span data-result="uses.search_exact">234</span> of <span data-result="uses.declarations">673</span> |
+| Kast | **<span data-result="uses.exact">673</span> of <span data-result="uses.declarations">673</span>** |
 
-Whole-word search missed 46 call sites and returned 24,456 unrelated lines. **Every complete Kast answer matched the compiler.**
+Whole-word search missed <span data-result="uses.search_missed">46</span> call sites and returned <span data-result="uses.search_extra">24,456</span> unrelated lines.<span data-result-claim="uses.wrong = 0"> **Every complete Kast answer matched the compiler.**</span>
 
 <Accordion title="How we checked the answers">
   The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings.
 
-  We then repeated the search without a scope and compared all 14 compiled modules. Kast returned the exact set for all 673 declarations. Whole-word search returned the exact set for 227.
+  We then repeated the search without a scope and compared all <span data-result="uses.build_modules">14</span> compiled modules. Kast returned the exact set for <span data-result="uses.build_exact">673</span> declarations. Whole-word search returned the exact set for <span data-result="uses.search_build_exact">227</span>.
 
-  Generate your project’s source, for example with KSP, before you ask about the whole build. Without http4k’s generated source, some calls in other modules do not resolve. Kast 1.0.2 then reports 21 of the 673 declarations as incomplete and names the places to check.
+  Generate your project’s source, for example with KSP, before you ask about the whole build. Without http4k’s generated source, some calls in other modules do not resolve. Kast then reports <span data-result="uses.ungenerated_open">21</span> of the <span data-result="uses.declarations">673</span> declarations as incomplete and names the places to check.
 
   If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
 </Accordion>

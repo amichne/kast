@@ -64,6 +64,29 @@ Check each command and claim against its owner before you change a page.
 The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.
 Do not keep plans, reviews or evidence of past work, and do not add an archive. Delete a document when its work ends or its subject leaves the product. Git history is the record.
 
+## Show an experiment result
+
+[`docs/results.json`](../results.json) owns each figure from an experiment that a public page or the README shows. A page names the key and holds the last known value:
+
+```mdx
+Kast found <span data-result="uses.exact">673</span> of them.
+<span data-result-claim="uses.wrong = 0">None was wrong.</span>
+```
+
+`uses.exact` is a figure of the run `uses`. `uses.kast`, `uses.agent` and `uses.date` are facts about that run.
+
+When a page opens, [`results.js`](../public/results.js) reads the results file from `main` and shows the value of each key. If the file or the key is missing, the page keeps the value that it holds. Search, readers without JavaScript and the Markdown that agents read always get that value, so keep it current.
+
+To publish a new result:
+
+1. Update the report under `experiments/`.
+2. Change the figures, the Kast version and the date of the run in `docs/results.json`.
+3. Run `mise run docs:results --write`. It puts the values on the pages and rejects a value that the report does not hold.
+
+A sentence such as “none was wrong” can become false when a figure changes. Put it in a `data-result-claim`, which compares two keys, or a key and a whole number, with `=`, `<` or `>`. The page hides the sentence when the comparison fails, and `mise run docs:results` asks you to rewrite it.
+
+To read the results from another place, change `source` in `results.js`. The pages stay the same.
+
 ## Glossary ownership
 
 [The glossary](../GLOSSARY.md) defines the terms for current docs and agent guides. `docs/glossary.json` owns its definitions and document scope. `GLOSSARY.md` is generated from it.
