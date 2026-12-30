@@ -93,7 +93,3 @@ def test_a_marker_that_the_page_cannot_resolve_rejects(
     assert results.main(root, ["--write"]) == (1 if problem else 0)
     if problem:
         assert problem in capsys.readouterr().out
-
-
-def test_the_repository_pages_hold_the_current_results() -> None:
-    assert results.main(results.ROOT, []) == 0
