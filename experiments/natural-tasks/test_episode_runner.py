@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -286,6 +287,35 @@ class GradeTest(unittest.TestCase):
             "task": "limit", "exit": 0, "patch_bytes": len(diff), "patch_sha256": hashlib.sha256(diff.encode()).hexdigest(),
             "patch_applied": True, "timed_out": False, "ran": 2, "failed": 0, "verified": True})
         self.assertNotIn("hidden_cases", result)
+
+    def test_a_daemon_that_outlives_the_command_does_not_lose_the_grade(self):
+        # A Gradle daemon has its own session and still writes below HOME after the command ends.
+        stop, stopped = self.root / "stop", self.root / "stopped"
+        daemon = textwrap.dedent(f"""\
+            import os, time
+            from pathlib import Path
+            home, deadline, count = Path(os.environ["HOME"]) / "daemon", time.monotonic() + 30, 0
+            while time.monotonic() < deadline and not Path({str(stop)!r}).exists():
+                try:
+                    home.mkdir(parents=True, exist_ok=True)
+                    (home / str(count)).touch()
+                    count += 1
+                except OSError:
+                    pass
+            Path({str(stopped)!r}).touch()
+            """)
+        (self.root / "bundle/hidden/probe.py").write_text(
+            "import os, subprocess, sys, time\n"
+            f"subprocess.Popen([sys.executable, '-c', {daemon!r}], start_new_session=True)\n"
+            "while not os.path.exists(os.environ['HOME'] + '/daemon/0'):\n    time.sleep(0.01)\n" + self.PROBE)
+        try:
+            result = self.grade("daemon", "--- a/limit.txt\n+++ b/limit.txt\n@@ -1 +1 @@\n-1\n+2\n")
+        finally:
+            stop.touch()
+            deadline = time.monotonic() + 30
+            while not stopped.exists() and time.monotonic() < deadline:
+                time.sleep(0.01)
+        self.assertTrue(result["verified"])
 
     def test_a_patch_cannot_redirect_the_hidden_probe_through_a_symlink(self):
         outside = self.root / "outside"

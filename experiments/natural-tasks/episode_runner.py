@@ -685,7 +685,8 @@ def grade(args: argparse.Namespace) -> dict:
             destination = checked_path(checkout, target)
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(hidden_root / source, destination)
-        with tempfile.TemporaryDirectory(prefix="grader-", dir=args.work) as home:
+        # A Gradle daemon can still write here after the command ends. A leftover file must not lose the grade.
+        with tempfile.TemporaryDirectory(prefix="grader-", dir=args.work, ignore_cleanup_errors=True) as home:
             env = {"HOME": str(Path(home).resolve()), "JAVA_HOME": str(java_home), "LANG": "C.UTF-8",
                    "PATH": os.pathsep.join((str(java_home / "bin"), "/usr/local/bin", "/usr/bin", "/bin"))}
             exit_status, timed_out = run_bounded(task["grade_command"], checkout, env, record / "grade.log",
