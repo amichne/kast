@@ -1,10 +1,21 @@
 package io.github.amichne.kast.symbol.contract
 
 /**
- * Whether Kotlin also calls a function named [name] through operator or delegate syntax (`plus`, `get`, `invoke`,
- * `componentN`, ...). Kotlin accepts a Java method with such a name as an operator without a modifier.
+ * Whether operator, loop or delegate syntax (`plus`, `get`, `invoke`, `componentN`, ...) can call a Java method with
+ * this name. Kotlin accepts such a method as an operator without a modifier. But the syntax passes a least number of
+ * arguments: `a[i]` cannot call `get()`, and `by a` cannot call `getValue()`.
+ *
+ * A method with more parameters than arguments stays possible. When a Java method overrides an extension or a `suspend`
+ * function of Kotlin, its receiver and its continuation are Java parameters that no argument states.
  */
-fun isKotlinConventionName(name: String): Boolean = name in KOTLIN_CONVENTION_NAMES || COMPONENT_NAME.matches(name)
+fun isKotlinConvention(name: String, limit: JavaArgumentLimit): Boolean =
+    leastConventionArguments(name)?.let(limit::admits) == true
+
+private fun JavaArgumentLimit.admits(arguments: Int): Boolean =
+    when (this) {
+        is JavaArgumentLimit.AtMost -> arguments <= parameters
+        JavaArgumentLimit.None -> true
+    }
 
 /**
  * Every `getS` or `setS` that Kotlin reads as the property [name]. Kotlin decapitalizes `S` smartly, so `getURL` reads
@@ -32,37 +43,43 @@ private fun String.decapitalizeSmart(): String {
 
 private val COMPONENT_NAME = Regex("component[1-9][0-9]*")
 
-private val KOTLIN_CONVENTION_NAMES =
-    setOf(
-        "plus",
-        "minus",
-        "times",
-        "div",
-        "rem",
-        "mod",
-        "rangeTo",
-        "rangeUntil",
-        "unaryPlus",
-        "unaryMinus",
-        "not",
-        "inc",
-        "dec",
-        "contains",
-        "get",
-        "set",
-        "invoke",
-        "compareTo",
-        "equals",
-        "iterator",
-        "next",
-        "hasNext",
-        "plusAssign",
-        "minusAssign",
-        "timesAssign",
-        "divAssign",
-        "remAssign",
-        "modAssign",
-        "getValue",
-        "setValue",
-        "provideDelegate",
+/** The arguments that the syntax of a convention passes at least, or null for a name that no syntax calls. */
+private fun leastConventionArguments(name: String): Int? =
+    LEAST_CONVENTION_ARGUMENTS[name] ?: 0.takeIf { COMPONENT_NAME.matches(name) }
+
+private val LEAST_CONVENTION_ARGUMENTS =
+    mapOf(
+        "plus" to 1,
+        "minus" to 1,
+        "times" to 1,
+        "div" to 1,
+        "rem" to 1,
+        "mod" to 1,
+        "rangeTo" to 1,
+        "rangeUntil" to 1,
+        "unaryPlus" to 0,
+        "unaryMinus" to 0,
+        "not" to 0,
+        "inc" to 0,
+        "dec" to 0,
+        "contains" to 1,
+        "get" to 1,
+        // An index and the written value.
+        "set" to 2,
+        "invoke" to 0,
+        "compareTo" to 1,
+        "equals" to 1,
+        "iterator" to 0,
+        "next" to 0,
+        "hasNext" to 0,
+        "plusAssign" to 1,
+        "minusAssign" to 1,
+        "timesAssign" to 1,
+        "divAssign" to 1,
+        "remAssign" to 1,
+        "modAssign" to 1,
+        // The object that has the property, and the property.
+        "getValue" to 2,
+        "provideDelegate" to 2,
+        "setValue" to 3,
     )

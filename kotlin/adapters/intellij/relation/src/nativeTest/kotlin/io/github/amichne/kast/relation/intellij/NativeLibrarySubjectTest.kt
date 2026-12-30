@@ -156,6 +156,42 @@ class NativeLibrarySubjectTest : NativeLibraryFixture() {
         )
     }
 
+    /**
+     * `a[i]` passes an index and `by a` passes two arguments, so neither can call a method that takes none. The name
+     * alone then finds each use. The unresolved `missing[0]` could call a `get` with an index, but not this one.
+     */
+    fun testACompiledJavaMethodThatNoOperatorCanCallCompletes() {
+        val fixture = libraryFixture()
+        for ((owner, name, sites) in
+            listOf(
+                Triple("java.util.function.Supplier", "get", setOf("supplier get", "supplier reference")),
+                Triple("java.util.concurrent.atomic.AtomicReference", "get", setOf("atomic get")),
+                Triple("java.util.concurrent.atomic.AtomicReference", "set", setOf("atomic set")),
+                Triple("java.util.concurrent.atomic.AtomicBoolean", "get", emptySet()),
+            )) {
+            val references = fixture.complete(RelationMeaning.References) { javaMember(owner, name) }
+            assertEquals("$owner.$name", sites, references.sites(name))
+        }
+        val callers =
+            fixture.complete(RelationMeaning.Callers) {
+                javaMember("java.util.concurrent.atomic.AtomicReference", "get")
+            }
+        assertEquals(listOf("useAtomicGet"), callers.facts.map { it.source.name.value })
+    }
+
+    /** An index can call these, so the read keeps the gap that it has for each operator of a compiled declaration. */
+    fun testACompiledJavaMethodThatAnIndexCanCallFailsClosed() {
+        val fixture = libraryFixture()
+        for ((owner, name) in
+            listOf(
+                "java.util.concurrent.atomic.AtomicReferenceArray" to "get",
+                "java.util.concurrent.atomic.AtomicReferenceArray" to "set",
+            )) {
+            val read = fixture.read(RelationMeaning.References) { javaMember(owner, name) }
+            assertTrue("$owner.$name must fail closed, received $read", read is RelationCompilation.Qualified)
+        }
+    }
+
     /** A decompiled body has no calls to read, so an empty callee set would be a false proof. */
     fun testCalleesOfABinaryBodyFailClosed() {
         val read =
@@ -259,5 +295,11 @@ private val SOURCE =
     fun useJavaGetter() = java.io.File("x").getParentFile() /*java getter*/
     fun useJavaConvention() = java.io.File("a") < java.io.File("b")
     fun useJavaConventionCall() = java.io.File("a").compareTo(java.io.File("b"))
+    fun useSupplier(all: java.util.function.Supplier<Int>) = all.get() /*supplier get*/
+    fun useSupplierReference(all: java.util.function.Supplier<Int>): () -> Int = all::get /*supplier reference*/
+    fun useAtomicGet(all: java.util.concurrent.atomic.AtomicReference<Int>) = all.get() /*atomic get*/
+    fun useAtomicSet(all: java.util.concurrent.atomic.AtomicReference<Int>) = all.set(1) /*atomic set*/
+    fun useAtomicArray(all: java.util.concurrent.atomic.AtomicReferenceArray<Int>) = all.get(0) + all[1] /*array*/
+    fun useUnresolvedIndex() = missing[0]
     """
         .trimIndent()

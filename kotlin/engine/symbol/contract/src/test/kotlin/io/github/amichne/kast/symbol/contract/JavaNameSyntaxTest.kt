@@ -23,14 +23,54 @@ class JavaNameSyntaxTest {
                 "component12",
                 "plusAssign",
             )) {
-            assertTrue(isKotlinConventionName(name), name)
+            assertTrue(isKotlinConvention(name, JavaArgumentLimit.None), name)
         }
     }
 
     @Test
     fun `other names are not conventions`() {
         for (name in listOf("mkdirs", "getName", "component", "component0", "plusOne", "File", "")) {
-            assertFalse(isKotlinConventionName(name), name)
+            assertFalse(isKotlinConvention(name, JavaArgumentLimit.None), name)
+        }
+    }
+
+    @Test
+    fun `operator syntax can call a Java method that has a parameter for each argument`() {
+        for ((name, parameters) in
+            listOf(
+                "get" to 1, // a[i]
+                "get" to 2, // a[i, j]
+                "set" to 2, // a[i] = x
+                "invoke" to 0,
+                "compareTo" to 1,
+                "not" to 0,
+                "iterator" to 0,
+                "component2" to 0,
+                "getValue" to 2,
+                "setValue" to 3,
+                // The Java override of an extension or a `suspend` operator has more parameters than Kotlin arguments.
+                "component2" to 1,
+                "plus" to 2,
+                "getValue" to 3,
+            )) {
+            assertTrue(isKotlinConvention(name, JavaArgumentLimit.AtMost(parameters)), "$name with $parameters")
+        }
+    }
+
+    @Test
+    fun `operator syntax cannot call a Java method with fewer parameters than arguments`() {
+        for ((name, parameters) in
+            listOf(
+                "get" to 0, // Supplier.get()
+                "set" to 1, // AtomicReference.set(value)
+                "plus" to 0, // BigDecimal.plus()
+                "getValue" to 0, // Map.Entry.getValue()
+                "getValue" to 1,
+                "provideDelegate" to 1,
+                "setValue" to 2,
+                "mkdirs" to 0,
+            )) {
+            assertFalse(isKotlinConvention(name, JavaArgumentLimit.AtMost(parameters)), "$name with $parameters")
         }
     }
 
