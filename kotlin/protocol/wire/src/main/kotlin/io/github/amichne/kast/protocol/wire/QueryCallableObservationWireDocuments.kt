@@ -244,8 +244,9 @@ internal fun QueryWalkCallableObservationDocument.toWireDocument() =
         domainFingerprint,
     )
 
-internal fun QueryWalkCallableObservationWireDocument.toContract():
-    WireDocumentConversion<QueryWalkCallableObservationDocument> =
+internal fun QueryWalkCallableObservationWireDocument.toContract(
+    relation: RelationKindDocument
+): WireDocumentConversion<QueryWalkCallableObservationDocument> =
     combineConverted(
             ProtocolText.parse(subject.token).toWireDocumentConversion(),
             TraversalDepthDocument.parse(depth).toWireDocumentConversion(),
@@ -263,10 +264,10 @@ internal fun QueryWalkCallableObservationWireDocument.toContract():
         .flatMapConverted { value ->
             if (
                 value.observation.admitsQuestion(
-                    value.subject,
-                    RelationKindDocument.CALLEES,
-                    effectiveDomain,
-                    domainFingerprint,
+                    subject = value.subject,
+                    relation = relation,
+                    domain = effectiveDomain,
+                    fingerprint = domainFingerprint,
                 )
             )
                 WireDocumentConversion.Converted(value)
