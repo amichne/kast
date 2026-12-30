@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Locked Mintlify validation with Node 24 compatible connectivity dependencies.",
+  "description": "Locked Mintlify validation of the public documentation.",
   "engines": {
     "node": "24.21.0"
   },
@@ -11,22 +11,23 @@
     "test": "node --test test-runtime.mjs test-tables.mjs"
   },
   "dependencies": {
-    "mint": "4.2.841"
+    "mint": "4.3.206"
   },
   "devDependencies": {
-    "@mintlify/common": "1.0.1114",
-    "dns-packet": "5.6.1",
     "hast-util-to-html": "9.0.4",
     "mdast-util-to-hast": "13.2.1",
-    "puppeteer-core": "24.3.1",
+    "puppeteer-core": "26.3.0",
+    "remark": "15.0.1",
+    "remark-frontmatter": "5.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-mdx": "3.1.1",
     "unist-util-visit": "5.0.0"
   },
   "overrides": {
-    "@mintlify/previewing@4.0.1340": {
-      "is-online": {
-        ".": "12.0.2",
-        "public-ip": "8.0.0"
-      }
-    }
+    "js-yaml": "4.3.3",
+    "katex": "0.19.5",
+    "semver": "7.8.6",
+    "sharp": "0.35.6"
   }
 }
