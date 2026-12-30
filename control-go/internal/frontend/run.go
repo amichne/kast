@@ -60,6 +60,11 @@ type Process struct {
 // and every other invocation replaces this process with the installation's JVM entry.
 func Run(process Process) int {
 	environment := environmentMap(process.Environment)
+	homebrew := install.OwnerOf(process.Executable) == install.HomebrewOwned
+	if parsed := parseInvocation(process.Arguments); homebrew && !homebrewServes(parsed) {
+		return startInstalled(process, parsed, environment)
+	}
+	// The Homebrew command has handed over by now, so exactly one process records a command.
 	recorded := parseInvocation(process.Arguments)
 	if folder, ok := recordsFolder(process, recorded, environment); ok {
 		status, err := runRecorded(process, recorded, environment, folder)
@@ -67,10 +72,6 @@ func Run(process Process) int {
 			return status
 		}
 		diagnose(process.Stderr, "this command was not recorded: "+err.Error())
-	}
-	homebrew := install.OwnerOf(process.Executable) == install.HomebrewOwned
-	if parsed := parseInvocation(process.Arguments); homebrew && !homebrewServes(parsed) {
-		return startInstalled(process, parsed, environment)
 	}
 	// A reset and an installation precede every read of the installation, so damage or absence there cannot block them.
 	if parsed := parseInvocation(process.Arguments); parsed.entry == "management" && len(parsed.arguments) > 0 && !parsed.exportsSkill() {
