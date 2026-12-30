@@ -12,38 +12,42 @@ internal enum class CleanupDecision {
 /**
  * Decides which edits can stand together in one file.
  *
- * All edits that do not overlap are tried first. If the file then has a compiler error, each inspection is added alone,
- * and one that causes an error stays out with all its edits. Every accepted text compiled as a whole.
+ * All edits that do not overlap are tried first. If the file then has a compiler error, the edits of each inspection
+ * are added in smaller groups until each edit that causes an error stands alone. Every accepted text compiled as a
+ * whole.
  */
 internal fun selectCleanups(
     proposed: List<ProposedCleanup>,
     compiles: (List<TextEdit>) -> Boolean,
 ): Map<ProposedCleanup, CleanupDecision> {
+    val nothing = CleanupSelection(accepted = emptyList(), breaking = emptySet())
     val together = proposed.withoutOverlap(accepted = emptyList())
-    if (together.isEmpty() || compiles(together.map { it.edit })) return decisions(proposed, together, emptySet())
-    val accepted = mutableListOf<ProposedCleanup>()
-    val breaking = mutableSetOf<String>()
-    for ((rule, edits) in proposed.groupBy { it.rule }) {
-        val candidates = edits.withoutOverlap(accepted)
-        when {
-            candidates.isEmpty() -> Unit
-            compiles((accepted + candidates).map { it.edit }) -> accepted += candidates
-            else -> breaking += rule
-        }
-    }
-    return decisions(proposed, accepted, breaking)
+    val selection =
+        if (together.isEmpty() || compiles(together.map { it.edit })) nothing.copy(accepted = together)
+        else proposed.groupBy { it.rule }.values.fold(nothing) { selection, edits -> selection.add(edits, compiles) }
+    return proposed.associateWith(selection::decision)
 }
 
-private fun decisions(
-    proposed: List<ProposedCleanup>,
-    accepted: List<ProposedCleanup>,
-    breaking: Set<String>,
-): Map<ProposedCleanup, CleanupDecision> = proposed.associateWith { cleanup ->
-    when {
-        cleanup in accepted -> CleanupDecision.APPLIED
-        cleanup.rule in breaking -> CleanupDecision.BREAKS_COMPILATION
-        else -> CleanupDecision.OVERLAPS
+private data class CleanupSelection(val accepted: List<ProposedCleanup>, val breaking: Set<ProposedCleanup>) {
+    /** Each step hands fewer edits to the next one, so the search ends. */
+    fun add(edits: List<ProposedCleanup>, compiles: (List<TextEdit>) -> Boolean): CleanupSelection {
+        val candidates = edits.withoutOverlap(accepted)
+        val half = candidates.take(candidates.size / 2)
+        return when {
+            candidates.isEmpty() -> this
+            compiles((accepted + candidates).map { it.edit }) -> copy(accepted = accepted + candidates)
+            // Without this edit, one that it overlaps can have its place.
+            half.isEmpty() -> copy(breaking = breaking + candidates).add(edits - candidates.toSet(), compiles)
+            else -> add(half, compiles).add(edits - half.toSet(), compiles)
+        }
     }
+
+    fun decision(cleanup: ProposedCleanup): CleanupDecision =
+        when (cleanup) {
+            in accepted -> CleanupDecision.APPLIED
+            in breaking -> CleanupDecision.BREAKS_COMPILATION
+            else -> CleanupDecision.OVERLAPS
+        }
 }
 
 /** The first edit in the file wins, which gives one result for one source. */

@@ -54,17 +54,28 @@ class CleanupTextTest {
     }
 
     @Test
-    fun `an inspection that breaks the file keeps out only its own edits`() {
+    fun `an edit that breaks the file keeps out only itself`() {
         val good = ProposedCleanup(0, "Good", TextEdit(0, 1, ""))
-        val bad = ProposedCleanup(1, "Bad", TextEdit(2, 3, ""))
-        val alsoBad = ProposedCleanup(2, "Bad", TextEdit(4, 5, ""))
+        val bad = ProposedCleanup(1, "Mixed", TextEdit(2, 3, ""))
+        val alsoGood = ProposedCleanup(2, "Mixed", TextEdit(4, 5, ""))
         assertEquals(
             mapOf(
                 good to CleanupDecision.APPLIED,
                 bad to CleanupDecision.BREAKS_COMPILATION,
-                alsoBad to CleanupDecision.BREAKS_COMPILATION,
+                alsoGood to CleanupDecision.APPLIED,
             ),
-            selectCleanups(listOf(good, bad, alsoBad)) { edits -> bad.edit !in edits },
+            selectCleanups(listOf(good, bad, alsoGood)) { edits -> bad.edit !in edits },
+        )
+    }
+
+    /** `import old` can go only with the call, and the edit of the call adds its import at the same place. */
+    @Test
+    fun `an edit takes the place of an overlapping one that breaks the file`() {
+        val breaking = ProposedCleanup(0, "Deprecation", TextEdit(0, 3, ""))
+        val working = ProposedCleanup(1, "Deprecation", TextEdit(2, 5, ""))
+        assertEquals(
+            mapOf(breaking to CleanupDecision.BREAKS_COMPILATION, working to CleanupDecision.APPLIED),
+            selectCleanups(listOf(breaking, working)) { edits -> breaking.edit !in edits },
         )
     }
 

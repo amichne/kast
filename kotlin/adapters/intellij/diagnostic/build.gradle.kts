@@ -40,6 +40,8 @@ dependencies {
     compileOnly("com.jetbrains.intellij.platform:core-impl:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:analysis:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:analysis-impl:$ideaPlatformBuild")
+    compileOnly("com.jetbrains.intellij.platform:editor-ex:$ideaPlatformBuild")
+    compileOnly("com.jetbrains.intellij.platform:editor-ui:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:indexing:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:lang:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:lang-impl:$ideaPlatformBuild")

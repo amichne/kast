@@ -1,10 +1,13 @@
 package io.github.amichne.kast.diagnostic.intellij.inspection
 
+import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
 import com.intellij.codeInsight.intention.preview.IntentionPreviewUtils
+import com.intellij.codeInspection.IntentionWrapper
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.QuickFix
+import com.intellij.modcommand.ActionContext
 import com.intellij.modcommand.ModChooseAction
 import com.intellij.modcommand.ModCommand
 import com.intellij.modcommand.ModCommandQuickFix
@@ -27,7 +30,9 @@ import com.intellij.modcommand.ModStartTemplate
 import com.intellij.modcommand.ModUpdateFileText
 import com.intellij.modcommand.ModUpdateReferences
 import com.intellij.modcommand.ModUpdateSystemOptions
+import com.intellij.openapi.editor.impl.ImaginaryEditor
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.psi.PsiFile
 import org.jetbrains.kotlin.psi.KtFile
 
 /** What IntelliJ does to end one problem, computed before any file changes. */
@@ -61,6 +66,7 @@ internal fun inspectionEdit(problem: ProblemDescriptor, file: KtFile): Inspectio
 private fun computeEdit(fix: QuickFix<*>, problem: ProblemDescriptor, file: KtFile): InspectionEdit =
     when (fix) {
         is ModCommandQuickFix -> commandEdit(fix.perform(file.project, problem), file)
+        is IntentionWrapper -> intentionEdit(fix.action, problem, file)
         is LocalQuickFix -> previewEdit(fix, problem, file)
         // The platform interface is open, and a fix for a whole project has no preview.
         else -> InspectionEdit.Withheld(WithheldEdit.NOT_COMPUTABLE)
@@ -131,6 +137,42 @@ private fun previewEdit(fix: LocalQuickFix, problem: ProblemDescriptor, file: Kt
     return if (preview == IntentionPreviewInfo.DIFF || preview == IntentionPreviewInfo.DIFF_NO_TRIM)
         editOf(file.text, copy.text)
     else InspectionEdit.Withheld(WithheldEdit.NOT_COMPUTABLE)
+}
+
+/**
+ * This fix wraps an action of the editor, which has no preview for a problem. The platform has a form of the action for
+ * a copy of the file, and the session keeps the action from starting a write action.
+ */
+private fun intentionEdit(action: IntentionAction, problem: ProblemDescriptor, file: KtFile): InspectionEdit {
+    val project = file.project
+    val command = action.asModCommandAction()
+    val copy = IntentionPreviewUtils.obtainCopyForPreview(file)
+    val onCopy = action.getFileModifierForPreview(copy) as? IntentionAction
+    return when {
+        command != null -> commandEdit(command.perform(ActionContext.from(problem)), file)
+        !action.isAvailable(project, null, file) -> InspectionEdit.Withheld(WithheldEdit.NO_EDIT)
+        onCopy == null -> InspectionEdit.Withheld(WithheldEdit.NOT_COMPUTABLE)
+        onCopy.getElementToMakeWritable(copy)?.containingFile != copy ->
+            InspectionEdit.Withheld(WithheldEdit.CHANGES_OTHER_FILES)
+        else -> {
+            IntentionPreviewUtils.previewSession(ImaginaryEditor(project, copy.fileDocument)) {
+                onCopy.invoke(project, null, copy)
+            }
+            removeImportsOfOwnPackage(before = file, after = copy)
+            editOf(file.text, copy.text)
+        }
+    }
+}
+
+/** On a copy, a replacement also imports its own package, which every file sees without an import. */
+private fun removeImportsOfOwnPackage(before: KtFile, after: PsiFile) {
+    val earlier = before.importDirectives.map { it.importPath }
+    (after as? KtFile)
+        ?.importDirectives
+        .orEmpty()
+        .filter { it.importPath !in earlier && it.aliasName == null && !it.isAllUnder }
+        .filter { it.importedFqName?.parent() == before.packageFqName }
+        .forEach { it.delete() }
 }
 
 private fun editOf(before: String, after: String): InspectionEdit =

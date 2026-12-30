@@ -114,13 +114,17 @@ private val CASES =
             "fun f(a: CharArray) = StringBuilder().appendRange(a, 0, 1)",
         ),
         RuleCase("RedundantValueArgument", "fun f(a: Int = 1) = a\nval b = f(1)", "fun f(a: Int = 1) = a\nval b = f()"),
+        RuleCase(
+            "KotlinDeprecation",
+            "@Deprecated(\"\", ReplaceWith(\"g()\")) fun f() = 1\nfun g() = 1\nval a = f()",
+            "@Deprecated(\"\", ReplaceWith(\"g()\")) fun f() = 1\nfun g() = 1\nval a = g()",
+        ),
     )
 
 /** The fix of each rule here gives the platform no text before it changes the file, so Kast has no edit to check. */
 private val WITHOUT_A_PREVIEW =
     mapOf(
         "RedundantInnerClassModifier" to "class C { inner class D }",
-        "KotlinDeprecation" to "@Deprecated(\"\", ReplaceWith(\"g()\")) fun f() = 1\nfun g() = 1\nval a = f()",
         "MigrateDiagnosticSuppression" to "@Suppress(\"HEADER_WITHOUT_IMPLEMENTATION\") val a = 1",
     )
 
@@ -142,6 +146,29 @@ class NativeCleanupRulesTest : NativeInspectionFixtureTest() {
                 }
         }
         assertEquals(wrong.joinToString("\n"), emptyList<String>(), wrong)
+    }
+
+    /** The old import can go only together with the call that needs it. */
+    fun testADeprecatedCallTakesItsReplacementFromAnotherPackage() = runBlocking {
+        val paths =
+            sources(
+                mapOf(
+                    "app/A.kt" to "package app\n\nimport lib.old\n\nval a = old(1)\n",
+                    "app/B.kt" to "package app\n\nval b = here() + here()\n",
+                    "app/C.kt" to
+                        "package app\n\n@Deprecated(\"\", ReplaceWith(\"there()\"))\n" +
+                            "fun here() = 1\n\nfun there() = 1\n",
+                    "lib/Lib.kt" to
+                        "package lib\n\n@Deprecated(\"\", ReplaceWith(\"new(a, 2)\", \"lib.sub.new\"))\n" +
+                            "fun old(a: Int) = a\n",
+                    "lib/sub/New.kt" to "package lib.sub\n\nfun new(a: Int, b: Int) = a + b\n",
+                )
+            )
+        val profile = profileOf("KotlinDeprecation")
+        val _ = cleaned(paths[0], profile)
+        assertEquals("package app\n\nimport lib.sub.new\n\nval a = new(1, 2)\n", paths[0].text())
+        val _ = cleaned(paths[1], profile)
+        assertEquals("package app\n\nval b = there() + there()\n", paths[1].text())
     }
 
     fun testARuleWithoutAPreviewStaysAFinding() = runBlocking {
