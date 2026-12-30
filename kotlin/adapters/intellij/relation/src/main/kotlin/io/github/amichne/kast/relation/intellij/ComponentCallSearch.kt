@@ -114,12 +114,14 @@ internal class ComponentCallSearch(
     private fun PsiFile.componentCalls(admission: NativeRelationScopeAdmission): List<ComponentCall> =
         conventionSites(admission) { it is KtDestructuringDeclarationEntry }
             .filterIsInstance<KtDestructuringDeclarationEntry>()
-            .filterNot { it.readsPropertyByName(projection.observation) }
             .mapNotNull { entry ->
                 admission.check()
-                entry.calledPosition()?.let { position ->
-                    ComponentCall(position, entry.textRange, projection.componentCallTarget(entry))
-                }
+                entry
+                    .takeUnless { it.readsPropertyByName(projection.observation) }
+                    ?.calledPosition()
+                    ?.let { position ->
+                        ComponentCall(position, entry.textRange, projection.componentCallTarget(entry))
+                    }
             }
 
     private fun VirtualFile.psi(observation: IntellijReadObservation): PsiFile? =
