@@ -87,8 +87,8 @@ access tools, base or image definition. `config/cloud-session/image key` identif
 Git inputs and base digest. Ordinary Kotlin and prose edits leave these layers alone. The workflow
 pushes a commit tag, then a clean runner pulls the digest, checks its input label and runs the
 shared offline verification. Only a passing main build can promote that digest to `latest`.
-A change to a Gradle dependency belongs in a fresh seed after a developer release. Each layout
-starts empty to bound transform growth. Kast admits the index against its runtime and format.
+A change to a Gradle dependency belongs in a fresh seed after a developer release. Each producer restores the same
+[pinned cold baseline](../cloud-seed/README.md#bound-transform-growth) in a fresh container. Kast admits the index against its runtime and format.
 The checkout path can change. The store, Gradle and indexed library paths must match.
 
 ## Check a disposable environment

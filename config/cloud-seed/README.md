@@ -65,13 +65,25 @@ A push to another branch that changes the seed runs steps 1 to 3 for that branch
 
 When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 still run, because a seed that exists may have failed verification, and `latest` may not point at it yet.
 
-Step 1 imports only the portable IntelliJ index from a verified cold build. The [produce task](../ci/tasks/cloud-seed.toml) pins one manifest digest per layout. Every generation starts from that same baseline. If the download or import fails, the producer logs `BASELINE_UNAVAILABLE` and prepares the checkout from scratch. Check the producer’s `queued` counts for library and JDK work. An accepted index may still require indexing changed dependencies.
+### How the producer reuses work
 
-To refresh the pins, run `CLOUD_SEED_COLD=1 mise run cloud-seed:produce` for each layout and complete steps 2 and 3. Pin only verified cold builds so the exported index never inherits a chain of past builds.
+The [produce task](../ci/tasks/cloud-seed.toml) pins a verified cold manifest per layout. Step 1 restores its Gradle distribution, dependency cache, transforms and portable index while installing the requested Kast build. It checks the installation receipt against the requested commit. An unavailable or incompatible manifest permits cold preparation. A failed layer transfer or corrupt index stops production. The session trust store stays out of the producer.
 
-Step 1 always starts with an empty Gradle home. Do not restore an earlier Gradle home. Gradle keeps every transform, and the transforms of such seeds grew from 1.9 GB to 16 GB between 2026-12-10 and 2026-12-27. The restore time then grew from 36 seconds to 207 seconds in CI.
+The public Kast workflow saves one producer model per layout and set of build inputs. On a miss, the isolated container runs `kast index export --include-project` after the ordinary portable export. On a hit, it downloads only the pinned Gradle layers and supplies the saved ZIP to `kast index import`. The Host decides whether the model is current. Every run still scans this checkout and requires an exhaustive answer. A cache hit alone does not prove that Gradle import was skipped.
 
-The Gradle import can leave the Kotlin build tools' JARs out of the dependency cache. After index export, the producer runs `./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist` with Kast's JDK and Gradle home. Saving the task graph resolves the compiler inputs. The checkout and Gradle build cache stay out of the image. The [cloud session check](../cloud-session/README.md#check-the-setup) runs the actual build after disconnecting the network.
+Actions caches can be read by forks. This workflow uses only public sources in a fresh container without credentials. The model lives outside the image context and contains no Gradle home. Keep developer workspaces and private checkouts out of Actions caches. For a local run, set `CLOUD_SEED_WORKSPACE` to a trusted ZIP in private storage, or to a new path there to capture the first model. Use separate files per layout and baseline.
+
+### Bound transform growth
+
+Every generation starts from the same pinned Gradle home. A producer never follows `latest` or restores the preceding output. The producer totals the uncompressed size of the transform directories across Gradle versions and refuses to publish above 2.5 GiB. Repeatedly carrying forward prior outputs grew transforms from 1.9 GB to 16 GB between 2026-12-10 and 2026-12-27 and raised restore time from 36 to 207 seconds.
+
+To refresh the pins, run `CLOUD_SEED_COLD=1 mise run cloud-seed:produce` for each layout and complete steps 2 and 3. This skips both the Gradle baseline and the workspace model. Pin only verified cold builds. Changing the pins invalidates the workflow cache.
+
+### Read the timings
+
+Compare `kast-cloud-seed produce seconds` across runs. It includes checkout, catalog wait, bootstrap, workspace wait, first query, portable export, optional model export, dependency resolution and packaging. Bootstrap overlaps download and installation. The log reports `model=CURRENT` when IntelliJ accepts the imported model. Check the manifest’s `queued` counts and the separate transform byte total. Container setup and runner cleanup overlap outside the producer timer. Image assembly, push and verification run later.
+
+The Gradle import can leave the Kotlin build tools' JARs out of the dependency cache. Before workspace preparation, the producer runs `./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist` with Kast's JDK and Gradle home. Saving the task graph resolves the compiler inputs and generates Kotlin DSL accessors even when the Host skips Gradle import. The checkout and Gradle build cache stay out of the image. The [cloud session check](../cloud-session/README.md#check-the-setup) runs the actual build after disconnecting the network.
 
 ## Download only the index
 

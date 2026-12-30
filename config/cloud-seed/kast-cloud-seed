@@ -161,6 +161,8 @@ produce() {
   local exported exporting=$SECONDS
   exported=$("$kast" index export --workspace "$checkout" --output "$output/seed/kast-index.zip" --json) \
     || fail "KAST_EXPORT_FAILED: $exported"
+  jq -e '.type == "EXPORTED" and (.manifest | .schemaVersion == 1 and .project == null and .buildInputs == null)' \
+    <<<"$exported" >/dev/null || fail "PUBLIC_INDEX_REQUIRED: refusing to package a workspace model"
   printf '%s\n' "$exported" > "$output/seed/export.json"
 
   echo "kast-cloud-seed export seconds=$(elapsed "$exporting")"

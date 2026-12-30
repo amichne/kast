@@ -403,6 +403,36 @@ esac
         self.assertTrue((self.gradle / "transforms").is_file())
         self.assertFalse(self.properties.exists())
 
+    def test_producer_uses_the_model_in_place_of_the_public_index(self) -> None:
+        config = self.installed_seed_config()
+        public = self.layer()
+        dependencies = self.gradle_layers()
+        manifest = Manifest(config, [*dependencies, public])
+        digest = self.blob(json.dumps(asdict(manifest)).encode(), "manifest.v1+json").digest
+        receipt = self.home / ".local/share/kast/management.json"
+        receipt.write_text(json.dumps(asdict(Installation(InstalledBuild(BUILD)))))
+        model = self.home / "model.zip"
+        model.write_bytes(b"producer archive")
+        result = self.run_restore(model, self.checkout, f"ghcr.io/amichne/kast-cloud-seed@{digest}")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / "imported").read_bytes(), model.read_bytes())
+        requests = (self.home / "requests").read_text().splitlines()
+        self.assertNotIn(public.digest, requests)
+        self.assertCountEqual(requests[3:], [layer.digest for layer in dependencies])
+
+    def test_only_the_producer_can_reindex_after_a_storage_mismatch(self) -> None:
+        config = self.installed_seed_config()
+        manifest = Manifest(config, [*self.gradle_layers(), self.layer()])
+        digest = self.blob(json.dumps(asdict(manifest)).encode(), "manifest.v1+json").digest
+        receipt = self.home / ".local/share/kast/management.json"
+        receipt.write_text(json.dumps(asdict(Installation(InstalledBuild(BUILD)))))
+        self.command("kast", """echo '{"type":"MISMATCHED","mismatches":[{"type":"STORAGE"}]}'
+exit 1""")
+        result = self.run_restore(baseline=f"ghcr.io/amichne/kast-cloud-seed@{digest}")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("BASELINE_INDEX_INCOMPATIBLE", result.stderr)
+        self.assertTrue((self.gradle / "transforms").is_file())
+
     def test_producer_rejects_a_moving_baseline_before_download(self) -> None:
         result = self.run_restore(baseline="ghcr.io/amichne/kast-cloud-seed:latest")
         self.assertIn("BASELINE_DIGEST_REQUIRED", result.stderr)
@@ -635,8 +665,9 @@ if (( n > {stale} )); then cat "{self.root}/newer.json"; else cat "{self.root}/o
     def calls_made(self) -> list[str]:
         return self.calls.read_text().splitlines()
 
-    def test_a_missing_compiler_dependency_stops_production_before_packaging(self) -> None:
+    def installed_checkout(self, version: int = 1) -> Path:
         self.catalog_after(0)
+        (self.home / "export").write_text(json.dumps({"type": "EXPORTED", "manifest": asdict(Index(version))}))
         checkout = self.root / "work/checkout"
         (self.home / "receipt").write_text(json.dumps(asdict(Installation(InstalledBuild(BUILD)))))
         (self.home / "container").write_text(json.dumps(asdict(Container(str(checkout)))))
@@ -650,13 +681,42 @@ cp "$HOME/container" "$HOME/.local/share/kast-workspaces/containers/fixture/cont
 """)
         self.command("kast", """
 case "$1 $2" in
-  "config show" | "workspace wait" | "index export") ;;
+  "config show" | "workspace wait") ;;
+  "index export") cat "$HOME/export" ;;
   "query --workspace") cat "$HOME/answer" ;;
   *) exit 91 ;;
 esac
 """)
         (self.home / ".local").mkdir()
         (self.home / ".local/bin").symlink_to(self.bin)
+        return checkout
+
+    def test_a_project_export_cannot_enter_the_public_image(self) -> None:
+        self.installed_checkout(version=3)
+        self.command("gradlew", "exit 0")
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("PUBLIC_INDEX_REQUIRED", result.stderr)
+        self.assertFalse((self.root / "output/seed/manifest.json").exists())
+
+    def test_the_combined_transform_budget_blocks_publication(self) -> None:
+        self.installed_checkout()
+        self.command("gradlew", """
+for version in 9.9 9.10; do
+  dir="$GRADLE_USER_HOME/caches/$version/transforms"
+  mkdir -p "$dir"
+  truncate -s 1400000000 "$dir/artifact"
+done
+""")
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("TRANSFORM_BUDGET_EXCEEDED", result.stderr)
+        self.assertFalse((self.root / "output/seed/manifest.json").exists())
+
+    def test_a_missing_compiler_dependency_stops_production_before_packaging(self) -> None:
+        checkout = self.installed_checkout()
         self.command("gradlew", """
 echo "$PWD $JAVA_HOME $GRADLE_USER_HOME $*" >> "$HOME/../calls"
 exit 7
