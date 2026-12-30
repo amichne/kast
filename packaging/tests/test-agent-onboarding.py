@@ -64,7 +64,7 @@ class AgentOnboardingTest(unittest.TestCase):
         for command in (
             "--return-type",
             "--library",
-            "anti join",
+            "--not-called-in DIR",
             "kast rule check",
             "kast edit plan-call-replacement",
         ):

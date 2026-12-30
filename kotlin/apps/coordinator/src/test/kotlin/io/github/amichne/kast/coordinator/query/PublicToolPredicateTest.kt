@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryAbsentFactDocument
+import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryModalityDocument
 import io.github.amichne.kast.protocol.contract.QueryModifierDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test
 
 class PublicToolPredicateTest {
     @Test
-    fun `each fact predicate and the facts field lower to their canonical documents`() {
+    fun `each predicate and the facts field lower to their canonical documents`() {
         val expected =
             listOf(
                 QueryPredicateDocument.Annotation(text("sample.Marker")),
@@ -28,7 +29,9 @@ class PublicToolPredicateTest {
                 QueryPredicateDocument.Modality(list(QueryModalityDocument.OPEN)),
                 QueryPredicateDocument.DeclaredType(QueryTypePositionDocument.RETURN, text("kotlin.Int")),
                 QueryPredicateDocument.Parameters(text("(kotlin.String, vararg kotlin.Int?)")),
-            ) + QueryAbsentFactDocument.entries.map(QueryPredicateDocument::None)
+            ) +
+                QueryAbsentFactDocument.entries.map(QueryPredicateDocument::None) +
+                QueryPredicateDocument.NotCalledIn(QueryExpansionScopeDocument.Workspace)
 
         val request = assertInstanceOf(QueryRunRequest.Run::class.java, admittedRequest())
         assertEquals(expected.map(QueryStepDocument::Where), request.steps.values)

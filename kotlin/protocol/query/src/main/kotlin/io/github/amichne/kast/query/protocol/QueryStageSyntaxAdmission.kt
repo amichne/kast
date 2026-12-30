@@ -64,6 +64,10 @@ internal fun QueryStepDocument.syntax(): QueryStepSyntax? =
                 is QueryPredicateDocument.DeclaredType -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
                 is QueryPredicateDocument.Parameters -> value.admit().refinedOrNull()?.let(QueryStepSyntax::Where)
                 is QueryPredicateDocument.None -> QueryStepSyntax.Where(QueryFactPredicate.Without(value.fact.domain()))
+                is QueryPredicateDocument.NotCalledIn ->
+                    value.expansionScope.stageBoundary().refinedOrNull()?.let {
+                        QueryStepSyntax.Where(QueryPredicate.NotCalledIn(it))
+                    }
             }
     }
 

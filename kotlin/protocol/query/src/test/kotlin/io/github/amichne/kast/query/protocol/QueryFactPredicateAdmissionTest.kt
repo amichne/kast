@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryAbsentFactDocument
+import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryModalityDocument
 import io.github.amichne.kast.protocol.contract.QueryModifierDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
@@ -12,8 +13,10 @@ import io.github.amichne.kast.protocol.contract.QueryTypePositionDocument
 import io.github.amichne.kast.query.contract.QueryAbsentFact
 import io.github.amichne.kast.query.contract.QueryAlternatives
 import io.github.amichne.kast.query.contract.QueryFactPredicate
+import io.github.amichne.kast.query.contract.QueryPredicate
 import io.github.amichne.kast.query.contract.QueryStepSyntax
 import io.github.amichne.kast.query.contract.QueryTypePosition
+import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.DeclarationClassName
 import io.github.amichne.kast.symbol.contract.DeclarationModality
 import io.github.amichne.kast.symbol.contract.DeclarationModifier
@@ -45,6 +48,16 @@ class QueryFactPredicateAdmissionTest {
         for ((document, predicate) in expected) {
             assertEquals(QueryStepSyntax.Where(predicate), QueryStepDocument.Where(document).syntax())
         }
+    }
+
+    @Test
+    fun `a call filter admits the scope that must have no call`() {
+        val document = QueryPredicateDocument.NotCalledIn(QueryExpansionScopeDocument.Workspace)
+
+        assertEquals(
+            QueryStepSyntax.Where(QueryPredicate.NotCalledIn(RelationSearchBoundary.WORKSPACE_SOURCES)),
+            QueryStepDocument.Where(document).syntax(),
+        )
     }
 
     @Test

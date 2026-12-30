@@ -394,6 +394,9 @@
         },
         {
           "$ref": "#/$defs/NonePredicate"
+        },
+        {
+          "$ref": "#/$defs/NotCalledInPredicate"
         }
       ],
       "description": "A closed predicate over compiler-grounded symbol facts."
@@ -639,6 +642,26 @@
       "required": [
         "type",
         "fact"
+      ],
+      "additionalProperties": false
+    },
+    "NotCalledInPredicate": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOT_CALLED_IN"
+          ]
+        },
+        "expansion_scope": {
+          "$ref": "#/$defs/ExpansionScope",
+          "description": "Keep functions that no source of this scope calls. A callable reference such as ::save is not a call. Kast keeps a function only when it proves that there is no call; a function that it cannot decide makes the answer incomplete and names the reason."
+        }
+      },
+      "required": [
+        "type",
+        "expansion_scope"
       ],
       "additionalProperties": false
     },

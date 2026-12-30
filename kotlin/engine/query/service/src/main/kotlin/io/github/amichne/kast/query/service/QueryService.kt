@@ -50,6 +50,7 @@ class QueryService(
     private val stages = QueryReadStages(discovery = discovery, exact = exact, source = source, facts = facts)
     private val traceMembers = QueryTraceMembers(source, stages)
     private val relationStage = QueryRelationStage(relations)
+    private val callAbsenceStage = QueryCallAbsenceStage(relations)
     private val walkStage = QueryWalkStage(traversal, traversalCeiling)
 
     override suspend fun run(request: QueryExecutionRequest): QueryExecutionResult {
@@ -152,7 +153,8 @@ class QueryService(
                 is PipelineTask.Binding ->
                     QueryBindingTasks.advance(task, state, tasks, ::emit, joinStage::recordBinding)
                 is PipelineTask.Related -> related(task)
-                is PipelineTask.Walk -> walk(task)
+                is PipelineTask.CallAbsence -> transition(callAbsenceStage.read(task, state).transition(task))
+                is PipelineTask.Walk -> transition(walkStage.read(task, state).transition(task))
                 is PipelineTask.Feed -> feed(task)
                 is PipelineTask.FlushSet -> flushSet(task)
                 is PipelineTask.FlushDistinct -> identityRows.advanceDistinct(task, tasks)
@@ -210,8 +212,7 @@ class QueryService(
 
         private fun feed(task: PipelineTask.Feed): Boolean {
             (task.stage.input as? QueryCompositionInput.Retained)?.result?.let(state::inheritRetainedLimitations)
-            tasks.removeFirst()
-            task.expand().asReversed().forEach(tasks::addFirst)
+            tasks.replaceFirst(task.expand())
             return true
         }
 
@@ -223,9 +224,7 @@ class QueryService(
                     is Refinement.Refined -> merged.value
                     is Refinement.Rejected -> return identityRejected(merged.failure)
                 }
-            tasks.removeFirst()
-            val values = rows.map { PipelineTask.Symbol(it, stage.next) } + stage.right.evidenceTasks()
-            values.asReversed().forEach(tasks::addFirst)
+            tasks.replaceFirst(rows.map { PipelineTask.Symbol(it, stage.next) } + stage.right.evidenceTasks())
             return true
         }
 
@@ -335,15 +334,14 @@ class QueryService(
                 }
             }
 
-        private suspend fun walk(task: PipelineTask.Walk): Boolean =
-            when (val result = walkStage.read(task, state)) {
-                QueryWalkStageResult.NotStarted -> false
-                QueryWalkStageResult.ContractRejected -> contractViolation()
-                is QueryWalkStageResult.SourceRootsNotImported ->
-                    reject(QueryExecutionResult.SourceRootsNotImported(result.roots))
-                is QueryWalkStageResult.Read -> {
-                    tasks.removeFirst()
-                    result.nextTasks(task).asReversed().forEach(tasks::addFirst)
+        private fun transition(read: QueryReadTransition): Boolean =
+            when (read) {
+                QueryReadTransition.NotStarted -> false
+                QueryReadTransition.ContractRejected -> contractViolation()
+                is QueryReadTransition.SourceRootsNotImported ->
+                    reject(QueryExecutionResult.SourceRootsNotImported(read.roots))
+                is QueryReadTransition.Replaced -> {
+                    tasks.replaceFirst(read.tasks)
                     true
                 }
             }

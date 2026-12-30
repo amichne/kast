@@ -262,6 +262,24 @@ enum class QueryExactFailureDocument {
 @Serializable
 enum class QueryPredicateFailureDocument {
     PREDICATE_UNPROVEN,
+
+    /** `NOT_CALLED_IN` applies to a function, and the declaration is another kind. */
+    CALLS_NOT_A_FUNCTION,
+
+    /** No call was found, but Kotlin and Java call the function under two names. */
+    CALLS_OF_MAPPED_TYPE_UNPROVEN,
+
+    /** No call was found, but a search misses the constructor call of an enum constant without arguments. */
+    CALLS_OF_CONSTRUCTOR_UNPROVEN,
+
+    /** No call was found, but a search misses the call of a string template. */
+    CALLS_OF_TO_STRING_UNPROVEN,
+
+    /** No call was found, but a search misses the calls that a data class makes. */
+    CALLS_OF_EQUALITY_UNPROVEN,
+
+    /** No call was found, but one reference is neither a call nor another known use. */
+    CALLS_REFERENCE_UNCLASSIFIED,
     WORKSPACE_NOT_READY,
     WORKSPACE_ROOT_MISMATCH,
     STALE_GENERATION,

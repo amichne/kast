@@ -72,6 +72,7 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.RETURN_TYPE -> property("DeclaredTypePredicate", "class_name")
             PublicCliFlag.PARAMETERS -> property("ParametersPredicate", "list")
             PublicCliFlag.NONE -> property("NonePredicate", "fact")
+            PublicCliFlag.NOT_CALLED_IN -> property("NotCalledInPredicate", "expansion_scope")
             PublicCliFlag.INTERSECT -> definitions["Intersect"] as? JsonObject
             PublicCliFlag.UNION -> definitions["Union"] as? JsonObject
             PublicCliFlag.MINUS -> definitions["Difference"] as? JsonObject

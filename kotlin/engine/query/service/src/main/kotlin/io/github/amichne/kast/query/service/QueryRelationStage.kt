@@ -12,6 +12,7 @@ import io.github.amichne.kast.query.contract.QueryRelationOmission
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
+import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationContinuation
 import io.github.amichne.kast.relation.contract.RelationIncompleteCoverage
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -21,6 +22,8 @@ import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.relation.contract.RelationResumeFailure
+import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
@@ -91,7 +94,16 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
         val childBudget =
             state.relationBudget(state.request.budget.outputResults.value) ?: return QueryRelationStageResult.NotStarted
         val child =
-            when (val admitted = task.relationRequest(childBudget)) {
+            when (
+                val admitted =
+                    relationRequest(
+                        subject = task.value.selector,
+                        meaning = task.stage.meaning,
+                        expansion = task.stage.expansion,
+                        cursor = task.cursor,
+                        budget = childBudget,
+                    )
+            ) {
                 is Refinement.Refined -> admitted.value.accepting(state.request.acceptedCompleteness.relation())
                 is Refinement.Rejected -> return QueryRelationStageResult.ContractRejected
             }
@@ -228,22 +240,29 @@ private fun RelationReadResult.OfSubject.extent(): QueryRelationHopExtent =
             }
     }
 
-private fun PipelineTask.Related.relationRequest(
-    budget: io.github.amichne.kast.relation.contract.RelationBudget
-): Refinement<RelationRequest, io.github.amichne.kast.relation.contract.RelationResumeFailure> =
+/** The first page of a hop, or the page after [cursor]. */
+internal fun relationRequest(
+    subject: SymbolSelector,
+    meaning: RelationMeaning,
+    expansion: RelationSearchBoundary,
+    cursor: RelationContinuation?,
+    budget: RelationBudget,
+): Refinement<RelationRequest, RelationResumeFailure> =
     if (cursor == null)
-        Refinement.Refined(RelationRequest.start(value.selector, stage.meaning, budget, stage.expansion))
+        Refinement.Refined(
+            RelationRequest.start(selector = subject, meaning = meaning, budget = budget, boundary = expansion)
+        )
     else
         RelationRequest.resume(
-            value.selector,
-            stage.meaning,
-            budget,
-            cursor,
-            stage.expansion,
+            selector = subject,
+            meaning = meaning,
+            budget = budget,
+            continuation = cursor,
+            boundary = expansion,
         )
 
 /** Page limits clear after continuation; permanent omitted evidence and terminal limits stay query-visible. */
-private fun RelationReadResult.OfSubject.queryOmissions(
+internal fun RelationReadResult.OfSubject.queryOmissions(
     subject: SymbolSelector,
     meaning: RelationMeaning,
 ): Refinement<List<QueryRelationOmission>, QueryRelationStageOmissionFailure> {
@@ -286,12 +305,12 @@ private fun RelationOmissionEvidence?.isPersistentOmission(reason: RelationLimit
     reason !in recoverableRelationPageLimits ||
         (this != null && (measurement is RelationOmissionMeasurement.ObservedOnPage || samples.locations.isNotEmpty()))
 
-private enum class QueryRelationStageOmissionFailure {
+internal enum class QueryRelationStageOmissionFailure {
     INCONSISTENT_COVERAGE,
     PROVIDER_MISMATCH,
 }
 
-private fun QueryBranchRead.relationResult(result: RelationReadResult.OfSubject) {
+internal fun QueryBranchRead.relationResult(result: RelationReadResult.OfSubject) {
     when (result) {
         is RelationReadResult.Complete -> {
             measured(result.batch.examinedWorkUnits.value)

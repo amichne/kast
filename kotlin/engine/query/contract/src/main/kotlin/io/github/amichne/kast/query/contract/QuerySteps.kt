@@ -32,6 +32,14 @@ sealed interface QueryPredicate {
         val operator: QueryPrimitiveOperator,
         val value: QueryPrimitiveValue,
     ) : QueryPredicate
+
+    /**
+     * No source in [callers] calls the function. A callable reference such as `::save` is no call.
+     *
+     * One confirmed call decides against the row. Only a complete search for the references of the function decides for
+     * it, and each other row stays undecided.
+     */
+    data class NotCalledIn(val callers: RelationSearchBoundary) : QueryPredicate
 }
 
 enum class QueryPrimitiveValueFailure {

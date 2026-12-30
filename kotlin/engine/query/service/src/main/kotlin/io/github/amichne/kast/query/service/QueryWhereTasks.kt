@@ -19,6 +19,11 @@ internal suspend fun QueryReadStages.where(
             if (matchesPrimitive(task.value, predicate)) tasks.addFirst(task.copy(stage = stage.next))
             true
         }
+        is io.github.amichne.kast.query.contract.QueryPredicate.NotCalledIn -> {
+            tasks.removeFirst()
+            tasks.addFirst(PipelineTask.CallAbsence(task.value, predicate.callers, stage.next))
+            true
+        }
         is io.github.amichne.kast.query.contract.QueryPredicate.Visibility ->
             when (val admitted = state.sourceResources()) {
                 is Refinement.Rejected -> false

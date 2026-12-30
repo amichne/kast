@@ -7,9 +7,13 @@ import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
+import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
+import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
+import io.github.amichne.kast.protocol.contract.QueryEvidenceSummaryState
 import io.github.amichne.kast.protocol.contract.QueryExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
@@ -19,6 +23,8 @@ import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryJoinModeDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
+import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -51,6 +57,30 @@ class NativeSubqueryTest : NativeSmartModeFixtureTest() {
         assertEquals(
             QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE),
             (outcome as OperationOutcome.Rejected).reason,
+        )
+    }
+
+    fun testTheCallFilterFindsCallsThatNoCallerOwns() = runBlocking {
+        val kept = "\nfun keptTest(keep: (() -> Unit) -> Unit) { keep { cancel(\"kept\") } }\nval started = pay()\n"
+        val references = "\nval later = ::refund\n/** See [refund]. */\nfun reprice(price: Int) = price\n"
+        val orders = ORDERS + "\nfun reprice() = Unit\n"
+        val tests = "package shop\nimport shop.refund as pays\n$kept$references" + "fun repriceTest() = reprice(1)\n"
+        val fixture = fixture(mapOf("shop/main/Orders.kt" to orders, "shop/test/OrdersTest.kt" to tests))
+        assertEquals(listOf("refund", "reprice"), fixture.names(untested))
+    }
+
+    fun testTheCallFilterDoesNotProveThatNothingConvertsToAString() = runBlocking {
+        val orders = "package shop\nclass Order { override fun toString() = \"order\" }\nfun refund() = Unit\n"
+        val tests = "package shop\nfun textTest(order: Order) = \"\$order\"\n"
+        val fixture = fixture(mapOf("shop/main/Orders.kt" to orders, "shop/test/OrdersTest.kt" to tests))
+        val reason = (fixture.answer(untested) as OperationOutcome.Rejected).reason
+        val summary =
+            ((reason as QueryRunRejection.CompletionUnproven).evidence as QueryCompletionEvidenceDocument.Retained)
+                .originalEvidenceSummary
+        val captured = (summary as QueryEvidenceSummaryState.Captured).summary
+        assertEquals(
+            listOf(QueryPredicateFailureDocument.CALLS_OF_TO_STRING_UNPROVEN),
+            captured.predicateReasons.values,
         )
     }
 
@@ -128,14 +158,25 @@ private val tested =
             .packetQueryRefined()
     )
 
+private val untested =
+    QueryStepDocument.Where(
+        QueryPredicateDocument.NotCalledIn(
+            QueryExpansionScopeDocument.Sources(
+                sourceSets = null,
+                directory = below("src/shop/test"),
+                sourcePolicy = QueryDiscoverySourcePolicyDocument.PRODUCTION_AND_TEST,
+                generatedSources = QueryDiscoveryInclusionPolicyDocument.INCLUDE,
+            )
+        )
+    )
+
+private fun below(directory: String) =
+    QueryDirectoryScopeDocument(packetQueryText(directory), QueryContainmentDocument.DESCENDANTS)
+
 private fun functions(directory: String) =
     QueryFromDocument.Symbols(
         QueryMatchDocument.All,
-        QueryScopeDocument(
-            sourceSets = null,
-            directory = QueryDirectoryScopeDocument(packetQueryText(directory), QueryContainmentDocument.DESCENDANTS),
-            packageName = null,
-        ),
+        QueryScopeDocument(sourceSets = null, directory = below(directory), packageName = null),
         packetQueryList(listOf(QueryDeclarationKindDocument.FUNCTION)),
     )
 

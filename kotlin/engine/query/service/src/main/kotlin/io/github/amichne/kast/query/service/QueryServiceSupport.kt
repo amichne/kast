@@ -244,6 +244,7 @@ internal fun QueryItemFailure.projectedUtf8Size(): Long =
             saturatedSum(
                 listOf(selector.projectedUtf8Size(), meaning.toString().utf8Size(), reason.toString().utf8Size())
             )
+        is QueryItemFailure.CallAbsence -> selector.projectedUtf8Size() + reason.toString().utf8Size()
     }
 
 internal fun QueryRelationOmission.projectedUtf8Size(): Long {

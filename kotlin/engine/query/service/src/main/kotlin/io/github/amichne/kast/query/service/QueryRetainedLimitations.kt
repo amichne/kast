@@ -20,6 +20,7 @@ internal fun retainedQueryLimitations(result: QueryRetainedResult): List<QueryLi
                 is QueryItemFailure.PredicateUnproven -> QueryLimitation.VISIBILITY_INCOMPLETE
                 is QueryItemFailure.Source -> QueryLimitation.SOURCE_INCOMPLETE
                 is QueryItemFailure.Facts -> QueryLimitation.FACTS_INCOMPLETE
+                is QueryItemFailure.CallAbsence,
                 is QueryItemFailure.Relation -> QueryLimitation.RELATION_INCOMPLETE
                 is QueryItemFailure.Walk -> QueryLimitation.TRAVERSAL_INCOMPLETE
             }

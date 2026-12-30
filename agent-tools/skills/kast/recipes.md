@@ -364,6 +364,7 @@ Pipeline flags apply in the order that you write them:
 | `--receiver-type CLASS`, `--parameter-type CLASS`, `--return-type CLASS` | type filter | the declarations with this class at that position |
 | `--parameters '(TYPE, ...)'` | overload filter | the functions with exactly this parameter list |
 | `--none PART` | absence filter | the declarations without any `annotation`, `modifier`, `receiver` or `context-parameter` |
+| `--not-called-in DIR` | call filter | the functions that no source below `DIR` calls |
 | `--intersect RESULT` | intersection | the declarations also in `RESULT` |
 | `--union RESULT` | union | the declarations from either side |
 | `--minus RESULT` | difference | the declarations not in `RESULT` |
@@ -453,32 +454,34 @@ kast recipe collect --all --in legacy --source-set main --relation references \
 ## Find public functions without direct test calls
 #topic/tests
 
-Use one request document. Its anti join excludes the test callees from the public functions in production.
-The installed example has them as a sub-query, so no reference can expire between two commands.
-Set the directory in both scopes.
-If the query rejects with `RIGHT_INPUT_INCOMPLETE`, collect the test callees alone to see the gap.
-If the gap stays, list the functions with their refs, and run `kast uses --ref "$ref" --relation-in DIR` for each one with the test directory.
-A complete answer without a use proves that no test there calls that function. It lists callable references such as `::name` apart.
+Use `--not-called-in DIR` with the directory of the tests. It keeps the functions that no source below `DIR` calls.
+Kast reads the references of each function, so a call in a lambda, a property initializer or a Java test counts too.
+A callable reference such as `::name` is no call. A function that only a callable reference names stays in the list.
 
-This proves direct test calls to functions only. Constructors and properties stay outside the claim.
-`--all --kind function` includes Java methods in `services/orders`. A fuzzy name in place of `--all` selects Kotlin
-functions only, so Java source there leaves either result unproven.
-`callees` cannot read a Java method, so a Java test leaves the first result unproven.
+`toString()`, `hashCode()` and `equals(Any?)` can have calls that no reference shows, such as a string template.
+When no reference shows a call of one, the query rejects with `COMPLETION_UNPROVEN`, and `predicate_reasons` names the
+gap, such as `CALLS_OF_TO_STRING_UNPROVEN`. The installed example leaves these three names out.
+Set the directory in both of its scopes. To include private functions, change its `VISIBILITY` values.
+
+For each other gap, run `kast query` with `--accepted-completeness=partial --json`. `failures` and `omissions` name each
+function that Kast did not decide. Look at each one with `kast uses --ref "$ref" --relation-in DIR`, or report the
+answer as partial.
 The visibility filter cannot read a Java declaration, so a Java method in `main` rejects the query with
-`COMPLETION_UNPROVEN` and `VISIBILITY_INCOMPLETE`. The test callees alone do not show this gap. To keep the proven Kotlin
-rows, set `"accepted_completeness": "PARTIAL"` in `request`, and report them as a partial answer.
-Indirect calls, reflection, and framework entry points also stay outside it.
+`COMPLETION_UNPROVEN` and `VISIBILITY_INCOMPLETE`. To keep the proven Kotlin rows, set `"accepted_completeness": "PARTIAL"` in `request`, and report them as a partial answer.
 
-### Example — Exclude direct test callees
+This proves direct calls of functions only. Constructors, properties, indirect calls, reflection, and framework entry
+points stay outside the claim.
+
+### Example — Find the functions that no test calls
 
 ```sh
-# Save the printed document as untested.json.
+kast recipe collect --all --kind function --in services/orders --source-set main --visibility public \
+  --not-called-in services/orders/src/test
+
+# Without toString, equals and hashCode. Save the printed document as untested.json.
 kast describe query --section examples \
   --jq '.content[] | select(.summary | contains("no test calls directly")) | .value'
 kast recipe collect --request untested.json
-
-# The test callees alone, when the query rejects its right input.
-kast recipe collect --all --kind function --in services/orders --source-set test --relation callees
 ```
 
 ## Trace affected files before editing
@@ -514,10 +517,8 @@ proven names its cause.
 ```sh
 # Save the Result: reference of the report as changed.
 kast affected --base main
-# Save the Result: reference as tested.
-kast recipe collect --all --kind function --in services/orders --source-set test --relation callees
 kast recipe collect --all --kind function --in services/orders --source-set main \
-  --intersect "$changed" --without "$tested"
+  --intersect "$changed" --not-called-in services/orders/src/test
 ```
 
 ### Details — Query the changed declarations as one set

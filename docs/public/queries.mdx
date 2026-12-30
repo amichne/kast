@@ -22,7 +22,7 @@ Kast gives each declaration an exact reference. Your agent can follow a relation
 | --- | --- |
 | Who calls the implementations of `Store.save`? | Follow implementations, then callers. |
 | Who calls both `charge` and `refund`? | [Intersect the caller sets](/shared-callers). |
-| Which public functions have no direct test calls? | [Subtract the functions tests call](/test-calls). |
+| Which public functions have no direct test calls? | [Keep the functions that no test calls](/test-calls). |
 
 ## Select fields
 
@@ -95,6 +95,7 @@ kast query --all --kind function --in orders --modifier suspend --fields name,lo
 | `--return-type CLASS` | Functions that return this class, and properties of this class. |
 | `--parameters '(TYPE, ...)'` | Functions with exactly this parameter list. |
 | `--none PART` | Declarations without any `annotation`, `modifier`, `receiver` or `context-parameter`. |
+| `--not-called-in DIR` | [Functions that no source below this directory calls](/test-calls). |
 | `--visibility LIST` | Declarations with one of these visibilities. |
 
 Write each class with its qualified name, such as `kotlin.String`. The Kotlin compiler evaluates each filter, so an import alias or a type that the source does not write still matches. A type filter compares the class itself: it finds no subtype, and no type parameter that the class bounds. A filter that takes a list keeps a declaration with any of its values. Repeat a filter to require more than one: `--modifier suspend --modifier inline` keeps functions with both.
@@ -172,7 +173,7 @@ Choose from `references`, `callers`, `callees`, `implementations`, `inheritors`,
 | `--union RESULT` | Declarations from either set. |
 | `--minus RESULT` | Declarations absent from the other set. |
 | `--with RESULT` | Left rows with a match in the other result. |
-| `--without RESULT` | Left rows with no match, such as [functions without direct test calls](/test-calls). |
+| `--without RESULT` | Left rows with no match. |
 
 Use the retained reference in place of `RESULT`. Kast applies stages in order. To keep the question in a file, [put the other set in the same request](#keep-a-question-in-one-file). `--minus` and `--without` require a complete right side: one omission there could put a spurious row in the answer.
 
@@ -191,7 +192,7 @@ References expire, so a script that combines sets must collect them again. A req
 }
 ```
 
-Kast runs that query first, in the same command. [Find functions without direct test calls](/test-calls) shows a complete file.
+Kast runs that query first, in the same command.
 
 ### Commit the file
 

@@ -27,6 +27,7 @@ internal val pipelineStages: Map<PublicCliFlag, PipelineStage> =
             PipelineStage { raw, _ ->
                 CliAbsentFact.entries.singleOrNull { it.spelling == raw }?.let { CliWhere(CliPredicate.None(it)) }
             },
+        PublicCliFlag.NOT_CALLED_IN to PipelineStage { raw, _ -> CliWhere(CliPredicate.NotCalledIn(sourcesIn(raw))) },
         PublicCliFlag.INTERSECT to PipelineStage { raw, _ -> CliIntersect(CliRetainedInput(raw)) },
         PublicCliFlag.UNION to PipelineStage { raw, _ -> CliUnion(CliRetainedInput(raw)) },
         PublicCliFlag.MINUS to PipelineStage { raw, _ -> CliDifference(CliRetainedInput(raw)) },
@@ -37,3 +38,12 @@ internal val pipelineStages: Map<PublicCliFlag, PipelineStage> =
 private fun declaredType(position: CliTypePosition) = PipelineStage { raw, _ ->
     CliWhere(CliPredicate.DeclaredType(position, raw))
 }
+
+/** Every imported source below [directory], also generated and test source. */
+private fun sourcesIn(directory: String): CliSourceDomain =
+    CliSourceDomain(
+        sourceSets = null,
+        directory = directory,
+        sourcePolicy = CliSourcePolicy.PRODUCTION_AND_TEST,
+        generatedSources = CliGeneratedSources.INCLUDE,
+    )
