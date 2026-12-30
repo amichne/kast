@@ -331,8 +331,7 @@ private data class ExplainedBodyIntent(
 )
 
 /** The reply that the Host gives when it refuses a phase before it starts. */
-@Serializable
-private data class HostRefusal(val failure: HostedEndpointFailure, val type: String = "HOST_REJECTED")
+@Serializable private data class HostRefusal(val failure: HostedEndpointFailure, val type: String = "HOST_REJECTED")
 
 /** The reply that the Host gives for a plan over unimported source. */
 @Serializable
