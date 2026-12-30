@@ -823,10 +823,12 @@ def parse_contract(value: object) -> HostedContract | Failure:
         "diagnostic.check",
         "declared-effects.check",
         "call-replacement.plan",
+        "inspection.run",
         "change.plan",
         "change.apply",
         "change.recover",
         "change.restore",
+        "change.cleanup",
     )
     if (
         len(capabilities) != len(names)

@@ -33,6 +33,8 @@ internal fun inputSchema(command: PublicCliCommandId): JsonObject =
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
             generatedRequestSchema(CallReplacementRecipeDocument.serializer())
         PublicCliCommandId.EDIT_RESTORE -> generatedRequestSchema(EditRestoreInput.serializer())
+        PublicCliCommandId.INSPECTION_RUN,
+        PublicCliCommandId.EDIT_CLEANUP -> generatedRequestSchema(InspectionInput.serializer())
         PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.RULE_BASELINE -> generatedRequestSchema(RuleFileDocument.serializer())
         PublicCliCommandId.EDIT_ADD_DECLARATION,
@@ -48,30 +50,28 @@ private fun actionInputSchema(action: String): JsonObject {
         .jsonObject
 }
 
+private fun describeOutputSchema(): JsonObject =
+    discoveryJson
+        .encodeToJsonElement(
+            SchemaUnion(
+                listOf(
+                    generatedRequestSchema(DescribeDocument.serializer(PublicCliCommandDescriptor.serializer())),
+                    generatedRequestSchema(
+                        DescribeDocument.serializer(ListSerializer(PublicCliInventoryEntry.serializer()))
+                    ),
+                    generatedRequestSchema(DescribeDocument.serializer(JsonObject.serializer())),
+                    generatedRequestSchema(DescribeDocument.serializer(PublicSchemaPageReply.serializer())),
+                    generatedRequestSchema(DescribeDocument.serializer(ListSerializer(PublicToolExample.serializer()))),
+                    generatedRequestSchema(AgentDescribeDocument.serializer()),
+                )
+            )
+        )
+        .jsonObject
+
 internal fun outputSchema(command: PublicCliCommandId): JsonObject =
     when (command) {
         PublicCliCommandId.QUERY_PLAN -> queryPlanOutputSchema()
-        PublicCliCommandId.DESCRIBE ->
-            discoveryJson
-                .encodeToJsonElement(
-                    SchemaUnion(
-                        listOf(
-                            generatedRequestSchema(
-                                DescribeDocument.serializer(PublicCliCommandDescriptor.serializer())
-                            ),
-                            generatedRequestSchema(
-                                DescribeDocument.serializer(ListSerializer(PublicCliInventoryEntry.serializer()))
-                            ),
-                            generatedRequestSchema(DescribeDocument.serializer(JsonObject.serializer())),
-                            generatedRequestSchema(DescribeDocument.serializer(PublicSchemaPageReply.serializer())),
-                            generatedRequestSchema(
-                                DescribeDocument.serializer(ListSerializer(PublicToolExample.serializer()))
-                            ),
-                            generatedRequestSchema(AgentDescribeDocument.serializer()),
-                        )
-                    )
-                )
-                .jsonObject
+        PublicCliCommandId.DESCRIBE -> describeOutputSchema()
         PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.DECLARED_EFFECTS_CHECK))
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT ->
@@ -81,6 +81,10 @@ internal fun outputSchema(command: PublicCliCommandId): JsonObject =
             )
         PublicCliCommandId.EDIT_RESTORE ->
             semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CHANGE_RESTORE))
+        PublicCliCommandId.INSPECTION_RUN ->
+            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.INSPECTION_RUN))
+        PublicCliCommandId.EDIT_CLEANUP ->
+            semanticReplySchema(installedSemanticResultSchema(CanonicalOperation.CHANGE_CLEANUP))
         PublicCliCommandId.RULE_CHECK ->
             ruleOutputSchema(
                 generatedRequestSchema(RuleCheckReport.serializer()),

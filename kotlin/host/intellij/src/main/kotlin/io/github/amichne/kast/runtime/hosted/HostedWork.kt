@@ -40,12 +40,14 @@ internal object HostedWork {
                 }
             "CHANGE_APPLY",
             "CHANGE_RECOVER",
-            "CHANGE_RESTORE" -> decodeChange(root, json)
+            "CHANGE_RESTORE",
+            "CHANGE_CLEANUP" -> decodeChange(root, json)
             "QUERY_RUN",
             "SOURCE_READ",
             "DIAGNOSTIC_CHECK",
             "DECLARED_EFFECTS_CHECK",
             "CALL_REPLACEMENT_PLAN",
+            "INSPECTION_RUN",
             "CHANGE_PLAN" ->
                 json.having("document") { envelope(text("document")) { decodeRead(root, text("type"), it) } }
             "DESCRIBE" -> json.having { Refinement.Refined(HostedRequest.Describe(root)) }
@@ -71,6 +73,10 @@ internal object HostedWork {
                 HostedChangeRequestType.CHANGE_RESTORE ->
                     CanonicalOperationWireBindings.changeRestore.decodeRequest(request).budgeted {
                         HostedRequest.RestoreChange(root, it)
+                    }
+                HostedChangeRequestType.CHANGE_CLEANUP ->
+                    CanonicalOperationWireBindings.changeCleanup.decodeRequest(request).budgeted {
+                        HostedRequest.CleanUp(root, it)
                     }
             }
         }
@@ -101,6 +107,10 @@ internal object HostedWork {
             "CALL_REPLACEMENT_PLAN" ->
                 CanonicalOperationWireBindings.callReplacementPlan.decodeRequest(request).budgeted {
                     HostedRequest.PlanCallReplacement(root, it)
+                }
+            "INSPECTION_RUN" ->
+                CanonicalOperationWireBindings.inspectionRun.decodeRequest(request).budgeted {
+                    HostedRequest.Inspect(root, it)
                 }
             else -> invalid
         }
@@ -159,4 +169,5 @@ private enum class HostedChangeRequestType {
     CHANGE_APPLY,
     CHANGE_RECOVER,
     CHANGE_RESTORE,
+    CHANGE_CLEANUP,
 }

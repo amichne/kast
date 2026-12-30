@@ -56,4 +56,6 @@ Did you add a source directory after Kast imported the project? The check is the
 
 The check lists each such directory in `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`. Run `kast stop`, then check again so that Kast imports the workspace.
 
+Some code compiles and your team still doesn’t want it. To find that, [run your inspection profile](/inspections).
+
 Clean diagnostics don’t mean that the change is right. Swap two parameters of the same type and every old call still compiles. After a signature change, [review the calls outside the diff](/review-changes) and run your tests.

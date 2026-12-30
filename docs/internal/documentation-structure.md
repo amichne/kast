@@ -53,6 +53,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/forbid-calls`](../public/forbid-calls.mdx) | Forbid direct calls of one function with a committed rule. |
 | | [`/edits`](../public/edits.mdx) | Choose and verify a controlled edit with `kast edit`. |
 | | [`/diagnostics`](../public/diagnostics.mdx) | Check Kotlin compiler diagnostics and coverage. |
+| | [`/inspections`](../public/inspections.mdx) | Run an inspection profile on Kotlin files and make its cleanup edits. |
 | | [`/test-calls`](../public/test-calls.mdx) | Find public functions with no direct test calls. |
 | | [`/review-changes`](../public/review-changes.mdx) | Review uses outside a diff. |
 | Guides → Build queries | [`/queries`](../public/queries.mdx) | Select fields, combine stages and read retained results. |

@@ -81,6 +81,14 @@ internal fun publicCliInputDiagnostic(failure: PublicCliInputFailure): String =
             is QueryFileFailure -> queryFileDiagnostic(failure)
             is RuleFileFailure -> ruleFileDiagnostic(failure)
             is RuleBaselineFailure -> ruleBaselineDiagnostic(failure)
+            is InspectionProfileUnread ->
+                when (failure.reason) {
+                    PublicInputReadFailure.IO ->
+                        "INSPECTION_PROFILE_UNREADABLE. Kast cannot read the profile. Check its path."
+                    PublicInputReadFailure.INVALID ->
+                        "MALFORMED_INSPECTION_PROFILE. A profile is one XML file in UTF-8."
+                    PublicInputReadFailure.TOO_LARGE -> "The inspection profile exceeds the protocol size limit."
+                }
             is RuleSarifFailure ->
                 "$failure. --format sarif needs ${failure.option} in the workspace, because a viewer " +
                     "finds no file outside it."

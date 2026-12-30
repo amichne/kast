@@ -62,6 +62,7 @@
               "forbid-calls",
               "edits",
               "diagnostics",
+              "inspections",
               "test-calls",
               "review-changes"
             ]
