@@ -4,6 +4,8 @@
 all pairs of `source` and `kast`, and the other half of `kast-before`. The seed decides the rest of the order.
 
 Each session has its own result file in the output directory. A second run of a block skips the sessions that have an answer.
+`run.json` there records what all sessions share, such as the Kast versions, the model and the commits. A block stops with `RUN_CHANGED`
+when one of them differs, so that no arm mixes two builds.
 The run stops at the first session that the harness broke, and before a session when the recorded cost reached the limit.
 
 Usage:
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import subprocess
 import time
@@ -24,8 +27,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Workspace, load, read_results
-from tool_suites_agent import Arm, Kast, SetupError, check_version, checkout
+from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Workspace, digest, load, read_results
+from tool_suites_agent import BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, SetupError, check_version, checkout, setting
 
 CONFIGS = Path(__file__).resolve().parent / "tool-suites"
 SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
@@ -58,6 +61,44 @@ def plan(cases: Sequence[Case], seed: int) -> dict[str, tuple[Planned, ...]]:
     before = tuple(Planned(case, Arm.BEFORE) for case in changed)
     pairs = tuple(Planned(case, arm) for case, arms in zip(chosen, first, strict=True) for arm in arms)
     return dict(zip(BLOCKS, (before[:half], pairs, before[half:]), strict=True))
+
+
+def _said(arguments: Sequence[str], work: Path) -> str:
+    return subprocess.run(arguments, cwd=work, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def shared(seed: int) -> dict[str, str]:
+    """What must stay equal in all sessions of a run."""
+    # The sessions read the skill of this checkout, and the harness grades with its code.
+    changed = _said(["git", "status", "--porcelain", "--", str(SKILL), str(CONFIGS.parent)], REPOSITORY)
+    if changed:
+        raise SetupError(f"UNCOMMITTED: commit these files, so that the run can name what it used:\n{changed}")
+    return {
+        "seed": str(seed),
+        "kast": setting("TOOL_SUITES_KAST_VERSION"),
+        "kast_before": BEFORE_VERSION,
+        "skill_before": BEFORE_SKILL_COMMIT,
+        "model": setting("TOOL_SUITES_MODEL"),
+        "effort": os.environ.get("TOOL_SUITES_EFFORT", "low"),
+        "claude": _said(["claude", "--version"], REPOSITORY),
+        "repository": _said(["git", "rev-parse", "HEAD"], REPOSITORY),
+        "cases": digest(load()),
+        **{workspace.value: _said(["git", "rev-parse", "HEAD"], checkout(workspace)) for workspace in (Workspace.HTTP4K, Workspace.KONSIST)},
+    }
+
+
+def bind(out: Path, now: dict[str, str]) -> None:
+    """Record the run in a new directory, or refuse a directory that holds sessions of another run."""
+    path = out / "run.json"
+    if path.is_file():
+        before = json.loads(path.read_text(encoding="utf-8"))
+        differ = [f"{name}: {before.get(name)} before, {now.get(name)} now" for name in sorted({*before, *now}) if before.get(name) != now.get(name)]
+        if differ:
+            raise SetupError(f"RUN_CHANGED: use a new directory, or restore {'; '.join(differ)}")
+        return
+    if any(out.glob("*.result.json")):
+        raise SetupError(f"RUN_UNKNOWN: {out} has results and no run.json")
+    path.write_text(json.dumps(now, indent=1) + "\n", encoding="utf-8")
 
 
 def spent(out: Path) -> float:
@@ -148,6 +189,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         kast = Kast.find()
         for arm in {planned.arm for planned in sessions}:
             check_version(arm, kast)
+        bind(out, shared(arguments.seed))
         (out / f"{arguments.block}.warm.json").write_text(json.dumps(warm(sessions, kast)) + "\n", encoding="utf-8")
         return run(sessions, out, arguments.limit_usd)
     except SetupError as error:

@@ -319,7 +319,8 @@ python3 tool_suites_run.py run before-2 --seed SEED --out RESULTS --limit-usd 40
 python3 tool_suites.py report RESULTS/*.result.json
 ```
 
-The run stops at a session that the harness broke. The same command continues, and keeps the result of the broken session.
+The run stops at a session that the harness broke. The same command continues, and keeps the result of the broken session. `RESULTS/run.json` records the
+Kast versions, the model and the commits of the run, and a block stops with `RUN_CHANGED` when one of them differs.
 
 ## Features without a suite
 
