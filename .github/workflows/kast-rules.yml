@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           install: false
       - name: Select the build and the commit that it checks
@@ -68,7 +68,7 @@ jobs:
         with:
           python-version-file: .python-version
       - name: Install the tools of the repository
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
       - name: Install the build
         run: mise run answer-truth:install
       - name: Check the kernel
