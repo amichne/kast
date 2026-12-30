@@ -281,6 +281,22 @@ class AgentTest(unittest.TestCase):
             agent.subprocess.run(confined.around([sandbox.python_inside(), "-I", "-c", "import os, sys; os.truncate(sys.argv[1], 0)", str(source)]), capture_output=True, check=False)
             self.assertEqual("text", source.read_text(encoding="utf-8"))
 
+    def test_the_checkout_gets_its_permissions_and_times_back(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            work = root / "work"
+            for arguments in (["init", "-q"], ["add", "src"]):
+                agent.subprocess.run(["git", *arguments], cwd=work, check=True)
+            paths = [work, work / "src", work / "src/a.kt", work / "build/a.class"]
+            state = lambda: [(path.stat().st_mode, path.stat().st_mtime_ns) for path in paths]
+            before = state()
+            with agent.kept_metadata(work):
+                agent.subprocess.run(confined.around(["sh", "-c", "touch -t 200001010000 src/a.kt; chmod 0 src/a.kt build/a.class src ."]), cwd=work, capture_output=True, check=False)
+                if sys.platform == "linux":
+                    self.assertEqual(0, work.stat().st_mode & 0o777)
+            self.assertEqual(before, state())
+
     def test_the_installation_is_where_kast_looks_for_it(self):
         with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.shutil, "which", return_value="/x/kast"), \
                 unittest.mock.patch.dict(agent.os.environ, {"HOME": made, "XDG_DATA_HOME": "/elsewhere"}):
