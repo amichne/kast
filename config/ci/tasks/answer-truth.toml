@@ -36,3 +36,26 @@ run = "config/answer-truth/answer-truth http4k-ask"
 extends = "fixed"
 description = "Check the tool suites, and prove on this system that no session can read an answer; .github/workflows/tool-suites.yml runs it on a Mac"
 run = "python3 -m unittest discover -s experiments/answer-truth -p test_tool_suites.py"
+
+["answer-truth:bubblewrap"]
+extends = "fixed"
+description = "[network] Install bubblewrap on Debian or Ubuntu, and prove that this machine permits its sandbox; the tool suites need it on Linux"
+run = '''
+set -eu
+as_root=
+[ "$(id -u)" = 0 ] || as_root=sudo
+$as_root apt-get update -qq
+$as_root apt-get install -y -qq --no-install-recommends bubblewrap >/dev/null
+bwrap --unshare-user --ro-bind / / --tmpfs /tmp true
+bwrap --version
+'''
+
+["answer-truth:older-kast"]
+extends = "fixed"
+description = "[macOS] [network] Replace this Mac's Kast with the older build of the comparison, and check its version; outside GitHub Actions only with ANSWER_TRUTH_REPLACE_INSTALLATION=1"
+run = '''
+set -eu
+command -v kast >/dev/null || brew install amichne/tap/kast
+ANSWER_TRUTH_BUILD=developer-v0.0.6305 config/answer-truth/answer-truth install
+kast --version | grep -F 0.0.6305
+'''
