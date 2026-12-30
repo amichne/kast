@@ -80,8 +80,8 @@ When a page opens, [`results.js`](../public/results.js) reads the results file f
 To publish a new result:
 
 1. Update the report under `experiments/`.
-2. Change the figures, the Kast version and the date of the run in `docs/results.json`.
-3. Run `mise run docs-results --write`. It puts the values on the pages and rejects a value that the report does not hold.
+2. Change the figures, the Kast version and the date of the run in `docs/results.json`. The `evidence` of a figure quotes the report, with `{}` in place of the number. Change it when that text of the report changes.
+3. Run `mise run docs-results --write`. It puts the values on the pages. It rejects a value unless the report holds its evidence exactly once.
 
 A sentence such as “none was wrong” can become false when a figure changes. Put it in a `data-result-claim`, which compares two keys, or a key and a whole number, with `=`, `<` or `>`. The page hides the sentence when the comparison fails, and `mise run docs-results` asks you to rewrite it.
 

@@ -12,7 +12,9 @@ PAGE = (
 )
 
 
-def repository(root: Path, *, wrong: int = 0, report: str, page: str = PAGE) -> Path:
+def repository(
+    root: Path, *, exact: int = 2110, wrong: int = 0, report: str, page: str = PAGE
+) -> Path:
     document = {
         "format": 1,
         "runs": {
@@ -21,8 +23,8 @@ def repository(root: Path, *, wrong: int = 0, report: str, page: str = PAGE) -> 
                 "date": "2027-01-04",
                 "report": "report.md",
                 "figures": {
-                    "exact": {"value": 2110, "unit": "lists"},
-                    "wrong": {"value": wrong, "unit": "lists"},
+                    "exact": {"value": exact, "unit": "lists", "evidence": "{} exact"},
+                    "wrong": {"value": wrong, "unit": "lists", "evidence": "{} wrong"},
                 },
             }
         },
@@ -56,12 +58,23 @@ def test_a_claim_that_a_new_result_breaks_needs_an_author(
     assert "rewrite the claim that needs uses.wrong = 0" in capsys.readouterr().out
 
 
-def test_a_figure_must_be_in_its_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    root = repository(tmp_path, report="Kast 1.0.3: 12,110 exact, 0.5% wrong.")
+@pytest.mark.parametrize(
+    ("exact", "wrong", "report"),
+    [
+        (2110, 0, "12,110 exact, 10 wrong."),
+        (0, 2110, "2,110 exact, 0 wrong."),
+        (2110, 0, "2,110 exact, 0 wrong. An older run: 2,110 exact, 0 wrong."),
+    ],
+    ids=["part of a longer number", "swapped figures", "two places"],
+)
+def test_a_figure_must_be_at_one_place_in_its_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], exact: int, wrong: int, report: str
+) -> None:
+    root = repository(tmp_path, exact=exact, wrong=wrong, report=f"Kast 1.0.3: {report}")
     assert results.main(root, ["--write"]) == 1
     output = capsys.readouterr().out
-    assert "report.md does not hold uses.exact = 2110" in output
-    assert "report.md does not hold uses.wrong = 0" in output
+    assert f"report.md does not hold uses.exact once as: {exact:,} exact" in output
+    assert f"report.md does not hold uses.wrong once as: {wrong:,} wrong" in output
 
 
 @pytest.mark.parametrize(
