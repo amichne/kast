@@ -11,8 +11,9 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
 /**
- * A class declared in a function, and each of its members, has no qualified name. Each expected use is an offset in the
- * fixture text, so an answer that misses a use or adds one fails.
+ * A class declared in a function, and each of its members, has no qualified name. The same holds for the members in the
+ * body of an enum entry. Each expected use is an offset in the fixture text, so an answer that misses a use or adds one
+ * fails.
  */
 class NativeLocalClassTest : NativeReferenceFixtureTest() {
     override val fixtureSdkName = "local-class-jdk"
@@ -86,6 +87,10 @@ class NativeLocalClassTest : NativeReferenceFixtureTest() {
     fun testAMemberOfALocalClassIsACaller() = assertCallers(CALLERS, "fun called()", "act", "outer")
 
     fun testALocalClassIsACallerOfItsSuperclassConstructor() = assertCallers(CALLERS, "open class Base", "Sub")
+
+    fun testMemberOfAnEnumEntry() = assertUses(ENUM_ENTRY, "fun held()", "held() // own call")
+
+    fun testAMemberOfAnEnumEntryIsACaller() = assertCallers(ENUM_ENTRY, "fun called()", "act")
 
     private fun assertUses(source: String, declaration: String, vararg uses: String) {
         val batch = complete(source, declaration, RelationMeaning.References)
@@ -278,5 +283,17 @@ fun outer() {
     }
     Sub().act()
     called()
+}
+"""
+
+private const val ENUM_ENTRY =
+    """package proof
+fun called() = 1
+enum class Mode {
+    First {
+        override fun act() = called() + held() // own call
+        fun held() = 1
+    };
+    abstract fun act(): Int
 }
 """
