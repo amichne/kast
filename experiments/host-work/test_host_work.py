@@ -205,6 +205,19 @@ class HostTest(unittest.TestCase):
         with self.assertRaisesRegex(MeasurementError, "PARTIAL_ANSWER"):
             host.answer_digest(answer("a", 1, "PARTIAL"))
 
+    def test_a_query_answer_must_be_complete_and_hold_every_row(self) -> None:
+        def answer(token: str, line: int, state: str = "COMPLETE", **more: object) -> str:
+            scan = {"inventory_nanoseconds": len(token), "ordering": "FILE"}
+            document = {"items": [{"ref": token, "line": line}], "live": {"host": token}, "discovery_observations": [scan], **more}
+            return json.dumps({"type": state, "document": document})
+
+        self.assertEqual(host.answer_digest(answer("a", 1)), host.answer_digest(answer("bb", 1)))
+        self.assertNotEqual(host.answer_digest(answer("a", 1)), host.answer_digest(answer("a", 2)))
+        with self.assertRaisesRegex(MeasurementError, "PARTIAL_ANSWER.*FAILURES"):
+            host.answer_digest(answer("a", 1, "PARTIAL", completeness={"gaps": ["FAILURES"]}))
+        with self.assertRaisesRegex(MeasurementError, "PAGED_ANSWER"):
+            host.answer_digest(answer("a", 1, next_cursor=78))
+
     def test_a_container_reads_the_state_of_its_current_generation(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

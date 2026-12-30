@@ -28,6 +28,10 @@ PLUGIN = "kast-ide-hosted"
 CONTRACT_FIELDS = ("runtimeProtocolIdentity", "operationRegistryDigest", "wireSchemaDigest", "capabilities")
 # Tokens that name one saved answer or one generation. They differ between two equal answers.
 TOKEN_FIELDS = frozenset({"ref", "result"})
+# `kast query` also names the Host that answered, and the time of each part of a declaration scan.
+QUERY_RUN_FIELDS = TOKEN_FIELDS | {
+    "declaration_scan_nanoseconds", "inventory_nanoseconds", "live", "projection_nanoseconds", "reference", "row_id",
+}
 # Every path that can change the built Host. A record serves other code only when all of them are equal.
 BUILD_INPUTS = ("build-logic", "build.gradle.kts", "buildSrc", "gradle", "gradle.properties", "kotlin", "settings.gradle.kts")
 # The Host writes a receipt after it sends the answer.
@@ -72,22 +76,41 @@ def plugin_contract(plugin: Path) -> Mapping[str, object]:
         return as_object(decode(jar.read("hosted-contract.json").decode(), "hosted-contract.json"), "hosted-contract.json")
 
 
-def answer_digest(body: str) -> str:
-    """Digest a complete answer without the tokens that name it."""
+def require_complete(state: str, detail: object) -> None:
+    if state != "COMPLETE":
+        raise MeasurementError(f"PARTIAL_ANSWER: a partial answer has less work, so nothing was recorded: {json.dumps(detail)[:600]}")
+
+
+def complete_answer(body: str) -> tuple[Mapping[str, object], frozenset[str]]:
+    """The complete answer in `body`, and its fields that differ between two equal answers."""
     root = as_object(decode(body, "answer"), "answer")
-    completeness = as_object(field(root, "completeness", "answer"), "answer.completeness")
-    if text(completeness, "state", "answer.completeness") != "COMPLETE":
-        raise MeasurementError(f"PARTIAL_ANSWER: a partial answer has less work, so nothing was recorded: {json.dumps(completeness)[:600]}")
+    if "document" not in root:
+        completeness = as_object(field(root, "completeness", "answer"), "answer.completeness")
+        require_complete(text(completeness, "state", "answer.completeness"), completeness)
+        return root, TOKEN_FIELDS
+    document = as_object(field(root, "document", "answer"), "answer.document")
+    require_complete(text(root, "type", "answer"), document.get("completeness"))
+    if "next_cursor" in document:
+        raise MeasurementError(
+            "PAGED_ANSWER: the reply holds only the first rows, so a lost row could stay unseen; "
+            "raise --max-results and --max-returned-bytes in the ruler"
+        )
+    return document, QUERY_RUN_FIELDS
+
+
+def answer_digest(body: str) -> str:
+    """Digest a complete answer without the fields that differ between two equal answers."""
+    answer, ignored = complete_answer(body)
 
     def stable(value: object) -> object:
         if isinstance(value, dict):
             fields = as_object(value, "answer")  # pyright: ignore[reportUnknownArgumentType]
-            return {name: stable(item) for name, item in fields.items() if name not in TOKEN_FIELDS}
+            return {name: stable(item) for name, item in fields.items() if name not in ignored}
         if isinstance(value, list):
             return [stable(item) for item in as_list(value, "answer")]  # pyright: ignore[reportUnknownArgumentType]
         return value
 
-    return "sha256:" + hashlib.sha256(json.dumps(stable(root), sort_keys=True).encode()).hexdigest()
+    return "sha256:" + hashlib.sha256(json.dumps(stable(answer), sort_keys=True).encode()).hexdigest()
 
 
 def this_machine() -> Machine:
