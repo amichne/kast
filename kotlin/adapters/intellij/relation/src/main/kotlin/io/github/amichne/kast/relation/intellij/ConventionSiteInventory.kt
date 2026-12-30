@@ -310,8 +310,9 @@ internal sealed interface ConventionSiteSearch {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                         !spells(psi.viewProvider.contents) -> true
                         else ->
-                            psi.conventionSites(admission, syntax::admits).filter(admits).all {
-                                references.process(it, collector, process)
+                            psi.conventionSites(admission, syntax::admits).all { site ->
+                                admission.check()
+                                !admits(site) || references.process(site, collector, process)
                             }
                     }
                 }
