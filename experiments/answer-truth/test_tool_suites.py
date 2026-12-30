@@ -330,6 +330,19 @@ class RunTest(unittest.TestCase):
             self.assertEqual(1, len(list(out.glob(f"{names[1]}.broken-*"))))
             self.assertEqual(3.0 + runner.UNKNOWN_USD, runner.spent(out))
 
+    def test_a_directory_takes_the_sessions_of_one_run_only(self):
+        now = {"kast": "0.0.1", "model": "m"}
+        with tempfile.TemporaryDirectory() as made:
+            out = Path(made)
+            runner.bind(out, now)
+            runner.bind(out, dict(now))
+            with self.assertRaisesRegex(agent.SetupError, "RUN_CHANGED: .* kast: 0.0.1 before, 0.0.2 now$"):
+                runner.bind(out, now | {"kast": "0.0.2"})
+            (out / "run.json").unlink()
+            (out / "a.kast.result.json").write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(agent.SetupError, "RUN_UNKNOWN"):
+                runner.bind(out, now)
+
     def test_the_limit_stops_the_run_before_the_next_session(self):
         with tempfile.TemporaryDirectory() as made:
             code, asked, said = self.start(Path(made), 2.0)
