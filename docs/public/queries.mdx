@@ -85,6 +85,8 @@ Add a filter to keep only the declarations that match it. For example, list ever
 kast query --all --kind function --in orders --modifier suspend --fields name,location
 ```
 
+Lambdas and anonymous functions, such as `fun(id: String): Order { ... }`, are expressions, not declarations. No list contains them.
+
 | Flag | What it keeps |
 | --- | --- |
 | `--annotation CLASS` | Declarations with this annotation. An annotation of the receiver or of a function parameter does not count. |
