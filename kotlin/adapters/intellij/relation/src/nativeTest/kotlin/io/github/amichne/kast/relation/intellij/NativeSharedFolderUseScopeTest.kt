@@ -42,6 +42,32 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertEquals(EACH_USE, fixture.files(RelationMeaning.References, "Base"))
         assertEquals(EACH_USE, fixture.files(RelationMeaning.Inheritors, "Base"))
         assertEquals(emptyList<String>(), fixture.files(RelationMeaning.References, "hidden"))
+        assertEquals(
+            "An operator has no name at its call",
+            EACH_USE.filter { it.endsWith(".kt") },
+            fixture.files(RelationMeaning.References, "plus"),
+        )
+    }
+
+    /**
+     * The compiler session of a module can hold an earlier reading of the shared file than the search does. Then the
+     * two have different objects for one class. It happens after some of the drops, so one search does not prove the
+     * rule.
+     */
+    fun testAClassStaysTheSameClassAfterThePlatformReadsItsFileAgain() {
+        ExtensionTestUtil.addExtensions(
+            UseScopeEnlarger.EP_NAME,
+            listOf(SharedFolderUseScope()),
+            testRootDisposable,
+        )
+        val fixture = sharedFolderFixture()
+        repeat(READINGS) {
+            assertEquals(EACH_USE, fixture.files(RelationMeaning.References, "Base"))
+            ApplicationManager.getApplication().invokeAndWait { psiManager.dropPsiCaches() }
+            assertEquals(EACH_USE, fixture.files(RelationMeaning.References, "target"))
+            assertEquals(EACH_USE, fixture.files(RelationMeaning.Inheritors, "Base"))
+            assertEquals(EACH_USE, fixture.files(RelationMeaning.Implementations, "Base"))
+        }
     }
 
     /** IntelliJ reads the folder for one of the two modules, and that module does not see the sources of the other. */
@@ -50,15 +76,27 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         val folder = fixture.callerFile.parent
         val missed = runReadAction {
             listOf("First", "Second", "AfterFirst").associateWith { name ->
-                SharedFolderFacts(declaration(folderOf(name), "in$name")).canMissSubject(folder.toNioPath())
+                SharedFolderFacts(declaration(folderOf(name), "in$name"), setOf("in$name"))
+                    .canMissSubject(folder.toNioPath())
             }
         }
         assertEquals(1, listOf("First", "Second").count { missed.getValue(it) })
         assertEquals(false, missed.getValue("AfterFirst"))
         val declared = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "target")).canMissSubject(folder.toNioPath())
+            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target"))
+                .canMissSubject(folder.toNioPath())
         }
         assertEquals(false, declared)
+    }
+
+    /** `First` and `Second` each add a `choose(String)`, so `choose("")` can bind to `choose(Any)` in one of them. */
+    fun testASharedFolderCanMissADeclarationThatOnlyItsReadingModuleOverloads() {
+        val fixture = sharedFolderFixture()
+        val missed = runReadAction {
+            SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"))
+                .canMissSubject(fixture.callerFile.parent.toNioPath())
+        }
+        assertEquals(true, missed)
     }
 
     private fun folderOf(name: String): VirtualFile =
@@ -153,6 +191,8 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         )
 }
 
+private const val READINGS = 20
+
 private val EACH_USE =
     listOf("AfterFirst", "AfterSecond", "First", "Second").flatMap { listOf("$it.kt", "Java$it.java") }.sorted()
 
@@ -163,6 +203,8 @@ private val SHARED =
     const val LIMIT: Int = 4
     open class Base
     private fun hidden(): Int = 2
+    fun choose(value: Any): Int = 1
+    class Money { operator fun plus(other: Money): Money = other }
     """
         .trimIndent()
 
@@ -171,10 +213,13 @@ private fun use(name: String): String =
     package ${name.lowercase()}
     import shared.Base
     import shared.LIMIT
+    import shared.Money
     import shared.target
     class Sub$name : Base()
     fun in$name(): Int = target() + LIMIT
     fun hidden(): Int = 3
+    fun choose(value: String): Int = 2
+    fun sum$name(): Money = Money() + Money()
     """
         .trimIndent()
 

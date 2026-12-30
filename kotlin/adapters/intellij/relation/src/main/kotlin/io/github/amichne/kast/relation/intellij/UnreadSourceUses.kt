@@ -44,7 +44,11 @@ internal class UnreadSourceUses(
                     when (val rows = UnreadRows.of(plan, observation)) {
                         UnreadRows.None -> emptyList()
                         is UnreadRows.Possible ->
-                            sites(request, rows.evidence, SharedFolderFacts(plan.subject)::canMissSubject)
+                            sites(
+                                request,
+                                rows.evidence,
+                                SharedFolderFacts(plan.subject, rows.names)::canMissSubject,
+                            )
                     }
         }
 
@@ -87,7 +91,8 @@ internal class UnreadSourceUses(
 private sealed interface UnreadRows {
     data object None : UnreadRows
 
-    data class Possible(val evidence: UnreadSourceEvidence) : UnreadRows
+    /** [names] are those of the declarations that a row can name. */
+    data class Possible(val names: Set<String>, val evidence: UnreadSourceEvidence) : UnreadRows
 
     companion object {
         fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): UnreadRows =
@@ -99,35 +104,41 @@ private sealed interface UnreadRows {
                 is IntellijRelationPlan.References -> of(plan.subject) { uses(plan, observation) }
             }
 
-        private fun of(subject: PsiNamedElement, evidence: () -> UnreadSourceEvidence): UnreadRows =
+        private fun of(subject: PsiNamedElement, rows: () -> Possible): UnreadRows =
             when {
                 subject.isLocal() -> None
-                subject.isPrivate() -> Possible(UnreadSourceEvidence.OfPrivate(evidence()))
-                else -> Possible(evidence())
+                subject.isPrivate() -> rows().let { it.copy(evidence = UnreadSourceEvidence.OfPrivate(it.evidence)) }
+                else -> rows()
             }
 
         private fun definitions(
             plan: IntellijRelationPlan.Definitions,
             observation: IntellijReadObservation,
-        ): UnreadSourceEvidence =
-            UnreadSourceEvidence.Names(
+        ): Possible {
+            val names =
                 plan.names(observation) { declaration ->
                     if (declaration is KtClassOrObject || declaration is PsiClass)
                         declaration.namesWithSubtypes(observation)
                     else declaration.usedNames()
                 }
-            )
+            return Possible(names, UnreadSourceEvidence.Names(names))
+        }
 
         private fun uses(
             plan: IntellijRelationPlan.References,
             observation: IntellijReadObservation,
-        ): UnreadSourceEvidence =
-            UnreadSourceEvidence.NamesOrSyntax(
-                names = plan.names(observation) { it.usedNames() },
-                methods = plan.names(observation) { it.methodNames() },
-                kotlin = plan.kotlinCallSyntax(),
-                propertyByName = plan.subject.isPropertyByName(),
+        ): Possible {
+            val names = plan.names(observation) { it.usedNames() }
+            return Possible(
+                names,
+                UnreadSourceEvidence.NamesOrSyntax(
+                    names = names,
+                    methods = plan.names(observation) { it.methodNames() },
+                    kotlin = plan.kotlinCallSyntax(),
+                    propertyByName = plan.subject.isPropertyByName(),
+                ),
             )
+        }
     }
 }
 

@@ -140,7 +140,8 @@ private fun List<PsiMember>.holdsMemberOfAnotherFacade(site: PsiJavaCodeReferenc
     return origin != null && used !in this && any { (it as? KtLightMember<*>)?.kotlinOrigin?.isAt(origin) == true }
 }
 
-private fun PsiElement.isAt(other: PsiElement): Boolean =
+/** Whether both are the same place in the same file, also when the platform read the file more than once. */
+internal fun PsiElement.isAt(other: PsiElement): Boolean =
     textRange == other.textRange && containingFile.virtualFile == other.containingFile.virtualFile
 
 private class JavaNameSites(val found: Set<PsiJavaCodeReferenceElement>, val exhausted: Boolean) {
