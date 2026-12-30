@@ -12,6 +12,7 @@ import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.kdoc.psi.api.KDoc
+import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtImportDirective
 
 /**
@@ -95,6 +96,9 @@ internal fun IntellijK2RelationProjection.confirmDeclaration(
     declaration: PsiNamedElement,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
+    // Native search of a primary constructor property also gives the later reads of an entry that reads the property.
+    // Such a read names the local variable, which is never the subject of a relation.
+    if (declaration is KtDestructuringDeclarationEntry) return IntellijReferenceTargetResult.Different
     // A counterpart can be in a library, which has no evidence of its own here.
     val evidence =
         counterparts.evidence(declaration)

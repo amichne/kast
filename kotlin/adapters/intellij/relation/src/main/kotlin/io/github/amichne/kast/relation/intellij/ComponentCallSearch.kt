@@ -114,6 +114,7 @@ internal class ComponentCallSearch(
     private fun PsiFile.componentCalls(admission: NativeRelationScopeAdmission): List<ComponentCall> =
         conventionSites(admission) { it is KtDestructuringDeclarationEntry }
             .filterIsInstance<KtDestructuringDeclarationEntry>()
+            .filterNot { it.readsPropertyByName(projection.observation) }
             .mapNotNull { entry ->
                 admission.check()
                 entry.calledPosition()?.let { position ->

@@ -102,7 +102,8 @@ internal fun PsiElement.conventionRoles(): List<ConventionCallRole> =
             }
         is KtArrayAccessExpression -> listOf(ConventionCallRole.GET, ConventionCallRole.SET)
         is KtDestructuringDeclarationEntry ->
-            if (name == IGNORED_DESTRUCTURING_ENTRY) emptyList() else listOf(ConventionCallRole.COMPONENT)
+            if (name == IGNORED_DESTRUCTURING_ENTRY && initializer == null) emptyList()
+            else listOf(ConventionCallRole.COMPONENT)
         is KtForExpression -> listOf(ConventionCallRole.ITERATOR, ConventionCallRole.HAS_NEXT, ConventionCallRole.NEXT)
         is KtPropertyDelegate ->
             listOf(
@@ -147,7 +148,7 @@ private fun KtOperationReferenceExpression.comparesWithNull(): Boolean {
 
 private fun KtOperationReferenceExpression.operationToken() = getReferencedNameElementType()
 
-/** Kotlin calls no component function for an ignored entry. */
+/** Kotlin calls no component function for an ignored entry. But `(val _ = size)` reads `size`. */
 private const val IGNORED_DESTRUCTURING_ENTRY = "_"
 
 /** Control flow, identity, casts, type tests, and plain assignment have no convention function. */
@@ -187,8 +188,8 @@ internal fun IntellijK2RelationProjection.resolveConvention(
         ConventionCallRole.JAVA_SETTER -> resolveJavaAccessor(reference, role)
         ConventionCallRole.KOTLIN_PROPERTY -> resolvePropertyCall(reference)
         ConventionCallRole.VALUE_INVOKE -> resolveValueInvocation(reference)
+        ConventionCallRole.COMPONENT -> resolveDestructuring(reference)
         ConventionCallRole.OPERATOR,
-        ConventionCallRole.COMPONENT,
         ConventionCallRole.GET,
         ConventionCallRole.SET,
         ConventionCallRole.ITERATOR,
@@ -200,7 +201,7 @@ internal fun IntellijK2RelationProjection.resolveConvention(
         ConventionCallRole.INVOKE -> resolveConventionFunction(reference, role)
     }
 
-private fun IntellijK2RelationProjection.resolveConventionFunction(
+internal fun IntellijK2RelationProjection.resolveConventionFunction(
     reference: KtReference,
     role: ConventionCallRole,
 ): ConventionCallTarget =
@@ -243,12 +244,16 @@ internal fun KaSession.selectedConvention(
 
 internal fun KaModule.isBinary(): Boolean = this is KaLibraryModule || this is KaBuiltinsModule
 
-/** A convention reference can select several functions; a subject is named when any selected target is exact. */
+/**
+ * A convention reference can select several functions, and a destructuring entry can select a property. A subject is
+ * named when any selected target is exact.
+ */
 internal fun IntellijK2RelationProjection.resolveConventionTargets(
     reference: KtReference
 ): List<IntellijK2ResolvedDeclaration> =
     observation.observedAnalyze(reference.element) {
-        conventionSymbols(reference).filterIsInstance<KaNamedFunctionSymbol>().map {
+        val functions = conventionSymbols(reference).filterIsInstance<KaNamedFunctionSymbol>()
+        (functions + listOfNotNull(destructuredProperty(reference)?.readDeclaration())).map {
             resolvedSymbolDeclaration(it, observation)
         }
     }
