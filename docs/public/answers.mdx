@@ -12,28 +12,62 @@ keywords:
 icon: "circle-check"
 ---
 
-One resolved reference proves that a function has a use. Proving it has **no uses** takes more: Kast must cover the requested scope, account for every candidate and deliver the evidence without failures or omissions. A preview or a [single page](/queries#read-a-retained-result) cannot establish that.
+One line of code proves that a function has a use. What would prove that it has none?
+
+Suppose the project has 4,001 files. A tool reads 4,000 of them, finds nothing and stops. The call could be in the last file.
+
+“Nothing uses it” is a claim about every place a use could be. Kast makes that claim only after it covers the scope you asked for, accounts for each candidate and delivers all the evidence. A preview or a [single page](/queries#read-a-retained-result) can’t establish it.
 
 ## Match the claim to the answer
 
 <img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these matches. Complete and empty means none in scope. An incomplete answer establishes only the matches shown." />
 
+So two empty lists can mean opposite things. An empty, complete list exits `0`: nothing in that scope matches the question. An empty list that is not complete exits `10`: you don’t know yet. A text search shows the same blank screen for both.
+
 If Kast rejects the request, there is no answer to interpret. [Check the reason](/fix-errors#a-query-does-not-finish) before retrying.
 
 ## Check what you asked for
 
-Suppose your agent reports “nothing uses `refund`.” Three choices determine what Kast actually proved:
+Your agent reports “nothing uses `refund`.” Which `refund`? Used how? Looked where? Three choices decide what Kast actually proved.
 
 - **Declaration.** A result for `refund(Order)` says nothing about `refund(Invoice)`. Check the [overload](/find-uses#select-an-overload).
 - **Relationship.** `checkout::refund` can refer to a function without calling it there. A [list of callers](/callers) cannot replace a [list of uses](/find-uses#before-you-delete-a-function).
-- **Scope.** A search limited to `main` excludes tests. Kast reads every module and source set that Gradle imports. In an Android module, that is [one build variant](/workspace-settings#android-projects). In a Kotlin Multiplatform project, a call in common code to an `expect` declaration is also a use of each `actual` declaration. When a file that Kast cannot compile contains the name, such as Groovy source, Scala source, another Android build variant or a Multiplatform target that the build leaves out, the answer is not complete and names that file. Kast does not import a Gradle included build or `buildSrc`. `kast find` names each of them that contains the name. Even a complete static search cannot rule out runtime lookups through reflection or dependency injection.
-- **Gradle model.** Kast imports the build again after a change of a build script, a version catalog, `gradle.properties` or `local.properties`. It does not always see a change of another file that a build script reads, of a script that `apply(from = …)` reads from another directory than a project directory, of a script in `init.d`, or of the source of `buildSrc` and of included builds. When such a change adds or removes modules, source directories or dependencies, change a build script too. A new comment is not enough, because Kast can leave comments out of the comparison.
+- **Scope.** A search limited to `main` excludes tests. Without a limit, Kast reads every module and source set that Gradle imports.
 
-If a call appears inside a lambda, check [who invokes it](/lambda-callers). If the answer relies on a rule, cite the [declared effect set and rule](/callbacks#what-a-declared-effect-changes). If a use appears missing, check text matches and [diagnostics](/diagnostics) for unresolved dependencies.
+### What counts as the whole project
+
+The Gradle build that Kast imported decides which source is in scope.
+
+- **Android.** Each module has [one build variant](/workspace-settings#android-projects) in scope.
+- **Kotlin Multiplatform.** A call in common code to an `expect` declaration is also a use of each `actual` declaration.
+- **Files that Kast cannot compile.** Groovy, Scala, another Android variant or a target that the build leaves out can still contain the name. The answer is then not complete, and it names the file.
+- **Included builds and `buildSrc`.** Kast does not import them. `kast find` names each one that contains the name.
+- **Run time.** Even a complete static search cannot rule out a lookup through reflection or dependency injection.
+
+### When the build changes
+
+Change a build script, a version catalog, `gradle.properties` or `local.properties`, and Kast imports the build again before it answers.
+
+It can miss a change in these places:
+
+- another file that a build script reads
+- a script that `apply(from = …)` reads from outside the project directories
+- a script in `init.d`
+- the source of `buildSrc` or of an included build
+
+If such a change adds or removes modules, source directories or dependencies, change a build script too. Change more than a comment, because Kast can leave comments out of the comparison.
+
+### When a use seems to be missing
+
+If the call is inside a lambda, check [who invokes it](/lambda-callers). If the answer relies on a rule, cite the [declared effect set and rule](/callbacks#what-a-declared-effect-changes). For anything else, check text matches and [diagnostics](/diagnostics) for unresolved dependencies.
 
 ## Accept a partial answer
 
-A partial list can tell your agent where to look. It cannot justify “none.” That distinction matters when the agent [combines results](/queries#combine-results): subtracting an incomplete list of test calls could make a tested function look untested. Kast requires a complete right side for both `--minus` and `--without`.
+A partial list can tell your agent where to look. It can’t justify “none.”
+
+In review, that cuts both ways. If a partial list shows a broken call, you’ve found your bug. If a partial list is empty, you’ve learned nothing about the calls it couldn’t settle.
+
+It matters most when the agent [combines results](/queries#combine-results). Subtract an incomplete list of test calls and a tested function looks untested. Kast requires a complete right side for both `--minus` and `--without`.
 
 If Kast can tell before reading the results that the search will be incomplete, it rejects the request by default. To see the rows Kast can prove, rerun one of the following commands with `--accepted-completeness=partial`.
 
@@ -50,7 +84,9 @@ If Kast can tell before reading the results that the search will be incomplete, 
 
 ## How we check complete lists
 
-“Complete” is a claim that you can test, so we test it against sources that share nothing with Kast’s search. We built [http4k](https://github.com/http4k/http4k), asked Kast <span data-result="lists.kast">1.0.2</span> a total of <span data-result="lists.questions">2,802</span> questions about its `core/core` module and its other modules, and compared every complete list with the compiler’s warnings, the compiled class files or the source text.
+Printing the word *complete* proves nothing by itself. So we check it against sources that share nothing with Kast’s search.
+
+We built [http4k](https://github.com/http4k/http4k), asked Kast <span data-result="lists.kast">1.0.2</span> a total of <span data-result="lists.questions">2,802</span> questions about its `core/core` module and its other modules, and compared every complete list with the compiler’s warnings, the compiled class files or the source text.
 
 | Question | Complete lists |
 | --- | ---: |
@@ -63,7 +99,9 @@ If Kast can tell before reading the results that the search will be incomplete, 
 | [Which files in this module use that module?](/module-boundaries) | <span data-result="lists.boundary">169</span> |
 | **Total** | **<span data-result="lists.complete">2,107</span>** |
 
-<span data-result-claim="lists.wrong = 0">**None of the <span data-result="lists.complete">2,107</span> complete lists was wrong.**</span> Kast reported the other <span data-result="lists.open">695</span> answers as incomplete, often because a function value, such as a lambda, goes to code that decides when to run it. You can [follow that lambda](/lambda-callers) or [declare what the code does with it](/callbacks).
+<span data-result-claim="lists.wrong = 0">**None of the <span data-result="lists.complete">2,107</span> complete lists was wrong.**</span>
+
+Kast reported the other <span data-result="lists.open">695</span> answers as incomplete, often because a function value, such as a lambda, goes to code that decides when to run it. You can [follow that lambda](/lambda-callers) or [declare what the code does with it](/callbacks).
 
 The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md) has the method, the commands and the checks. A [second test](https://github.com/amichne/kast/tree/main/experiments/answer-truth#closure-cases) covers each kind of claim on small projects that you can read, including Kotlin Multiplatform, Lombok, compiler plugins, Groovy and Scala source, and cases that Kast must refuse. For uses, see [the comparison with the compiler](/find-uses#which-calls-does-text-search-miss).
 

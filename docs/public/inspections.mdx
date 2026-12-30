@@ -1,7 +1,7 @@
 ---
-title: "How do I run an IntelliJ inspection profile?"
+title: "Does this code follow our inspection profile?"
 sidebarTitle: "Run an inspection profile"
-description: "Run the inspections of an IntelliJ IDEA inspection profile on Kotlin files from a terminal, and make the edits that IntelliJ marks for Code Cleanup."
+description: "Run the inspections of an IntelliJ IDEA inspection profile on Kotlin files from a terminal, and make the edits that the IDE marks for Code Cleanup."
 keywords:
   - "kast inspection run"
   - "kast edit cleanup"
@@ -11,17 +11,19 @@ keywords:
 icon: "broom"
 ---
 
-A team can commit an inspection profile, such as `.idea/inspectionProfiles/Team.xml`. Kast runs the same profile on Kotlin files without an open IDE window.
+Your agent just finished `Cart.kt`. It compiles. You open the file, and your IDE underlines a return type that your team always removes.
+
+Your team committed that rule in an inspection profile, such as `.idea/inspectionProfiles/Team.xml`. Your agent never saw the underline. Kast runs the same IntelliJ IDEA profile on Kotlin files, with no IDE window open:
 
 ```bash
 kast inspection run --path src/main/kotlin --profile .idea/inspectionProfiles/Team.xml --json
 ```
 
-`--path` is one Kotlin file or a directory below the workspace root. Use `.` for the whole workspace. A relative `--profile` starts at the current directory. This command writes no file.
+`--path` is one Kotlin file or a directory below the workspace root. Use `.` for the whole workspace. A relative `--profile` starts at the current directory. The command writes no file.
 
 ## Read the findings
 
-`document.result.findings` has one entry for each problem:
+Here’s that return type. `document.result.findings` has one entry for each problem:
 
 ```json
 {
@@ -36,21 +38,25 @@ kast inspection run --path src/main/kotlin --profile .idea/inspectionProfiles/Te
 }
 ```
 
-`rule` is the name that the profile uses. A profile can turn a rule off, change its severity or limit it to a scope, and `@Suppress` in the source also applies. IntelliJ writes only the changes of a profile, so a rule that the file does not name has its default state in the installed IDE.
+`rule` is the name that the profile uses. The profile can turn a rule off, change its severity or limit it to a scope, and `@Suppress` in the source also applies.
+
+What about a rule that the file doesn’t name? A profile holds only your changes, so that rule has its default state in the installed IDE.
 
 The message of a `RunBlocking` finding has one more line for each call on the path from the coroutine to `runBlocking`.
 
-Status `0` means that the answer is complete, also when it has findings. A script must read the findings.
+Status `0` means that the answer is complete, even when it has findings. A script must read the findings.
 
 ## Complete a partial answer
 
-A profile that names no rule gives a complete answer for source that compiles. When Kast did not read something, `document.result.gaps` names it, and the answer is [partial](/answers) and exits `10`. Each entry of `inspections` and `files` has a `next_action`:
+No findings. Did Kast run every rule?
+
+If it couldn’t, it says so. `document.result.gaps` names what Kast did not read, and the answer is [partial](/answers) and exits `10`. (A profile that names no rule gives a complete answer for source that compiles.) Each entry of `inspections` and `files` has a `next_action`:
 
 ```json
 { "rule": "GrazieInspection", "reason": "UNAVAILABLE", "next_action": "DISABLE_INSPECTION" }
 ```
 
-Do the step, then run the command again:
+That one is a rule that Kast cannot run. Do the step, then run the command again:
 
 | `next_action` | Reasons | What to do |
 | --- | --- | --- |
@@ -78,22 +84,26 @@ To turn a rule off, add this line inside the `profile` element:
 
 ## Clean up the code
 
-IntelliJ marks some inspections for Code Cleanup. To make their edits, use the same flags:
+Your IDE marks some inspections for Code Cleanup, because it can make the edit for you. Kast can make those edits too, with the same flags:
 
 ```bash
 kast edit cleanup --path src/main/kotlin --profile .idea/inspectionProfiles/Team.xml --json
 ```
 
-`document.result.applied` lists each finding whose edit is now in a file, and `changed_files` lists the files. `document.result.remaining` lists each finding that stays. The lines are those from before the cleanup. An edit can make a new finding possible, so run `kast inspection run` again to see the current state. The `cleanup` field of a finding gives the reason that it stays:
+`document.result.applied` lists each finding whose edit is now in a file, and `changed_files` lists the files. `document.result.remaining` lists each finding that stays. The lines are those from before the cleanup.
+
+One edit can make a new finding possible, so run `kast inspection run` again to see the current state.
+
+Why does a finding stay? Its `cleanup` field gives the reason:
 
 | `cleanup` | Meaning | What to do |
 | --- | --- | --- |
 | `AVAILABLE` | `kast edit cleanup` can make the edit. | Run the cleanup. |
-| `NOT_A_CLEANUP_INSPECTION` | IntelliJ does not mark the inspection for Code Cleanup. | Edit the source at `site`. |
+| `NOT_A_CLEANUP_INSPECTION` | The IDE does not mark the inspection for Code Cleanup. | Edit the source at `site`. |
 | `NO_EDIT` | The inspection offers no edit. | Edit the source at `site`. |
 | `NEEDS_CHOICE` | The edit needs an answer from a person. | Choose the form, and edit the source. |
 | `CHANGES_OTHER_FILES` | The edit also changes another file. | Apply the quick fix in the IDE. |
-| `NOT_COMPUTABLE` | IntelliJ gives no result for the edit before it writes. This applies to `RedundantInnerClassModifier` and `MigrateDiagnosticSuppression`. | Apply the quick fix in the IDE. |
+| `NOT_COMPUTABLE` | The IDE gives no result for the edit before it writes. This applies to `RedundantInnerClassModifier` and `MigrateDiagnosticSuppression`. | Apply the quick fix in the IDE. |
 | `OVERLAPS_ANOTHER_EDIT` | Another edit changed the same text. | Run the cleanup again. |
 | `NEW_COMPILER_ERROR` | With the edit, the file does not compile. | Edit the source at `site`. |
 | `FILE_NOT_CLEANED` | The file has an entry in `gaps`, so Kast did not change it. | Do the `next_action` of the file. |
@@ -102,6 +112,6 @@ kast edit cleanup --path src/main/kotlin --profile .idea/inspectionProfiles/Team
 
 Kast compares each file with the text that it inspected. If one file changed in the meantime, Kast writes no file and gives the reason `SOURCE_CHANGED`. Run the command again.
 
-Kast compiles each changed file, but not the other files that use it. For example, a cleanup can change the inferred type of a public function. After a cleanup, [check the whole workspace](/diagnostics) with `kast check .`, run the tests and review the diff.
+Kast compiles each changed file. The other files that use it are yours to check: a cleanup can change the inferred type of a public function, for example. After a cleanup, [check the whole workspace](/diagnostics) with `kast check .`, run the tests and review the diff.
 
 `kast edit restore` does not undo a cleanup. Use version control for that.

@@ -13,7 +13,13 @@ keywords:
 icon: "file-pen-line"
 ---
 
-Your agent can make two kinds of changes to an existing Kotlin file with `kast edit`. It can also [see what a call replacement does](#see-what-a-call-replacement-does-before-you-edit) in the whole workspace without a write, and [clean up code with an inspection profile](/inspections#clean-up-the-code). For all other changes, your agent reads code with Kast and uses its own tools to edit it.
+You add a member function `helper` to a class. The file compiles. Your tests may even pass.
+
+But the class already called an imported function `helper`. Kotlin prefers the member, so those old calls now run your new code. Nothing in the diff shows it.
+
+`kast edit` checks for that before it says the edit is done.
+
+It makes two kinds of changes to an existing Kotlin file: it adds a declaration, or it replaces a function body. It can also [show what a call replacement does](#see-what-a-call-replacement-does-before-you-edit) in the whole workspace without writing anything, and [clean up code with your inspection profile](/inspections#clean-up-the-code). For all other changes, your agent reads code with Kast and edits with its own tools.
 
 ## Choose the edit
 
@@ -40,9 +46,11 @@ A verified edit exits with status `0`. Any other status means that Kast did not 
 
 ## Check that existing code keeps its meaning
 
-A new declaration can change what existing code calls. For example, a new member `helper` in a class takes the place of an imported function `helper` in each call inside that class. The file still compiles, but those calls now run other code.
+Here’s how Kast catches the new `helper`.
 
-After `kast edit add-declaration` writes the declaration, Kast reads every reference to it in the Kotlin and Java source of the workspace. A reference outside the added text is code that existed before the edit and now uses the new declaration. An import directive is not such a reference. Kast then rejects the edit and restores the file. The explanation names the cause:
+After `kast edit add-declaration` writes the declaration, Kast reads every reference to it in the Kotlin and Java source of the workspace. A reference outside the added text is old code that now uses the new declaration. (An import directive doesn’t count.)
+
+If there is one, Kast rejects the edit and restores the file. The explanation names the cause:
 
 | Cause in `message` | `next_action` | What to do |
 | --- | --- | --- |
@@ -64,13 +72,15 @@ A verified receipt names what Kast compared in `application.binding_comparison`:
 
 The comparison does not cover libraries or code outside the workspace.
 
-We [tested this check](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md#no-verified-edit-is-wrong) with <span data-result="edits.tried">136</span> edits to http4k and compiled each edit with Gradle. Of the edits that compile, <span data-result="edits.moving">20</span> changed what existing code calls.<span data-result-claim="edits.moving_refused = edits.moving"> **Kast refused each of these.**</span> Kast verified <span data-result="edits.verified">24</span> edits.<span data-result-claim="edits.verified_correct = edits.verified"> Each one compiled and changed no existing call.</span>
+Does the check hold up? We [tested it](https://github.com/amichne/kast/blob/main/experiments/answer-truth/closure-oracle.md#no-verified-edit-is-wrong) with <span data-result="edits.tried">136</span> edits to http4k and compiled each edit with Gradle. Of the edits that compile, <span data-result="edits.moving">20</span> changed what existing code calls.<span data-result-claim="edits.moving_refused = edits.moving"> **Kast refused each of these.**</span> Kast verified <span data-result="edits.verified">24</span> edits.<span data-result-claim="edits.verified_correct = edits.verified"> Each one compiled and changed no existing call.</span>
 
 `kast edit replace-body` needs no such comparison. Names that a block body declares are not visible outside it. Kast rejects a body for an inline function, and a body that has a contract.
 
 ## See what a call replacement does before you edit
 
-A migration often replaces each call of one function with a call of another. `kast edit plan-call-replacement` shows what happens to each use, and writes no file. Kast finds every use in the workspace, writes the new calls in memory, and lets the compiler read each changed file.
+You want to replace every call of `legacyFetch` with a call of `fetch`. How many of them can you change without looking?
+
+`kast edit plan-call-replacement` answers that and writes no file. Kast finds every use in the workspace, writes the new calls in memory, and lets the compiler read each changed file.
 
 State the rule in one JSON document, a call replacement recipe. This one turns `legacyFetch(id, null)` into `fetch(FetchKey(id))`:
 
@@ -92,7 +102,9 @@ State the rule in one JSON document, a call replacement recipe. This one turns `
 }
 ```
 
-`old`, `new` and `constructor` are [declaration keys](/queries#name-a-declaration-in-a-file-you-commit), so the document can stay in the repository. `of` names a parameter of the old function, and the new call takes the text of that argument. To pass an argument without a constructor, use `{ "type": "ARGUMENT", "of": "id" }`. Each parameter of the old function needs one use or one condition in `when`. Kast rejects a recipe that drops an argument or evaluates it twice.
+`old`, `new` and `constructor` are [declaration keys](/queries#name-a-declaration-in-a-file-you-commit), so the document can stay in the repository. `of` names a parameter of the old function, and the new call takes the text of that argument. To pass an argument without a constructor, use `{ "type": "ARGUMENT", "of": "id" }`.
+
+Each parameter of the old function needs one use or one condition in `when`. Kast rejects a recipe that drops an argument or evaluates it twice.
 
 ```bash
 kast edit plan-call-replacement --request fetch.json --json --jq '.document.plan.summary'
@@ -102,7 +114,7 @@ kast edit plan-call-replacement --request fetch.json --json --jq '.document.plan
 412 selected = 397 changed + 15 residue
 ```
 
-The residue is the uses that stay. `plan.changes` gives the old and the new text of each changed call. `plan.unchanged` gives each use that stays with its reason, and `plan.reasons` counts them:
+So 397 calls can change. The other 15 are the residue: the uses that stay, because they need you. `plan.changes` gives the old and the new text of each changed call. `plan.unchanged` gives each use that stays with its reason, and `plan.reasons` counts them:
 
 | `reason` | Why the use stays | Examples in `detail` |
 | --- | --- | --- |
@@ -113,7 +125,11 @@ The residue is the uses that stay. `plan.changes` gives the old and the new text
 | `POSTCONDITION_FAILED` | The compiler read the new call and found a difference. | `RESULT_TYPE_DIFFERS`, `COMPILER_ERROR`, `BINDING_MOVED`, `NEARBY_TYPE_DIFFERS` |
 | `WAIVED` | A person accepts the call until a date. See [Keep the calls that a person accepts](#keep-the-calls-that-a-person-accepts). | `RULE_WAIVER` |
 
-A plan with residue is a complete answer and exits with `0`. If Kast cannot prove that it found each use, it gives no plan, exits with `10` and names the gap. For `UNRESOLVED_TARGET`, `document.cause.omission_samples` gives places that Kast cannot resolve, such as a call that does not compile, and `remaining` counts the others. Correct them and run the command again. A recipe that Kast cannot use exits with `2`.
+The exit status tells you what you have:
+
+- `0` is a plan. A plan with residue is a complete answer, too.
+- `10` means no plan, because Kast cannot prove that it found each use. It names the gap. For `UNRESOLVED_TARGET`, `document.cause.omission_samples` gives places that Kast cannot resolve, such as a call that does not compile, and `remaining` counts the others. Correct them and run the command again.
+- `2` means that Kast cannot use the recipe.
 
 The compiler also compares the code around each new call. If only the old function has a contract such as `returns(true) implies (value is List<*>)`, code after the call can lose that knowledge. Then a name, a `for` loop or a declaration can change its meaning without an error, and Kast keeps the call.
 
@@ -162,7 +178,7 @@ Before you apply a plan with your own tool, check these points:
 - If a task writes source outside a Gradle build directory, Kast treats that source as yours unless the build names the directory in `idea.module.generatedSourceDirs`.
 - New calls use full names such as `shop.api.fetch`. Kast lists each import of the old function in `plan.name_only`, but does not change it.
 - An argument that holds another changed call contains that change already. Its own entry has the `placement` `INSIDE_CHANGED_CALL`, so apply only the `OUTER` entries.
-- The compiler proves types and names, not behavior. Run your tests after you apply the plan.
+- The compiler proves types and names. Only your tests can speak for behavior, so run them after you apply the plan.
 
 ## Correct a rejected edit
 
@@ -176,9 +192,11 @@ Before you apply a plan with your own tool, check these points:
 | `compiler_errors` | The first 20 compiler errors in the target file, with path, line, column, code and message. |
 | `compiler_error_count` | The number of all compiler errors in the target file. |
 
-If a source directory of the workspace was created after Kast imported it, Kast rejects each edit before it writes, because a declaration there can change what the edit means. `error.explanation.message` names the directories and the `kast stop` command to run. `next_action` is `READ_PHASE_DOCUMENT`, and `error.plan` holds `SOURCE_ROOTS_NOT_IMPORTED` with the same directories in `roots`. Run the command, find the target again, then send the edit again so that Kast imports the workspace.
+Did you add a source directory after Kast imported the project? Kast then rejects each edit before it writes, because a declaration there can change what the edit means. `error.explanation.message` names the directories and the `kast stop` command to run. Run it, find the target again, then send the edit again so that Kast imports the workspace.
 
-The two compiler fields are present only when the edited file has compiler errors. Lines and columns refer to the file with the edit in it, not to the restored file.
+In the JSON, `next_action` is `READ_PHASE_DOCUMENT`, and `error.plan` holds `SOURCE_ROOTS_NOT_IMPORTED` with the same directories in `roots`.
+
+The two compiler fields are present only when the edited file has compiler errors. Lines and columns refer to the file with the edit in it. Line numbers in the restored file can differ.
 
 When `source` is `UNCONFIRMED`, `next_action` is always `INSPECT_SOURCE`. Look at the file and the diff, then [restore the file](#restore-the-file-after-an-interrupted-edit) before you edit again.
 
@@ -217,7 +235,9 @@ To undo an edit that completed, give the `plan_identity` from its receipt:
 kast edit restore --edit PLAN_IDENTITY
 ```
 
-The rules of the table above also apply here. Kast writes the original if the file holds the text of the edit, and asks you if the file has later changes. There is one exception. If the only later change removed text from the end of the file, or all of its text, Kast treats the file as an interrupted save. Then it writes the original without a question.
+The rules of the table above also apply here. Kast writes the original if the file holds the text of the edit, and asks you if the file has later changes.
+
+There is one exception. If the only later change removed text from the end of the file, or all of its text, Kast treats the file as an interrupted save. Then it writes the original without a question.
 
 Know these limits:
 

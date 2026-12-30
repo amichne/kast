@@ -12,7 +12,7 @@ keywords:
 icon: "book-open"
 ---
 
-Run `kast --help` to list every command, `kast COMMAND --help` for its options, or `kast describe` for the installed query contract. You can also [browse by question](/use) or jump to <a id="installation-agents-and-workspace-commands" href="#install-and-update">installation, agent and workspace commands</a>.
+Find the command here, or [start from your question](/use). In a terminal, `kast --help` lists every command, `kast COMMAND --help` gives its options and `kast describe` prints the installed query contract. You can also jump to <a id="installation-agents-and-workspace-commands" href="#install-and-update">installation, agent and workspace commands</a>.
 
 ## Commands
 
@@ -30,7 +30,12 @@ Run `kast --help` to list every command, `kast COMMAND --help` for its options, 
 
 For `REF`, use an [exact reference](/find-uses#select-an-overload) from `kast find NAME --fields ref`. For `REVISION`, use a Git revision such as `main` or `HEAD`.
 
-Put a Kotlin name that has spaces in single quotes, as in `kast find 'does a thing'`. You can keep its backticks, and you must keep them when the name ends with a parenthesis, starts with a symbol or has an asterisk, as in ``kast find '`run(Int)`'``. Each command that takes `--ref REF` also takes `--name NAME --file PATH`, with `--line LINE` when the file declares the name more than once, or `--file PATH --offset N`. A name selects a declaration inside a function only when no other declaration matches. Each value flag accepts `--flag VALUE` and `--flag=VALUE`. Paths start at the workspace root, whatever the current directory is.
+A few rules hold for all of them:
+
+- **Without a reference.** Each command that takes `--ref REF` also takes `--name NAME --file PATH`, with `--line LINE` when the file declares the name more than once, or `--file PATH --offset N`. A name selects a declaration inside a function only when no other declaration matches.
+- **Names with spaces.** Put the name in single quotes, as in `kast find 'does a thing'`. You can keep its backticks, and you must keep them when the name ends with a parenthesis, starts with a symbol or has an asterisk, as in ``kast find '`run(Int)`'``.
+- **Flags.** Each value flag accepts `--flag VALUE` and `--flag=VALUE`.
+- **Paths.** They start at the workspace root, whatever the current directory is.
 
 <div id="queries-stored-results-and-callback-packs" />
 
@@ -42,7 +47,7 @@ Put a Kotlin name that has spaces in single quotes, as in `kast find 'does a thi
   | [`kast result read`](/queries#read-a-retained-result) | Read a retained result page by page. |
   | [`kast source read`](/find-uses#select-an-overload) | Read source from a reference that Kast issued. |
   | [`kast diagnostic check`](/diagnostics#inspect-the-result-in-a-script) | Read compiler diagnostics for a path. |
-  | [`kast inspection run`](/inspections) | Run the inspections of an IntelliJ inspection profile on Kotlin files. Write no file. |
+  | [`kast inspection run`](/inspections) | Run the inspections of your inspection profile on Kotlin files. Write no file. |
   | [`kast declared-effects check`](/callbacks#check-declared-effects) | Check which rules apply and read the reason for each result. |
   | [`kast rule check FILE`](/forbid-calls) | Decide one committed rule: violated, proven or not proven. `--baseline FILE` accepts the calls that a baseline lists, and a [waiver](/forbid-calls#accept-a-call-until-a-date) accepts calls until a date. `--format sarif` prints a [report for code scanning](/forbid-calls#show-the-result-in-code-scanning). |
   | [`kast rule baseline FILE`](/forbid-calls#accept-the-calls-that-exist-today) | Print a baseline with the calls that the rule finds today. Write no file. |
@@ -65,7 +70,9 @@ The output form depends on the kind of command:
 
 The first two rows share one JSON style: snake_case keys, SCREAMING_SNAKE values, and one [list of gaps](/answers#read-completeness-in-json). A management record is a separate format. Its keys use camelCase, and some of its values are lowercase.
 
- Add `--accepted-completeness=partial` to `kast find`, `kast callers`, `kast uses`, `kast implementations`, `kast affected` or `kast impact` to [read a partial answer](/answers#accept-a-partial-answer). A partial answer only adds rows and never proves absence. Each agent command states its completeness once, as `completeness` with `state` and `gaps`. Run `kast describe COMMAND --section output` for the JSON schema of an agent command. Use `--jq FILTER` to select fields from a query. Keep the original exit status when you filter output.
+Add `--accepted-completeness=partial` to `kast find`, `kast callers`, `kast uses`, `kast implementations`, `kast affected` or `kast impact` to [read a partial answer](/answers#accept-a-partial-answer). A partial answer only adds rows and never proves absence.
+
+Each agent command states its completeness once, as `completeness` with `state` and `gaps`. Run `kast describe COMMAND --section output` for the JSON schema of an agent command. Use `--jq FILTER` to select fields from a query, and keep the original exit status when you filter output.
 
 ### Exit status
 
@@ -121,7 +128,9 @@ You can also <a id="install-from-a-github-marketplace" href="/agents#install-fro
 
 ## Workspace settings
 
-Run `kast status` to check installation and workspace state without starting a Host. Run `kast workspace wait` in the project root to prepare the workspace and wait until it can answer queries. Add `--wait 30000` to stop waiting after 30 seconds, or `--workspace PATH` to name an absolute project path. `kast --help` does not list this command, because a query prepares the workspace on its own. Use [`kast config`](/workspace-settings) to inspect and change settings for one project root.
+- `kast status` checks installation and workspace state without starting a Host.
+- `kast workspace wait`, run in the project root, prepares the workspace and waits until it can answer queries. Add `--wait 30000` to stop waiting after 30 seconds, or `--workspace PATH` to name an absolute project path. `kast --help` does not list this command, because a query prepares the workspace on its own.
+- [`kast config`](/workspace-settings) inspects and changes settings for one project root.
 
 - <a id="gradle-homes-and-idle-shutdown" href="/workspace-settings#gradle-homes-and-idle-shutdown">Choose a Gradle home and idle timeout</a>
 - <a id="how-a-new-worktree-reuses-a-local-index-and-gradle-model" href="/workspace-settings#how-a-new-worktree-reuses-a-local-index-and-gradle-model">Check what a new worktree can reuse locally</a>
