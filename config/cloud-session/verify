@@ -48,12 +48,12 @@ git worktree add --quiet --detach "$sibling" HEAD
 trap 'git worktree remove "$sibling" && rmdir "$parent"' EXIT
 (
   cd "$sibling"
-  KAST_DEVELOPMENT_CHECKOUT=$PWD "$here/../../.agents/resume"
+  DEV_CHECKOUT=$PWD "$here/../../.agents/resume"
   query siblingQuerySeconds kast
   kast stop --workspace "$PWD" > /dev/null
 )
 start=$SECONDS
-KAST_DEVELOPMENT_CHECKOUT=$PWD "$here/../../.agents/resume"
+DEV_CHECKOUT=$PWD "$here/../../.agents/resume"
 echo "cloud-session:verify resumeSeconds=$((SECONDS - start))"
 test -z "$(git status --porcelain)"
 echo "cloud-session:verify preparedKiB=$(du -sk "$HOME" "$PWD" | awk '{total+=$1} END {print total}')"

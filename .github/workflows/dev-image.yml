@@ -63,7 +63,7 @@ jobs:
       - name: Prepare a non-root checkout and prove offline readiness
         env:
           DEV_IMAGE: ${{ needs.candidate.outputs.image }}
-          KAST_SEED: auto
+          DEV_SEED: auto
         run: mise run cloud-session:verify
 
   promote:

@@ -407,7 +407,7 @@ esac
             [SCRIPT, "restore", *(["--private-index", archive] if archive else [])],
             cwd=self.home,
             env={
-                "KAST_DEVELOPMENT_CHECKOUT": str(checkout),
+                "DEV_CHECKOUT": str(checkout),
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
                 "TMPDIR": str(self.scratch),

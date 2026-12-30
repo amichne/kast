@@ -480,7 +480,7 @@ restore() {
 
   trust_store
   local imported=$SECONDS
-  seed_import "${KAST_DEVELOPMENT_CHECKOUT:-$repository}" "${index[@]}"
+  seed_import "${DEV_CHECKOUT:-$repository}" "${index[@]}"
   imported=$(elapsed "$imported")
   rmdir "$marker"
   local bytes

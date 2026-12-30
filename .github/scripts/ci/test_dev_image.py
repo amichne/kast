@@ -2,6 +2,7 @@
 
 import fnmatch
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -58,6 +59,17 @@ class DevelopmentImageTest(unittest.TestCase):
         self.assertEqual(container["postStartCommand"], ".agents/resume && config/cloud-session/access resume")
         self.assertEqual(container["remoteUser"], "ubuntu")
         self.assertNotIn("forwardPorts", container)
+
+    def test_development_settings_do_not_enter_the_product_configuration(self) -> None:
+        # Kast rejects every unknown KAST_ environment key, even for index import.
+        allowed = {"KAST_WORKSPACE_PREPARATION_WAIT"}
+        container = json.loads((ROOT / ".devcontainer/devcontainer.json").read_text())
+        sources = [*container["containerEnv"], *(ROOT / "config/cloud-session/Dockerfile").read_text().splitlines()]
+        task = tomllib.loads((ROOT / "config/ci/tasks/cloud-session.toml").read_text())["cloud-session:verify"]
+        sources.extend(task["run"].splitlines())
+        for line in sources:
+            for key in re.findall(r"\bKAST_[A-Z_]+\b", line):
+                self.assertIn(key, allowed)
 
     def test_promotion_requires_the_same_digest_and_offline_contract(self) -> None:
         jobs = WORKFLOW["jobs"]

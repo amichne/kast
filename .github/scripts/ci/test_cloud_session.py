@@ -330,7 +330,7 @@ class CloudSessionSetupTest(unittest.TestCase):
             env={
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
-                "KAST_SEED": "required",
+                "DEV_SEED": "required",
                 "CLOUD_SESSION_KAST_LINK": str(self.link),
             },
             text=True,

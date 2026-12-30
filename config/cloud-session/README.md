@@ -34,15 +34,15 @@ The workspace persists, but a rebuild may replace the home directory. Save work 
 to sign in again. Restart retains the writable container. Never copy authenticated homes into a
 prebuild. See [agent authentication, worktree review, phones and private SSH](ACCESS.md).
 
-| Machine | CPU | Memory | KAST_PROFILE | Gradle workers | Heap |
+| Machine | CPU | Memory | DEV_PROFILE | Gradle workers | Heap |
 |---|---:|---:|---|---:|---:|
 | Thin | 2 | 8 GiB | `thin` | 1 | 2 GiB |
 | Standard | 4 | 16 GiB | `standard` | 2 | 3 GiB |
 | Evaluation | 8 | 32 GiB | `evaluation` | 4 | 6 GiB |
 
 The dev container requests Standard. Adjust `hostRequirements` for a smaller machine and select
-the machine type independently. Set `KAST_PROFILE` before creation or rerun
-`KAST_PROFILE=thin .agents/setup` to change the user Gradle settings. Start with review work on
+the machine type independently. Set `DEV_PROFILE` before creation or rerun
+`DEV_PROFILE=thin .agents/setup` to change the user Gradle settings. Start with review work on
 Thin. Its heap bound excludes the Host, the IDE and agent processes.
 
 ## Amp Orbs, Claude Cloud and independent hosts
@@ -63,9 +63,9 @@ Use `KAST_WORKSPACE_PREPARATION_WAIT=indefinite` when provisioning outside a pro
 Read the phase summary on failure. Resume only checks persisted tools and the launcher.
 It never invokes setup. Run setup to repair a missing or outdated installation.
 
-- `KAST_SEED=auto` tries the matching seed in a fresh home. An unavailable or incompatible seed
+- `DEV_SEED=auto` tries the matching seed in a fresh home. An unavailable or incompatible seed
   rejected before extraction reports `COLD_PREPARATION` and uses the supported preview installer.
-- `KAST_SEED=required` makes a missing seed fatal on first setup. `KAST_SEED=off` selects cold preparation.
+- `DEV_SEED=required` makes a missing seed fatal on first setup. `DEV_SEED=off` selects cold preparation.
 - An initialized workspace reuses its store. Extraction requires an empty target.
   After `SEED_INCOMPLETE`, inspect the failed restore and start with a fresh home.
   Never overlay an existing cache or edit opaque index paths.
@@ -94,8 +94,8 @@ The checkout path can change. The store, Gradle and indexed library paths must m
 ## Check a disposable environment
 
 Run `mise run cloud-session:verify` for the root adapter. For the image use
-`DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) KAST_SEED=auto mise run cloud-session:verify`.
-Use `KAST_SEED=off` for a cold run. The verifier disconnects the network before it builds
+`DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) DEV_SEED=auto mise run cloud-session:verify`.
+Use `DEV_SEED=off` for a cold run. The verifier disconnects the network before it builds
 `./gradlew --offline :cli:installDist`. It requires a clean checkout without an existing distribution,
 then checks the installed command and the newly compiled Control entry point. Both must return
 exactly one expected declaration in this checkout with exhaustive coverage and complete evidence.

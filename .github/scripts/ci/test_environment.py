@@ -69,7 +69,7 @@ class EnvironmentTest(unittest.TestCase):
         for code, mode in [("3", "required"), ("1", "auto"), ("2", "auto")]:
             with self.subTest(code=code, mode=mode):
                 self.calls.write_text("")
-                result = self.invoke(".agents/setup", SEED_RESULT=code, KAST_SEED=mode)
+                result = self.invoke(".agents/setup", SEED_RESULT=code, DEV_SEED=mode)
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertEqual(self.calls.read_text().splitlines(), ["tools install", "seed restore"])
         self.calls.write_text("")
@@ -159,7 +159,7 @@ esac""",
     def test_changed_mint_lock_rejects_a_working_cli(self) -> None:
         sibling = self.prepare_matching_worktree()
         (sibling / ".github/tools/mintlify/package-lock.json").write_text("changed")
-        result = self.invoke(".agents/resume", KAST_DEVELOPMENT_CHECKOUT=str(sibling))
+        result = self.invoke(".agents/resume", DEV_CHECKOUT=str(sibling))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("TOOL_MISMATCH: mint", result.stderr)
 
@@ -172,12 +172,12 @@ esac""",
         self.command(commands / "docker", 'echo "docker $*" >> "$HOME/calls"')
         self.command(commands / "curl", 'echo ping >> "$HOME/calls"; echo OK')
         result = self.invoke(
-            "config/cloud-session/environment", "tools", KAST_DEVELOPMENT_CHECKOUT=str(sibling), KAST_START_DOCKER="1"
+            "config/cloud-session/environment", "tools", DEV_CHECKOUT=str(sibling), DEV_START_DOCKER="1"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("reuse", result.stdout)
         for _ in range(2):
-            result = self.invoke(str(self.links / "docker"), "info", KAST_START_DOCKER="1")
+            result = self.invoke(str(self.links / "docker"), "info", DEV_START_DOCKER="1")
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             self.calls.read_text().splitlines(), ["mise trust", "mise ls", "ping", "docker info", "ping", "docker info"]
@@ -186,12 +186,12 @@ esac""",
     def test_resume_accepts_a_matching_worktree_and_rejects_changed_pins_without_installing(self) -> None:
         sibling = self.prepare_matching_worktree()
         (sibling / "dirty").write_text("keep")
-        result = self.invoke(".agents/resume", KAST_DEVELOPMENT_CHECKOUT=str(sibling))
+        result = self.invoke(".agents/resume", DEV_CHECKOUT=str(sibling))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls.read_text().splitlines(), ["mise trust", "mise ls", "kast --version"])
         self.calls.write_text("")
         (sibling / "mise.toml").write_text('[tools]\njava = "12"\n')
-        result = self.invoke(".agents/resume", KAST_DEVELOPMENT_CHECKOUT=str(sibling))
+        result = self.invoke(".agents/resume", DEV_CHECKOUT=str(sibling))
         self.assertIn("TOOLS_CHANGED", result.stderr)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.calls.read_text(), "")

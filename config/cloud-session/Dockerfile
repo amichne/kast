@@ -8,7 +8,7 @@ RUN config/cloud-session/environment packages && rm -rf /var/lib/apt/lists/* \
     && echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/kast && chmod 440 /etc/sudoers.d/kast
 
 USER ubuntu
-ENV KAST_START_DOCKER=1 HOME=/home/ubuntu PATH=/home/ubuntu/.local/bin:$PATH
+ENV DEV_START_DOCKER=1 HOME=/home/ubuntu PATH=/home/ubuntu/.local/bin:$PATH
 COPY mise.toml mise.lock .python-version ./
 COPY --chown=ubuntu:ubuntu .github/tools/mintlify/ .github/tools/mintlify/
 RUN --mount=type=secret,id=ca,target=/etc/ssl/certs/ca-certificates.crt,mode=0444 \

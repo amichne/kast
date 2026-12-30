@@ -2,12 +2,12 @@
 # Image builds stop at tools. Workspace state is created only by setup.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-cd "${KAST_DEVELOPMENT_CHECKOUT:-$here/../..}"
+cd "${DEV_CHECKOUT:-$here/../..}"
 export PATH="$HOME/.local/bin:$PATH" LC_ALL=C.UTF-8
 tools_command=$here/kast-cloud-tools
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 kast=$HOME/.local/bin/kast
-mode=${KAST_SEED:-auto}
+mode=${DEV_SEED:-auto}
 
 fail() { echo "$1" >&2; exit 2; }
 (( $# == 1 )) || fail "USAGE: environment packages | tools | setup | resume"
@@ -22,7 +22,7 @@ if [[ -e $data/kast-cloud-seed.incomplete ]]; then
   fail "SEED_INCOMPLETE: previous restore failed; inspect the store before retrying in a fresh environment"
 fi
 if [[ $1 == resume ]]; then exec "$tools_command" resume; fi
-case $mode in auto|required|off) ;; *) fail "INVALID_KAST_SEED: $mode" ;; esac
+case $mode in auto|required|off) ;; *) fail "INVALID_DEV_SEED: $mode" ;; esac
 
 # Continue independent steps after a failure, including settling the Host after a failed wait.
 tools=skipped restore=skipped gradle=skipped upgrade=skipped index=skipped stop=skipped
