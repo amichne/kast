@@ -12,8 +12,19 @@ internal sealed interface IntellijScopedQueryResult<out Value> {
     data class Rejected(val failures: Set<IntellijSearchScopeFailure>) : IntellijScopedQueryResult<Nothing>
 }
 
+/** Gives the compilation of a request: the result of `compile`, or an equal one that the owner of the scopes kept. */
+internal fun interface IntellijSearchScopeCompilations {
+    fun of(
+        request: SymbolSearchScopeRequest,
+        compile: () -> IntellijSearchScopeCompilation,
+    ): IntellijSearchScopeCompilation
+}
+
 internal class IntellijSearchScopeQueryAdapter(
-    private val compiler: IntellijSearchScopeCompiler = IntellijSearchScopeCompiler()
+    private val compiler: IntellijSearchScopeCompiler = IntellijSearchScopeCompiler(),
+    private val compilations: IntellijSearchScopeCompilations = IntellijSearchScopeCompilations { _, compile ->
+        compile()
+    },
 ) {
     /**
      * Compiles the detached policy before invoking [query]. Rejected ownership never enters native PSI or index work,
@@ -26,7 +37,7 @@ internal class IntellijSearchScopeQueryAdapter(
         query: (CompiledIntellijSearchScope) -> Value,
     ): IntellijScopedQueryResult<Value> =
         executeCompilation(
-            compilation = compiler.compile(project, request, modelCompilation),
+            compilation = compilations.of(request) { compiler.compile(project, request, modelCompilation) },
             query = query,
         )
 
@@ -40,13 +51,15 @@ internal class IntellijSearchScopeQueryAdapter(
     ): IntellijScopedQueryResult<Value> =
         executeCompilation(
             compilation =
-                compiler.compile(
-                    request,
-                    modelCompilation,
-                    baseScope,
-                    nativePath,
-                    libraryMembership,
-                ),
+                compilations.of(request) {
+                    compiler.compile(
+                        request,
+                        modelCompilation,
+                        baseScope,
+                        nativePath,
+                        libraryMembership,
+                    )
+                },
             query = query,
         )
 
