@@ -6,7 +6,9 @@ import io.github.amichne.kast.distribution.contract.configuration.ConfigurationF
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
+import io.github.amichne.kast.distribution.managed.CanonicalRootsBelow
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
+import io.github.amichne.kast.distribution.managed.canonicalRootsBelow
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
@@ -129,13 +131,29 @@ internal fun preparePublicHook(
                     if (parsed.failure == HookFailure.INPUT_UNAVAILABLE) PublicShellExit.IO else PublicShellExit.INPUT,
                 )
         }
-    return when (val root = FilesystemCanonicalRootDiscovery.discover(arguments.workspace)) {
-        is CanonicalRootDiscovery.Rejected -> hookRootRejected(root.failure, arguments.host, waitCommand)
-        is CanonicalRootDiscovery.Discovered ->
-            if (waitCommand) prepareProjectHook(root.root, arguments, diagnostic, prepare)
-            else hookContext(arguments.host, sessionContext(eager(root.root)))
-    }
+    return if (waitCommand) waitForProject(arguments, diagnostic, prepare) else startSession(arguments, eager)
 }
+
+private fun waitForProject(
+    arguments: HookArguments,
+    diagnostic: (String) -> Unit,
+    prepare: (CanonicalRoot, HookWait) -> Refinement<HookPreparation, HookPreparationFailure>,
+): PublicPreparedOutput =
+    when (val root = FilesystemCanonicalRootDiscovery.discover(arguments.workspace)) {
+        is CanonicalRootDiscovery.Rejected -> hookRootRejected(root.failure)
+        is CanonicalRootDiscovery.Discovered -> prepareProjectHook(root.root, arguments, diagnostic, prepare)
+    }
+
+private fun startSession(
+    arguments: HookArguments,
+    eager: (CanonicalRoot) -> HookEagerPreparation,
+): PublicPreparedOutput =
+    when (val root = FilesystemCanonicalRootDiscovery.discover(arguments.workspace)) {
+        is CanonicalRootDiscovery.Rejected ->
+            if (root.failure == CanonicalRootFailure.ROOT_MARKER_NOT_FOUND) hookAboveProjects(arguments, eager)
+            else hookRootRejected(root.failure)
+        is CanonicalRootDiscovery.Discovered -> hookContext(arguments.host, sessionContext(eager(root.root)))
+    }
 
 private fun sessionContext(preparation: HookEagerPreparation): String =
     when (preparation) {
@@ -175,26 +193,54 @@ private const val HOOK_HELP =
         "Waiting stops on cancellation, native failure, editor closure, or a changed host.\n" +
         "Without --workspace, the command uses the current directory."
 
-private fun hookRootRejected(
-    failure: CanonicalRootFailure,
-    host: HookHost,
-    waitCommand: Boolean,
+/**
+ * A session can start above its checkouts. One project below is prepared as if the session had started in it. Several
+ * are only named, because each Host needs its own memory.
+ */
+private fun hookAboveProjects(
+    arguments: HookArguments,
+    eager: (CanonicalRoot) -> HookEagerPreparation,
 ): PublicPreparedOutput =
-    if (failure == CanonicalRootFailure.ROOT_MARKER_NOT_FOUND && !waitCommand)
-        when (host) {
-            // A user-wide agent hook runs in every directory, and most are not Gradle projects.
-            HookHost.AGENT,
-            HookHost.PLAIN ->
-                PublicPreparedOutput(hookJson.encodeToString(AgentHookSilence()), PublicShellExit.COMPLETE)
-            HookHost.CLI ->
-                hookContext(host, "Kast workspace preparation skipped: this directory has no Gradle settings owner.")
-        }
-    else
-        hookRejected(
-            HookFailure.INVALID_WORKSPACE,
-            PublicShellExit.WORKSPACE,
-            HookPreparationFailure.Native(DaemonOperationFailure.Root(failure)),
-        )
+    when (val below = canonicalRootsBelow(arguments.workspace)) {
+        is CanonicalRootsBelow.One ->
+            hookContext(
+                arguments.host,
+                "Run Kast commands from the Gradle project ${below.root.path}. ${sessionContext(eager(below.root))}",
+            )
+        is CanonicalRootsBelow.Several ->
+            hookContext(
+                arguments.host,
+                "Run each Kast command from inside its Gradle project: ${namedProjects(below)}. " +
+                    sessionContext(HookEagerPreparation.PASSIVE),
+            )
+        CanonicalRootsBelow.None,
+        CanonicalRootsBelow.Unreadable -> hookOutsideProjects(arguments.host)
+    }
+
+private const val MAX_NAMED_PROJECTS = 5
+
+private fun namedProjects(below: CanonicalRootsBelow.Several): String {
+    val roots = listOf(below.first, below.second) + below.rest
+    val named = roots.take(MAX_NAMED_PROJECTS).joinToString { it.path.toString() }
+    val more = roots.size - MAX_NAMED_PROJECTS
+    return if (more > 0) "$named and $more more" else named
+}
+
+private fun hookOutsideProjects(host: HookHost): PublicPreparedOutput =
+    when (host) {
+        // A user-wide agent hook runs in every directory, and most are not Gradle projects.
+        HookHost.AGENT,
+        HookHost.PLAIN -> PublicPreparedOutput(hookJson.encodeToString(AgentHookSilence()), PublicShellExit.COMPLETE)
+        HookHost.CLI ->
+            hookContext(host, "Kast workspace preparation skipped: this directory has no Gradle settings owner.")
+    }
+
+private fun hookRootRejected(failure: CanonicalRootFailure): PublicPreparedOutput =
+    hookRejected(
+        HookFailure.INVALID_WORKSPACE,
+        PublicShellExit.WORKSPACE,
+        HookPreparationFailure.Native(DaemonOperationFailure.Root(failure)),
+    )
 
 private fun prepareProjectHook(
     root: CanonicalRoot,

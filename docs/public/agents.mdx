@@ -24,6 +24,7 @@ Start a new agent session after you install or update it.
 
 - **Codex** skips a new hook until you trust it. Run `/hooks` in a session and review the Kast hook.
 - **GitHub Copilot** runs the session hook only in a folder that you trust.
+- If a session starts in a folder that holds your checkouts, as cloud sessions can, the hook names the Gradle projects one level below. The agent then runs Kast from inside a project.
 - `kast agent refresh` updates the plugin if an upgrade reports an older copy. `kast agent remove` disconnects agents.
 
 <Accordion title="Install from a GitHub marketplace">
