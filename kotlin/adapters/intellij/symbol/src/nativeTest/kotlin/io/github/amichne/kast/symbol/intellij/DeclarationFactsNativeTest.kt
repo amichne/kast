@@ -23,6 +23,28 @@ import org.jetbrains.kotlin.idea.facet.getOrCreateConfiguredFacet
 
 /** Facts that the compiler gives for one declaration, including the result of the module's compiler plugins. */
 class DeclarationFactsNativeTest : DeclarationFactsNativeFixture() {
+    fun testOverrideInAnEnumEntryHasItsInferredReturnType() {
+        prepare(
+            "Backend.kt" to
+                """
+                package sample
+                class Server
+                enum class Backend : (Int) -> Any {
+                    First {
+                        override fun invoke(port: Int) = Server()
+                    },
+                    Second {
+                        override fun invoke(port: Int) = Server()
+                    }
+                }
+                """
+        )
+        assertEquals(
+            listOf("(kotlin.Int): sample.Server", "(kotlin.Int): sample.Server"),
+            allFacts("invoke").map { it.types.text() },
+        )
+    }
+
     fun testModifiersOfFunctionsClassesAndProperties() {
         prepare(
             "Shapes.kt" to

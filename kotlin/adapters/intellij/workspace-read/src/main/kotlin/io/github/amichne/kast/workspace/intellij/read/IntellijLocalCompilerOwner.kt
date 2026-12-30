@@ -14,10 +14,14 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 
 /**
  * Anonymous functions remain lexical scopes even when their PSI exposes a synthetic name. A value parameter is no owner
  * either: a declaration in its default value belongs to the function or constructor that evaluates that default.
+ *
+ * The compiler reads the body of an enum entry as an anonymous object. The source writes the entry there and no object
+ * literal, so the entry owns the members of its body.
  */
 fun KaSymbol.namedLocalCompilerOwner(
     session: KaSession,
@@ -61,8 +65,8 @@ private fun KaSymbol.isLocalDeclarationOwner(): Boolean =
     when (this) {
         is KaAnonymousFunctionSymbol,
         is KaValueParameterSymbol -> false
-        is KaConstructorSymbol,
-        is KaAnonymousObjectSymbol -> true
+        is KaConstructorSymbol -> true
+        is KaAnonymousObjectSymbol -> (psi as? KtObjectDeclaration)?.isObjectLiteral() == true
         else -> (psi as? KtNamedDeclaration)?.name != null
     }
 
