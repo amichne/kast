@@ -1,6 +1,6 @@
 # Cloud seed
 
-A Claude cloud session that opens this repository restores a prepared Gradle home and Kast index. Its first query can reuse the local dependencies and library indexes.
+A fresh development workspace can restore a prepared Gradle home and Kast index before its first query. The development image, checkout and agent credentials stay separate.
 
 ## What the seed holds
 
@@ -9,7 +9,16 @@ A Claude cloud session that opens this repository restores a prepared Gradle hom
 - the Gradle home that preparing `<commit>` filled: the Gradle distribution, the dependency cache, artifact transforms, and the rest;
 - the index that `kast index export` wrote for `<commit>`, and a manifest that names the Kast build and the paths.
 
-An index records the absolute paths of Kast's store and Gradle home, which are under `HOME`. So the seed is made where a cloud session works: Ubuntu 24.04 on x86-64, as root, with `HOME=/root`. `settings.sh` records these facts. A restore refuses a seed whose store or Gradle home path differs from its own.
+The IntelliJ index records absolute library and JDK paths. Gradle artifact transforms live under Kast's Gradle home. Changing the file owner cannot relocate those paths. One producer builds two layouts on Ubuntu 24.04 x86-64, each with an empty store.
+
+| `CLOUD_SEED_USER` | Home | Revision tag | Verified tag |
+|---|---|---|---|
+| `root` | `/root` | `<commit>` | `latest` |
+| `ubuntu` | `/home/ubuntu` | `<commit>-ubuntu` | `latest-ubuntu` |
+
+[`settings.sh`](settings.sh) selects the tag from the home. Restore checks the platform, format, home, store and Gradle paths before fetching layers. The installed Kast importer checks the index against the runtime. The Gradle layers go directly under the user's matching private store. The manifest goes under `~/.local/share/kast-cloud-seed` for the Ubuntu user and `/opt/kast-cloud-seed` for root. No index bytes are rewritten.
+
+Setup with `KAST_SEED=auto` reports cold preparation when the registry is unavailable or a layout fails preflight. Set `KAST_SEED=required` to require a seed or `KAST_SEED=off` to start cold. A failed extraction, installation or import leaves `kast-cloud-seed.incomplete` in the user's data directory. Start with a fresh store after inspecting the failure. Setup refuses to reuse partial state.
 
 The checkout path is not part of the seed. A session indexes the files of its fresh clone again in any case, and the index for other workspaces holds no project storage. `settings.sh` derives the session's checkout, `/home/user/<repository name>`, from the repository. `produce` prepares the checkout at another path on purpose, so each verification also proves that the seed does not depend on the checkout path.
 
@@ -45,12 +54,12 @@ After the first wait at a new path, check the recipient container's `state/log/i
 
 ## Publish
 
-`.github/workflows/cloud-seed.yml` runs after each developer release. It seeds the commit of the newest developer build with that build:
+`.github/workflows/cloud-seed.yml` runs after each developer release. It seeds the commit of the newest developer build with that build for both layouts. To reproduce a single layout, export `CLOUD_SEED_USER=root` or `CLOUD_SEED_USER=ubuntu` before running the tasks.
 
 1. `mise run cloud-seed:produce` prepares the commit in a fresh Ubuntu container, resolves the CLI build inputs and writes the image context.
-2. `mise run cloud-seed:build` and `mise run cloud-seed:push` publish `kast-cloud-seed:<commit>`.
+2. `mise run cloud-seed:build` and `mise run cloud-seed:push` publish the revision tag for that layout.
 3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would. Verification fails if IntelliJ queues any library or JDK files during the scan.
-4. `mise run cloud-seed:promote` points `latest` at the verified image.
+4. `mise run cloud-seed:promote` updates both verified tags only after both layouts pass.
 
 A push to another branch that changes the seed runs steps 1 to 3 for that branch's head.
 
@@ -74,9 +83,9 @@ config/cloud-seed/kast-cloud-seed restore-index
 kast workspace wait
 ```
 
-The optional argument to `restore-index` is the Gradle checkout. It defaults to the repository containing the script. Set `CLOUD_SEED_IMAGE=ghcr.io/amichne/kast-cloud-seed:<commit>` to select a trusted build. The default tag is `latest`.
+The optional argument to `restore-index` is the Gradle checkout. It defaults to the repository containing the script. Set `CLOUD_SEED_IMAGE=ghcr.io/amichne/kast-cloud-seed:<commit>` to select a trusted build. The default tag follows the layout table above.
 
-The public image targets Linux x86-64 with `HOME=/root` and the default Kast store and Gradle home. The script checks the image labels before downloading the index layer. On a different layout, use a [compatible export](../../docs/public/reuse-index.mdx) or let Kast prepare the worktree locally. Keep the paths and trust settings your installation uses.
+The public tags cover the two Linux x86-64 layouts above with the default Kast store and Gradle home. The script checks the image labels before downloading the index layer. On a different layout, use a [compatible export](../../docs/public/reuse-index.mdx) or let Kast prepare the worktree locally. Keep the paths and trust settings your installation uses.
 
 The script downloads only the last layer of the format 2 image. It refuses a layer larger than 1,000,000,000 bytes and verifies its length and SHA-256. It reads the portable ZIP into private temporary storage and runs the installed `kast index import`. Allow space for the layer, ZIP and expanded index during import. The script removes its temporary files on exit.
 

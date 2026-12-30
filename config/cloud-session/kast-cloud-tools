@@ -1,91 +1,223 @@
 #!/usr/bin/env bash
-# Cloud session tools: the toolchain that this repository's mise tasks need in a Claude cloud session.
-# README.md in this directory describes it.
-#
-#   kast-cloud-tools install   Install the tools that mise.toml pins, and write a login profile that puts
-#                              their directories first on PATH and sets JAVA_HOME and LC_ALL. Link the
-#                              tools into ~/.local/bin, set Gradle's daemon JDK in
-#                              ~/.gradle/gradle.properties, wrap docker so that it starts a daemon that
-#                              answers, and make uv trust the system certificate store (/etc/uv/uv.toml).
-#                              Run it from the environment's setup script, as root.
-#   kast-cloud-tools gradle    After the seed is restored, make ~/.gradle, the Gradle home of every shell,
-#                              a link to the seed's Gradle home.
-#
-# Settings (each optional):
-#   KAST_CLOUD_PROFILE   the profile to write; default /etc/profile.d/zz-kast-cloud-tools.sh
+# Shared operations for bare hosts, seed jobs and the development image.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-repository=$(cd "$here/../.." && pwd -P)
-profile=${KAST_CLOUD_PROFILE:-/etc/profile.d/zz-kast-cloud-tools.sh}
-# The cloud seed restores this Gradle home for Kast (config/cloud-seed/README.md).
-gradle_home=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces/shared/gradle
+cd "${KAST_DEVELOPMENT_CHECKOUT:-$here/../..}"
 links=$HOME/.local/bin
+config=$HOME/.config/kast
+profile=$config/environment.sh
+gradle_home=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces/shared/gradle
+export PATH="$links:$PATH" LC_ALL=C.UTF-8
 
-fail() {
-  echo "kast-cloud-tools: $1" >&2
-  exit "${2:-1}"
+fail() { echo "kast-cloud-tools: $1" >&2; exit "${2:-1}"; }
+
+packages() {
+  local name attempt
+  local -a missing=() elevate=()
+  [[ $(uname -sm) == 'Linux x86_64' ]] || fail "UNSUPPORTED_PLATFORM: expected Linux x86-64"
+  for name in ca-certificates curl git jq procps python3 unzip zip xz-utils build-essential zlib1g-dev \
+              pkg-config shellcheck sudo util-linux tar gzip coreutils; do
+    if [[ $(dpkg-query -W -f='${Status}' "$name" 2>/dev/null || true) != 'install ok installed' ]]; then
+      missing+=("$name")
+    fi
+  done
+  command -v docker >/dev/null || missing+=(docker.io)
+  (( ${#missing[@]} )) || return 0
+  if (( EUID != 0 )); then elevate=(sudo); fi
+  # During Ubuntu mirror synchronization the index can name files no longer available.
+  for attempt in 1 2 3; do
+    if "${elevate[@]}" apt-get update -qq && \
+        "${elevate[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"; then
+      return 0
+    fi
+    (( attempt < 3 )) || break
+    echo "APT_RETRY: attempt $attempt of 3 failed; trying again in 30 seconds" >&2
+    sleep 30
+  done
+  fail "APT_UNAVAILABLE: the Ubuntu archive did not serve the container packages in 3 attempts" 100
 }
 
-install() {
-  command -v mise > /dev/null || fail "MISE_MISSING: install mise before kast-cloud-tools"
-  local start=$SECONDS java_home bins
-  (cd "$repository" && mise trust -q && mise install)
-  java_home=$(cd "$repository" && mise where java)
-  # The tool directories themselves, not mise shims: a shim fails in a copy of the checkout whose
-  # mise.toml mise does not trust, such as the temporary copies that sealed verification makes.
-  bins=$(cd "$repository" && mise bin-paths | paste -sd:)
+# Direct links also work in a non-login agent shell with a saved PATH, where mise shims
+# cannot read an untrusted temporary copy of the repository.
+# shellcheck disable=SC2016 # The generated profile expands HOME and PATH at startup.
+shells() {
+  local bins dir tool hook file
+  bins=$(mise bin-paths)
   [[ -n $bins ]] || fail "NO_TOOLS: mise bin-paths printed nothing"
-  cat > "$profile" << EOF
-# Written by $repository/config/cloud-session/kast-cloud-tools. Do not edit.
-export PATH="$bins:\$PATH"
-export JAVA_HOME="$java_home"
-# Gradle's tests read non-ASCII sources; the container's default locale is POSIX.
-export LC_ALL=C.UTF-8
-EOF
-  chmod 644 "$profile"
-  # The agent's shell is not a login shell, and its snapshot sets the environment after any startup
-  # file, so the profile does not reach it. Links in ~/.local/bin, which the snapshot's PATH puts
-  # before the image's tools, do.
-  local dir tool docker
-  mkdir -p "$links"
-  for dir in $(cd "$repository" && mise bin-paths); do
+  while IFS= read -r dir; do
     for tool in "$dir"/*; do
       [[ -x $tool && ! -d $tool ]] && ln -sfn "$tool" "$links/${tool##*/}"
     done
-  done
-  # Gradle reads its daemon JVM from the user Gradle home. The agent shell's JAVA_HOME stays at the
-  # image's Java 21. The IntelliJ tests load platform classes compiled for Java 25.
-  mkdir -p "$HOME/.gradle"
-  touch "$HOME/.gradle/gradle.properties"
-  sed -i '/^org\.gradle\.java\.home=/d' "$HOME/.gradle/gradle.properties"
-  echo "org.gradle.java.home=$java_home" >> "$HOME/.gradle/gradle.properties"
-  # ci:portable and ship need a container runtime. The image has Docker, but nothing starts its
-  # daemon, and a daemon that setup starts does not survive into the session: its process and socket
-  # file remain, but nothing listens. The docker wrapper starts a daemon that answers.
-  docker=$(type -ap docker | grep -vx "$links/docker" | head -n 1) || true
-  if [[ -n $docker ]]; then
-    cat > "$links/docker" << WRAPPER
-#!/bin/sh
-# Written by $repository/config/cloud-session/kast-cloud-tools. Do not edit.
-answers() { curl -fsS --max-time 2 --unix-socket /var/run/docker.sock http://localhost/_ping > /dev/null 2>&1; }
-if ! answers && [ "\$(id -u)" = 0 ]; then
-  pkill -x dockerd 2> /dev/null; pkill -x containerd 2> /dev/null; sleep 1
-  rm -f /var/run/docker.sock /var/run/docker.pid
-  (setsid nohup dockerd > /var/log/kast-dockerd.log 2>&1 &)
-  i=0
-  while [ \$i -lt 30 ] && ! answers; do sleep 1; i=\$((i + 1)); done
-fi
-exec $docker "\$@"
-WRAPPER
-    chmod 755 "$links/docker"
+  done <<< "$bins"
+  {
+    printf 'export JAVA_HOME=%q LC_ALL=C.UTF-8\n' "$JAVA_HOME"
+    printf 'if [[ ${PATH%%%%:*} != %q ]]; then export PATH=%q:"$PATH"; fi\n' "$links" "$links"
+    printf 'export BASH_ENV=%q\n' "$profile"
+  } > "$profile"
+  hook='source "$HOME/.config/kast/environment.sh" # Kast development tools'
+  if [[ ! -f $HOME/.bash_profile ]]; then
+    printf '[[ ! -f "$HOME/.profile" ]] || source "$HOME/.profile"\n' > "$HOME/.bash_profile"
   fi
-  # Sealed verification runs uv with a scrubbed environment, so uv misses the session's CA variables
-  # and rejects the TLS gateway. The system uv configuration holds without them; the system store
-  # holds the gateway CA.
-  mkdir -p /etc/uv
-  printf 'system-certs = true\n' > /etc/uv/uv.toml
-  echo "kast-cloud-tools install seconds=$((SECONDS - start)) java=$java_home profile=$profile"
+  for file in "$HOME/.bash_profile" "$HOME/.bashrc"; do
+    if ! grep -Fqx "$hook" "$file" 2>/dev/null; then printf '\n%s\n' "$hook" >> "$file"; fi
+  done
+}
+
+# Some root cloud snapshots contain a stale Docker socket. Start only the local daemon,
+# and only on first use. Never kill a running daemon or touch an external socket.
+docker_wrapper() {
+  local docker
+  if (( EUID != 0 )) && [[ ${KAST_START_DOCKER:-} != 1 ]]; then return 0; fi
+  command -v dockerd >/dev/null || return 0
+  [[ ! -L $links/docker ]] || return 0
+  docker=$(type -ap docker | grep -vxF "$links/docker" | head -1) || return 0
+  {
+    printf '#!/usr/bin/env bash\nset -eu\ndocker=%q\n' "$docker"
+    cat <<'WRAPPER'
+answers() { curl -fsS --max-time 2 --unix-socket /var/run/docker.sock http://localhost/_ping >/dev/null 2>&1; }
+if [[ -z ${DOCKER_HOST:-}${DOCKER_CONTEXT:-} ]] && ! answers && { (( EUID == 0 )) || [[ ${KAST_START_DOCKER:-} == 1 ]]; }; then
+  mkdir -p "$HOME/.local/state"
+  (
+    flock 9
+    answers && exit 0
+    if ! pgrep -x dockerd >/dev/null; then
+      elevate=()
+      if (( EUID != 0 )); then elevate=(sudo -n); fi
+      setsid nohup "${elevate[@]}" /usr/sbin/dockerd </dev/null >"$HOME/.local/state/kast-dockerd.log" 2>&1 9>&- &
+    fi
+    for ((i=0; i<30; i++)); do
+      answers && exit 0
+      sleep 1
+    done
+    echo "DOCKER_UNAVAILABLE: inspect $HOME/.local/state/kast-dockerd.log" >&2
+    exit 1
+  ) 9>"$HOME/.local/state/kast-dockerd.lock"
+fi
+exec "$docker" "$@"
+WRAPPER
+  } > "$links/docker"
+  chmod 755 "$links/docker"
+}
+
+# The image may be built without a checkout. Keep the locked CLI in the user's tool
+# directory so the image, the initial checkout and sibling worktrees use the same copy.
+mintlify() {
+  local source=.github/tools/mintlify target=$HOME/.local/share/kast-tools/.github/tools/mintlify
+  if [[ ! -x $target/node_modules/.bin/mint ]] || ! cmp -s "$source/package-lock.json" "$target/package-lock.json" \
+      || ! cmp -s "$source/package.json" "$target/package.json"; then
+    mkdir -p "$target"
+    cp "$source"/{install.sh,package.json,package-lock.json} "$target/"
+    bash "$target/install.sh" --engine-strict
+  fi
+  ln -sfn "$target/node_modules/.bin/mint" "$links/mint"
+}
+
+install_tools() {
+  packages
+  if [[ -f $profile ]] && "$here/kast-cloud-tools" check; then
+    docker_wrapper
+    echo "kast-cloud-tools reuse seconds=$SECONDS"
+    return
+  fi
+  mkdir -p "$links" "$config"
+  if ! command -v mise >/dev/null; then
+    curl -fsSL --retry 3 https://mise.run | MISE_VERSION=2026.12.20 sh
+  fi
+  mise trust -q "$PWD/mise.toml"
+  mise install --locked
+  JAVA_HOME=$(mise where java)
+  export JAVA_HOME
+  shells
+  docker_wrapper
+  # A provider's system trust store remains available to uv under a scrubbed environment.
+  if (( EUID == 0 )) && [[ ! -f /etc/uv/uv.toml ]]; then
+    mkdir -p /etc/uv
+    printf 'system-certs = true\n' > /etc/uv/uv.toml
+  fi
+  uv python install --default "$(< .python-version)"
+  mintlify
+  cp mise.toml "$config/mise.toml.installed"
+  cp mise.lock "$config/mise.lock.installed"
+  verify_tools
+  echo "kast-cloud-tools install seconds=$SECONDS java=$JAVA_HOME profile=$profile"
+}
+
+verify_tools() {
+  [[ -f $profile ]] || fail "PROFILE_MISSING: run setup first"
+  # shellcheck disable=SC1090
+  source "$profile"
+  if ! cmp -s mise.toml "$config/mise.toml.installed" || ! cmp -s mise.lock "$config/mise.lock.installed"; then
+    fail "TOOLS_CHANGED: run setup for this checkout"
+  fi
+  export MISE_OFFLINE=1
+  mise trust -q "$PWD/mise.toml"
+  # Check both mise resolution and what a plain shell actually executes. A stale symlink
+  # or a different preinstalled tool must fail even when mise lists the expected version.
+  python3 -I - <<'PY'
+import json, os, pathlib, shutil, subprocess, sys, tomllib
+
+def reject(tool):
+    sys.exit(f"TOOL_MISMATCH: {tool} does not resolve to its repository pin; run setup")
+
+pins = tomllib.loads(pathlib.Path("mise.toml").read_text())["tools"]
+tools = json.loads(subprocess.check_output(["mise", "ls", "--current", "--json"]))
+for name, version in pins.items():
+    matches = tools.get(name, [])
+    if len(matches) != 1 or not matches[0]["installed"] or matches[0]["version"] != version:
+        reject(name)
+    prefix = pathlib.Path(matches[0]["install_path"]).resolve()
+    executable = shutil.which(name)
+    if not executable or not pathlib.Path(executable).resolve().is_relative_to(prefix):
+        reject(name)
+    if name == "java" and pathlib.Path(os.environ["JAVA_HOME"]).resolve() != prefix:
+        reject(name)
+if not sys.version.split()[0].startswith(pathlib.Path(".python-version").read_text().strip() + "."):
+    reject("python")
+mint = json.loads(pathlib.Path(".github/tools/mintlify/package.json").read_text())["dependencies"]["mint"]
+if subprocess.check_output(["mint", "--version"], text=True).strip() != mint:
+    reject("mint")
+PY
+}
+
+prepare() {
+  # shellcheck disable=SC1090
+  source "$profile"
+  local workers heap
+  case ${KAST_PROFILE:-standard} in
+    thin) workers=1 heap=2g ;;
+    standard) workers=2 heap=3g ;;
+    evaluation) workers=4 heap=6g ;;
+    *) fail "INVALID_KAST_PROFILE: $KAST_PROFILE" 2 ;;
+  esac
+  # Bound normal builds as well as preparation, without changing repository defaults.
+  # A saved agent environment can reset JAVA_HOME to the base image's older JDK.
+  local properties=$HOME/.gradle/gradle.properties
+  check_gradle_link
+  mkdir -p "$HOME/.gradle"
+  touch "$properties"
+  sed -i '/^# Kast development profile$/,/^# End Kast development profile$/d' "$properties"
+  cat >> "$properties" <<PROFILE
+# Kast development profile
+org.gradle.java.home=$JAVA_HOME
+org.gradle.workers.max=$workers
+org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+# End Kast development profile
+PROFILE
+  python3 packaging/internal/verification/prepare-python-test-environment.py
+  UV_PROJECT_ENVIRONMENT="$PWD/build/documentation/python" \
+    uv sync --locked --project docs/internal/tooling --python "$(command -v python3)"
+  uv sync --locked --project config/kotlin-semantic-coverage/tooling --python "$(command -v python3)"
+  npm ci --ignore-scripts --engine-strict --prefix docs/internal/tooling/markdown
+  local start=$SECONDS
+  ./gradlew --no-daemon --console=plain --no-configuration-cache --init-script "$here/prepare.gradle" prepareDevelopmentDependencies
+  echo "kast-cloud-tools prepare gradleSeconds=$((SECONDS-start)) seconds=$SECONDS"
+}
+
+check_gradle_link() {
+  if [[ -L $HOME/.gradle && ! $HOME/.gradle -ef $gradle_home ]]; then
+    fail "GRADLE_HOME_IN_USE: $HOME/.gradle points outside $gradle_home"
+  fi
 }
 
 # The agent's shell reads no profile, so GRADLE_USER_HOME cannot reach it. A link at Gradle's default
@@ -94,10 +226,10 @@ WRAPPER
 gradle() {
   local home=$HOME/.gradle others
   [[ -d $gradle_home ]] || fail "SEED_GRADLE_MISSING: $gradle_home does not exist; restore the cloud seed first"
+  check_gradle_link
   if [[ ! -L $home ]]; then
     mkdir -p "$home"
-    # The session's image supplies native and notifications, which Gradle makes again. install writes
-    # gradle.properties, which moves to the seed's Gradle home.
+    # The image may supply native and notifications, which Gradle makes again.
     others=$(find "$home" -mindepth 1 -maxdepth 1 ! -name gradle.properties ! -name native ! -name notifications)
     [[ -z $others ]] || fail "GRADLE_HOME_IN_USE: Gradle ran before the seed was linked: ${others//$'\n'/ }"
     if [[ -f $home/gradle.properties ]]; then cat "$home/gradle.properties" >> "$gradle_home/gradle.properties"; fi
@@ -108,7 +240,15 @@ gradle() {
 }
 
 case ${1:-} in
-  install) install ;;
+  packages) packages ;;
+  install) install_tools ;;
+  prepare) prepare ;;
   gradle) gradle ;;
-  *) fail "USAGE: kast-cloud-tools install | gradle" 2 ;;
+  check) verify_tools ;;
+  resume)
+    verify_tools
+    kast --version
+    echo "kast-cloud-tools resume seconds=$SECONDS"
+    ;;
+  *) fail "USAGE: kast-cloud-tools packages | install | prepare | gradle | resume" 2 ;;
 esac

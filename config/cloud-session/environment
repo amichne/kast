@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Image builds stop at tools. Workspace state is created only by setup.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+cd "${KAST_DEVELOPMENT_CHECKOUT:-$here/../..}"
+export PATH="$HOME/.local/bin:$PATH" LC_ALL=C.UTF-8
+tools_command=$here/kast-cloud-tools
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+kast=$HOME/.local/bin/kast
+mode=${KAST_SEED:-auto}
+
+fail() { echo "$1" >&2; exit 2; }
+(( $# == 1 )) || fail "USAGE: environment packages | tools | setup | resume"
+case $1 in
+  packages) exec "$tools_command" packages ;;
+  tools) exec "$tools_command" install ;;
+  resume) ;;
+  setup) ;;
+  *) fail "UNKNOWN_OPERATION: $1" ;;
+esac
+if [[ -e $data/kast-cloud-seed.incomplete ]]; then
+  fail "SEED_INCOMPLETE: previous restore failed; inspect the store before retrying in a fresh environment"
+fi
+if [[ $1 == resume ]]; then exec "$tools_command" resume; fi
+case $mode in auto|required|off) ;; *) fail "INVALID_KAST_SEED: $mode" ;; esac
+
+# Continue independent steps after a failure, including settling the Host after a failed wait.
+tools=skipped restore=skipped gradle=skipped upgrade=skipped index=skipped stop=skipped
+if "$tools_command" install; then tools=passed; else tools=failed; fi
+
+cold() {
+  echo "COLD_PREPARATION: $1" >&2
+  if [[ -x $kast && -f $data/kast/management.json ]] || ./install.sh --channel preview; then
+    restore=cold
+  else
+    restore=failed
+  fi
+}
+
+# Never replay an archive over existing state. A failed layer download or import is a hard
+# failure. Only an unavailable or incompatible seed rejected before extraction permits fallback.
+if [[ -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
+  restore=reused
+elif [[ $mode == off ]]; then
+  cold "seed disabled"
+elif "$here/../cloud-seed/kast-cloud-seed" restore; then
+  restore=passed
+elif [[ $? == 3 && $mode == auto ]]; then
+  cold "seed unavailable or incompatible"
+else
+  restore=failed
+fi
+
+if [[ $restore != failed ]]; then
+  if [[ -n ${CLOUD_SESSION_KAST_LINK:-} ]]; then
+    link=$CLOUD_SESSION_KAST_LINK
+    if [[ $link != "$kast" && ! $link -ef $kast ]]; then
+      [[ ! -L $link ]] || fail "LINK_IN_USE: refusing to overwrite symlink $link"
+      printf '#!/bin/bash\nexec %q "$@"\n' "$kast" > "$link"
+      chmod 755 "$link"
+    fi
+  fi
+
+  gradle=passed
+  if [[ $restore == passed ]] && ! "$tools_command" gradle; then gradle=failed; fi
+  if ! "$tools_command" prepare; then gradle=failed; fi
+  if [[ $restore == passed ]]; then
+    if "$kast" upgrade --channel preview >/dev/null; then upgrade=passed; else upgrade=failed; fi
+  fi
+  if KAST_WORKSPACE_PREPARATION_WAIT=${KAST_WORKSPACE_PREPARATION_WAIT:-150000} "$kast" workspace wait --workspace "$PWD"; then
+    index=passed
+  else
+    index=failed
+  fi
+  if "$kast" stop --workspace "$PWD" >/dev/null; then stop=passed; else stop=failed; fi
+fi
+
+summary="tools=$tools restore=$restore gradle=$gradle upgrade=$upgrade index=$index stop=$stop"
+echo "cloud-session setup $summary seconds=$SECONDS"
+[[ $summary != *failed* ]]

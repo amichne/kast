@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Run in the disposable checkout, with the network already disconnected.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=config/cloud-session/query.sh
+source "$here/query.sh"
+
+if [[ $1 == build ]]; then
+  export PATH="$HOME/.local/bin:$PATH"
+  changes=$(git status --porcelain)
+  if [[ -n $changes ]]; then
+    echo "CHECKOUT_NOT_CLEAN: setup changed the checkout" >&2
+    echo "$changes" >&2
+    exit 1
+  fi
+  # Gradle outputs are ignored by Git. The offline build must supply the distribution.
+  if [[ -e kotlin/apps/control/build/install/kast ]]; then
+    echo "CHECKOUT_NOT_CLEAN: CLI distribution already exists before the offline build" >&2
+    exit 1
+  fi
+  start=$SECONDS
+  ./gradlew --offline :cli:installDist || {
+    status=$?
+    echo "cloud-session:verify agentShellGradleOffline=failed compileSeconds=$((SECONDS - start))" >&2
+    exit "$status"
+  }
+  echo "cloud-session:verify agentShellGradleOffline=passed compileSeconds=$((SECONDS - start))"
+  ./gradlew --stop > /dev/null
+  exit 0
+fi
+[[ $1 == query ]] || exit 2
+query firstQuerySeconds kast
+echo "cloud-session:verify query=complete"
+cli=kotlin/apps/control/build/install/kast
+"$cli/bin/kast" --version
+# The coordinator admits peers running the same Java executable as the installed CLI.
+runtime=$(jq -er .product.runtimeRoot "$HOME/.local/share/kast/management.json")
+query compiledCliQuerySeconds "$runtime/host/jbr/bin/java" -cp "$cli/lib/*" io.github.amichne.kast.cli.KastControlMain
+echo "cloud-session:verify compiledCliQuery=complete"
+kast stop --workspace "$PWD" > /dev/null
+./gradlew --offline --quiet help
+./gradlew --stop > /dev/null
+echo "cloud-session:verify gradleOffline=passed"
+# A sibling must resolve its own checkout, even with the first Host's caches.
+parent=$(mktemp -d)
+sibling=$parent/review
+git worktree add --quiet --detach "$sibling" HEAD
+trap 'git worktree remove "$sibling" && rmdir "$parent"' EXIT
+(
+  cd "$sibling"
+  KAST_DEVELOPMENT_CHECKOUT=$PWD "$here/../../.agents/resume"
+  query siblingQuerySeconds kast
+  kast stop --workspace "$PWD" > /dev/null
+)
+start=$SECONDS
+KAST_DEVELOPMENT_CHECKOUT=$PWD "$here/../../.agents/resume"
+echo "cloud-session:verify resumeSeconds=$((SECONDS - start))"
+test -z "$(git status --porcelain)"

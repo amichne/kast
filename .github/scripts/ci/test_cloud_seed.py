@@ -160,6 +160,7 @@ esac
 
     def test_cloud_seed_accepts_the_current_query_contract(self) -> None:
         answer = complete_answer()
+        answer["document"]["live"]["root"] = str(self.checkout)
         item = answer["document"]["items"][0]
         result = self.verify(json.dumps(answer))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -168,6 +169,8 @@ esac
         for scope, field, value in (
             (answer, "type", "complete"),
             (answer, "type", "PARTIAL"),
+            (answer["document"]["live"], "root", "/elsewhere"),
+            (answer["document"]["coverage"], "exhaustive", False),
             (answer["document"], "status", "complete"),
             (answer["document"], "status", "PARTIAL"),
             (answer["document"], "failures", ["unexpected failure"]),
@@ -327,13 +330,12 @@ esac
         (self.files / "manifest").write_text(json.dumps(asdict(manifest)))
         private = self.checkout / "prepared.zip"
         private.write_bytes(b"private")
-        result = self.restore_private(private)
+        result = self.run_restore(private)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SEED_LAYERS_INVALID", result.stderr)
         self.assertFalse((self.home / "invocation").exists())
 
-    def test_private_restore_skips_the_public_index_and_preserves_the_supplied_file(self) -> None:
-        config = self.installed_seed_config()
+    def gradle_layers(self) -> list[Descriptor]:
         dependencies: list[Descriptor] = []
         for part in ("wrapper", "modules", "transforms", "rest"):
             layer = io.BytesIO()
@@ -341,12 +343,45 @@ esac
                 entry = tarfile.TarInfo(str(self.gradle.relative_to("/")) + "/" + part)
                 tar.addfile(entry)
             dependencies.append(self.blob(layer.getvalue(), "layer.v1.tar+gzip"))
+        return dependencies
+
+    def test_full_restore_writes_gradle_and_imports_the_index_in_a_private_home(self) -> None:
+        config = self.installed_seed_config()
+        public = self.layer()
+        manifest = Manifest(config, [*self.gradle_layers(), public])
+        (self.files / "manifest").write_text(json.dumps(asdict(manifest)))
+        result = self.run_restore(checkout=self.checkout)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / "invocation").read_text().splitlines()[3], str(self.checkout))
+        self.assertEqual((self.home / "imported").read_bytes(), self.index)
+        self.assertTrue((self.gradle / "transforms").is_file())
+        self.assertEqual((self.gradle / "transforms").stat().st_uid, os.getuid())
+        self.assertEqual((self.home / ".local/share/kast-cloud-seed").stat().st_mode & 0o777, 0o700)
+        self.assertEqual(list(self.scratch.iterdir()), [])
+        self.assertFalse((self.home / ".local/share/kast-cloud-seed.incomplete").exists())
+        self.assertIn("SEED_TARGET_EXISTS", self.run_restore().stderr)
+
+    def test_corrupt_gradle_layer_cannot_fall_back_or_import(self) -> None:
+        config = self.installed_seed_config()
+        dependencies = self.gradle_layers()
+        (self.files / dependencies[0].digest).write_bytes(b"bad")
+        manifest = Manifest(config, [*dependencies, self.layer()])
+        (self.files / "manifest").write_text(json.dumps(asdict(manifest)))
+        result = self.run_restore()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("SEED_DIGEST_MISMATCH", result.stderr)
+        self.assertTrue((self.home / ".local/share/kast-cloud-seed.incomplete").exists())
+        self.assertFalse((self.home / "invocation").exists())
+
+    def test_private_restore_skips_the_public_index_and_preserves_the_supplied_file(self) -> None:
+        config = self.installed_seed_config()
+        dependencies = self.gradle_layers()
         public = self.blob(b"must not download the portable copy", "layer.v1.tar+gzip")
         manifest = Manifest(config, [*dependencies, public])
         (self.files / "manifest").write_text(json.dumps(asdict(manifest)))
         private = self.checkout / "private archive.zip"
         private.write_bytes(b"opaque input for the installed Kast importer")
-        result = self.restore_private(private)
+        result = self.run_restore(private)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.home / "imported").read_bytes(), private.read_bytes())
         self.assertEqual(
@@ -361,17 +396,18 @@ esac
         self.assertCountEqual(self.checkout.iterdir(), [private, self.settings])
 
     def test_missing_private_archive_fails_before_install_or_download(self) -> None:
-        result = self.restore_private(self.checkout / "missing.zip")
+        result = self.run_restore(self.checkout / "missing.zip")
         self.assertIn("PRIVATE_INDEX_MISSING", result.stderr)
         self.assertFalse((self.home / "requests").exists())
         self.assertFalse((self.home / "invocation").exists())
         self.assertEqual(self.properties.read_text(), "keep=1\n")
 
-    def restore_private(self, archive: Path) -> subprocess.CompletedProcess[str]:
+    def run_restore(self, archive: Path | None = None, checkout: Path = ROOT) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [SCRIPT, "restore", "--private-index", archive],
+            [SCRIPT, "restore", *(["--private-index", archive] if archive else [])],
             cwd=self.home,
             env={
+                "KAST_DEVELOPMENT_CHECKOUT": str(checkout),
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
                 "TMPDIR": str(self.scratch),
@@ -398,6 +434,30 @@ esac
         self.command("kast", "echo MISMATCHED && exit 1")
         self.assertIn("KAST_IMPORT_FAILED: MISMATCHED", self.restore(self.layer()).stderr)
 
+    def test_full_restore_refuses_a_different_layout_before_writes(self) -> None:
+        for field, value in (("home", "/root"), ("home", "/home/ubuntu"), ("gradle-home", "/another/gradle")):
+            key = f"io.github.amichne.kast.seed.{field}"
+            original = self.labels[key]
+            self.labels[key] = value
+            layer = self.layer()
+            result = self.restore(layer, "restore")
+            self.labels[key] = original
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertIn("SEED_PATH_MISMATCH", result.stderr)
+            self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_missing_seed_allows_cold_start_without_import(self) -> None:
+        (self.files / "token").unlink()
+        result = self.restore(self.layer(), "restore")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("SEED_UNREACHABLE", result.stderr)
+
+    def test_full_restore_checks_the_image_platform(self) -> None:
+        self.image.architecture = "arm64"
+        result = self.restore(self.layer(), "restore")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("SEED_PLATFORM_MISSING", result.stderr)
+
     def test_full_restore_still_rejects_existing_gradle_home(self) -> None:
         self.assertIn("SEED_TARGET_EXISTS", self.restore(self.layer(), "restore").stderr)
 
@@ -412,6 +472,9 @@ class ContainerToolsTest(unittest.TestCase):
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.calls = self.root / "calls"
+        self.command("uname", "echo Linux x86_64")
+        self.command("sudo", 'exec "$@"')
+        self.command("dpkg-query", "exit 1")
         for name in ("curl", "sleep"):
             self.command(name, f'echo "{name} $*" >> "{self.calls}"')
 
@@ -433,7 +496,7 @@ echo "$n" > "{count}"
 
     def run_tools(self) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            ["bash", SCRIPT, "container-tools"],
+            ["bash", ROOT / "config/cloud-session/environment", "packages"],
             env={"HOME": str(self.root), "PATH": f"{self.bin}:{os.environ['PATH']}"},
             text=True,
             capture_output=True,
@@ -451,7 +514,7 @@ echo "$n" > "{count}"
         self.assertEqual(
             self.calls_made(),
             ["apt-get update", "apt-get install", "sleep 30"] * 2
-            + ["apt-get update", "apt-get install", "curl -LsSf"],
+            + ["apt-get update", "apt-get install"],
         )
 
     def test_three_failed_attempts_stop_with_the_apt_exit_code(self) -> None:
@@ -526,7 +589,9 @@ if (( n > {stale} )); then cat "{self.root}/newer.json"; else cat "{self.root}/o
         checkout = self.root / "work/checkout"
         (self.home / "receipt").write_text(json.dumps(asdict(Installation(InstalledBuild(BUILD)))))
         (self.home / "container").write_text(json.dumps(asdict(Container(str(checkout)))))
-        (self.home / "answer").write_text(json.dumps(complete_answer()))
+        answer = complete_answer()
+        answer["document"]["live"]["root"] = str(checkout)
+        (self.home / "answer").write_text(json.dumps(answer))
         (self.source / "install.sh").write_text("""
 mkdir -p "$HOME/.local/share/kast" "$HOME/.local/share/kast-workspaces/containers/fixture"
 cp "$HOME/receipt" "$HOME/.local/share/kast/management.json"
@@ -555,6 +620,14 @@ exit 7
         )
         self.assertFalse((self.root / "output/seed/manifest.json").exists())
 
+    def test_an_existing_store_cannot_become_the_next_seed(self) -> None:
+        store = self.home / ".local/share/kast-workspaces"
+        store.mkdir(parents=True)
+        result = self.produce()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("STORE_EXISTS", result.stderr)
+        self.assertFalse(self.calls.exists())
+
     def test_install_waits_until_the_catalog_lists_the_build(self) -> None:
         self.catalog_after(2)
         result = self.produce()
@@ -573,6 +646,19 @@ exit 7
         self.assertIn("BUILD_NOT_CATALOGUED", result.stderr)
         self.assertEqual(self.calls_made().count("sleep 30"), 19)
         self.assertFalse(any(call.startswith("install") for call in self.calls_made()))
+
+
+class LayoutTest(unittest.TestCase):
+    def test_each_home_selects_its_own_tag(self) -> None:
+        for home, user, tag in (("/root", "root", "latest"), ("/home/ubuntu", "ubuntu", "latest-ubuntu")):
+            with self.subTest(home=home):
+                observed = subprocess.check_output(
+                    ["bash", "-c", 'source "$1"; echo "$CLOUD_SEED_USER $CLOUD_SEED_HOME latest$CLOUD_SEED_SUFFIX"',
+                     "layout", SCRIPT.parent / "settings.sh"],
+                    env={"HOME": home, "GITHUB_REPOSITORY": "amichne/kast"},
+                    text=True,
+                )
+                self.assertEqual(observed.strip(), f"{user} {home} {tag}")
 
 
 class PushRetryTest(unittest.TestCase):

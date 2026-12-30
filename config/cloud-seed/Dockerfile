@@ -1,8 +1,7 @@
 # Cloud seed image: files only, never run. `kast-cloud-seed produce` writes the build context: a
 # Gradle home split into layers that a session downloads in parallel, and the exported index with
-# its manifest. Each layer holds absolute paths under the cloud session's HOME, so a restore
-# unpacks them at /. The labels let `kast-cloud-seed restore` refuse a seed made for other paths
-# before it downloads any layer.
+# its manifest. Restore extracts only the labeled Gradle subtree and index payload.
+# The labels let `kast-cloud-seed restore` refuse a seed made for other paths before any layer download.
 FROM scratch
 COPY layers/distribution/ /
 COPY layers/modules/ /

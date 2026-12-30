@@ -37,6 +37,10 @@ class CloudSessionVerificationTest(unittest.TestCase):
         self.task = tomllib.loads(TASKS.read_text())["cloud-session:verify"]["run"]
         (self.root / "config/cloud-seed").mkdir(parents=True)
         shutil.copy2(ROOT / "config/cloud-seed/settings.sh", self.root / "config/cloud-seed")
+        for script in ("verify", "query.sh"):
+            (self.root / "config/cloud-session").mkdir(exist_ok=True)
+            shutil.copy2(SETUP.with_name(script), self.root / "config/cloud-session")
+        self.command(".agents/resume", 'echo resume >> "$HOME/calls"')
         self.git("init", "-q")
         # The fake registry, container home and command logs share this temporary checkout.
         (self.root / ".git/info/exclude").write_text("/*\n")
@@ -55,7 +59,7 @@ case "${!#}" in
   *) exit 91 ;;
 esac
 """)
-        self.command("bin/docker", """
+        self.command("bin/docker", r"""
 case "$1 $2" in
   "run --detach") echo session ;;
   "cp --quiet") ;;
@@ -67,7 +71,7 @@ case "$1 $2" in
       *) exit 91 ;;
     esac ;;
   "network disconnect") echo disconnect >> "$HOME/calls" ;;
-  "exec --workdir") bash -euo pipefail -c "${!#}" ;;
+  "exec --workdir") cmd=${!#}; bash -euo pipefail -c "${cmd/\/mnt\/kast/$HOME}" ;;
   *) exit 91 ;;
 esac
 """)
@@ -92,7 +96,10 @@ cat "$HOME/compiled-answer"
         self.command(".local/bin/kast", """
 echo "kast $1" >> "$HOME/calls"
 case "$1" in
-  query) cat "$HOME/answer"; exit "$QUERY_EXIT" ;;
+  query)
+    if [[ $PWD == "$HOME" ]]; then cat "$HOME/answer"
+    else jq --arg root "$PWD" '.document.live.root = $root' "$HOME/answer"; fi
+    exit "$QUERY_EXIT" ;;
   stop) ;;
   *) exit 91 ;;
 esac
@@ -164,6 +171,7 @@ esac
         self.assertEqual(self.calls.read_text().splitlines(), [
             "setup", "disconnect", "gradle --offline :cli:installDist", "gradle --stop",
             "kast query", "compiled query", "kast stop", "gradle --offline --quiet help", "gradle --stop",
+            "resume", "kast query", "kast stop", "resume",
         ])
         self.assertRegex(result.stdout, r"compileSeconds=\d+")
         self.assertRegex(result.stdout, r"firstQuerySeconds=\d+")
@@ -288,6 +296,7 @@ class CloudSessionSetupTest(unittest.TestCase):
         self.script: Path = self.checkout / "config/cloud-session/setup"
         self.script.parent.mkdir(parents=True)
         shutil.copy2(SETUP, self.script)
+        shutil.copy2(SETUP.with_name("environment"), self.script.parent)
 
     def run_setup(self, *failing: str) -> subprocess.CompletedProcess[str]:
         stubs = {
@@ -310,6 +319,7 @@ class CloudSessionSetupTest(unittest.TestCase):
             env={
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
+                "KAST_SEED": "required",
                 "CLOUD_SESSION_KAST_LINK": str(self.link),
             },
             text=True,
@@ -328,6 +338,7 @@ class CloudSessionSetupTest(unittest.TestCase):
                 "tools install",
                 "seed restore",
                 "tools gradle",
+                "tools prepare",
                 "kast upgrade --channel preview",
                 f"kast workspace wait --workspace {self.checkout}",
                 f"kast stop --workspace {self.checkout}",

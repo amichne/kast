@@ -1,0 +1,156 @@
+"""Exercise provider boundaries with a private home and no installer or network access."""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+SESSION = Path("config/cloud-session")
+
+
+class EnvironmentTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory(prefix="development home ")
+        self.addCleanup(directory.cleanup)
+        self.home = Path(directory.name)
+        self.checkout = self.home / "checkout"
+        self.links = self.home / ".local/bin"
+        self.tools = self.checkout / SESSION / "kast-cloud-tools"
+        self.data = self.home / ".local/share"
+        self.calls = self.home / "calls"
+        self.calls.touch()
+        for path in (".agents/setup", ".agents/resume", SESSION / "setup", SESSION / "environment"):
+            destination = self.checkout / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / path, destination)
+        self.command(self.tools, 'echo "tools $*" >> "$HOME/calls"')
+        self.command(self.links / "kast", 'echo "kast $1" >> "$HOME/calls"')
+        self.command(self.checkout / "install.sh", 'echo "install $*" >> "$HOME/calls"')
+        self.command(
+            self.checkout / "config/cloud-seed/kast-cloud-seed",
+            'echo "seed $*" >> "$HOME/calls"; exit "${SEED_RESULT:-0}"',
+        )
+
+    @staticmethod
+    def command(path: Path, body: str) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"#!/bin/bash\nset -eu\n{body}\n")
+        path.chmod(0o755)
+
+    def invoke(self, path: str, *args: str, **settings: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [self.checkout / path, *args],
+            cwd=self.home,
+            env={
+                "HOME": str(self.home),
+                "PATH": "/usr/bin:/bin",
+                "CLOUD_SESSION_KAST_LINK": str(self.home / "launcher"),
+                **settings,
+            },
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_both_adapters_must_delegate_the_entire_setup(self) -> None:
+        self.command(self.tools.with_name("environment"), 'echo "$*"; exit 17')
+        for path in (".agents/setup", "config/cloud-session/setup", ".agents/resume"):
+            with self.subTest(adapter=path):
+                result = self.invoke(path)
+                self.assertEqual(result.returncode, 17, result.stderr)
+                self.assertEqual(result.stdout.strip(), Path(path).name)
+                self.assertEqual(self.calls.read_text(), "")
+
+    def test_only_preflight_rejection_can_fall_back_to_a_cold_install(self) -> None:
+        for code, mode in [("3", "required"), ("1", "auto"), ("2", "auto")]:
+            with self.subTest(code=code, mode=mode):
+                self.calls.write_text("")
+                result = self.invoke(".agents/setup", SEED_RESULT=code, KAST_SEED=mode)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual(self.calls.read_text().splitlines(), ["tools install", "seed restore"])
+        self.calls.write_text("")
+        result = self.invoke(".agents/setup", SEED_RESULT="3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("COLD_PREPARATION", result.stderr)
+        self.assertEqual(
+            self.calls.read_text().splitlines(),
+            ["tools install", "seed restore", "install --channel preview", "tools prepare", "kast workspace", "kast stop"],
+        )
+
+    def test_existing_store_is_never_overlaid_and_incomplete_restore_is_rejected(self) -> None:
+        (self.data / "kast-workspaces").mkdir(parents=True)
+        (self.data / "kast").mkdir()
+        (self.data / "kast/management.json").touch()
+        result = self.invoke(".agents/setup")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("restore=reused", result.stdout)
+        self.assertEqual(self.calls.read_text().splitlines(), ["tools install", "tools prepare", "kast workspace", "kast stop"])
+        self.calls.write_text("")
+        (self.data / "kast-cloud-seed.incomplete").touch()
+        for operation in ("setup", "resume"):
+            result = self.invoke(f".agents/{operation}")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("SEED_INCOMPLETE", result.stderr)
+            self.assertEqual(self.calls.read_text(), "")
+
+    def test_foreign_gradle_link_is_preserved(self) -> None:
+        shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
+        (self.data / "kast-workspaces/shared/gradle").mkdir(parents=True)
+        unrelated = self.home / "other"
+        unrelated.mkdir()
+        (self.home / ".gradle").symlink_to(unrelated)
+        result = self.invoke("config/cloud-session/kast-cloud-tools", "gradle")
+        self.assertIn("GRADLE_HOME_IN_USE", result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.home / ".gradle").resolve(), unrelated)
+
+    def test_resume_accepts_a_matching_worktree_and_rejects_changed_pins_without_installing(self) -> None:
+        shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
+        config = self.home / ".config/kast"
+        config.mkdir(parents=True)
+        (config / "environment.sh").write_text('export JAVA_HOME="$HOME/java"\n')
+        (self.links / "python3").symlink_to(sys.executable)
+        self.command(self.home / "java/bin/java", "exit 0")
+        (self.links / "java").symlink_to(self.home / "java/bin/java")
+        self.command(self.links / "mint", '[[ $* == --version ]]; echo 1')
+        self.command(
+            self.links / "mise",
+            '''echo "mise $1" >> "$HOME/calls"
+[[ $MISE_OFFLINE == 1 ]]
+case "$1" in
+  trust) ;;
+  ls) cat "$HOME/tools.json" ;;
+  *) exit 91 ;;
+esac''',
+        )
+        (self.home / "tools.json").write_text(
+            json.dumps({"java": [{"installed": True, "version": "11", "install_path": str(self.home / "java")}]})
+        )
+        sibling = self.home / "sibling"
+        mint = sibling / ".github/tools/mintlify/package.json"
+        mint.parent.mkdir(parents=True)
+        mint.write_text('{"dependencies":{"mint":"1"}}')
+        (sibling / ".python-version").write_text(f"{sys.version_info.major}.{sys.version_info.minor}")
+        (sibling / "mise.toml").write_text('[tools]\njava = "11"\n')
+        (sibling / "mise.lock").touch()
+        for name in ("mise.toml", "mise.lock"):
+            shutil.copy2(sibling / name, config / f"{name}.installed")
+        (sibling / "dirty").write_text("keep")
+        result = self.invoke(".agents/resume", KAST_DEVELOPMENT_CHECKOUT=str(sibling))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls.read_text().splitlines(), ["mise trust", "mise ls", "kast --version"])
+        self.calls.write_text("")
+        (sibling / "mise.toml").write_text('[tools]\njava = "12"\n')
+        result = self.invoke(".agents/resume", KAST_DEVELOPMENT_CHECKOUT=str(sibling))
+        self.assertIn("TOOLS_CHANGED", result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.calls.read_text(), "")
+        self.assertEqual((sibling / "dirty").read_text(), "keep")
+
+
+if __name__ == "__main__":
+    unittest.main()
