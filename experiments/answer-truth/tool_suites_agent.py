@@ -38,7 +38,7 @@ from typing import IO, cast
 
 import tool_suites_sandbox as sandbox
 from tool_suites import CASES, TIME_LIMIT, TIME_LIMIT_SECONDS, Case, Record, Suite, Workspace, by_id
-from tool_suites_provider import NoAnswer, Session, SetupError, Stamped, Subject, finish, launch, own_state, read_trace, setting
+from tool_suites_provider import NoAnswer, Session, SetupError, Stamped, Subject, launch, own_state, read_trace, setting
 from tool_suites_sandbox import Sandbox, Seen, View
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -190,13 +190,14 @@ class Place:
         return self.root / "tmp"
 
     @staticmethod
-    def make(root: Path, case_inputs: Mapping[str, str], skill: Path) -> Place:
+    def make(root: Path, case_inputs: Mapping[str, str], skill: Path | None) -> Place:
         place = Place(root.resolve())
         for path in (place.inputs, place.temporary):
             path.mkdir()
         for name, text in case_inputs.items():
             (place.inputs / name).write_text(text, encoding="utf-8")
-        shutil.copytree(skill, place.skill)
+        if skill is not None:
+            shutil.copytree(skill, place.skill)
         return place
 
 
@@ -289,10 +290,12 @@ def prepared(case: Case, arm: Arm, subject: Subject, kast: Kast, records: Path) 
         place = Place.make(Path(made), case.inputs, skill_of(arm, Path(unpacked)))
         started = launch(subject, work, place.root, place.temporary)
         confined = Sandbox.write(isolation(arm, work, place, records, kast, started.writable), Path(rules) / "rules")
-        try:
-            yield Prepared(place, work, confined, started.command, started.environment)
-        finally:
-            finish(subject, place.root)
+        yield Prepared(place, work, confined, started.command, started.environment)
+
+
+def question(prompt: str, suite: Suite, arm: Arm, place: Place) -> str:
+    return (f"{prompt.replace('INPUTS', str(place.inputs))}\nThe temporary directory is {place.temporary}. "
+            f"You can write nowhere else.\n{arm_text(arm, suite, place.skill)}")
 
 
 def run(case: Case, arm: Arm, subject: Subject, prompt: str) -> Session | TimedOut:
@@ -302,9 +305,8 @@ def run(case: Case, arm: Arm, subject: Subject, prompt: str) -> Session | TimedO
     if arm is not Arm.SOURCE:
         start_kast(kast, checkout(case.workspace))
     with prepared(case, arm, subject, kast, records) as ready:
-        question = (f"{prompt.replace('INPUTS', str(ready.place.inputs))}\nThe temporary directory is {ready.place.temporary}. "
-                    f"You can write nowhere else.\n{arm_text(arm, case.suite, ready.place.skill)}")
-        trace, seconds, code, errors = _observe(ready.confined(ready.command), ready.environment, question, ready.work)
+        task = question(prompt, case.suite, arm, ready.place)
+        trace, seconds, code, errors = _observe(ready.confined(ready.command), ready.environment, task, ready.work)
     output = "\n".join(line.text for line in trace)
     name = f"{case.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
     (records / f"{name}.jsonl").write_text("".join(json.dumps({"at": line.at, "line": line.text}) + "\n" for line in trace), encoding="utf-8")

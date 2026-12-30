@@ -420,24 +420,19 @@ class AgentTest(unittest.TestCase):
                     self.assertRaisesRegex(agent.SetupError, error):
                 provider.Subject.chosen()
 
-    def test_codex_gets_a_copy_of_its_login_and_a_renewed_one_is_kept(self):
-        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(provider.shutil, "which", lambda name: f"/x/{name}"):
+    def test_a_nested_codex_cannot_borrow_or_replace_the_current_login(self):
+        with tempfile.TemporaryDirectory() as made:
             home, session = Path(made) / "home", Path(made) / "session"
             home.mkdir()
             session.mkdir()
-            with unittest.mock.patch.dict(agent.os.environ, {"CODEX_HOME": str(home), "CODEX_API_KEY": ""}):
-                with self.assertRaisesRegex(agent.SetupError, "MISSING_CREDENTIAL"):
-                    provider.launch(self.SOL, Path("/w"), session, session)
-                (session / "codex").rmdir()
-                (home / "auth.json").write_text('{"tokens": 1}', encoding="utf-8")
-                started = provider.launch(self.SOL, Path("/w"), session, session)
-                self.assertEqual(str(session / "codex"), started.environment["CODEX_HOME"])
+            login = home / "auth.json"
+            login.write_text("private login", encoding="utf-8")
+            with unittest.mock.patch.dict(agent.os.environ, {"CODEX_HOME": str(home), "CODEX_API_KEY": " "}):
                 self.assertIn(home, provider.own_state(Path("/home")))
-                used = session / "codex/auth.json"
-                for text, kept in (("{}", '{"tokens": 1}'), ('{"tokens": 2}', '{"tokens": 2}')):
-                    used.write_text(text, encoding="utf-8")
-                    provider.finish(self.SOL, session)
-                    self.assertEqual(kept, (home / "auth.json").read_text(encoding="utf-8"))
+                with self.assertRaisesRegex(agent.SetupError, "MISSING_CREDENTIAL: .*session"):
+                    provider.launch(self.SOL, Path("/w"), session, session)
+                self.assertEqual([], list(session.iterdir()))
+                self.assertEqual("private login", login.read_text(encoding="utf-8"))
 
     def test_no_provider_gets_the_key_of_the_other(self):
         keys = {"CODEX_API_KEY": "o", "ANTHROPIC_API_KEY": "a", "GH_TOKEN": "g"}
@@ -480,6 +475,53 @@ class DirectTest(unittest.TestCase):
         self.assertEqual((False, True), (row["complete"], row["exact"]))
         row = direct.compare(CASE, agent.Arm.KAST, dataclasses.replace(answered, states=("COMPLETE",), lists={"b": frozenset({"x.kt:9"})}))
         self.assertEqual((True, False, {"a": ["x.kt:1", "x.kt:2"]}, {"b": ["x.kt:9"]}), (row["complete"], row["exact"], row["missed"], row["extra"]))
+
+
+class ExistingSessionTest(unittest.TestCase):
+    def test_source_needs_no_provider_and_exposes_only_question_inputs_and_scratch_space(self):
+        case = next(case for case in suites.load() if case.inputs)
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.dict(agent.os.environ, {}, clear=True):
+            out = Path(made).resolve() / "task"
+            command = ["session", case.id, "source", "--out", str(out)]
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(0, runner.main(command))
+                self.assertEqual(2, runner.main(command))
+            self.assertEqual({"question.txt", "inputs", "tmp"}, {p.name for p in out.iterdir()})
+            self.assertEqual([], list((out / "tmp").iterdir()))
+            self.assertEqual(case.inputs, {p.name: p.read_text(encoding="utf-8") for p in (out / "inputs").iterdir()})
+            expected = case.prompt.replace("INPUTS", str(out / "inputs"))
+            self.assertEqual(f"{expected}\nThe temporary directory is {out / 'tmp'}. You can write nowhere else.\n",
+                             (out / "question.txt").read_text(encoding="utf-8"))
+
+    def test_each_kast_session_requires_the_tool_before_writing_a_task(self):
+        case = suites.load()[0]
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.dict(agent.os.environ, {"PATH": made}, clear=True):
+            out = Path(made) / "task"
+            for arm in ("kast", "kast-before", "guided"):
+                with self.subTest(arm), contextlib.redirect_stdout(io.StringIO()) as said:
+                    self.assertEqual(2, runner.main(["session", case.id, arm, "--out", str(out)]))
+                    self.assertIn("MISSING_TOOL: kast", said.getvalue())
+                    self.assertFalse(out.exists())
+
+    def test_grading_refuses_a_reply_link_to_a_file_outside_the_session(self):
+        case = suites.load()[0]
+        with tempfile.TemporaryDirectory() as made, contextlib.redirect_stdout(io.StringIO()) as said:
+            reply_file = Path(made) / "answer.json"
+            reply_file.symlink_to(suites.CASES)
+            self.assertEqual(2, runner.main(["grade", case.id, str(reply_file)]))
+            self.assertIn("INVALID_REPLY", said.getvalue())
+
+    def test_the_existing_session_is_graded_without_a_provider_or_a_paid_result(self):
+        case = next(case for case in suites.load() if case.size)
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.dict(agent.os.environ, {}, clear=True):
+            answer = Path(made) / "reply"
+            for correct, code, verdict in ((True, 0, "TRUSTED"), (False, 1, "MISLEADING")):
+                items = {label: sorted(values) if correct else [] for label, values in case.expected.items()}
+                answer.write_text(json.dumps(dict(items, complete=True)), encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()) as said:
+                    self.assertEqual(code, runner.main(["grade", case.id, str(answer)]))
+                self.assertIn(verdict, said.getvalue())
+                self.assertEqual([answer], list(Path(made).iterdir()))
 
 
 class RunTest(unittest.TestCase):
