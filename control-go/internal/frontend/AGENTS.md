@@ -28,4 +28,7 @@ The Go `installs` predicate requires an option immediately after `install` and a
 Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation.
 
 Check [argument classification](invocation.go) and [catalog admission](catalog.go) together. Preserve argv and the caller’s working directory. Cover terminal output and piped output separately.
+[record.go](record.go) appends one JSON line for each command that reads or changes code, while `~/.local/state/kast/records` exists.
+A recorded command runs as a child of the same executable. Never add a command that replaces or removes the installation to `recordedCommands`.
+
 Use `mise run frontend` for Go checks and `mise run launcher` to exercise the staged product.

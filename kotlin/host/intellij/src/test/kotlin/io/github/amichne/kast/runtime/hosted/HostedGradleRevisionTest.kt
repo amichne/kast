@@ -1,12 +1,16 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputCoverage
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessDetail
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 class HostedGradleRevisionTest {
     @Test
@@ -77,6 +81,36 @@ class HostedGradleRevisionTest {
         comparison.matched()
         assertEquals(true, revision.pending())
     }
+
+    @Test
+    fun `an import answers the request that asked for it although an input changed during the import`() {
+        val revision = HostedGradleRevision()
+        revision.changed()
+        val needs = reload(revision, ModelInputDemand.Latest)
+        val import = revision.beginOwnedImport()
+        revision.changed()
+        import.settled(WorkspaceRefreshEffectResult.SUCCEEDED)
+        assertEquals(ModelInputCoverage.Covered, revision.coverage(ModelInputDemand.Before(needs)))
+        assertEquals(false, revision.pending(ModelInputDemand.LastImport))
+        val later = reload(revision, ModelInputDemand.Latest)
+        assertEquals(later, reload(revision, ModelInputDemand.Before(later)))
+    }
+
+    @Test
+    fun `an import that began before a request or failed does not answer it`() {
+        val revision = HostedGradleRevision()
+        val early = revision.beginOwnedImport()
+        revision.changed()
+        val needs = reload(revision, ModelInputDemand.Latest)
+        early.settled(WorkspaceRefreshEffectResult.SUCCEEDED)
+        assertEquals(needs, reload(revision, ModelInputDemand.Before(needs)))
+        revision.beginOwnedImport().settled(WorkspaceRefreshEffectResult.FAILED)
+        assertEquals(needs, reload(revision, ModelInputDemand.Before(needs)))
+        assertEquals(true, revision.pending(ModelInputDemand.LastImport))
+    }
+
+    private fun reload(revision: HostedGradleRevision, demand: ModelInputDemand): ModelInputRevision =
+        assertInstanceOf<ModelInputCoverage.ReloadRequired>(revision.coverage(demand)).needs
 
     @Test
     fun `root containment excludes sibling paths`() {

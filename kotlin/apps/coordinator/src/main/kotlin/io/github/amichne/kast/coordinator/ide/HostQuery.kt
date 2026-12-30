@@ -3,6 +3,7 @@ package io.github.amichne.kast.coordinator.ide
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.HostedRequestEffect
 import io.github.amichne.kast.protocol.wire.presentation.PreparedOperationRequest
@@ -44,15 +45,18 @@ class HostClassName private constructor(val value: String) {
 sealed interface HostOperation {
     data object Status : HostOperation
 
-    data class Classes(val name: HostClassName) : HostOperation
+    /** An operation that reads the imported Gradle model and changes nothing, so that it can be sent again. */
+    sealed interface ModelReader : HostOperation
 
-    data class Supertype(val name: HostQualifiedClassName) : HostOperation
+    data class Classes(val name: HostClassName) : ModelReader
+
+    data class Supertype(val name: HostQualifiedClassName) : ModelReader
 
     sealed interface Change : HostOperation {
         val request: PreparedOperationRequest
     }
 
-    class Plan private constructor(override val request: PreparedOperationRequest) : Change {
+    class Plan private constructor(override val request: PreparedOperationRequest) : Change, ModelReader {
         companion object {
             fun admit(request: PreparedOperationRequest): Refinement<Plan, HostFailure> =
                 when (val demand = request.hostedEffect) {
@@ -66,7 +70,7 @@ sealed interface HostOperation {
     }
 
     /** The Host finds the edit in its records, so no plan identity correlates the call. */
-    class Restore private constructor(override val request: PreparedOperationRequest) : Change {
+    class Restore private constructor(override val request: PreparedOperationRequest) : Change, ModelReader {
         companion object {
             fun admit(request: PreparedOperationRequest): Refinement<Restore, HostFailure> =
                 when (request.hostedEffect) {
@@ -82,7 +86,7 @@ sealed interface HostOperation {
     }
 
     /** The Host inspects and writes in one call, so no plan identity correlates it. */
-    class Cleanup private constructor(override val request: PreparedOperationRequest) : Change {
+    class Cleanup private constructor(override val request: PreparedOperationRequest) : Change, ModelReader {
         companion object {
             fun admit(request: PreparedOperationRequest): Refinement<Cleanup, HostFailure> =
                 when (request.hostedEffect) {
@@ -133,7 +137,7 @@ sealed interface HostOperation {
     private constructor(
         val request: PreparedOperationRequest,
         val kind: HostReadOperation,
-    ) : HostOperation {
+    ) : ModelReader {
         companion object {
             fun admit(request: PreparedOperationRequest): Refinement<Read, HostFailure> =
                 when (val kind = HostReadOperation.admit(request.operation)) {
@@ -141,6 +145,30 @@ sealed interface HostOperation {
                     is Refinement.Rejected -> kind
                 }
         }
+    }
+}
+
+/** One transmission of an operation to the Host. */
+sealed interface HostAttempt {
+    val operation: HostOperation
+
+    /** The Host needs an imported model with each change that it knows. */
+    data class First(override val operation: HostOperation) : HostAttempt
+
+    /** The files moved while the Host evaluated the first attempt. */
+    data class AfterMove(override val operation: HostOperation.ModelReader) : HostAttempt
+
+    /** The Host answered an earlier attempt with [needs], and a preparation came in between. */
+    data class AfterImport(
+        override val operation: HostOperation.ModelReader,
+        val needs: ModelInputRevision,
+        val preparation: Preparation,
+    ) : HostAttempt
+
+    /** The first preparation can share an import that began before the change. The second one begins after it. */
+    enum class Preparation {
+        MAY_SHARE_AN_IMPORT,
+        BEGAN_AFTER_THE_CHANGE,
     }
 }
 
@@ -196,5 +224,6 @@ sealed interface HostExchange {
 sealed interface HostedPresemanticRecovery {
     data object None : HostedPresemanticRecovery
 
-    data object ModelReload : HostedPresemanticRecovery
+    /** The operation can be sent again after an import that contains the change [needs]. */
+    data class ModelReload(val needs: ModelInputRevision) : HostedPresemanticRecovery
 }

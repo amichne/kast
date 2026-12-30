@@ -17,16 +17,12 @@ import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.InspectionRunRequest
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
-import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
-import io.github.amichne.kast.protocol.wire.WireDecoding
-import io.github.amichne.kast.protocol.wire.WireRequestAdmission
-import io.github.amichne.kast.protocol.wire.WireRequestEnvelope
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedClassLookup
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedKotlinSelection
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQualifiedClassSelection
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSupertypeSelection
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -35,7 +31,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
-import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -45,27 +40,57 @@ typealias HostedEndpointFailure = io.github.amichne.kast.protocol.contract.Hoste
 internal sealed interface HostedRequest {
     val root: CanonicalWorkspaceRoot
 
-    data class Describe(override val root: CanonicalWorkspaceRoot) : HostedRequest
+    /** What the Host does. */
+    val work: Work
+
+    /** The changes of the Gradle model inputs that the imported model must contain. */
+    val demand: ModelInputDemand
+
+    /** The Host answered [work] with the change that it needs, and an import came in between. */
+    data class Repeated(override val work: ModelReader, val needs: ModelInputRevision) : HostedRequest {
+        override val root
+            get() = work.root
+
+        override val demand
+            get() = ModelInputDemand.Before(needs)
+    }
+
+    /** A new request needs each change that came before it. */
+    sealed interface Work : HostedRequest {
+        override val work: Work
+            get() = this
+
+        override val demand: ModelInputDemand
+            get() = ModelInputDemand.Latest
+    }
+
+    /** Work that reads the imported model and changes nothing, so that a client can send it again. */
+    sealed interface ModelReader : Work
+
+    data class Describe(override val root: CanonicalWorkspaceRoot) : Work
 
     data class Refresh(
         override val root: CanonicalWorkspaceRoot,
         val command: io.github.amichne.kast.protocol.contract.WorkspaceRefreshCommand,
-    ) : HostedRequest
+    ) : Work
 
-    data class Classes(val lookup: HostedClassLookup) : HostedRequest {
+    data class Classes(val lookup: HostedClassLookup) : ModelReader {
         override val root
             get() = lookup.root
     }
 
-    data class Supertype(val selection: HostedSupertypeSelection) : HostedRequest {
+    data class Supertype(val selection: HostedSupertypeSelection) : ModelReader {
         override val root
             get() = selection.root
     }
 
     /** Effect-aware requests never enter the read-only dispatch set. */
-    sealed interface Change : HostedRequest
+    sealed interface Change : Work
 
-    data class PlanChange(override val root: CanonicalWorkspaceRoot, val request: ChangePlanRequest) : Change
+    data class PlanChange(
+        override val root: CanonicalWorkspaceRoot,
+        val request: ChangePlanRequest,
+    ) : Change, ModelReader
 
     data class ApplyChange(
         override val root: CanonicalWorkspaceRoot,
@@ -80,14 +105,14 @@ internal sealed interface HostedRequest {
     data class RestoreChange(
         override val root: CanonicalWorkspaceRoot,
         val request: ChangeRestoreRequest,
-    ) : Change
+    ) : Change, ModelReader
 
     data class CleanUp(
         override val root: CanonicalWorkspaceRoot,
         val request: ChangeCleanupRequest,
-    ) : Change
+    ) : Change, ModelReader
 
-    sealed interface Read : HostedRequest
+    sealed interface Read : ModelReader
 
     data class Query(override val root: CanonicalWorkspaceRoot, val request: QueryRunRequest) : Read
 
@@ -112,6 +137,10 @@ internal sealed interface HostedRequest {
 }
 
 internal object HostedRequests {
+    private const val MODEL_INPUTS = "modelInputs"
+    private val FIELDS =
+        setOf("type", "root", "name", "file", "offset", "qualifiedName", "document", "approval", MODEL_INPUTS)
+
     fun decode(raw: String): Refinement<HostedRequest, HostedEndpointFailure> {
         val rejected = Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST)
         try {
@@ -120,16 +149,13 @@ internal object HostedRequests {
             reader.beginObject()
             while (reader.hasNext()) {
                 val key = reader.nextName()
-                if (
-                    json.has(key) ||
-                        key !in setOf("type", "root", "name", "file", "offset", "qualifiedName", "document", "approval")
-                )
-                    return rejected
-                if (key == "offset") {
+                if (json.has(key) || key !in FIELDS) return rejected
+                if (key == "offset" || key == MODEL_INPUTS) {
                     if (reader.peek() != JsonToken.NUMBER) return rejected
                     val token = reader.nextString()
                     if (!token.matches(Regex("0|[1-9][0-9]{0,9}"))) return rejected
-                    json.addProperty(key, token.toInt())
+                    if (key == MODEL_INPUTS) json.addProperty(key, token.toLong())
+                    else json.addProperty(key, token.toInt())
                 } else {
                     if (reader.peek() != JsonToken.STRING) return rejected
                     json.addProperty(key, reader.nextString())
@@ -137,124 +163,10 @@ internal object HostedRequests {
             }
             reader.endObject()
             if (reader.peek() != JsonToken.END_DOCUMENT) return rejected
-            fun text(key: String): String {
-                val value = json.get(key)
-                require(value != null && value.isJsonPrimitive && value.asJsonPrimitive.isString)
-                return value.asString
-            }
-            val root =
-                when (val admitted = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of(text("root")))) {
-                    is Refinement.Refined -> admitted.value
-                    is Refinement.Rejected -> return rejected
-                }
-            return when (text("type")) {
-                "WORKSPACE_REFRESH" -> {
-                    if (json.keySet() != setOf("type", "root", "document")) return rejected
-                    val command =
-                        io.github.amichne.kast.runtime.hosted.workspace.decodeWorkspaceRefreshCommand(text("document"))
-                    Refinement.Refined(HostedRequest.Refresh(root, command))
-                }
-                "CHANGE_APPLY",
-                "CHANGE_RECOVER",
-                "CHANGE_RESTORE",
-                "CHANGE_CLEANUP" -> {
-                    val effect = Json.decodeFromString<HostedChangeRequestDocument>(raw)
-                    if (effect.root != root.value) return rejected
-                    val envelope =
-                        when (val admitted = WireRequestEnvelope.admit(text("document"))) {
-                            is WireRequestAdmission.Admitted -> admitted.request
-                            is WireRequestAdmission.Rejected -> return rejected
-                        }
-                    when (effect.type) {
-                        HostedChangeRequestType.CHANGE_APPLY ->
-                            decode(CanonicalOperationWireBindings.changeApply.decodeRequest(envelope)) {
-                                HostedRequest.ApplyChange(root, it)
-                            }
-                        HostedChangeRequestType.CHANGE_RECOVER ->
-                            decode(CanonicalOperationWireBindings.changeRecover.decodeRequest(envelope)) {
-                                HostedRequest.RecoverChange(root, it)
-                            }
-                        HostedChangeRequestType.CHANGE_RESTORE ->
-                            decode(CanonicalOperationWireBindings.changeRestore.decodeRequest(envelope)) {
-                                HostedRequest.RestoreChange(root, it)
-                            }
-                        HostedChangeRequestType.CHANGE_CLEANUP ->
-                            decode(CanonicalOperationWireBindings.changeCleanup.decodeRequest(envelope)) {
-                                HostedRequest.CleanUp(root, it)
-                            }
-                    }
-                }
-                "QUERY_RUN",
-                "SOURCE_READ",
-                "DIAGNOSTIC_CHECK",
-                "DECLARED_EFFECTS_CHECK",
-                "CALL_REPLACEMENT_PLAN",
-                "INSPECTION_RUN",
-                "CHANGE_PLAN" -> {
-                    if (json.keySet() != setOf("type", "root", "document")) return rejected
-                    val envelope =
-                        when (val admitted = WireRequestEnvelope.admit(text("document"))) {
-                            is WireRequestAdmission.Admitted -> admitted.request
-                            is WireRequestAdmission.Rejected -> return rejected
-                        }
-                    when (text("type")) {
-                        "CHANGE_PLAN" ->
-                            decode(CanonicalOperationWireBindings.changePlan.decodeRequest(envelope)) {
-                                HostedRequest.PlanChange(root, it)
-                            }
-                        "QUERY_RUN" ->
-                            decode(CanonicalOperationWireBindings.queryRun.decodeRequest(envelope)) {
-                                HostedRequest.Query(root, it)
-                            }
-                        "SOURCE_READ" ->
-                            decode(CanonicalOperationWireBindings.sourceRead.decodeRequest(envelope)) {
-                                HostedRequest.Source(root, it)
-                            }
-                        "DIAGNOSTIC_CHECK" ->
-                            decode(CanonicalOperationWireBindings.diagnosticCheck.decodeRequest(envelope)) {
-                                HostedRequest.Diagnostic(root, it)
-                            }
-                        "DECLARED_EFFECTS_CHECK" ->
-                            decode(CanonicalOperationWireBindings.declaredEffectsCheck.decodeRequest(envelope)) {
-                                HostedRequest.DeclaredEffectsCheck(root, it)
-                            }
-                        "CALL_REPLACEMENT_PLAN" ->
-                            decode(CanonicalOperationWireBindings.callReplacementPlan.decodeRequest(envelope)) {
-                                HostedRequest.PlanCallReplacement(root, it)
-                            }
-                        "INSPECTION_RUN" ->
-                            decode(CanonicalOperationWireBindings.inspectionRun.decodeRequest(envelope)) {
-                                HostedRequest.Inspect(root, it)
-                            }
-                        else -> rejected
-                    }
-                }
-                "DESCRIBE" ->
-                    if (json.keySet() == setOf("type", "root")) Refinement.Refined(HostedRequest.Describe(root))
-                    else rejected
-                "CLASS_LOOKUP" -> {
-                    if (json.keySet() != setOf("type", "root", "name")) return rejected
-                    when (val lookup = HostedClassLookup.parse(root, text("name"))) {
-                        is Refinement.Refined -> Refinement.Refined(HostedRequest.Classes(lookup.value))
-                        is Refinement.Rejected -> rejected
-                    }
-                }
-                "DIRECT_SUPERTYPE" -> {
-                    if (json.keySet() == setOf("type", "root", "qualifiedName")) {
-                        return when (val selected = HostedQualifiedClassSelection.parse(root, text("qualifiedName"))) {
-                            is Refinement.Refined -> Refinement.Refined(HostedRequest.Supertype(selected.value))
-                            is Refinement.Rejected -> rejected
-                        }
-                    }
-                    if (json.keySet() != setOf("type", "root", "file", "offset")) return rejected
-                    val offset = json.get("offset").asJsonPrimitive
-                    if (!offset.isNumber || !offset.asString.matches(Regex("0|[1-9][0-9]{0,9}"))) return rejected
-                    when (val selected = HostedKotlinSelection.parse(root, text("file"), offset.asString.toInt())) {
-                        is Refinement.Refined -> Refinement.Refined(HostedRequest.Supertype(selected.value))
-                        is Refinement.Rejected -> rejected
-                    }
-                }
-                else -> rejected
+            val needs = json.remove(MODEL_INPUTS) ?: return HostedWork.decode(json)
+            return when (val admitted = ModelInputRevision.parse(needs.asLong)) {
+                is Refinement.Refined -> HostedWork.decode(json).repeated(admitted.value)
+                is Refinement.Rejected -> rejected
             }
         } catch (_: RuntimeException) {
             return rejected
@@ -263,13 +175,19 @@ internal object HostedRequests {
         }
     }
 
-    private fun <Value> decode(
-        value: WireDecoding<Value>,
-        request: (Value) -> HostedRequest,
+    private fun Refinement<HostedRequest.Work, HostedEndpointFailure>.repeated(
+        needs: ModelInputRevision
     ): Refinement<HostedRequest, HostedEndpointFailure> =
-        when (value) {
-            is WireDecoding.Decoded -> request(value.value).admitResponseBudget()
-            is WireDecoding.Rejected -> Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST)
+        when (this) {
+            is Refinement.Refined ->
+                when (val work = value) {
+                    is HostedRequest.ModelReader -> Refinement.Refined(HostedRequest.Repeated(work, needs))
+                    is HostedRequest.Describe,
+                    is HostedRequest.Refresh,
+                    is HostedRequest.ApplyChange,
+                    is HostedRequest.RecoverChange -> Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST)
+                }
+            is Refinement.Rejected -> this
         }
 
     fun rejected(
@@ -336,18 +254,3 @@ private data class HostedEndpointRejectionDocument(
     val executionBudget: io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence =
         io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence.Absent,
 )
-
-@Serializable
-private data class HostedChangeRequestDocument(
-    val type: HostedChangeRequestType,
-    val root: String,
-    val document: String,
-)
-
-@Serializable
-private enum class HostedChangeRequestType {
-    CHANGE_APPLY,
-    CHANGE_RECOVER,
-    CHANGE_RESTORE,
-    CHANGE_CLEANUP,
-}

@@ -6,7 +6,7 @@ import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireResponseByteMinimum
 
 /** Reject a supplied allowance that cannot hold even the mandatory envelope identity, before read dispatch. */
-internal fun HostedRequest.admitResponseBudget(): Refinement<HostedRequest, HostedEndpointFailure> =
+internal fun HostedRequest.Work.admitResponseBudget(): Refinement<HostedRequest.Work, HostedEndpointFailure> =
     when (this) {
         is HostedRequest.Query ->
             admit(request.executionBudget, CanonicalOperationWireBindings.queryRun.minimumResponseBytes)
@@ -17,10 +17,10 @@ internal fun HostedRequest.admitResponseBudget(): Refinement<HostedRequest, Host
         else -> Refinement.Refined(this)
     }
 
-private fun HostedRequest.admit(
+private fun HostedRequest.Work.admit(
     requested: ExecutionBudgetDocument?,
     minimum: WireResponseByteMinimum,
-): Refinement<HostedRequest, HostedEndpointFailure> =
+): Refinement<HostedRequest.Work, HostedEndpointFailure> =
     when (val bytes = requested?.maxReturnedBytes) {
         null -> Refinement.Refined(this)
         else ->

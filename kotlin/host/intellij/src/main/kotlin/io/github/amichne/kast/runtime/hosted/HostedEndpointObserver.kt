@@ -35,7 +35,14 @@ internal fun interface HostedEndpointObserver {
     fun responded(response: HostedResponse) {
         when (response) {
             is HostedResponse.Rejected -> rejected(HostedEndpointStage.REQUEST, response.failure)
-            else ->
+            is HostedResponse.ModelRefreshRequired ->
+                rejected(HostedEndpointStage.REQUEST, HostedEndpointFailure.MODEL_REFRESH_REQUIRED)
+            is HostedResponse.Completed,
+            is HostedResponse.ChangeRejected,
+            is HostedResponse.ReadRejected,
+            is HostedResponse.Canonical<*, *, *>,
+            is HostedResponse.Oversized,
+            is HostedResponse.EncodingRejected ->
                 observe(
                     HostedEndpointStage.REQUEST,
                     when (response.outcome) {

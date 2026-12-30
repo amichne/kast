@@ -9,6 +9,8 @@ import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.HostedEndpointFailure
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.PresentedWorkspaceRoot
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireDecoding
@@ -16,6 +18,9 @@ import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.OperationCompletion
 import io.github.amichne.kast.protocol.wire.presentation.PreparedOperationRequest
 import java.nio.file.Path
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import tools.jackson.core.StreamReadFeature
@@ -162,12 +167,12 @@ object HostDocuments {
         operation: HostOperation,
         context: ResponseContext,
     ): HostExchange {
-        if (node.path("type").asString() == "HOST_REJECTED") {
-            val recovery =
-                if (node.path("failure").asString() == "MODEL_REFRESH_REQUIRED") HostedPresemanticRecovery.ModelReload
-                else HostedPresemanticRecovery.None
-            return hostRejected(node.toString(), recovery)
-        }
+        if (node.path("type").asString() == "HOST_REJECTED") return hostRejected(node.toString())
+        if (node.path("type").asString() == "MODEL_REFRESH_REQUIRED")
+            return when (val needs = ModelInputRevision.parse(node.path("model_inputs").asLong())) {
+                is Refinement.Refined -> modelRefreshRequired(needs.value)
+                is Refinement.Rejected -> responseRejected()
+            }
         if (operation != HostOperation.Status || node.path("type").asString() != "KAST_IDE_HOST")
             return responseRejected()
         return if (
@@ -337,6 +342,13 @@ object HostDocuments {
             CanonicalJsonDocument.generated(JsonElement.serializer()).create(Json.parseToJsonElement(raw))
         )
 
+    /** The caller of the client sees a plain rejection. Only the client itself uses [needs]. */
+    private fun modelRefreshRequired(needs: ModelInputRevision) =
+        hostRejected(
+            Json.encodeToString(HostedModelRefreshRejection()),
+            HostedPresemanticRecovery.ModelReload(needs),
+        )
+
     private fun hostRejected(
         raw: String,
         recovery: HostedPresemanticRecovery = HostedPresemanticRecovery.None,
@@ -346,6 +358,12 @@ object HostDocuments {
             recovery,
         )
 }
+
+@Serializable
+private data class HostedModelRefreshRejection(
+    @EncodeDefault val type: String = "HOST_REJECTED",
+    @EncodeDefault val failure: HostedEndpointFailure = HostedEndpointFailure.MODEL_REFRESH_REQUIRED,
+)
 
 /** Every transport presents one admitted workspace's files relative to its canonical root. */
 private fun CanonicalRoot.presented(): PresentedWorkspaceRoot = PresentedWorkspaceRoot.fromCanonical(path.toString())

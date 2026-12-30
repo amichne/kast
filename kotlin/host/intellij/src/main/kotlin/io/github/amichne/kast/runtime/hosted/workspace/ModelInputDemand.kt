@@ -1,0 +1,25 @@
+package io.github.amichne.kast.runtime.hosted.workspace
+
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
+
+/** Which changes of the Gradle model inputs the imported model must have. */
+internal sealed interface ModelInputDemand {
+    /** Each change that the Host knows now. */
+    data object Latest : ModelInputDemand
+
+    /**
+     * The changes that the last successful import has. A build can write an input itself during each import, so a new
+     * import would not end that. Each request names its own demand and does not rely on this one.
+     */
+    data object LastImport : ModelInputDemand
+
+    /** The changes that came before a request, which now repeats after an import. */
+    data class Before(val request: ModelInputRevision) : ModelInputDemand
+}
+
+/** Whether the imported model has the demanded changes. */
+internal sealed interface ModelInputCoverage {
+    data object Covered : ModelInputCoverage
+
+    data class ReloadRequired(val needs: ModelInputRevision) : ModelInputCoverage
+}

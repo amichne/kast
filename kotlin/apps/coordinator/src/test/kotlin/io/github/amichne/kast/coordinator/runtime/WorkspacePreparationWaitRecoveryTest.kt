@@ -82,10 +82,10 @@ class WorkspacePreparationWaitRecoveryTest {
                 newId = { fixture.id(++issued) },
             )
         private val demand =
-            PreparedWorkspaceDemand(preparations, { fixture.inspected() }) { workspace, operation ->
+            PreparedWorkspaceDemand(preparations, { fixture.inspected() }) { workspace, attempt ->
                 queries++
                 assertEquals(fixture.target, workspace.target)
-                assertEquals(fixture.readOperation, operation)
+                assertEquals(fixture.readOperation, attempt.operation)
                 fixture.native
             }
 

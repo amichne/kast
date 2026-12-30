@@ -88,6 +88,7 @@ internal fun hostedInlineQueryPresentation(
         is HostedResponse.EncodingRejected,
         is HostedResponse.Completed,
         is HostedResponse.Rejected,
+        is HostedResponse.ModelRefreshRequired,
         is HostedResponse.ChangeRejected,
         is HostedResponse.ReadRejected -> QueryInlinePresentation.INVALID
     }

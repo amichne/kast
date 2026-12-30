@@ -34,7 +34,7 @@ class HostMutationTest {
                     refined(HostedPlanIdentity.parse(plan)),
                 )
             )
-        val encoded = operation.encodeControlRequest(canonicalRootFixture(Path.of("/workspace")))
+        val encoded = HostAttempt.First(operation).encodeControlRequest(canonicalRootFixture(Path.of("/workspace")))
         val fields = Json.parseToJsonElement(encoded.toString(Charsets.UTF_8)).jsonObject
         assertEquals(setOf("root", "type", "document"), fields.keys)
         assertEquals("CHANGE_APPLY", fields.getValue("type").jsonPrimitive.content)

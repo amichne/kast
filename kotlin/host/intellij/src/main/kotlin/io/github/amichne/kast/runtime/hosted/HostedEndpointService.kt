@@ -11,6 +11,8 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshInspectionDocument
 import io.github.amichne.kast.runtime.hosted.lifecycle.HostedApplicationAdmission
 import io.github.amichne.kast.runtime.hosted.lifecycle.inspectionDocument
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputCoverage
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryResult
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
@@ -53,12 +55,13 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
     private val refreshOwner = java.util.concurrent.atomic.AtomicReference<RefreshOwner>(RefreshOwner.Starting)
 
     internal fun lifecycleReadiness(
-        root: CanonicalWorkspaceRoot
+        root: CanonicalWorkspaceRoot,
+        demand: ModelInputDemand = ModelInputDemand.Latest,
     ): io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness? =
         when (val owner = refreshOwner.get()) {
             RefreshOwner.Starting -> null
-            is RefreshOwner.Available -> owner.value.readiness(root)
-            is RefreshOwner.Retired -> owner.value.readiness(root)
+            is RefreshOwner.Available -> owner.value.readiness(root, demand)
+            is RefreshOwner.Retired -> owner.value.readiness(root, demand)
         }
 
     internal suspend fun lifecycleVfsRefresh(
@@ -211,7 +214,7 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
                                     try {
                                         dispatch(
                                             root = root,
-                                            request = request,
+                                            received = request,
                                             limits = limits,
                                             refresh = refresh,
                                             trace = trace,
@@ -245,20 +248,22 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
     @Suppress("LongMethod") // Keep explicit request dispatch and phase evidence together.
     private suspend fun dispatch(
         root: CanonicalWorkspaceRoot,
-        request: HostedRequest,
+        received: HostedRequest,
         limits: io.github.amichne.kast.kernel.ReadLimits,
         refresh: io.github.amichne.kast.runtime.hosted.workspace.HostedWorkspaceRefresh,
         trace: HostedTransportTrace,
     ): HostedResponse {
+        val request = received.work
         if (request.root != root) {
             return HostedResponse.Rejected(HostedEndpointFailure.WRONG_ROOT)
         }
         if (request !is HostedRequest.Describe && request !is HostedRequest.Refresh) {
             val refreshFailure = awaitHostedVfsRefresh(project, refresh::refreshForRead).failure()
             if (refreshFailure != null) return HostedResponse.Rejected(refreshFailure)
-            if (refresh.needsModelReload()) {
+            val coverage = refresh.modelInputCoverage(received.demand)
+            if (coverage is ModelInputCoverage.ReloadRequired) {
                 observer.rejected(HostedEndpointStage.READINESS, HostedEndpointFailure.MODEL_REFRESH_REQUIRED)
-                return HostedResponse.Rejected(HostedEndpointFailure.MODEL_REFRESH_REQUIRED)
+                return HostedResponse.ModelRefreshRequired(coverage.needs)
             }
         }
         return when (request) {

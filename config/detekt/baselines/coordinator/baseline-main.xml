@@ -77,9 +77,6 @@
     <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$HostSocketClient( home, limits, exchangeMillis, debug, deployment, ::requiredHostedCompatibilityPolicy, )</ID>
     <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$Incompatible( root, descriptor, admission.failure, io.github.amichne.kast.protocol.contract.HostProvenance(version), )</ID>
     <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$JsonLineHostResponseObserver(descriptor, operation, System.err, debug)</ID>
-    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$exchange(target, operation, admitted.value, socket)</ID>
-    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$exchange(target.root, HostOperation.Status, descriptor, socket, incarnation)</ID>
-    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$exchange(target.root, operation, descriptor, socket, incarnation)</ID>
     <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$response(this, root, operation, descriptor)</ID>
     <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$responseWithEvidence(bytes, root, operation, descriptor)</ID>
     <ID>NamedArguments:HostedEndpointDocuments.kt:DeclaredHostedEndpoint.Companion$DeclaredHostedEndpoint( root, socket, owner, java.util.UUID.fromString(document.host), document.application, )</ID>

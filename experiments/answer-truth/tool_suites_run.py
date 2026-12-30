@@ -10,16 +10,17 @@ The run stops at the first session that the harness broke, and before a session 
 
 Usage:
   python tool_suites_run.py plan --seed N
+  python tool_suites_run.py check [ARM...]
   python tool_suites_run.py run BLOCK --seed N --out DIRECTORY --limit-usd AMOUNT
 
-BLOCK is `before-1`, `pairs` or `before-2`. The settings are the ones of `tool_suites_agent.py`.
+BLOCK is `before-1`, `pairs` or `before-2`. The settings are the ones of `tool_suites_agent.py` and `tool_suites_provider.py`.
+`check` starts no model. It proves that this machine can run the arms: the isolation, the login, and the installed Kast.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import random
 import subprocess
 import time
@@ -28,7 +29,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Workspace, digest, load, read_results
-from tool_suites_agent import BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, SetupError, check_version, checkout, setting
+from tool_suites_agent import BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, check_version, checkout, prove_isolation, start_kast
+from tool_suites_provider import SetupError, Subject, described, program_version, setting
+from tool_suites_sandbox import NoIsolation, System
 
 CONFIGS = Path(__file__).resolve().parent / "tool-suites"
 SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
@@ -67,7 +70,7 @@ def _said(arguments: Sequence[str], work: Path) -> str:
     return subprocess.run(arguments, cwd=work, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def shared(seed: int) -> dict[str, str]:
+def shared(seed: int, subject: Subject) -> dict[str, str]:
     """What must stay equal in all sessions of a run."""
     # The sessions read the skill of this checkout, and the harness grades with its code.
     changed = _said(["git", "status", "--porcelain", "--", str(SKILL), str(CONFIGS.parent)], REPOSITORY)
@@ -78,9 +81,9 @@ def shared(seed: int) -> dict[str, str]:
         "kast": setting("TOOL_SUITES_KAST_VERSION"),
         "kast_before": BEFORE_VERSION,
         "skill_before": BEFORE_SKILL_COMMIT,
-        "model": setting("TOOL_SUITES_MODEL"),
-        "effort": os.environ.get("TOOL_SUITES_EFFORT", "low"),
-        "claude": _said(["claude", "--version"], REPOSITORY),
+        **described(subject),
+        "program": _said(program_version(subject), REPOSITORY),
+        "sandbox": System.here().value,
         "repository": _said(["git", "rev-parse", "HEAD"], REPOSITORY),
         "cases": digest(load()),
         **{workspace.value: _said(["git", "rev-parse", "HEAD"], checkout(workspace)) for workspace in (Workspace.HTTP4K, Workspace.KONSIST)},
@@ -136,6 +139,19 @@ def warm(sessions: Sequence[Planned], kast: Kast) -> dict[str, float]:
     return seconds
 
 
+def check(arms: Sequence[Arm], subject: Subject, kast: Kast) -> None:
+    """Prove each arm on each project before a session costs money."""
+    records = Path(setting("TOOL_SUITES_RECORDS")).resolve()
+    # The first case of each project stands for it, because the policy depends on the project and the arm only.
+    for case in {case.workspace: case for case in reversed(load()) if case.suite in SUITES}.values():
+        for arm in arms:
+            version = check_version(arm, kast)
+            if arm is not Arm.SOURCE:
+                start_kast(kast, checkout(case.workspace))
+            prove_isolation(case, arm, subject, kast, records)
+            print(f"READY: {case.workspace.value} {arm.value}, Kast {version}", flush=True)
+
+
 def ask(planned: Planned, target: Path) -> None:
     subprocess.run(["promptfoo", "eval", "-c", f"{planned.case.suite.value}.yaml", "--no-cache", "--no-table", "--no-write", "-j", "1",
                     "--filter-providers", f"^{planned.arm.value}$", "--filter-pattern", f"^{planned.case.id}$", "-o", str(target)],
@@ -166,6 +182,17 @@ def run(sessions: Sequence[Planned], out: Path, limit_usd: float) -> int:
     return 0
 
 
+def checked(arms: Sequence[Arm]) -> int:
+    try:
+        subject = Subject.chosen()
+        print(json.dumps(described(subject) | {"program": _said(program_version(subject), REPOSITORY)}))
+        check(arms, subject, Kast.find())
+        return 0
+    except (SetupError, NoIsolation) as error:
+        print(error)
+        return 2
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -176,7 +203,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             command.add_argument("block", choices=BLOCKS)
             command.add_argument("--out", type=Path, required=True)
             command.add_argument("--limit-usd", type=float, required=True)
+    commands.add_parser("check").add_argument("arms", nargs="*", type=Arm, default=[Arm.SOURCE, Arm.KAST])
     arguments = parser.parse_args(argv)
+    if arguments.command == "check":
+        return checked(arguments.arms)
     blocks = plan(load(), arguments.seed)
     if arguments.command == "plan":
         for block, sessions in blocks.items():
@@ -186,13 +216,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     sessions, out = blocks[arguments.block], arguments.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     try:
-        kast = Kast.find()
-        for arm in {planned.arm for planned in sessions}:
-            check_version(arm, kast)
-        bind(out, shared(arguments.seed))
+        kast, subject = Kast.find(), Subject.chosen()
+        check(sorted({planned.arm for planned in sessions}, key=lambda arm: arm.value), subject, kast)
+        bind(out, shared(arguments.seed, subject))
         (out / f"{arguments.block}.warm.json").write_text(json.dumps(warm(sessions, kast)) + "\n", encoding="utf-8")
         return run(sessions, out, arguments.limit_usd)
-    except SetupError as error:
+    except (SetupError, NoIsolation) as error:
         print(error)
         return 2
 

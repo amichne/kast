@@ -8,6 +8,8 @@ import io.github.amichne.kast.protocol.contract.IdeProjectDescription
 import io.github.amichne.kast.protocol.contract.IdeProjectOwnership
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
+import io.github.amichne.kast.runtime.hosted.HostedGradleRevision
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshRequestId
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshService
@@ -45,7 +47,9 @@ class IdeLifecycleInspectionProjectionTest {
                     starts++
                 }
 
-                override fun readiness(): WorkspaceCapabilityReadiness = fixture.ready()
+                override fun changesSoFar() = HostedGradleRevision().changesSoFar()
+
+                override fun readiness(demand: ModelInputDemand): WorkspaceCapabilityReadiness = fixture.ready()
             }
         val service = WorkspaceRefreshService(port, { now }, pendingTimeoutNanos = 10)
         val request = (WorkspaceRefreshRequestId.parse("lost-callback") as Refinement.Refined).value

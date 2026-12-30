@@ -17,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectDescription
 import io.github.amichne.kast.protocol.contract.IdeProjectOwnership
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.OperationPreparation
@@ -30,6 +31,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 class PreparedWorkspaceDemandTest {
     private val root = canonicalRootFixture(Path.of("/workspace"))
@@ -67,10 +69,10 @@ class PreparedWorkspaceDemandTest {
                             ),
                     )
                 },
-                { prepared, operation ->
+                { prepared, attempt ->
                     calls += "query"
                     assertEquals(target, prepared.target)
-                    assertEquals(HostOperation.Status, operation)
+                    assertEquals(HostOperation.Status, attempt.operation)
                     native
                 },
             )
@@ -194,7 +196,7 @@ class PreparedWorkspaceDemandTest {
         val rejected =
             HostExchange.HostRejected(
                 CanonicalJsonDocument.generated(serializer<ModelRefreshRejection>()).create(ModelRefreshRejection()),
-                HostedPresemanticRecovery.ModelReload,
+                modelReload(),
             )
         val completed = HostExchange.Rejected(HostFailure.TRANSPORT_REJECTED)
         val demand =
@@ -346,3 +348,8 @@ class PreparedWorkspaceDemandTest {
                 ),
         )
 }
+
+private fun modelReload() =
+    HostedPresemanticRecovery.ModelReload(
+        assertInstanceOf<Refinement.Refined<ModelInputRevision>>(ModelInputRevision.parse(1)).value
+    )

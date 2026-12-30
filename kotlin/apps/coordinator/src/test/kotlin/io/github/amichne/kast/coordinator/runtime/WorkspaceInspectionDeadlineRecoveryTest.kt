@@ -94,10 +94,10 @@ class WorkspaceInspectionDeadlineRecoveryTest {
                     inspections++
                     fixture.inspected()
                 },
-            ) { workspace, operation ->
+            ) { workspace, attempt ->
                 semantics++
                 assertEquals(fixture.target, workspace.target)
-                assertEquals(HostOperation.Status, operation)
+                assertEquals(HostOperation.Status, attempt.operation)
                 uncertainNative
             }
 

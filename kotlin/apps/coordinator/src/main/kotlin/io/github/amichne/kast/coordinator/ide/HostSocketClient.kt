@@ -20,7 +20,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
-import java.nio.file.attribute.PosixFilePermissions
 
 /** Read-only descriptor admission and one exact-socket exchange. No runtime startup dependency. */
 class HostSocketClient
@@ -112,20 +111,20 @@ internal constructor(
         }
 
     override fun query(root: CanonicalRoot, operation: HostOperation): HostExchange =
-        query(HostTarget.Discovered(root), operation)
+        query(HostTarget.Discovered(root), HostAttempt.First(operation))
 
-    internal fun queryPrepared(workspace: PreparedWorkspace, operation: HostOperation): HostExchange =
-        query(HostTarget.Prepared(workspace), operation)
+    internal fun queryPrepared(workspace: PreparedWorkspace, attempt: HostAttempt): HostExchange =
+        query(HostTarget.Prepared(workspace), attempt)
 
-    private fun query(target: HostTarget, operation: HostOperation): HostExchange =
+    private fun query(target: HostTarget, attempt: HostAttempt): HostExchange =
         when (val selected = deployment) {
             is Refinement.Rejected -> HostExchange.Rejected(selected.failure)
-            is Refinement.Refined -> querySelected(target, operation, selected.value)
+            is Refinement.Refined -> querySelected(target, attempt, selected.value)
         }
 
     private fun querySelected(
         target: HostTarget,
-        operation: HostOperation,
+        attempt: HostAttempt,
         selected: SelectedLifecycleDeployment,
     ): HostExchange {
         val answer =
@@ -141,17 +140,23 @@ internal constructor(
                         io.github.amichne.kast.distribution.contract.HostedEndpointPaths.Family.SEMANTIC,
                         root.path.toString(),
                     )
-                val socket = directory.resolve("host.sock")
+                val socket = directory.resolve(HOST_SOCKET)
                 when (
                     val descriptor =
                         observeHostStage(HostStage.DESCRIPTOR_ADMISSION) {
-                            descriptor(directory, root, socket)
+                            hostDescriptor(home = home, limits = limits, directory = directory, root = root)
                         }
                 ) {
                     is Refinement.Refined ->
                         when (val admitted = admitSemanticDeployment(selected, descriptor.value)) {
                             is Refinement.Rejected -> HostExchange.Rejected(admitted.failure)
-                            is Refinement.Refined -> exchange(target, operation, admitted.value, socket)
+                            is Refinement.Refined ->
+                                exchange(
+                                    target = target,
+                                    attempt = attempt,
+                                    descriptor = admitted.value,
+                                    socket = socket,
+                                )
                         }
                     is Refinement.Rejected -> HostExchange.Rejected(descriptor.failure)
                 }
@@ -169,7 +174,7 @@ internal constructor(
 
     private fun exchange(
         target: HostTarget,
-        operation: HostOperation,
+        attempt: HostAttempt,
         descriptor: HostDescriptor,
         socket: Path,
     ): HostExchange {
@@ -182,17 +187,29 @@ internal constructor(
             )
         val described =
             observeHostStage(HostStage.STATUS_EXCHANGE) {
-                exchange(target.root, HostOperation.Status, descriptor, socket, incarnation)
+                exchange(
+                    root = target.root,
+                    attempt = HostAttempt.First(HostOperation.Status),
+                    descriptor = descriptor,
+                    socket = socket,
+                    incarnation = incarnation,
+                )
             }
         if (described !is HostExchange.Received) return described
         when (val admitted = admitCompatibility(target.root, descriptor, described)) {
             is Refinement.Refined -> Unit
             is Refinement.Rejected -> return HostExchange.Rejected(admitted.failure)
         }
-        return if (operation == HostOperation.Status) described
+        return if (attempt.operation == HostOperation.Status) described
         else
             observeHostStage(HostStage.OPERATION_EXCHANGE) {
-                exchange(target.root, operation, descriptor, socket, incarnation)
+                exchange(
+                    root = target.root,
+                    attempt = attempt,
+                    descriptor = descriptor,
+                    socket = socket,
+                    incarnation = incarnation,
+                )
             }
     }
 
@@ -238,36 +255,9 @@ internal constructor(
         return Refinement.Refined(Unit)
     }
 
-    private fun descriptor(
-        directory: Path,
-        root: CanonicalRoot,
-        socket: Path,
-    ): Refinement<HostDescriptor, HostFailure> {
-        if (!Files.exists(directory, NOFOLLOW_LINKS)) return Refinement.Rejected(HostFailure.HOST_UNAVAILABLE)
-        if (
-            directory.toRealPath() != directory ||
-                Files.getOwner(directory) != Files.getOwner(home) ||
-                Files.getPosixFilePermissions(directory) != PosixFilePermissions.fromString("rwx------")
-        ) {
-            return Refinement.Rejected(HostFailure.DESCRIPTOR_REJECTED)
-        }
-        val descriptor = directory.resolve("endpoint.json")
-        if (!Files.exists(descriptor, NOFOLLOW_LINKS)) return Refinement.Rejected(HostFailure.HOST_UNAVAILABLE)
-        if (!Files.isRegularFile(descriptor, NOFOLLOW_LINKS))
-            return Refinement.Rejected(HostFailure.DESCRIPTOR_REJECTED)
-        val metadata =
-            Files.newInputStream(descriptor, NOFOLLOW_LINKS).use {
-                it.readNBytes(limits[ReadLimitParameter.HOST_DESCRIPTOR_BYTES].value + 1)
-            }
-        if (metadata.size > limits[ReadLimitParameter.HOST_DESCRIPTOR_BYTES].value) {
-            return Refinement.Rejected(HostFailure.DESCRIPTOR_REJECTED)
-        }
-        return HostDocuments.descriptor(metadata, root, socket)
-    }
-
     private fun exchange(
         root: CanonicalRoot,
-        operation: HostOperation,
+        attempt: HostAttempt,
         descriptor: HostDescriptor,
         socket: Path,
         incarnation: HostedSocketIncarnation,
@@ -277,7 +267,7 @@ internal constructor(
         if (!attributes.isOther || attributes.isSymbolicLink || key != incarnation.key) {
             return HostExchange.Rejected(HostFailure.DESCRIPTOR_REJECTED)
         }
-        val request = operation.encodeControlRequest(root)
+        val request = attempt.encodeControlRequest(root)
         if (request.size > limits[ReadLimitParameter.HOST_REQUEST_BYTES].value) {
             return HostExchange.Rejected(HostFailure.REQUEST_TOO_LARGE)
         }
@@ -294,7 +284,14 @@ internal constructor(
                         Files.readAttributes(socket, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey() != key
                     ) {
                         HostExchange.Rejected(HostFailure.DESCRIPTOR_REJECTED)
-                    } else channel.exchangeResponse(request, root, operation, descriptor, deadline)
+                    } else
+                        channel.exchangeResponse(
+                            request = request,
+                            root = root,
+                            operation = attempt.operation,
+                            descriptor = descriptor,
+                            deadline = deadline,
+                        )
                 } catch (_: java.io.IOException) {
                     HostExchange.Rejected(HostFailure.TRANSPORT_REJECTED)
                 } finally {
@@ -313,18 +310,10 @@ internal constructor(
         descriptor: HostDescriptor,
         deadline: WireIoDeadline,
     ): HostExchange {
-        write(this, request)
+        send(request)
         return if (operation.runnerControlsResponse() && deadline.finish() == WireRequestOutcome.TIMED_OUT)
             HostExchange.Rejected(HostFailure.DEADLINE_EXCEEDED)
         else response(this, root, operation, descriptor)
-    }
-
-    private fun write(channel: SocketChannel, request: ByteArray) {
-        java.io.DataOutputStream(Channels.newOutputStream(channel)).apply {
-            writeInt(request.size)
-            write(request)
-            flush()
-        }
     }
 
     private fun response(
@@ -340,6 +329,14 @@ internal constructor(
         ) { bytes ->
             HostDocuments.responseWithEvidence(bytes, root, operation, descriptor)
         }
+    }
+}
+
+private fun SocketChannel.send(request: ByteArray) {
+    java.io.DataOutputStream(Channels.newOutputStream(this)).apply {
+        writeInt(request.size)
+        write(request)
+        flush()
     }
 }
 

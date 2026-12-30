@@ -59,7 +59,7 @@ internal class InstalledWorkspacePreparation(
                     }
                 }
             },
-            { workspace, operation -> runInterruptible(ioDispatcher) { native.queryPrepared(workspace, operation) } },
+            { workspace, attempt -> runInterruptible(ioDispatcher) { native.queryPrepared(workspace, attempt) } },
         )
 
     suspend fun observeHost(target: IdeProjectTarget) =

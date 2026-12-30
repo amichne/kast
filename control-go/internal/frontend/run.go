@@ -34,6 +34,10 @@ type Process struct {
 	Signals <-chan os.Signal
 	// Exec replaces this process with the JVM entry; it returns only on failure.
 	Exec func(path string, argv []string, environment []string) error
+	// Name is the process name this process started under.
+	Name string
+	// Self runs this same executable and its arguments as a child under another name.
+	Self func(name string) (int, error)
 	// Capture runs the JVM entry as a child whose output this process presents.
 	Capture Capture
 	// Terminal reports whether a person reads a stream.
@@ -59,6 +63,15 @@ func Run(process Process) int {
 	homebrew := install.OwnerOf(process.Executable) == install.HomebrewOwned
 	if parsed := parseInvocation(process.Arguments); homebrew && !homebrewServes(parsed) {
 		return startInstalled(process, parsed, environment)
+	}
+	// The Homebrew command has handed over by now, so exactly one process records a command.
+	recorded := parseInvocation(process.Arguments)
+	if folder, ok := recordsFolder(process, recorded, environment); ok {
+		status, err := runRecorded(process, recorded, environment, folder)
+		if err == nil {
+			return status
+		}
+		diagnose(process.Stderr, "this command was not recorded: "+err.Error())
 	}
 	// A reset and an installation precede every read of the installation, so damage or absence there cannot block them.
 	if parsed := parseInvocation(process.Arguments); parsed.entry == "management" && len(parsed.arguments) > 0 && !parsed.exportsSkill() {

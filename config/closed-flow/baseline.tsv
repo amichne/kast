@@ -518,7 +518,6 @@ kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifec
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleState.kt	DISCARDS_REASON	4
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleState.kt	ASSUMES_TYPE	3
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleWait.kt	DISCARDS_REASON	1
-kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedGradleImportReuse.kt	ESCAPES_CLOSURE	1
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedGradleModelRelocation.kt	ESCAPES_CLOSURE	1
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedGradleModelRelocation.kt	DISCARDS_REASON	7
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedGradleToolchain.kt	DISCARDS_REASON	1

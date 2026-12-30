@@ -24,6 +24,7 @@ Start a new agent session after you install or update it.
 
 - **Codex** skips a new hook until you trust it. Run `/hooks` in a session and review the Kast hook.
 - **GitHub Copilot** runs the session hook only in a folder that you trust.
+- If a session starts in a folder that holds your checkouts, as cloud sessions can, the hook names the Gradle projects one level below. The agent then runs Kast from inside a project.
 - `kast agent refresh` updates the plugin if an upgrade reports an older copy. `kast agent remove` disconnects agents.
 
 <Accordion title="Install from a GitHub marketplace">
@@ -64,6 +65,18 @@ Once that answer checks out, ask about the work you have open. The plugin tells 
 [Choose a task](/use) for more questions to start from.
 
 If your agent ignores the plugin, [check its plugin list](/fix-errors#your-agent-does-not-use-kast).
+
+## Record how agents use Kast
+
+To see how often your agents use Kast, create this folder:
+
+```shell
+mkdir -p ~/.local/state/kast/records
+```
+
+While the folder exists, Kast appends one JSON line to `records.jsonl` in it for each command that reads or changes code. The line holds `"kind": "command"`, the time, the duration, the Kast build, the directory, the arguments and the exit code. An argument of more than 1,024 bytes is replaced by its size. Exit code 0 is a complete answer and 10 a partial one.
+
+The records stay on your machine. Arguments can name your code, so read the file before you share it. Remove the folder to stop.
 
 <div id="check-schemas-and-readiness-during-a-request" />
 

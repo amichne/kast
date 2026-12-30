@@ -18,6 +18,7 @@ type brewed struct {
 	home, command string
 	served        []string
 	executed      [][]string
+	recorded      int
 }
 
 func newBrewed(t *testing.T) *brewed {
@@ -59,6 +60,7 @@ func (b *brewed) run(arguments ...string) outcome {
 			b.executed = append(b.executed, append([]string{path}, argv...))
 			return errors.New("exec is recorded by the fixture")
 		},
+		Self:     func(string) (int, error) { b.recorded++; return 0, nil },
 		Activate: serve("activate"), Install: serve("plan"), Upgrade: serve("upgrade"),
 		Reset: func(string, []string, io.Writer) error {
 			b.served = append(b.served, "reset")
@@ -70,6 +72,18 @@ func (b *brewed) run(arguments ...string) outcome {
 		},
 	})
 	return outcome{status, stdout.String(), stderr.String()}
+}
+
+// The installed executable records the command. A record here too would count the command twice.
+func TestTheHomebrewCommandLeavesTheRecordToTheInstalledBuild(t *testing.T) {
+	b := newBrewed(t)
+	if err := os.MkdirAll(filepath.Join(b.home, filepath.FromSlash(recordsPath)), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	b.run("find", "Name")
+	if b.recorded != 0 {
+		t.Fatalf("the Homebrew command recorded %d times", b.recorded)
+	}
 }
 
 func TestTheHomebrewCommandNamesTheNextStepUntilABuildIsInstalled(t *testing.T) {

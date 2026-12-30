@@ -1,5 +1,6 @@
 package io.github.amichne.kast.coordinator.runtime
 
+import io.github.amichne.kast.coordinator.ide.HostAttempt
 import io.github.amichne.kast.coordinator.ide.HostDocuments
 import io.github.amichne.kast.coordinator.ide.HostExchange
 import io.github.amichne.kast.coordinator.ide.HostFailure
@@ -65,11 +66,11 @@ class PreparedIdeBindingTest {
             val client = HostSocketClient(home, fixture.configuration)
             assertEquals(
                 HostExchange.Rejected(HostFailure.DESCRIPTOR_REJECTED),
-                client.queryPrepared(stale, HostOperation.Status),
+                client.queryPrepared(stale, HostAttempt.First(HostOperation.Status)),
             )
             assertEquals(
                 HostExchange.Rejected(HostFailure.HOST_UNAVAILABLE),
-                client.queryPrepared(fresh, HostOperation.Status),
+                client.queryPrepared(fresh, HostAttempt.First(HostOperation.Status)),
             )
         } finally {
             cleanupHostedEndpointFixture(temporary.resolve("state/home"))
