@@ -8,6 +8,8 @@
 #   kast-cloud-seed restore [--private-index ZIP]
 #                                           Install the seed's Kast build and restore its Gradle home.
 #                                           A trusted private ZIP replaces the public index download.
+#   kast-cloud-seed restore-baseline [--private-index ZIP]
+#                                           Producer only. Install the target build with pinned Gradle state.
 #   kast-cloud-seed restore-index [CHECKOUT] Download only the portable index for an existing Kast
 #                                           installation. Leave the Gradle home and trust settings alone.
 #   kast-cloud-seed verify CHECKOUT         After restore, prepare CHECKOUT and require that no
@@ -141,6 +143,15 @@ produce() {
   local installed
   installed=$(jq -c .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json")
   [[ $(jq -r .sourceRevision <<<"$installed") == "$build" ]] || fail "KAST_BUILD_MISMATCH: installed $installed"
+  # Generate this checkout's Kotlin DSL accessors even when the saved model
+  # skips Gradle import. Storing the CLI task graph resolves compiler JARs.
+  local runtime resolving=$SECONDS
+  runtime=$(jq -er .runtimeRoot <<<"$installed")
+  (cd "$checkout" && JAVA_HOME="$runtime/host/jbr" GRADLE_USER_HOME="$gradle_home" \
+    ./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist)
+
+  echo "kast-cloud-seed resolve seconds=$(elapsed "$resolving")"
+
   local prepared=$SECONDS
   prepare "$checkout"
   prepared=$(elapsed "$prepared")
@@ -156,18 +167,16 @@ produce() {
   # A separate producer-only model never enters the Docker build context.
   if [[ -n ${CLOUD_SEED_MODEL:-} && ! -e $CLOUD_SEED_MODEL && $status == 0 ]]; then
     local saving=$SECONDS
-    "$kast" index export --workspace "$checkout" --include-project --output "$CLOUD_SEED_MODEL" --json >/dev/null
+    local saved
+    saved=$("$kast" index export --workspace "$checkout" --include-project --output "$CLOUD_SEED_MODEL" --json) \
+      || fail "MODEL_EXPORT_FAILED: $saved"
+    if ! jq -e '.manifest | .schemaVersion == 3 and .project != null and .buildInputs != null' <<<"$saved" >/dev/null; then
+      echo "MODEL_UNAVAILABLE: the export has no reusable Gradle model" >&2
+      rm -f "$CLOUD_SEED_MODEL"
+    fi
     echo "kast-cloud-seed model-export seconds=$(elapsed "$saving")"
   fi
 
-  # Import resolves the Kotlin build tools' metadata but can leave their JARs out of the cache.
-  # Storing the CLI task graph resolves the compiler inputs without running the CLI build tasks.
-  local runtime resolving=$SECONDS
-  runtime=$(jq -er .runtimeRoot <<<"$installed")
-  (cd "$checkout" && JAVA_HOME="$runtime/host/jbr" GRADLE_USER_HOME="$gradle_home" \
-    ./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist)
-
-  echo "kast-cloud-seed resolve seconds=$(elapsed "$resolving")"
   local packing=$SECONDS
   # Files that only describe one Gradle process or duplicate build outputs do not travel.
   rm -rf "$gradle_home/daemon" "$gradle_home/caches/build-cache-1" "$gradle_home/.tmp"
@@ -394,11 +403,20 @@ seed_layers() {
 
 # Remove only our own copy from the image. The caller owns an explicitly supplied file.
 seed_import() {
-  local document index=${2:-$seed_dir/kast-index.zip}
-  document=$("$kast" index import --workspace "$1" --input "$index" --json) \
-    || fail "KAST_IMPORT_FAILED: $document"
+  local purpose=$1 checkout=$2 document index=${3:-$seed_dir/kast-index.zip}
+  if ! document=$("$kast" index import --workspace "$checkout" --input "$index" --json); then
+    # Kast rejects a different IDE storage identity before writing a snapshot.
+    # The pinned Gradle layers are still usable. Never swallow other errors.
+    if [[ $purpose == restore-baseline ]] && jq -se '
+      length == 1 and (.[0] | .type == "MISMATCHED" and
+        (.mismatches | length > 0 and all(.type == "STORAGE")))' <<<"$document" >/dev/null; then
+      echo "BASELINE_INDEX_INCOMPATIBLE: reindexing with the target IDE" >&2
+    else
+      fail "KAST_IMPORT_FAILED: $document"
+    fi
+  fi
   echo "$document"
-  if (( $# == 1 )); then rm -f "$index"; fi
+  if (( $# == 2 )); then rm -f "$index"; fi
 }
 
 open_current_seed() {
@@ -469,7 +487,7 @@ restore_index() {
   download=$(elapsed "$download")
   read_portable_index "$temp/layer" "$temp/index.zip" "$limit" || fail "SEED_INDEX_INVALID: $image"
   local imported=$SECONDS
-  seed_import "$checkout" "$temp/index.zip"
+  seed_import restore-index "$checkout" "$temp/index.zip"
   echo "kast-cloud-seed restore-index image=$image bytes=$size downloadSeconds=$download importSeconds=$(elapsed "$imported") seconds=$(elapsed "$start")"
 }
 
@@ -534,7 +552,7 @@ restore() {
 
   if [[ $purpose == restore ]]; then trust_store; fi
   local imported=$SECONDS
-  seed_import "${DEV_CHECKOUT:-$repository}" "${index[@]}"
+  seed_import "$purpose" "${DEV_CHECKOUT:-$repository}" "${index[@]}"
   imported=$(elapsed "$imported")
   rmdir "$marker"
   local bytes

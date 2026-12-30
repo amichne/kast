@@ -8,6 +8,7 @@
 #   CLOUD_SEED_USER         layout to prepare and verify (root or ubuntu).
 #   CLOUD_SEED_KAST_COMMIT  main commit whose developer build produce installs; default HEAD.
 #   CLOUD_SEED_COLD         set to 1 to create a new baseline without importing any index.
+#   CLOUD_SEED_WORKSPACE    path to the separate producer model, created once on a cache miss.
 #   CLOUD_SEED_OUTPUT       build context that produce writes; default build/cloud-seed.
 #   CLOUD_SEED_IMAGE        image that verify restores; default HEAD's tag.
 
@@ -49,9 +50,16 @@ if [[ -e $output ]]; then
   exit 1
 fi
 mkdir -p "$output"
-# A hosted runner's preinstalled SDKs leave too little disk for the Gradle home and the image.
-if [[ ${GITHUB_ACTIONS:-} == true ]]; then
-  sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+# Docker needs space for a second copy during the image build. Reclaim it
+# while the container prepares the first copy, then join before building.
+cleanup=
+if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+  (
+    start=$SECONDS
+    sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+    echo "cloud-seed:produce runnerCleanupSeconds=$((SECONDS - start))"
+  ) &
+  cleanup=$!
 fi
 # Every generation restores the same verified cold build (2971d9059).
 # A workspace cache can replace the index but never the Gradle layers.
@@ -63,14 +71,17 @@ baseline=$CLOUD_SEED_REPOSITORY@$baseline
 model=
 if [[ -n ${CLOUD_SEED_WORKSPACE:-} ]]; then model=/tmp/producer-model.zip; fi
 if [[ ${CLOUD_SEED_COLD:-0} == 1 ]]; then baseline=; model=; fi
+start=$SECONDS
 cloud_seed_container /tmp/source --volume "$output:/out" \
   --env "CLOUD_SEED_BASELINE=$baseline" --env "CLOUD_SEED_MODEL=$model" \
   --env "CLOUD_SEED_KAST_COMMIT=$build" --env "CLOUD_SEED_CHECKOUT=$CLOUD_SEED_PRODUCE_CHECKOUT"
+echo "cloud-seed:produce containerSeconds=$((SECONDS - start))"
 if [[ -n $model && -f ${CLOUD_SEED_WORKSPACE:-} ]]; then
   docker cp "$CLOUD_SEED_WORKSPACE" "$container:$model"
   docker exec "$container" chown "$CLOUD_SEED_USER" "$model"
 fi
 cloud_seed_exec produce /tmp/source /out
+if [[ -n $cleanup ]]; then wait "$cleanup"; fi
 if [[ -n $model && ! -e ${CLOUD_SEED_WORKSPACE:-} ]] && docker exec "$container" test -f "$model"; then
   docker cp "$container:$model" "$CLOUD_SEED_WORKSPACE"
 fi
