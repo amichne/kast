@@ -417,6 +417,9 @@ Lambdas and anonymous functions (`fun(id: String): Order { ... }`) are expressio
 A directory with some of these is partial. Do not search it again by text. Repeat the query with `kast query`,
 `--accepted-completeness=partial` and `--json`: `failures` names each undecided declaration.
 An entry has a `location` with file and offset, or a `ref`. For a `ref`, run `kast source read --ref "$ref"`: it gives the file and the text.
+`TYPE_UNRESOLVED` means that the source uses a name that the compiler cannot find. `kast check FILE` names it. When the build generates
+that class, run the Gradle task that generates it and repeat the query. If the query is then rejected with
+`DISCOVERY_SOURCE_ROOT_NOT_IMPORTED`, run its `recovery_command` first.
 When `discovery_observations` shows the progress `EXHAUSTED`, each other declaration was decided. Read only the named ones in source, and
 say that you decided those. `kast recipe collect` gives their number only.
 `PREDICATE_CLASS_ABSENT` and `PREDICATE_CLASS_NOT_CANONICAL` reject a name. Correct it; the rejection does not prove an absence.

@@ -7,6 +7,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
@@ -168,7 +169,8 @@ internal fun KaSymbol.localOwnerCompilerTypeProof(
                 sequenceOf(returnType) +
                     listOfNotNull(receiverParameter?.returnType).asSequence() +
                     contextReceivers.asSequence().map { it.type }
-            is KaClassLikeSymbol -> emptySequence()
+            is KaClassLikeSymbol,
+            is KaEnumEntrySymbol -> emptySequence()
             else -> return NativeCompilerTypeProof.UNSUPPORTED_TYPE
         }
     return nativeCompilerTypeProof(facts, workAllowance)
