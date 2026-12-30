@@ -76,3 +76,18 @@ fi
 docker exec --workdir "$checkout" "$container" bash -euo pipefail -c '/mnt/kast/config/cloud-session/verify build'
 docker exec --workdir "$checkout" "$container" bash -leo pipefail -c '/mnt/kast/config/cloud-session/verify query'
 '''
+
+["dev-image:build"]
+extends = "fixed"
+description = "[container] Build the Linux development runtime from the committed toolchain inputs"
+run = "config/cloud-session/image build"
+
+["dev-image:push"]
+extends = "fixed"
+description = "[github] Push the candidate and return its digest"
+run = "config/cloud-session/image push"
+
+["dev-image:promote"]
+extends = "fixed"
+description = "[github] Point latest at the independently verified DEV_IMAGE digest"
+run = "config/cloud-session/image promote"
