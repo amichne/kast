@@ -118,9 +118,6 @@ class LifecycleIngressTest {
                 "versions",
                 "upgrade",
                 "uninstall",
-                "declared-effects",
-                "rule",
-                "edit",
                 "find",
                 "callers",
                 "uses",
@@ -135,12 +132,7 @@ class LifecycleIngressTest {
                 "reset",
                 "config",
                 "index",
-                "query",
-                "result",
-                "source",
-                "diagnostic",
-                "describe",
-            )) assertTrue(
+            ) + PublicCommandWord.entries.map { it.word }) assertTrue(
             Regex("(?m)^  $name\\s").containsMatchIn(help.text),
             help.text,
         )

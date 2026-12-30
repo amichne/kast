@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.distribution.cli.PublicCommandWord
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeRestoreTargetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
@@ -123,15 +124,15 @@ internal sealed interface PublicCliCommand {
     data class NamespaceHelp(val namespace: PublicCliNamespace) : PublicCliCommand
 }
 
-internal enum class PublicCliNamespace(val word: String, val commands: List<PublicCliCommandId>) {
-    SOURCE("source", listOf(PublicCliCommandId.SOURCE_READ)),
-    RESULT("result", listOf(PublicCliCommandId.RESULT_READ)),
-    DIAGNOSTIC("diagnostic", listOf(PublicCliCommandId.DIAGNOSTIC_CHECK)),
-    DECLARED_EFFECTS("declared-effects", listOf(PublicCliCommandId.DECLARED_EFFECTS_CHECK)),
-    INSPECTION("inspection", listOf(PublicCliCommandId.INSPECTION_RUN)),
-    RULE("rule", listOf(PublicCliCommandId.RULE_CHECK, PublicCliCommandId.RULE_BASELINE)),
+internal enum class PublicCliNamespace(val first: PublicCommandWord, val commands: List<PublicCliCommandId>) {
+    SOURCE(PublicCommandWord.SOURCE, listOf(PublicCliCommandId.SOURCE_READ)),
+    RESULT(PublicCommandWord.RESULT, listOf(PublicCliCommandId.RESULT_READ)),
+    DIAGNOSTIC(PublicCommandWord.DIAGNOSTIC, listOf(PublicCliCommandId.DIAGNOSTIC_CHECK)),
+    DECLARED_EFFECTS(PublicCommandWord.DECLARED_EFFECTS, listOf(PublicCliCommandId.DECLARED_EFFECTS_CHECK)),
+    INSPECTION(PublicCommandWord.INSPECTION, listOf(PublicCliCommandId.INSPECTION_RUN)),
+    RULE(PublicCommandWord.RULE, listOf(PublicCliCommandId.RULE_CHECK, PublicCliCommandId.RULE_BASELINE)),
     EDIT(
-        "edit",
+        PublicCommandWord.EDIT,
         listOf(
             PublicCliCommandId.EDIT_ADD_DECLARATION,
             PublicCliCommandId.EDIT_REPLACE_BODY,
@@ -139,29 +140,35 @@ internal enum class PublicCliNamespace(val word: String, val commands: List<Publ
             PublicCliCommandId.EDIT_RESTORE,
             PublicCliCommandId.EDIT_CLEANUP,
         ),
-    ),
+    );
+
+    val word: String
+        get() = first.word
 }
 
 @Serializable
-internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
-    @SerialName("query") QUERY(listOf("query"), "query"),
-    @SerialName("query.plan") QUERY_PLAN(listOf("query", "plan"), "query.plan"),
-    @SerialName("result.read") RESULT_READ(listOf("result", "read"), "result.read"),
-    @SerialName("source.read") SOURCE_READ(listOf("source", "read"), "source.read"),
-    @SerialName("diagnostic.check") DIAGNOSTIC_CHECK(listOf("diagnostic", "check"), "diagnostic.check"),
+internal enum class PublicCliCommandId(first: PublicCommandWord, val id: String, vararg rest: String) {
+    @SerialName("query") QUERY(PublicCommandWord.QUERY, "query"),
+    @SerialName("query.plan") QUERY_PLAN(PublicCommandWord.QUERY, "query.plan", "plan"),
+    @SerialName("result.read") RESULT_READ(PublicCommandWord.RESULT, "result.read", "read"),
+    @SerialName("source.read") SOURCE_READ(PublicCommandWord.SOURCE, "source.read", "read"),
+    @SerialName("diagnostic.check") DIAGNOSTIC_CHECK(PublicCommandWord.DIAGNOSTIC, "diagnostic.check", "check"),
     @SerialName("declared-effects.check")
-    DECLARED_EFFECTS_CHECK(listOf("declared-effects", "check"), "declared-effects.check"),
-    @SerialName("inspection.run") INSPECTION_RUN(listOf("inspection", "run"), "inspection.run"),
+    DECLARED_EFFECTS_CHECK(PublicCommandWord.DECLARED_EFFECTS, "declared-effects.check", "check"),
+    @SerialName("inspection.run") INSPECTION_RUN(PublicCommandWord.INSPECTION, "inspection.run", "run"),
     /** The name of the command. `PublicShellExit.RULE_VIOLATED` is its own exit status. */
-    @SerialName("rule.check") RULE_CHECK(listOf("rule", "check"), "rule.check"),
-    @SerialName("rule.baseline") RULE_BASELINE(listOf("rule", "baseline"), "rule.baseline"),
-    @SerialName("edit.add-declaration") EDIT_ADD_DECLARATION(listOf("edit", "add-declaration"), "edit.add-declaration"),
-    @SerialName("edit.replace-body") EDIT_REPLACE_BODY(listOf("edit", "replace-body"), "edit.replace-body"),
+    @SerialName("rule.check") RULE_CHECK(PublicCommandWord.RULE, "rule.check", "check"),
+    @SerialName("rule.baseline") RULE_BASELINE(PublicCommandWord.RULE, "rule.baseline", "baseline"),
+    @SerialName("edit.add-declaration")
+    EDIT_ADD_DECLARATION(PublicCommandWord.EDIT, "edit.add-declaration", "add-declaration"),
+    @SerialName("edit.replace-body") EDIT_REPLACE_BODY(PublicCommandWord.EDIT, "edit.replace-body", "replace-body"),
     @SerialName("edit.plan-call-replacement")
-    EDIT_PLAN_CALL_REPLACEMENT(listOf("edit", "plan-call-replacement"), "edit.plan-call-replacement"),
-    @SerialName("edit.restore") EDIT_RESTORE(listOf("edit", "restore"), "edit.restore"),
-    @SerialName("edit.cleanup") EDIT_CLEANUP(listOf("edit", "cleanup"), "edit.cleanup"),
-    @SerialName("describe") DESCRIBE(listOf("describe"), "describe"),
+    EDIT_PLAN_CALL_REPLACEMENT(PublicCommandWord.EDIT, "edit.plan-call-replacement", "plan-call-replacement"),
+    @SerialName("edit.restore") EDIT_RESTORE(PublicCommandWord.EDIT, "edit.restore", "restore"),
+    @SerialName("edit.cleanup") EDIT_CLEANUP(PublicCommandWord.EDIT, "edit.cleanup", "cleanup"),
+    @SerialName("describe") DESCRIBE(PublicCommandWord.DESCRIBE, "describe");
+
+    val argv: List<String> = listOf(first.word) + rest
 }
 
 @Serializable
