@@ -104,6 +104,7 @@ class ClassType:
     named_types: frozenset[str]
     calls: Mapping[str, tuple[str, ...]]  # `name descriptor` of each method, with `owner.name descriptor` of each method it invokes.
     unnamed: bool  # A local class, an anonymous object, or a class inside one.
+    handles: frozenset[str] = frozenset()  # `owner.name descriptor` of each method that a lambda or a callable reference holds.
 
 
 # The size of each instruction with a fixed size, by operation code: chapter 6.5 of the JVM specification.
@@ -259,12 +260,14 @@ def read_class(data: bytes) -> ClassType:
         tag, value = pool[position]
         if tag != 18:
             return [method_name(position)]
-        handles = [pool[argument][1][1] for argument in bootstraps[value[0]] if pool[argument][0] == 15]
+        # The pool leaves out numbers, and a number can be an argument, such as the flags of a serializable lambda.
+        handles = [pool[argument][1][1] for argument in bootstraps[value[0]] if argument in pool and pool[argument][0] == 15]
         return [method_name(handle) for handle in handles if pool[handle][0] in (10, 11)]
 
     calls = {method: tuple(name for position in positions for name in invoked_methods(position))
              for method, positions in invoked_at.items()}
-    return ClassType(name, flags, tuple(parents), source, tuple(methods), frozenset(named), calls, unnamed)
+    handles = frozenset(method_name(value[1]) for tag, value in pool.values() if tag == 15 and pool[value[1]][0] in (10, 11))
+    return ClassType(name, flags, tuple(parents), source, tuple(methods), frozenset(named), calls, unnamed, handles)
 
 def method_calls(data: bytes) -> Mapping[str, tuple[str, ...]]:
     return read_class(data).calls

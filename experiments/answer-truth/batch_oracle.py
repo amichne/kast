@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -51,6 +52,10 @@ class Declared:
 
 class CompileFailed(Exception):
     """The marked sources did not compile, so the compiler gave no complete set of uses."""
+
+    def __init__(self, reason: str, output: str) -> None:
+        super().__init__(reason)
+        self.output = output
 
 
 def declared(files: Mapping[str, Sequence[str]]) -> tuple[Declared, ...]:
@@ -117,23 +122,30 @@ def probe(checkout: Path, module: str, tasks: Sequence[str]) -> tuple[oracle.Com
     The compile is never incremental and always runs every task. An incremental compile prints warnings only for the files
     that it compiles again, so after an earlier marked build it loses uses without an error.
     """
-    oracle._require_clean(checkout)
     originals = {p: p.read_bytes() for p in sorted((checkout / module / "src" / "main").rglob("*.kt"))}
     files = {p.relative_to(checkout).as_posix(): body.decode("utf-8").split("\n") for p, body in originals.items()}
     functions = declared(files)
     marked = mark(files, functions)
+    output = compile_changed(checkout, marked, [*oracle.gradle_command(tasks, None, incremental=False), "--rerun-tasks"], os.environ)
+    return parse(output, checkout, functions, marked, truth.line_reader(checkout))
+
+
+def compile_changed(checkout: Path, changed: Mapping[str, Sequence[str]], command: Sequence[str], environment: Mapping[str, str]) -> str:
+    """The output of one build of the checkout with other text in some files. Each file gets its own bytes back."""
+    oracle._require_clean(checkout)
+    originals = {file: (checkout / file).read_bytes() for file in changed}
     try:
-        for file, lines in marked.items():
-            (checkout / file).write_text("\n".join(lines), encoding="utf-8")
-        completed = subprocess.run([*oracle.gradle_command(tasks, None, incremental=False), "--rerun-tasks"], cwd=checkout, capture_output=True, text=True)
+        for file, lines in changed.items():
+            (checkout / file).write_text("\n".join(lines), encoding="utf-8", newline="")
+        completed = subprocess.run(command, cwd=checkout, capture_output=True, text=True, env=environment)
     finally:
-        for path, body in originals.items():
-            path.write_bytes(body)
+        for file, body in originals.items():
+            (checkout / file).write_bytes(body)
     oracle._require_clean(checkout)
     output = completed.stdout + completed.stderr
     if completed.returncode != 0:
-        raise CompileFailed(oracle.first_error(output, checkout))
-    return parse(output, checkout, functions, marked, truth.line_reader(checkout))
+        raise CompileFailed(oracle.first_error(output, checkout), output)
+    return output
 
 
 def lines_used(probe: oracle.Compiled) -> frozenset[tuple[str, oracle.UseKind]]:

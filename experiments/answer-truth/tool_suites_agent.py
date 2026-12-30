@@ -29,7 +29,7 @@ import subprocess
 import tempfile
 import time
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -246,15 +246,21 @@ def command(model: str, effort: str) -> list[str]:
 
 
 def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session | TimedOut:
+    return run_session(case.id, checkout(case.workspace), case.inputs, arm, lambda kast: arm_text(arm, case.suite, kast), model, effort, prompt)
+
+
+def run_session(identifier: str, work: Path, files: Mapping[str, str], arm: Arm, added: Callable[[Kast], str], model: str, effort: str,
+                prompt: str) -> Session | TimedOut:
+    """One session in the checkout `work`. `added` gives the text of the arm that follows the prompt."""
     if shutil.which("unshare") is None or os.geteuid() != 0:
         raise SetupError("NO_ISOLATION: the sessions need unshare and root, so that no arm can read the answers")
-    kast, work, records = Kast.find(), checkout(case.workspace), Path(setting("TOOL_SUITES_RECORDS")).resolve()
+    kast, records = Kast.find(), Path(setting("TOOL_SUITES_RECORDS")).resolve()
     records.mkdir(parents=True, exist_ok=True)
     if arm is not Arm.SOURCE:
         start_kast(kast, work)
     with tempfile.TemporaryDirectory(prefix="case-inputs-") as made:
         inputs = Path(made)
-        for name, text in case.inputs.items():
+        for name, text in files.items():
             (inputs / name).write_text(text, encoding="utf-8")
         script = f"{isolation(arm, work, inputs, records, kast)}\ncd {shlex.quote(str(work))}\nexec \"$@\"\n"
         environment = {name: os.environ[name] for name in PASSED if name in os.environ}
@@ -263,7 +269,7 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session |
         process = subprocess.Popen(["unshare", "--mount", "bash", "-c", script, "session", *command(model, effort)], env=environment,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
         try:
-            output, errors = process.communicate(prompt.replace("INPUTS", str(inputs)) + arm_text(arm, case.suite, kast), TIME_LIMIT_SECONDS)
+            output, errors = process.communicate(prompt.replace("INPUTS", str(inputs)) + added(kast), TIME_LIMIT_SECONDS)
         except subprocess.TimeoutExpired:
             return TimedOut()
         finally:
@@ -271,7 +277,7 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session |
                 os.killpg(process.pid, signal.SIGKILL)
             process.wait()
         seconds = time.monotonic() - started
-    name = f"{case.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
+    name = f"{identifier}-{arm.value}-{uuid.uuid4().hex[:8]}"
     (records / f"{name}.jsonl").write_text(output, encoding="utf-8")
     if process.returncode != 0 and not output:
         raise NoAnswer(f"HARNESS_ERROR: {errors[-300:]}")
@@ -283,8 +289,13 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session |
 def call_session(prompt: str, options: Mapping[str, object], context: Mapping[str, object]) -> Record:
     arm = Arm(cast(Record, options["config"])["arm"])
     case = by_id(str(cast(Record, context["vars"])["case"]))
+    return respond(lambda: run(case, arm, setting("TOOL_SUITES_MODEL"), os.environ.get("TOOL_SUITES_EFFORT", "low"), prompt))
+
+
+def respond(start: Callable[[], Session | TimedOut]) -> Record:
+    """The answer to Promptfoo for one session, also when the harness fails."""
     try:
-        session = run(case, arm, setting("TOOL_SUITES_MODEL"), os.environ.get("TOOL_SUITES_EFFORT", "low"), prompt)
+        session = start()
     except (NoAnswer, SetupError) as error:
         return {"error": str(error)}
     match session:
