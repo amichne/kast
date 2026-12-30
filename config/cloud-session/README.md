@@ -1,57 +1,105 @@
-# Cloud session setup
+# Develop Kast on Linux
 
-This is the setup for a Claude cloud session that works on Kast. Use one command, `config/cloud-session/setup`.
+Use an Ubuntu 24.04 x86-64 workspace. The [development image](Dockerfile) contains tools.
+The [seed](../cloud-seed/README.md) contains Gradle state and an exported library index.
+Keep your checkout, worktrees and sign-ins outside both artifacts.
 
-## Configure the environment
+## Codespaces and local containers
 
-Put this line in the environment's setup script. It starts in the folder that holds the checkouts:
+After the [development image workflow](../../.github/workflows/dev-image.yml) promotes the first
+image with the new lifecycle, open **Code → Codespaces → New with options** on the desired branch.
+Choose Standard and wait for `.agents/setup` to finish. The [dev container](../../.devcontainer/devcontainer.json)
+uses the same image for fresh creation and prebuilds. A prebuild can cache the runtime without
+running personal enrollment. Open an existing Codespace to resume. Startup checks the installed
+tools and reconnects only previously enabled remote services. No step starts an agent task.
+
+For local use, open a trusted clone with **Dev Containers: Reopen in Container** or use the
+[Dev Container CLI](https://containers.dev/supporting#devcontainer-cli) with Docker on Linux.
 
 ```bash
-[ ! -d kast ] || (cd kast && config/cloud-session/setup) || echo "Kast setup is incomplete" >&2
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . bash -lc 'docker info && mise tasks'
 ```
 
-Also set `LC_ALL=C.UTF-8`, because some Gradle tests read non-ASCII sources, and allow the [network hosts](#network). Keep personal steps, such as a commit identity or agent plugins, in the environment's own script.
+This configuration uses privileged mode for nested Docker. Use it only with trusted code
+on an isolated host. The Ubuntu user needs write access to the checkout. A local bind mount
+uses the host's permissions. To use an exact runtime, replace the image reference in a private
+copy of the dev container configuration with `ghcr.io/amichne/kast-dev@sha256:<digest>`.
+For a candidate before promotion, run `mise run dev-image:build` on a clean commit and use
+`ghcr.io/amichne/kast-dev:<commit>` locally.
 
-The script runs when the environment builds a fresh container. The environment then saves the disk, so later sessions start from the result.
+Keep sibling worktrees under `/workspaces` in Codespaces. On a local host, mount their parent
+if they must survive a rebuild. Use **Codespaces: Rebuild Container** after image or tool changes.
+The workspace persists, but a rebuild may replace the home directory. Save work first and expect
+to sign in again. Restart retains the writable container. Never copy authenticated homes into a
+prebuild. See [agent authentication, worktree review, phones and private SSH](ACCESS.md).
 
-Setup took 261 seconds in an empty Kast store on 2026-12-27, most of it the seed download. The first `kast find` then took 21 seconds.
+| Machine | CPU | Memory | KAST_PROFILE | Gradle workers | Heap |
+|---|---:|---:|---|---:|---:|
+| Thin | 2 | 8 GiB | `thin` | 1 | 2 GiB |
+| Standard | 4 | 16 GiB | `standard` | 2 | 3 GiB |
+| Evaluation | 8 | 32 GiB | `evaluation` | 4 | 6 GiB |
 
-## What setup does
+The dev container requests Standard. Adjust `hostRequirements` for a smaller machine and select
+the machine type independently. Set `KAST_PROFILE` before creation or rerun
+`KAST_PROFILE=thin .agents/setup` to change the user Gradle settings. Start with review work on
+Thin. Its heap bound excludes the Host, the IDE and agent processes.
 
-1. **`tools`:** [`kast-cloud-tools install`](#pinned-tools) installs the tools that `mise.toml` pins. It comes first because the Gradle build, which the index needs, stops without uv.
-2. **`restore`:** [the cloud seed](../cloud-seed/README.md) supplies the Kast build, the Gradle home and the library indexes. The steps after it are skipped when it fails.
-3. **`gradle`:** `~/.gradle` becomes a link to the seed's Gradle home, so `./gradlew` and `mise run` download nothing that the seed holds. Do not set `GRADLE_USER_HOME`.
-4. **`upgrade`:** Kast moves from the seed's build to the newest preview build. The seed can lag behind it.
-5. **`index`:** Kast indexes the files of this checkout, for at most 150 seconds. The first query indexes the rest.
-6. **`stop`:** the Host makes a settled stop, so the session's Host can reuse the index from the saved disk.
+## Amp Orbs, Claude Cloud and independent hosts
 
-The last line gives the state of each step, such as `tools=passed restore=passed gradle=passed upgrade=passed index=passed stop=passed`. The exit status is 1 when a step failed. With the line above, the session still starts.
+Amp runs `.agents/setup` and `.agents/resume`. Claude Cloud runs `config/cloud-session/setup`
+from the checkout and can use `.agents/resume` on restart. The root adapter also exposes Kast
+at `/usr/local/bin/kast`. Set `CLOUD_SESSION_KAST_LINK` to select another writable path.
+On a fresh independent Ubuntu host, run `.agents/setup` as the development user with sudo.
+Use a dedicated home. Setup configures the user's Bash startup files, local executable links
+and Gradle settings. In an already running shell, source `~/.config/kast/environment.sh`.
+For a provider that snapshots a non-login shell, put `~/.local/bin` first on PATH and set
+`LC_ALL=C.UTF-8`. Keep `GRADLE_USER_HOME` unset. Agents and remote access are optional.
 
-Run `setup` only in a fresh container. The seed refuses a container that already holds a Kast store, with `SEED_TARGET_EXISTS`.
+Run setup again to apply changed pins or refresh dependencies. It checks the installed tools,
+prepares the Python, documentation, Gradle and IDE dependencies and waits for Kast to index
+the checkout. A settled stop lets the next query reuse that work. The default wait is 150 seconds.
+Use `KAST_WORKSPACE_PREPARATION_WAIT=indefinite` when provisioning outside a provider deadline.
+Read the phase summary on failure. Resume only checks persisted tools and the launcher.
+It never invokes setup. Run setup to repair a missing or outdated installation.
 
-## Work in the session
+- `KAST_SEED=auto` tries the matching seed in a fresh home. An unavailable or incompatible seed
+  rejected before extraction reports `COLD_PREPARATION` and uses the supported preview installer.
+- `KAST_SEED=required` makes a missing seed fatal on first setup. `KAST_SEED=off` selects cold preparation.
+- An initialized workspace reuses its store. Extraction requires an empty target.
+  After `SEED_INCOMPLETE`, inspect the failed restore and start with a fresh home.
+  Never overlay an existing cache or edit opaque index paths.
 
-| To | Run |
+## Ownership and publication
+
+| Responsibility | Owner |
 |---|---|
-| Ask about the code | `kast find NAME`, or another command from the Kast skill. The first query starts the Host. |
-| Check a change | `mise run fast`, then `mise run module :MODULE` |
-| Install the tools again after `mise.toml` changes | `config/cloud-session/kast-cloud-tools install` |
-| Move to a newer Kast build | `kast stop --all`, then `kast upgrade --channel preview` |
-| Land a change | `mise run ship` |
+| Tool versions and archives | [mise.toml](../../mise.toml), [mise.lock](../../mise.lock), [.python-version](../../.python-version) and the locked [Mintlify CLI](../../.github/tools/mintlify/package.json) |
+| System packages, shell environment and build dependencies | [kast-cloud-tools](kast-cloud-tools) and [Gradle preparation](prepare.gradle) |
+| Setup, cold path and resume | [environment](environment) and the supported [installer](../../install.sh) |
+| Seed production, admission, import and reuse checks | [kast-cloud-seed](../cloud-seed/kast-cloud-seed) and [layout settings](../cloud-seed/settings.sh) |
+| Optional agent and remote capabilities | [access](access) |
+| Image inputs and publication | [image](image) and [development image workflow](../../.github/workflows/dev-image.yml) |
+| Offline readiness and answer checks | [cloud-session:verify](../ci/tasks/cloud-session.toml), [verify](verify) and [query.sh](query.sh) |
 
-If a session starts without Kast or its index, read the setup output for the state of each step.
+The image workflow builds the committed allowlist after changes to tool pins, system setup,
+access tools, base or image definition. `config/cloud-session/image key` identifies the selected
+Git inputs and base digest. Ordinary Kotlin and prose edits leave these layers alone. The workflow
+pushes a commit tag, then a clean runner pulls the digest, checks its input label and runs the
+shared offline verification. Only a passing main build can promote that digest to `latest`.
+A change to a Gradle dependency belongs in a fresh seed after a developer release. Each layout
+starts empty to bound transform growth. Kast admits the index against its runtime and format.
+The checkout path can change. The store, Gradle and indexed library paths must match.
 
-## Check the setup
+## Check a disposable environment
 
-`mise run cloud-session:verify` clones the committed `HEAD` into a fresh Ubuntu container and runs `setup`. It uses the public `latest` seed unless you set `CLOUD_SEED_IMAGE`. After setup it disconnects the container from the network.
-
-1. In a shell that reads no profile, like the agent's, it checks that Git reports a clean checkout and that the CLI distribution is absent. It then runs `./gradlew --offline :cli:installDist` and stops Gradle.
-2. In a login shell, the installed `kast` queries the checkout for `KastDirectToolSession`. The Gradle launcher accepts only `--version`, so the check also runs the same query through the Control entry in the freshly built JARs. Both clients must return exactly one declaration with the expected name and file in this checkout.
-3. The login shell runs `./gradlew --offline --quiet help` to check Gradle configuration with the profile.
-
-Each answer must report exhaustive coverage and include all evidence. The check accepts one row from a completed inline query or the entire result in a single page. It rejects failures or omissions in either the returned page or the original evidence summary.
-
-The setup summary reports `seconds` for setup, including restoration. The verifier reports `compileSeconds` for the Gradle build, `firstQuerySeconds` for the first public query and `compiledCliQuerySeconds` for the second query. These intervals exclude container provisioning and the shutdowns after each check.
+Run `mise run cloud-session:verify` for the root adapter. For the image use
+`DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) KAST_SEED=auto mise run cloud-session:verify`.
+Use `KAST_SEED=off` for a cold run. The verifier disconnects the network before it builds
+`./gradlew --offline :cli:installDist`. It requires a clean checkout without an existing distribution,
+then checks the installed command and the newly compiled Control entry point. Both must return
+exactly one expected declaration in this checkout with exhaustive coverage and complete evidence.
+It also configures Gradle offline, queries a detached worktree and resumes the original checkout.
 
 The [Cloud session workflow](../../.github/workflows/cloud-session.yml) runs both checks in separate fresh containers on relevant branch pushes, on manual runs and after a successful cloud seed run on `main`. Branch builds publish commit tags. Only `main` updates `latest`, so CI selects seeds from the checkout's history. You can run either check locally with the full Git history.
 
@@ -61,23 +109,6 @@ The [Cloud session workflow](../../.github/workflows/cloud-session.yml) runs bot
 | `CLOUD_SESSION_CASE=earlier mise run cloud-session:verify` | Build `HEAD` with the first published seed found by following first parents from `HEAD^`. |
 
 Both checks pin the image by commit and compare the restored manifest's `sourceRevision` with that commit. If publication lags behind `HEAD`, the two checks can use the same seed with different checkouts. When a push starts both workflows, the session can begin before the new seed is available. To test that seed, run the Cloud session workflow on the branch after the Cloud seed workflow passes.
-
-## Pinned tools
-
-A Claude cloud session runs this repository's mise tasks with the toolchain that `mise.toml` pins. Without this step, a session has only the image's tools: Java 21, Node 22, and Go 1.24, and no running container runtime. Then Gradle, `mise run prose`, `mise run ci:portable`, and `mise run ship --check-only` cannot run.
-
-`kast-cloud-tools install` does these things:
-
-1. It runs `mise install` for the tools that `mise.toml` pins: the Temurin JDK, Node, Go, uv, and jq.
-2. It links each pinned tool into `~/.local/bin`. The agent's shell in a session is not a login shell, and its shell snapshot sets the environment after any startup file. The snapshot's `PATH` puts `~/.local/bin` before the image's tools (Java 21, Node 22, Go 1.24), so the links win.
-3. It sets `org.gradle.java.home` to the pinned JDK in `~/.gradle/gradle.properties`. The shell's `JAVA_HOME` stays at the image's Java 21. Plain `./gradlew` runs its daemon on the pinned JDK so the IntelliJ tests can load the platform's Java 25 classes.
-4. It writes a `docker` wrapper to `~/.local/bin`. The image has Docker, but nothing starts its daemon, and a daemon that setup starts does not survive into the session: its process and socket file remain, but nothing listens. The wrapper asks the daemon for `_ping`. If no answer comes, it stops the old processes, removes the socket file, and starts `dockerd`.
-5. It writes `/etc/uv/uv.toml` with `system-certs = true`. Sealed verification runs uv with a scrubbed environment, which lacks the session's CA variables. The system certificate store holds the CA of the session's TLS gateway.
-6. It writes `/etc/profile.d/zz-kast-cloud-tools.sh` for login shells: the tool directories on `PATH`, `JAVA_HOME`, and `LC_ALL=C.UTF-8`.
-
-`mise run` tasks set the pinned tools and `JAVA_HOME` themselves.
-
-The saved disk keeps the tools. Only the Docker daemon starts again in each session.
 
 ## Network
 
@@ -96,9 +127,3 @@ The JDK and Node archives come from GitHub release assets and `nodejs.org`, whic
 ## Container builds behind the session proxy
 
 A cloud session reaches the network only through a proxy on loopback that intercepts TLS and forwards only HTTPS. When `HTTPS_PROXY` is set, `packaging/internal/verification/run-portable-tests-container.sh` builds the `ci:portable` image on the host network, passes the proxy, and gives the proxy's CA to the build as the `proxy_ca` secret (`~/.ccr/ca-bundle.crt`). With that secret, the image build uses HTTPS for apt. The image keeps neither the CA nor the proxy settings, and the test run stays offline. Elsewhere the build does not change.
-
-## Limits
-
-- A cloud session can push only its own branch. Ship with `mise run ship`, which lands the checked commit through a pull request from that branch ([ship committed work](../../.github/scripts/ci/README.md#ship-committed-work-to-main)).
-- A session has about 15 GiB of memory, and the ship's Gradle daemon can use 8 GiB of heap. Run no other Gradle build during a ship. An earlier build can also leave a Kotlin compile daemon of about 2 GiB. With either one, the kernel stops the ship's daemon, and the log reports `Gradle build daemon disappeared unexpectedly`. Run `mise run gradle --stop`, stop any remaining `KotlinCompileDaemon` process, then ship again.
-- `ci:mac-reset` and the product chain need macOS.

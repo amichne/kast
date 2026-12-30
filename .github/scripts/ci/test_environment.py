@@ -125,7 +125,12 @@ class EnvironmentTest(unittest.TestCase):
         (self.links / "python3").symlink_to(sys.executable)
         self.command(self.home / "java/bin/java", "exit 0")
         (self.links / "java").symlink_to(self.home / "java/bin/java")
-        self.command(self.links / "mint", "[[ $* == --version ]]; echo 1")
+        target = self.data / "kast-tools/.github/tools/mintlify"
+        self.command(target / "node_modules/.bin/mint", "[[ $* == --version ]]; echo 1.0.0")
+        (self.links / "mint").symlink_to(target / "node_modules/.bin/mint")
+        (target / "node_modules/mint").mkdir()
+        (target / "node_modules/mint/package.json").write_text('{"version":"1"}')
+        (target / "package-lock.json").touch()
         self.command(
             self.links / "mise",
             """echo "mise $1" >> "$HOME/calls"
@@ -150,6 +155,13 @@ esac""",
         for name in ("mise.toml", "mise.lock"):
             shutil.copy2(sibling / name, config / f"{name}.installed")
         return sibling
+
+    def test_changed_mint_lock_rejects_a_working_cli(self) -> None:
+        sibling = self.prepare_matching_worktree()
+        (sibling / ".github/tools/mintlify/package-lock.json").write_text("changed")
+        result = self.invoke(".agents/resume", KAST_DEVELOPMENT_CHECKOUT=str(sibling))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("TOOL_MISMATCH: mint", result.stderr)
 
     def test_reusing_the_image_needs_no_installer_or_daemon_restart(self) -> None:
         sibling = self.prepare_matching_worktree()
