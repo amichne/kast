@@ -70,6 +70,13 @@ kast query --key 'v1:library:java_method:java.nio.file.Path.of:(java.lang.String
 
 A library key names no version, so it stays the same after an update of the library. When the build holds more than one copy of the function, such as two JDKs, the query reads the uses of each copy. A library key takes no `--in` or `--source-set`, and a class, constructor, property or field of a library has no key.
 
+The answer is partial when a module compiles against a library or a JDK that Kast cannot read, because each file of that module can hold a use that Kast does not see. The omission has the cause `UNREADABLE_LIBRARY` and names one such library and its module. Build the missing archive or directory, or repair the dependency, run `kast stop`, and run the query again. When the library is below `.kotlin/metadata`, change a Gradle build file instead, because only a new import of the build makes that directory again. A `references` query with `--relation-in` looks only at the modules that have source in that directory and at the modules that they depend on. A `callers` query looks at each module, because a module elsewhere can pass the function as a value to a caller in the directory. These cases give no such omission:
+
+- `fileTree("libs")` adds no library for an archive that did not exist at the Gradle import. Build the archive before Kast imports the build.
+- An included build can replace a library with its source. A call then uses the function in that source, so ask for the key of the source function too.
+- A tool such as R8 can remove the `.kotlin_module` file from an archive. Kast then does not see that the archive is of a Kotlin version that is too new.
+- Kast leaves out the `R` classes of Android, which hold no function.
+
 ## Filter declarations
 
 Add a filter to keep only the declarations that match it. For example, list every `suspend` function in a module:

@@ -75,6 +75,7 @@ private fun DeclarationKeyRejectionReason.recoveryAction(): ReadRecoveryAction =
     when (this) {
         DeclarationKeyRejectionReason.NOT_FOUND,
         DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES,
+        DeclarationKeyRejectionReason.DECLARATION_WITHOUT_KEY,
         DeclarationKeyRejectionReason.AMBIGUOUS -> ReadRecoveryAction.CORRECT_REQUEST
         DeclarationKeyRejectionReason.SEARCH_INCOMPLETE -> ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
     }

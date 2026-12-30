@@ -30,6 +30,11 @@ sealed interface RelationOmissionCauseCliDocument {
     @Serializable
     @SerialName("CONVENTION_SEARCH")
     data class ConventionSearch(val gap: ConventionSearchGapCliDocument) : RelationOmissionCauseCliDocument
+
+    /** Kast cannot read the archive `library`, which the compiler of `module` reads. */
+    @Serializable
+    @SerialName("UNREADABLE_LIBRARY")
+    data class UnreadableLibrary(val module: String, val library: String) : RelationOmissionCauseCliDocument
 }
 
 @Serializable
@@ -95,6 +100,8 @@ private fun RelationOmissionCauseDocument.toCliDocument(): RelationOmissionCause
                         ConventionSearchGapCliDocument.CompiledDeclaration
                 }
             )
+        is RelationOmissionCauseDocument.UnreadableLibrary ->
+            RelationOmissionCauseCliDocument.UnreadableLibrary(module.value, library.value)
     }
 
 private fun RelationOmissionSamplesDocument.toCliDocument(): RelationOmissionSamplesCliDocument {

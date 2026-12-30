@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ConventionSearchGapDocument
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -14,8 +15,17 @@ import io.github.amichne.kast.relation.contract.RelationProviderKind
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.LibraryName
+import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 class CanonicalRelationOmissionsTest {
@@ -30,6 +40,23 @@ class CanonicalRelationOmissionsTest {
         assertEquals(
             RelationOmissionCauseDocument.Unattributed,
             checkNotNull(incomplete(RelationOmissionCause.Unattributed).protocolDocument()).cause,
+        )
+    }
+
+    @Test
+    fun `the protocol omission names the module and the library that Kast cannot read`() {
+        val library =
+            RelationOmissionCause.UnreadableLibrary(
+                module("tools.main"),
+                LibraryName.parse("acme.jar").refined(),
+            )
+
+        assertEquals(
+            RelationOmissionCauseDocument.UnreadableLibrary(
+                ProtocolText.parse("tools.main").refined(),
+                ProtocolText.parse("acme.jar").refined(),
+            ),
+            checkNotNull(incomplete(library).protocolDocument()).cause,
         )
     }
 
@@ -59,6 +86,28 @@ class CanonicalRelationOmissionsTest {
                 )
                 .refined()
         return listOf(evidence.unsampled, checkNotNull(evidence.protocolDocument()).unsampled)
+    }
+
+    private fun module(name: String): WorkspaceModuleIdentity {
+        val root = Path.of("/workspace")
+        val compiled =
+            WorkspaceSearchScopeModel.compile(
+                CanonicalWorkspaceRoot.fromCanonicalPath(root).refined(),
+                ImportedWorkspaceModelState.COMPLETE,
+                listOf(
+                    WorkspaceSourceRootBoundary(
+                        ideaModuleName = name,
+                        linkedBuildRoot = root,
+                        gradleProjectPath = ":",
+                        sourceSetName = "main",
+                        sourceRoot = root.resolve("src"),
+                        sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+                        provenance = WorkspaceSourceRootProvenance.AUTHORED,
+                    )
+                ),
+            )
+        val model = assertInstanceOf(WorkspaceSearchScopeModelCompilation.Compiled::class.java, compiled).model
+        return model.sourceRoots.single().module
     }
 
     private fun incomplete(cause: RelationOmissionCause): RelationOmissionEvidence =

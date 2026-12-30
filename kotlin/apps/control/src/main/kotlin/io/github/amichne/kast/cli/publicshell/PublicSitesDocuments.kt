@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRowWindowDocument
+import io.github.amichne.kast.protocol.contract.QueryUnreadableLibraryDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.contract.canonicalGaps
 import io.github.amichne.kast.protocol.contract.pageGaps
@@ -138,6 +139,10 @@ private constructor(
     @SerialName("proof_model") val proofModel: QueryProofModelDocument,
     /** The files that no import can read and that can hold a site. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("not_imported") val notImported: List<String> = emptyList(),
+    /** The libraries that Kast cannot read. Each file of their modules can hold a site. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("unreadable_libraries")
+    val unreadableLibraries: List<QueryUnreadableLibraryDocument> = emptyList(),
     val gaps: List<CompletenessGap>,
 ) {
     companion object {
@@ -151,20 +156,22 @@ private constructor(
             proofModel: QueryProofModelDocument,
             evidenceComplete: Boolean,
             notImported: List<String> = emptyList(),
+            unreadableLibraries: List<QueryUnreadableLibraryDocument> = emptyList(),
             /** The gaps of a listing that accepted a partial answer, empty when the listing is complete. */
             listing: List<CompletenessGap> = emptyList(),
         ): SitesCompleteness {
             val gaps = (pageGaps(exhaustive, failures, omissions, evidenceComplete) + listing).canonicalGaps()
             val state = if (gaps.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
             return SitesCompleteness(
-                state,
-                failures,
-                omissions,
-                total,
-                excludedCallbackCalls,
-                proofModel,
-                notImported,
-                gaps,
+                state = state,
+                failures = failures,
+                omissions = omissions,
+                total = total,
+                excludedCallbackCalls = excludedCallbackCalls,
+                proofModel = proofModel,
+                notImported = notImported,
+                unreadableLibraries = unreadableLibraries,
+                gaps = gaps,
             )
         }
     }

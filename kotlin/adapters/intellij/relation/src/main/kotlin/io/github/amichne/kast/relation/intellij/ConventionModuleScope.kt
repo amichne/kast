@@ -2,7 +2,6 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleManager
-import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.psi.PsiElement
@@ -10,6 +9,7 @@ import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
+import io.github.amichne.kast.workspace.intellij.read.compilingModule
 import org.jetbrains.kotlin.idea.facet.KotlinFacet
 
 /**
@@ -36,7 +36,7 @@ private sealed interface SubjectCallers {
     /** Each searched module that sees the subject's module, directly or not. */
     data class Known(val modules: Set<Module>) : SubjectCallers
 
-    /** The subject's module, or a module name on the way, does not name exactly one live module. */
+    /** The subject is compiled, or a module name on the way does not name exactly one live module. */
     data object Unknown : SubjectCallers
 }
 
@@ -45,7 +45,7 @@ private fun IntellijReadObservation.subjectCallers(
     subject: PsiElement,
     searched: CompiledRelationScope,
 ): SubjectCallers {
-    val owner = call(IntellijReadCall.MODULE_FOR_ELEMENT) { ModuleUtilCore.findModuleForPsiElement(subject) }
+    val owner = call(IntellijReadCall.MODULE_FOR_ELEMENT) { subject.compilingModule() }
     if (owner == null || owner.isDisposed) return SubjectCallers.Unknown
     val graph = ModuleVisibility(this, project)
     val callers = linkedSetOf<Module>()

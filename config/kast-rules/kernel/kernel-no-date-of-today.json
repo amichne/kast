@@ -1,0 +1,16 @@
+{
+  "type": "RULE_FILE",
+  "format": 1,
+  "id": "kernel-no-date-of-today",
+  "constraint": {
+    "type": "NO_DIRECT_CALLS",
+    "target": {
+      "declaration_key": "v1:library:java_method:java.time.LocalDate.now:(java.time.ZoneId)"
+    },
+    "scope": {
+      "directory": "kotlin/engine/kernel",
+      "source_policy": "PRODUCTION_ONLY",
+      "generated_sources": "INCLUDE"
+    }
+  }
+}

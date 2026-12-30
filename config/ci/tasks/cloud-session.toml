@@ -1,10 +1,10 @@
-# Cloud session task for .github/workflows/cloud-session.yml. The contract is in config/ci/tasks/ci.toml;
-# config/cloud-session/README.md describes the setup. Setting, optional:
-#   CLOUD_SEED_IMAGE   seed that setup restores; default latest, as in a session.
+# Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/README.md.
+# By default verify HEAD against CLOUD_SEED_IMAGE (latest unless overridden).
+# CLOUD_SESSION_CASE=matching or earlier selects a published commit tag using the Git history.
 
 ["cloud-session:verify"]
 extends = "fixed"
-description = "[container] [network] In a fresh Ubuntu container, run the cloud session setup on the committed HEAD, then without a network require a complete Kast answer and a Gradle configuration in a login shell and in an agent's shell"
+description = "[container] [network] Set up a fresh cloud session, then build the CLI and require a complete query without a network"
 run = '''
 #!/usr/bin/env bash
 # The container stands in for a new cloud session: Ubuntu 24.04, root, HOME=/root, and a clone at the
@@ -13,8 +13,29 @@ run = '''
 set -euo pipefail
 source config/cloud-seed/settings.sh
 mise=$(command -v mise) || { echo "MISSING_TOOL: mise is not on PATH" >&2; exit 2; }
+revision=$(git rev-parse HEAD)
+image=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest}
+seed=
+case ${CLOUD_SESSION_CASE:-latest} in
+  latest) ;;
+  matching|earlier)
+    # A release can lag HEAD, and only the last ten images survive. Choose by ancestry, not tag order.
+    repository=${CLOUD_SEED_REPOSITORY#*/}
+    token=$(curl -fsSL --retry 3 "https://ghcr.io/token?scope=repository:$repository:pull" | jq -er .token)
+    tags=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" "https://ghcr.io/v2/$repository/tags/list" \
+      | jq -r '.tags[] | select(test("^[0-9a-f]{40}$"))')
+    from=HEAD
+    if [[ $CLOUD_SESSION_CASE == earlier ]]; then from=HEAD^; fi
+    seed=$(git rev-list --first-parent "$from" | grep -Fx "$tags" | sed -n '1p') \
+      || { echo "SEED_MISSING: no retained seed on the history of $from" >&2; exit 1; }
+    if [[ $CLOUD_SESSION_CASE == matching ]]; then revision=$seed; fi
+    image=$CLOUD_SEED_REPOSITORY:$seed
+    ;;
+  *) echo "INVALID_SESSION_CASE: $CLOUD_SESSION_CASE" >&2; exit 2 ;;
+esac
+echo "cloud-session:verify checkout=$revision image=$image"
 container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" \
-  --env "CLOUD_SEED_IMAGE=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest}" \
+  --env "CLOUD_SEED_IMAGE=$image" --env "REVISION=$revision" \
   --env "CHECKOUT=$CLOUD_SEED_SESSION_CHECKOUT" --env LC_ALL=C.UTF-8 "$CLOUD_SEED_BASE" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 docker cp --quiet --follow-link "$mise" "$container:/usr/local/bin/mise"
@@ -23,22 +44,80 @@ docker exec "$container" bash -euo pipefail -c '
   rm -f /usr/local/bin/uv /usr/local/bin/uvx
   git config --global --add safe.directory "*"
   mkdir -p "$(dirname "$CHECKOUT")"
-  git clone --quiet /mnt/kast "$CHECKOUT"
+  git clone --quiet --no-checkout /mnt/kast "$CHECKOUT"
+  git -C "$CHECKOUT" checkout --quiet --detach "$REVISION"
   "$CHECKOUT/config/cloud-session/setup"'
 docker network disconnect bridge "$container"
-# A login shell reads the profile that setup writes.
-docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -leuo pipefail -c '
-  answer=$(kast query --workspace "$PWD" --name KastDirectToolSession --in kotlin/apps/control/src/main \
-    --source-set main --fields name,location --max-results 2 --json)
-  jq -e ".type == \"COMPLETE\" and (.document.items | length) == 1" <<< "$answer" > /dev/null \
-    || { echo "KAST_QUERY_INCOMPLETE: $answer" >&2; exit 1; }
+restored=$(docker exec "$container" jq -er .sourceRevision /opt/kast-cloud-seed/manifest.json)
+echo "cloud-session:verify checkout=$revision seed=$restored"
+if [[ -n $seed && $restored != "$seed" ]]; then
+  echo "SEED_REVISION_MISMATCH: expected $seed, restored $restored" >&2
+  exit 1
+fi
+# Compile in the agent's shell before any other offline command can warm Gradle.
+docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -euo pipefail -c '
+  export PATH="$HOME/.local/bin:$PATH"
+  changes=$(git status --porcelain)
+  if [[ -n $changes ]]; then
+    echo "CHECKOUT_NOT_CLEAN: setup changed the checkout" >&2
+    echo "$changes" >&2
+    exit 1
+  fi
+  # Gradle outputs are ignored by Git. The offline build must supply the distribution.
+  if [[ -e kotlin/apps/control/build/install/kast ]]; then
+    echo "CHECKOUT_NOT_CLEAN: CLI distribution already exists before the offline build" >&2
+    exit 1
+  fi
+  start=$SECONDS
+  ./gradlew --offline :cli:installDist || {
+    status=$?
+    echo "cloud-session:verify agentShellGradleOffline=failed compileSeconds=$((SECONDS - start))" >&2
+    exit "$status"
+  }
+  echo "cloud-session:verify agentShellGradleOffline=passed compileSeconds=$((SECONDS - start))"
+  ./gradlew --stop > /dev/null'
+# The public launcher installed by setup starts the Host. Also exercise the freshly compiled
+# Control entry against that installation. The Gradle launch script only accepts --version.
+docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -leo pipefail -c '
+  # Ubuntu checks an unset PS1 in the login profile.
+  set -u
+  query() {
+    local timing=$1 answer start=$SECONDS
+    shift
+    answer=$("$@" query --workspace "$PWD" --name KastDirectToolSession --in kotlin/apps/control/src/main \
+      --source-set main --fields name,location --max-results 2 --json) \
+      || { echo "KAST_QUERY_FAILED: $timing=$((SECONDS - start)) $answer" >&2; exit 1; }
+    echo "cloud-session:verify $timing=$((SECONDS - start))"
+    # Empty failure and omission lists only describe this page. Check the whole answer too.
+    jq -se --arg root "$PWD" "
+      def full_window: .type == \"FINAL\" and .start == 0 and .end == .total and .total != null;
+      def complete_rows:
+        .next_cursor == null and (.row_window != null or .invocation != null) and
+        (.row_window == null or (.row_window | full_window and .total == 1)) and
+        (.invocation == null or (.invocation |
+          .stop.type == \"COMPLETED\" and .accumulated_row_count == 1 and
+          .preview.type == \"INLINE\" and .preview.row_count == 1));
+      length == 1 and .[0].type == \"COMPLETE\" and
+      (.[0].document |
+        .status == \"COMPLETE\" and .live.root == \$root and .coverage.exhaustive == true and
+        .original_evidence_summary.failure_count == 0 and .original_evidence_summary.omission_count == 0 and
+        .failures == [] and .omissions == [] and complete_rows and
+        (.evidence_window | full_window) and
+        (.deferred_evidence == null or .deferred_evidence == []) and
+        (.items | length == 1 and .[0].name == \"KastDirectToolSession\" and
+          .[0].location.file == \"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt\"))" \
+      <<< "$answer" > /dev/null || { echo "KAST_QUERY_INCOMPLETE: $answer" >&2; exit 1; }
+  }
+  query firstQuerySeconds kast
+  echo "cloud-session:verify query=complete"
+  cli=kotlin/apps/control/build/install/kast
+  "$cli/bin/kast" --version
+  # The coordinator admits peers running the same Java executable as the installed CLI.
+  runtime=$(jq -er .product.runtimeRoot "$HOME/.local/share/kast/management.json")
+  query compiledCliQuerySeconds "$runtime/host/jbr/bin/java" -cp "$cli/lib/*" io.github.amichne.kast.cli.KastControlMain
+  echo "cloud-session:verify compiledCliQuery=complete"
   kast stop --workspace "$PWD" > /dev/null
   ./gradlew --offline --quiet help
   ./gradlew --stop > /dev/null
-  echo "cloud-session:verify query=complete gradleOffline=passed seconds=$SECONDS"'
-# The agent's shell reads no profile. Its PATH starts with the links in ~/.local/bin.
-docker exec --workdir "$CLOUD_SEED_SESSION_CHECKOUT" "$container" bash -euo pipefail -c '
-  export PATH="$HOME/.local/bin:$PATH"
-  ./gradlew --offline --quiet help
-  echo "cloud-session:verify agentShellGradleOffline=passed seconds=$SECONDS"'
+  echo "cloud-session:verify gradleOffline=passed"'
 '''

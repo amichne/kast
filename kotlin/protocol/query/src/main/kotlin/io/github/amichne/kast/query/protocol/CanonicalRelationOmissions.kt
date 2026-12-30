@@ -61,7 +61,15 @@ private fun RelationOmissionCause.protocolDocument(): RelationOmissionCauseDocum
                     ConventionSearchGap.CompiledDeclaration -> ConventionSearchGapDocument.CompiledDeclaration
                 }
             )
+        is RelationOmissionCause.UnreadableLibrary -> protocolDocument()
     }
+
+private fun RelationOmissionCause.UnreadableLibrary.protocolDocument(): RelationOmissionCauseDocument? {
+    val module = ProtocolText.parse(module.value).valueOrNull()
+    val library = ProtocolText.parse(library.value).valueOrNull()
+    return if (module == null || library == null) null
+    else RelationOmissionCauseDocument.UnreadableLibrary(module, library)
+}
 
 private fun <T, F> Refinement<T, F>.valueOrNull(): T? =
     when (this) {

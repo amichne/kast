@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Check the committed rules of this repository with the installed Kast.
+
+  kast-rules check
+      Run `kast rule check` on each file of config/kast-rules/kernel. Exits 0 only when Kast proves
+      each rule.
+
+  kast-rules compare
+      Widen each rule to the source set `main` of the workspace, and compare the modules that call its
+      function or pass it as a value with the modules that config/kotlin/ambient-effects.tsv names for it.
+      verifyKastArchitecture keeps that inventory equal to the references in the class files, so two
+      independent readers must name the same modules. Exits 0 only when they do for each function and Kast
+      read all the source.
+
+Kast is the `kast` on PATH. Both commands print one line for each rule.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import subprocess
+import sys
+import tempfile
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+RULES = REPOSITORY / "config" / "kast-rules" / "kernel"
+INVENTORY = REPOSITORY / "config" / "kotlin" / "ambient-effects.tsv"
+GRAPH = REPOSITORY / "config" / "ci" / "verification-graph.json"
+KEY_KIND = "v1:library:java_method:"
+# The class file has a compiled name for a Kotlin function, and its library key has the source name.
+KOTLIN_FUNCTIONS = {
+    f"{KEY_KIND}kotlin.time.TimeSource.Monotonic.markNow-z9LOYto:()": (
+        "v1:library:function:kotlin.time.TimeSource.Monotonic.markNow:()"
+    ),
+}
+PRIMITIVES = {
+    "Z": "boolean", "B": "byte", "C": "char", "S": "short", "I": "int", "J": "long", "F": "float", "D": "double",
+}  # fmt: skip
+
+
+class RulesError(Exception):
+    """An input that this command cannot use. The first word names the reason."""
+
+
+@dataclass(frozen=True)
+class Rule:
+    path: Path
+    document: dict
+
+    @property
+    def target(self) -> str:
+        return self.document["constraint"]["target"]["declaration_key"]
+
+
+@dataclass(frozen=True)
+class Report:
+    result: str
+    complete: bool
+    modules: frozenset[str]
+
+
+def rules() -> list[Rule]:
+    found = [Rule(path, json.loads(path.read_text())) for path in sorted(RULES.glob("*.json"))]
+    if not found:
+        raise RulesError(f"NO_RULES: {RULES} holds no rule file")
+    return found
+
+
+def parameters(descriptor: str) -> Iterator[str]:
+    """The Java types in the parameter list of a JVM descriptor, as a library key writes them."""
+    rest = descriptor[1 : descriptor.index(")")]
+    while rest:
+        element = rest.lstrip("[")
+        arrays = "[]" * (len(rest) - len(element))
+        if element[0] == "L":
+            name, _, rest = element[1:].partition(";")
+            yield name.replace("/", ".").replace("$", ".") + arrays
+        else:
+            yield PRIMITIVES[element[0]] + arrays
+            rest = element[1:]
+
+
+def inventory() -> dict[str, frozenset[str]]:
+    """The modules that the class files name for each function, by its library key."""
+    modules: dict[str, set[str]] = {}
+    with INVENTORY.open(newline="") as file:
+        for row in csv.DictReader(file, delimiter="\t"):
+            owner = row["target"].replace("/", ".").replace("$", ".")
+            types = ",".join(parameters(row["targetDescriptor"]))
+            key = f"{KEY_KIND}{owner}.{row['member']}:({types})"
+            modules.setdefault(KOTLIN_FUNCTIONS.get(key, key), set()).add(row["project"])
+    return {key: frozenset(value) for key, value in modules.items()}
+
+
+def source_roots() -> dict[str, str]:
+    graph = json.loads(GRAPH.read_text())
+    return {root + "/": consumer["owner"] for consumer in graph["consumers"] for root in consumer["sourceRoots"]}
+
+
+def ask(file: Path, roots: dict[str, str]) -> Report:
+    """The result of one rule and the modules whose source names its function."""
+    command = ["kast", "rule", "check", str(file), "--workspace", str(REPOSITORY), "--json"]
+    run = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=False)
+    try:
+        report = json.loads(run.stdout)
+        result, complete = report["result"], report["completeness"]["state"] == "COMPLETE"
+        uses = report["violations"] + report["function_values"] + report["unclassified"]
+    except (ValueError, KeyError) as error:
+        raise RulesError(f"NO_REPORT: exit {run.returncode} for {file.name}: {run.stdout[:2000]}") from error
+    modules = set()
+    for use in uses:
+        owners = {owner for root, owner in roots.items() if use["file"].startswith(root)}
+        modules |= owners or {use["file"]}
+    return Report(result, complete, frozenset(modules))
+
+
+def check() -> bool:
+    proven = True
+    for rule in rules():
+        report = ask(rule.path, source_roots())
+        proven &= report.result == "PROVEN_ABSENT"
+        print(f"{report.result} {rule.document['id']} {rule.target}")
+    return proven
+
+
+def compare() -> bool:
+    agreed = True
+    expected, roots = inventory(), source_roots()
+    with tempfile.TemporaryDirectory() as directory:
+        for rule in rules():
+            wide = json.loads(json.dumps(rule.document))
+            # The class files of the inventory come from this source set. Gradle's import calls others, such as
+            # nativeTest, production source too.
+            wide["constraint"]["scope"] |= {"directory": ".", "source_set": "main"}
+            file = Path(directory) / rule.path.name
+            file.write_text(json.dumps(wide))
+            report = ask(file, roots)
+            listed = expected.get(rule.target, frozenset())
+            only_kast, only_classes = sorted(report.modules - listed), sorted(listed - report.modules)
+            absent = report.result == "PROVEN_ABSENT"
+            same = report.complete and not only_kast and not only_classes and absent != bool(listed)
+            agreed &= same
+            print(
+                f"{'AGREED' if same else 'DIFFERENT'} {rule.document['id']} {report.result} modules={len(report.modules)}"
+                + ("" if report.complete else " partial-read")
+                + "".join(f" only-kast={module}" for module in only_kast)
+                + "".join(f" only-class-files={module}" for module in only_classes)
+            )
+    return agreed
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("check", "compare"))
+    try:
+        return 0 if {"check": check, "compare": compare}[parser.parse_args().command]() else 1
+    except RulesError as error:
+        print(error, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -422,10 +422,12 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.PROJECT_FILE_INDEX_AUTHORITY,
                 ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY,
             ),
-            // Only the names and the text of source that no Gradle import holds.
+            // The names and the text of source that no Gradle import holds, and whether a library is readable.
             scopedEffects = mapOf(
-                ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(UnreadSourceFilesAuthority.owner),
-                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(UnreadSourceFilesAuthority.owner),
+                ForbiddenEffect.PHYSICAL_SOURCE_READ to
+                    setOf(UnreadSourceFilesAuthority.owner, UnreadableLibrariesAuthority.owner),
+                ForbiddenEffect.REPOSITORY_TRAVERSAL to
+                    setOf(UnreadSourceFilesAuthority.owner, UnreadableLibrariesAuthority.owner),
             ),
         ),
         ModulePolicy(ModuleId.RUNTIME_COMPOSITION, ModuleLifecycle.RETIRED, ModuleRole.COMPOSITION, emptySet(), emptySet()),
@@ -504,9 +506,14 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostNativeSettlementKt"),
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative"),
                 ),
-                ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.bundleOwner),
+                ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(
+                    HostedWorkspaceRefreshAuthority.owner,
+                    HostedWorkspaceRefreshAuthority.libraryOwner,
+                    HostedWorkspaceRefreshAuthority.bundleOwner,
+                ),
                 ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(
                     HostedWorkspaceRefreshAuthority.childrenOwner,
+                    HostedWorkspaceRefreshAuthority.libraryOwner,
                     HostedWorkspaceRefreshAuthority.effectSetFilesOwner,
                 ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,

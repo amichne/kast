@@ -17,8 +17,7 @@ import io.github.amichne.kast.query.contract.QueryStepSyntax
 import io.github.amichne.kast.query.contract.QuerySymbolFields
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
-import io.github.amichne.kast.symbol.contract.LibraryMember
-import io.github.amichne.kast.symbol.contract.LibraryMemberKind
+import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteCount
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
@@ -207,11 +206,12 @@ class QueryDiscoveryPlanningTest {
                 discovery = twoCandidates(offsets = listOf(7), kind = SymbolDiscoveryKind.SYMBOL),
                 exact = fixture.exactOperations { error("No declaration of source may be refined") },
             )
-        val function = LibraryMember.parse(LibraryMemberKind.FUNCTION, "demo.PaymentService").refined()
+        val key = DeclarationKey.parse("v1:library:function:demo.PaymentService:()").refined()
+        val function = assertInstanceOf(DeclarationKey.Library::class.java, key)
         val syntax =
             QueryDiscoverySyntax(
                 QueryMatch.LibraryFunction(function),
-                QueryScope.Library(function.packages),
+                QueryScope.Library(function.member.packages),
                 QueryDeclarationKinds.from(setOf(CompilerSymbolKind.FUNCTION)).refined(),
             )
         val admission =

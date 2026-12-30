@@ -58,6 +58,11 @@ private fun CanonicalWriter.omissionCause(cause: RelationOmissionCause) {
             when (cause.gap) {
                 ConventionSearchGap.CompiledDeclaration -> field("CONVENTION_COMPILED_DECLARATION")
             }
+        is RelationOmissionCause.UnreadableLibrary -> {
+            field("UNREADABLE_LIBRARY")
+            field(cause.module.value)
+            field(cause.library.value)
+        }
     }
 }
 

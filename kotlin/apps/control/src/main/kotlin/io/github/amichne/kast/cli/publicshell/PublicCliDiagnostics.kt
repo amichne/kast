@@ -82,7 +82,7 @@ internal fun publicCliInputDiagnostic(failure: PublicCliInputFailure): String =
             is RuleFileFailure -> ruleFileDiagnostic(failure)
             is RuleBaselineFailure -> ruleBaselineDiagnostic(failure)
             is RuleSarifFailure ->
-                "$failure. --format sarif needs the file of ${failure.option} in the workspace, because a viewer " +
+                "$failure. --format sarif needs ${failure.option} in the workspace, because a viewer " +
                     "finds no file outside it."
         }
 
@@ -149,8 +149,9 @@ private fun ruleTargetDiagnostic(failure: DirectCallTargetFailure): String =
                 "kast query --name NAME --fields key."
         DirectCallTargetFailure.NotAFunction ->
             "RULE_TARGET_NOT_A_FUNCTION. NO_DIRECT_CALLS takes the key of a function."
-        DirectCallTargetFailure.InLibrary ->
-            "RULE_TARGET_IN_LIBRARY. NO_DIRECT_CALLS takes the key of a function that the workspace declares."
+        DirectCallTargetFailure.MappedType ->
+            "RULE_TARGET_HAS_TWO_NAMES. Kotlin and Java use different names for the type of this function, as in " +
+                "kotlin.collections.List and java.util.List, so the calls of one name do not prove that nothing calls it."
         DirectCallTargetFailure.Constructor ->
             "RULE_TARGET_IS_A_CONSTRUCTOR. Kast does not find the constructor call of an enum constant without " +
                 "arguments, so it cannot prove that nothing calls a constructor."

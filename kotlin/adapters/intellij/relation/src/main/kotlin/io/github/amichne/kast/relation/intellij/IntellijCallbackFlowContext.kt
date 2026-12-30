@@ -198,7 +198,7 @@ internal class IntellijCallbackFlowContext(
         val nativeFile = literal.containingFile?.virtualFile ?: return null
         if (!scope.nativeScope.contains(nativeFile)) return null
         val file =
-            when (val detached = detachRelationFile(nativeFile, scope.request.subject.lease.workspaceRoot)) {
+            when (val detached = projection.detach(nativeFile)) {
                 is IntellijDetachedRelationFile.Found -> detached.identity
                 IntellijDetachedRelationFile.Unsupported -> return null
             }
@@ -236,7 +236,7 @@ internal class IntellijCallbackFlowContext(
         val nativeFile = element.containingFile?.virtualFile ?: return null
         val range = range(element) ?: return null
         val file =
-            when (val detached = detachRelationFile(nativeFile, scope.request.subject.lease.workspaceRoot)) {
+            when (val detached = projection.detach(nativeFile)) {
                 is IntellijDetachedRelationFile.Found -> detached.identity
                 IntellijDetachedRelationFile.Unsupported -> return null
             }

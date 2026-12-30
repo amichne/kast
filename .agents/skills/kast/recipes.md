@@ -412,6 +412,11 @@ A list keeps a declaration with any of its values. Repeat a flag to require each
 
 `--modality` is the result after compiler plugins such as all-open. `--modifier open` is the keyword in the source.
 `FACTS_INCOMPLETE` means that a filter had no proof for some declarations. Read their reasons in `failures`.
+A directory with some of these is partial. Do not search it again by text. Repeat the query with `kast query`,
+`--accepted-completeness=partial` and `--json`: `failures` names each undecided declaration.
+An entry has a `location` with file and offset, or a `ref`. For a `ref`, run `kast source read --ref "$ref"`: it gives the file and the text.
+When `discovery_observations` shows the progress `EXHAUSTED`, each other declaration was decided. Read only the named ones in source, and
+say that you decided those. `kast recipe collect` gives their number only.
 `PREDICATE_CLASS_ABSENT` and `PREDICATE_CLASS_NOT_CANONICAL` reject a name. Correct it; the rejection does not prove an absence.
 The second one names an alias: use the class, such as `kotlin.jvm.Throws` for `kotlin.Throws`.
 
@@ -452,6 +457,8 @@ Use one request document. Its anti join excludes the test callees from the publi
 The installed example has them as a sub-query, so no reference can expire between two commands.
 Set the directory in both scopes.
 If the query rejects with `RIGHT_INPUT_INCOMPLETE`, collect the test callees alone to see the gap.
+If the gap stays, list the functions with their refs, and run `kast uses --ref "$ref" --relation-in DIR` for each one with the test directory.
+A complete answer without a use proves that no test there calls that function. It lists callable references such as `::name` apart.
 
 This proves direct test calls to functions only. Constructors and properties stay outside the claim.
 `--all --kind function` includes Java methods in `services/orders`. A fuzzy name in place of `--all` selects Kotlin

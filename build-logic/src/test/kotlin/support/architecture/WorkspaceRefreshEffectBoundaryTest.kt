@@ -49,6 +49,36 @@ class WorkspaceRefreshEffectBoundaryTest {
     }
 
     @Test
+    fun `library refresh admits only its exact methods and their native targets`() {
+        val owner = "io/github/amichne/kast/runtime/hosted/workspace/LibraryRefresh"
+        val file = "com/intellij/openapi/vfs/VirtualFile"
+        val compare = JvmMember.of(owner, "compareWithDisk", "(Ljava/util/List;)V")
+        val entries = JvmMember.of(owner, "knownEntries", "(L$file;)Ljava/util/List;")
+        val whole = JvmMember.of(owner, "refresh", "(Lio/github/amichne/kast/runtime/hosted/workspace/LibraryFiles;)V")
+        val find =
+            JvmMember.of(
+                "com/intellij/openapi/vfs/LocalFileSystem",
+                "refreshAndFindFileByPath",
+                "(Ljava/lang/String;)L$file;",
+            )
+        val session = files.copy(descriptor = JvmDescriptor("(ZZLjava/lang/Runnable;Ljava/util/Collection;)V"))
+        for (target in listOf(session, dirty)) {
+            assertInstanceOf<ArchitectureAdmission.Accepted>(admitRefresh(ModuleId.RUNTIME_HOSTED, compare, target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitRefresh(ModuleId.RUNTIME_HOSTED, whole, target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(
+                admitRefresh(ModuleId.WORKSPACE_INTELLIJ_READ, compare, target)
+            )
+        }
+        assertInstanceOf<ArchitectureAdmission.Accepted>(admitRefresh(ModuleId.RUNTIME_HOSTED, whole, find))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitRefresh(ModuleId.RUNTIME_HOSTED, compare, find))
+        assertInstanceOf<ArchitectureAdmission.Accepted>(
+            admitTraversal(ModuleId.RUNTIME_HOSTED, entries, visitChildren)
+        )
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, entries, children))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, whole, visitChildren))
+    }
+
+    @Test
     fun `Host bundle refresh admits only the exact submit method and native signatures`() {
         for (target in listOf(dirty, bundleFiles)) {
             assertInstanceOf<ArchitectureAdmission.Accepted>(admitRefresh(ModuleId.RUNTIME_HOSTED, bundleSubmit, target))
@@ -140,6 +170,25 @@ class WorkspaceRefreshEffectBoundaryTest {
     }
 
     @Test
+    fun `only the owner of unreadable libraries looks at library content in the read module`() {
+        val module = ModuleId.WORKSPACE_INTELLIJ_READ
+        val file = "com/intellij/openapi/vfs/VirtualFile"
+        val content = JvmMember.of(file, "getInputStream", "()Ljava/io/InputStream;")
+        val text = JvmMember.of("java/nio/file/Files", "readString", "(Ljava/nio/file/Path;)Ljava/lang/String;")
+        val owner = "io/github/amichne/kast/workspace/intellij/read/UnreadableLibraries"
+        val roots = JvmMember.of(owner, "isReadable", "(Ljava/lang/String;)Z")
+        val version = JvmMember.of(owner, "hasKnownVersion", "(L$file;)Z")
+        val passive = JvmMember.of("io/github/amichne/kast/workspace/intellij/read/PassiveRead", "isReadable", "()V")
+        assertInstanceOf<ArchitectureAdmission.Accepted>(admitTraversal(module, roots, children))
+        assertInstanceOf<ArchitectureAdmission.Accepted>(admitRead(version, content))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(module, version, children))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitRead(roots, content))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitRead(version, text))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(module, passive, children))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, roots, children))
+    }
+
+    @Test
     fun `refresh permission cannot open reconfigure rebuild or refresh all projects`() {
         for (target in listOf(
             refresh.copy(name = JvmMemberName("linkExternalProject")),
@@ -157,6 +206,14 @@ class WorkspaceRefreshEffectBoundaryTest {
 
     private fun admitTraversal(module: ModuleId, caller: JvmMember, target: JvmMember): ArchitectureAdmission =
         admit(module, caller, target, setOf(ForbiddenEffect.REPOSITORY_TRAVERSAL))
+
+    private fun admitRead(caller: JvmMember, target: JvmMember): ArchitectureAdmission =
+        admit(
+            module = ModuleId.WORKSPACE_INTELLIJ_READ,
+            caller = caller,
+            target = target,
+            required = setOf(ForbiddenEffect.PHYSICAL_SOURCE_READ),
+        )
 
     private fun admitRefresh(module: ModuleId, caller: JvmMember, target: JvmMember): ArchitectureAdmission =
         admit(module, caller, target, setOf(ForbiddenEffect.RECURSIVE_VFS_REFRESH))

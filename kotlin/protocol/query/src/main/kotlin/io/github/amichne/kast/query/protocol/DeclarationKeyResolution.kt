@@ -25,11 +25,14 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.query.contract.QueryBudget
 import io.github.amichne.kast.query.contract.QueryExecutionResult
+import io.github.amichne.kast.query.contract.QueryItemFailure
+import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.DeclarationKeyAvailability
 import io.github.amichne.kast.symbol.contract.DeclarationKeySearch
+import io.github.amichne.kast.symbol.contract.SymbolExactRejection
 
 private const val MAXIMUM_CANDIDATES = 20
 
@@ -119,7 +122,7 @@ internal class DeclarationKeyResolution(
                 source.rejection(DeclarationKeyRejectionReason.SCOPE_WITHOUT_LIBRARIES, emptyList())
             )
         val symbols =
-            when (val declared = symbols(source, source)) {
+            when (val declared = symbols(source, source, QueryExecutionResult::openLibraryReason)) {
                 is Refinement.Refined -> declared.value
                 is Refinement.Rejected -> return declared
             }
@@ -127,7 +130,9 @@ internal class DeclarationKeyResolution(
         val copies = found.filter { it.key == key }
         return when {
             found.size < symbols.size ->
-                Refinement.Rejected(source.rejection(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, emptyList()))
+                Refinement.Rejected(
+                    source.rejection(DeclarationKeyRejectionReason.DECLARATION_WITHOUT_KEY, emptyList())
+                )
             copies.isEmpty() -> source.absent(key, found.distinctBy { it.key })
             else -> Refinement.Refined(copies)
         }
@@ -189,7 +194,12 @@ internal class DeclarationKeyResolution(
         match: QueryMatchDocument,
         kind: QueryDeclarationKindDocument,
     ): Refinement<List<KeyedDeclaration>, QueryRunRejection> =
-        when (val found = symbols(source, QueryFromDocument.Symbols(match, scope, bounded(listOf(kind))))) {
+        when (
+            val found =
+                symbols(source, QueryFromDocument.Symbols(match, scope, bounded(listOf(kind)))) {
+                    DeclarationKeyRejectionReason.SEARCH_INCOMPLETE
+                }
+        ) {
             is Refinement.Refined -> Refinement.Refined(found.value.mapNotNull { it.keyed(authority) })
             is Refinement.Rejected -> found
         }
@@ -197,6 +207,7 @@ internal class DeclarationKeyResolution(
     private suspend fun symbols(
         source: QueryFromDocument.DeclarationKey,
         from: QueryFromDocument,
+        openReason: (QueryExecutionResult) -> DeclarationKeyRejectionReason,
     ): Refinement<List<QuerySymbol>, QueryRunRejection> {
         val request =
             QueryRunRequest.Run(
@@ -225,9 +236,35 @@ internal class DeclarationKeyResolution(
         val callbacks = QueryCallbackCompletion.from(QueryQuestionDocument.from(request))
         return if (rows is QueryRows.Symbols && completionProof(execution, callbacks) is Refinement.Refined)
             Refinement.Refined(rows.values.distinctBy { it.selector.fingerprint })
-        else Refinement.Rejected(source.rejection(DeclarationKeyRejectionReason.SEARCH_INCOMPLETE, emptyList()))
+        else Refinement.Rejected(source.rejection(openReason(execution), emptyList()))
     }
 }
+
+/**
+ * Why a search for a library function that is not complete proves neither one match nor none. A larger budget helps a
+ * search that stopped, but not one that ended with a function that the compiler cannot identify.
+ */
+private fun QueryExecutionResult.openLibraryReason(): DeclarationKeyRejectionReason =
+    when (this) {
+        is QueryExecutionResult.Qualified ->
+            if (
+                coverage.limitations == listOf(QueryLimitation.REFINEMENT_INCOMPLETE) &&
+                    result.failures.isNotEmpty() &&
+                    result.failures.all(QueryItemFailure::withoutIdentity)
+            )
+                DeclarationKeyRejectionReason.DECLARATION_WITHOUT_KEY
+            else DeclarationKeyRejectionReason.SEARCH_INCOMPLETE
+        is QueryExecutionResult.Complete,
+        is QueryExecutionResult.ImpactRejected,
+        is QueryExecutionResult.Rejected,
+        is QueryExecutionResult.SourceRootsNotImported -> DeclarationKeyRejectionReason.SEARCH_INCOMPLETE
+    }
+
+private val withoutIdentity =
+    setOf(SymbolExactRejection.UNSUPPORTED_DECLARATION, SymbolExactRejection.COMPILER_IDENTITY_UNAVAILABLE)
+
+private fun QueryItemFailure.withoutIdentity(): Boolean =
+    this is QueryItemFailure.Refinement && reason in withoutIdentity
 
 /** A declaration with the key that its compiler identity gives. */
 private data class KeyedDeclaration(val key: DeclarationKey, val symbol: QuerySymbol)

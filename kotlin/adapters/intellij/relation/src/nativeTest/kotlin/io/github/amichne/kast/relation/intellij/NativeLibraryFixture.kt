@@ -49,9 +49,10 @@ abstract class NativeLibraryFixture : NativeReferenceFixtureTest() {
     protected fun NativeReferenceFixture.read(
         meaning: RelationMeaning,
         accepted: RelationAcceptedCompleteness = RelationAcceptedCompleteness.PARTIAL,
+        boundary: RelationSearchBoundary = RelationSearchBoundary.WORKSPACE_EXPANSION,
         subject: () -> PsiNamedElement,
     ): RelationCompilation = runBlocking {
-        val selected = readAction { libraryRequest(meaning, subject()).accepting(accepted) }
+        val selected = readAction { libraryRequest(meaning, boundary, subject()).accepting(accepted) }
         IntellijRelationCompilerQuery()
             .read(
                 project = project,
@@ -63,6 +64,7 @@ abstract class NativeLibraryFixture : NativeReferenceFixtureTest() {
 
     private fun NativeReferenceFixture.libraryRequest(
         meaning: RelationMeaning,
+        boundary: RelationSearchBoundary,
         subject: PsiNamedElement,
     ): RelationRequest {
         val projection = defaultLimitProjection(project, request.subject.lease.workspaceRoot)
@@ -84,7 +86,7 @@ abstract class NativeLibraryFixture : NativeReferenceFixtureTest() {
             subject = endpoint.nativeRefined(),
             meaning = meaning,
             budget = request.budget,
-            boundary = RelationSearchBoundary.WORKSPACE_EXPANSION,
+            boundary = boundary,
         )
     }
 

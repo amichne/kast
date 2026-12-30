@@ -30,4 +30,9 @@ object IntellijProjectSourceMembership {
     @RequiresReadLock
     fun isCompiledLibraryFile(project: Project, file: VirtualFile): Boolean =
         file.fileType.isBinary && ProjectFileIndex.getInstance(project).isInLibraryClasses(file)
+
+    /** Whether the content of a module also holds [file], a class file of a library that is a directory. */
+    @RequiresReadLock
+    fun isCompiledLibraryFileInContent(project: Project, file: VirtualFile): Boolean =
+        isCompiledLibraryFile(project, file) && ProjectFileIndex.getInstance(project).getModuleForFile(file) != null
 }

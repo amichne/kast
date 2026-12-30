@@ -18,6 +18,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure as PublicFailure
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
+import io.github.amichne.kast.runtime.hosted.HostedGradleRevision
 import io.github.amichne.kast.runtime.hosted.ProjectDocumentPreparation
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
@@ -29,6 +30,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicReference
 import org.jetbrains.plugins.gradle.service.GradleInstallationManager
 import org.jetbrains.plugins.gradle.service.execution.GradleDaemonJvmHelper
 import org.jetbrains.plugins.gradle.service.project.open.setupGradleSettings
@@ -53,6 +55,7 @@ internal class IntellijWorkspaceRefreshPort(
     private var linkState: LinkState = LinkState.Existing
 
     private val refreshPlans = WorkspaceRefreshPlanCache()
+    private val libraryRefresh = LibraryRefresh()
     private val restoredIndex = RestoredIndexCoverage(project)
     private val watchFreshness = NativeWatchFreshness()
 
@@ -200,21 +203,24 @@ internal class IntellijWorkspaceRefreshPort(
         complete: (WorkspaceRefreshEffectResult) -> Unit,
         boundary: WorkspaceRefreshStartBoundary,
     ) {
-        val directory = LocalFileSystem.getInstance().findFileByPath(root.value)
-        if (directory == null) {
-            complete(WorkspaceRefreshEffectResult.FAILED)
-            return
-        }
+        val directory =
+            LocalFileSystem.getInstance().findFileByPath(root.value)
+                ?: return complete(WorkspaceRefreshEffectResult.FAILED)
         // Explicit disk refresh cannot depend on the native watcher having reported the change yet.
         VfsUtil.markDirty(true, false, directory)
-        val queue = RefreshQueue.getInstance()
+        val libraries = refreshPlans.plan(project, root, directory).libraries
         boundary.mayHaveStarted()
-        queue.refresh(
-            true,
-            true,
-            { completeFileRefresh(complete) },
-            directory,
-        )
+        RefreshQueue.getInstance().refresh(true, true, { completeForcedRefresh(libraries, complete) }, directory)
+    }
+
+    /** The finish callback holds the write lock, which the refresh of a library must not. */
+    private fun completeForcedRefresh(libraries: LibraryFiles, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+        AppExecutorUtil.getAppExecutorService().execute {
+            WorkspaceRefreshStartBoundary().run(::startFailure, complete, ::observeUnsettledStart) {
+                libraryRefresh.refresh(libraries)
+                completeFileRefresh(complete)
+            }
+        }
     }
 
     /** Automatic read admission waits for an imported-scope refresh without forcing every descendant dirty. */
@@ -242,18 +248,17 @@ internal class IntellijWorkspaceRefreshPort(
             complete(WorkspaceRefreshEffectResult.UNSAVED_DOCUMENTS)
             return
         }
-        val directory = LocalFileSystem.getInstance().findFileByPath(root.value)
-        if (directory == null) {
-            complete(WorkspaceRefreshEffectResult.ROOT_UNAVAILABLE)
-            return
-        }
-        val sessions = refreshPlans.sessions(project, root, directory)
-        restoredIndex.load(sessions)
-        val rescan = watchFreshness.decide(watched, sessions)
+        val directory =
+            LocalFileSystem.getInstance().findFileByPath(root.value)
+                ?: return complete(WorkspaceRefreshEffectResult.ROOT_UNAVAILABLE)
+        val plan = refreshPlans.plan(project, root, directory)
+        restoredIndex.load(plan.coveredSessions, plan.libraries)
+        val rescan = watchFreshness.decide(watched, plan.sessions)
         boundary.mayHaveStarted()
         AppExecutorUtil.getAppExecutorService().execute {
             boundary.run(::startFailure, complete, ::observeUnsettledStart) {
-                refreshPlannedRoots(sessions, rescan)
+                refreshPlannedRoots(plan.sessions, rescan)
+                libraryRefresh.refresh(plan.libraries)
                 rescan.scanned { completeFileRefresh(complete) }
             }
         }
@@ -315,12 +320,7 @@ internal class IntellijWorkspaceRefreshPort(
     private fun importModel(link: LinkState, complete: (WorkspaceRefreshSettlement) -> Unit) {
         val boundary = WorkspaceRefreshStartBoundary()
         var callback: WorkspaceRefreshImportCallback? = null
-        val importTicket =
-            java.util.concurrent.atomic.AtomicReference<
-                io.github.amichne.kast.runtime.hosted.HostedGradleRevision.ImportTicket?
-            >(
-                null
-            )
+        val importTicket = AtomicReference<HostedGradleRevision.ImportTicket?>(null)
         boundary.run(
             ::startFailure,
             { outcome ->

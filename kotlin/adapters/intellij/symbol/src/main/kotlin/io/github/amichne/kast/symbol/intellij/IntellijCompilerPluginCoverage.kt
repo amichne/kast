@@ -1,11 +1,11 @@
 package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.openapi.module.Module
-import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.psi.PsiElement
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
+import io.github.amichne.kast.workspace.intellij.read.compilingModule
 import java.io.IOException
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
@@ -33,7 +33,7 @@ internal class IntellijCompilerPluginCoverage(
     fun of(declaration: PsiElement): CompilerPluginCoverage {
         val module =
             observation.call(IntellijReadCall.MODULE_FOR_ELEMENT) {
-                ModuleUtilCore.findModuleForPsiElement(declaration)
+                declaration.compilingModule()
             }
         return if (module == null) CompilerPluginCoverage.APPLIED else modules.computeIfAbsent(module, ::read)
     }

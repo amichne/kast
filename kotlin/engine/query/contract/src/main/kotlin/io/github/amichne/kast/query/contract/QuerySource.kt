@@ -3,7 +3,7 @@ package io.github.amichne.kast.query.contract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
-import io.github.amichne.kast.symbol.contract.LibraryMember
+import io.github.amichne.kast.symbol.contract.DeclarationKey
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
@@ -24,8 +24,8 @@ sealed interface QueryMatch {
         val locals: SymbolLocalDeclarationPolicy,
     ) : QueryMatch
 
-    /** Every copy and overload of one function of a library, in [QueryScope.Library]. */
-    data class LibraryFunction(val member: LibraryMember) : QueryMatch
+    /** Every copy of the function that [key] names, or its overloads when it has no copy, in [QueryScope.Library]. */
+    data class LibraryFunction(val key: DeclarationKey.Library) : QueryMatch
 }
 
 enum class QueryCollectionFailure {

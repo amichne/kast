@@ -30,19 +30,24 @@ internal data class WorkspaceRefreshPlanKey(
     val linkedModules: Set<String>?,
 )
 
-/** One planned refresh: its sessions and the bounded counts the Host log records. */
+/** One planned refresh: its sessions, its libraries, and the bounded counts the Host log records. */
 internal class WorkspaceRefreshPlan(
     val sessions: List<RefreshSessionRoots>,
+    val libraries: LibraryFiles,
     val observation: WorkspaceRefreshScopeObservation,
-)
+) {
+    /** What the IDE must have loaded before the refresh. The watcher decides only about [sessions]. */
+    val coveredSessions: List<RefreshSessionRoots>
+        get() = sessions + RefreshSessionRoots(recursive = true, libraries.outsideDirectories)
+}
 
 /** One reusable plan per refresh port. Confined to the EDT, where read preparation plans its refresh. */
 internal class WorkspaceRefreshPlanCache {
     private var cached: Pair<WorkspaceRefreshPlanKey, WorkspaceRefreshPlan>? = null
 
-    /** The refresh sessions for [directory], planned once per project model and VFS structure. */
-    fun sessions(project: Project, root: CanonicalWorkspaceRoot, directory: VirtualFile): List<RefreshSessionRoots> =
-        importedRefreshSessions(project = project, root = root, directory = directory, cache = this).sessions
+    /** The refresh of [directory] and of the libraries, planned once per project model and VFS structure. */
+    fun plan(project: Project, root: CanonicalWorkspaceRoot, directory: VirtualFile): WorkspaceRefreshPlan =
+        importedRefreshSessions(project = project, root = root, directory = directory, cache = this)
 
     fun plan(key: WorkspaceRefreshPlanKey, compute: () -> WorkspaceRefreshPlan): WorkspaceRefreshPlan {
         val reused = cached?.takeIf { (cachedKey, plan) ->
@@ -51,6 +56,7 @@ internal class WorkspaceRefreshPlanCache {
         if (reused != null)
             return WorkspaceRefreshPlan(
                 reused.second.sessions,
+                reused.second.libraries,
                 reused.second.observation.copy(planning = WorkspaceRefreshPlanning.REUSED),
             )
         val computed = compute()
@@ -73,10 +79,16 @@ internal fun importedRefreshSessions(
         cache.plan(planKey(project, root)) {
             val files = LocalFileSystem.getInstance()
             val found = HashMap<String, VirtualFile?>()
-            val inputs =
-                ReadAction.compute<WorkspaceRefreshInputs, RuntimeException> { workspaceRefreshInputs(project, root) }
+            val (inputs, libraries) =
+                ReadAction.compute<Pair<WorkspaceRefreshInputs, LibraryFiles>, RuntimeException> {
+                    workspaceRefreshInputs(project, root) to LibraryFiles.of(project, root)
+                }
             val scope = planWorkspaceRefresh(root, inputs) { found.getOrPut(it) { files.findFileByPath(it) } != null }
-            WorkspaceRefreshPlan(resolveSessions(scope, found, root, directory), scope.observation())
+            WorkspaceRefreshPlan(
+                resolveSessions(scope, found, root, directory),
+                libraries,
+                scope.observation(libraries),
+            )
         }
     Logger.getInstance(IntellijWorkspaceRefreshPort::class.java)
         .info("kast_vfs_refresh_scope " + Json.encodeToString(plan.observation))

@@ -503,7 +503,7 @@ internal fun implementationBudget(workLimit: Long = 32): RelationBudget =
         RelationByteLimit.parse(100000).flowRefined(),
     )
 
-private fun implementationRoot(kind: WorkspaceSourceRootKind): ModelOwnedSourceRoot {
+internal fun implementationRoot(kind: WorkspaceSourceRootKind): ModelOwnedSourceRoot {
     val path = Path.of("/fixture")
     val compiled =
         WorkspaceSearchScopeModel.compile(

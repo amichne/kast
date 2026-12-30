@@ -133,7 +133,7 @@ private fun SymbolDiscoveryTarget.matchDocument(): QueryMatchDocument? {
             )
         // The document has no owner, so it states a wider search than the one that ran.
         is SymbolDiscoveryTarget.LibraryFunction ->
-            ProtocolText.parse(member.simpleName).valueOrNull()?.let { name ->
+            ProtocolText.parse(key.member.simpleName).valueOrNull()?.let { name ->
                 QueryMatchDocument.Name(
                     text = name,
                     matching = SymbolDiscoveryMatchDocument.EXACT_NAME,

@@ -2,7 +2,9 @@
 
 package io.github.amichne.kast.workspace.intellij.read
 
+import com.intellij.psi.PsiArrayType
 import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiClassType
 import com.intellij.psi.PsiEllipsisType
 import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiMember
@@ -10,6 +12,7 @@ import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiParameter
 import com.intellij.psi.PsiType
+import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.PsiVariable
 import com.intellij.psi.util.TypeConversionUtil
 import io.github.amichne.kast.symbol.contract.DeclarationOverload
@@ -62,15 +65,31 @@ private fun KaSession.libraryOverload(declaration: PsiNamedElement): Declaration
     when (declaration) {
         is KtNamedFunction -> overloadOf(declaration.symbol, emptyList())
         is KtLightElement<*, *> -> DeclarationOverload.Unstated
-        is PsiMethod ->
-            if (declaration.isConstructor) DeclarationOverload.Unstated
-            else DeclarationOverload.ofJava(declaration.parameterList.parameters.map { it.type.erased() })
+        is PsiMethod -> if (declaration.isConstructor) DeclarationOverload.Unstated else declaration.erasedOverload()
         else -> DeclarationOverload.Unstated
     }
 
-/** A parameter with `...` is an array here, as it is in the class file. */
-private fun PsiType.erased(): String =
-    TypeConversionUtil.erasure(if (this is PsiEllipsisType) toArrayType() else this).canonicalText
+/** The overload that the class file of a Java method states, without the compiler. */
+fun PsiMethod.erasedOverload(): DeclarationOverload =
+    DeclarationOverload.ofJava(parameterList.parameters.map { it.type.erased(emptySet()).canonicalText })
+
+/**
+ * The type in the descriptor of the method. A parameter with `...` is an array there. A type parameter becomes its
+ * first bound. The class file states the name of that bound, so this also holds when no library declares it. The
+ * platform then takes `java.lang.Object`, which is the type of another method. [bounded] ends a cycle of a broken class
+ * file.
+ */
+private fun PsiType.erased(bounded: Set<PsiTypeParameter>): PsiType =
+    when (this) {
+        is PsiArrayType -> componentType.erased(bounded).createArrayType()
+        is PsiClassType -> {
+            val parameter = resolve() as? PsiTypeParameter
+            val bound = parameter?.extendsListTypes?.firstOrNull()
+            if (parameter == null || bound == null || parameter in bounded) TypeConversionUtil.erasure(this)
+            else bound.erased(bounded + parameter)
+        }
+        else -> TypeConversionUtil.erasure(this)
+    }
 
 private fun KaSession.workspaceOverload(declaration: PsiNamedElement): DeclarationOverload =
     when (declaration) {

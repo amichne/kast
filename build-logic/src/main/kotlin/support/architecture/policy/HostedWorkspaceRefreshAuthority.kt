@@ -5,6 +5,7 @@ internal object HostedWorkspaceRefreshAuthority {
     val owner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPort")
     val specOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPortKt")
     val childrenOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/WorkspaceRefreshCoveredChildrenKt")
+    val libraryOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/LibraryRefresh")
     val bundleOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/NativeHostBundleRefreshRoot")
     private val bundleSubmit = JvmMember.of(bundleOwner.internalName, "submit",
         "(Lkotlin/jvm/functions/Function0;)Lio/github/amichne/kast/runtime/hosted/lifecycle/HostRefreshSubmission;")
@@ -43,6 +44,20 @@ internal object HostedWorkspaceRefreshAuthority {
         JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
             "(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;"),
     )
+    private const val FILE = "com/intellij/openapi/vfs/VirtualFile"
+    private val compareLibraries = JvmMember.of(libraryOwner.internalName, "compareWithDisk", "(Ljava/util/List;)V")
+    private val compareTargets = setOf(
+        dirtyTree,
+        JvmMember.of("com/intellij/openapi/vfs/newvfs/RefreshQueue", "refresh",
+            "(ZZLjava/lang/Runnable;Ljava/util/Collection;)V"),
+    )
+    private val refreshLibraries = JvmMember.of(libraryOwner.internalName, "refresh",
+        "(Lio/github/amichne/kast/runtime/hosted/workspace/LibraryFiles;)V")
+    private val findLibrary = JvmMember.of("com/intellij/openapi/vfs/LocalFileSystem", "refreshAndFindFileByPath",
+        "(Ljava/lang/String;)L$FILE;")
+    private val knownEntries = JvmMember.of(libraryOwner.internalName, "knownEntries", "(L$FILE;)Ljava/util/List;")
+    private val visitEntries = JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
+        "(L$FILE;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;")
     val effectSetFilesOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetFiles")
     private val effectSetExpand = JvmMember.of(effectSetFilesOwner.internalName, "expand",
         "(Lio/github/amichne/kast/protocol/contract/DeclaredEffectSetGlob;)Lio/github/amichne/kast/protocol/contract/CallbackEffectGlobExpansion;")
@@ -66,17 +81,25 @@ internal object HostedWorkspaceRefreshAuthority {
                     when {
                         effect.caller.owner == owner -> effect.target in fileTargets
                         effect.caller == bundleSubmit -> effect.target in bundleTargets
+                        effect.caller == compareLibraries -> effect.target in compareTargets
+                        effect.caller == refreshLibraries -> effect.target == findLibrary
                         else -> false
                     }
             // Loads persisted VFS children of the imported refresh scope so the refresh lists those directories again.
             // Or walks one declared effect set glob's literal base, depth-bounded, never the whole repository.
             ForbiddenEffect.REPOSITORY_TRAVERSAL ->
-                if (effect.caller.owner == UnreadSourceFilesAuthority.owner)
-                    UnreadSourceFilesAuthority.retainsTraversal(effect)
-                else
-                    effect.module == ModuleId.RUNTIME_HOSTED &&
-                        ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
-                            (effect.caller == effectSetExpand && effect.target == effectSetWalk))
+                when (effect.caller.owner) {
+                    UnreadSourceFilesAuthority.owner -> UnreadSourceFilesAuthority.retainsTraversal(effect)
+                    UnreadableLibrariesAuthority.owner -> UnreadableLibrariesAuthority.retainsTraversal(effect)
+                    else ->
+                        effect.module == ModuleId.RUNTIME_HOSTED &&
+                            ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
+                                (effect.caller == knownEntries && effect.target == visitEntries) ||
+                                (effect.caller == effectSetExpand && effect.target == effectSetWalk))
+                }
+            ForbiddenEffect.PHYSICAL_SOURCE_READ ->
+                effect.caller.owner != UnreadableLibrariesAuthority.owner ||
+                    UnreadableLibrariesAuthority.retainsRead(effect)
             ForbiddenEffect.SYSTEM_CLOCK,
             ForbiddenEffect.PROCESS_ENVIRONMENT,
             ForbiddenEffect.DEFAULT_FILESYSTEM,
@@ -94,7 +117,6 @@ internal object HostedWorkspaceRefreshAuthority {
             ForbiddenEffect.JDBC,
             ForbiddenEffect.GRADLE_PLATFORM,
             ForbiddenEffect.INDEXING_CYCLE,
-            ForbiddenEffect.PHYSICAL_SOURCE_READ,
             ForbiddenEffect.SOURCE_CONTENT_HASH,
             ForbiddenEffect.NETWORK_ACCESS,
             ForbiddenEffect.BLOCKING_WAIT,

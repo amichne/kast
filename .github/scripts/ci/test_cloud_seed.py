@@ -15,9 +15,10 @@ import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from cloud_fixtures import Installation, InstalledBuild, Token, complete_answer
+
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "config/cloud-seed/kast-cloud-seed"
-ANSWERS = ROOT / "kotlin/apps/control/src/test/resources/recipe/answers.json"
 INDEX = "opt/kast-cloud-seed/kast-index.zip"
 
 
@@ -48,23 +49,8 @@ class Image:
 
 
 @dataclass
-class Token:
-    token: str = "fixture"
-
-
-@dataclass
 class Index:
     schemaVersion: int
-
-
-@dataclass
-class InstalledBuild:
-    sourceRevision: str
-
-
-@dataclass
-class Installation:
-    product: InstalledBuild
 
 
 @dataclass
@@ -173,14 +159,8 @@ esac
         return result
 
     def test_cloud_seed_accepts_the_current_query_contract(self) -> None:
-        # Preserve the CLI fixture's wire spelling, substituting the declaration the seed looks up.
-        answer = json.loads(ANSWERS.read_text())["widget"]
+        answer = complete_answer()
         item = answer["document"]["items"][0]
-        item["name"] = "KastDirectToolSession"
-        item["location"]["file"] = (
-            "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"
-        )
-        item["signature"] = None
         result = self.verify(json.dumps(answer))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("queued library=0 jdk=0", result.stdout)
@@ -487,7 +467,7 @@ BUILD = "62e357c98d517d185cb41327f8bb140b69fc999c"
 
 
 class ProduceCatalogTest(unittest.TestCase):
-    """Run produce up to the install against stub curl, sleep and install.sh commands."""
+    """Run produce against a local catalog and a private installation."""
 
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory(prefix="kast seed catalog ")
@@ -540,6 +520,40 @@ if (( n > {stale} )); then cat "{self.root}/newer.json"; else cat "{self.root}/o
 
     def calls_made(self) -> list[str]:
         return self.calls.read_text().splitlines()
+
+    def test_a_missing_compiler_dependency_stops_production_before_packaging(self) -> None:
+        self.catalog_after(0)
+        checkout = self.root / "work/checkout"
+        (self.home / "receipt").write_text(json.dumps(asdict(Installation(InstalledBuild(BUILD)))))
+        (self.home / "container").write_text(json.dumps(asdict(Container(str(checkout)))))
+        (self.home / "answer").write_text(json.dumps(complete_answer()))
+        (self.source / "install.sh").write_text("""
+mkdir -p "$HOME/.local/share/kast" "$HOME/.local/share/kast-workspaces/containers/fixture"
+cp "$HOME/receipt" "$HOME/.local/share/kast/management.json"
+cp "$HOME/container" "$HOME/.local/share/kast-workspaces/containers/fixture/container.json"
+""")
+        self.command("kast", """
+case "$1 $2" in
+  "config show" | "workspace wait" | "index export") ;;
+  "query --workspace") cat "$HOME/answer" ;;
+  *) exit 91 ;;
+esac
+""")
+        (self.home / ".local").mkdir()
+        (self.home / ".local/bin").symlink_to(self.bin)
+        self.command("gradlew", """
+echo "$PWD $JAVA_HOME $GRADLE_USER_HOME $*" >> "$HOME/../calls"
+exit 7
+""")
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertEqual(
+            self.calls_made()[-1],
+            f"{checkout} /runtime/host/jbr {self.home}/.local/share/kast-workspaces/shared/gradle "
+            "--no-daemon --configuration-cache --dry-run :cli:installDist",
+        )
+        self.assertFalse((self.root / "output/seed/manifest.json").exists())
 
     def test_install_waits_until_the_catalog_lists_the_build(self) -> None:
         self.catalog_after(2)
