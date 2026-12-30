@@ -100,6 +100,23 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("compilation alone", find)
         self.assertIn("final patch", find)
 
+    def test_test_selection_routes_to_connected_caller_sites_and_partial_coverage(self):
+        directory = PLUGIN / "skills/kast"
+        skill = (directory / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("recipes.md#trace-a-test-to-a-change", skill)
+        recipes = (directory / "recipes.md").read_text(encoding="utf-8")
+        trace = recipes.split("## Trace a test to a change\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("--relation callers --depth", trace)
+        for field in (
+            "walk.subject", "ref", "edge.from", "edge.site.file", "edge.site.line",
+            "signature.qualified_identity", "signature.value_parameters", "completeness.state",
+        ):
+            self.assertIn(f"`{field}`", trace)
+        self.assertIn("overload", trace)
+        self.assertIn("implicit", trace)
+        self.assertIn("exit 10", trace)
+        self.assertIn("shorter", trace)
+
     def test_manifest_commands_work_with_minimal_host_path(self):
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary).resolve()
