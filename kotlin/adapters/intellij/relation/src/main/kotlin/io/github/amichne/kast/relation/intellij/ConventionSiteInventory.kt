@@ -40,7 +40,6 @@ import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPropertyDelegate
 import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtUnaryExpression
-import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression
 
 /**
  * The syntax that can call one convention subject. The subject's name fixes it, so no site needs K2 work to enter the
@@ -125,14 +124,6 @@ internal sealed interface ConventionSiteSyntax {
             element is KtDestructuringDeclarationEntry && element.calledPosition() == position
     }
 
-    /** `when (value) { other -> … }` calls `equals`. */
-    data object WhenEquality : ConventionSiteSyntax {
-        override val spellings = listOf("when")
-
-        override fun admits(element: PsiElement): Boolean =
-            element is KtWhenConditionWithExpression && element.comparedWhen() != null
-    }
-
     /** A Java statement that calls a method of its value: a loop calls `iterator`, and a resource calls `close`. */
     data class JavaStatement(val keyword: String, val statement: Class<out PsiElement>) : ConventionSiteSyntax {
         override val spellings = listOf(keyword)
@@ -174,6 +165,7 @@ internal sealed interface ConventionSiteSyntax {
                 ConventionCallRole.GET_VALUE.functionName -> Delegate(writes = false)
                 ConventionCallRole.SET_VALUE.functionName -> Delegate(writes = true)
                 ConventionCallRole.INVOKE.functionName -> Invocation
+                COLLECTION_LITERAL_FUNCTION -> CollectionLiteral
                 else ->
                     COMPONENT.matchEntire(name)?.let { Destructuring(it.groupValues[1].toInt() - 1) }
                         ?: OPERATOR_TOKENS[name]?.let(::Operation)

@@ -155,7 +155,8 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.DESCRIBE -> PublicCliEffect.NONE
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
-        PublicCliCommandId.EDIT_RESTORE -> PublicCliEffect.WRITE
+        PublicCliCommandId.EDIT_RESTORE,
+        PublicCliCommandId.EDIT_CLEANUP -> PublicCliEffect.WRITE
         PublicCliCommandId.QUERY,
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.SOURCE_READ,
@@ -163,6 +164,7 @@ private fun effect(command: PublicCliCommandId): PublicCliEffect =
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.RULE_CHECK,
         PublicCliCommandId.RULE_BASELINE,
+        PublicCliCommandId.INSPECTION_RUN,
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> PublicCliEffect.READ
     }
 
@@ -180,6 +182,8 @@ private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
         PublicCliCommandId.SOURCE_READ,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.EDIT_RESTORE,
+        PublicCliCommandId.INSPECTION_RUN,
+        PublicCliCommandId.EDIT_CLEANUP,
         PublicCliCommandId.DESCRIBE -> listOf(PublicCliInputMode.FLAGS)
     }
 
@@ -212,7 +216,9 @@ private fun outputContract(command: PublicCliCommandId): String =
         PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY,
-        PublicCliCommandId.EDIT_RESTORE -> "kast.cli.query.reply.v1"
+        PublicCliCommandId.EDIT_RESTORE,
+        PublicCliCommandId.INSPECTION_RUN,
+        PublicCliCommandId.EDIT_CLEANUP -> "kast.cli.query.reply.v1"
     }
 
 private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
@@ -227,8 +233,10 @@ private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
             PublicCliCommandId.EDIT_REPLACE_BODY ->
                 return PublicToolContract.examples(command.toolIdentity()).examples.values.toList()
             PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT -> return listOf(callReplacementExample)
-            // A restore has only flags, and its help shows them in a command.
+            // These have only flags, and their help shows them in a command.
             PublicCliCommandId.EDIT_RESTORE,
+            PublicCliCommandId.INSPECTION_RUN,
+            PublicCliCommandId.EDIT_CLEANUP,
             PublicCliCommandId.DESCRIBE -> return emptyList()
             PublicCliCommandId.RULE_CHECK,
             PublicCliCommandId.RULE_BASELINE -> return listOf(ruleFileExample())

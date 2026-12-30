@@ -304,7 +304,8 @@ private fun HostAttempt.afterMove(operation: HostOperation.ModelReader): HostRet
                 is HostAttempt.AfterImport -> HostRetry.None
             }
         is HostOperation.Plan,
-        is HostOperation.Restore -> HostRetry.None
+        is HostOperation.Restore,
+        is HostOperation.Cleanup -> HostRetry.None
     }
 
 /** Refine only the exact schema-admitted read rejection, not text or generic semantic failures. */

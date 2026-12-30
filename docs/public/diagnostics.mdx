@@ -52,4 +52,6 @@ A path that does not exist exits `2` with the reason `SCOPE_PATH_ABSENT`. Correc
 
 If a source directory of the workspace was created after Kast imported it, the check is partial and exits `10`, even when the directory is outside the path. A declaration there can decide an error inside the path: for example, a new subclass makes a `when` over its sealed parent incomplete. The check lists each such directory in `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`. Run `kast stop`, then check again so that Kast imports the workspace.
 
+To also find code that the compiler accepts but your team does not want, [run your inspection profile](/inspections).
+
 Kast reads IDEA’s diagnostics without running the Gradle build or tests. For a signature change, also [review calls outside the diff](/review-changes). Swapping two arguments of the same type can compile cleanly.

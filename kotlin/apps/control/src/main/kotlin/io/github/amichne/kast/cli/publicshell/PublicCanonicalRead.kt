@@ -86,6 +86,7 @@ private fun CommandOperation.canonical(): CanonicalOperation =
     when (this) {
         is CommandOperation.Read -> read.canonical()
         is CommandOperation.Restore -> CanonicalOperation.CHANGE_RESTORE
+        is CommandOperation.Cleanup -> CanonicalOperation.CHANGE_CLEANUP
     }
 
 private fun DaemonCanonicalRead.canonical(): CanonicalOperation =
@@ -93,4 +94,5 @@ private fun DaemonCanonicalRead.canonical(): CanonicalOperation =
         is DaemonCanonicalRead.SourceRead -> CanonicalOperation.SOURCE_READ
         DaemonCanonicalRead.DeclaredEffectsCheck -> CanonicalOperation.DECLARED_EFFECTS_CHECK
         is DaemonCanonicalRead.CallReplacementPlan -> CanonicalOperation.CALL_REPLACEMENT_PLAN
+        is DaemonCanonicalRead.InspectionRun -> CanonicalOperation.INSPECTION_RUN
     }

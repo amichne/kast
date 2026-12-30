@@ -133,7 +133,6 @@
     <ID>NamedArguments:PublicCallers.kt:ReadResult(result, 0, null, CliOutput.Occurrences, sitesBudget)</ID>
     <ID>NamedArguments:PublicCallers.kt:read(action, CliOutput.Occurrences, row, PageAdmission.PARTIAL)</ID>
     <ID>NamedArguments:PublicCallers.kt:read(retainedCallersAction(result), CliOutput.Occurrences, row, PageAdmission.PARTIAL)</ID>
-    <ID>NamedArguments:PublicCliArguments.kt:parse( requireNotNull(arguments[PublicCliFlag.POINTER]), arguments[PublicCliFlag.CURSOR] ?: "0", arguments[PublicCliFlag.MAX_RESULTS] ?: "16", arguments[PublicCliFlag.MAX_BYTES] ?: "16384", )</ID>
     <ID>NamedArguments:PublicCliDiscovery.kt:PublicCliInventoryEntry( command, listOf("kast") + command.argv, effect(command), inputModes(command), publicCliDescription(command), listOf("kast", "describe", command.id), )</ID>
     <ID>NamedArguments:PublicCliFlagDiscovery.kt:PublicCliFlagDescriptor( flag.spelling, flag.takesValue, flag.repeated, schema, flag.values().spellings, optionalInlineValue = flag.inlineValue, )</ID>
     <ID>NamedArguments:PublicCliFlagDiscovery.kt:PublicCliFlagDescriptor( flag.spelling, flag.takesValue, flag.repeated, valueSpellings = flag.values().spellings, )</ID>

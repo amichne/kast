@@ -15,9 +15,10 @@ fun DaemonOperationCall.workspaceAdmission(): WorkspaceOperationAdmission =
         is DaemonOperationCall.Canonical ->
             when (read) {
                 is DaemonCanonicalRead.SourceRead -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
-                // Neither read uses an issued authority. Each one binds names against the current model.
+                // None of these reads uses an issued authority. Each one binds names against the current model.
                 DaemonCanonicalRead.DeclaredEffectsCheck,
-                is DaemonCanonicalRead.CallReplacementPlan -> WorkspaceOperationAdmission.PREPARE
+                is DaemonCanonicalRead.CallReplacementPlan,
+                is DaemonCanonicalRead.InspectionRun -> WorkspaceOperationAdmission.PREPARE
             }
         is DaemonOperationCall.Change ->
             when (action) {
@@ -25,7 +26,9 @@ fun DaemonOperationCall.workspaceAdmission(): WorkspaceOperationAdmission =
                 is DaemonChangeAction.Apply,
                 is DaemonChangeAction.Recover -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
                 // The Host that started the edit is usually gone. The durable record authorizes the restore.
-                is DaemonChangeAction.Restore -> WorkspaceOperationAdmission.PREPARE
+                is DaemonChangeAction.Restore,
+                // A cleanup inspects the current model itself, so it needs no authority of an earlier answer.
+                is DaemonChangeAction.Cleanup -> WorkspaceOperationAdmission.PREPARE
             }
         DaemonOperationCall.WorkspaceStatus,
         DaemonOperationCall.PrepareWorkspace -> WorkspaceOperationAdmission.PREPARE

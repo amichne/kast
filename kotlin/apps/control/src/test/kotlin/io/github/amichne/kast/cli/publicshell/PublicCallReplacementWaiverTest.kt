@@ -181,7 +181,8 @@ internal class PublicCallReplacementWaiverTest : RuleBaselineCase() {
                         invokeCommand = { operation ->
                             when (operation) {
                                 is CommandOperation.Read -> reads += operation.read
-                                is CommandOperation.Restore -> error("A plan restores no edit")
+                                is CommandOperation.Restore,
+                                is CommandOperation.Cleanup -> error("A plan writes no source")
                             }
                             CliExit.Complete(document(plan))
                         },

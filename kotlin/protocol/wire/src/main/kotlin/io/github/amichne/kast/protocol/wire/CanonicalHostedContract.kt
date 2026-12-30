@@ -20,10 +20,12 @@ object CanonicalHostedContract {
             CanonicalOperationWireBindings.diagnosticCheck,
             CanonicalOperationWireBindings.declaredEffectsCheck,
             CanonicalOperationWireBindings.callReplacementPlan,
+            CanonicalOperationWireBindings.inspectionRun,
             CanonicalOperationWireBindings.changePlan,
             CanonicalOperationWireBindings.changeApply,
             CanonicalOperationWireBindings.changeRecover,
             CanonicalOperationWireBindings.changeRestore,
+            CanonicalOperationWireBindings.changeCleanup,
         )
     private val schemaResources =
         listOf(

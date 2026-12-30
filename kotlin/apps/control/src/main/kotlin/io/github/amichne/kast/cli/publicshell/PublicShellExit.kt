@@ -4,9 +4,11 @@ import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.isMovedPublicRead
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRejection
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
+import io.github.amichne.kast.protocol.contract.InspectionRunRejection
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentCoverageType
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentOriginalOutcome
 import io.github.amichne.kast.protocol.contract.ReadRejectionOrigin
@@ -16,6 +18,7 @@ import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocume
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.QueryPresentationHeaderDocument
 import io.github.amichne.kast.protocol.wire.presentation.QueryPresentationHeaderStop
+import io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -112,8 +115,7 @@ internal fun isSemanticRejection(document: JsonObject): Boolean =
     !isMovedPublicRead(document) &&
         try {
             val facts = classificationJson.decodeFromJsonElement<PublicAnswerFacts>(document)
-            facts.operation != null &&
-                facts.status == io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED
+            facts.operation != null && facts.status == ReadOutcomeStatus.REJECTED
         } catch (_: SerializationException) {
             false
         }
@@ -151,39 +153,40 @@ private fun classifyOperation(document: JsonObject, grant: PublicElapsedGrant): 
             classifySource(CanonicalSourceReadCliDocuments.classificationFacts(document), grant)
         PublicSemanticOperation.DIAGNOSTIC -> {
             val facts = classificationJson.decodeFromJsonElement<PublicDiagnosticFacts>(document)
-            when (facts.status) {
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL -> PublicShellExit.SEMANTIC
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED ->
-                    classifyRejection(facts.reason?.rejectionOrigin())
-            }
+            classifyAnswer(facts.status, facts.reason?.rejectionOrigin())
         }
         // The check answers whether every rule applies. A set or manifest that it rejects is that answer.
         PublicSemanticOperation.DECLARED_EFFECTS ->
             when (classificationJson.decodeFromJsonElement<PublicDeclaredEffectsFacts>(document).status) {
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL,
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
+                ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
+                ReadOutcomeStatus.PARTIAL,
+                ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
             }
-        PublicSemanticOperation.CALL_REPLACEMENT -> {
-            val facts = classificationJson.decodeFromJsonElement<PublicCallReplacementFacts>(document)
-            when (facts.status) {
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL -> PublicShellExit.SEMANTIC
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED ->
-                    classifyRejection(facts.cause?.rejectionOrigin())
+        PublicSemanticOperation.CALL_REPLACEMENT ->
+            with(classificationJson.decodeFromJsonElement<PublicCallReplacementFacts>(document)) {
+                classifyAnswer(status, cause?.rejectionOrigin())
             }
-        }
-        PublicSemanticOperation.EDIT_RESTORE -> {
-            val facts = classificationJson.decodeFromJsonElement<PublicEditRestoreFacts>(document)
-            when (facts.status) {
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL -> PublicShellExit.SEMANTIC
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED ->
-                    classifyRejection(facts.cause?.rejectionOrigin())
+        PublicSemanticOperation.EDIT_RESTORE ->
+            with(classificationJson.decodeFromJsonElement<PublicEditRestoreFacts>(document)) {
+                classifyAnswer(status, cause?.rejectionOrigin())
             }
-        }
+        PublicSemanticOperation.INSPECTION ->
+            with(classificationJson.decodeFromJsonElement<PublicInspectionFacts>(document)) {
+                classifyAnswer(status, cause?.rejectionOrigin())
+            }
+        PublicSemanticOperation.EDIT_CLEANUP ->
+            with(classificationJson.decodeFromJsonElement<PublicEditCleanupFacts>(document)) {
+                classifyAnswer(status, cause?.rejectionOrigin())
+            }
         null -> classifyReadRejection(document, grant)
+    }
+
+/** [origin] is the origin of a rejection, and only a rejection has one. */
+private fun classifyAnswer(status: ReadOutcomeStatus, origin: ReadRejectionOrigin?): PublicShellExit =
+    when (status) {
+        ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
+        ReadOutcomeStatus.PARTIAL -> PublicShellExit.SEMANTIC
+        ReadOutcomeStatus.REJECTED -> classifyRejection(origin)
     }
 
 /** Status 10 is only for an answer that Kast did not prove. A rejection without a cause breaks the contract. */
@@ -247,32 +250,41 @@ private fun classifyHeaderDelivery(header: QueryPresentationHeaderDocument): Pub
 @Serializable
 private data class PublicAnswerFacts(
     val operation: PublicSemanticOperation? = null,
-    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus? = null,
+    val status: ReadOutcomeStatus? = null,
 )
 
 @Serializable private data class PublicOperationFacts(val operation: PublicSemanticOperation? = null)
 
 @Serializable
 private data class PublicDiagnosticFacts(
-    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus,
+    val status: ReadOutcomeStatus,
     val reason: DiagnosticCheckRejection? = null,
 )
 
-@Serializable
-private data class PublicDeclaredEffectsFacts(
-    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus
-)
+@Serializable private data class PublicDeclaredEffectsFacts(val status: ReadOutcomeStatus)
 
 @Serializable
 private data class PublicCallReplacementFacts(
-    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus,
+    val status: ReadOutcomeStatus,
     val cause: CallReplacementPlanRejection? = null,
 )
 
 @Serializable
 private data class PublicEditRestoreFacts(
-    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus,
+    val status: ReadOutcomeStatus,
     val cause: ChangeRestoreRejection? = null,
+)
+
+@Serializable
+private data class PublicInspectionFacts(
+    val status: ReadOutcomeStatus,
+    val cause: InspectionRunRejection? = null,
+)
+
+@Serializable
+private data class PublicEditCleanupFacts(
+    val status: ReadOutcomeStatus,
+    val cause: ChangeCleanupRejection? = null,
 )
 
 /** Recognizes the host's caller timeout before an operation document exists; other shapes fail closed. */
@@ -301,6 +313,8 @@ private enum class PublicSemanticOperation {
     @SerialName("declared-effects.check") DECLARED_EFFECTS,
     @SerialName("call-replacement.plan") CALL_REPLACEMENT,
     @SerialName("change.restore") EDIT_RESTORE,
+    @SerialName("inspection.run") INSPECTION,
+    @SerialName("change.cleanup") EDIT_CLEANUP,
 }
 
 /** Narrow typed projections of schema-admitted results. They neither rewrite nor remove output fields. */
