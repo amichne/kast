@@ -20,6 +20,7 @@ import io.github.amichne.kast.runtime.hosted.HostedGradleRevision
 import io.github.amichne.kast.runtime.hosted.ProjectDocumentPreparation
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
 import io.github.amichne.kast.runtime.hosted.lifecycle.prepareProjectJbr
+import io.github.amichne.kast.runtime.hosted.lifecycle.removeModulesLeftByACrash
 import io.github.amichne.kast.runtime.hosted.prepareProjectDocuments
 import io.github.amichne.kast.runtime.hosted.saveProjectDocuments
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -346,6 +347,7 @@ internal class IntellijWorkspaceRefreshPort(
                         if (ManagedHeadlessHost.current() != null) managedGradleTrustStore(Path.of(root.value))
                         else ManagedGradleTrustStore.Absent,
                 )
+            removeModulesLeftByACrash(project)
             importTicket.set(modelInputs.beginOwnedImport())
             boundary.mayHaveStarted()
             when (link) {
