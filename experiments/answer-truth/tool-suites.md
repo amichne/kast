@@ -158,10 +158,29 @@ exact each time, so expect a difference in time or cost and none in trusted answ
 These steps start no model. If one fails, the run does not start.
 
 1. **Install the Kast of the block.** A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
-2. **Build both checkouts,** with `:http4k-template-rocker:compileTestRocker`. Without it, 3 functions stay undecided.
+2. **Build both checkouts.** For http4k, run `kspKotlin`, `:http4k-template-rocker:compileTestRocker` and `:http4k-connect-ksp-generator:kspTestKotlin`. Without the
+   last two, Kast misses generated sources of tests, and 3 functions and each search for `toList` over `connect` stay undecided. For Konsist, run `:lib:testClasses`.
 3. **Check the grader** with `controls.yaml`.
 4. **Ask Kast each question directly,** with both versions. Record the completeness, the difference from the key and the time.
    The new Kast must give a complete answer that equals the key in each of its 21 cases. Settle each exception before the first session, because sessions would only pay to find it again.
+   [This check passed](#the-direct-answers) for Kast 0.0.6346. Do it again if the run uses a later build.
+
+### The direct answers
+
+`tool_suites_ask.py` asked these questions on 30 December 2026, without an agent. The new Kast is 0.0.6346 from main `8cf3224fc`, the first build with all five changes.
+
+| Suite | Kast 0.0.6305: complete and equal to the key | Time | Kast 0.0.6346: complete and equal to the key | Time |
+| --- | ---: | ---: | ---: | ---: |
+| `type-facts` | 2 of 6 | 1,018 s | **6 of 6** | 242 s |
+| `untested-functions`, http4k | 0 of 4 | 64 s to refuse | **4 of 4** | 85 s |
+| `untested-functions`, Konsist | 0 of 5 | 819 s to refuse | **5 of 5** | 64 s |
+| `library-uses-atomics` | 0 of 1 | 184 s | **1 of 1** | 10 s |
+| The other `library-uses` cases | Not asked | | **5 of 5** | 113 s |
+
+- **No list was wrong.** The 4 partial `type-facts` answers and the partial `library-uses-atomics` answer of 0.0.6305 also equal the key. An agent could not know that.
+- **0.0.6305 refused each anti join** with `RIGHT_INPUT_INCOMPLETE`. Its agents then ask `kast uses` for each function, so its times here say nothing about a session.
+- **Limits of the times:** each case ran once, on 4 processors. A second Host was busy during `library-uses-atomics` with 0.0.6305, and the new Kast answered the
+  `library-uses` cases after an earlier pass over the same questions. Without that pass, `library-uses-atomics` took 31 s. That pass also searched the tests.
 
 ### Order of the run
 
@@ -287,12 +306,15 @@ Kast cannot analyze generated sources and gives partial answers. To make the cas
 The [next comparison](#next-comparison-the-plan) has its own command, because one Kast can be installed at a time. It costs money.
 
 ```sh
+export ANSWER_TRUTH_REPLACE_INSTALLATION=1 ANSWER_TRUTH_WORK=DIRECTORY
+install() { ANSWER_TRUTH_BUILD=$1 ../../config/answer-truth/answer-truth install; }     # `kast upgrade` has only the newest builds
 python3 tool_suites_run.py plan --seed SEED                                        # the sessions in their order
-kast upgrade --commit 4c580bcbb4eb49cc0437269cabbdfebfe60d8cea
+python3 tool_suites_ask.py --arm kast --out ANSWERS.jsonl                          # the questions without an agent; no cost
+install developer-v0.0.6305
 python3 tool_suites_run.py run before-1 --seed SEED --out RESULTS --limit-usd 40
-kast upgrade --commit MAIN
+install developer-v0.0.N
 python3 tool_suites_run.py run pairs --seed SEED --out RESULTS --limit-usd 40
-kast upgrade --commit 4c580bcbb4eb49cc0437269cabbdfebfe60d8cea
+install developer-v0.0.6305
 python3 tool_suites_run.py run before-2 --seed SEED --out RESULTS --limit-usd 40
 python3 tool_suites.py report RESULTS/*.result.json
 ```
