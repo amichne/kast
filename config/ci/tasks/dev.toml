@@ -94,6 +94,10 @@ run = "uvx pre-commit@4.7.0 install --hook-type pre-commit --hook-type pre-push"
 description = "Check every generated artifact against its source; --write regenerates; name artifacts to select them"
 run = "python3 .github/scripts/ci/generated.py"
 
+[docs-results]
+description = "Check the experiment results on public pages against docs/results.json; --write updates the pages"
+run = "python3 docs/internal/results.py"
+
 [semantic-carrier-review]
 description = "Record the digest of each named native fixture carrier after you review its change"
 run = "uv run --locked --script config/kotlin-semantic-coverage/tooling/inventory.py review-carriers"
