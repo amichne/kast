@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessNextAction
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessReason
@@ -18,6 +19,14 @@ internal fun interface ManagedInputRecheck {
     suspend fun compare(): Refinement<ManagedImportReuse, IdeLifecycleFailure>
 }
 
+/** What one open of a project can still do about a model that misses a change. */
+internal sealed interface ModelReload {
+    class Allowed(val run: suspend () -> IdeLifecycleResult) : ModelReload
+
+    /** This open already ran its one Kast-owned import, and another obligation ends the preparation. */
+    data object Spent : ModelReload
+}
+
 /**
  * One bounded existing-project readiness sequence, with at most one Kast-owned model reload.
  *
@@ -29,11 +38,16 @@ internal fun interface ManagedInputRecheck {
 internal class IdeLifecycleReadiness(
     private val isDisposed: () -> Boolean,
     private val target: IdeProjectTarget,
-    private val observe: () -> WorkspaceCapabilityReadiness,
-    private val reloadModel: suspend () -> IdeLifecycleResult,
+    private val observe: (ModelInputDemand) -> WorkspaceCapabilityReadiness,
+    private val modelReload: ModelReload,
     private val operation: NativeWorkspacePreparation,
     private var recheckInputs: ManagedInputRecheck? = null,
 ) {
+    private var demand: ModelInputDemand =
+        when (modelReload) {
+            is ModelReload.Allowed -> ModelInputDemand.Latest
+            ModelReload.Spent -> ModelInputDemand.LastImport
+        }
     private val preparation = WorkspaceReadinessPreparation()
     private var readySinceNanos: Long? = null
 
@@ -64,7 +78,7 @@ internal class IdeLifecycleReadiness(
     }
 
     private suspend fun step(): ReadinessStep {
-        val current = observe()
+        val current = observe(demand)
         // Opening scans can deliver changes after the initial comparison. Only a new checksum match can cover
         // them. Observe readiness again, reserving the single reload for a mismatch or a still newer event.
         val check = recheckInputs
@@ -91,13 +105,31 @@ internal class IdeLifecycleReadiness(
                         "kast_model_reload_requested " +
                             Json.encodeToString(ModelReloadEvidence.serializer(), action.evidence)
                     )
-                when (val result = reloadModel()) {
+                when (val result = reload()) {
                     // A completed reload warrants an immediate observation. Only a pending observation needs a poll.
-                    is IdeLifecycleResult.Synced -> ReadinessStep.Recheck
+                    is IdeLifecycleResult.Synced -> {
+                        demand = ModelInputDemand.LastImport
+                        ReadinessStep.Recheck
+                    }
                     else -> ReadinessStep.Finished(result)
                 }
             }
             is WorkspacePreparationAction.Blocked -> ReadinessStep.Finished(blocked(action.reason))
+        }
+    }
+
+    /**
+     * A reload observes an import that the IDE runs already, and that one can have begun before the change. It is over
+     * when the first reload answers, so the second one is Kast's own.
+     */
+    private suspend fun reload(): IdeLifecycleResult {
+        val required = blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED)
+        return when (modelReload) {
+            is ModelReload.Allowed -> {
+                val first = modelReload.run()
+                if (first == required) modelReload.run() else first
+            }
+            ModelReload.Spent -> required
         }
     }
 

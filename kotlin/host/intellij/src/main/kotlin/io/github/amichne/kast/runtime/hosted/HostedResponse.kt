@@ -7,6 +7,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.OperationQualification
 import io.github.amichne.kast.protocol.contract.OperationRejection
 import io.github.amichne.kast.protocol.contract.OperationRequest
@@ -18,10 +19,18 @@ import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryFailure
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryResult
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryStage
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryWire
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private val HOSTED_RESPONSE_JSON = Json { encodeDefaults = true }
+
+@Serializable
+private data class HostedModelRefreshDocument(
+    @SerialName("model_inputs") val needs: ModelInputRevision,
+    val type: String = "MODEL_REFRESH_REQUIRED",
+)
 
 internal enum class HostedCanonicalPresentation {
     FULL,
@@ -42,6 +51,12 @@ internal sealed interface HostedResponse {
         val executionBudget: ExecutionBudgetPresence = ExecutionBudgetPresence.Absent,
     ) : HostedResponse {
         override val document = HostedRequests.rejected(failure, executionBudget)
+        override val outcome = HostedEvaluationOutcome.REJECTED
+    }
+
+    /** The imported model misses the first [needs] changes of its inputs. A repeat after an import names them. */
+    class ModelRefreshRequired(needs: ModelInputRevision) : HostedResponse {
+        override val document = HOSTED_RESPONSE_JSON.encodeToString(HostedModelRefreshDocument(needs))
         override val outcome = HostedEvaluationOutcome.REJECTED
     }
 

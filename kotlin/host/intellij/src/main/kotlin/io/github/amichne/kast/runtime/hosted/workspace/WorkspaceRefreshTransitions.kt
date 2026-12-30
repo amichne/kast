@@ -34,6 +34,8 @@ internal class WorkspaceRefreshEntry(
     var status: WorkspaceRefreshStatus,
     val complete: (WorkspaceRefreshStatus) -> Unit = {},
     val allowance: kotlin.time.Duration,
+    /** The changes that came before this request. A build can write an input during the import itself. */
+    val demand: ModelInputDemand,
 ) {
     var deadlineTiming: io.github.amichne.kast.protocol.contract.WorkspacePreparationTiming? = null
 }

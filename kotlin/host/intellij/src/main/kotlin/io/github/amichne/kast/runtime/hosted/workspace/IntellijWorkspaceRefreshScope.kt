@@ -2,7 +2,7 @@ package io.github.amichne.kast.runtime.hosted.workspace
 
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.diagnostic.Logger
-import com.intellij.openapi.externalSystem.ExternalSystemAutoImportAware
+import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
@@ -16,29 +16,40 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import java.nio.file.Path
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * The refresh plan depends only on the project model, the linked Gradle modules, and which planned paths exist. The
- * root-model count covers source and library roots; the VFS structure count covers every create, delete, move, and
- * rename, so an unchanged key proves the earlier plan's inputs and existence checks are unchanged.
+ * The refresh plan depends only on the project model, the linked Gradle modules, the version catalogs that the last
+ * import saw, and which planned paths exist. The root-model count covers source and library roots; the VFS structure
+ * count covers every create, delete, move, and rename, so an unchanged key proves the earlier plan's inputs and
+ * existence checks are unchanged.
  */
 internal data class WorkspaceRefreshPlanKey(
     val rootModel: Long,
     val vfsStructure: Long,
     val linkedModules: Set<String>?,
+    val lastImport: Long?,
 )
 
 /** One planned refresh: its sessions, its libraries, and the bounded counts the Host log records. */
 internal class WorkspaceRefreshPlan(
     val sessions: List<RefreshSessionRoots>,
     val libraries: LibraryFiles,
+    /** Gradle model inputs that no session covers. */
+    val outsideInputs: List<Path>,
     val observation: WorkspaceRefreshScopeObservation,
 ) {
     /** What the IDE must have loaded before the refresh. The watcher decides only about [sessions]. */
     val coveredSessions: List<RefreshSessionRoots>
         get() = sessions + RefreshSessionRoots(recursive = true, libraries.outsideDirectories)
+
+    /** Runs after the sessions, off the EDT and outside a read action. */
+    fun refreshOutsideSessions(refresh: LibraryRefresh) {
+        refreshModelInputs(outsideInputs)
+        refresh.refresh(libraries)
+    }
 }
 
 /** One reusable plan per refresh port. Confined to the EDT, where read preparation plans its refresh. */
@@ -55,9 +66,10 @@ internal class WorkspaceRefreshPlanCache {
         }
         if (reused != null)
             return WorkspaceRefreshPlan(
-                reused.second.sessions,
-                reused.second.libraries,
-                reused.second.observation.copy(planning = WorkspaceRefreshPlanning.REUSED),
+                sessions = reused.second.sessions,
+                libraries = reused.second.libraries,
+                outsideInputs = reused.second.outsideInputs,
+                observation = reused.second.observation.copy(planning = WorkspaceRefreshPlanning.REUSED),
             )
         val computed = compute()
         cached = key to computed
@@ -79,15 +91,17 @@ internal fun importedRefreshSessions(
         cache.plan(planKey(project, root)) {
             val files = LocalFileSystem.getInstance()
             val found = HashMap<String, VirtualFile?>()
+            val modelInputs = GradleModelInputs.of(project, root)
             val (inputs, libraries) =
                 ReadAction.compute<Pair<WorkspaceRefreshInputs, LibraryFiles>, RuntimeException> {
-                    workspaceRefreshInputs(project, root) to LibraryFiles.of(project, root)
+                    workspaceRefreshInputs(project, root, modelInputs) to LibraryFiles.of(project, root)
                 }
             val scope = planWorkspaceRefresh(root, inputs) { found.getOrPut(it) { files.findFileByPath(it) } != null }
             WorkspaceRefreshPlan(
-                resolveSessions(scope, found, root, directory),
-                libraries,
-                scope.observation(libraries),
+                sessions = resolveSessions(scope, found, root, directory),
+                libraries = libraries,
+                outsideInputs = modelInputs.outside(root),
+                observation = scope.observation(libraries),
             )
         }
     Logger.getInstance(IntellijWorkspaceRefreshPort::class.java)
@@ -105,6 +119,12 @@ private fun planKey(project: Project, root: CanonicalWorkspaceRoot): WorkspaceRe
                     .getLinkedProjectSettings(root.value)
                     ?.modules
                     ?.toSet()
+            },
+        lastImport =
+            ExternalSystemApiUtil.getManager(IntellijWorkspaceRefreshPort.GRADLE)?.let {
+                ProjectDataManager.getInstance()
+                    .getExternalProjectData(project, IntellijWorkspaceRefreshPort.GRADLE, root.value)
+                    ?.lastImportTimestamp
             },
     )
 
@@ -129,7 +149,11 @@ private fun resolveSessions(
     }
 
 /** Imported ownership as declared by the project model and Gradle settings; reads no file content. */
-private fun workspaceRefreshInputs(project: Project, root: CanonicalWorkspaceRoot): WorkspaceRefreshInputs {
+private fun workspaceRefreshInputs(
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+    modelInputs: GradleModelInputs,
+): WorkspaceRefreshInputs {
     val sourceRoots =
         ModuleManager.getInstance(project).modules.flatMap { module ->
             ModuleRootManager.getInstance(module).contentEntries.flatMap { entry ->
@@ -141,22 +165,15 @@ private fun workspaceRefreshInputs(project: Project, root: CanonicalWorkspaceRoo
         (libraries.classes().roots + libraries.sources().roots).mapNotNull { library ->
             VfsUtil.getLocalFile(library).takeIf { it.isInLocalFileSystem }?.path
         }
-    // Without a registered Gradle integration there is no linked build and no Gradle model input.
-    val gradle = ExternalSystemApiUtil.getManager(IntellijWorkspaceRefreshPort.GRADLE)
-    val linked = gradle?.let {
-        ExternalSystemApiUtil.getSettings(project, IntellijWorkspaceRefreshPort.GRADLE)
-            .getLinkedProjectSettings(root.value)
-    }
-    val awareness = gradle as? ExternalSystemAutoImportAware
+    val linked =
+        ExternalSystemApiUtil.getManager(IntellijWorkspaceRefreshPort.GRADLE)?.let {
+            ExternalSystemApiUtil.getSettings(project, IntellijWorkspaceRefreshPort.GRADLE)
+                .getLinkedProjectSettings(root.value)
+        }
     return WorkspaceRefreshInputs(
         sourceRoots = sourceRoots,
         libraryRoots = libraryRoots,
         modelDirectories = linked?.modules.orEmpty().map(FileUtil::toSystemIndependentName),
-        modelFiles =
-            if (linked == null || awareness == null) emptyList()
-            else
-                awareness.getAffectedExternalProjectFiles(root.value, project).map {
-                    FileUtil.toSystemIndependentName(it.path)
-                },
+        modelFiles = modelInputs.files,
     )
 }

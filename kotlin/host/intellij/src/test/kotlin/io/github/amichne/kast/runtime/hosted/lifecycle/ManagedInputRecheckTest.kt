@@ -31,14 +31,14 @@ class ManagedInputRecheckTest {
         val events = mutableListOf<String>()
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    {
+                    isDisposed = { false },
+                    target = target,
+                    observe = {
                         events.add("observe")
                         boundary.readiness(facts.ready())
                     },
-                    { error("The current model covers this event") },
-                    operation(),
+                    modelReload = ModelReload.Allowed { error("The current model covers this event") },
+                    operation = operation(),
                     recheckInputs = {
                         events.add("compare")
                         boundary.beginInputComparison().matched()
@@ -59,15 +59,15 @@ class ManagedInputRecheckTest {
         var comparedAt = -1L
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    {
+                    isDisposed = { false },
+                    target = target,
+                    observe = {
                         // Ready first, then a late input event interrupts it.
                         if (++observations == 2) revisions.changed()
                         boundary.readiness(facts.ready())
                     },
-                    { error("The current model covers this event") },
-                    operation(),
+                    modelReload = ModelReload.Allowed { error("The current model covers this event") },
+                    operation = operation(),
                     recheckInputs = {
                         delay(COMPARISON_MILLIS)
                         comparedAt = testScheduler.currentTime
@@ -91,15 +91,16 @@ class ManagedInputRecheckTest {
         val events = mutableListOf<String>()
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    { boundary.readiness(facts.ready()) },
-                    {
-                        events.add("reload")
-                        boundary.beginOwnedImport().settled(WorkspaceRefreshEffectResult.SUCCEEDED)
-                        IdeLifecycleResult.Synced(target)
-                    },
-                    operation(),
+                    isDisposed = { false },
+                    target = target,
+                    observe = { boundary.readiness(facts.ready()) },
+                    modelReload =
+                        ModelReload.Allowed {
+                            events.add("reload")
+                            boundary.beginOwnedImport().settled(WorkspaceRefreshEffectResult.SUCCEEDED)
+                            IdeLifecycleResult.Synced(target)
+                        },
+                    operation = operation(),
                     recheckInputs = {
                         check(events.isEmpty())
                         events.add("compare")
@@ -116,23 +117,24 @@ class ManagedInputRecheckTest {
 
     @Test
     fun `an unproven comparison imports once and cannot authorize a later input change`() = runTest {
-        for (reason in listOf(ManagedImportReuse.INPUTS_CHANGED, ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE)) {
+        for (reason in listOf(ManagedImportReuse.INPUTS_CHANGED, ManagedImportReuse.GRADLE_HOME_FILE_UNAVAILABLE)) {
             val revisions = HostedGradleRevision()
             val boundary = WorkspaceRefreshModelBoundary(revisions)
             revisions.changed()
             val events = mutableListOf<String>()
             val result =
                 IdeLifecycleReadiness(
-                        { false },
-                        target,
-                        { boundary.readiness(facts.ready()) },
-                        {
-                            events.add("reload")
-                            boundary.beginOwnedImport().settled(WorkspaceRefreshEffectResult.SUCCEEDED)
-                            revisions.changed()
-                            IdeLifecycleResult.Synced(target)
-                        },
-                        operation(),
+                        isDisposed = { false },
+                        target = target,
+                        observe = { boundary.readiness(facts.ready()) },
+                        modelReload =
+                            ModelReload.Allowed {
+                                events.add("reload")
+                                boundary.beginOwnedImport().settled(WorkspaceRefreshEffectResult.SUCCEEDED)
+                                revisions.changed()
+                                IdeLifecycleResult.Synced(target)
+                            },
+                        operation = operation(),
                         recheckInputs = {
                             events.add("compare")
                             Refinement.Refined(reason)
@@ -151,15 +153,16 @@ class ManagedInputRecheckTest {
         var reloads = 0
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    { boundary.readiness(facts.ready()) },
-                    {
-                        reloads++
-                        boundary.beginOwnedImport().settled(WorkspaceRefreshEffectResult.SUCCEEDED)
-                        IdeLifecycleResult.Synced(target)
-                    },
-                    operation(),
+                    isDisposed = { false },
+                    target = target,
+                    observe = { boundary.readiness(facts.ready()) },
+                    modelReload =
+                        ModelReload.Allowed {
+                            reloads++
+                            boundary.beginOwnedImport().settled(WorkspaceRefreshEffectResult.SUCCEEDED)
+                            IdeLifecycleResult.Synced(target)
+                        },
+                    operation = operation(),
                     recheckInputs = { error("Only a successful import can repair a failed one") },
                 )
                 .await()
@@ -174,11 +177,11 @@ class ManagedInputRecheckTest {
         changes.changed()
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    { boundary.readiness(facts.ready()) },
-                    { error("An unrefreshed workspace must not reload") },
-                    operation(),
+                    isDisposed = { false },
+                    target = target,
+                    observe = { boundary.readiness(facts.ready()) },
+                    modelReload = ModelReload.Allowed { error("An unrefreshed workspace must not reload") },
+                    operation = operation(),
                     recheckInputs = { Refinement.Rejected(IdeLifecycleFailure.UNSAVED_DOCUMENTS) },
                 )
                 .await()
@@ -194,11 +197,11 @@ class ManagedInputRecheckTest {
         val operation = (NativeWorkspacePreparation.admit("parent", 500, { now }) as Refinement.Refined).value
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    { boundary.readiness(facts.ready()) },
-                    { error("The parent allowance is exhausted") },
-                    operation,
+                    isDisposed = { false },
+                    target = target,
+                    observe = { boundary.readiness(facts.ready()) },
+                    modelReload = ModelReload.Allowed { error("The parent allowance is exhausted") },
+                    operation = operation,
                     recheckInputs = {
                         boundary.beginInputComparison().matched()
                         now = 500_000_000L

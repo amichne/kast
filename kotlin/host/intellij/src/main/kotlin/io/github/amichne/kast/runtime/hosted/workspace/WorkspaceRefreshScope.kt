@@ -17,7 +17,7 @@ internal data class WorkspaceRefreshInputs(
     val libraryRoots: Collection<String>,
     /** Linked Gradle module directories; their build scripts are direct children. */
     val modelDirectories: Collection<String>,
-    /** Gradle settings inputs that the IDE's auto-import awareness declares. */
+    /** The other files that the Gradle model depends on, such as version catalogs. They need not exist. */
     val modelFiles: Collection<String>,
 )
 

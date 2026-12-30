@@ -21,6 +21,7 @@ internal fun HostedResponse.withReadBudget(budget: ExecutionBudgetPresence): Hos
             is HostedResponse.ReadRejected -> HostedResponse.ReadRejected(failure, stage, budget)
             is HostedResponse.Canonical<*, *, *>,
             is HostedResponse.Completed,
+            is HostedResponse.ModelRefreshRequired,
             is HostedResponse.ChangeRejected -> this
         }
 

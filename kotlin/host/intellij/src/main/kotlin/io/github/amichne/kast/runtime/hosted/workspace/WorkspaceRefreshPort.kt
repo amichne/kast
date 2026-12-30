@@ -96,7 +96,10 @@ internal interface WorkspaceRefreshPort {
 
     fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit)
 
-    fun readiness(): WorkspaceCapabilityReadiness
+    fun readiness(demand: ModelInputDemand = ModelInputDemand.Latest): WorkspaceCapabilityReadiness
+
+    /** The demand of a request that comes now. */
+    fun changesSoFar(): ModelInputDemand.Before
 }
 
 @kotlinx.serialization.Serializable
