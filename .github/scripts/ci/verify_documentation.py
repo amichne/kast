@@ -17,10 +17,11 @@ def commands(guides: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
          "--project", "docs/internal/tooling/pyproject.toml"),
         ("uv", "run", "--locked", "--project", "docs/internal/tooling", "ruff", "check",
          "--config", "docs/internal/tooling/pyproject.toml", "docs/internal/tooling",
-         "docs/internal/navigation.py", "docs/internal/tests/test_navigation.py", "bin/kast-repo"),
+         "docs/internal/navigation.py", "docs/internal/results.py", "docs/internal/tests", "bin/kast-repo"),
         ("uv", "run", "--locked", "--project", "docs/internal/tooling", "ruff", "format", "--check",
          "--config", "docs/internal/tooling/pyproject.toml", "docs/internal/tooling",
-         "docs/internal/navigation.py", "docs/internal/tests/test_navigation.py", "bin/kast-repo"),
+         "docs/internal/navigation.py", "docs/internal/results.py", "docs/internal/tests", "bin/kast-repo"),
+        ("python3", "docs/internal/results.py"),
         ("uv", "run", "--locked", "--project", "packaging", "python", "packaging/tests/test-installer-entrypoint.py"),
         (
             "uv",

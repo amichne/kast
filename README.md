@@ -75,12 +75,12 @@ It cannot select a Java annotation type, it does not list the calls inside a Jav
 
 ## How accurate is it?
 
-We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references. The Kast figures are for Kast 1.0.2.
+We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for <span data-result="uses.declarations">673</span> declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references. The Kast figures are for Kast <span data-result="uses.kast">1.0.2</span>.
 
-- Kast returned the exact set of call sites for **all 673 declarations**.
-- Whole-word search returned the exact set for 234 declarations.
+- Kast returned the exact set of call sites for **<span data-result="uses.exact">673</span> declarations**.
+- Whole-word search returned the exact set for <span data-result="uses.search_exact">234</span> declarations.
 
-We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called 2,107 of those lists complete. **All 2,107 matched the compiled code or the source text.**
+We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called <span data-result="lists.complete">2,107</span> of those lists complete.<span data-result-claim="lists.wrong = 0"> **None differed from the compiled code or the source text.**</span>
 
 The experiments record the scope, method and results for [uses](experiments/answer-truth/compiler-oracle.md) and [the other lists](experiments/answer-truth/closure-oracle.md). A separate experiment covers [what an agent catches in review](experiments/answer-truth/README.md).
 

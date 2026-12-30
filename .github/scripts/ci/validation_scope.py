@@ -52,7 +52,7 @@ DOCUMENTATION_PATHS = frozenset(
 # These inputs include their navigation and installer-example consumers in the documentation lane.
 # verify_documentation.py retains those direct checks without product assembly.
 DOCUMENTATION_CONSUMER_PATHS = frozenset({
-    "docs/public/docs.json", "docs/public/sidebar-toggle.js",
+    "docs/public/docs.json", "docs/public/sidebar-toggle.js", "docs/public/results.js", "docs/results.json",
     ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
     "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
     "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",

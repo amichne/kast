@@ -55,6 +55,7 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 - [Tasks for your agent](public/use.mdx) and [CLI reference](public/reference.mdx) - find the same guides by task or command.
 - [Lambda callers](public/lambda-callers.mdx) and [declared effect sets](public/callbacks.mdx) - interpret caller evidence and check a rule.
 - [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.
+- [results.json](results.json) - experiment figures that public pages show, by key. Follow [the procedure for a new result](internal/documentation-structure.md#show-an-experiment-result).
 - [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
 - [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
 - [Repository map](repository-map.md) - trace a request, find the relevant guide and choose a check.
