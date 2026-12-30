@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.distribution.cli.SessionPreparationTrust
+import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import java.io.ByteArrayInputStream
@@ -80,6 +81,45 @@ class HookEagerPreparationTest {
         assertTrue(SESSION_ROUTING.contains("inside a bug fix"))
         // Re-sent on every model turn: a longer paragraph costs every turn of every session.
         assertTrue(SESSION_ROUTING.length <= 420, "routing paragraph is ${SESSION_ROUTING.length} characters")
+    }
+
+    @Test
+    fun `a session above one project prepares it and names where to run Kast`() {
+        val root = gradleRoot()
+        Files.createDirectories(temporary.resolve("documents/.git"))
+        val context = contextAbove { selected ->
+            assertEquals(root, selected)
+            HookEagerPreparation.STARTED_WORKSPACE
+        }
+        assertTrue(context.startsWith("Run Kast commands from the Gradle project ${root.path}. Kast is preparing"))
+        assertTrue(context.endsWith("\n\n$SESSION_ROUTING"))
+    }
+
+    @Test
+    fun `a session above several projects names a bounded list and starts no Host`() {
+        for (index in 1..7) {
+            val project = Files.createDirectories(temporary.resolve("project$index"))
+            Files.writeString(project.resolve("settings.gradle.kts"), "")
+        }
+        val context = contextAbove { error("Several projects must not start Hosts") }
+        val start = temporary.toRealPath()
+        assertTrue(context.contains("$start/project1, $start/project2"))
+        assertTrue(context.contains("$start/project5 and 2 more"))
+        assertTrue(!context.contains("project6"))
+        assertTrue(context.endsWith("\n\n$SESSION_ROUTING"))
+    }
+
+    private fun contextAbove(eager: (CanonicalRoot) -> HookEagerPreparation): String {
+        val output =
+            preparePublicHook(
+                listOf("hook", "session-start", "--host", "plain", "--workspace", temporary.toString()),
+                ByteArrayInputStream(ByteArray(0)),
+                eager = eager,
+            ) { _, _ ->
+                error("A session hook never waits on preparation")
+            }
+        assertEquals(PublicShellExit.COMPLETE, output.exit)
+        return Json.parseToJsonElement(output.text).jsonObject.getValue("additionalContext").jsonPrimitive.content
     }
 
     @Test

@@ -97,28 +97,47 @@ func locateInstallation(executable string, environment map[string]string) (strin
 // runtimeHome reads the Host runtime the installation's management receipt records and selects this platform's Java
 // home inside it. The JVM entry re-admits its own runtime against the receipt before any effect.
 func (c *Catalog) runtimeHome(installation string) (string, error) {
-	file, err := os.Open(filepath.Join(filepath.Dir(installation), "management.json"))
+	product, err := readProduct(installation)
 	if err != nil {
 		return "", err
 	}
-	defer file.Close()
-	raw, err := io.ReadAll(io.LimitReader(file, maximumReceiptBytes+1))
-	if err != nil || len(raw) > maximumReceiptBytes {
-		return "", errors.New("management receipt unreadable")
-	}
-	var receipt struct {
-		Product struct {
-			RuntimeRoot string `json:"runtimeRoot"`
-		} `json:"product"`
-	}
-	if json.Unmarshal(raw, &receipt) != nil || !filepath.IsAbs(receipt.Product.RuntimeRoot) {
+	if !filepath.IsAbs(product.runtimeRoot) {
 		return "", errors.New("management receipt names no runtime")
 	}
 	relative, ok := c.control.JavaHomes[platform()]
 	if !ok || !filepath.IsLocal(relative) {
 		return "", errors.New("no Java home for this platform")
 	}
-	return filepath.Join(receipt.Product.RuntimeRoot, relative), nil
+	return filepath.Join(product.runtimeRoot, relative), nil
+}
+
+// installedProduct is what this process needs from the management receipt.
+type installedProduct struct {
+	runtimeRoot string
+	version     string
+}
+
+// readProduct reads the management receipt beside an installation.
+func readProduct(installation string) (installedProduct, error) {
+	file, err := os.Open(filepath.Join(filepath.Dir(installation), "management.json"))
+	if err != nil {
+		return installedProduct{}, err
+	}
+	defer file.Close()
+	raw, err := io.ReadAll(io.LimitReader(file, maximumReceiptBytes+1))
+	if err != nil || len(raw) > maximumReceiptBytes {
+		return installedProduct{}, errors.New("management receipt unreadable")
+	}
+	var receipt struct {
+		Product struct {
+			RuntimeRoot string `json:"runtimeRoot"`
+			Version     string `json:"version"`
+		} `json:"product"`
+	}
+	if json.Unmarshal(raw, &receipt) != nil {
+		return installedProduct{}, errors.New("management receipt unreadable")
+	}
+	return installedProduct{runtimeRoot: receipt.Product.RuntimeRoot, version: receipt.Product.Version}, nil
 }
 
 // commandProperty names the command the caller ran, which the JVM can no longer observe after exec. It equals

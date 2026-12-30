@@ -2,7 +2,6 @@ package frontend
 
 import (
 	"context"
-	"errors"
 	"io"
 	"os/exec"
 	"path/filepath"
@@ -26,16 +25,7 @@ func RunChild(ctx context.Context, argv, environment []string, stdin io.Reader, 
 	command.Env, command.Stdin, command.Stdout, command.Stderr = environment, stdin, stdout, stderr
 	command.Cancel = func() error { return command.Process.Signal(syscall.SIGTERM) }
 	command.WaitDelay = childGrace
-	err := command.Run()
-	var exited *exec.ExitError
-	switch {
-	case errors.As(err, &exited) && exited.Exited():
-		return exited.ExitCode(), nil
-	case errors.As(err, &exited):
-		return 128 + int(exited.Sys().(syscall.WaitStatus).Signal()), nil
-	default:
-		return 0, err
-	}
+	return childStatus(command.Run())
 }
 
 // presented reports whether a person reads this invocation's result. A caller that names a format gets that format.
