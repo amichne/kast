@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPropertyDelegate
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
+import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.KtValueArgumentList
@@ -84,6 +85,9 @@ internal sealed interface OccurrenceProvenance {
 
 internal sealed interface KotlinCallReferences {
     data class Found(val references: List<KtReference>) : KotlinCallReferences
+
+    /** The call has no called name, so its [ConventionCallRole.VALUE_INVOKE] target is its only callee. */
+    data object ComputedValue : KotlinCallReferences
 
     data object Unresolved : KotlinCallReferences
 }
@@ -305,12 +309,21 @@ internal fun PsiElement.supportedDeclarations(
         .filterIsInstance<IntellijRelationDeclarationProjection.Projected>()
 
 internal fun KtCallElement.calleeReferences(): KotlinCallReferences {
+    if (this is KtCallExpression && callsComputedValue()) return KotlinCallReferences.ComputedValue
     val references = calleeReferenceSite()?.references?.filterIsInstance<KtReference>().orEmpty()
     return if (references.isEmpty()) {
         KotlinCallReferences.Unresolved
     } else {
         KotlinCallReferences.Found(references)
     }
+}
+
+/**
+ * The callee is an expression that computes a value, as in `f(x)(y)`, `(f)(y)` and `a.f(x)(y)`. The references of that
+ * expression, if it has any, name its own calls and not the function that this call runs.
+ */
+internal fun KtCallExpression.callsComputedValue(): Boolean = calleeExpression.let {
+    it != null && it !is KtSimpleNameExpression
 }
 
 /** A supertype constructor's reference belongs to its user type, not the wrapper callee PSI. */

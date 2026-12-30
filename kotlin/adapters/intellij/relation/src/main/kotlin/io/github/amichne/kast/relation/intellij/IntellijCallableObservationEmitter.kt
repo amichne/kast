@@ -22,7 +22,7 @@ internal class IntellijCallableObservationEmitter(
     private val projection: IntellijK2RelationProjection,
     scope: CompiledRelationScope,
     private val collector: IntellijRelationCollector,
-    private val incomplete: (CalleeProviderItem, RelationLimitation) -> Boolean,
+    val incomplete: (CalleeProviderItem, RelationLimitation) -> Boolean,
     private val observation: io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation,
     cache: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
@@ -59,8 +59,17 @@ internal class IntellijCallableObservationEmitter(
         )
     private val supplierReader = IntellijCallbackSupplierInventory(callableContext, summaries)
 
+    fun retainInvokedValue(
+        candidate: CalleeProviderItem,
+        value: IntellijK2ResolvedDeclaration.InvokedValue,
+    ): Boolean =
+        when (value) {
+            is IntellijK2ResolvedDeclaration.FunctionInvocation -> retainFunctionInvocation(candidate, value)
+            is IntellijK2ResolvedDeclaration.ParameterInvocation -> retainParameterInvocation(candidate, value)
+        }
+
     fun retainFunctionInvocation(
-        candidate: CalleeProviderItem.Reference,
+        candidate: CalleeProviderItem,
         invocation: IntellijK2ResolvedDeclaration.FunctionInvocation,
     ): Boolean {
         val selected = CalleeProviderItem.CallbackSupplies(invocation.call, candidate.owner)
@@ -180,7 +189,7 @@ internal class IntellijCallableObservationEmitter(
     ): Boolean = namedReferences.retain(candidate, identity)
 
     fun retainParameterInvocation(
-        candidate: CalleeProviderItem.Reference,
+        candidate: CalleeProviderItem,
         resolved: IntellijK2ResolvedDeclaration.ParameterInvocation,
     ): Boolean {
         val evidence =
@@ -255,7 +264,7 @@ internal class IntellijCallableObservationEmitter(
     }
 
     private fun retainCallable(
-        candidate: CalleeProviderItem.Reference,
+        candidate: CalleeProviderItem,
         site: PsiElement,
         selectedTarget: RelationCallableTarget,
     ): Boolean {
