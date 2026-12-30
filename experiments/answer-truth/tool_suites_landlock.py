@@ -52,6 +52,8 @@ _EXECUTE, _WRITE_FILE, _READ_FILE, _READ_DIR = (1 << bit for bit in range(4))
 _REFER, _TRUNCATE = 1 << 13, 1 << 14
 # Removing and making entries of each kind.
 _CHANGE_ENTRIES = sum(1 << bit for bit in range(4, 13))
+# The first version that refuses the truncation of a file.
+_TRUNCATION = 3
 # A rule for a file takes these rights only.
 _OF_FILE = _EXECUTE | _WRITE_FILE | _READ_FILE | _TRUNCATE
 
@@ -94,8 +96,9 @@ def _rights(access: Access) -> int:
 def apply(rules: Rules) -> None:
     """Restrict this process, and each one that it starts, to the rules."""
     found = version()
-    # An older kernel refuses all moves between directories, and does not know the truncation of a file that is not open for writing.
-    known = (_rights(Access.READ) | _rights(Access.WRITE)) & ~(_REFER if found < 2 else 0) & ~(_TRUNCATE if found < 3 else 0)
+    if found < _TRUNCATION:
+        raise NoIsolation(f"NO_ISOLATION: Landlock {found} lets a session empty each file of the checkout; use Linux 6.2 or later, with Landlock {_TRUNCATION}")
+    known = _rights(Access.READ) | _rights(Access.WRITE)
     asked = _Ruleset(known)
     ruleset = _call("landlock_create_ruleset", _CREATE, ctypes.byref(asked), ctypes.c_size_t(ctypes.sizeof(asked)), ctypes.c_uint32(0))
     for rule in rules:
@@ -105,7 +108,7 @@ def apply(rules: Rules) -> None:
         except FileNotFoundError:
             continue
         try:
-            rights = _rights(rule.access) & known & (-1 if rule.path.is_dir() else _OF_FILE)
+            rights = _rights(rule.access) & (-1 if rule.path.is_dir() else _OF_FILE)
             if rights:
                 permitted = _PathRule(rights, opened)
                 _call("landlock_add_rule", _ADD_RULE, ctypes.c_int(ruleset), ctypes.c_int(_RULE_PATH), ctypes.byref(permitted), ctypes.c_uint32(0))

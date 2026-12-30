@@ -268,6 +268,18 @@ class AgentTest(unittest.TestCase):
         with unittest.mock.patch.object(landlock, "_CREATE", 100_000), self.assertRaisesRegex(landlock.NoIsolation, "NO_ISOLATION: landlock_create_ruleset"):
             landlock.apply(())
 
+    def test_a_landlock_that_permits_truncation_stops_the_run(self):
+        with unittest.mock.patch.object(landlock, "version", return_value=2), self.assertRaisesRegex(landlock.NoIsolation, "NO_ISOLATION: Landlock 2 "):
+            landlock.apply(())
+
+    def test_a_session_cannot_empty_a_file_of_the_checkout(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            source = root / "work/src/a.kt"
+            agent.subprocess.run(confined.around([sys.executable, "-I", "-c", "import os, sys; os.truncate(sys.argv[1], 0)", str(source)]), capture_output=True, check=False)
+            self.assertEqual("text", source.read_text(encoding="utf-8"))
+
     def test_the_installation_is_where_kast_looks_for_it(self):
         with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.shutil, "which", return_value="/x/kast"), \
                 unittest.mock.patch.dict(agent.os.environ, {"HOME": made, "XDG_DATA_HOME": "/elsewhere"}):

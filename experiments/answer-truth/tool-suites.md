@@ -167,7 +167,7 @@ exact each time, so expect a difference in time or cost and none in trusted answ
 
 These steps start no model. If one fails, the run does not start.
 
-1. **Check the machine** with `tool_suites_run.py check`. It proves the sandbox, the login and the installed Kast. `NO_ISOLATION` means that the
+1. **Check the machine** with `tool_suites_run.py check`. It proves the sandbox, the login and the installed Kast. Linux must be 6.2 or later. `NO_ISOLATION` means that the
    machine permits no sandbox, so no session can run there. On macOS this also happens inside another `sandbox-exec`, so start the run from a plain terminal. Each block repeats this check.
 2. **Install the Kast of the block.** A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
 3. **Build both checkouts.** For http4k, run `kspKotlin`, `:http4k-template-rocker:compileTestRocker` and `:http4k-connect-ksp-generator:kspTestKotlin`. Without the
