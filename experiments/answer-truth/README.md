@@ -10,6 +10,7 @@ agent studies were removed because source search was sufficient.
 [Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. Kast cost less there for both models.
 
 [The tool suites](tool-suites.md) use Promptfoo to compare agents with and without Kast on what its newest commands answer.
+[Outside use](outside-use.md) asks one question in many repositories, to show where Kast helps. Its screen is drawn, and no agent has run it.
 
 [Closure cases](#closure-cases) check each claim that a list is complete, on small projects that you can read in one sitting.
 

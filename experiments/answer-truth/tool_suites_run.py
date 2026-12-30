@@ -36,7 +36,8 @@ from pathlib import Path
 
 from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Verdict, Workspace, digest, grade, load, parse, read_results
 from tool_suites_agent import (
-    BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, Place, check_version, checkout, prove_isolation, question, skill_of, start_kast,
+    BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, Place, arm_text, check_version, checkout, prove_isolation, question, skill_of,
+    start_kast, task,
 )
 from tool_suites_provider import SetupError, Subject, described, program_version, setting
 from tool_suites_sandbox import NoIsolation, System
@@ -156,7 +157,7 @@ def check(arms: Sequence[Arm], subject: Subject, kast: Kast) -> None:
             version = check_version(arm, kast)
             if arm is not Arm.SOURCE:
                 start_kast(kast, checkout(case.workspace))
-            prove_isolation(case, arm, subject, kast, records)
+            prove_isolation(task(case, arm), arm, subject, kast, records)
             print(f"READY: {case.workspace.value} {arm.value}, Kast {version}", flush=True)
 
 
@@ -211,7 +212,7 @@ def session(case: Case, arm: Arm, out: Path) -> None:
         skill = None if arm is Arm.SOURCE else skill_of(arm, Path(unpacked))
         out.mkdir(mode=0o700)
         place = Place.make(out, case.inputs, skill)
-    (out / "question.txt").write_text(question(case.prompt, case.suite, arm, place), encoding="utf-8")
+    (out / "question.txt").write_text(question(case.prompt, place, arm_text(arm, case.suite, place.skill)), encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

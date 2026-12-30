@@ -170,6 +170,11 @@ public final class a.domain.NoSource {
              ("a/domain/From", "resolve", "a/domain/From.java")],
         )
 
+    def test_a_comma_in_a_class_name_belongs_to_the_name(self) -> None:
+        from callsite_oracle import _read
+        text = 'Compiled from "T.kt"\nfinal class p.T$one, two$1 extends q.L implements q.F<A, B>, q.G {\n}\n'
+        self.assertEqual(_read(text)[1], {"p/T$one, two$1": ["q/L", "q/F", "q/G"]})
+
     def test_a_generic_class_header_names_each_parent_once(self) -> None:
         from callsite_oracle import _read
         text = ("Compiled from \"From.java\"\n"

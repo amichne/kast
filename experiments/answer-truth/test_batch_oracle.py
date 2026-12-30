@@ -30,6 +30,22 @@ class DeclaredTest(unittest.TestCase):
         self.assertEqual([("name", 2, False), ("name", 8, True), ("helper", 9, False)],
                          [(f.name, f.line, f.is_override) for f in found])
 
+    def test_a_deprecation_that_spans_lines_is_found_and_a_call_above_is_no_annotation(self) -> None:
+        spans = ["@Deprecated(", '    "use other :)",', "    ReplaceWith(\"other()\"),", ")", "@JvmStatic", "context(scope: Scope)", "fun old() = 1"]
+        self.assertEqual((), bo.declared({FILE: spans}))
+        apart = ["@Deprecated(", '    "x"', ")", "val old = 1", "val y = call(", "    2", ")", "fun kept() = 1"]
+        self.assertEqual(["kept"], [f.name for f in bo.declared({FILE: apart})])
+
+    def test_a_deprecation_above_a_comment_is_found(self) -> None:
+        lines = ['@Deprecated("x", ReplaceWith("fun f(a)"))', "/**", " * one (two", " */", "fun old() = 1", "", "/** of new */", "fun new() = 2"]
+        self.assertEqual(["new"], [f.name for f in bo.declared({"A.kt": lines})])
+
+    def test_a_header_inside_a_string_is_no_function(self) -> None:
+        files = {"A.kt": ["fun real() =", "    error(\"Removed: 'fun gone(a: Int)'\")", 'fun other(a: String = "fun x(") = a']}
+        found = bo.declared(files)
+        self.assertEqual(["real", "other"], [f.name for f in found])
+        self.assertTrue(bo.mark(files, found)["A.kt"][2].startswith("@Deprecated("))
+
     def test_each_function_has_its_own_mark_and_no_line_moves(self) -> None:
         marked = bo.mark({FILE: SOURCE}, bo.declared({FILE: SOURCE}))[FILE]
         self.assertEqual(len(SOURCE), len(marked))
@@ -53,6 +69,11 @@ class ParseTest(unittest.TestCase):
         uses = self.parse((TEST, 3, 1, 1))
         self.assertEqual(frozenset(), uses[f"{FILE}:2:name"])
         self.assertEqual(1, len(uses[f"{FILE}:8:name"]))
+
+    def test_the_warnings_of_old_and_new_compilers_give_the_same_place(self) -> None:
+        for raw in ("w: file:///r/a/A.kt:12:5 'f' is deprecated. m", "w: /r/a/A.kt: (12, 5): 'f' is deprecated. m"):
+            found = oracle._KOTLIN_WARNING.match(raw)
+            self.assertEqual({"path": "/r/a/A.kt", "line": "12", "column": "5", "message": "'f' is deprecated. m"}, found and found.groupdict())
 
     def test_a_use_inside_a_marked_line_is_read_at_the_column_of_the_compiler(self) -> None:
         column = self.marked[FILE][7].index("helper") + 1
