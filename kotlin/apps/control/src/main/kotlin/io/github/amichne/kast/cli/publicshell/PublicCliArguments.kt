@@ -221,11 +221,8 @@ private fun lowerCommand(arguments: LexicalArguments): Refinement<PublicCliComma
 private fun lowerPublicCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val command = findCommand(arguments)
     if (command == null) return missingCommand(arguments)
-    arguments.options.keys
-        .firstOrNull { !it.accepts(command) }
-        ?.let { flag ->
-            return flag.irrelevant()
-        }
+    val refused = arguments.options.keys.firstOrNull { !it.accepts(command) }
+    if (refused != null) return refused.irrelevant()
     if (arguments.has(PublicCliFlag.HELP)) return Refinement.Refined(PublicCliCommand.Help(command))
     if (command == PublicCliCommandId.DESCRIBE) return describeCommand(arguments)
     if (command == PublicCliCommandId.RULE_CHECK) return ruleCheckCommand(arguments)
@@ -338,72 +335,5 @@ private fun commandInput(
     return when (val bindings = QueryParameterBindings.parse(arguments.values(PublicCliFlag.BIND))) {
         is Refinement.Refined -> Refinement.Refined(PublicCliInput.Bound(document, bindings.value))
         is Refinement.Rejected -> bindings
-    }
-}
-
-private fun describeCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    val selected =
-        when (arguments.words.size) {
-            1 -> null
-            2 ->
-                PublicCliCommandId.entries.singleOrNull { it.id == arguments.words[1] }
-                    ?: return PublicAgentCommand.parse(arguments.words[1])?.let { describeAgent(arguments, it) }
-                        ?: Refinement.Rejected(PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND)
-            else -> return Refinement.Rejected(PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND)
-        }
-    val section =
-        when (arguments[PublicCliFlag.SECTION]) {
-            null -> if (selected == null) PublicCliDescribeSection.INVENTORY else PublicCliDescribeSection.SUMMARY
-            "input" -> PublicCliDescribeSection.INPUT
-            "output" -> PublicCliDescribeSection.OUTPUT
-            "examples" -> PublicCliDescribeSection.EXAMPLES
-            else -> return PublicCliFlag.SECTION.invalidValue()
-        }
-    if (selected == null && section != PublicCliDescribeSection.INVENTORY)
-        return Refinement.Rejected(PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND)
-    return describeSelection(arguments, selected, section)
-}
-
-/** An agent command has one section, its output schema, which `--section output` may name. */
-private fun describeAgent(
-    arguments: LexicalArguments,
-    command: PublicAgentCommand,
-): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    val browseFlags =
-        setOf(PublicCliFlag.POINTER, PublicCliFlag.CURSOR, PublicCliFlag.MAX_RESULTS, PublicCliFlag.MAX_BYTES)
-    if (arguments.options.keys.any { it in browseFlags })
-        return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
-    return when (arguments[PublicCliFlag.SECTION]) {
-        null,
-        "output" -> Refinement.Refined(PublicCliCommand.DescribeAgent(command))
-        else -> PublicCliFlag.SECTION.invalidValue()
-    }
-}
-
-private fun describeSelection(
-    arguments: LexicalArguments,
-    selected: PublicCliCommandId?,
-    section: PublicCliDescribeSection,
-): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    val browseFlags =
-        setOf(PublicCliFlag.POINTER, PublicCliFlag.CURSOR, PublicCliFlag.MAX_RESULTS, PublicCliFlag.MAX_BYTES)
-    if (arguments.options.keys.none { it in browseFlags })
-        return Refinement.Refined(PublicCliCommand.Describe(selected, section))
-    if (
-        section !in setOf(PublicCliDescribeSection.INPUT, PublicCliDescribeSection.OUTPUT) ||
-            !arguments.has(PublicCliFlag.POINTER)
-    )
-        return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
-    return when (
-        val selection =
-            PublicSchemaSelection.parse(
-                requireNotNull(arguments[PublicCliFlag.POINTER]),
-                arguments[PublicCliFlag.CURSOR] ?: "0",
-                arguments[PublicCliFlag.MAX_RESULTS] ?: "16",
-                arguments[PublicCliFlag.MAX_BYTES] ?: "16384",
-            )
-    ) {
-        is Refinement.Rejected -> selection
-        is Refinement.Refined -> Refinement.Refined(PublicCliCommand.Describe(selected, section, selection.value))
     }
 }
