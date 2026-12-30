@@ -155,6 +155,10 @@ def _encode(d: Disagreement) -> Record:
     return {"site": d.site, "name": d.name, "compiler": list(d.compiler), "class_files": list(d.class_files)}
 
 
+class NotAdmitted(Exception):
+    """The last admission of the repository did not succeed, so no case can come from it."""
+
+
 @dataclass(frozen=True)
 class Pool:
     repository: str
@@ -165,6 +169,10 @@ class Pool:
 
     @staticmethod
     def read(work: Path) -> Pool:
+        """The pool of an admitted repository only."""
+        admission = json.loads((work / "admission.json").read_text(encoding="utf-8"))
+        if Outcome(admission["outcome"]) is not Outcome.ADMITTED:
+            raise NotAdmitted(f"NOT_ADMITTED: {admission['repository']} is {admission['outcome']}")
         document = json.loads((work / "key.json").read_text(encoding="utf-8"))
         return Pool(document["repository"], document["revision"], tuple(document["source_roots"]), tuple(document["omitted"]),
                     tuple(Pooled(f["site"], f["name"], Stratum(f["stratum"]), frozenset(f["outside"]), f["inside"]) for f in document["pooled"]))
@@ -202,7 +210,11 @@ def draw(pool: Pool, number: int, taken: Iterable[Case]) -> list[Case]:
 
 def command_draw(arguments: argparse.Namespace) -> int:
     chosen = CaseSet(arguments.set)
-    pools = {pool.repository: pool for pool in map(Pool.read, arguments.work)}
+    try:
+        pools = {pool.repository: pool for pool in map(Pool.read, arguments.work)}
+    except NotAdmitted as error:
+        print(error)
+        return 1
     wanted = {name: int(number) for name, _, number in (text.partition("=") for text in arguments.cases)}
     if wanted.keys() != pools.keys():
         print(f"INVALID_ARGUMENTS: --cases names {sorted(wanted)}, and the work directories hold {sorted(pools)}")
@@ -259,12 +271,22 @@ def compare(case: Case, asked: Asked, status: int, stdout: str) -> Compared:
         sites = {f"{use['file']}:{use['line']}" for use in [*answer["uses"], *answer["callable_reference_sites"]]}
         complete = answer["completeness"]["state"] == "COMPLETE"
     except (json.JSONDecodeError, KeyError, TypeError):
-        return Compared(case.id, asked, Match.NO_ANSWER, (), (), f"exit {status}: {stdout[-300:]}")
+        return Compared(case.id, asked, Match.NO_ANSWER, (), (), f"exit {status}: {refusal(stdout)}")
     outside = {site for site in sites if in_question(case, site) and not site.startswith(tuple(f"{module}/{root}/" for root in case.source_roots))}
     more, less = tuple(sorted(outside - asked.outside)), tuple(sorted(asked.outside - outside))
     if more or (less and complete):
         return Compared(case.id, asked, Match.DIFFERENT, more, less, "")
     return Compared(case.id, asked, Match.EQUAL if complete else Match.NOT_COMPLETE, more, less, "")
+
+
+def refusal(stdout: str) -> str:
+    """Why Kast gave no list: the type of the rejection, and the reasons for the files that it could not read."""
+    try:
+        rejection = json.loads(stdout)["document"]["rejection"]
+        summary = rejection["detail"]["evidence"]["original_evidence_summary_state"]["summary"]
+        return " ".join([rejection["type"], *summary["omission_reasons"]])
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return stdout[-300:]
 
 
 def in_question(case: Case, site: str) -> bool:
@@ -320,7 +342,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return command_draw(arguments)
     work = arguments.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    (work / "admission.json").unlink(missing_ok=True)
+    # A run that stops must not leave the key of an earlier run for `draw`.
+    for name in ("admission.json", "build.log", "uses.json", "key.json"):
+        (work / name).unlink(missing_ok=True)
     name, admission = admit(arguments.profile.resolve(), arguments.checkout.resolve(), work)
     text = json.dumps(admission.encode(name), indent=1)
     (work / "admission.json").write_text(text + "\n", encoding="utf-8")

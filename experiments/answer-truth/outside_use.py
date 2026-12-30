@@ -38,9 +38,10 @@ CASE_SCHEMA = "kast.answer-truth.outside-use.cases.v1"
 PROFILE_SCHEMA = "kast.answer-truth.outside-use.profile.v1"
 BASE_ARM = "source"
 
-# The size of each case, equal in all strata and chosen before the first draw.
+# The size of each case, equal in all strata and chosen before the first draw. Few functions with a unique name and a narrow
+# scope have a use outside their module, so a higher share of functions without a use gives that stratum more cases.
 FUNCTIONS = 20
-WITHOUT_USE = 8
+WITHOUT_USE = 18
 
 
 class Stratum(Enum):

@@ -188,7 +188,7 @@ class WarningsTest(unittest.TestCase):
 
 
 def pool(size=60):
-    functions = tuple(Pooled(f"m/src/main/kotlin/A.kt:{s}{n}", "f", stratum, frozenset({"n/B.kt:1"}) if n % 2 else frozenset(), "m/A.kt:1")
+    functions = tuple(Pooled(f"m/src/main/kotlin/A.kt:{s}{n}", "f", stratum, frozenset({"n/B.kt:1"}) if n % suite.FUNCTIONS >= suite.WITHOUT_USE else frozenset(), "m/A.kt:1")
                       for s, stratum in enumerate(Stratum, 1) for n in range(100, 100 + size))
     return admission.Pool("repo", "0" * 40, ("src/main/kotlin",), (), functions)
 
@@ -207,6 +207,12 @@ class DrawTest(unittest.TestCase):
     def test_a_small_pool_is_named(self):
         with self.assertRaisesRegex(admission.TooFew, "TOO_FEW_FUNCTIONS"):
             admission.draw(pool(), 9, ())
+
+    def test_only_an_admitted_repository_gives_cases(self):
+        with tempfile.TemporaryDirectory() as name:
+            (Path(name) / "admission.json").write_text(json.dumps({"repository": "repo", "outcome": "KAST_NOT_READY"}))
+            with self.assertRaisesRegex(admission.NotAdmitted, "NOT_ADMITTED: repo is KAST_NOT_READY"):
+                admission.Pool.read(Path(name))
 
     def test_each_decision_on_a_key(self):
         held = pool().functions
@@ -229,6 +235,13 @@ class CompareTest(unittest.TestCase):
                             ('{"error": 1}', admission.Match.NO_ANSWER), ("", admission.Match.NO_ANSWER)):
             with self.subTest(match):
                 self.assertIs(match, admission.compare(CASE, asked, 0, text).match)
+
+    def test_a_refusal_of_kast_has_its_reason(self):
+        summary = {"summary": {"omission_reasons": ["SOURCE_NOT_IMPORTED"]}}
+        rejection = {"type": "COMPLETION_UNPROVEN", "detail": {"evidence": {"original_evidence_summary_state": summary}}}
+        found = admission.compare(CASE, CASE.functions[0], 10, json.dumps({"document": {"rejection": rejection}}))
+        self.assertEqual((admission.Match.NO_ANSWER, "exit 10: COMPLETION_UNPROVEN SOURCE_NOT_IMPORTED"), (found.match, found.printed))
+        self.assertEqual("exit 1: no Host", admission.compare(CASE, CASE.functions[0], 1, "no Host").printed)
 
 
 class FrozenTest(unittest.TestCase):
