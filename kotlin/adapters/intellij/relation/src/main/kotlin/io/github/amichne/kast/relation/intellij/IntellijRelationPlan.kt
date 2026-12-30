@@ -224,7 +224,10 @@ internal fun IntellijRelationPlan.References.admit(
 ): IntellijRelationReferenceAdmission =
     when (val plan = confirmation) {
         is IntellijReferenceConfirmationPlan.ExactSymbol ->
-            if (plan.shape.admits(reference) || plan.shape.admitsPropertyCall(reference, subject, observation)) {
+            if (
+                plan.shape.admits(reference, observation) ||
+                    plan.shape.admitsPropertyCall(reference, subject, observation)
+            ) {
                 IntellijRelationReferenceAdmission.Admitted.ExactSymbol(reference, this)
             } else {
                 IntellijRelationReferenceAdmission.Skipped
@@ -240,14 +243,18 @@ internal fun IntellijRelationPlan.References.admit(
         )
     }
 
-private fun IntellijExactReferenceShape.admits(reference: KtReference): Boolean =
+private fun IntellijExactReferenceShape.admits(
+    reference: KtReference,
+    observation: IntellijReadObservation,
+): Boolean =
     // A jump label such as `return@Name` names a lambda, function body or loop, never a declaration. Native search
     // still offers it for a same-named declaration, so its shape is closed before K2 confirmation. A receiver label in
     // `this@Name` or `super@Name` names its enclosing declaration and stays admitted.
     !reference.element.isJumpLabel() &&
         when (this) {
             IntellijExactReferenceShape.ANY -> true
-            IntellijExactReferenceShape.CALL -> reference.hasCallShape()
+            IntellijExactReferenceShape.CALL ->
+                reference.hasCallShape() && !reference.element.readsStoredValueByName(observation)
             IntellijExactReferenceShape.TYPE ->
                 PsiTreeUtil.getParentOfType(reference.element, KtTypeReference::class.java, false) != null
         }

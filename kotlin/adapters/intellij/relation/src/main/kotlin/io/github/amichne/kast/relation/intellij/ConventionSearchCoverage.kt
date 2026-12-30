@@ -8,7 +8,11 @@ import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
@@ -24,7 +28,10 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
  * operator search follows the receiver type from declaration to declaration without a limit, so no read uses it.
  */
 internal sealed interface ConventionSearchCoverage {
-    /** Each use names the subject, so the name search holds every use. */
+    /**
+     * The name search holds every use, except in the syntax that [ConventionSiteSyntax.unreported] gives and that each
+     * read adds.
+     */
     data object NamedUses : ConventionSearchCoverage
 
     /** Elements of [syntax] can also call the subject. Their inventory is exhaustive by construction. */
@@ -55,7 +62,8 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(subject: PsiN
 
 /**
  * The elements of [syntax] in [searched] that can call [subject]. A plain function call is the only frequent element
- * that no convention can call, so K2 removes it before it enters the inventory.
+ * that no convention can call, so K2 removes it before it enters the inventory. K2 also gives each destructuring entry
+ * to the syntax that it proves, so two searches of one subject never read the same entry.
  */
 internal fun IntellijReadObservation.conventionSiteInventory(
     project: Project,
@@ -65,7 +73,20 @@ internal fun IntellijReadObservation.conventionSiteInventory(
 ): ConventionSiteSearch {
     val everywhere =
         ConventionSiteSearch.Inventory(project, syntax, conventionSiteScope(project, subject, searched)) { site ->
-            syntax != ConventionSiteSyntax.Invocation || site.canCallInvoke(this)
+            when (syntax) {
+                ConventionSiteSyntax.Invocation -> site.canCallInvoke(this)
+                is ConventionSiteSyntax.Destructuring -> !site.readsPropertyByName(this)
+                is NamedDestructuring -> !site.callsComponent(this)
+                is ConventionSiteSyntax.Operation,
+                ConventionSiteSyntax.IndexedRead,
+                ConventionSiteSyntax.IndexedWrite,
+                ConventionSiteSyntax.Loop,
+                is ConventionSiteSyntax.Delegate,
+                WhenEquality,
+                CollectionLiteral,
+                is ConventionSiteSyntax.JavaStatement,
+                is RecordPattern -> true
+            }
         }
     if (syntax != ConventionSiteSyntax.Invocation) return everywhere
     return when (val owner = InvokeOwner.of(subject)) {
@@ -94,10 +115,22 @@ private fun IntellijK2RelationProjection.isConventionSubject(function: KtNamedFu
         when (val symbol = function.symbol) {
             is KaNamedFunctionSymbol ->
                 symbol.isOperator ||
-                    symbol.allOverriddenSymbols.any { (it as? KaNamedFunctionSymbol)?.isOperator == true }
+                    symbol.allOverriddenSymbols.any { (it as? KaNamedFunctionSymbol)?.isOperator == true } ||
+                    function.conventionSyntax() != null && canJoinOperator(symbol)
             else -> false
         }
     }
+
+/**
+ * A type can inherit this function beside an operator function of the same signature. The compiler merges the two, so
+ * an operator on that type calls this function although it has no `operator` modifier.
+ */
+private fun KaSession.canJoinOperator(function: KaNamedFunctionSymbol): Boolean {
+    val owner = function.containingDeclaration as? KaNamedClassSymbol
+    return owner != null &&
+        owner.modality != KaSymbolModality.FINAL &&
+        function.visibility != KaSymbolVisibility.PRIVATE
+}
 
 internal fun KtParameter.isDataComponent(): Boolean =
     hasValOrVar() &&

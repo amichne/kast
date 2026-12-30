@@ -110,6 +110,24 @@ class NativeLibrarySubjectTest : NativeLibraryFixture() {
         assertEquals(listOf("useJavaAccessor"), callers.facts.map { it.source.name.value })
     }
 
+    /** `(val name) = file` reads a compiled property by its name, and native search never reports the entry. */
+    fun testCompiledPropertiesListTheEntriesThatReadThemByName() {
+        module.compileWith { nameBasedDestructuring = "complete" }
+        val fixture = libraryFixture(NAMED_ENTRIES)
+        for (meaning in listOf(RelationMeaning.References, RelationMeaning.Callers)) {
+            val getter = fixture.complete(meaning) { javaMember("java.io.File", "getName") }
+            assertEquals(listOf("useJavaGetterEntry"), getter.facts.map { it.source.name.value })
+        }
+        val length =
+            fixture.complete(RelationMeaning.References) {
+                (classlike("kotlin.String") as KtClassOrObject).declarations.single { it.name == "length" }
+                    as PsiNamedElement
+            }
+        assertEquals(listOf("useLength", "useLengthEntry"), length.facts.map { it.source.name.value }.sorted())
+        val field = fixture.complete(RelationMeaning.References) { javaMember("java.awt.Point", "x") }
+        assertEquals(listOf("useJavaFieldEntry"), field.facts.map { it.source.name.value })
+    }
+
     /** A compiled convention method also answers an operator, which native search misses for compiled declarations. */
     fun testCompiledJavaConventionUsesFailClosed() {
         val read = libraryFixture().read(RelationMeaning.References) { javaMember("java.io.File", "compareTo") }
@@ -236,10 +254,10 @@ class NativeLibrarySubjectTest : NativeLibraryFixture() {
     private fun classlike(name: String): PsiNamedElement =
         KotlinFullClassNameIndex.get(name, project, GlobalSearchScope.allScope(project)).single()
 
-    private fun libraryFixture(): NativeReferenceFixture {
+    private fun libraryFixture(source: String = SOURCE): NativeReferenceFixture {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareReferenceFixture(callerSource = SOURCE)
+            fixture = prepareReferenceFixture(callerSource = source)
             ModuleRootModificationUtil.updateModel(module) { roots ->
                 val library = roots.moduleLibraryTable.createLibrary("subject-stdlib").modifiableModel
                 val jar = Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
@@ -267,6 +285,16 @@ private val SINGLE_USES =
 private val VARARG_USES = setOf("vararg")
 
 private const val FILTER = "kotlin.collections.filterNotNull"
+
+private val NAMED_ENTRIES =
+    """
+    package consumer
+    fun useLength(text: String) = text.length
+    fun useLengthEntry(text: String): Int { (val size = length) = text; return size }
+    fun useJavaGetterEntry(file: java.io.File): String { (val name) = file; return name }
+    fun useJavaFieldEntry(point: java.awt.Point): Int { (val left = x) = point; return left }
+    """
+        .trimIndent()
 
 private val SOURCE =
     """

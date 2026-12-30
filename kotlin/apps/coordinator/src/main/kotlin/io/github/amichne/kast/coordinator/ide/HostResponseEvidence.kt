@@ -17,10 +17,12 @@ internal enum class HostResponseOperation {
     DIAGNOSTIC_CHECK,
     DECLARED_EFFECTS_CHECK,
     CALL_REPLACEMENT_PLAN,
+    INSPECTION_RUN,
     CHANGE_PLAN,
     CHANGE_APPLY,
     CHANGE_RECOVER,
     CHANGE_RESTORE,
+    CHANGE_CLEANUP,
 }
 
 internal fun HostOperation.responseOperation(): HostResponseOperation =
@@ -35,9 +37,11 @@ internal fun HostOperation.responseOperation(): HostResponseOperation =
                 HostReadOperation.DIAGNOSTIC_CHECK -> HostResponseOperation.DIAGNOSTIC_CHECK
                 HostReadOperation.DECLARED_EFFECTS_CHECK -> HostResponseOperation.DECLARED_EFFECTS_CHECK
                 HostReadOperation.CALL_REPLACEMENT_PLAN -> HostResponseOperation.CALL_REPLACEMENT_PLAN
+                HostReadOperation.INSPECTION_RUN -> HostResponseOperation.INSPECTION_RUN
             }
         is HostOperation.Plan -> HostResponseOperation.CHANGE_PLAN
         is HostOperation.Restore -> HostResponseOperation.CHANGE_RESTORE
+        is HostOperation.Cleanup -> HostResponseOperation.CHANGE_CLEANUP
         is HostOperation.Mutation ->
             when (kind) {
                 HostedMutationOperation.CHANGE_APPLY -> HostResponseOperation.CHANGE_APPLY

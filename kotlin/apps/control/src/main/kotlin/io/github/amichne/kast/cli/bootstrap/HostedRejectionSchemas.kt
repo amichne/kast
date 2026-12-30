@@ -30,13 +30,15 @@ internal object HostedRejectionSchemas {
             CanonicalOperation.CHANGE_PLAN,
             CanonicalOperation.CHANGE_APPLY,
             CanonicalOperation.CHANGE_RECOVER,
-            CanonicalOperation.CHANGE_RESTORE -> endpoint
+            CanonicalOperation.CHANGE_RESTORE,
+            CanonicalOperation.CHANGE_CLEANUP -> endpoint
             CanonicalOperation.WORKSPACE_LIFECYCLE,
             CanonicalOperation.QUERY_RUN,
             CanonicalOperation.SOURCE_READ,
             CanonicalOperation.DIAGNOSTIC_CHECK,
             CanonicalOperation.DECLARED_EFFECTS_CHECK,
             CanonicalOperation.CALL_REPLACEMENT_PLAN,
+            CanonicalOperation.INSPECTION_RUN,
             CanonicalOperation.CHANGE -> transport
         }
 

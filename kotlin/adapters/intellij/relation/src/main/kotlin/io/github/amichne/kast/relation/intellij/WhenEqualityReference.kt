@@ -7,6 +7,7 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.source.resolve.ResolveCache
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -21,6 +22,14 @@ import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression
 import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
+
+/** `when (value) { other -> … }` calls `equals`. */
+internal data object WhenEquality : ConventionSiteSyntax {
+    override val spellings = listOf("when")
+
+    override fun admits(element: PsiElement): Boolean =
+        element is KtWhenConditionWithExpression && element.comparedWhen() != null
+}
 
 /**
  * `when (value) { other -> … }` calls `value.equals(other)`. The Kotlin plugin has no reference for that call, so its
@@ -44,6 +53,7 @@ internal fun KaSession.conventionSymbols(reference: KtReference): Collection<KaS
             val compared = reference.expression.comparedWhen()?.let { subjectType(it) }
             listOfNotNull(compared?.let { equality(it) } ?: equality(buildClassType(StandardClassIds.Any)))
         }
+        is CollectionLiteralReference -> calledFunction(reference)
         else -> reference.resolveToSymbols()
     }
 

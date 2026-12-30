@@ -7,6 +7,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
@@ -174,7 +175,8 @@ internal fun IntellijReferenceTargetResult.unlessOpen(
     val target = plan.kotlinTarget
     val open =
         target is KotlinUseTarget.Named && site is KtSimpleNameExpression && target.isOpenAt(site, observation) ||
-            plan.conventionSyntax?.admits(site) == true && site.hasOpenConventionOperand(observation)
+            (site is KtDestructuringDeclarationEntry || plan.conventionSyntax?.admits(site) == true) &&
+                site.hasOpenConventionOperand(observation)
     return if (open) IntellijReferenceTargetResult.Unresolved else this
 }
 

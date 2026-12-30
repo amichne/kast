@@ -10,6 +10,9 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
+import io.github.amichne.kast.protocol.contract.ChangeCleanupQualification
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRejection
+import io.github.amichne.kast.protocol.contract.ChangeCleanupResult
 import io.github.amichne.kast.protocol.contract.ChangePlanQualification
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangePlanResult
@@ -22,6 +25,9 @@ import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
+import io.github.amichne.kast.protocol.contract.InspectionRunQualification
+import io.github.amichne.kast.protocol.contract.InspectionRunRejection
+import io.github.amichne.kast.protocol.contract.InspectionRunResult
 import io.github.amichne.kast.protocol.contract.OperationQualification
 import io.github.amichne.kast.protocol.contract.OperationRejection
 import io.github.amichne.kast.protocol.contract.OperationResult
@@ -79,6 +85,15 @@ val callReplacementPlanCliProjector =
         CanonicalCallReplacementPlanCliDocuments.project(outcome)
     }
 
+val inspectionRunCliProjector =
+    OperationOutcomeProjector<
+        InspectionRunResult,
+        InspectionRunQualification,
+        InspectionRunRejection,
+    > { outcome ->
+        CanonicalInspectionCliDocuments.projectRun(outcome)
+    }
+
 val changePlanCliProjector =
     OperationOutcomeProjector<
         ChangePlanResult,
@@ -113,6 +128,15 @@ val changeRestoreCliProjector =
         ChangeRestoreRejection,
     > { outcome ->
         CanonicalChangeRestoreCliDocuments.project(outcome)
+    }
+
+val changeCleanupCliProjector =
+    OperationOutcomeProjector<
+        ChangeCleanupResult,
+        ChangeCleanupQualification,
+        ChangeCleanupRejection,
+    > { outcome ->
+        CanonicalInspectionCliDocuments.projectCleanup(outcome)
     }
 
 fun <

@@ -2,28 +2,22 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.fileTypes.FileType
-import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiForeachStatement
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiRecordComponent
 import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiResourceListElement
-import com.intellij.psi.search.FileTypeIndex
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.tree.IElementType
-import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
-import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.call
-import io.github.amichne.kast.workspace.intellij.read.search
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.lexer.KtSingleValueToken
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -40,7 +34,6 @@ import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPropertyDelegate
 import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtUnaryExpression
-import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression
 
 /**
  * The syntax that can call one convention subject. The subject's name fixes it, so no site needs K2 work to enter the
@@ -125,14 +118,6 @@ internal sealed interface ConventionSiteSyntax {
             element is KtDestructuringDeclarationEntry && element.calledPosition() == position
     }
 
-    /** `when (value) { other -> … }` calls `equals`. */
-    data object WhenEquality : ConventionSiteSyntax {
-        override val spellings = listOf("when")
-
-        override fun admits(element: PsiElement): Boolean =
-            element is KtWhenConditionWithExpression && element.comparedWhen() != null
-    }
-
     /** A Java statement that calls a method of its value: a loop calls `iterator`, and a resource calls `close`. */
     data class JavaStatement(val keyword: String, val statement: Class<out PsiElement>) : ConventionSiteSyntax {
         override val spellings = listOf(keyword)
@@ -148,7 +133,11 @@ internal sealed interface ConventionSiteSyntax {
     companion object {
         /** Syntax that calls [subject] and that native search never reports, whatever its receiver. */
         fun unreported(subject: PsiNamedElement): List<ConventionSiteSyntax> =
-            calls(subject) + listOfNotNull(subject.accessedComponent()?.let(::recordPattern))
+            calls(subject) +
+                listOfNotNull(
+                    subject.accessedComponent()?.let(::recordPattern),
+                    subject.destructuredNames().takeIf { it.isNotEmpty() }?.let(::NamedDestructuring),
+                )
 
         private fun recordPattern(component: PsiRecordComponent): ConventionSiteSyntax? =
             component.containingClass?.name?.let { RecordPattern(it, component.position()) }
@@ -174,6 +163,7 @@ internal sealed interface ConventionSiteSyntax {
                 ConventionCallRole.GET_VALUE.functionName -> Delegate(writes = false)
                 ConventionCallRole.SET_VALUE.functionName -> Delegate(writes = true)
                 ConventionCallRole.INVOKE.functionName -> Invocation
+                COLLECTION_LITERAL_FUNCTION -> CollectionLiteral
                 else ->
                     COMPONENT.matchEntire(name)?.let { Destructuring(it.groupValues[1].toInt() - 1) }
                         ?: OPERATOR_TOKENS[name]?.let(::Operation)
@@ -305,21 +295,36 @@ internal sealed interface ConventionSiteSearch {
         ): Boolean =
             try {
                 val manager = PsiManager.getInstance(project)
-                files.conventionFiles(syntax.fileType, admission, observation).all { file ->
+                candidates(admission, observation).all { file ->
                     admission.check()
                     val psi = observation.call(IntellijReadCall.PSI_FIND_FILE) { manager.findFile(file) }
                     when {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
                         !spells(psi.viewProvider.contents) -> true
                         else ->
-                            psi.conventionSites(admission, syntax::admits).filter(admits).all {
-                                references.process(it, collector, process)
+                            psi.conventionSites(admission, syntax::admits).all { site ->
+                                admission.check()
+                                !admits(site) || references.process(site, collector, process)
                             }
                     }
                 }
             } catch (_: NativeRelationScopeStopped) {
                 false
             }
+
+        /** The word index selects the files with a property's name, so the read of a property opens no other file. */
+        private fun candidates(
+            admission: NativeRelationScopeAdmission,
+            observation: IntellijReadObservation,
+        ): List<VirtualFile> =
+            if (syntax is NamedDestructuring)
+                files.filesNaming(
+                    names = syntax.names,
+                    project = project,
+                    admission = admission,
+                    observation = observation,
+                )
+            else files.conventionFiles(syntax.fileType, admission, observation)
 
         /** Reads [sites] in place of every file. */
         fun offer(
@@ -334,44 +339,6 @@ internal sealed interface ConventionSiteSearch {
         private fun spells(text: CharSequence): Boolean =
             syntax.spellings.isEmpty() || syntax.spellings.any { text.contains(it) }
     }
-}
-
-/** The files of one language in this scope, in path order. */
-internal fun GlobalSearchScope.conventionFiles(
-    type: FileType,
-    admission: NativeRelationScopeAdmission,
-    observation: IntellijReadObservation,
-): List<VirtualFile> {
-    val found = mutableListOf<VirtualFile>()
-    val _ =
-        observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
-            FileTypeIndex.processFiles(
-                type,
-                { file ->
-                    search.callbackEntered()
-                    admission.check()
-                    found += file
-                    true
-                },
-                admission.wrap(this),
-            )
-        }
-    return found.sortedBy(VirtualFile::getPath)
-}
-
-/** Each element of this file that [admits] accepts, in source order. */
-internal fun PsiFile.conventionSites(
-    admission: NativeRelationScopeAdmission,
-    admits: (PsiElement) -> Boolean,
-): List<PsiElement> {
-    val sites = mutableListOf<PsiElement>()
-    PsiTreeUtil.processElements(this) { element ->
-        ProgressManager.checkCanceled()
-        admission.check()
-        if (admits(element)) sites += element
-        true
-    }
-    return sites
 }
 
 /** The references of the sites of [syntax] that native search did not deliver. */

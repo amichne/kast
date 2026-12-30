@@ -16,7 +16,11 @@ keywords:
 icon: "terminal"
 ---
 
-Kast gives each declaration an exact reference. Your agent can follow a relationship from that reference or combine two sets of declarations. Neither operation needs to guess which `save` a name refers to.
+You ask who calls `charge` and `refund`, and you get two names. “Do we have a test for each of those?”
+
+If all you kept is the names, you have to find the functions again. Kast keeps the declarations. The answer to your first question is the starting point for your second.
+
+There are only a few moves. **Pick** a set. **Follow** a relationship from it. **Filter** it. **Combine** it with a set you saved.
 
 | Question | Operation |
 | --- | --- |
@@ -36,7 +40,7 @@ To inspect the declaration itself, copy the [exact reference](/find-uses#select-
 
 ## Name a declaration in a file you commit
 
-An exact reference expires, so a committed script cannot hold one. A declaration key does not expire. Read it once:
+You’ll want to ask the same question tomorrow. An exact reference expires, so a script in your repository can’t hold one. A declaration key lasts. Read it once:
 
 ```shell
 kast query --name refund --kind function --in orders --fields key --json \
@@ -49,9 +53,14 @@ Copy the `value` of the declaration you mean. Then start any query from it, toda
 kast query --key 'v1:function:shop.orders.refund:(shop.orders.Order)' --relation callers
 ```
 
-The key holds the kind, the qualified name, and what tells overloads apart: type parameters with their bounds, the receiver, and the parameter types. It stays the same when the declaration moves within its file or to another file of the package, when the Host restarts, and in another checkout of the repository. It changes when you rename the declaration or its package, or change a parameter type. Kast then rejects the query and lists the declarations that have the same name, with the key of each one.
+The key holds the kind, the qualified name, and what tells overloads apart: type parameters with their bounds, the receiver, and the parameter types.
 
-Kast also rejects a key that more than one declaration has, such as a `main` function in two modules. Add `--in` or `--source-set` to choose one. Two private functions with the same signature in one directory cannot be told apart by a key, so select those by file and line. A declaration in a function body or in generated source has no key, and the `key` field says why.
+- **It stays the same** when the declaration moves within its file or to another file of the package, when the Host restarts, and in another checkout of the repository.
+- **It changes** when you rename the declaration or its package, or change a parameter type. Kast then rejects the query and lists the declarations that have the same name, with the key of each one.
+
+What if two declarations have the same key, such as a `main` function in two modules? Kast rejects the key until you add `--in` or `--source-set` to choose one. A key can’t tell apart two private functions with the same signature in one directory, so select those by file and line. A declaration in a function body or in generated source has no key, and the `key` field says why.
+
+### Name a function of a library
 
 A function of the JDK or of another library has a key too. Name its package to read the key:
 
@@ -68,11 +77,21 @@ kast query --key 'v1:library:java_method:java.nio.file.Path.of:(java.lang.String
   --relation references --output occurrences
 ```
 
-A compiled Kotlin function that is an operator, or a Java method that Kotlin can call as one, gives a partial answer. In Kotlin, `a < b` calls `java.io.File.compareTo` without its name, and Kast does not search for such calls of a library. A Java method with too few parameters for the operator cannot be called this way, so Kast can prove its list: `a[i]` passes an index, which `AtomicReference.get()` does not take.
+Is the function an operator? Then the answer is partial. In Kotlin, `a < b` calls `java.io.File.compareTo` without its name, and Kast does not search for such calls of a library. This covers a compiled Kotlin operator and a Java method that Kotlin can call as one.
+
+A Java method with too few parameters for the operator can’t be called this way, so Kast can prove its list. `a[i]` passes an index, and `AtomicReference.get()` takes none.
 
 A library key names no version, so it stays the same after an update of the library. When the build holds more than one copy of the function, such as two JDKs, the query reads the uses of each copy. A library key takes no `--in` or `--source-set`, and a class, constructor, property or field of a library has no key.
 
-The answer is partial when a module compiles against a library or a JDK that Kast cannot read, because each file of that module can hold a use that Kast does not see. The omission has the cause `UNREADABLE_LIBRARY` and names one such library and its module. Build the missing archive or directory, or repair the dependency, run `kast stop`, and run the query again. When the library is below `.kotlin/metadata`, change a Gradle build file instead, because only a new import of the build makes that directory again. A `references` query with `--relation-in` looks only at the modules that have source in that directory and at the modules that they depend on. A `callers` query looks at each module, because a module elsewhere can pass the function as a value to a caller in the directory. These cases give no such omission:
+#### When Kast cannot read a library
+
+Suppose a module compiles against a library or a JDK that Kast cannot read. Each file of that module can hold a use that Kast does not see, so the answer is partial. The omission has the cause `UNREADABLE_LIBRARY` and names one such library and its module.
+
+Build the missing archive or directory, or repair the dependency, run `kast stop`, and run the query again. When the library is below `.kotlin/metadata`, change a Gradle build file instead, because only a new import of the build makes that directory again.
+
+A `references` query with `--relation-in` looks only at the modules that have source in that directory and at the modules that they depend on. A `callers` query looks at each module, because a module elsewhere can pass the function as a value to a caller in the directory.
+
+These cases give no such omission:
 
 - `fileTree("libs")` adds no library for an archive that did not exist at the Gradle import. Build the archive before Kast imports the build.
 - An included build can replace a library with its source. A call then uses the function in that source, so ask for the key of the source function too.
@@ -87,7 +106,7 @@ Add a filter to keep only the declarations that match it. For example, list ever
 kast query --all --kind function --in orders --modifier suspend --fields name,location
 ```
 
-Lambdas and anonymous functions, such as `fun(id: String): Order { ... }`, are expressions, not declarations. No list contains them.
+No list contains lambdas or anonymous functions, such as `fun(id: String): Order { ... }`. Kotlin treats them as expressions.
 
 | Flag | What it keeps |
 | --- | --- |
@@ -102,7 +121,9 @@ Lambdas and anonymous functions, such as `fun(id: String): Order { ... }`, are e
 | `--not-called-in DIR` | [Functions that no source below this directory calls](/test-calls). |
 | `--visibility LIST` | Declarations with one of these visibilities. |
 
-Write each class with its qualified name, such as `kotlin.String`. The Kotlin compiler evaluates each filter, so an import alias or a type that the source does not write still matches. A type filter compares the class itself: it finds no subtype, and no type parameter that the class bounds. A filter that takes a list keeps a declaration with any of its values. Repeat a filter to require more than one: `--modifier suspend --modifier inline` keeps functions with both.
+- **Write each class with its qualified name**, such as `kotlin.String`. The Kotlin compiler evaluates each filter, so an import alias or a type that the source does not write still matches.
+- **A type filter compares the class itself.** It finds no subtype, and no type parameter that the class bounds.
+- **A list means any, a repeat means all.** `--modifier suspend,inline` keeps functions with either one. `--modifier suspend --modifier inline` keeps functions with both.
 
 `--none` takes one part. Repeat it to require that several are absent, as in `--none annotation --none receiver`. `--none modifier` means none of the modifiers that `--modifier` accepts, so a declaration with only another keyword passes, such as `lateinit`, `tailrec`, `inner`, `enum`, `companion`, `private` or the Java `static`. For a function without parameters, use `--parameters '()'`.
 
@@ -146,7 +167,7 @@ The facts do not say if a type parameter belongs to the function or to its class
 
 ## Follow several relationships
 
-Each `--relation` adds a step. For example, with `ref` set to an interface member, find implementations and then their callers.
+Each `--relation` adds a step, and the order matters. With `ref` set to an interface member, this finds the implementations and then their callers.
 
 ```shell
 kast recipe collect --ref "$ref" --relation implementations --relation callers
@@ -181,7 +202,11 @@ Choose from `references`, `callers`, `callees`, `implementations`, `inheritors`,
 | `--with RESULT` | Left rows with a match in the other result. |
 | `--without RESULT` | Left rows with no match. |
 
-Use the retained reference in place of `RESULT`. Kast applies stages in order. To keep the question in a file, [put the other set in the same request](#keep-a-question-in-one-file). `--minus` and `--without` require a complete right side: one omission there could put a spurious row in the answer.
+Use the retained reference in place of `RESULT`. Kast applies stages in order. To keep the question in a file, [put the other set in the same request](#keep-a-question-in-one-file).
+
+Kast accepts an incomplete set on the right of `--intersect`. If a function is on both lists, finding one more entry tomorrow won’t take it off either.
+
+Subtraction works the other way. Miss one entry on the right and a wrong row can stay in the answer. That’s why `--minus` and `--without` require a complete right side.
 
 ## Keep a question in one file
 
@@ -222,7 +247,9 @@ Give the file the type `QUERY_FILE`, and put the run in `request`. In `parameter
 kast recipe collect --request callers.json --bind 'target=v1:function:shop.orders.refund:(shop.orders.Order)'
 ```
 
-A parameter is a `DECLARATION_KEY`, a `DIRECTORY` or a `PACKAGE`, and Kast accepts it only in a field of that kind. Every declared parameter needs a use and a value. Kast rejects a query file that holds a reference, a retained result or an impact seed, because each of them expires. It also rejects an `AT_LOCATION` source, because an edit can put another declaration at that offset. Start from a declaration key instead.
+A parameter is a `DECLARATION_KEY`, a `DIRECTORY` or a `PACKAGE`, and Kast accepts it only in a field of that kind. Every declared parameter needs a use and a value.
+
+A committed file has to mean the same thing tomorrow. So Kast rejects a query file that holds a reference, a retained result or an impact seed, because each of them expires. It also rejects an `AT_LOCATION` source, because an edit can put another declaration at that offset. Start from a declaration key instead.
 
 ## Read a retained result
 
@@ -232,6 +259,6 @@ Set `RESULT_REF` to the reference after `Result:`.
 kast result read --ref "$RESULT_REF"
 ```
 
-This returns one page of stored evidence. Use the returned cursors for additional pages. A page alone cannot tell you [whether the answer is complete](/answers).
+This returns one page of stored evidence. Use the returned cursors for more. A page alone can’t tell you [whether the answer is complete](/answers).
 
 References expire after 10 minutes by default. After a source edit or Host restart, select the declarations again and rebuild any sets you need.

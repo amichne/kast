@@ -15,7 +15,7 @@ run = ".github/tools/mintlify/install.sh"
 
 ["docs:mintlify-runtime"]
 extends = "fixed"
-description = "Verify validator network handling and public table layout in Chrome"
+description = "Verify validator network handling, public table layout and live results in Chrome"
 run = "npm test --prefix .github/tools/mintlify"
 
 ["docs:mintlify-validate"]

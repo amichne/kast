@@ -11,9 +11,9 @@ keywords:
 icon: "archive-restore"
 ---
 
-For another worktree on this machine, run your query as usual. With shared dependencies, Kast [automatically looks for a compatible local index and Gradle model](/workspace-settings).
+The first query in a new workspace pays for the index. If a machine you trust has already built a compatible index, you can bring it over and skip the cost of indexing the libraries and the JDK.
 
-Use an archive to bring an index from a trusted CI job or another machine. A compatible index can save a new workspace the cost of indexing its libraries and JDK.
+For another worktree on this machine, you don’t need an archive. Run your query as usual. With shared dependencies, Kast [looks for a compatible local index and Gradle model](/workspace-settings) by itself.
 
 <Warning>
   Only import files from a trusted producer. Keep archives private. They can reveal source, dependency and project information.
@@ -60,7 +60,7 @@ Import does not create a workspace or grant trust. Existing workspaces keep thei
 Add `--include-project` when you control both machines and have a private cache. The checkout directory can change name or depth. Keep the IDE distribution, workspace store path and Gradle home path the same. Supply the Gradle distribution, dependencies and JDKs separately.
 
 <Accordion title="Export a prepared model and check when Kast can reuse it">
-  The original Gradle import tells IntelliJ which modules, source roots, libraries and JDKs belong to the build. If the saved model is current, Kast can start a new Host without starting a Gradle daemon. The Host refreshes the changed source files and uses IntelliJ to resolve Kotlin references. An index alone cannot supply the build model.
+  The original Gradle import tells Kast which modules, source roots, libraries and JDKs belong to the build. If the saved model is current, Kast can start a new Host without starting a Gradle daemon. The Host refreshes the changed source files and resolves Kotlin references. An index alone cannot supply the build model.
 
   ```shell
   # On the producer
@@ -87,7 +87,7 @@ Add `--include-project` when you control both machines and have a private cache.
 
   The archive contains no generated sources. If your build creates source files during Gradle import, restore the matching files separately before opening the checkout or use the portable index so Gradle runs.
 
-  Keep Gradle's cached dependencies at the same paths, and restore them before you import the index. Export records a SHA-256 digest of each cached JAR. Import keeps the library indexes of each JAR whose bytes match, even when its modification time differs. IntelliJ indexes a JAR with other bytes again during the first query, and also each JAR that was absent at import.
+  Keep Gradle's cached dependencies at the same paths, and restore them before you import the index. Export records a SHA-256 digest of each cached JAR. Import keeps the library indexes of each JAR whose bytes match, even when its modification time differs. Kast indexes a JAR with other bytes again during the first query, and also each JAR that was absent at import.
 
   If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
 

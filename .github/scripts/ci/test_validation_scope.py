@@ -250,8 +250,10 @@ class ValidationScopeTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(ALL_CHECKS, classify_paths((path,)))
 
-    def test_documentation_consumers_cover_navigation(self):
-        for path in ("docs/public/docs.json", "docs/public/sidebar-toggle.js"):
+    def test_documentation_consumers_cover_navigation_and_results(self):
+        for path in (
+            "docs/public/docs.json", "docs/public/sidebar-toggle.js", "docs/public/results.js", "docs/results.json",
+        ):
             self.assertEqual(DOCS, classify_paths((path,)))
 
     def test_product_sources_and_packaging_do_not_need_mintlify_or_graph_inspection(self):

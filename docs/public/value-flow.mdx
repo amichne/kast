@@ -11,7 +11,7 @@ keywords:
 icon: "route"
 ---
 
-Does the customer’s email reach `Transport.send`? Searching for `customer` loses the trail as soon as the value changes names.
+Does the customer’s email leave your system?
 
 ```kotlin
 fun checkout() {
@@ -25,19 +25,23 @@ fun render(customer: Customer) {
 }
 ```
 
-Within `checkout`, Kast follows the return value into the local variable. Across the call to `render`, it connects the argument to the parameter. Inside `render`, it follows the `email` property through `to` to the send call.
+Search for `customer` and you lose the trail at `to`. The value changed names.
+
+Kast follows the value itself. In `checkout`, it goes from the call into the local variable. At `render(customer)`, it goes from the argument to the parameter. Inside `render`, it goes through `email` and `to`, and arrives at `Transport.send`.
 
 <img src="/images/value/value-flow.svg" alt="The value returned by loadCustomer passes through render. Its email reaches Transport.send, an external call." />
 
 ## Read where the path stops
 
-Your agent can show that the email reaches the call site. It cannot say whether the external service stores the address or sends a message. The path stops at `EXTERNAL_CALL` because Kast cannot inspect that implementation.
+So yes, the email reaches the send call. What happens to it there? Kast can’t say. The path stops at `EXTERNAL_CALL`, because Kast cannot inspect that implementation.
 
-Each step has a source location. For an incomplete result, the agent should report where the paths stopped and how many stopped there. A complete trace from one call still says nothing about other calls to `loadCustomer`.
+Every step has a source location, so you can check the path line by line. For an incomplete result, the agent should report where the paths stopped and how many stopped there.
+
+One more limit. A complete trace from one call says nothing about the other calls to `loadCustomer`.
 
 ## Choose a call
 
-The agent starts from one invocation, not every value of type `Customer`. To reproduce the trace, [select the exact declaration](/find-uses#select-an-overload) and save its reference as `ref`.
+A trace starts from one call. To reproduce this one, [select the exact declaration](/find-uses#select-an-overload) and save its reference as `ref`.
 
 ```shell
 kast find loadCustomer --fields ref

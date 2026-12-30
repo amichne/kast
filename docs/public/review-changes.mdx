@@ -10,9 +10,16 @@ keywords:
 icon: "git-pull-request"
 ---
 
-> Use Kast to review my branch against `main`. Check each unchanged use against the new declaration. For each bug, cite the file, line and behavior that changed. Report any gaps separately. Don’t edit files.
+Would you approve this change?
 
-Check the base revision in the agent’s tool activity:
+```diff
+-fun transfer(from: Account, to: Account) {
++fun transfer(to: Account, from: Account) {
+```
+
+It compiles. The tests that use named arguments pass. The bug is in `Settlement.kt`, and that file isn’t in the diff, because nobody changed it.
+
+A diff shows the calls you edited. This command shows the ones you left alone:
 
 ```shell
 kast affected --base main
@@ -20,13 +27,21 @@ kast affected --base main
 
 <img src="/images/value/diff-review.svg" alt="The diff swaps two Account parameters. Settlement.kt line 118 still passes them in the old order. TransferTest.kt line 40 also needs review." />
 
-At `Settlement.kt:118`, the call still passes the source account first. The new signature takes the destination first. The call still compiles. It now sends the money in the wrong direction.
+Both parameters are an `Account`, so the old call at `Settlement.kt:118` still compiles. It still passes the source account first. The new signature takes the destination first. The money now goes the wrong way.
+
+Kast puts the line in front of the reviewer. The reviewer decides whether it’s wrong.
+
+## Ask your agent for the review
+
+> Use Kast to review my branch against `main`. Check each unchanged use against the new declaration. For each bug, cite the file, line and behavior that changed. Report any gaps separately. Don’t edit files.
+
+Look for `kast affected` in the agent’s tool activity, and check that it used the base revision you meant.
 
 ## Check the report
 
 Kast maps each changed line to the smallest enclosing declaration and each enclosing constructor. It lists uses outside the diff, including callable references such as `::isEligible`, and marks each as production or test. A changed override also brings in uses of the members it overrides.
 
-1. Check the summary for incomplete lists and untracked source. A missing or rejected list leaves part of the review open.
+1. Check the summary for incomplete lists and untracked source. A partial list with a broken call on it is enough to reject the change. A partial list with nothing on it is no reason to approve.
 2. At each reported file and line, compare the arguments with the new signature. Check references passed to other functions, too.
 3. For a removal or rename, read `Declarations this diff removes` and any reason under `Other uses may be left`. A deleted file can leave the list of removed declarations incomplete.
 4. After you fix a use, [check Kotlin diagnostics](/diagnostics) and run the relevant tests. For same-typed parameters, use distinct test values so you can detect a swap.
@@ -46,7 +61,7 @@ Kast maps each changed line to the smallest enclosing declaration and each enclo
 
 ## Which changed functions have no direct test call?
 
-The report ends with a `Result:` reference for the declarations your diff changes. Save it as `changed`. Then select the production functions that are in `changed` and that no test calls:
+You know what the diff changed. Is any of it untested? The report ends with a `Result:` reference for the declarations your diff changes. Save it as `changed`. Then select the production functions that are in `changed` and that no test calls:
 
 ```shell
 kast recipe collect --all --kind function --in orders \
@@ -55,13 +70,15 @@ kast recipe collect --all --kind function --in orders \
 
 A new test in the same diff counts, because Kast reads your working tree. The report also shows it, as in `used 1 time inside the diff (0 production, 1 test)`.
 
-The reference leaves out declarations your diff removes and members that a changed override overrides. If a changed file could hold a declaration that Kast didn’t list, or a source file is untracked, the report prints the cause in place of the reference. Run `git add` on new files and try again. An edit also ends the reference, so run the report again after each fix.
+The reference leaves out declarations your diff removes and members that a changed override overrides. If a changed file could hold a declaration that Kast didn’t list, or a source file is untracked, the report prints the cause in place of the reference. Run `git add` on new files and try again.
+
+An edit also ends the reference, so run the report again after each fix.
 
 This question covers direct calls only. Read [what the list leaves open](/test-calls#what-the-list-leaves-open).
 
 ## Look ahead before editing
 
-[Select the exact declaration](/find-uses#select-an-overload) and save its reference as `ref`. Keep the list of affected files before you edit the source.
+You can ask before there’s a diff. [Select the exact declaration](/find-uses#select-an-overload), save its reference as `ref` and keep the list before you edit the source.
 
 ```shell
 kast recipe collect --ref "$ref" --then=trace
@@ -73,20 +90,22 @@ This traces references, implementations or overrides, direct callers and one mor
 
 ## Can my agent find a call I missed in a diff?
 
-We prepared [44 changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each left one call that needed updating. **Kast’s list of unchanged uses contained that call all 44 times.**
+If the forgotten call is right there in the repository, will an agent find it by itself?
 
-We then gave one agent the same 44 changes under three conditions and scored whether it reported the call.
+We prepared [<span data-result="review.changes">44</span> changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each one forgets a call in another file, and the edit is built so that this call throws when it runs. Kast’s list of unchanged uses contained that call **<span data-result="review.listed">44</span> times**.
+
+We then gave one agent the same changes under three conditions. A review counted only if it pointed to the forgotten call.
 
 | What the agent received | Reviews that found the call |
 | --- | ---: |
-| The review task alone | 23 of 44 |
-| The task and Kast’s list of unchanged uses | 33 of 44 |
-| The task, the list and a request to check each use | **44 of 44** |
+| The review task alone | <span data-result="review.alone">23</span> of <span data-result="review.changes">44</span> |
+| The task and Kast’s list of unchanged uses | <span data-result="review.with_list">33</span> of <span data-result="review.changes">44</span> |
+| The task, the list and a request to check each use | **<span data-result="review.with_request">44</span> of <span data-result="review.changes">44</span>** |
 
-The list puts the missed call in front of the agent. The request makes the agent check it. The prompt at the top of this page asks for both.
+The list puts the forgotten call in front of the agent. The request makes the agent check it. The [prompt above](#ask-your-agent-for-the-review) asks for both, and so does the report of `kast affected`.
 
 <Accordion title="How we ran the test">
-  Each change adds a parameter whose default value throws. A call that omits the argument compiles, then fails when it runs. The agent was GPT-6.1 Terra at low effort, with five conditions and 220 reviews.
+  Each change adds a parameter whose default value throws. A call that omits the argument compiles, then fails when it runs. One of the edits also broke a second declaration and doesn’t compile. We kept it in the count. The agent was <span data-result="review.agent">GPT-6.1 Terra</span> at low effort, with five conditions and <span data-result="review.reviews">220</span> reviews.
 
-  Haiku 5.5 reviewed the same changes in three runs, the last one with Kast 1.0.2. It found 39 to 43 of the 44 calls with the task alone, 43 or 44 with the list, and all 44 each time with the request to check each use. The [results](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results) give each run, its Kast build and the correct uses that an agent also flagged.
+  <span data-result="review_repeat.agent">Haiku 5.5</span> reviewed the same changes in three runs, the last one with Kast <span data-result="review_repeat.kast">1.0.2</span>. It found <span data-result="review_repeat.alone_low">39</span> to <span data-result="review_repeat.alone_high">43</span> of the calls with the task alone, <span data-result="review_repeat.with_list_low">43</span> to <span data-result="review_repeat.with_list_high">44</span> with the list, and <span data-result="review_repeat.with_request">44</span> each time with the request to check each use. The [results](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results) give each run, its Kast build and the correct uses that an agent also flagged.
 </Accordion>

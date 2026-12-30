@@ -132,6 +132,7 @@ internal fun preparePublicCli(
                                 )
                                 .prepare(command, input)
                         is PublicCliCommand.RestoreEdit -> prepareEditRestore(command, directory, session)
+                        is PublicCliCommand.Inspect -> prepareInspection(command, directory, session, diagnostic)
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
                         is PublicCliCommand.Impact -> prepareImpact(command, directory, session)
@@ -146,17 +147,24 @@ internal fun preparePublicCli(
                             ) { admitted ->
                                 prepareInstalledQuery(command, directory, admitted, session, invoke)
                             }
-                        is PublicCliCommand.Plan ->
-                            prepareQuery(
-                                command.input,
-                                input,
-                                directory,
-                                diagnostic,
-                                use = ::preparePlan,
-                            )
+                        is PublicCliCommand.Plan -> prepareQueryPlan(command, input, directory, diagnostic)
                     }
                 }
         }
+
+private fun prepareQueryPlan(
+    command: PublicCliCommand.Plan,
+    input: InputStream,
+    directory: Path,
+    diagnostic: (String) -> Unit,
+): PublicPreparedOutput =
+    prepareQuery(
+        command.input,
+        input,
+        directory,
+        diagnostic,
+        use = ::preparePlan,
+    )
 
 private fun rejectArguments(
     argv: List<String>,
@@ -246,6 +254,7 @@ internal fun rejectInput(failure: PublicCliInputFailure, diagnostic: (String) ->
         is PublicInputReadFailure -> rejectUnread(failure)
         is RuleFileFailure.Unread -> rejectUnread(failure.reason)
         is RuleBaselineFailure.Unread -> rejectUnread(failure.reason)
+        is InspectionProfileUnread -> rejectUnread(failure.reason)
         is RuleFileFailure,
         is RuleBaselineFailure,
         is RuleSarifFailure,

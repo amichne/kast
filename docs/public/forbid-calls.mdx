@@ -11,7 +11,9 @@ keywords:
 icon: "shield-check"
 ---
 
-You added `refund(order, reason)` and want `app` to stop calling the old `refund(order)`. A text search finds both overloads. A rule file names one of them, and `kast rule check` reads each reference that the compiler binds to it.
+You added `refund(order, reason)`. You want `app` to stop calling the old `refund(order)`, and you want the build to say so when someone forgets.
+
+A text search finds both overloads. A rule file names one of them. `kast rule check` reads each reference that the compiler binds to that one, and its exit status tells your build what it found.
 
 ## Write the rule
 
@@ -49,7 +51,7 @@ Save the rule as `rules/no-direct-refund.json` in your repository:
 - `source_policy` and `generated_sources` have no default, so a reader of the file sees whether tests and generated code count.
 - `source_set` is optional and takes one name.
 
-The key stays the same after a restart, in another checkout and when the function moves to another file of its package. A renamed or removed function gives an error, not a pass.
+The key stays the same after a restart, in another checkout and when the function moves to another file of its package. If someone renames or removes the function, the check gives an error, so a rule can’t pass because its target is gone.
 
 ### Forbid a function of the JDK or of a library
 
@@ -94,13 +96,17 @@ The exit status and `result` say the same thing:
 | `10` | `NOT_PROVEN` | Kast found no call, but cannot say that there is none. Read `completeness.gaps`, `completeness.unreadable_libraries`, `function_values` and `unclassified`. A `constraint.scope` that selects no source, such as a directory that does not exist, also gives this result. |
 | `2` | None | The file is not a valid rule, or its key matches no function or more than one. The message names the reason. |
 
+`PROVEN_ABSENT` and `NOT_PROVEN` can both show an empty list. Only the first one means that the scope holds no direct call beyond those your baseline accepts.
+
 A partial read with one confirmed call is `VIOLATED`. `completeness` then says `PARTIAL`, because more calls can exist. Every other status is a [setup or runtime failure](/reference#exit-status) and says nothing about the rule.
 
 In CI, fail on each status except `0`. If you accept `10`, a source that Kast cannot read turns the rule off without a message.
 
 ## Accept the calls that exist today
 
-If `app` already calls `refund(order)` in many places, the rule fails until you change each one. A baseline accepts these calls, so the rule can fail now when a function gets one more call. Print the first baseline and commit it next to the rule:
+`app` already calls `refund(order)` in forty places. Do you have to fix all of them before the rule is worth anything?
+
+No. A baseline accepts the calls you have today, and the rule fails as soon as a function gets one more. Print the first baseline and commit it next to the rule:
 
 ```shell
 kast rule baseline rules/no-direct-refund.json --json > rules/no-direct-refund.baseline.json
@@ -119,7 +125,7 @@ kast rule check rules/no-direct-refund.json --baseline rules/no-direct-refund.ba
 }
 ```
 
-An entry names the declaration that holds the calls, not a file or a line. It stays valid when you move the declaration to another file of its package or edit the lines around it. A call in a local function counts for the declaration around that function.
+An entry names the declaration that holds the calls. It stays valid when you move the declaration to another file of its package or edit the lines around it. A call in a local function counts for the declaration around that function.
 
 An entry counts calls and does not identify them. The number of calls cannot grow, but one call can replace another without a violation:
 
@@ -151,7 +157,7 @@ The baseline is only for the rule and the function that it names. A baseline for
 
 ## Accept a call until a date
 
-A baseline is for calls that are older than the rule. When new code must call the function for a limited time, add a waiver to the baseline file. A waiver names a person or team, a reason and a last day:
+A baseline is for calls that are older than the rule. Sometimes new code has to call the old function too, for a while. Add a waiver to the baseline file. It names a person or team, a reason and a last day:
 
 ```json
 {
@@ -176,7 +182,7 @@ A baseline is for calls that are older than the rule. When new code must call th
 
 A waiver counts calls like an entry. More calls give `EXCEEDED`, and fewer calls give `STALE`.
 
-A declaration key has one entry or one waiver, not both. When a declaration with an entry needs one more call for a limited time, put all its calls into the waiver. The old calls then expire on the same day.
+A declaration key has either one entry or one waiver. When a declaration with an entry needs one more call for a limited time, put all its calls into the waiver. The old calls then expire on the same day.
 
 - The waiver accepts its calls through the end of `expires`, as a date in UTC. After that day, each of its calls is a violation, and `baseline.differences` has the state `EXPIRED` with the owner and the reason.
 - Until then, `baseline.waived.calls` lists each call with its owner, reason and last day. A check never hides a waived call.

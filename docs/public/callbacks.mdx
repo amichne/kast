@@ -11,7 +11,11 @@ keywords:
 icon: "package-check"
 ---
 
-A declared effect set tells Kast how a function uses a lambda when compiler evidence leaves the question open. First [trace the lambda](/lambda-callers). If you only need the source locations, you can stop there.
+You pass a lambda to `Steps.step`. Kast can’t prove who runs it, so the list of callers is incomplete. You’ve read the source, and you know that only `Steps.run` does.
+
+A declared effect set is how you tell Kast. It’s a small file in your repository, and Kast checks it against the compiler’s evidence. An answer that relies on it says so.
+
+You may not need one. First [trace the lambda](/lambda-callers). If the source locations are all you wanted, you can stop there.
 
 <div id="what-kast-proves-without-a-pack" />
 
@@ -33,7 +37,7 @@ Write a declared effect set only if all three conditions hold.
 2. You need to know who runs the lambda. A list of source uses alone is insufficient.
 3. You checked the implementation. The function either runs the lambda before returning or stores it for exactly one member of the same owner to invoke.
 
-If two members invoke the stored lambda directly, leave the caller unresolved.
+If two members invoke the stored lambda directly, leave the caller unresolved. A rule can name only one of them, and the answer would be wrong about the other.
 
 <div id="write-a-pack" />
 
@@ -135,7 +139,7 @@ With the set, look for `run` as a caller and `steps.step` as the rule.
 
 ## Check declared effects
 
-Run `kast declared-effects check` after changing a dependency or an effect set. Exit `0` means every rule is `APPLIES`. Each rule closes a question the compiler leaves open. Exit `10` means you need to inspect the result, even if Kast now has the answer without a rule.
+The code can change after you write the rule. Run `kast declared-effects check` after changing a dependency or an effect set. Exit `0` means every rule is `APPLIES`. Each rule closes a question the compiler leaves open. Exit `10` means you need to inspect the result, even if Kast now has the answer without a rule.
 
 | Result | What to do |
 | --- | --- |

@@ -55,6 +55,7 @@ private fun KaSession.calledSymbols(symbol: KaSymbol, reference: KtReference): L
     val site = reference.element
     return when {
         symbol is KaSyntheticJavaPropertySymbol && site is KtNameReferenceExpression -> calledAccessors(symbol, site)
+        symbol is KaSyntheticJavaPropertySymbol -> listOf(symbol.readDeclaration())
         symbol is KaCallableSymbol -> listOf(symbol)
         else -> emptyList()
     }

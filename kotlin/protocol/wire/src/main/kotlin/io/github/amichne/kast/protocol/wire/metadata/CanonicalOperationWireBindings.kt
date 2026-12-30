@@ -1,10 +1,18 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ChangeCleanupQualification
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRejection
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRequest
+import io.github.amichne.kast.protocol.contract.ChangeCleanupResult
 import io.github.amichne.kast.protocol.contract.ChangeRestoreQualification
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRejection
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.ChangeRestoreResult
+import io.github.amichne.kast.protocol.contract.InspectionRunQualification
+import io.github.amichne.kast.protocol.contract.InspectionRunRejection
+import io.github.amichne.kast.protocol.contract.InspectionRunRequest
+import io.github.amichne.kast.protocol.contract.InspectionRunResult
 import io.github.amichne.kast.protocol.contract.validateImpactCompletion
 import io.github.amichne.kast.protocol.registry.CanonicalOperationDefinitions
 import io.github.amichne.kast.protocol.registry.OperationRegistryArtifact
@@ -134,6 +142,16 @@ object CanonicalOperationWireBindings {
                         .create(io.github.amichne.kast.protocol.contract.CallReplacementPlanRejection.serializer()),
             ),
         )
+    val inspectionRun =
+        OperationWireBinding(
+            CanonicalOperationDefinitions.inspectionRun,
+            GeneratedOperationSerializers(
+                request = GeneratedWireCodecFactory(wireJson).create(InspectionRunRequest.serializer()),
+                result = GeneratedWireCodecFactory(wireJson).create(InspectionRunResult.serializer()),
+                qualification = GeneratedWireCodecFactory(wireJson).create(InspectionRunQualification.serializer()),
+                rejection = GeneratedWireCodecFactory(wireJson).create(InspectionRunRejection.serializer()),
+            ),
+        )
     val changePlan =
         OperationWireBinding(
             CanonicalOperationDefinitions.changePlan,
@@ -189,6 +207,16 @@ object CanonicalOperationWireBindings {
                 rejection = GeneratedWireCodecFactory(wireJson).create(ChangeRestoreRejection.serializer()),
             ),
         )
+    val changeCleanup =
+        OperationWireBinding(
+            CanonicalOperationDefinitions.changeCleanup,
+            GeneratedOperationSerializers(
+                request = GeneratedWireCodecFactory(wireJson).create(ChangeCleanupRequest.serializer()),
+                result = GeneratedWireCodecFactory(wireJson).create(ChangeCleanupResult.serializer()),
+                qualification = GeneratedWireCodecFactory(wireJson).create(ChangeCleanupQualification.serializer()),
+                rejection = GeneratedWireCodecFactory(wireJson).create(ChangeCleanupRejection.serializer()),
+            ),
+        )
 
     internal val table: OperationWireTable =
         when (
@@ -201,11 +229,13 @@ object CanonicalOperationWireBindings {
                         diagnosticCheck,
                         declaredEffectsCheck,
                         callReplacementPlan,
+                        inspectionRun,
                         change,
                         changePlan,
                         changeApply,
                         changeRecover,
                         changeRestore,
+                        changeCleanup,
                     )
                 )
         ) {

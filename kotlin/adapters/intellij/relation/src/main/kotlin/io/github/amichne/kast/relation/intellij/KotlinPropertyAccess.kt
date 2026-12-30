@@ -37,16 +37,21 @@ internal fun IntellijK2RelationProjection.resolvePropertyCall(reference: KtRefer
     return observation.observedAnalyze(site) {
         when (val property = accessedProperty(reference)) {
             null -> ConventionCallTarget.NoCall
-            else ->
-                when {
-                    property.containingModule.isBinary() -> ConventionCallTarget.Binary
-                    runsCode(property, accessorUse(site)) ->
-                        ConventionCallTarget.Selected(resolvedSymbolDeclaration(property, observation))
-                    else -> ConventionCallTarget.NoCall
-                }
+            else -> propertyCall(property, accessorUse(site), observation)
         }
     }
 }
+
+internal fun KaSession.propertyCall(
+    property: KaKotlinPropertySymbol,
+    use: JavaAccessorUse,
+    observation: IntellijReadObservation,
+): ConventionCallTarget =
+    when {
+        property.containingModule.isBinary() -> ConventionCallTarget.Binary
+        runsCode(property, use) -> ConventionCallTarget.Selected(resolvedSymbolDeclaration(property, observation))
+        else -> ConventionCallTarget.NoCall
+    }
 
 private fun PsiNamedElement.isAccessibleProperty(): Boolean =
     when (this) {
@@ -59,7 +64,7 @@ private fun KaSession.accessedProperty(reference: KtReference): KaKotlinProperty
     reference.resolveToSymbol() as? KaKotlinPropertySymbol
 
 /** The platform declaration supplies the accessor of an `expect` property, so its body is not known here. */
-private fun KaSession.runsCode(property: KaKotlinPropertySymbol, use: JavaAccessorUse): Boolean =
+internal fun KaSession.runsCode(property: KaKotlinPropertySymbol, use: JavaAccessorUse): Boolean =
     property.isDelegated ||
         property.isExpect ||
         overridable(property) ||

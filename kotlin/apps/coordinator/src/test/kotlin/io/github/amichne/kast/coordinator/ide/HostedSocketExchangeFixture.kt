@@ -242,10 +242,12 @@ internal class HostedSocketExchangeFixture {
                 "DIAGNOSTIC_CHECK",
                 "DECLARED_EFFECTS_CHECK",
                 "CALL_REPLACEMENT_PLAN",
+                "INSPECTION_RUN",
                 "CHANGE_PLAN",
                 "CHANGE_APPLY",
                 "CHANGE_RECOVER",
                 "CHANGE_RESTORE",
+                "CHANGE_CLEANUP",
             )
     }
 }

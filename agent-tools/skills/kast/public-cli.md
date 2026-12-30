@@ -524,6 +524,20 @@ Show the user the difference between the file and `.document.cause.original`. Le
 `SEVERAL_UNFINISHED` lists one command for each edit. `EDIT_ENDED` means that the edit has another end already, and that
 Kast wrote nothing: do not repeat the command.
 
+### Details — Run an inspection profile
+#topic/inspection
+
+`kast inspection run --path src/main/kotlin --profile .idea/inspectionProfiles/Team.xml --json` runs the inspections that the
+profile enables and writes no file. `.document.result.findings` gives each rule, severity, file and line. Status `0` means that
+each enabled inspection read each file, also when it has findings. Status `10` means that `.document.result.gaps` names what
+Kast did not read: with a gap, an empty list of findings proves nothing.
+
+Run `kast edit cleanup` with the same flags only when the user asked for the cleanup. It makes the edits of the findings whose
+`cleanup` is `AVAILABLE`. `.document.result.applied` lists them, and `.document.result.remaining` lists each finding that stays
+with its reason. Do not make the edit of a `NEEDS_CHOICE` finding yourself: show it to the user.
+`OVERLAPS_ANOTHER_EDIT` means that a second run can make the edit. `SOURCE_CHANGED` means that Kast wrote nothing: run it again.
+Kast compiles only the changed files. After a cleanup, run `kast check .` and the tests.
+
 ## Fresh sessions
 #topic/session/update
 

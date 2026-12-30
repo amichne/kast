@@ -11,11 +11,13 @@ enum class CanonicalOperation(val id: OperationId) {
     DIAGNOSTIC_CHECK(canonicalOperationId("diagnostic.check")),
     DECLARED_EFFECTS_CHECK(canonicalOperationId("declared-effects.check")),
     CALL_REPLACEMENT_PLAN(canonicalOperationId("call-replacement.plan")),
+    INSPECTION_RUN(canonicalOperationId("inspection.run")),
     CHANGE(canonicalOperationId("change.run")),
     CHANGE_PLAN(canonicalOperationId("change.plan")),
     CHANGE_APPLY(canonicalOperationId("change.apply")),
     CHANGE_RECOVER(canonicalOperationId("change.recover")),
-    CHANGE_RESTORE(canonicalOperationId("change.restore"));
+    CHANGE_RESTORE(canonicalOperationId("change.restore")),
+    CHANGE_CLEANUP(canonicalOperationId("change.cleanup"));
 
     companion object {
         private val byId: Map<OperationId, CanonicalOperation> = entries.associateBy { it.id }

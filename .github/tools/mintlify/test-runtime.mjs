@@ -6,33 +6,43 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
-const probe = fileURLToPath(new URL('fixtures/online-probe.mjs', import.meta.url));
+const mint = fileURLToPath(new URL('node_modules/.bin/mint', import.meta.url));
+const denyNetwork = new URL('fixtures/deny-network.mjs', import.meta.url).href;
 
-function observe(mode) {
-  const child = spawnSync(process.execPath, [probe, root, mode], {
-    encoding: 'utf8', timeout: 10_000, maxBuffer: 16_384,
-  });
-  assert.ifError(child.error);
-  assert.equal(child.status, 0, child.stderr + child.stdout);
-  const observation = JSON.parse(child.stdout);
-  assert.equal(observation.failure, null);
-  assert.deepEqual(observation.violations, []);
-  assert.ok(observation.udpOpened > 0);
-  assert.equal(observation.udpClosed, observation.udpOpened);
-  return observation;
+// Validate a one-page site in its own home directory, with each network request denied.
+function validateOffline(page) {
+  const tree = mkdtempSync(join(tmpdir(), 'kast-mint-offline-'));
+  try {
+    const site = join(tree, 'site');
+    mkdirSync(site);
+    writeFileSync(join(site, 'docs.json'), JSON.stringify({
+      theme: 'maple', name: 'Offline', colors: { primary: '#000000' }, navigation: { pages: ['index'] },
+    }));
+    writeFileSync(join(site, 'index.mdx'), page);
+    const child = spawnSync(process.execPath, [mint, 'validate'], {
+      cwd: site, encoding: 'utf8', timeout: 60_000, maxBuffer: 1_048_576,
+      env: {
+        PATH: process.env.PATH, HOME: tree,
+        NODE_OPTIONS: `--import=${denyNetwork}`, MINTLIFY_TELEMETRY_DISABLED: '1',
+      },
+    });
+    assert.ifError(child.error);
+    return { status: child.status, output: child.stdout + child.stderr };
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
+  }
 }
 
-test('network failures yield an offline result without a late retry crash', () => {
-  const observation = observe('deny');
-  assert.equal(observation.result, false);
-  assert.ok(observation.lookups.length > 0);
+test('validation of a correct page passes without a network', () => {
+  const { status, output } = validateOffline('---\ntitle: "Offline"\n---\n\nA correct page.\n');
+  assert.equal(status, 0, output);
+  assert.match(output, /validation passed/);
 });
 
-test('reachable HTTP observations keep the online predicate successful', () => {
-  const observation = observe('allow');
-  assert.equal(observation.result, true);
-  assert.ok(observation.fetches.length > 0);
+test('validation of a broken page fails without a network', () => {
+  const { status, output } = validateOffline('---\ntitle: "Offline"\n---\n\n<Card title="Open">\n');
+  assert.equal(status, 1, output);
+  assert.match(output, /Expected a closing tag for `<Card>`/);
 });
 
 // mint.sh resolves its executable from its own checkout, so the case copies it into a private tree

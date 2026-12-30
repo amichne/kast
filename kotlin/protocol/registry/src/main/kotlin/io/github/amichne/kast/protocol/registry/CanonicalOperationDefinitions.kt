@@ -12,6 +12,11 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeCapability
+import io.github.amichne.kast.protocol.contract.ChangeCleanupCapability
+import io.github.amichne.kast.protocol.contract.ChangeCleanupQualification
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRejection
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRequest
+import io.github.amichne.kast.protocol.contract.ChangeCleanupResult
 import io.github.amichne.kast.protocol.contract.ChangePlanCapability
 import io.github.amichne.kast.protocol.contract.ChangePlanQualification
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
@@ -36,6 +41,11 @@ import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
+import io.github.amichne.kast.protocol.contract.InspectionRunCapability
+import io.github.amichne.kast.protocol.contract.InspectionRunQualification
+import io.github.amichne.kast.protocol.contract.InspectionRunRejection
+import io.github.amichne.kast.protocol.contract.InspectionRunRequest
+import io.github.amichne.kast.protocol.contract.InspectionRunResult
 import io.github.amichne.kast.protocol.contract.QueryRunCapability
 import io.github.amichne.kast.protocol.contract.QueryRunFailure
 import io.github.amichne.kast.protocol.contract.QueryRunQualification
@@ -151,6 +161,23 @@ object CanonicalOperationDefinitions {
             schema = schema("kast.call-replacement.plan.v1"),
         )
 
+    val inspectionRun =
+        definition(
+            operation = CanonicalOperation.INSPECTION_RUN,
+            requestType = InspectionRunRequest::class,
+            resultType = InspectionRunResult::class,
+            qualificationType = InspectionRunQualification::class,
+            rejectionType = InspectionRunRejection::class,
+            capabilityType = InspectionRunCapability::class,
+            lane = OperationLane.SCOPED_SEMANTIC_READ,
+            effect = OperationEffect.INTELLIJ_READ,
+            cost = OperationCost.BOUNDED_READ,
+            scope = OperationScope.WORKSPACE,
+            completeness = CompletenessPolicy.QUALIFIED_ALLOWED,
+            hostedExposure = HostedExposure.PUBLIC,
+            schema = schema("kast.inspection.run.v1"),
+        )
+
     val change =
         definition(
             CanonicalOperation.CHANGE,
@@ -239,6 +266,23 @@ object CanonicalOperationDefinitions {
             schema = schema("kast.change.restore.v1"),
         )
 
+    val changeCleanup =
+        definition(
+            operation = CanonicalOperation.CHANGE_CLEANUP,
+            requestType = ChangeCleanupRequest::class,
+            resultType = ChangeCleanupResult::class,
+            qualificationType = ChangeCleanupQualification::class,
+            rejectionType = ChangeCleanupRejection::class,
+            capabilityType = ChangeCleanupCapability::class,
+            lane = OperationLane.SOURCE_WRITE,
+            effect = OperationEffect.INTELLIJ_WRITE,
+            cost = OperationCost.PHYSICAL_EFFECT,
+            scope = OperationScope.WORKSPACE,
+            completeness = CompletenessPolicy.QUALIFIED_ALLOWED,
+            hostedExposure = HostedExposure.PUBLIC,
+            schema = schema("kast.change.cleanup.v1"),
+        )
+
     val all: List<OperationDefinition<*, *, *, *, *>> =
         listOf(
             workspaceLifecycle,
@@ -247,11 +291,13 @@ object CanonicalOperationDefinitions {
             diagnosticCheck,
             declaredEffectsCheck,
             callReplacementPlan,
+            inspectionRun,
             change,
             changePlan,
             changeApply,
             changeRecover,
             changeRestore,
+            changeCleanup,
         )
 
     /** The one immutable production registry proven exact over [all]. */
