@@ -211,6 +211,8 @@ esac
         *,
         platform_list: bool = False,
         bad_config: bool = False,
+        pinned: bool = False,
+        changed: bool = False,
     ) -> subprocess.CompletedProcess[str]:
         config = self.blob(json.dumps(asdict(self.image)).encode() + b"\n", "config.v1+json")
         if bad_config:
@@ -226,6 +228,12 @@ esac
                 }
             )
         (self.files / "manifest").write_text(manifest)
+        image = ""
+        if pinned:
+            digest = self.blob(manifest.encode(), "manifest.v1+json").digest
+            image = f"ghcr.io/amichne/kast-cloud-seed@{digest}"
+            if changed:
+                (self.files / digest).write_text(manifest + " ")
         result = subprocess.run(
             ["bash", SCRIPT, mode, *([self.checkout] if mode == "restore-index" else [])],
             cwd=self.home,
@@ -233,6 +241,7 @@ esac
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
                 "TMPDIR": str(self.scratch),
+                "CLOUD_SEED_IMAGE": image,
                 "CLOUD_SEED_TEMP": str(self.checkout),
             },
             text=True,
@@ -259,6 +268,21 @@ esac
         self.assertTrue(Path(args[5]).is_relative_to(self.scratch))
         self.assertEqual(args[6:], ["--json"])
         self.assertEqual((self.home / "imported").read_bytes(), self.index)
+
+    def test_pinned_baseline_reads_only_the_index(self) -> None:
+        layer = self.layer()
+        result = self.restore(layer, pinned=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        requests = (self.home / "requests").read_text().splitlines()
+        self.assertEqual(len(requests), 4)
+        self.assertTrue(requests[1].startswith("sha256:"))
+        self.assertEqual(requests[-1], layer.digest)
+
+    def test_pinned_baseline_refuses_changed_manifest_before_downloading(self) -> None:
+        result = self.restore(self.layer(), pinned=True, changed=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid registry document", result.stderr)
+        self.assertEqual(len((self.home / "requests").read_text().splitlines()), 2)
 
     def test_linux_image_can_be_selected_from_an_image_index(self) -> None:
         layer = self.layer()

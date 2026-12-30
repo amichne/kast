@@ -121,6 +121,11 @@ produce() {
   local installed
   installed=$(jq -c .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json")
   [[ $(jq -r .sourceRevision <<<"$installed") == "$build" ]] || fail "KAST_BUILD_MISMATCH: installed $installed"
+  if [[ -n ${CLOUD_SEED_BASELINE:-} ]]; then
+    [[ $CLOUD_SEED_BASELINE =~ @sha256:[0-9a-f]{64}$ ]] || fail "BASELINE_DIGEST_REQUIRED: $CLOUD_SEED_BASELINE"
+    CLOUD_SEED_IMAGE=$CLOUD_SEED_BASELINE "$here/kast-cloud-seed" restore-index "$checkout" \
+      || echo "BASELINE_UNAVAILABLE: preparing from scratch after index rejection" >&2
+  fi
   local prepared=$SECONDS
   prepare "$checkout"
   prepared=$(elapsed "$prepared")
@@ -269,10 +274,16 @@ seed_open() {
   registry=${image%%/*}
   local rest=${image#*/}
   name=${rest%:*}
-  local tag=${rest##*:}
+  local tag=${rest##*:} expected=()
+  if [[ $rest == *@* ]]; then
+    name=${rest%@*}
+    tag=${rest##*@}
+    [[ $tag =~ ^sha256:[0-9a-f]{64}$ ]] || fail "SEED_DIGEST_INVALID: $image"
+    expected=("$tag")
+  fi
   token=$(curl -fsSL --proto '=https' --max-filesize 65536 --retry 3 "https://$registry/token?scope=repository:$name:pull" | jq -er .token) \
     || fail "SEED_UNREACHABLE: no pull token for $image" 3
-  manifest=$(registry_document "manifests/$tag" "$image_types,$list_types") \
+  manifest=$(registry_document "manifests/$tag" "$image_types,$list_types" "${expected[@]}") \
     || fail "SEED_UNREACHABLE: no manifest for $image" 3
   case $(manifest_kind "$manifest") in
     image) ;;

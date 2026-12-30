@@ -65,7 +65,11 @@ A push to another branch that changes the seed runs steps 1 to 3 for that branch
 
 When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 still run, because a seed that exists may have failed verification, and `latest` may not point at it yet.
 
-Step 1 starts with an empty Gradle home, so a seed holds only what its commit needs. Do not start it from an earlier seed: Gradle keeps every transform, and the transforms of such seeds grew from 1.9 GB to 16 GB between 2026-12-10 and 2026-12-27. The restore time then grew from 36 seconds to 207 seconds in CI.
+Step 1 imports only the portable IntelliJ index from a verified cold build. The [produce task](../ci/tasks/cloud-seed.toml) pins one manifest digest per layout. Every generation starts from that same baseline. If the download or import fails, the producer logs `BASELINE_UNAVAILABLE` and prepares the checkout from scratch. Check the producer’s `queued` counts for library and JDK work. An accepted index may still require indexing changed dependencies.
+
+To refresh the pins, run `CLOUD_SEED_COLD=1 mise run cloud-seed:produce` for each layout and complete steps 2 and 3. Pin only verified cold builds so the exported index never inherits a chain of past builds.
+
+Step 1 always starts with an empty Gradle home. Do not restore an earlier Gradle home. Gradle keeps every transform, and the transforms of such seeds grew from 1.9 GB to 16 GB between 2026-12-10 and 2026-12-27. The restore time then grew from 36 seconds to 207 seconds in CI.
 
 The Gradle import can leave the Kotlin build tools' JARs out of the dependency cache. After index export, the producer runs `./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist` with Kast's JDK and Gradle home. Saving the task graph resolves the compiler inputs. The checkout and Gradle build cache stay out of the image. The [cloud session check](../cloud-session/README.md#check-the-setup) runs the actual build after disconnecting the network.
 

@@ -7,6 +7,7 @@
 # session clones; produce uses another checkout path, so verify also proves that path does not matter. Settings, each optional:
 #   CLOUD_SEED_USER         layout to prepare and verify (root or ubuntu).
 #   CLOUD_SEED_KAST_COMMIT  main commit whose developer build produce installs; default HEAD.
+#   CLOUD_SEED_COLD         set to 1 to create a new baseline without importing any index.
 #   CLOUD_SEED_OUTPUT       build context that produce writes; default build/cloud-seed.
 #   CLOUD_SEED_IMAGE        image that verify restores; default HEAD's tag.
 
@@ -52,7 +53,15 @@ mkdir -p "$output"
 if [[ ${GITHUB_ACTIONS:-} == true ]]; then
   sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 fi
-cloud_seed_container /tmp/source --volume "$output:/out" \
+# Only the index from a verified cold build (2971d9059). Never follow latest
+# here, or successive exports could inherit every previous generation.
+case "$CLOUD_SEED_USER" in
+  root) baseline=sha256:ef396074626544b0bc55bc4327f04b107dde50278fffffba7df620b75532f0db ;;
+  ubuntu) baseline=sha256:2db9382747a76e06387f89716a72a90ac520666048b258f53b822c5895416e3c ;;
+esac
+index=$CLOUD_SEED_REPOSITORY@$baseline
+if [[ ${CLOUD_SEED_COLD:-0} == 1 ]]; then index=; fi
+cloud_seed_container /tmp/source --env "CLOUD_SEED_BASELINE=$index" --volume "$output:/out" \
   --env "CLOUD_SEED_KAST_COMMIT=$build" --env "CLOUD_SEED_CHECKOUT=$CLOUD_SEED_PRODUCE_CHECKOUT"
 cloud_seed_exec produce /tmp/source /out
 '''
