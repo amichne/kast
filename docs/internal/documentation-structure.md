@@ -6,16 +6,32 @@ The [site configuration](../public/docs.json) owns navigation and redirects. Kee
 
 ## Introduce Kast
 
-Start the README and the overview with work the reader already does. They follow callers, implementations and usages in IntelliJ IDEA, while their agent searches text.
+Start the README and the overview with a line of code that a text search gets wrong. Then say what Kast is.
 
 - Say what Kast is in one or two sentences, then what makes it different.
 - Support each difference with an example the reader can check: Kast follows declarations instead of words, reports whether a list is complete and lets one answer start the next question.
 - Say when text search is the better tool.
 - Put the concepts behind the answers in [How Kast works](../public/how-it-works.mdx), not in the introduction.
-- Name several activities before setup. Include understanding code, investigating a bug, planning a change, testing and review.
+- Show several questions before setup. The six cards on the overview give each question one drawing and one command.
 - Do not let one activity, such as code review, become the introduction. Put its detail in its guide.
 - Keep measurements in the guide for the task they measured. After setup, give the headline result with its scope and link to the guide.
 - Separate what Kast establishes, what the agent infers and what the reader decides.
+
+## Write like the posts
+
+The model is the writing on [michne.com](https://www.michne.com/posts/): “Nobody Calls This Function”, “Files I Didn’t Change” and “Kast Building Blocks”.
+
+- Open with a concrete situation: a line of code, a change to approve, a function to delete. Put the reader in it with “you”.
+- Ask the question that the reader has at that point. Answer it at once.
+- Show the example first, then what is surprising in it, then the rule.
+- Keep a paragraph to one thought, mostly one to three short sentences. Use contractions.
+- Reuse the cast: `charge` and `refund`, `submitOrder`, `transfer` in `Settlement.kt`, `AccountStore.get`.
+- Put the limit next to the claim. Say what a complete answer leaves open.
+- Give a figure with its scope and its report. Look it up [by key](#show-an-experiment-result).
+- State what is true. Leave out an alternative that the reader never saw.
+- Say “the compiler” or “your IDE”. Name the IntelliJ platform only where a fact needs it, and in the trademark notice.
+
+Fit the style to the page. A guide opens with the situation. A reference, migration or recovery page says in one or two sentences what the reader gets, then gives tables and steps. Leave jokes out of recovery steps, warnings and security.
 
 ## Choose a page
 

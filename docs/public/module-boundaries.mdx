@@ -11,7 +11,9 @@ keywords:
 icon: "blocks"
 ---
 
-`app` can still depend on `legacy` even if it calls none of its functions. A single import or a parameter typed as `LegacyClient` is enough. The agent needs to check references from `app` to declarations in `legacy`.
+You want to drop `legacy` from the dependencies of `app`. No code in `app` calls a `legacy` function anymore. Are you done?
+
+A single import is enough to break the build. So is a parameter typed as `LegacyClient`. The question to ask is whether anything in `app` refers to a declaration in `legacy`, in any way.
 
 ## Check the direction
 
@@ -29,10 +31,12 @@ kast recipe collect --all --in legacy --source-set main \
 
 ## Read the completeness
 
-Each row names the target in `legacy`, the file in `app` and the context, such as `CODE`, `TYPE` or `IMPORT`. Inspect those locations before removing the dependency.
+Each row is something standing between you and the change. It names the target in `legacy`, the file in `app` and the context, such as `CODE`, `TYPE` or `IMPORT`.
 
-A [complete, empty answer](/answers) rules out static references between these two scopes in the imported Gradle model. It leaves runtime uses through reflection or dependency injection open. If a declaration kind is unproven, such as a Java annotation type or a Java anonymous class in `legacy`, report the limitation.
+No rows? A [complete, empty answer](/answers) rules out static references between these two scopes in the imported Gradle model. It leaves runtime uses through reflection or dependency injection open. If a declaration kind is unproven, such as a Java annotation type or a Java anonymous class in `legacy`, report the limitation.
 
 ## Check it yourself
 
-In a disposable branch, start with a complete, empty answer. Add a valid import of a class from `legacy` to a production file in `app`. Run the query again and look for the file and line of the import. Undo the change after comparing the answers.
+In a disposable branch, start with a complete, empty answer. Add one valid import of a class from `legacy` to a production file in `app`, and use it nowhere. Run the query again.
+
+The answer now has a row, with the file and line of your import. Undo the change.

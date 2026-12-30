@@ -17,11 +17,15 @@ fun register(steps: Steps) {
 }
 ```
 
-The call to `target()` is written inside `register`. In this example, `Steps.step` stores the lambda and `Steps.run` invokes it later. Reading the enclosing function tells the agent where the call is written. Naming `Steps.run` as the caller requires evidence of invocation.
+Who calls `target()`?
+
+The call is written inside `register`. But `register` finishes without running it. `Steps.step` puts the lambda in a list, and `Steps.run` goes through that list later. If `target` throws, the stack trace shows `Steps.run` running the lambda, long after `register` returned.
+
+Where a call is written is easy to see. Who runs it takes evidence.
 
 <img src="/images/value/lambda-callers.svg" alt="register passes a lambda to Steps.step. Steps.run invokes it later. With a checked declared effect, Kast attributes target to Steps.run." />
 
-Run `kast find target --fields ref` and [save the reference](/find-uses#select-an-overload) as `ref`. Querying `step` would show who registered the callback.
+Run `kast find target --fields ref` and [save the reference](/find-uses#select-an-overload) as `ref`. Ask about `target`, because a query for `step` would show who registered the callback.
 
 ```shell
 kast callers --ref "$ref"
@@ -33,14 +37,14 @@ If the result gives you the source locations you need, stop here. To identify an
 
 ## What Kast proves without a declared effect
 
-Compare the stored callback with a function that invokes its argument before returning:
+Now compare a function that runs its argument before it returns:
 
 ```kotlin
 fun twice(block: () -> Int): Int = block() + block()
 fun entry(): Int = twice { target() }
 ```
 
-Kast reads `twice` and attributes the call to `entry` as `CALLBACK_IN_PLACE`. `callers` of `target` names `entry`. `callees` of `entry` lists `twice` and `target`. The relationship means a path can run the call, not that every execution does.
+Kast reads the body of `twice`, sees that it only invokes `block`, and attributes the call to `entry` as `CALLBACK_IN_PLACE`. `callers` of `target` names `entry`. `callees` of `entry` lists `twice` and `target`. The relationship means that a path can run the call. Some executions may never take that path.
 
 | What Kast establishes | What the agent can report |
 | --- | --- |
@@ -91,7 +95,7 @@ For an unresolved caller, Kast counts the excluded call in `excluded_callback_ca
   }
   ```
 
-  Any code that reads `client.value` can run the first lambda. The second delegate is a local variable, not a property that a row can name. `kast callers` of `target` is not complete for either form, with the cause `UNSUPPORTED_CALLBACK_SUPPLY`. For a complete answer, use a property with a `by lazy` delegate.
+  Any code that reads `client.value` can run the first lambda. The second delegate is a local variable, which no row can name. `kast callers` of `target` is not complete for either form, with the cause `UNSUPPORTED_CALLBACK_SUPPLY`. For a complete answer, use a property with a `by lazy` delegate.
 </Accordion>
 
 <Accordion title="A lambda in Java source">
@@ -113,7 +117,7 @@ For an unresolved caller, Kast counts the excluded call in `excluded_callback_ca
 
 ## How strong is the evidence?
 
-A complete answer can still rest on a claim that nobody checked. Kast puts the evidence for each lambda in one of five classes, from the strongest to the weakest:
+A complete answer can still rest on a claim that nobody checked. You’d want to know. Kast puts the evidence for each lambda in one of five classes, from the strongest to the weakest:
 
 | Class | Why Kast says that the lambda runs | Who checked it |
 | --- | --- | --- |
@@ -158,7 +162,7 @@ For `ASSERTED_CONTRACT`, read the implementation of the function before you rely
 
   Calls through an inline parameter have the attribution `LEXICAL`. In `xs.forEach(::target)`, for example, Kast names the enclosing function as a caller of `target`.
   A lambda inside an inline lambda gets the same proof for the outer step. In `ids.map { async { target() } }`, `map` is inline, so its lambda runs in place, and only the `async` lambda needs a proof.
-  The callback observation records the outer step with provenance `KOTLIN_INLINE_PARAMETER`. A `noinline` or `crossinline` parameter gets no such proof, and neither does a function that stores its lambda, such as `Sequence.map`.
+  The callback observation records the outer step with provenance `INLINE_PARAMETER`. A `noinline` or `crossinline` parameter gets no such proof, and neither does a function that stores its lambda, such as `Sequence.map`.
   A callable reference that is stored, returned or passed to such a parameter is not a call. `kast callers` lists it under `callable_reference_sites` with its `reason`: `UNPROVEN` with its `causes`, `FUNCTION_VALUE`, `INVOKED_BY_CALLEE`, `DEPENDENCY_CONTRACT` or `INVOKED_IN_PLACE`.
   A constructor reference such as `::Widget` follows the same rules for the class and for the constructor that the compiler selects. This includes a reference through a typealias, to a nested or inner class, or to a Java constructor.
   A class with no declared constructor has an implicit constructor, which has no declaration of its own. A reference to it that is not inlined stays `UNPROVEN`.
@@ -168,7 +172,7 @@ For `ASSERTED_CONTRACT`, read the implementation of the function before you rely
 
 ## Recover after a callback rejection
 
-If `kast callers` exits `10` with an incomplete list, keep the proven callers and the remaining source uses separate. A source use gives you a location to inspect. Zero proven callers leaves the question open.
+If `kast callers` exits `10` with an incomplete list, keep the proven callers and the remaining source uses separate. A source use gives you a line to read. Zero proven callers doesn’t mean that nothing calls it. The question is still open.
 
 <Accordion title="Recover callers from a raw query rejection">
   A raw `kast query` rejection is not an empty answer. It names what Kast could not prove, and it can include requests that you run next. Read `.document.rejection.detail.cause.type` and the requests under `.document.rejection.detail.evidence`.
@@ -176,7 +180,7 @@ If `kast callers` exits `10` with an incomplete list, keep the proven callers an
   | Request | Use it to |
   | --- | --- |
   | `next_query` | Read the callers that Kast did prove. A partial answer (exit `10`) can hold proven callers and omissions. Zero rows leave the caller question open. |
-  | `seed_query` | Find every source use of the same symbols. It names the enclosing declaration of each use, not the code that runs it. |
+  | `seed_query` | Find every source use of the same symbols. It names the enclosing declaration of each use. Some other code may run it. |
 
   If you have `jq`, save the rejection as `answer.json` and pass the request unchanged on standard input.
 

@@ -11,7 +11,11 @@ keywords:
 icon: "combine"
 ---
 
-Which code both charges and refunds a customer? Find the callers of `charge`, find the callers of `refund` and keep the functions in both lists. Kast compares the calling declarations, so two different functions named `checkout` cannot produce a false match.
+You’re changing what happens when a refund fails. Which functions can also charge the customer?
+
+Find the callers of `charge`. Find the callers of `refund`. Keep the ones on both lists.
+
+You could compare two lists of names by eye. Now suppose `exchangeItem` has two overloads, and one charges while the other refunds. By name, it makes both lists. By declaration, neither overload does. Kast compares declarations.
 
 ## Select both functions
 
@@ -38,6 +42,15 @@ kast recipe collect --ref "$refund" --relation callers \
   --intersect "$callersOfCharge"
 ```
 
-When both answers are complete, each remaining declaration calls both functions. A complete, empty intersection means no caller belongs to both sets in the selected scope. This does not establish that the calls run in the same execution or in any particular order.
+Each declaration that’s left calls both functions. If both answers are complete and nothing is left, no function in that scope calls both.
+
+Does one run ever do both? The list can’t tell you. Here’s a function that would be on it:
+
+```kotlin
+fun adjust(difference: Int) {
+    if (difference > 0) charge(difference)
+    if (difference < 0) refund(-difference)
+}
+```
 
 If either result is incomplete, report its limits. For an unresolved lambda, [check the caller evidence](/lambda-callers). To subtract one set from another, [find public functions without direct test calls](/test-calls).
