@@ -161,7 +161,7 @@ def launch(subject: Subject, work: Path, session: Path, temporary: Path) -> Laun
             return Launch(
                 [_tool("codex"), "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
                  "--disable", "plugins", "--disable", "apps", "--no-subagents", "--web-search", "disabled",
-                 # The sandbox of the harness is around the program. The one of Codex needs namespaces, and it would stop the Kast client.
+                 # The sandbox of the harness is around the program. The one of Codex would stop the Kast client.
                  "--dangerously-bypass-approvals-and-sandbox",
                  # A login shell can replace PATH. Claude Code reads no instructions of the checkout either.
                  "-c", "allow_login_shell=false", "-c", "project_doc_max_bytes=0", "-c", f"model_context_window={SHORT_CONTEXT}",

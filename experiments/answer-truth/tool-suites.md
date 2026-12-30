@@ -28,9 +28,9 @@ finding the command. A command that helps only in `guided` needs a better place 
 The prompt tells each arm not to build the project, not to run a compiler and not to download anything. It permits scripts.
 There is no limit on output.
 
-Claude Code or Codex runs the sessions. Each one runs in [a sandbox](tool_suites_sandbox.py): Landlock on Linux, and `sandbox-exec` on macOS.
-Neither needs root. The sandbox refuses to open the answers, this repository, other sessions and the class files of the checkout. A session
-can write only in its temporary directory. It sees the names of the class files. Sessions before 30 December 2026 ran in a mount namespace,
+Claude Code or Codex runs the sessions. Each one runs in [a sandbox](tool_suites_sandbox.py): [bubblewrap](https://github.com/containers/bubblewrap) on Linux, and
+`sandbox-exec` on macOS. Neither needs root. The sandbox refuses to open the answers, this repository, other sessions and the class files of the checkout. A session
+can write only in its temporary directory. It sees the names of the class files: on Linux an empty file is in the place of each one. Sessions before 30 December 2026 ran in a mount namespace,
 which needed root and hid these names too.
 
 ## Grades
@@ -167,9 +167,9 @@ exact each time, so expect a difference in time or cost and none in trusted answ
 
 These steps start no model. If one fails, the run does not start.
 
-1. **Check the machine** with `tool_suites_run.py check`. It proves the sandbox, the login and the installed Kast. Linux must be 6.2 or later. `NO_ISOLATION` means that the
+1. **Check the machine** with `tool_suites_run.py check`. It proves the sandbox, the login and the installed Kast. Linux needs bubblewrap and permission to make user namespaces, which `mise run answer-truth:bubblewrap` installs and tests. `NO_ISOLATION` means that the
    machine permits no sandbox, so no session can run there. On macOS this also happens inside another `sandbox-exec`, so start the run from a plain terminal. Each block repeats this check.
-2. **Install the Kast of the block.** A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
+2. **Install the Kast of the block.** On a Mac, first run `brew install amichne/tap/kast`, because that command installs each build there. A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
 3. **Build both checkouts.** For http4k, run `kspKotlin`, `:http4k-template-rocker:compileTestRocker` and `:http4k-connect-ksp-generator:kspTestKotlin`. Without the
    last two, Kast misses generated sources of tests, and 3 functions and each search for `toList` over `connect` stay undecided. For Konsist, run `:lib:testClasses`.
 4. **Check the grader** with `controls.yaml`.
@@ -305,7 +305,7 @@ an exceeded entry there.
 ## Commands
 
 The settings are environment variables. [The harness](tool_suites_agent.py) and [the provider](tool_suites_provider.py) list them, and stop when one is missing.
-They need Linux with Landlock, and no root. Install the agent program outside `/tmp`, which no session can read.
+They need Linux with bubblewrap or a Mac, and no root. Install the agent program outside `/tmp`, which no session can read.
 
 ```sh
 python3 replacement_workspace.py write --out REPLACEMENT      # the project of call-replacement
