@@ -8,7 +8,11 @@ import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
@@ -94,10 +98,22 @@ private fun IntellijK2RelationProjection.isConventionSubject(function: KtNamedFu
         when (val symbol = function.symbol) {
             is KaNamedFunctionSymbol ->
                 symbol.isOperator ||
-                    symbol.allOverriddenSymbols.any { (it as? KaNamedFunctionSymbol)?.isOperator == true }
+                    symbol.allOverriddenSymbols.any { (it as? KaNamedFunctionSymbol)?.isOperator == true } ||
+                    function.conventionSyntax() != null && canJoinOperator(symbol)
             else -> false
         }
     }
+
+/**
+ * A type can inherit this function beside an operator function of the same signature. The compiler merges the two, so
+ * an operator on that type calls this function although it has no `operator` modifier.
+ */
+private fun KaSession.canJoinOperator(function: KaNamedFunctionSymbol): Boolean {
+    val owner = function.containingDeclaration as? KaNamedClassSymbol
+    return owner != null &&
+        owner.modality != KaSymbolModality.FINAL &&
+        function.visibility != KaSymbolVisibility.PRIVATE
+}
 
 internal fun KtParameter.isDataComponent(): Boolean =
     hasValOrVar() &&
