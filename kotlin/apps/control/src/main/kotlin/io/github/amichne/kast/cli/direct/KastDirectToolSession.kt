@@ -17,6 +17,7 @@ import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRequest
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -95,6 +96,8 @@ internal class KastDirectToolSession(
                         is CommandOperation.Read -> executeCanonicalRead(operation.read, directory, capabilities)
                         is CommandOperation.Restore ->
                             executeChange(DaemonChangeAction.Restore(operation.request), directory, capabilities)
+                        is CommandOperation.Cleanup ->
+                            executeChange(DaemonChangeAction.Cleanup(operation.request), directory, capabilities)
                     }
                 },
             )
@@ -108,6 +111,9 @@ internal sealed interface CommandOperation {
 
     /** Ends an interrupted edit. This one writes source. */
     data class Restore(val request: ChangeRestoreRequest) : CommandOperation
+
+    /** Applies the edits of cleanup inspections. This one writes source. */
+    data class Cleanup(val request: ChangeCleanupRequest) : CommandOperation
 }
 
 /** Who makes an in-flight invocation visible to installation lifecycle transitions. */

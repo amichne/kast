@@ -20,4 +20,7 @@ sealed interface HostedRequestEffect {
 
     /** The Host finds the edit, so the request can have no plan identity. */
     data object ChangeRestore : HostedRequestEffect
+
+    /** The Host inspects and edits in one request, so no plan exists before it. */
+    data object ChangeCleanup : HostedRequestEffect
 }

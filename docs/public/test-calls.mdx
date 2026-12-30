@@ -10,7 +10,9 @@ keywords:
 icon: "flask-conical"
 ---
 
-You want better tests for `orders` and need somewhere to start. Take its public functions and remove the ones its tests call directly. Three are left in this example. Before writing a test for `refund`, your agent can check whether an existing test reaches it through a helper.
+You want better tests for `orders`. Where do you start?
+
+Take its public functions. Remove the ones its tests call directly. In this example, three are left.
 
 <img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 
@@ -21,13 +23,13 @@ kast recipe collect --all --kind function --in orders --source-set main \
   --visibility public --not-called-in orders/src/test
 ```
 
-`--not-called-in` takes a directory. For each function, Kast looks for a call in the Kotlin and Java files below it, also in a lambda, a property initializer or a helper of the tests. One call removes the function from the list. A callable reference such as `::refund` is not a call, so `refund` stays.
+`--not-called-in` takes a directory. For each function, Kast looks for a call in the Kotlin and Java files below it. A call in a lambda, a property initializer or a test helper counts too. One call takes the function off the list. A callable reference such as `::refund` makes no call, so `refund` stays.
 
 Kast compares exact declarations, so a call to one overload cannot remove another. Check that `Completeness:` says [`complete`](/answers). A complete, empty answer means that a file below `orders/src/test` calls each selected function.
 
 ## Keep the question in one file
 
-Save this query as `untested.json` in your repository. It also leaves out `toString`, `equals` and `hashCode`:
+You write the tests. Now you want to ask again, next week and in CI. Save the question as `untested.json` in your repository. It also leaves out `toString`, `equals` and `hashCode`:
 
 ```json
 {
@@ -82,7 +84,7 @@ Bind another directory to ask the same question about another module. The file h
 
 ## When Kast rejects the query
 
-A call that Kast cannot see could make a function appear to have none. Kast then rejects the query with `COMPLETION_UNPROVEN` and names the reason:
+Miss one test call and a tested function turns up on your list. You’d write a test you already have. When a call could be hiding, Kast rejects the query with `COMPLETION_UNPROVEN` and names the reason:
 
 - `CALLS_OF_TO_STRING_UNPROVEN` or `CALLS_OF_EQUALITY_UNPROVEN`: a string template can call `toString()`, and a data class can call `equals` and `hashCode`, but no reference shows it. The file above leaves out these names.
 - `VISIBILITY_INCOMPLETE`: Kast cannot read the visibility of a Java method in `main`, so it cannot tell which Java methods are public.
@@ -91,6 +93,8 @@ To list the functions that Kast can prove, add `"accepted_completeness": "PARTIA
 
 ## What the list leaves open
 
-A test may still reach `refund` through another function. This query measures direct calls within the chosen scope. It cannot establish runtime coverage. Constructors, properties and calls through reflection also fall outside the question.
+A test may still reach `refund` through another function. So before writing a test for it, ask your agent to check whether an existing test gets there through a helper.
+
+And a direct call is a low bar. A test that calls `refund()` and checks nothing takes it off this list. The query counts direct calls in the scope you chose. Runtime coverage, constructors, properties and calls through reflection are outside the question.
 
 To investigate one result, [trace its callers](/callers). To compare two functions instead, [find their shared callers](/shared-callers).

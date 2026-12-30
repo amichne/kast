@@ -10,14 +10,18 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
+import io.github.amichne.kast.protocol.contract.InspectionRunRequest
+import io.github.amichne.kast.protocol.contract.ModelBinding
 import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
+import io.github.amichne.kast.protocol.contract.modelBinding
 import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedClassLookup
@@ -65,6 +69,12 @@ internal sealed interface HostedRequest {
     /** Work that reads the imported model and changes nothing, so that a client can send it again. */
     sealed interface ModelReader : Work
 
+    /** Work that writes, or takes back, the edit of a plan that the imported model gave. */
+    sealed interface PlannedChange : Change {
+        override val demand: ModelInputDemand
+            get() = ModelInputDemand.EarlierAnswer
+    }
+
     data class Describe(override val root: CanonicalWorkspaceRoot) : Work
 
     data class Refresh(
@@ -93,23 +103,34 @@ internal sealed interface HostedRequest {
     data class ApplyChange(
         override val root: CanonicalWorkspaceRoot,
         val request: ChangeApplyRequest,
-    ) : Change
+    ) : PlannedChange
 
     data class RecoverChange(
         override val root: CanonicalWorkspaceRoot,
         val request: ChangeRecoverRequest,
-    ) : Change
+    ) : PlannedChange
 
     data class RestoreChange(
         override val root: CanonicalWorkspaceRoot,
         val request: ChangeRestoreRequest,
     ) : Change, ModelReader
 
+    data class CleanUp(
+        override val root: CanonicalWorkspaceRoot,
+        val request: ChangeCleanupRequest,
+    ) : Change, ModelReader
+
     sealed interface Read : ModelReader
 
-    data class Query(override val root: CanonicalWorkspaceRoot, val request: QueryRunRequest) : Read
+    data class Query(override val root: CanonicalWorkspaceRoot, val request: QueryRunRequest) : Read {
+        override val demand: ModelInputDemand
+            get() = request.modelBinding().demand()
+    }
 
-    data class Source(override val root: CanonicalWorkspaceRoot, val request: SourceReadRequest) : Read
+    data class Source(override val root: CanonicalWorkspaceRoot, val request: SourceReadRequest) : Read {
+        override val demand: ModelInputDemand
+            get() = request.modelBinding().demand()
+    }
 
     data class Diagnostic(override val root: CanonicalWorkspaceRoot, val request: DiagnosticCheckRequest) : Read
 
@@ -122,7 +143,20 @@ internal sealed interface HostedRequest {
         override val root: CanonicalWorkspaceRoot,
         val request: CallReplacementPlanRequest,
     ) : Read
+
+    data class Inspect(
+        override val root: CanonicalWorkspaceRoot,
+        val request: InspectionRunRequest,
+    ) : Read
 }
+
+private fun ModelBinding.demand(): ModelInputDemand =
+    when (this) {
+        ModelBinding.NAMED_SUBJECT,
+        ModelBinding.EXACT_REFERENCE,
+        ModelBinding.RETAINED_PART -> ModelInputDemand.Latest
+        ModelBinding.EARLIER_ANSWER -> ModelInputDemand.EarlierAnswer
+    }
 
 internal object HostedRequests {
     private const val MODEL_INPUTS = "modelInputs"

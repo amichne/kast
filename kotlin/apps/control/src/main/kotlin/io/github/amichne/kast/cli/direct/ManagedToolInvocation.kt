@@ -51,6 +51,7 @@ private constructor(
             admission: WorkspaceOperationAdmission,
         ): Refinement<ManagedToolClient, ManagedToolFailure> =
             when (admission) {
+                WorkspaceOperationAdmission.RUNNING_HOST,
                 WorkspaceOperationAdmission.EXISTING_AUTHORITY ->
                     Refinement.Refined(existing(workspace.home, workspace.environment))
                 WorkspaceOperationAdmission.PREPARE ->

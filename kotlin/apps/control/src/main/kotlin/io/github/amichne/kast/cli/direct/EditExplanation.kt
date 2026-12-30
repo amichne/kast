@@ -14,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunExplanation
 import io.github.amichne.kast.protocol.contract.ChangeRunPhase
 import io.github.amichne.kast.protocol.contract.ChangeSourceState
+import io.github.amichne.kast.protocol.contract.HostedEndpointFailure
 import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsDocument
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -57,6 +58,9 @@ internal enum class EditApplicationStatus {
 /** The Host answer when it could not get the evidence that a plan needs. */
 @Serializable private data class EditEvidenceRejection(val detail: EditPlanningEvidence)
 
+/** The Host answer when it refused a phase before it started. */
+@Serializable private data class EditHostRefusal(val failure: HostedEndpointFailure)
+
 @Serializable private data class EditPlanningEvidence(val cause: EditPlanningCause)
 
 @Serializable
@@ -84,7 +88,7 @@ private fun explainMissingEvidence(document: JsonObject, root: () -> CanonicalRo
         try {
             changeJson.decodeFromJsonElement<EditEvidenceRejection>(document).detail.cause
         } catch (_: SerializationException) {
-            return planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
+            return explainHostRefusal(document, ChangeRunPhase.PLANNING, ChangeSourceState.UNCHANGED)
         }
     return when (cause) {
         is EditPlanningCause.SourceRootsNotImported -> explainUnimportedRoots(cause.roots, root)
@@ -109,8 +113,43 @@ internal fun explainApplyRejection(document: JsonObject): ChangeRunExplanation =
     try {
         ChangeRunExplanation.Application(changeJson.decodeFromJsonElement<EditApplyRejection>(document).reason)
     } catch (_: SerializationException) {
-        applicationPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)(ChangeSourceState.UNCONFIRMED)
+        explainHostRefusal(document, ChangeRunPhase.APPLICATION, ChangeSourceState.UNCONFIRMED)
     }
+
+/** [otherwise] is what the source holds after a reply that does not name its own cause. */
+private fun explainHostRefusal(
+    document: JsonObject,
+    phase: ChangeRunPhase,
+    otherwise: ChangeSourceState,
+): ChangeRunExplanation {
+    val unrecognized = ChangeRunExplanation.Phase(phase, ChangePhaseFailure.REPLY_UNRECOGNIZED, otherwise)
+    val refusal =
+        try {
+            changeJson.decodeFromJsonElement<EditHostRefusal>(document)
+        } catch (_: SerializationException) {
+            return unrecognized
+        }
+    return when (refusal.failure) {
+        HostedEndpointFailure.MODEL_REFRESH_REQUIRED -> ChangeRunExplanation.ModelRefresh(phase)
+        HostedEndpointFailure.ADMISSION_CAPACITY_EXCEEDED,
+        HostedEndpointFailure.ADMISSION_DEADLINE_EXCEEDED,
+        HostedEndpointFailure.INVALID_REQUEST,
+        HostedEndpointFailure.REQUEST_TOO_LARGE,
+        HostedEndpointFailure.REQUEST_INCOMPLETE,
+        HostedEndpointFailure.IO_UNAVAILABLE,
+        HostedEndpointFailure.DEADLINE_EXCEEDED,
+        HostedEndpointFailure.WRONG_ROOT,
+        HostedEndpointFailure.OWNERSHIP_CONFLICT,
+        HostedEndpointFailure.DIRECTORY_REJECTED,
+        HostedEndpointFailure.SOCKET_UNAVAILABLE,
+        HostedEndpointFailure.PLATFORM_UNAVAILABLE,
+        HostedEndpointFailure.UNSAVED_DOCUMENTS,
+        HostedEndpointFailure.RESPONSE_REJECTED,
+        HostedEndpointFailure.RESULT_TOO_LARGE,
+        HostedEndpointFailure.APPROVAL_UNAVAILABLE,
+        HostedEndpointFailure.APPROVAL_REJECTED -> unrecognized
+    }
+}
 
 internal fun planningPhaseFailure(reason: ChangePhaseFailure): ChangeRunExplanation =
     ChangeRunExplanation.Phase(ChangeRunPhase.PLANNING, reason, ChangeSourceState.UNCHANGED)

@@ -198,10 +198,12 @@ class ReleaseAdmissionTest(unittest.TestCase):
                 "diagnostic.check",
                 "declared-effects.check",
                 "call-replacement.plan",
+                "inspection.run",
                 "change.plan",
                 "change.apply",
                 "change.recover",
                 "change.restore",
+                "change.cleanup",
             ),
         )
 

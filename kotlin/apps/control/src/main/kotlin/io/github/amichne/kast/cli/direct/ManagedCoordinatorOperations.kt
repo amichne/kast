@@ -69,12 +69,16 @@ internal class ManagedCoordinatorOperations(
         operation: DaemonOperationCall,
     ): DaemonOperationResult {
         val request = settings.applyTo(environment)
-        if (operation.workspaceAdmission() == WorkspaceOperationAdmission.EXISTING_AUTHORITY)
-            return existing(root, request, operation)
-        val result = preparedRead(root, settings, request, operation)
-        return if (result.workspaceRejection()?.cause?.reprepares(operation) == true)
-            preparedRead(root, settings, request, operation)
-        else result
+        return when (operation.workspaceAdmission()) {
+            WorkspaceOperationAdmission.RUNNING_HOST,
+            WorkspaceOperationAdmission.EXISTING_AUTHORITY -> existing(root, request, operation)
+            WorkspaceOperationAdmission.PREPARE -> {
+                val result = preparedRead(root, settings, request, operation)
+                if (result.workspaceRejection()?.cause?.reprepares(operation) == true)
+                    preparedRead(root, settings, request, operation)
+                else result
+            }
+        }
     }
 
     private suspend fun existing(

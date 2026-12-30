@@ -50,7 +50,7 @@ fun managementRootHelp(): Map<String, String> =
     }
 
 internal fun parseManagementCommand(arguments: List<String>): ManagementParsing {
-    if (arguments.firstOrNull() in publicQueryNamespaces)
+    if (isPublicQueryNamespace(arguments.firstOrNull()))
         return ManagementParsing.Selected(ManagementCommand.PublicQuery(arguments.toList()))
     val root =
         ManagementRoot()
@@ -66,15 +66,8 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
                 ControlCommandNode(ControlCommand.UPGRADE),
                 ControlCommandNode(ControlCommand.UNINSTALL),
                 ControlCommandNode(ControlCommand.RESET),
-                PublicQueryNamespace("query"),
-                PublicQueryNamespace("result"),
-                PublicQueryNamespace("source"),
-                PublicQueryNamespace("diagnostic"),
-                PublicQueryNamespace("declared-effects"),
-                PublicQueryNamespace("rule"),
-                PublicQueryNamespace("edit"),
-                PublicQueryNamespace("describe"),
             )
+            .subcommands(PublicCommandWord.entries.map(::PublicQueryNamespace))
     var selected: ManagementCommand? = null
     return try {
         val parsed = CommandLineParser.parse(root, arguments)

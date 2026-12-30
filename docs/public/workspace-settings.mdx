@@ -12,7 +12,7 @@ keywords:
 icon: "settings-2"
 ---
 
-Kast gives each project root a private Host, home directory and IDE profile. The Host runs your build with your user permissions. A separate profile does not sandbox the build.
+Each project root gets its own private Host, home directory and IDE profile, so a setting for one project leaves the others alone. The Host runs your build with your user permissions. A separate profile does not sandbox the build.
 
 ## Inspect the current settings
 
@@ -27,7 +27,7 @@ kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .
 
 ## Apply a change
 
-A running Host keeps its settings. To change the heap to 8192 MiB, save the setting and stop the Host. The next query starts it with the new value. Run `kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .` again to check it.
+Is the Host running out of memory? Give it a larger heap. A running Host keeps its settings, so save the setting and stop the Host. The next query starts it with the new value. Run `kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .` again to check it.
 
 Until you stop the Host, Kast rejects a query that asks for another heap with `CONFIGURATION_CONFLICT`. A changed `KAST_HOST_IDLE_SHUTDOWN` does not stop queries. They continue on the running Host, and the next Host uses the new value.
 
@@ -76,7 +76,7 @@ kast stop --workspace .
 
 Kast imports Android applications and libraries, and the Android source sets of Kotlin Multiplatform modules, without Android Studio. Two facts about the build decide what an answer covers:
 
-- **Variant.** Kast imports one build variant of each module: the default build type and flavors that the build declares, or else `debug` and the first flavor by name. A library gets the variant that its application uses. Unit tests and device tests of that variant are included. Kast does not compile source that only another variant has. When that source contains the name, the answer is not complete and names the file.
+- **Variant.** Kast imports one build variant of each module: the default build type and flavors that the build declares, or else `debug` and the first flavor by name. A library gets the variant that its application uses. Unit tests and device tests of that variant are included. Source that only another variant has is left out. When it contains the name, the answer is not complete and names the file.
 - **Generated code.** `R`, `BuildConfig` and other generated classes exist after a build. If `kast check` cannot resolve them, build the module with Gradle and ask again.
 
 Gradle finds the Android SDK through `sdk.dir` in `local.properties`. A new Git worktree does not have that file. Then set `ANDROID_HOME`, and name it in the variables that Kast passes to the import:

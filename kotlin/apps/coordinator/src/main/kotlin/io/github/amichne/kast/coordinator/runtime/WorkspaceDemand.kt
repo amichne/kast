@@ -38,6 +38,25 @@ internal class ExistingWorkspaceDemand(
         WorkspaceDemandResult.Native(runInterruptible(dispatcher) { client.query(root, operation) })
 }
 
+/** Asks the running Host first. Only a Host that needs a newer model gets an import and the operation again. */
+internal class RunningHostDemand(
+    private val existing: WorkspaceDemand,
+    private val prepared: PreparedWorkspaceDemand,
+) : WorkspaceDemand {
+    override suspend fun query(root: CanonicalRoot, operation: HostOperation): WorkspaceDemandResult {
+        val answer = existing.query(root, operation)
+        return when (val retry = answer.retry(HostAttempt.First(operation))) {
+            HostRetry.None -> answer
+            is HostRetry.Again ->
+                when (val attempt = retry.attempt) {
+                    is HostAttempt.AfterImport -> prepared.queryAfterImport(root, attempt)
+                    is HostAttempt.First,
+                    is HostAttempt.AfterMove -> answer
+                }
+        }
+    }
+}
+
 internal sealed interface WorkspaceDemandResult {
     data class Native(val exchange: HostExchange) : WorkspaceDemandResult
 
@@ -106,6 +125,13 @@ internal class PreparedWorkspaceDemand(
         when (val ready = prepareReady(root)) {
             is Refinement.Rejected -> WorkspaceDemandResult.Rejected(ready.failure)
             is Refinement.Refined -> queryHeld(ready.value, HostAttempt.First(operation))
+        }
+
+    /** Another client sent the first attempt, so this one starts with the attempt that follows an import. */
+    suspend fun queryAfterImport(root: CanonicalRoot, attempt: HostAttempt.AfterImport): WorkspaceDemandResult =
+        when (val ready = prepareReady(root)) {
+            is Refinement.Rejected -> WorkspaceDemandResult.Rejected(ready.failure)
+            is Refinement.Refined -> queryHeld(ready.value, attempt)
         }
 
     /** Captures exact authority. Readiness recovery cannot substitute a different Host or project. */
@@ -185,10 +211,8 @@ internal class PreparedWorkspaceDemand(
         ready: Ready,
         attempt: HostAttempt,
         answer: WorkspaceDemandResult,
-    ): WorkspaceDemandResult {
-        val exchange = (answer as? WorkspaceDemandResult.Native)?.exchange
-        val retry = if (exchange is HostExchange.HostRejected) exchange.retry(attempt) else HostRetry.None
-        return when (retry) {
+    ): WorkspaceDemandResult =
+        when (val retry = answer.retry(attempt)) {
             HostRetry.None -> answer
             is HostRetry.Again -> {
                 preparations.invalidate(ready.entry.id, ready.workspace)
@@ -201,7 +225,6 @@ internal class PreparedWorkspaceDemand(
                 }
             }
         }
-    }
 
     private suspend fun queryReady(
         entry: WorkspacePreparation,
@@ -266,6 +289,18 @@ private sealed interface HostRetry {
     data class Again(val attempt: HostAttempt) : HostRetry
 }
 
+private fun WorkspaceDemandResult.retry(attempt: HostAttempt): HostRetry =
+    when (this) {
+        is WorkspaceDemandResult.Rejected -> HostRetry.None
+        is WorkspaceDemandResult.Native ->
+            when (val exchange = exchange) {
+                is HostExchange.HostRejected -> exchange.retry(attempt)
+                is HostExchange.Received,
+                is HostExchange.Semantic,
+                is HostExchange.Rejected -> HostRetry.None
+            }
+    }
+
 private fun HostExchange.HostRejected.retry(attempt: HostAttempt): HostRetry =
     when (val operation = attempt.operation) {
         is HostOperation.ModelReader ->
@@ -304,7 +339,8 @@ private fun HostAttempt.afterMove(operation: HostOperation.ModelReader): HostRet
                 is HostAttempt.AfterImport -> HostRetry.None
             }
         is HostOperation.Plan,
-        is HostOperation.Restore -> HostRetry.None
+        is HostOperation.Restore,
+        is HostOperation.Cleanup -> HostRetry.None
     }
 
 /** Refine only the exact schema-admitted read rejection, not text or generic semantic failures. */

@@ -65,7 +65,7 @@ class QueryConcatAdmissionTest {
         val references =
             ReacquiringQueryReferences(
                 strict,
-                ExactReferenceReacquisition { _, _ ->
+                ExactReferenceReacquisition { _, _, _ ->
                     acquisitions++
                     CanonicalSelectorDecoding.Decoded(fixture.selector)
                 },
@@ -147,7 +147,7 @@ class QueryConcatAdmissionTest {
         val references =
             ReacquiringQueryReferences(
                 strict,
-                ExactReferenceReacquisition { _, _ ->
+                ExactReferenceReacquisition { _, _, _ ->
                     acquisitions++
                     CanonicalSelectorDecoding.Decoded(fixture.selector)
                 },

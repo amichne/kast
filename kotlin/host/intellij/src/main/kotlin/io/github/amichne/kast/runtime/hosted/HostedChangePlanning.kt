@@ -23,6 +23,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.query.protocol.CanonicalSelectorDecoding
+import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -157,7 +158,11 @@ private suspend fun restoreHostedChangeTarget(
         when (
             val result =
                 observeHostedChange(HostedChangeStage.REFERENCE_RESTORATION) {
-                    services.references.restoreExact(exactTarget, context.authority)
+                    services.readReferences.acquireExact(
+                        exactTarget,
+                        context.authority,
+                        ExactRevalidationPolicy.ORIGINAL_DOCUMENT,
+                    )
                 }
         ) {
             is CanonicalSelectorDecoding.Decoded -> result.value

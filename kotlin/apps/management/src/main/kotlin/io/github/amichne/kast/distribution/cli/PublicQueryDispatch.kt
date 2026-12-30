@@ -12,28 +12,32 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import sun.misc.Signal
 
-internal val publicQueryNamespaces =
-    setOf("query", "result", "source", "diagnostic", "declared-effects", "rule", "edit", "describe")
+/**
+ * The first word of each public command, with its line in the root help. The installed executable sends exactly these
+ * words to the public command line, and each public command takes its first word from here.
+ */
+enum class PublicCommandWord(val word: String, val summary: String) {
+    QUERY("query", "Select declarations, traverse relations, trace affected uses, or investigate value flow."),
+    RESULT("result", "Read or resume a retained query result."),
+    SOURCE("source", "Read source from an issued reference."),
+    DIAGNOSTIC("diagnostic", "Read compiler diagnostics for a selected path."),
+    DECLARED_EFFECTS(
+        "declared-effects",
+        "List each declared effect set and what a --declared-effects query does with each rule.",
+    ),
+    INSPECTION("inspection", "Run the inspections of an IntelliJ profile on Kotlin files, and write nothing."),
+    RULE("rule", "Decide one committed rule on the current source, or print its baseline."),
+    EDIT("edit", "Edit a declaration or clean up files with a profile, and print the change receipt."),
+    DESCRIBE("describe", "Discover installed commands, schemas, and examples."),
+}
 
-fun isPublicQueryNamespace(name: String?): Boolean = name in publicQueryNamespaces
+fun isPublicQueryNamespace(name: String?): Boolean = PublicCommandWord.entries.any { it.word == name }
 
 /** The namespaces the persistent coordinator serves for the Control executable, in a stable order. */
-fun publicQueryNamespaceNames(): List<String> = publicQueryNamespaces.sorted()
+fun publicQueryNamespaceNames(): List<String> = PublicCommandWord.entries.map { it.word }.sorted()
 
-internal class PublicQueryNamespace(private val namespace: String) : ManagementNode(namespace) {
-    override fun help(context: Context) =
-        when (namespace) {
-            "query" -> "Select declarations, traverse relations, trace affected uses, or investigate value flow."
-            "result" -> "Read or resume a retained query result."
-            "source" -> "Read source from an issued reference."
-            "diagnostic" -> "Read compiler diagnostics for a selected path."
-            "declared-effects" ->
-                "List each declared effect set and what a --declared-effects query does with each rule."
-            "rule" -> "Decide one committed rule on the current source, or print its baseline."
-            "edit" -> "Add one declaration or replace one function body, and print the change receipt."
-            "describe" -> "Discover installed commands, schemas, and examples."
-            else -> error("Unknown public query namespace: $namespace")
-        }
+internal class PublicQueryNamespace(private val namespace: PublicCommandWord) : ManagementNode(namespace.word) {
+    override fun help(context: Context) = namespace.summary
 
     override fun selection(): ManagementCommand? = null
 }

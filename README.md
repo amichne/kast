@@ -4,21 +4,27 @@
 
 **Let your coding agent look up code the way you do.**
 
-Kast is a command-line tool that gives coding agents IntelliJ IDEA’s analysis of your Kotlin and Java code. Your agent runs it like a search. It gets back what you’d expect from an IDE: the callers, implementations and uses of the code you mean, by file and line.
+You’re about to change `AccountStore.get`. Does this line call it?
 
-You rely on those answers whenever you read, debug or change Kotlin. If your agent works from text search, you end up filling in what the search can’t see. Kast gives it the answers directly. You don’t need to keep the IDE open.
+```kotlin
+val account = accounts[id]
+```
+
+The word `get` isn’t on the line, so a text search skips it. The compiler can’t skip it. To build the line, it had to decide which `get` those brackets mean.
+
+Kast lets you and your coding agent ask the compiler. It’s a command-line tool for Kotlin and Java that lists the callers, implementations and uses of the code you mean, by file and line. Then it tells you whether the list is complete.
 
 [Get started](#get-started) · [Read the docs](https://kast.michne.com) · [How Kast works](https://kast.michne.com/how-it-works)
 
 ## What makes Kast different?
 
-**It finds uses that don’t contain the name.** In Kotlin, `order.total` can call a Java method named `getTotal()`. Text search misses that line and returns a comment, a string and another class’s getter.
+**It finds uses that don’t contain the name.** `order.total` can call a Java method named `getTotal()`. Text search misses that line and returns a comment, a string and another class’s getter.
 
 ![Six lines of code. Text search for getTotal misses the Kotlin property order.total and matches a comment, a string and a different getter. Three lines use Order.getTotal.](docs/public/images/value/exact-vs-guess.svg)
 
-**It says when the list is complete.** An empty text search can’t tell you that nothing uses a function. Kast [says whether it accounted for all the code you asked about](https://kast.michne.com/answers), and marks the answer incomplete when it couldn’t.
+**It tells two empty lists apart.** Maybe nothing uses the function. Maybe the search can’t see the line that does. Kast [says which case you’re in](https://kast.michne.com/answers), and names what it couldn’t settle.
 
-**It can build on an earlier answer.** Your agent can take the public functions in a module, remove the ones tests call and ask who calls the rest. If a list is incomplete, Kast refuses to subtract it.
+**Each answer can start the next question.** Take the public functions in a module, remove the ones your tests call directly and ask who calls the rest. If a list has a hole, Kast refuses to subtract it.
 
 ## What is Kast good at?
 
@@ -26,12 +32,12 @@ You rely on those answers whenever you read, debug or change Kotlin. If your age
 - **Changing code.** [What else has to change if `charge` takes another argument?](https://kast.michne.com/review-changes#look-ahead-before-editing) [What in `app` still uses `legacy`?](https://kast.michne.com/module-boundaries)
 - **Testing and reviewing.** [Which public functions do our tests never call directly?](https://kast.michne.com/test-calls) [What still depends on the code my branch changed?](https://kast.michne.com/review-changes)
 
-As a rule of thumb, use Kast when the question is who, which or whether that’s all of them. Use text search for strings, comments and configuration files.
+Ask Kast when the question is who, which or whether that’s all of them. Use text search for strings, comments and configuration files.
 
 ## Get started
 
 You need an Apple silicon Mac or a Linux x86-64 machine and a Gradle project with Kotlin or Java sources.
-Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
+Kast supplies its runtime. You do not need an IDE, Python, or uv.
 
 1. Install Kast. On a Mac, use [Homebrew](https://brew.sh):
 
@@ -68,19 +74,19 @@ Queries use the installed runtime without contacting release servers. Your Gradl
 ## Limits
 
 Kast analyzes code without running it. Calls that only exist at run time, such as those made through reflection or dependency injection, are outside every answer.
-It reads Gradle projects, not Maven projects.
+It reads Gradle projects. Maven projects aren’t supported.
 
 Java support is narrower than Kotlin support. Kast finds uses of Java declarations, including enums, records, fields, and Kotlin property reads of Java getters.
 It cannot select a Java annotation type, it does not list the calls inside a Java method, and it checks diagnostics and makes edits in Kotlin files only.
 
 ## How accurate is it?
 
-We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references. The Kast figures are for Kast 1.0.2.
+We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for <span data-result="uses.declarations">673</span> declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references. The Kast figures are for Kast <span data-result="uses.kast">1.0.2</span>.
 
-- Kast returned the exact set of call sites for **all 673 declarations**.
-- Whole-word search returned the exact set for 234 declarations.
+- Kast returned the exact set of call sites for **<span data-result="uses.exact">673</span> declarations**.
+- Whole-word search returned the exact set for <span data-result="uses.search_exact">234</span> declarations.
 
-We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called 2,107 of those lists complete. **All 2,107 matched the compiled code or the source text.**
+We also asked for callers, callees, implementations, overridden members, calls through an interface, absent names and module dependencies. Kast called <span data-result="lists.complete">2,107</span> of those lists complete.<span data-result-claim="lists.wrong = 0"> **None differed from the compiled code or the source text.**</span>
 
 The experiments record the scope, method and results for [uses](experiments/answer-truth/compiler-oracle.md) and [the other lists](experiments/answer-truth/closure-oracle.md). A separate experiment covers [what an agent catches in review](experiments/answer-truth/README.md).
 

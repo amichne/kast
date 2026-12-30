@@ -19,6 +19,7 @@ import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.source.contract.SourceReadRejection
 import io.github.amichne.kast.source.contract.SourceReadResult
 import io.github.amichne.kast.source.contract.SourceTextByteLimit
+import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import kotlinx.coroutines.test.runTest
@@ -64,8 +65,11 @@ class SnapshotSourceReadTest {
                         override suspend fun acquireExact(
                             token: ProtocolText,
                             current: SemanticReadAuthority,
-                        ): CanonicalSelectorDecoding<SymbolSelector> =
-                            error("Snapshot admission must not acquire a current replacement")
+                            policy: ExactRevalidationPolicy,
+                        ): CanonicalSelectorDecoding<SymbolSelector> {
+                            assertEquals(ExactRevalidationPolicy.ORIGINAL_DOCUMENT, policy)
+                            return restoreExact(token, current)
+                        }
                     }
                 val result =
                     CanonicalSourceReadProtocol(
@@ -92,12 +96,10 @@ class SnapshotSourceReadTest {
         val fixture = RelationPagingFixture.live()
         var reads = 0
         val authority =
-            object : QueryReferenceAuthority by fixture.references {
-                override suspend fun acquireExact(
-                    token: ProtocolText,
-                    current: SemanticReadAuthority,
-                ): CanonicalSelectorDecoding<SymbolSelector> = error("A snapshot focus must use strict restoration")
-            }
+            ReacquiringQueryReferences(
+                fixture.references,
+                ExactReferenceReacquisition { _, _, _ -> error("A snapshot focus must use strict restoration") },
+            )
         val result =
             CanonicalSourceReadProtocol(
                     SourceReadOperations { read ->
@@ -125,6 +127,46 @@ class SnapshotSourceReadTest {
     }
 
     @Test
+    fun `a snapshot focus of an earlier model is found again only in its original document`() = runTest {
+        val fixture = RelationPagingFixture.live()
+        val policies = mutableListOf<ExactRevalidationPolicy>()
+        var reads = 0
+        val authority =
+            ReacquiringQueryReferences(
+                object : QueryReferenceAuthority by fixture.references {
+                    override fun restoreExact(
+                        token: ProtocolText,
+                        current: SemanticReadAuthority,
+                    ): CanonicalSelectorDecoding<SymbolSelector> =
+                        CanonicalSelectorDecoding.Rejected(CanonicalSelectorDecodingFailure.STALE_AUTHORITY)
+                },
+                ExactReferenceReacquisition { _, _, policy ->
+                    policies += policy
+                    CanonicalSelectorDecoding.Decoded(fixture.selector)
+                },
+            )
+        val result =
+            CanonicalSourceReadProtocol(
+                    SourceReadOperations {
+                        reads++
+                        SourceReadResult.Rejected(SourceReadRejection.DOCUMENT_DIRTY)
+                    },
+                    authority,
+                )
+                .execute(
+                    request(SourceReadAnchorDocument.SnapshotSymbol(fixture.exact)),
+                    fixture.authority,
+                    budget(fixture),
+                )
+        assertEquals(
+            OperationOutcome.Rejected(io.github.amichne.kast.protocol.contract.SourceReadRejection.DOCUMENT_DIRTY),
+            result,
+        )
+        assertEquals(1, reads)
+        assertEquals(listOf(ExactRevalidationPolicy.ORIGINAL_DOCUMENT), policies)
+    }
+
+    @Test
     fun `legacy exact source reads keep their explicit first page acquisition path`() = runTest {
         val fixture = RelationPagingFixture.live()
         var acquisitions = 0
@@ -140,7 +182,9 @@ class SnapshotSourceReadTest {
                 override suspend fun acquireExact(
                     token: ProtocolText,
                     current: SemanticReadAuthority,
+                    policy: ExactRevalidationPolicy,
                 ): CanonicalSelectorDecoding<SymbolSelector> {
+                    assertEquals(ExactRevalidationPolicy.CURRENT_DECLARATION, policy)
                     acquisitions++
                     return CanonicalSelectorDecoding.Decoded(fixture.selector)
                 }

@@ -309,7 +309,64 @@ function valueFlow() {
   });
 }
 
+// The small drawings beside the questions on the overview. Each one shows the shape of the answer.
+const QUESTION_STYLE = `<style>
+  .node { fill: #FFFFFF; stroke: #1B1C1A; stroke-width: 4; }
+  .quiet { fill: #E4E4DF; stroke: #1B1C1A; stroke-width: 4; }
+  .answer { fill: #8FA7FF; stroke: #1B1C1A; stroke-width: 4; }
+  .edge { fill: none; stroke: #1B1C1A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .mark { fill: none; stroke: #3154C7; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  @media (prefers-color-scheme: dark) {
+    .node { fill: #1F201E; stroke: #ECECE8; }
+    .quiet { fill: #43453E; stroke: #ECECE8; }
+    .answer { fill: #3154C7; stroke: #ECECE8; }
+    .edge { stroke: #ECECE8; }
+    .mark { stroke: #8FA7FF; }
+  }
+</style>`;
+
+const node = (x, y, cls = 'node', r = 17) => `<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>\n`;
+const box = (x, y, width, height, cls = 'node', extra = '') =>
+  `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="9" class="${cls}"${extra}/>\n`;
+
+// A line from one point to another, with an arrowhead at the second.
+function arrow(x1, y1, x2, y2, cls = 'edge') {
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const barb = (turn) => [x2 - 18 * Math.cos(angle + turn), y2 - 18 * Math.sin(angle + turn)]
+    .map((value) => value.toFixed(1)).join(' ');
+  return `<path d="M${x1} ${y1}L${x2} ${y2}M${barb(0.55)}L${x2} ${y2}L${barb(-0.55)}" class="${cls}"/>\n`;
+}
+
+function question(file, title, ...parts) {
+  writeFileSync(OUTPUT + file,
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-labelledby="t">\n'
+    + `<title id="t">${escape(title)}</title>\n${QUESTION_STYLE}\n${parts.join('')}</svg>\n`);
+}
+
+function questions() {
+  question('question-module.svg', 'Two uses go from app to legacy.',
+    box(4, 8, 150, 112), box(326, 8, 150, 112, 'quiet'), node(110, 38), node(110, 90), node(372, 64),
+    arrow(132, 40, 348, 58, 'mark'), arrow(132, 90, 348, 72, 'mark'));
+  question('question-walk.svg', 'Three functions in a row lead to the one you ask about.',
+    node(40, 64), arrow(62, 64, 150, 64), node(174, 64), arrow(196, 64, 284, 64), node(308, 64),
+    arrow(330, 64, 410, 64), node(440, 64, 'answer', 24));
+  question('question-both.svg', 'Two sets overlap. The answer is the overlap.',
+    node(200, 64, 'node', 58), node(280, 64, 'node', 58),
+    '<path d="M240 22A58 58 0 0 1 240 106A58 58 0 0 1 240 22Z" class="answer"/>\n');
+  question('question-dispatch.svg', 'One call goes through an interface to three implementations.',
+    node(50, 64, 'answer', 22), arrow(78, 64, 178, 64), box(188, 38, 96, 52, 'node', ' stroke-dasharray="10 7"'),
+    arrow(290, 54, 400, 24), arrow(290, 64, 400, 64), arrow(290, 74, 400, 104), node(424, 20), node(424, 64), node(424, 108));
+  question('question-diff.svg', 'One change has three uses. One of them still needs a look.',
+    box(60, 38, 96, 52, 'quiet'), '<path d="M78 64h60" class="mark"/>\n',
+    arrow(164, 54, 300, 24), arrow(164, 64, 300, 64), arrow(164, 74, 292, 102), node(326, 20, 'quiet', 14),
+    node(326, 64, 'quiet', 14), node(326, 106, 'answer', 14), '<ellipse cx="326" cy="106" rx="32" ry="20" class="mark"/>\n');
+  question('question-value.svg', 'A value moves through three places to a fourth.',
+    node(50, 34), arrow(70, 42, 134, 62), node(158, 70), arrow(180, 70, 256, 70), node(280, 70),
+    arrow(300, 62, 376, 34), node(400, 26, 'answer'));
+}
+
 setAlgebra();
+questions();
 exactVersusGuess();
 threeAnswers();
 diffReview();

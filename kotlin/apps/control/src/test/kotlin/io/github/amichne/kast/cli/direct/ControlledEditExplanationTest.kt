@@ -23,6 +23,7 @@ import io.github.amichne.kast.protocol.contract.ChangeRecoveryDocumentState
 import io.github.amichne.kast.protocol.contract.ChangeRunExplanation
 import io.github.amichne.kast.protocol.contract.ChangeRunPhase
 import io.github.amichne.kast.protocol.contract.ChangeSourceState
+import io.github.amichne.kast.protocol.contract.HostedEndpointFailure
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalChangeCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
@@ -87,6 +88,47 @@ class ControlledEditExplanationTest {
             ),
             explanation(reject(ControlledEditPhase.PLAN, ExplainedPhaseRejection("stale"))),
         )
+    }
+
+    @Test
+    fun `a phase that needs a new Gradle import tells the caller to find the target again`() {
+        for ((rejected, phase) in
+            listOf(
+                ControlledEditPhase.PLAN to ChangeRunPhase.PLANNING,
+                ControlledEditPhase.APPLY to ChangeRunPhase.APPLICATION,
+            )) {
+            val result = reject(rejected, HostRefusal(HostedEndpointFailure.MODEL_REFRESH_REQUIRED))
+
+            assertEquals(ChangeRunExplanation.ModelRefresh(phase), explanation(result))
+            assertTrue(
+                ToolResults.validatesSemantic(
+                    PublicToolIdentity.ADD_DECLARATION,
+                    Json.parseToJsonElement(result.document.value).jsonObject,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `each other Host refusal points to the retained document and an apply confirms no source`() {
+        for (failure in HostedEndpointFailure.entries - HostedEndpointFailure.MODEL_REFRESH_REQUIRED) {
+            assertEquals(
+                ChangeRunExplanation.Phase(
+                    ChangeRunPhase.PLANNING,
+                    ChangePhaseFailure.REPLY_UNRECOGNIZED,
+                    ChangeSourceState.UNCHANGED,
+                ),
+                explanation(reject(ControlledEditPhase.PLAN, HostRefusal(failure))),
+            )
+            assertEquals(
+                ChangeRunExplanation.Phase(
+                    ChangeRunPhase.APPLICATION,
+                    ChangePhaseFailure.REPLY_UNRECOGNIZED,
+                    ChangeSourceState.UNCONFIRMED,
+                ),
+                explanation(reject(ControlledEditPhase.APPLY, HostRefusal(failure))),
+            )
+        }
     }
 
     @Test
@@ -287,6 +329,9 @@ private data class ExplainedBodyIntent(
     @SerialName("exact_target") val exactTarget: String = "exact-ref",
     val body: String = "{ return 1 }",
 )
+
+/** The reply that the Host gives when it refuses a phase before it starts. */
+@Serializable private data class HostRefusal(val failure: HostedEndpointFailure, val type: String = "HOST_REJECTED")
 
 /** The reply that the Host gives for a plan over unimported source. */
 @Serializable

@@ -3,19 +3,26 @@ import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { getAST } from '@mintlify/common';
 import { toHtml } from 'hast-util-to-html';
 import { toHast } from 'mdast-util-to-hast';
 import puppeteer from 'puppeteer-core';
+import { remark } from 'remark';
+import remarkFrontmatter from 'remark-frontmatter';
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import remarkMdx from 'remark-mdx';
 import { visit } from 'unist-util-visit';
 
 const docs = fileURLToPath(new URL('../../../docs/public/', import.meta.url));
+
+// The Markdown extensions that Mintlify applies to a page.
+const mdx = remark().use(remarkMdx).use(remarkGfm).use(remarkFrontmatter, ['yaml', 'toml']).use(remarkMath).freeze();
 
 // Parse even the tables inside closed accordions. Render only the table nodes, without executing MDX.
 function publicTables() {
   const tables = [];
   for (const file of globSync('**/*.mdx', { cwd: docs })) {
-    const tree = getAST(readFileSync(join(docs, file), 'utf8'));
+    const tree = mdx.parse(readFileSync(join(docs, file), 'utf8'));
     visit(tree, 'table', node => {
       tables.push({ source: `${file}:${node.position.start.line}`, html: toHtml(toHast(node)) });
     });

@@ -21,10 +21,12 @@ internal object HostedDescriptorFixture {
             Operation.DIAGNOSTIC_CHECK,
             Operation.DECLARED_EFFECTS_CHECK,
             Operation.CALL_REPLACEMENT_PLAN,
+            Operation.INSPECTION_RUN,
             Operation.CHANGE_PLAN,
             Operation.CHANGE_APPLY,
             Operation.CHANGE_RECOVER,
             Operation.CHANGE_RESTORE,
+            Operation.CHANGE_CLEANUP,
         )
 
     val compatibility = HostedCompatibilityDocument("263.1.1", "263.1.1-IJ", "0.49.0", CanonicalHostedContract.document)
@@ -87,9 +89,11 @@ internal object HostedDescriptorFixture {
         DIAGNOSTIC_CHECK,
         DECLARED_EFFECTS_CHECK,
         CALL_REPLACEMENT_PLAN,
+        INSPECTION_RUN,
         CHANGE_PLAN,
         CHANGE_APPLY,
         CHANGE_RECOVER,
         CHANGE_RESTORE,
+        CHANGE_CLEANUP,
     }
 }

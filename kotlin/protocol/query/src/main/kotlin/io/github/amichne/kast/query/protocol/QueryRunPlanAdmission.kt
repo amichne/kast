@@ -12,6 +12,7 @@ import io.github.amichne.kast.query.contract.QueryImpactPeerSiteAdmission
 import io.github.amichne.kast.query.contract.QueryPlanAdmission
 import io.github.amichne.kast.query.contract.QueryPlanCompiler
 import io.github.amichne.kast.relation.contract.ValueProducerSeedCompilerPort
+import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 
 /** Proves that the source, the steps and the output of a run fit together, and restores the inputs that it names. */
@@ -123,5 +124,6 @@ private suspend fun admissionAuthority(
             }
             .orEmpty()
     val references = sourceReferences + concatenatedReferences + impactReferences
-    return if (references.isEmpty()) authority else authority.admitReadReferences(references, lease)
+    return if (references.isEmpty()) authority
+    else authority.admitReadReferences(references, lease, ExactRevalidationPolicy.CURRENT_DECLARATION)
 }

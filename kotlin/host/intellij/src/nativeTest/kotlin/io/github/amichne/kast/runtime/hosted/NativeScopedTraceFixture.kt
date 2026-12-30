@@ -229,23 +229,24 @@ internal class NativeScopedTraceFixture(
                     records.retain(token, canonical, capture.locator(selector).traceRefined()).traceRefined()
                 },
             )
-        val policy = ExactRevalidationPolicy.CURRENT_DECLARATION
-        val port =
-            ProjectBoundExactRevalidationPort(
-                project = project,
-                model = model,
-                files = admission,
-                capture = capture,
-                observation = observation,
-                policy = policy,
-            )
-        val service = ExactRevalidationService(validation(authority), port, policy)
+        fun service(policy: ExactRevalidationPolicy): ExactRevalidationService {
+            val port =
+                ProjectBoundExactRevalidationPort(
+                    project = project,
+                    model = model,
+                    files = admission,
+                    capture = capture,
+                    observation = observation,
+                    policy = policy,
+                )
+            return ExactRevalidationService(validation(authority), port, policy)
+        }
         val references =
             ReacquiringQueryReferences(
                 strict,
-                { token, current ->
+                { token, current, policy ->
                     val locator = records.locate(token).traceRefined()
-                    when (val result = service.revalidate(locator, current)) {
+                    when (val result = service(policy).revalidate(locator, current)) {
                         is ExactRevalidationResult.Reacquired -> CanonicalSelectorDecoding.Decoded(result.selector)
                         is ExactRevalidationResult.Rejected ->
                             CanonicalSelectorDecoding.Rejected(result.reason.decodingFailure())

@@ -154,7 +154,6 @@
     <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$DiagnosticScanService( context.validation, diagnosticPorts.enumeration, diagnosticCoverage, diagnostics, clock = HostedReadClock::now, )</ID>
     <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$IntellijExactRevalidationCapture( context.model, context.observation, context.executionBudget.resources, context.limits, )</ID>
     <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$ProjectBoundExactRevalidationPort( project, context.model, context.sourceFiles, capture, context.observation, context.limits, )</ID>
-    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$ProjectBoundExactRevalidationPort( project, context.model, context.sourceFiles, capture, context.observation, context.limits, ExactRevalidationPolicy.CURRENT_DECLARATION, budget, )</ID>
     <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$ProjectBoundSourceRootCoverage(context.model, context.vacantRoots, context.sourceFiles, context.observation)</ID>
     <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$create( project, context.authority, context.model, context.sourceFiles, continuations, context.limits, context.observation, )</ID>
     <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$create( project, context.authority, context.model, context.sourceFiles, sourceRoots, context.observation, context.limits, capture, )</ID>

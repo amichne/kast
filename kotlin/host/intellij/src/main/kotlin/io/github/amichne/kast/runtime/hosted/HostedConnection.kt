@@ -94,7 +94,9 @@ private fun admitHostedConnectionDispatch(request: HostedRequest.Work): HostedCo
                 is QueryRunRequest.Resume,
                 is QueryRunRequest.ReadResult -> HostedConnectionRequest.Bounded
             }
-        is HostedRequest.PlanCallReplacement -> HostedConnectionRequest.RunnerControlled
+        is HostedRequest.PlanCallReplacement,
+        is HostedRequest.Inspect,
+        is HostedRequest.CleanUp -> HostedConnectionRequest.RunnerControlled
         is HostedRequest.Describe,
         is HostedRequest.Refresh,
         is HostedRequest.Classes,

@@ -13,6 +13,7 @@ import io.github.amichne.kast.query.contract.QueryImpactRequestedSite
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.ValueProducerSeedCompilerPort
+import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 
 /** Reuses declaration and site acquisition inside the peer's admitted read; completion remains the host's duty. */
@@ -30,7 +31,12 @@ suspend fun QueryImpactPeerSelection.acquireSite(
             is Refinement.Rejected ->
                 return impactFailure(QueryImpactSourceFailureCode.BYTE_LIMIT_REACHED, modelPosition.value)
         }
-    val references = authority.admitReadReferences(declarations.map { it.reference }, current)
+    val references =
+        authority.admitReadReferences(
+            declarations.map { it.reference },
+            current,
+            ExactRevalidationPolicy.CURRENT_DECLARATION,
+        )
     return QueryImpactSourceAcquisition(
             lease = current,
             authority = references,

@@ -1,12 +1,17 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 
 /** A request-local fresh read capability. Strict restoration and continuation validation stay delegated. */
 fun interface ExactReferenceReacquisition {
-    suspend fun acquire(token: ProtocolText, current: SemanticReadAuthority): CanonicalSelectorDecoding<SymbolSelector>
+    suspend fun acquire(
+        token: ProtocolText,
+        current: SemanticReadAuthority,
+        policy: ExactRevalidationPolicy,
+    ): CanonicalSelectorDecoding<SymbolSelector>
 }
 
 class ReacquiringQueryReferences(
@@ -21,7 +26,11 @@ class ReacquiringQueryReferences(
             io.github.amichne.kast.kernel.Refinement.Refined(it)
         },
 ) : QueryReferenceAuthority by strict {
-    private data class Key(val token: ProtocolText, val current: SemanticReadAuthority)
+    private data class Key(
+        val token: ProtocolText,
+        val current: SemanticReadAuthority,
+        val policy: ExactRevalidationPolicy,
+    )
 
     private val attempts = mutableMapOf<Key, CanonicalSelectorDecoding<SymbolSelector>>()
 
@@ -35,6 +44,7 @@ class ReacquiringQueryReferences(
     override suspend fun acquireExact(
         token: ProtocolText,
         current: SemanticReadAuthority,
+        policy: ExactRevalidationPolicy,
     ): CanonicalSelectorDecoding<SymbolSelector> {
         val restored = strict.restoreExact(token, current)
         if (restored !is CanonicalSelectorDecoding.Rejected) return restored
@@ -46,13 +56,13 @@ class ReacquiringQueryReferences(
                     io.github.amichne.kast.protocol.contract.ReadReferenceAcquisitionReason.STALE_SEMANTIC_AUTHORITY
                 else -> return restored
             }
-        val key = Key(token, current)
+        val key = Key(token, current, policy)
         attempts[key]?.let {
             return it
         }
         if (attempts.size >= MAX_ACQUISITIONS)
             return CanonicalSelectorDecoding.Rejected(CanonicalSelectorDecodingFailure.REVALIDATION_CAPACITY)
-        val acquired = reacquisition.acquire(token, current)
+        val acquired = reacquisition.acquire(token, current, policy)
         val result =
             when (acquired) {
                 is CanonicalSelectorDecoding.Rejected -> acquired

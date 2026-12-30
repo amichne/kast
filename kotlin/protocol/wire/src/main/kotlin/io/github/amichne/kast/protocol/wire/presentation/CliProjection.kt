@@ -117,6 +117,8 @@ private fun hostedEffect(
         HostedRequestEffect.ChangeRecover(request.planIdentity)
     } else if (operation == CanonicalOperation.CHANGE_RESTORE) {
         HostedRequestEffect.ChangeRestore
+    } else if (operation == CanonicalOperation.CHANGE_CLEANUP) {
+        HostedRequestEffect.ChangeCleanup
     } else {
         HostedRequestEffect.Operation(operation)
     }

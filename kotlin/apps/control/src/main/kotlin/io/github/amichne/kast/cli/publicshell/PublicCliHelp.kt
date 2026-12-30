@@ -19,7 +19,9 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
                 PublicCliCommandId.RULE_CHECK,
                 PublicCliCommandId.RULE_BASELINE,
                 PublicCliCommandId.EDIT_PLAN_CALL_REPLACEMENT,
-                PublicCliCommandId.EDIT_RESTORE -> publicCliDescription(selected)
+                PublicCliCommandId.EDIT_RESTORE,
+                PublicCliCommandId.INSPECTION_RUN,
+                PublicCliCommandId.EDIT_CLEANUP -> publicCliDescription(selected)
                 PublicCliCommandId.QUERY,
                 PublicCliCommandId.QUERY_PLAN,
                 PublicCliCommandId.RESULT_READ,
@@ -127,6 +129,8 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
         commands.all { it.takesOnlyRequest } ->
             commands.joinToString("\n") { if (it.edits) editNotes(it) else CALL_REPLACEMENT_NOTES }
         commands.singleOrNull() == PublicCliCommandId.EDIT_RESTORE -> EDIT_RESTORE_NOTES
+        commands.singleOrNull() == PublicCliCommandId.INSPECTION_RUN -> INSPECTION_RUN_NOTES
+        commands.singleOrNull() == PublicCliCommandId.EDIT_CLEANUP -> EDIT_CLEANUP_NOTES
         // `kast edit --help`: each edit command, so each note.
         commands.all { it in PublicCliNamespace.EDIT.commands } ->
             commands.joinToString("\n") { commandNotes(listOf(it)) }
@@ -154,6 +158,26 @@ private const val EDIT_RESTORE_NOTES =
         "When the file holds other content, Kast writes nothing, exits 10 and prints the original and the next " +
         "commands: --keep FILE leaves the content, and --overwrite FILE replaces it with the original.\n" +
         "A relative FILE resolves against the current directory. A second run of the same command is safe."
+
+private const val INSPECTION_SELECTION_NOTES =
+    "--path is a file or a directory below the workspace root; use --path . for the whole workspace.\n" +
+        "--profile is a profile that IntelliJ IDEA wrote. A relative path resolves against the current directory. " +
+        "An inspection that the profile does not name has its default state in the installed IDE.\n"
+
+private const val INSPECTION_RUN_NOTES =
+    INSPECTION_SELECTION_NOTES +
+        "Example: kast inspection run --path src/main/kotlin --profile .idea/inspectionProfiles/Team.xml --json\n" +
+        "Exit 0 means that each enabled inspection read each file, also when it has findings: read " +
+        ".document.result.findings. Exit 10 means that .document.result.gaps names what Kast did not read."
+
+private const val EDIT_CLEANUP_NOTES =
+    INSPECTION_SELECTION_NOTES +
+        "Example: kast edit cleanup --path src/main/kotlin --profile .idea/inspectionProfiles/Team.xml --json\n" +
+        "Only an inspection that IntelliJ marks for Code Cleanup edits a file. .document.result.applied lists the " +
+        "edits, and .document.result.remaining lists each finding that stays with its reason.\n" +
+        "When a file changes while Kast inspects it, Kast writes no file and exits 10. Run the command again.\n" +
+        "Kast compiles each changed file, but not the files that use it: run kast diagnostic check --path . or the " +
+        "build after a cleanup."
 
 /** A controlled edit reads one request document and answers with its change receipt or its recovery evidence. */
 private fun editNotes(command: PublicCliCommandId): String =

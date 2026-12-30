@@ -11,7 +11,11 @@ keywords:
 icon: "plug"
 ---
 
-After you [install Kast](/#install), use `kast agent install` to connect a coding agent. If you already chose an agent during installation, [verify the connection](#verify-the-connection) in a new session.
+An agent believes an empty search. If `rg` finds nothing, “nothing uses this” is one step away, and so is deleting the function.
+
+Connect it to Kast and it runs the same commands you do. It gets the uses, and it sees whether the list is complete.
+
+[Install Kast](/#install) first. If you already chose an agent during installation, [verify the connection](#verify-the-connection) in a new session.
 
 ## Install the plugin
 
@@ -56,7 +60,7 @@ Check three things before you rely on the connection:
 
 1. **Did the agent use Kast?** Look for a Kast command in its tool activity. A text search alone cannot establish which overload a call uses.
 2. **Did it find your caller?** Open the reported line. If you know a test that calls the function, check that the agent included test sources.
-3. **Did it justify “every”?** Compare the agent’s claim with [the scope and completeness of the answer](/answers). A partial result supports the matches it lists, not a claim that no others exist.
+3. **Did it justify “every”?** Compare the agent’s claim with [the scope and completeness of the answer](/answers). A partial result supports the matches it lists. Whether there are others is still open.
 
 Once that answer checks out, ask about the work you have open. The plugin tells your agent when to use Kast. If it falls back to text search, name Kast in your request. For example:
 
@@ -74,7 +78,9 @@ To see how often your agents use Kast, create this folder:
 mkdir -p ~/.local/state/kast/records
 ```
 
-While the folder exists, Kast appends one JSON line to `records.jsonl` in it for each command that reads or changes code. The line holds `"kind": "command"`, the time, the duration, the Kast build, the directory, the arguments and the exit code. An argument of more than 1,024 bytes is replaced by its size. Exit code 0 is a complete answer and 10 a partial one.
+While the folder exists, Kast appends one JSON line to `records.jsonl` in it for each command that reads or changes code. The line holds `"kind": "command"`, the time, the duration, the Kast build, the directory, the arguments and the exit code. Exit code 0 is a complete answer and 10 a partial one.
+
+An argument of more than 1,024 bytes is replaced by its size.
 
 The records stay on your machine. Arguments can name your code, so read the file before you share it. Remove the folder to stop.
 

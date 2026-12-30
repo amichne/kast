@@ -26,7 +26,7 @@ const recordedName = "kast-recorded"
 // recordedCommands are the commands that answer a question about code or change it. A command that replaces or removes
 // the installation keeps the process that its lifecycle owners observe, so it is never recorded.
 var recordedCommands = append([]string{"recipe", "query", "result", "source", "diagnostic", "declared-effects",
-	"rule", "edit"}, recipeVerbs...)
+	"inspection", "rule", "edit"}, recipeVerbs...)
 
 // longestArgument bounds what a record keeps of one argument.
 const longestArgument = 1024

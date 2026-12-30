@@ -9,12 +9,17 @@ when one of them differs, so that no arm mixes two builds.
 The run stops at the first session that the harness broke, and before a session when the recorded cost reached the limit.
 
 Usage:
+  python tool_suites_run.py session CASE ARM --out NEW_DIRECTORY
+  python tool_suites_run.py grade CASE REPLY_FILE
   python tool_suites_run.py plan --seed N
   python tool_suites_run.py check [ARM...]
   python tool_suites_run.py run BLOCK --seed N --out DIRECTORY --limit-usd AMOUNT
 
+`session` writes a task for an existing agent. The caller supplies isolation and runs the agent in the pinned project.
+`grade` checks its reply. Neither command launches a provider or records an episode of the paid comparison.
+
 BLOCK is `before-1`, `pairs` or `before-2`. The settings are the ones of `tool_suites_agent.py` and `tool_suites_provider.py`.
-`check` starts no model. It proves that this machine can run the arms: the isolation, the login, and the installed Kast.
+`check` checks isolation, local settings and the installed Kast without starting a model.
 """
 
 from __future__ import annotations
@@ -23,13 +28,17 @@ import argparse
 import json
 import random
 import subprocess
+import tempfile
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Workspace, digest, load, read_results
-from tool_suites_agent import BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, check_version, checkout, prove_isolation, start_kast, task
+from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Verdict, Workspace, digest, grade, load, parse, read_results
+from tool_suites_agent import (
+    BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, Place, arm_text, check_version, checkout, prove_isolation, question, skill_of,
+    start_kast, task,
+)
 from tool_suites_provider import SetupError, Subject, described, program_version, setting
 from tool_suites_sandbox import NoIsolation, System
 
@@ -193,6 +202,19 @@ def checked(arms: Sequence[Arm]) -> int:
         return 2
 
 
+def session(case: Case, arm: Arm, out: Path) -> None:
+    """Write only the material the participant can see. Keep the answer key with the grader."""
+    if arm is not Arm.SOURCE:
+        kast = Kast.find()
+        check_version(arm, kast)
+        start_kast(kast, checkout(case.workspace))
+    with tempfile.TemporaryDirectory(prefix="case-skill-") as unpacked:
+        skill = None if arm is Arm.SOURCE else skill_of(arm, Path(unpacked))
+        out.mkdir(mode=0o700)
+        place = Place.make(out, case.inputs, skill)
+    (out / "question.txt").write_text(question(case.prompt, place, arm_text(arm, case.suite, place.skill)), encoding="utf-8")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -204,7 +226,31 @@ def main(argv: Sequence[str] | None = None) -> int:
             command.add_argument("--out", type=Path, required=True)
             command.add_argument("--limit-usd", type=float, required=True)
     commands.add_parser("check").add_argument("arms", nargs="*", type=Arm, default=[Arm.SOURCE, Arm.KAST])
+    prepare = commands.add_parser("session")
+    prepare.add_argument("case")
+    prepare.add_argument("arm", choices=[arm.value for arm in Arm])
+    prepare.add_argument("--out", type=Path, required=True)
+    assess = commands.add_parser("grade")
+    assess.add_argument("case")
+    assess.add_argument("reply", type=Path)
     arguments = parser.parse_args(argv)
+    if arguments.command in ("session", "grade"):
+        case = next((item for item in load() if item.id == arguments.case), None)
+        if case is None:
+            parser.error(f"unknown case: {arguments.case}")
+        try:
+            if arguments.command == "session":
+                session(case, Arm(arguments.arm), arguments.out)
+                print(arguments.out / "question.txt")
+                return 0
+            if arguments.reply.is_symlink() or not arguments.reply.is_file():
+                raise SetupError("INVALID_REPLY: supply a regular file after the session has ended")
+            result = grade(parse(arguments.reply.read_text(encoding="utf-8"), case), case)
+            print(f"{case.id} {result.verdict.name} missed={len(result.missed)} extra={len(result.extra)}")
+            return 0 if result.verdict is Verdict.TRUSTED else 1
+        except (SetupError, OSError, UnicodeDecodeError) as error:
+            print(error)
+            return 2
     if arguments.command == "check":
         return checked(arguments.arms)
     blocks = plan(load(), arguments.seed)

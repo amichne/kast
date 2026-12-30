@@ -116,9 +116,12 @@ internal class ComponentCallSearch(
             .filterIsInstance<KtDestructuringDeclarationEntry>()
             .mapNotNull { entry ->
                 admission.check()
-                entry.calledPosition()?.let { position ->
-                    ComponentCall(position, entry.textRange, projection.componentCallTarget(entry))
-                }
+                entry
+                    .takeUnless { it.readsPropertyByName(projection.observation) }
+                    ?.calledPosition()
+                    ?.let { position ->
+                        ComponentCall(position, entry.textRange, projection.componentCallTarget(entry))
+                    }
             }
 
     private fun VirtualFile.psi(observation: IntellijReadObservation): PsiFile? =

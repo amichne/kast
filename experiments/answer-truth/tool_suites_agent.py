@@ -25,7 +25,6 @@ import os
 import re
 import shutil
 import signal
-import stat
 import subprocess
 import tempfile
 import threading
@@ -39,7 +38,7 @@ from typing import IO, cast
 
 import tool_suites_sandbox as sandbox
 from tool_suites import CASES, TIME_LIMIT, TIME_LIMIT_SECONDS, Case, Record, Suite, Workspace, by_id
-from tool_suites_provider import NoAnswer, Session, SetupError, Stamped, Subject, finish, launch, own_state, read_trace, setting
+from tool_suites_provider import NoAnswer, Session, SetupError, Stamped, Subject, launch, own_state, read_trace, setting
 from tool_suites_sandbox import Sandbox, Seen, View
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -191,13 +190,14 @@ class Place:
         return self.root / "tmp"
 
     @staticmethod
-    def make(root: Path, case_inputs: Mapping[str, str], skill: Path) -> Place:
+    def make(root: Path, case_inputs: Mapping[str, str], skill: Path | None) -> Place:
         place = Place(root.resolve())
         for path in (place.inputs, place.temporary):
             path.mkdir()
         for name, text in case_inputs.items():
             (place.inputs / name).write_text(text, encoding="utf-8")
-        shutil.copytree(skill, place.skill)
+        if skill is not None:
+            shutil.copytree(skill, place.skill)
         return place
 
 
@@ -237,37 +237,6 @@ def build_directories(work: Path) -> list[Path]:
     listed = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory"],
                             cwd=work, capture_output=True, text=True, check=True).stdout
     return [work / path for path in listed.splitlines() if path.endswith("/")]
-
-
-@contextlib.contextmanager
-def kept_metadata(work: Path) -> Iterator[None]:
-    """Undo what a session does to the permissions, owners and times of the checkout.
-
-    Landlock refuses a change of the contents only. A session that takes a permission away would break the later sessions and the Host.
-    """
-    listed = subprocess.run(["git", "ls-files", "-z"], cwd=work, capture_output=True, text=True, check=True).stdout
-    # The Host can write other files, so only the time of a source file must stay.
-    sources = {work / name for name in listed.split("\0") if name}
-    before: dict[Path, os.stat_result] = {}
-    for path in (work, *(Path(directory, name) for directory, names, files in os.walk(work) for name in (*names, *files))):
-        # The Host can remove a file of its own at each moment.
-        with contextlib.suppress(FileNotFoundError):
-            before[path] = path.lstat()
-    try:
-        yield
-    finally:
-        # A directory comes before its entries, so that they can be reached again.
-        for path, old in before.items():
-            try:
-                now = path.lstat()
-            except FileNotFoundError:
-                continue
-            if (now.st_uid, now.st_gid) != (old.st_uid, old.st_gid):
-                os.chown(path, old.st_uid, old.st_gid, follow_symlinks=False)
-            if now.st_mode != old.st_mode and not stat.S_ISLNK(old.st_mode):
-                path.chmod(stat.S_IMODE(old.st_mode))
-            if path in sources and now.st_mtime_ns != old.st_mtime_ns:
-                os.utime(path, ns=(old.st_atime_ns, old.st_mtime_ns), follow_symlinks=False)
 
 
 def arm_text(arm: Arm, suite: Suite, skill: Path) -> str:
@@ -336,10 +305,13 @@ def prepared(task: Task, arm: Arm, subject: Subject, kast: Kast, records: Path) 
         place = Place.make(Path(made), task.inputs, skill_of(arm, Path(unpacked)))
         started = launch(subject, work, place.root, place.temporary)
         confined = Sandbox.write(isolation(arm, work, place, records, kast, started.writable), Path(rules) / "rules")
-        try:
-            yield Prepared(place, work, confined, started.command, started.environment)
-        finally:
-            finish(subject, place.root)
+        yield Prepared(place, work, confined, started.command, started.environment)
+
+
+def question(prompt: str, place: Place, added: str) -> str:
+    """The text of a session. `added` tells the arm which tools and which skill it has."""
+    return (f"{prompt.replace('INPUTS', str(place.inputs))}\nThe temporary directory is {place.temporary}. "
+            f"You can write nowhere else.\n{added}")
 
 
 def run(task: Task, arm: Arm, subject: Subject, prompt: str) -> Session | TimedOut:
@@ -348,10 +320,9 @@ def run(task: Task, arm: Arm, subject: Subject, prompt: str) -> Session | TimedO
     records.mkdir(parents=True, exist_ok=True)
     if arm is not Arm.SOURCE:
         start_kast(kast, task.work)
-    with prepared(task, arm, subject, kast, records) as ready, kept_metadata(ready.work):
-        question = (f"{prompt.replace('INPUTS', str(ready.place.inputs))}\nThe temporary directory is {ready.place.temporary}. "
-                    f"You can write nowhere else.\n{task.added(ready.place.skill)}")
-        trace, seconds, code, errors = _observe(ready.confined(ready.command), ready.environment, question, ready.work)
+    with prepared(task, arm, subject, kast, records) as ready:
+        asked = question(prompt, ready.place, task.added(ready.place.skill))
+        trace, seconds, code, errors = _observe(ready.confined(ready.command), ready.environment, asked, ready.work)
     output = "\n".join(line.text for line in trace)
     name = f"{task.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
     (records / f"{name}.jsonl").write_text("".join(json.dumps({"at": line.at, "line": line.text}) + "\n" for line in trace), encoding="utf-8")
