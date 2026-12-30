@@ -62,7 +62,8 @@ def declared(files: Mapping[str, Sequence[str]]) -> tuple[Declared, ...]:
     """Every header line that declares exactly one function and that has no deprecation of its own."""
     found = []
     for file, lines in sorted(files.items()):
-        for number, text in enumerate(lines, 1):
+        for number, written in enumerate(lines, 1):
+            text = _without_text(written)
             header = _DECLARED.search(text)
             if header is None or text.lstrip().startswith(_COMMENT):
                 continue
@@ -75,13 +76,20 @@ def declared(files: Mapping[str, Sequence[str]]) -> tuple[Declared, ...]:
 _TEXT = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
+def _without_text(line: str) -> str:
+    """The line with each string literal blanked, so that no word in a string reads as code. No column moves."""
+    return _TEXT.sub(lambda found: f'"{" " * (len(found[0]) - 2)}"', line)
+
+
 def _is_deprecated(lines: Sequence[str], header: int) -> bool:
-    """Whether the header line, or what belongs to it directly above, holds @Deprecated. An annotation can span lines."""
+    """Whether the header line, or what belongs to it directly above, holds @Deprecated. An annotation can span lines, and a comment can follow it."""
     first, start = header - 1, header - 1
     depth = 0
     while start > 0:
         start -= 1
-        text = _TEXT.sub("", lines[start]).strip()
+        text = _without_text(lines[start]).strip()
+        if not text or text.startswith(_COMMENT):
+            continue
         depth += text.count(")") - text.count("(")
         if depth <= 0 and not text.startswith(("@", "context(")):
             break
@@ -95,7 +103,7 @@ def mark(files: Mapping[str, Sequence[str]], functions: Sequence[Declared]) -> d
     marked = {file: list(files[file]) for file in {function.file for function in functions}}
     for number, function in enumerate(functions):
         text = marked[function.file][function.line - 1]
-        at = next(truth.header_pattern(function.name).finditer(text)).start()
+        at = next(truth.header_pattern(function.name).finditer(_without_text(text))).start()
         marked[function.file][function.line - 1] = f'{text[:at]}@Deprecated("{oracle.MARK}-{number}") {text[at:]}'
     return marked
 
