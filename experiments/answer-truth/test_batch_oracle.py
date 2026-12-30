@@ -30,6 +30,12 @@ class DeclaredTest(unittest.TestCase):
         self.assertEqual([("name", 2, False), ("name", 8, True), ("helper", 9, False)],
                          [(f.name, f.line, f.is_override) for f in found])
 
+    def test_a_deprecation_that_spans_lines_is_found_and_a_call_above_is_no_annotation(self) -> None:
+        spans = ["@Deprecated(", '    "use other :)",', "    ReplaceWith(\"other()\"),", ")", "@JvmStatic", "context(scope: Scope)", "fun old() = 1"]
+        self.assertEqual((), bo.declared({FILE: spans}))
+        apart = ["@Deprecated(", '    "x"', ")", "val old = 1", "val y = call(", "    2", ")", "fun kept() = 1"]
+        self.assertEqual(["kept"], [f.name for f in bo.declared({FILE: apart})])
+
     def test_each_function_has_its_own_mark_and_no_line_moves(self) -> None:
         marked = bo.mark({FILE: SOURCE}, bo.declared({FILE: SOURCE}))[FILE]
         self.assertEqual(len(SOURCE), len(marked))

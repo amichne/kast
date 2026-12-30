@@ -67,11 +67,21 @@ def declared(files: Mapping[str, Sequence[str]]) -> tuple[Declared, ...]:
     return tuple(found)
 
 
+_TEXT = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
 def _is_deprecated(lines: Sequence[str], header: int) -> bool:
-    """Whether the header line, or an annotation line directly above it, holds @Deprecated."""
-    first = header - 1
-    while first > 0 and lines[first - 1].lstrip().startswith("@"):
-        first -= 1
+    """Whether the header line, or what belongs to it directly above, holds @Deprecated. An annotation can span lines."""
+    first, start = header - 1, header - 1
+    depth = 0
+    while start > 0:
+        start -= 1
+        text = _TEXT.sub("", lines[start]).strip()
+        depth += text.count(")") - text.count("(")
+        if depth <= 0 and not text.startswith(("@", "context(")):
+            break
+        if depth <= 0:
+            first, depth = start, 0
     return any("@Deprecated" in text for text in lines[first:header])
 
 
