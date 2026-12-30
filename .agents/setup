@@ -79,8 +79,8 @@ step 'Documentation Python dependencies' env UV_PROJECT_ENVIRONMENT="$repo_root/
 step 'Semantic coverage dependencies' uv sync --locked --project config/kotlin-semantic-coverage/tooling \
     --python "$(command -v python3)"
 step 'Documentation Markdown dependencies' npm ci --ignore-scripts --engine-strict --prefix docs/internal/tooling/markdown
-if ! command -v mint >/dev/null || [[ "$(mint --version)" != 4.2.841 ]]; then
-    step 'Mintlify CLI (CI pin)' npm install --global mint@4.2.841
+if ! command -v mint >/dev/null || [[ "$(mint --version)" != 4.3.206 ]]; then
+    step 'Mintlify CLI (CI pin)' npm install --global mint@4.3.206
 fi
 
 # Resolve external artifacts without building the product or executing tests.
