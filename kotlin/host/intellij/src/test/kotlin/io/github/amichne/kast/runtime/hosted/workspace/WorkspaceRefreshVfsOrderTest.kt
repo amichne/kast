@@ -75,10 +75,10 @@ class WorkspaceRefreshVfsOrderTest {
     }
 
     @Test
-    fun `automatic read refresh marks planned roots dirty, for a full rescan only, before its sessions`() {
+    fun `automatic read refresh marks its roots for a full rescan, then each reported change, before its sessions`() {
         // Whether the rescan is full is decided by NativeWatchFreshness; its tests cover each decision.
         val trace = vfsCalls("refreshPlannedRoots")
-        assertEquals(listOf("dirty", "refresh"), trace.calls)
+        assertEquals(listOf("dirty", "reported", "refresh"), trace.calls)
         // Recursion is per planned session; each session settles before the refresh completes.
         assertEquals(Opcodes.ICONST_0, trace.refreshFlags.first())
     }
@@ -124,6 +124,7 @@ class WorkspaceRefreshVfsOrderTest {
                                     ) {
                                         if (owner == "com/intellij/openapi/vfs/VfsUtil" && name == "markDirty")
                                             calls += "dirty"
+                                        if (name == "markReportedChanges") calls += "reported"
                                         if (
                                             owner == "com/intellij/openapi/vfs/newvfs/RefreshQueue\$Companion" &&
                                                 name == "getInstance"

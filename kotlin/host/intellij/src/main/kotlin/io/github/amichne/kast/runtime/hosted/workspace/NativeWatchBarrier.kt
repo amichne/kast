@@ -64,14 +64,17 @@ private object IntellijNativeWatchPlatform : NativeWatchPlatform {
 
 /**
  * The ordering barrier between the native watcher and a read: a fresh cookie file in a watched, Host-private directory.
- * The watcher reports changes in the order the file system made them, and [KastNativeFileWatcher] passes each report to
- * the platform before it tells this barrier, so once the cookie is reported every change made before the read arrived
- * is among the platform's dirty paths. Every outcome other than [NativeWatchSync.SYNCED] keeps the full rescan.
+ * The watcher reports changes in the order the file system made them, and [reported] keeps each report before it
+ * releases a cookie, so once the cookie is reported every change made before the read arrived is among the [reports].
+ * Every outcome other than [NativeWatchSync.SYNCED] keeps the full rescan.
  */
 internal class NativeWatchBarrier(
     private val cookies: NativeWatchCookies = NativeWatchCookies(PathManager.getSystemDir().resolve(COOKIE_DIRECTORY)),
     private val platform: NativeWatchPlatform = IntellijNativeWatchPlatform,
 ) {
+    /** Every change that the watcher reported and that no completed refresh has applied. */
+    val reports = NativeWatchReports()
+
     private val pending = ConcurrentHashMap<String, CompletableFuture<Unit>>()
     private val sequence = AtomicLong()
 
@@ -121,23 +124,29 @@ internal class NativeWatchBarrier(
         return roots.generation.takeIf { recursive.all(roots::holdsRecursively) && flat.all(roots::holds) }
     }
 
-    /** A report of one path: the cookie it names has arrived. */
-    fun reported(path: String) {
+    /** Keeps [report] for the next refresh, and then releases each pending cookie that it covers. */
+    fun reported(report: NativeWatchReport) {
+        when (report) {
+            is NativeWatchReport.Changed -> reportedEntry(report.path, report)
+            is NativeWatchReport.CreatedOrDeleted -> reportedEntry(report.path, report)
+            is NativeWatchReport.Directory ->
+                if (report.path.trimEnd('/') == cookies.directory) releaseAll() else reports.record(report)
+            is NativeWatchReport.Tree -> {
+                reports.record(report)
+                if ("${cookies.directory}/".startsWith("${report.path.trimEnd('/')}/")) releaseAll()
+            }
+            NativeWatchReport.Everything -> {
+                reports.record(report)
+                releaseAll()
+            }
+        }
+    }
+
+    /** The cookies are no input of a read, so no refresh applies their reports. */
+    private fun reportedEntry(path: String, report: NativeWatchReport) {
         if (path.substringBeforeLast('/') == cookies.directory)
             pending.remove(path.substringAfterLast('/'))?.complete(Unit)
-    }
-
-    /**
-     * A report that marks everything under [path] dirty, or everything when it is null: every pending cookie under it
-     * has arrived, because the platform rescans the whole tree.
-     */
-    fun reportedTree(path: String?) {
-        if (path == null || "${cookies.directory}/".startsWith("${path.trimEnd('/')}/")) releaseAll()
-    }
-
-    /** A report that the entries of the directory [path] changed: it names the cookies only for their own directory. */
-    fun reportedDirectory(path: String) {
-        if (path.trimEnd('/') == cookies.directory) releaseAll()
+        else reports.record(report)
     }
 
     private fun releaseAll() = pending.keys.toList().forEach { pending.remove(it)?.complete(Unit) }

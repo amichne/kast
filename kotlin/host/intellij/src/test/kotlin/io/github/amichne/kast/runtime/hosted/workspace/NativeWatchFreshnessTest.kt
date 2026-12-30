@@ -88,6 +88,27 @@ class NativeWatchFreshnessTest {
     }
 
     @Test
+    fun `each rescan applies the pending reports, and only its completion settles them`() {
+        val barrier = barrier()
+        source.roots = covering(generation = 1)
+        val change = NativeWatchReport.Changed("/w/build.gradle.kts")
+        barrier.reported(change)
+        val failed = NativeWatchFreshness().synced(barrier)
+        assertEquals(listOf(change), failed.reported)
+        val freshness = NativeWatchFreshness()
+        val full = freshness.synced(barrier)
+        assertEquals(listOf(change), full.reported)
+        val later = NativeWatchReport.Changed("/w/src/main/A.kt")
+        barrier.reported(later)
+        full.scanned {}
+        val trusted = freshness.synced(barrier)
+        assertEquals(REPORTED_ONLY, trusted.observation.rescan)
+        assertEquals(listOf(later), trusted.reported)
+        trusted.scanned {}
+        assertEquals(emptyList<NativeWatchReport>(), freshness.synced(barrier).reported)
+    }
+
+    @Test
     fun `a rescan that proved older roots does not prove newer ones`() {
         val freshness = NativeWatchFreshness()
         val barrier = barrier()
@@ -126,7 +147,7 @@ class NativeWatchFreshnessTest {
         // Without a measured rescan, every read waits for the barrier.
         freshness.sync { starts += it.sync }
         clock.now += 50
-        barrier.reportedTree(null)
+        barrier.reported(NativeWatchReport.Everything)
         val rescan = freshness.decide(WatchedStart(NativeWatchSync.TIMED_OUT, barrier), sessions)
         clock.now += 10
         rescan.scanned {}
@@ -135,12 +156,12 @@ class NativeWatchFreshnessTest {
         assertEquals(List(15) { NativeWatchSync.RESCAN_QUICKER }, starts.take(15))
         assertEquals(emptyList<NativeWatchSync>(), starts.drop(15))
         clock.now += 5
-        barrier.reportedTree(null)
+        barrier.reported(NativeWatchReport.Everything)
         assertEquals(NativeWatchSync.SYNCED, starts.last())
         // The probe took less time than the rescan, so the next read waits for the barrier again.
         freshness.sync { starts += it.sync }
         assertEquals(16, starts.size)
-        barrier.reportedTree(null)
+        barrier.reported(NativeWatchReport.Everything)
         assertEquals(NativeWatchSync.SYNCED, starts.drop(16).single())
     }
 

@@ -38,15 +38,31 @@ internal data class NativeWatchObservation(
 )
 
 /** A read's barrier outcome, and the barrier whose watcher it describes. */
-internal class WatchedStart(val sync: NativeWatchSync, val barrier: NativeWatchBarrier?)
+internal class WatchedStart(val sync: NativeWatchSync, val barrier: NativeWatchBarrier?) {
+    /** The reports of the barrier's watcher; none where no watcher runs. */
+    val reports: NativeWatchReports = barrier?.reports ?: NativeWatchReports()
+}
 
-/** The decision, and what its completion records: the rescan's cost, and for a full rescan the roots it proved. */
-internal class NativeWatchRescan(val observation: NativeWatchObservation, private val completed: () -> Unit = {}) {
+/**
+ * The decision, the watcher's reports that the rescan applies, and what its completion records: the applied reports,
+ * the rescan's cost, and for a full rescan the roots it proved.
+ */
+internal class NativeWatchRescan(
+    val observation: NativeWatchObservation,
+    private val reports: NativeWatchReports,
+    private val completed: () -> Unit = {},
+) {
+    private val batch = reports.pending()
+
+    val reported: List<NativeWatchReport>
+        get() = batch.reports
+
     val full: Boolean
         get() = observation.rescan == NativeWatchRescanMode.FULL
 
     /** Records that this rescan completed, then continues with [next]. */
     fun scanned(next: () -> Unit) {
+        reports.settle(batch)
         completed()
         next()
     }
@@ -88,12 +104,13 @@ internal class NativeWatchFreshness(
             when (val sync = watched.sync) {
                 NativeWatchSync.NO_WATCHER ->
                     NativeWatchRescan(
-                        observation(sync, NativeWatchCoverage.NOT_EXAMINED, NativeWatchRescanMode.PLATFORM)
+                        NativeWatchObservation(sync, NativeWatchCoverage.NOT_EXAMINED, NativeWatchRescanMode.PLATFORM),
+                        watched.reports,
                     )
                 NativeWatchSync.WATCHER_STOPPED,
                 NativeWatchSync.ROOTS_SETTLING,
                 NativeWatchSync.COOKIE_UNWRITABLE,
-                NativeWatchSync.TIMED_OUT -> full(observation(sync, NativeWatchCoverage.NOT_EXAMINED), proves = null)
+                NativeWatchSync.TIMED_OUT -> full(watched, NativeWatchCoverage.NOT_EXAMINED, proves = null)
                 NativeWatchSync.SYNCED,
                 NativeWatchSync.RESCAN_QUICKER -> examined(watched, sessions)
             }
@@ -117,32 +134,31 @@ internal class NativeWatchFreshness(
             watched.barrier?.coveringGeneration(
                 recursive = sessions.filter { it.recursive }.flatMap { it.roots }.map { it.path },
                 flat = sessions.filterNot { it.recursive }.flatMap { it.roots }.map { it.path },
-            ) ?: return full(observation(watched.sync, NativeWatchCoverage.UNCOVERED), proves = null)
+            ) ?: return full(watched, NativeWatchCoverage.UNCOVERED, proves = null)
         return when {
-            generation != scannedGeneration ->
-                full(observation(watched.sync, NativeWatchCoverage.UNSCANNED), proves = generation)
+            generation != scannedGeneration -> full(watched, NativeWatchCoverage.UNSCANNED, proves = generation)
             watched.sync == NativeWatchSync.SYNCED ->
                 NativeWatchRescan(
-                    observation(watched.sync, NativeWatchCoverage.COVERED, NativeWatchRescanMode.REPORTED_ONLY)
+                    NativeWatchObservation(
+                        watched.sync,
+                        NativeWatchCoverage.COVERED,
+                        NativeWatchRescanMode.REPORTED_ONLY,
+                    ),
+                    watched.reports,
                 )
-            else -> full(observation(watched.sync, NativeWatchCoverage.COVERED), proves = generation)
+            else -> full(watched, NativeWatchCoverage.COVERED, proves = generation)
         }
     }
 
     /** A full rescan; its completion records its cost and, when [proves] is set, that the generation is fresh. */
-    private fun full(observation: NativeWatchObservation, proves: Long?): NativeWatchRescan {
+    private fun full(watched: WatchedStart, coverage: NativeWatchCoverage, proves: Long?): NativeWatchRescan {
         val began = nanoTime()
-        return NativeWatchRescan(observation) {
+        val observation = NativeWatchObservation(watched.sync, coverage, NativeWatchRescanMode.FULL)
+        return NativeWatchRescan(observation, watched.reports) {
             lastFullNanos = nanoTime() - began
             if (proves != null) scannedGeneration = proves
         }
     }
-
-    private fun observation(
-        sync: NativeWatchSync,
-        coverage: NativeWatchCoverage,
-        rescan: NativeWatchRescanMode = NativeWatchRescanMode.FULL,
-    ) = NativeWatchObservation(sync, coverage, rescan)
 
     private companion object {
         const val PROBE_INTERVAL = 16

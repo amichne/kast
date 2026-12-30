@@ -266,12 +266,12 @@ internal class IntellijWorkspaceRefreshPort(
 
     /**
      * Refreshes every planned root before it returns, off the EDT and outside a read action. No session has a finish
-     * callback: the platform runs that callback in a write action even when no file changed, and a write action
-     * restarts every read in flight. A session without one takes a write action only to deliver a change.
+     * callback: the platform runs it in a write action even when no file changed, which restarts every read in flight.
      */
     private fun refreshPlannedRoots(sessions: List<RefreshSessionRoots>, rescan: NativeWatchRescan) {
         // A full rescan cannot rely on the watcher: mark every planned root dirty, as the platform does without one.
         if (rescan.full) sessions.forEach { VfsUtil.markDirty(true, false, *it.roots.toTypedArray()) }
+        markReportedChanges(rescan.reported, sessions)
         val queue = RefreshQueue.getInstance()
         for (session in sessions) queue.refresh(false, session.recursive, null, *session.roots.toTypedArray())
     }
