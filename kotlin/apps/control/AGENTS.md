@@ -100,7 +100,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - `assembleControlLibraries` supplies `lib`. JVM bytecode exists only there, in the catalog's class path order.
 - `PrivateReport.kt` owns the reports that only the bundled recipe asks for, as `kast --internal-entrypoint=query report NAME`. The public command, help and discovery must not list or admit them. `kast workspace wait` is the only working command that `kast --help` omits.
 - `PublicHook.kt` owns `kast --internal-entrypoint=query hook session-start`. It admits host events for passive context without trust, workspace writes, or Host startup.
-- Hook replies are JSON. Non-project directories return without IDE effects.
+- Hook replies are JSON. Non-project directories return without IDE effects. A folder one level above Gradle projects names them, and prepares a project only when it is the single one.
 - CI qualification supplies `kastControlProduct`, so `publicLauncherTest` exercises the exact assembled product.
 - The private installer entry in `KastCliMain.kt` admits only `--version`.
 - The installation places private service control at `share/kast/libexec/kast-service`.

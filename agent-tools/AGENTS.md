@@ -58,6 +58,7 @@ The native query executable owns event admission, project selection, and the tru
 For a root that an earlier query trusted, directly or through its worktree's checkout, the hook starts preparation in a detached process and returns.
 Keep workspace decisions and IDE effects outside the harness adapters.
 `--host agent` selects the one session-start envelope that Claude Code and Codex read. Outside a Gradle project its reply is empty.
+When the session starts one level above Gradle projects, the reply names them. It prepares a single project, and never several.
 `--host plain` prints only `additionalContext`, for GitHub Copilot and Pi. The same empty reply applies.
 `hooks.json` owns the Copilot hook. Copilot prefers it to `hooks/hooks.json`.
 `package.json` owns the Pi package, and `pi/session-start.ts` runs the same passive command. Pi has no hook configuration.

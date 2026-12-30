@@ -178,3 +178,42 @@ type Retention struct {
 	State           *string `json:"state,omitempty"`
 	ExternalAnchors *string `json:"externalAnchors,omitempty"`
 }
+
+type CommandRecord struct {
+	Kind           string   `json:"kind"`
+	At             string   `json:"at"`
+	DurationMillis int64    `json:"durationMillis"`
+	Build          string   `json:"build"`
+	Directory      string   `json:"directory"`
+	Arguments      []string `json:"arguments"`
+	Status         int      `json:"status"`
+}
+
+type CommandRecordKind string
+
+type CommandRecordAt string
+
+type CommandRecordBuild string
+
+type CommandRecordDirectory string
+
+// NewCommandRecord takes each field that a reader requires.
+func NewCommandRecord(
+	kind CommandRecordKind,
+	at CommandRecordAt,
+	durationMillis int64,
+	build CommandRecordBuild,
+	directory CommandRecordDirectory,
+	arguments []string,
+	status int,
+) CommandRecord {
+	return CommandRecord{
+		Kind:           string(kind),
+		At:             string(at),
+		DurationMillis: durationMillis,
+		Build:          string(build),
+		Directory:      string(directory),
+		Arguments:      arguments,
+		Status:         status,
+	}
+}
