@@ -29,6 +29,11 @@ data class InspectionRunResult(
     @SerialName("inspections_run") @ProtocolIntegerConstraint(minimum = 0) val inspectionsRun: Int,
     val findings: BoundedProtocolList<InspectionFindingDocument>,
     val gaps: InspectionGapsDocument,
+    /**
+     * The enabled inspections that check modules, libraries or directories. None of them can have a finding in a Kotlin
+     * file, so the answer is complete without them. The IDE runs them on the whole project.
+     */
+    @SerialName("inspections_outside_files") val inspectionsOutsideFiles: BoundedProtocolList<ProtocolText>,
 ) : OperationResult
 
 /** One problem that an inspection reports, and whether a cleanup can end it. */
@@ -92,14 +97,50 @@ data class InspectionGapsDocument(
             unimportedSourceRoots.values.isEmpty()
 }
 
-@Serializable data class SkippedInspectionDocument(val rule: ProtocolText, val reason: SkippedInspectionReason)
+/** The next step for a gap. It names what to change before the same command can give a complete answer. */
+@Serializable
+enum class InspectionNextAction {
+    /** Turn the inspection off in a profile for Kast, and run it in the IDE when the team needs it. */
+    DISABLE_INSPECTION,
+    /** Add the named scope of the profile to the workspace, or remove it from the profile. */
+    DEFINE_SCOPE,
+    /** Run `kast check` on the file and correct its errors. */
+    FIX_COMPILER_ERRORS,
+    /** Give the module of the file a JDK that exists on this computer. */
+    CONFIGURE_MODULE_JDK,
+    /** Run `kast status`, and correct the state that it names. */
+    CHECK_WORKSPACE_STATUS,
+    /** Save the file as UTF-8. */
+    SAVE_AS_UTF_8,
+    /** Give the file one kind of line end. */
+    NORMALIZE_LINE_ENDS,
+    /** Let this user write the file. */
+    MAKE_SOURCE_WRITABLE,
+    /** Run the command on parts of the path. */
+    SELECT_SMALLER_PATH,
+    /** Run the same command again. */
+    RUN_AGAIN,
+    /** The inspection has a defect. Report it, and turn the inspection off until it is corrected. */
+    REPORT_FAILURE,
+}
+
+/** One enabled inspection without a complete answer. The reason alone decides [nextAction]. */
+@Serializable
+data class SkippedInspectionDocument
+private constructor(
+    val rule: ProtocolText,
+    val reason: SkippedInspectionReason,
+    @SerialName("next_action") val nextAction: InspectionNextAction,
+) {
+    constructor(rule: ProtocolText, reason: SkippedInspectionReason) : this(rule, reason, reason.nextAction())
+}
 
 /** Why an inspection that the profile enables gave no complete answer. */
 @Serializable
 enum class SkippedInspectionReason {
     /** This Kast installation does not contain the inspection. It can belong to another language or plugin. */
     UNAVAILABLE,
-    /** The inspection reads the whole project at once, and Kast runs only inspections of single files. */
+    /** The inspection reads the whole project at once, and Kast does not know how it reports its problems. */
     NEEDS_WHOLE_PROJECT,
     /** IntelliJ runs the inspection only in an open editor. */
     EDITOR_ONLY,
@@ -109,11 +150,25 @@ enum class SkippedInspectionReason {
     FAILED,
 }
 
+private fun SkippedInspectionReason.nextAction(): InspectionNextAction =
+    when (this) {
+        SkippedInspectionReason.UNAVAILABLE,
+        SkippedInspectionReason.NEEDS_WHOLE_PROJECT,
+        SkippedInspectionReason.EDITOR_ONLY -> InspectionNextAction.DISABLE_INSPECTION
+        SkippedInspectionReason.SCOPE_UNDEFINED -> InspectionNextAction.DEFINE_SCOPE
+        SkippedInspectionReason.FAILED -> InspectionNextAction.REPORT_FAILURE
+    }
+
+/** One gap of one file. The reason alone decides [nextAction]. */
 @Serializable
-data class InspectionFileGapDocument(
+data class InspectionFileGapDocument
+private constructor(
     @Serializable(with = WorkspaceFileTextSerializer::class) val file: ProtocolText,
     val reason: InspectionFileGapReason,
-)
+    @SerialName("next_action") val nextAction: InspectionNextAction,
+) {
+    constructor(file: ProtocolText, reason: InspectionFileGapReason) : this(file, reason, reason.nextAction())
+}
 
 @Serializable
 enum class InspectionFileGapReason {
@@ -123,8 +178,10 @@ enum class InspectionFileGapReason {
     MODULE_JDK_UNAVAILABLE,
     /** The IDE has no Kotlin source for the file. */
     SOURCE_UNAVAILABLE,
-    /** The IDE and the file do not hold the same UTF-8 text. */
+    /** The IDE does not hold the text that the file has now. */
     SOURCE_DIFFERS_FROM_DISK,
+    /** The file is no UTF-8 text. */
+    NOT_UTF_8,
     /** An inspection of the file stopped with a failure, so its findings are missing. */
     INSPECTION_FAILED,
     /** The answer is full, so findings of the file are missing. Select a smaller path. */
@@ -136,6 +193,20 @@ enum class InspectionFileGapReason {
     /** The write of the file failed. The file has its earlier content. */
     WRITE_FAILED,
 }
+
+private fun InspectionFileGapReason.nextAction(): InspectionNextAction =
+    when (this) {
+        InspectionFileGapReason.COMPILER_ERRORS -> InspectionNextAction.FIX_COMPILER_ERRORS
+        InspectionFileGapReason.MODULE_JDK_UNAVAILABLE -> InspectionNextAction.CONFIGURE_MODULE_JDK
+        InspectionFileGapReason.SOURCE_UNAVAILABLE -> InspectionNextAction.CHECK_WORKSPACE_STATUS
+        InspectionFileGapReason.SOURCE_DIFFERS_FROM_DISK,
+        InspectionFileGapReason.WRITE_FAILED -> InspectionNextAction.RUN_AGAIN
+        InspectionFileGapReason.NOT_UTF_8 -> InspectionNextAction.SAVE_AS_UTF_8
+        InspectionFileGapReason.INSPECTION_FAILED -> InspectionNextAction.REPORT_FAILURE
+        InspectionFileGapReason.ANSWER_FULL -> InspectionNextAction.SELECT_SMALLER_PATH
+        InspectionFileGapReason.MIXED_LINE_ENDS -> InspectionNextAction.NORMALIZE_LINE_ENDS
+        InspectionFileGapReason.READ_ONLY -> InspectionNextAction.MAKE_SOURCE_WRITABLE
+    }
 
 /** The result has a gap. [InspectionGapsDocument] names each one. */
 @Serializable

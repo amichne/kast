@@ -146,6 +146,11 @@ class PublicInspectionTest {
     }
 
     @Test
+    fun `a gap names the next step`() {
+        assertTrue("\"next_action\":\"DISABLE_INSPECTION\"" in inspected(gap).document(), inspected(gap).document())
+    }
+
+    @Test
     fun `help shows a command that a user can copy`() {
         for ((id, command) in
             listOf(
@@ -211,6 +216,7 @@ class PublicInspectionTest {
                     moreFiles = 0,
                     unimportedSourceRoots = list(),
                 ),
+            inspectionsOutsideFiles = list(text("UnusedLibrary")),
         )
 
     private class Run(val exit: PublicShellExit, val operations: List<CommandOperation>)

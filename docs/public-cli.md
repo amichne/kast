@@ -419,8 +419,9 @@ The order of the decisions is fixed:
 
 1. Read the profile over the defaults of the installed IDE. A profile that enables no inspection of Kotlin source gives `NOTHING_ENABLED`.
 2. Select the Kotlin source files at the path. The imported Gradle model decides which files are source.
-3. Run each enabled local inspection on each file, with its scopes and suppressions. `gaps` names each inspection and file that
-   Kast did not read. With a gap, the answer is partial.
+3. Run each enabled inspection on each file, with its scopes and suppressions. `RunBlocking` reads the calls of the whole project
+   once. `gaps` names each inspection and file that Kast did not read, with its `next_action`. With a gap, the answer is partial.
+   `inspections_outside_files` names the inspections of modules, libraries and directories, which are no gap.
 4. For a cleanup, compute the edit of each finding on a copy of the file. Keep an edit out when it needs a choice, changes another
    file, overlaps another edit, or adds a compiler error.
 5. Check each file against the inspected bytes. One changed file gives `SOURCE_CHANGED`, and Kast writes no file.

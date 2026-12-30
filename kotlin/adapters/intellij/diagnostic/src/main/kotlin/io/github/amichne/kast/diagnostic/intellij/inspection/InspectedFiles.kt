@@ -31,6 +31,7 @@ internal constructor(
                     moreFiles = (gaps.size - MAX_PROTOCOL_ITEMS).coerceAtLeast(0),
                     unimportedSourceRoots = admittedList(unimportedSourceRoots.take(MAX_PROTOCOL_ITEMS)),
                 ),
+            inspectionsOutsideFiles = admittedList(profile.outsideFiles),
         )
     }
 

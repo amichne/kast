@@ -1,11 +1,9 @@
 package io.github.amichne.kast.diagnostic.intellij.inspection
 
-import com.intellij.codeInspection.ex.GlobalInspectionToolWrapper
 import com.intellij.codeInspection.ex.InspectionElementsMerger
 import com.intellij.codeInspection.ex.InspectionProfileImpl
 import com.intellij.codeInspection.ex.InspectionToolRegistrar
 import com.intellij.codeInspection.ex.InspectionToolWrapper
-import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
 import com.intellij.codeInspection.ex.Tools
 import com.intellij.codeInspection.ex.ToolsImpl
 import com.intellij.openapi.project.Project
@@ -32,12 +30,19 @@ private constructor(
     private val runnable: List<RunnableInspection>,
     /** The enabled inspections that can give no answer for Kotlin source, whatever the file is. */
     internal val skipped: List<SkippedInspectionDocument>,
+    /** The enabled inspections that check modules, libraries or directories. */
+    internal val outsideFiles: List<ProtocolText>,
+    /** The profile that an inspection of the platform reads while it runs. */
+    internal val native: InspectionProfileImpl,
 ) {
     internal val size: Int
         get() = runnable.size
 
     /** The inspections that the profile enables for [file], after its scopes. */
     internal fun forFile(file: PsiFile): List<SelectedInspection> = runnable.mapNotNull { it.forFile(file) }
+
+    internal val projectTools: List<InspectionTool.WholeProject>
+        get() = runnable.flatMap { it.projectTools() }
 
     companion object {
         /**
@@ -102,6 +107,15 @@ private constructor(
                         name = inspectionText(native.name, UNNAMED_PROFILE),
                         runnable = runnable.map { it.inspection },
                         skipped = skipped.sortedBy { it.rule.value },
+                        outsideFiles =
+                            classified
+                                .filterIsInstance<InspectionSupport.OutsideFiles>()
+                                .map { it.rule }
+                                .sorted()
+                                .map {
+                                    admittedText(it)
+                                },
+                        native = native,
                     )
                 )
         }
@@ -126,19 +140,29 @@ private constructor(
 }
 
 /** One inspection for one file, with the level that the profile gives it there. */
-internal class SelectedInspection(val tool: LocalInspectionToolWrapper, val severity: String)
-
-/** One enabled inspection that reads a single file. */
-internal class RunnableInspection(private val tools: ToolsImpl) {
+internal class SelectedInspection(val tool: InspectionTool, val severity: String) {
     val rule: String
-        get() = tools.shortName
+        get() = tool.wrapper.shortName
+}
 
+/** One enabled inspection that can report a problem in a Kotlin file. */
+internal class RunnableInspection(private val tools: ToolsImpl) {
     fun forFile(file: PsiFile): SelectedInspection? =
-        when (val local = localInspection(tools.getEnabledTool(file, true))) {
-            is LocalInspection.Found -> SelectedInspection(local.tool, tools.getLevel(file).name)
-            LocalInspection.NeedsWholeProject,
-            LocalInspection.Disabled -> null
+        when (val support = tools.getEnabledTool(file, true)?.support()) {
+            is InspectionToolSupport.Supported -> SelectedInspection(support.tool, tools.getLevel(file).name)
+            is InspectionToolSupport.Unsupported,
+            InspectionToolSupport.OutsideFiles,
+            null -> null
         }
+
+    /** A profile can give a scope its own options, so each enabled state has its own run. */
+    fun projectTools(): List<InspectionTool.WholeProject> =
+        tools.tools
+            .filter { it.isEnabled }
+            .map { it.tool.support() }
+            .filterIsInstance<InspectionToolSupport.Supported>()
+            .map { it.tool }
+            .filterIsInstance<InspectionTool.WholeProject>()
 }
 
 private sealed interface InspectionSupport {
@@ -146,29 +170,33 @@ private sealed interface InspectionSupport {
 
     class Unsupported(val rule: String, val reason: SkippedInspectionReason) : InspectionSupport
 
+    class OutsideFiles(val rule: String) : InspectionSupport
+
     data object OtherLanguage : InspectionSupport
 }
 
-private fun classify(tools: ToolsImpl, project: Project): InspectionSupport =
-    when (val local = localInspection(tools.tool)) {
-        LocalInspection.Disabled -> InspectionSupport.OtherLanguage
-        LocalInspection.NeedsWholeProject ->
-            if (tools.tool.isApplicable(KotlinLanguage.INSTANCE))
-                InspectionSupport.Unsupported(tools.shortName, SkippedInspectionReason.NEEDS_WHOLE_PROJECT)
-            else InspectionSupport.OtherLanguage
-        is LocalInspection.Found ->
-            when {
-                !local.tool.isApplicable(KotlinLanguage.INSTANCE) -> InspectionSupport.OtherLanguage
-                local.tool.isUnfair ->
-                    InspectionSupport.Unsupported(tools.shortName, SkippedInspectionReason.EDITOR_ONLY)
-                else -> supportIn(namedScopes(tools, project), tools)
-            }
-    }
+private fun classify(tools: ToolsImpl, project: Project): InspectionSupport {
+    val support = tools.tool.support()
+    return if (!support.language(tools.tool).isApplicable(KotlinLanguage.INSTANCE)) InspectionSupport.OtherLanguage
+    else
+        when (support) {
+            is InspectionToolSupport.Supported ->
+                when (namedScopes(tools, project)) {
+                    NamedScopes.DEFINED -> InspectionSupport.Runnable(RunnableInspection(tools))
+                    NamedScopes.UNDEFINED ->
+                        InspectionSupport.Unsupported(tools.shortName, SkippedInspectionReason.SCOPE_UNDEFINED)
+                }
+            is InspectionToolSupport.Unsupported -> InspectionSupport.Unsupported(tools.shortName, support.reason)
+            InspectionToolSupport.OutsideFiles -> InspectionSupport.OutsideFiles(tools.shortName)
+        }
+}
 
-private fun supportIn(scopes: NamedScopes, tools: ToolsImpl): InspectionSupport =
-    when (scopes) {
-        NamedScopes.UNDEFINED -> InspectionSupport.Unsupported(tools.shortName, SkippedInspectionReason.SCOPE_UNDEFINED)
-        NamedScopes.DEFINED -> InspectionSupport.Runnable(RunnableInspection(tools))
+/** The part that runs on a file can have a narrower language than the inspection that a profile names. */
+private fun InspectionToolSupport.language(named: InspectionToolWrapper<*, *>): InspectionToolWrapper<*, *> =
+    when (this) {
+        is InspectionToolSupport.Supported -> tool.wrapper
+        is InspectionToolSupport.Unsupported,
+        InspectionToolSupport.OutsideFiles -> named
     }
 
 private enum class NamedScopes {
@@ -183,27 +211,5 @@ private enum class NamedScopes {
 private fun namedScopes(tools: Tools, project: Project): NamedScopes =
     if (tools.tools.all { it == tools.defaultState || it.getScope(project) != null }) NamedScopes.DEFINED
     else NamedScopes.UNDEFINED
-
-private sealed interface LocalInspection {
-    class Found(val tool: LocalInspectionToolWrapper) : LocalInspection
-
-    /** An inspection of the whole project that has no part for a single file. */
-    data object NeedsWholeProject : LocalInspection
-
-    data object Disabled : LocalInspection
-}
-
-private fun localInspection(tool: InspectionToolWrapper<*, *>?): LocalInspection =
-    when (tool) {
-        null -> LocalInspection.Disabled
-        is LocalInspectionToolWrapper -> LocalInspection.Found(tool)
-        is GlobalInspectionToolWrapper ->
-            when (val shared = tool.sharedLocalInspectionToolWrapper) {
-                null -> LocalInspection.NeedsWholeProject
-                else -> LocalInspection.Found(shared)
-            }
-        // The platform class is open. A kind that Kast does not know has no part that Kast can run on one file.
-        else -> LocalInspection.NeedsWholeProject
-    }
 
 private const val UNNAMED_PROFILE = "unnamed"

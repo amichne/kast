@@ -2,28 +2,15 @@
 
 package io.github.amichne.kast.diagnostic.intellij.inspection
 
-import com.intellij.codeInspection.InspectionEngine
-import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.codeInspection.ProblemDescriptorBase
-import com.intellij.codeInspection.ProblemDescriptorUtil
 import com.intellij.openapi.application.readAction
-import com.intellij.openapi.diagnostic.Logger
-import com.intellij.openapi.progress.ProcessCanceledException
-import com.intellij.openapi.progress.ProgressManager
-import com.intellij.openapi.progress.blockingContextToIndicator
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiManager
-import com.intellij.util.PairProcessor
-import com.intellij.xml.util.XmlStringUtil
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.protocol.contract.CleanupDocument
 import io.github.amichne.kast.protocol.contract.InspectionFileGapReason
 import io.github.amichne.kast.protocol.contract.InspectionFindingDocument
-import io.github.amichne.kast.protocol.contract.InspectionProblemDocument
-import io.github.amichne.kast.protocol.contract.InspectionSiteDocument
 import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
 import io.github.amichne.kast.workspace.intellij.read.IntellijModuleIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijModuleJdkBindings
@@ -56,11 +43,12 @@ class IntellijInspections(private val project: Project, private val limits: Read
     ): InspectedFiles {
         val inspected = mutableListOf<FileInspection>()
         var places = MAX_PROTOCOL_ITEMS
+        val request = InspectionFileRequest(profile, ProjectInspectionRun.of(project, files, profile), purpose)
         for (path in files) {
             val room = places
             val next =
                 if (room == 0) FileInspection.NotInspected(path, InspectionFileGapReason.ANSWER_FULL)
-                else readAction { InspectionFileRead(project, limits, profile, purpose, room).read(path) }
+                else readAction { InspectionFileRead(project, limits, request, room).read(path) }
             places -= next.problems()
             inspected += next
         }
@@ -79,12 +67,18 @@ private fun FileInspection.problems(): Int =
                 }
     }
 
+/** What stays the same for each file of one request. */
+private class InspectionFileRequest(
+    val profile: InspectionProfileSelection,
+    val wholeProject: ProjectInspectionRun,
+    val purpose: InspectionPurpose,
+)
+
 /** One attempt inside one read action. A write action of the IDE cancels it, and the next attempt starts again. */
 private class InspectionFileRead(
     private val project: Project,
     private val limits: ReadLimits,
-    private val profile: InspectionProfileSelection,
-    private val purpose: InspectionPurpose,
+    private val request: InspectionFileRequest,
     private val room: Int,
 ) {
     fun read(path: Path): FileInspection =
@@ -111,7 +105,7 @@ private class InspectionFileRead(
             is SourceTextDecoding.Decoded ->
                 if (decoded.source.text == source.text) OpenedSource.Ready(source, decoded.source, bytes)
                 else OpenedSource.Missing(InspectionFileGapReason.SOURCE_DIFFERS_FROM_DISK)
-            SourceTextDecoding.NotUnicode -> OpenedSource.Missing(InspectionFileGapReason.SOURCE_DIFFERS_FROM_DISK)
+            SourceTextDecoding.NotUnicode -> OpenedSource.Missing(InspectionFileGapReason.NOT_UTF_8)
         }
     }
 
@@ -137,7 +131,7 @@ private class InspectionFileRead(
 
     private fun inspect(path: Path, opened: OpenedSource.Ready): FileInspection {
         val file = opened.file
-        val run = InspectionRun.of(file, profile.forFile(file))
+        val run = InspectionRun.of(file, request.profile, request.wholeProject)
         val full = run.problems.size > room
         val problems = run.problems.take(room)
         val compiles = analyze(file) { compiles(contextOf<KaSession>(), file) }
@@ -147,7 +141,7 @@ private class InspectionFileRead(
             if (full) add(InspectionFileGapReason.ANSWER_FULL)
         }
         val edits = problems.map { it.edit(file) }
-        return when (purpose) {
+        return when (request.purpose) {
             InspectionPurpose.REPORT ->
                 FileInspection.Inspected(
                     path = path,
@@ -284,135 +278,6 @@ private fun compiles(session: KaSession, file: KtFile): Boolean =
         file.collectDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS).none {
             it.severity == KaSeverity.ERROR
         }
-    }
-
-/** What the inspections of one file reported, and which of them stopped with a failure. */
-private class InspectionRun(val problems: List<NativeProblem>, val failed: Set<String>) {
-    companion object {
-        fun of(file: KtFile, selected: List<SelectedInspection>): InspectionRun =
-            when (val together = attempt(file, selected)) {
-                is InspectionAttempt.Finished -> InspectionRun(together.problems, emptySet())
-                // One failure ends the whole pass, so each inspection runs alone to keep the findings of the others.
-                InspectionAttempt.Failed -> separately(file, selected)
-            }
-
-        private fun separately(file: KtFile, selected: List<SelectedInspection>): InspectionRun {
-            val problems = mutableListOf<NativeProblem>()
-            val failed = mutableSetOf<String>()
-            for (inspection in selected) {
-                when (val alone = attempt(file, listOf(inspection))) {
-                    is InspectionAttempt.Finished -> problems += alone.problems
-                    InspectionAttempt.Failed -> failed += inspection.tool.shortName
-                }
-            }
-            return InspectionRun(problems.sorted(), failed)
-        }
-
-        @Suppress(
-            "TooGenericExceptionCaught"
-        ) // An inspection of any plugin can fail with any type, and the answer names it.
-        private fun attempt(file: KtFile, selected: List<SelectedInspection>): InspectionAttempt =
-            try {
-                val range = TextRange(0, file.textLength)
-                val byTool = selected.associateBy { it.tool }
-                val found = blockingContextToIndicator {
-                    InspectionEngine.inspectEx(
-                        selected.map { it.tool },
-                        file,
-                        range,
-                        range,
-                        false,
-                        false,
-                        true,
-                        PairProcessor.alwaysTrue(),
-                    )
-                }
-                ProgressManager.checkCanceled()
-                InspectionAttempt.Finished(
-                    found
-                        .flatMap { (tool, problems) -> problems.map { NativeProblem(byTool.getValue(tool), it) } }
-                        .sorted()
-                )
-            } catch (cancelled: ProcessCanceledException) {
-                throw cancelled
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (failure: RuntimeException) {
-                log.warn("Kast inspection failed: count=${selected.size} failure=${failure.javaClass.name}")
-                InspectionAttempt.Failed
-            }
-
-        /** IntelliJ runs inspections in parallel, so their order is not stable. */
-        private fun List<NativeProblem>.sorted(): List<NativeProblem> =
-            sortedWith(compareBy({ it.range.startOffset }, { it.range.endOffset }, { it.rule }))
-
-        private val log: Logger = Logger.getInstance(IntellijInspections::class.java)
-    }
-}
-
-private sealed interface InspectionAttempt {
-    class Finished(val problems: List<NativeProblem>) : InspectionAttempt
-
-    data object Failed : InspectionAttempt
-}
-
-/** What a cleanup can do with one problem, before it is compared with the other edits of the file. */
-private sealed interface CleanupEdit {
-    data class Computed(val edit: TextEdit) : CleanupEdit
-
-    data class Withheld(val reason: WithheldEdit) : CleanupEdit
-
-    /** IntelliJ does not mark the inspection for Code Cleanup, so Kast does not compute its edit. */
-    data object OtherInspection : CleanupEdit
-}
-
-private class NativeProblem(private val inspection: SelectedInspection, private val descriptor: ProblemDescriptor) {
-    val rule: String = inspection.tool.shortName
-
-    /** A problem of the whole file has no element, so it stands at the start of the file. */
-    val range: TextRange =
-        (descriptor as? ProblemDescriptorBase)?.textRange ?: descriptor.psiElement?.textRange ?: TextRange.EMPTY_RANGE
-
-    fun edit(file: KtFile): CleanupEdit =
-        if (!inspection.tool.isCleanupTool) CleanupEdit.OtherInspection
-        else
-            when (val edit = inspectionEdit(descriptor, file)) {
-                is InspectionEdit.Computed -> CleanupEdit.Computed(edit.edit)
-                is InspectionEdit.Withheld -> CleanupEdit.Withheld(edit.reason)
-            }
-
-    fun document(path: Path, file: KtFile): InspectionProblemDocument {
-        val name = inspectionText(inspection.tool.displayName, rule)
-        return InspectionProblemDocument(
-            rule = admittedText(rule),
-            name = name,
-            severity = inspectionText(inspection.severity, "UNKNOWN"),
-            message = inspectionText(message(), name.value),
-            site =
-                InspectionSiteDocument(
-                    file = admittedText(path.toString()),
-                    line = file.text.take(range.startOffset).count { it == '\n' } + 1,
-                    start = admittedOffset(range.startOffset),
-                    end = admittedOffset(range.endOffset),
-                ),
-        )
-    }
-
-    private fun message(): String =
-        XmlStringUtil.stripHtml(ProblemDescriptorUtil.renderDescriptionMessage(descriptor, descriptor.psiElement))
-}
-
-private fun CleanupEdit.document(): CleanupDocument =
-    when (this) {
-        is CleanupEdit.Computed -> CleanupDocument.AVAILABLE
-        CleanupEdit.OtherInspection -> CleanupDocument.NOT_A_CLEANUP_INSPECTION
-        is CleanupEdit.Withheld ->
-            when (reason) {
-                WithheldEdit.NO_EDIT -> CleanupDocument.NO_EDIT
-                WithheldEdit.NEEDS_CHOICE -> CleanupDocument.NEEDS_CHOICE
-                WithheldEdit.CHANGES_OTHER_FILES -> CleanupDocument.CHANGES_OTHER_FILES
-                WithheldEdit.NOT_COMPUTABLE -> CleanupDocument.NOT_COMPUTABLE
-            }
     }
 
 private fun CleanupDecision.document(): CleanupDocument =

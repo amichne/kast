@@ -38,15 +38,43 @@ kast inspection run --path src/main/kotlin --profile .idea/inspectionProfiles/Te
 
 `rule` is the name that the profile uses. A profile can turn a rule off, change its severity or limit it to a scope, and `@Suppress` in the source also applies. IntelliJ writes only the changes of a profile, so a rule that the file does not name has its default state in the installed IDE.
 
-`document.result.gaps` names what Kast did not read. An answer with a gap is [partial](/answers) and exits `10`:
-
-- `inspections` lists each enabled rule that gave no complete answer. `UNAVAILABLE` means that the rule belongs to another plugin or language. `NEEDS_WHOLE_PROJECT` means that the rule reads the whole project at once, which Kast does not do. `EDITOR_ONLY` rules run only in an open editor.
-- `files` lists each file with a problem, such as `COMPILER_ERRORS` or `MODULE_JDK_UNAVAILABLE`.
-- `unimported_source_roots` lists the source directories that Kast did not import. Run `kast stop`, then run the command again.
-
-A profile that enables such a rule always gives a partial answer. To get a complete one, turn the rule off in a profile for Kast.
+The message of a `RunBlocking` finding has one more line for each call on the path from the coroutine to `runBlocking`.
 
 Status `0` means that the answer is complete, also when it has findings. A script must read the findings.
+
+## Complete a partial answer
+
+A profile that names no rule gives a complete answer for source that compiles. When Kast did not read something, `document.result.gaps` names it, and the answer is [partial](/answers) and exits `10`. Each entry of `inspections` and `files` has a `next_action`:
+
+```json
+{ "rule": "GrazieInspection", "reason": "UNAVAILABLE", "next_action": "DISABLE_INSPECTION" }
+```
+
+Do the step, then run the command again:
+
+| `next_action` | Reasons | What to do |
+| --- | --- | --- |
+| `DISABLE_INSPECTION` | `UNAVAILABLE`, `NEEDS_WHOLE_PROJECT`, `EDITOR_ONLY` | Kast cannot run the rule. Turn it off in a copy of the profile for Kast, as shown below. The IDE can still run it. |
+| `DEFINE_SCOPE` | `SCOPE_UNDEFINED` | Commit the named scope in `.idea/scopes`, or remove it from the rule. |
+| `FIX_COMPILER_ERRORS` | `COMPILER_ERRORS` | Run `kast check FILE` and correct the errors. They can hide findings. |
+| `CONFIGURE_MODULE_JDK` | `MODULE_JDK_UNAVAILABLE` | Install the JDK that the module uses, or change its toolchain. |
+| `CHECK_WORKSPACE_STATUS` | `SOURCE_UNAVAILABLE` | Run `kast status`. |
+| `SELECT_SMALLER_PATH` | `ANSWER_FULL` | Run the command on each subdirectory. |
+| `RUN_AGAIN` | `SOURCE_DIFFERS_FROM_DISK`, `WRITE_FAILED` | Run the same command again. |
+| `SAVE_AS_UTF_8` | `NOT_UTF_8` | Save the file as UTF-8. |
+| `NORMALIZE_LINE_ENDS` | `MIXED_LINE_ENDS` | Give the file one kind of line end. This stops only a cleanup. |
+| `MAKE_SOURCE_WRITABLE` | `READ_ONLY` | Allow a write of the file. This stops only a cleanup. |
+| `REPORT_FAILURE` | `FAILED`, `INSPECTION_FAILED` | The rule stopped with an error. [Report it](https://github.com/amichne/kast/issues), and turn the rule off until then. |
+
+To turn a rule off, add this line inside the `profile` element:
+
+```xml
+<inspection_tool class="GrazieInspection" enabled="false" level="WARNING" enabled_by_default="false" />
+```
+
+`unimported_source_roots` lists the source directories that Kast did not import. Run `kast stop`, then run the command again.
+
+`document.result.inspections_outside_files` lists the enabled rules that check modules, libraries or directories, such as `UnusedLibrary`. They cannot have a finding in a Kotlin file, so they do not make an answer partial. To see their results, run **Code > Inspect Code** in the IDE.
 
 ## Clean up the code
 
@@ -58,17 +86,19 @@ kast edit cleanup --path src/main/kotlin --profile .idea/inspectionProfiles/Team
 
 `document.result.applied` lists each finding whose edit is now in a file, and `changed_files` lists the files. `document.result.remaining` lists each finding that stays. The lines are those from before the cleanup. An edit can make a new finding possible, so run `kast inspection run` again to see the current state. The `cleanup` field of a finding gives the reason that it stays:
 
-| `cleanup` | Meaning |
-| --- | --- |
-| `AVAILABLE` | `kast edit cleanup` can make the edit. |
-| `NOT_A_CLEANUP_INSPECTION` | IntelliJ does not mark the inspection for Code Cleanup. |
-| `NO_EDIT` | The inspection offers no edit. |
-| `NEEDS_CHOICE` | The edit needs an answer from a person. |
-| `CHANGES_OTHER_FILES` | The edit also changes another file. |
-| `NOT_COMPUTABLE` | IntelliJ gives no result for the edit before it writes. This applies to `RedundantInnerClassModifier`, `KotlinDeprecation` and `MigrateDiagnosticSuppression`. |
-| `OVERLAPS_ANOTHER_EDIT` | Another edit changed the same text. Run the command again. |
-| `NEW_COMPILER_ERROR` | With the edit, the file does not compile. |
-| `FILE_NOT_CLEANED` | The file has an entry in `gaps`, so Kast did not change it. |
+| `cleanup` | Meaning | What to do |
+| --- | --- | --- |
+| `AVAILABLE` | `kast edit cleanup` can make the edit. | Run the cleanup. |
+| `NOT_A_CLEANUP_INSPECTION` | IntelliJ does not mark the inspection for Code Cleanup. | Edit the source at `site`. |
+| `NO_EDIT` | The inspection offers no edit. | Edit the source at `site`. |
+| `NEEDS_CHOICE` | The edit needs an answer from a person. | Choose the form, and edit the source. |
+| `CHANGES_OTHER_FILES` | The edit also changes another file. | Apply the quick fix in the IDE. |
+| `NOT_COMPUTABLE` | IntelliJ gives no result for the edit before it writes. This applies to `RedundantInnerClassModifier` and `MigrateDiagnosticSuppression`. | Apply the quick fix in the IDE. |
+| `OVERLAPS_ANOTHER_EDIT` | Another edit changed the same text. | Run the cleanup again. |
+| `NEW_COMPILER_ERROR` | With the edit, the file does not compile. | Edit the source at `site`. |
+| `FILE_NOT_CLEANED` | The file has an entry in `gaps`, so Kast did not change it. | Do the `next_action` of the file. |
+
+`KotlinDeprecation` replaces the calls of a deprecated function that names its replacement with `ReplaceWith`, and it adds the import that the replacement needs.
 
 Kast compares each file with the text that it inspected. If one file changed in the meantime, Kast writes no file and gives the reason `SOURCE_CHANGED`. Run the command again.
 

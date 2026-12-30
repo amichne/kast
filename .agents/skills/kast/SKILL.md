@@ -93,7 +93,7 @@ start with the command, and read its section first:
 | Which functions does no test call? | [One query with `--not-called-in DIR`](recipes.md#find-public-functions-without-direct-test-calls) |
 | Do the calls agree with a rule and its baseline? | [`kast rule check RULE_FILE --baseline BASELINE_FILE`](public-cli.md#example--check-a-committed-rule) |
 | Which calls can one replacement change, and which stay? | [`kast edit plan-call-replacement --request FILE`](public-cli.md#details--preview-a-call-replacement) |
-| What does the inspection profile of the team report? | [`kast inspection run --path DIR --profile FILE`](public-cli.md#details--run-an-inspection-profile) |
+| What does the inspection profile of the team report? | [`kast inspection run --path DIR --profile FILE`](public-cli.md#details--run-an-inspection-profile). On a partial answer, do each `next_action` in `gaps` |
 
 ### Example — Check diagnostics after an edit
 
