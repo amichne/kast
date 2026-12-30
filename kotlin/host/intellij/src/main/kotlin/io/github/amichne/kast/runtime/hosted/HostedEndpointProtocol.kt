@@ -10,11 +10,13 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
+import io.github.amichne.kast.protocol.contract.InspectionRunRequest
 import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
@@ -105,6 +107,11 @@ internal sealed interface HostedRequest {
         val request: ChangeRestoreRequest,
     ) : Change, ModelReader
 
+    data class CleanUp(
+        override val root: CanonicalWorkspaceRoot,
+        val request: ChangeCleanupRequest,
+    ) : Change, ModelReader
+
     sealed interface Read : ModelReader
 
     data class Query(override val root: CanonicalWorkspaceRoot, val request: QueryRunRequest) : Read
@@ -121,6 +128,11 @@ internal sealed interface HostedRequest {
     data class PlanCallReplacement(
         override val root: CanonicalWorkspaceRoot,
         val request: CallReplacementPlanRequest,
+    ) : Read
+
+    data class Inspect(
+        override val root: CanonicalWorkspaceRoot,
+        val request: InspectionRunRequest,
     ) : Read
 }
 

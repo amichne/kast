@@ -16,6 +16,7 @@ internal enum class ReplayOperation {
     RULE_BASELINE,
     CALL_REPLACEMENT_PLAN,
     EDIT_RESTORE,
+    INSPECTION,
     SITES,
     AFFECTED,
     IMPACT,

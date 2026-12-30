@@ -47,6 +47,14 @@ private data class RestoreRequest(
 )
 
 @Serializable
+private data class CleanupRequest(
+    val root: String,
+    val document: String,
+    @EncodeDefault(NEVER) val modelInputs: ModelInputRevision? = null,
+    val type: String = "CHANGE_CLEANUP",
+)
+
+@Serializable
 private data class MutationRequest(
     val root: String,
     val type: HostedMutationOperation,
@@ -80,6 +88,8 @@ fun HostAttempt.encodeControlRequest(root: CanonicalRoot): ByteArray {
             is HostOperation.Plan -> controlJson.encodeToString(PlanRequest(path, operation.request.document, needs))
             is HostOperation.Restore ->
                 controlJson.encodeToString(RestoreRequest(path, operation.request.document, needs))
+            is HostOperation.Cleanup ->
+                controlJson.encodeToString(CleanupRequest(path, operation.request.document, needs))
             is HostOperation.Mutation ->
                 controlJson.encodeToString(MutationRequest(path, operation.kind, operation.request.document))
             is HostOperation.Read ->

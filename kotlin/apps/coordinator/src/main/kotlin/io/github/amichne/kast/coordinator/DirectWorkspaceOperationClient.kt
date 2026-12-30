@@ -253,6 +253,7 @@ internal fun directOperation(call: DaemonOperationCall): Refinement<HostOperatio
                         directPreparers.declaredEffectsCheck.prepare(DeclaredEffectsCheckRequest)
                     is DaemonCanonicalRead.CallReplacementPlan ->
                         directPreparers.callReplacementPlan.prepare(read.request)
+                    is DaemonCanonicalRead.InspectionRun -> directPreparers.inspectionRun.prepare(read.request)
                 }
             DaemonOperationCall.WorkspaceStatus -> return Refinement.Refined(HostOperation.Status)
             DaemonOperationCall.PrepareWorkspace -> return Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)
@@ -262,6 +263,7 @@ internal fun directOperation(call: DaemonOperationCall): Refinement<HostOperatio
                     is DaemonChangeAction.Apply -> directPreparers.changeApply.prepare(action.request)
                     is DaemonChangeAction.Recover -> directPreparers.changeRecover.prepare(action.request)
                     is DaemonChangeAction.Restore -> directPreparers.changeRestore.prepare(action.request)
+                    is DaemonChangeAction.Cleanup -> directPreparers.changeCleanup.prepare(action.request)
                 }
         }
     val request =
@@ -274,6 +276,7 @@ internal fun directOperation(call: DaemonOperationCall): Refinement<HostOperatio
             when (val action = call.action) {
                 is DaemonChangeAction.Plan -> HostOperation.Plan.admit(request)
                 is DaemonChangeAction.Restore -> HostOperation.Restore.admit(request)
+                is DaemonChangeAction.Cleanup -> HostOperation.Cleanup.admit(request)
                 is DaemonChangeAction.Apply ->
                     directMutation(
                         request,

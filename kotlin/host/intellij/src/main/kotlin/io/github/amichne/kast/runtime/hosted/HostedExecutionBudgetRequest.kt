@@ -25,7 +25,8 @@ internal fun HostedRequest.Read.executionBudget(): HostedExecutionBudgetRequest 
                 is HostedRequest.Source -> request.executionBudget?.requested() ?: RequestedExecutionBudget()
                 is HostedRequest.Diagnostic -> request.executionBudget?.requested() ?: RequestedExecutionBudget()
                 is HostedRequest.DeclaredEffectsCheck -> RequestedExecutionBudget()
-                is HostedRequest.PlanCallReplacement -> wholeSelection
+                is HostedRequest.PlanCallReplacement,
+                is HostedRequest.Inspect -> wholeSelection
             },
         profile =
             when (this) {
@@ -37,9 +38,18 @@ internal fun HostedRequest.Read.executionBudget(): HostedExecutionBudgetRequest 
 
 private val maximumAnswerItems: ResultLimit = ResultLimit.parse(MAX_PROTOCOL_ITEMS).authoredLimit()
 
+/** A cleanup reads as an inspection does, although its request is a change. */
+internal val wholeSelectionBudget: HostedExecutionBudgetRequest
+    get() =
+        HostedExecutionBudgetRequest(
+            requested = wholeSelection,
+            profile = HostedBudgetProfile.SEMANTIC,
+            maximumResults = maximumAnswerItems,
+        )
+
 /**
- * A plan needs each use of a function, so a partial selection is worth nothing. The Host still limits the results and
- * the bytes to what one answer can hold, and the caller limits the time.
+ * A plan needs each use of a function and an inspection needs each file, so a partial selection is worth nothing. The
+ * Host still limits the results and the bytes to what one answer can hold, and the caller limits the time.
  */
 private val wholeSelection =
     RequestedExecutionBudget.RunnerControlled(

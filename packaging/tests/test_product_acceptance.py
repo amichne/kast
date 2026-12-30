@@ -1612,5 +1612,25 @@ class CreatedSourceRootTest(unittest.TestCase):
                 probe.require_unimported_root(wrong)
 
 
+class DefaultInspectionsTest(unittest.TestCase):
+    """The installed probe admits no complete inspection answer that omits a finding."""
+
+    def test_only_a_complete_answer_with_every_finding_is_admitted(self) -> None:
+        def answer(state: str, findings: frozenset[tuple[str, str]]) -> bytes:
+            rows = [{"problem": {"rule": rule}, "cleanup": cleanup} for rule, cleanup in findings]
+            return json.dumps({"type": state, "document": {"result": {"findings": rows}}}).encode()
+
+        expected = probe.INSPECTION_FINDINGS
+        probe.require_inspections(answer("COMPLETE", expected | {("Other", "NO_EDIT")}))
+        without = (expected - {finding} for finding in expected)
+        for wrong in (
+            answer("PARTIAL", expected),
+            *(answer("COMPLETE", findings) for findings in without),
+            b"{}",
+        ):
+            with self.assertRaises(ValueError):
+                probe.require_inspections(wrong)
+
+
 if __name__ == "__main__":
     _ = unittest.main()

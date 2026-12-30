@@ -98,6 +98,29 @@ SCOPED_CALLERS_QUERY = (
     str(EDITED_FILE.parent),
     "--json",
 )
+INSPECTED_FILE = Path("forwarding/src/main/kotlin/AcceptanceInspected.kt")
+INSPECTED_SOURCE = """/** See [Missing]. */
+@Deprecated("", ReplaceWith("renewed()"))
+fun retired() = 1
+
+fun renewed() = 1
+
+val retiredValue = retired()
+"""
+INSPECTION_PROFILE = Path("acceptance-inspections.xml")
+# Each rule needs a module of the runtime that no other module brings.
+INSPECTION_FINDINGS = frozenset(
+    {("KDocUnresolvedReference", "NOT_A_CLEANUP_INSPECTION"), ("KotlinDeprecation", "AVAILABLE")}
+)
+INSPECTION_RUN = (
+    "inspection",
+    "run",
+    "--path",
+    str(INSPECTED_FILE),
+    "--profile",
+    str(INSPECTION_PROFILE),
+    "--json",
+)
 USES_QUERY = ("uses", "--name", EDITED_DECLARATION, "--file", str(EDITED_FILE), "--json")
 
 
@@ -329,6 +352,25 @@ def require_unimported_root(raw: bytes) -> None:
         or rejection.get("unimported_source_roots") != [str(CREATED_ROOT)]
     ):
         raise ValueError("a created source root was not named in a rejection")
+
+
+def require_inspections(raw: bytes) -> None:
+    """Admit only a complete answer for the default profile that has each expected finding."""
+    reply = product.document(raw)
+    document = reply.get("document") if product.mapping(reply) else None
+    result = document.get("result") if product.mapping(document) else None
+    if not product.mapping(reply) or reply.get("type") != "COMPLETE" or not product.mapping(result):
+        raise ValueError("inspection answer is not complete")
+    findings = result.get("findings")
+    if not product.sequence(findings):
+        raise ValueError("inspection answer lists no findings")
+    found = {
+        (str(problem.get("rule")), str(finding.get("cleanup")))
+        for finding in findings
+        if product.mapping(finding) and product.mapping(problem := finding.get("problem"))
+    }
+    if missing := INSPECTION_FINDINGS - found:
+        raise ValueError(f"complete inspection answer omits {sorted(missing)}")
 
 
 class LocalSource(product.ReleaseSource):
@@ -634,6 +676,14 @@ class Probe:
         stop("removed")
         write()
         uses("recreated", frozenset({CREATED_USE}))
+
+    def default_inspections(self, workspace: Path) -> None:
+        """The installed runtime has what the inspections of a default profile need."""
+        _ = (workspace / INSPECTED_FILE).write_text(INSPECTED_SOURCE)
+        _ = (workspace / INSPECTION_PROFILE).write_text(
+            '<profile version="1.0"><option name="myName" value="Acceptance" /></profile>\n'
+        )
+        require_inspections(self.run("default-inspections", workspace, INSPECTION_RUN))
 
     def _invoke(
         self,
@@ -1152,6 +1202,7 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     if probe.query("edited", roots[0], EDITED_DECLARATION) != restarted:
         raise ValueError("new-file edit replaced the compiler workspace lifetime")
     probe.created_source_root(roots[0])
+    probe.default_inspections(roots[0])
     probe.completed.add(acceptance.Case.EDIT)
     _ = retain_host_logs(subject.home, subject.evidence)
     require_no_vendor_download(subject.home)

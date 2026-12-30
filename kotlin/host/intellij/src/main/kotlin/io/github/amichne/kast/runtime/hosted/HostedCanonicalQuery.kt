@@ -22,6 +22,7 @@ import io.github.amichne.kast.runtime.hosted.effects.HostedCallbackEffectAdmissi
 import io.github.amichne.kast.runtime.hosted.effects.admitDeclaredEffectSets
 import io.github.amichne.kast.runtime.hosted.effects.bind
 import io.github.amichne.kast.runtime.hosted.effects.checkHostedDeclaredEffectSets
+import io.github.amichne.kast.runtime.hosted.inspection.runHostedInspection
 import io.github.amichne.kast.runtime.hosted.replacement.planHostedCallReplacement
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedReadDeadline
@@ -99,6 +100,15 @@ internal suspend fun evaluateHostedCanonicalQuery(
         is HostedRequest.PlanCallReplacement ->
             return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
                 planHostedCallReplacement(
+                    project = project,
+                    services = services,
+                    context = context,
+                    request = request.request,
+                )
+            }
+        is HostedRequest.Inspect ->
+            return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
+                runHostedInspection(
                     project = project,
                     services = services,
                     context = context,

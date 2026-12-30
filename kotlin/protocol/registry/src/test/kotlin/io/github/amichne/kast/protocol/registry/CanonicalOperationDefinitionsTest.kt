@@ -16,20 +16,22 @@ class CanonicalOperationDefinitionsTest {
                 "diagnostic.check",
                 "declared-effects.check",
                 "call-replacement.plan",
+                "inspection.run",
                 "change.run",
                 "change.plan",
                 "change.apply",
                 "change.recover",
                 "change.restore",
+                "change.cleanup",
             )
 
         assertEquals(expectedIds, CanonicalOperation.entries.map { it.id.value })
         assertEquals(CanonicalOperation.entries, definitions.map { it.operation })
-        assertEquals(11, definitions.map { it.requestType }.toSet().size)
-        assertEquals(11, definitions.map { it.resultType }.toSet().size)
-        assertEquals(11, definitions.map { it.qualificationType }.toSet().size)
-        assertEquals(11, definitions.map { it.rejectionType }.toSet().size)
-        assertEquals(11, definitions.map { it.schema }.toSet().size)
+        assertEquals(13, definitions.map { it.requestType }.toSet().size)
+        assertEquals(13, definitions.map { it.resultType }.toSet().size)
+        assertEquals(13, definitions.map { it.qualificationType }.toSet().size)
+        assertEquals(13, definitions.map { it.rejectionType }.toSet().size)
+        assertEquals(13, definitions.map { it.schema }.toSet().size)
         assertEquals(definitions, CanonicalOperationDefinitions.registry.definitions)
     }
 
@@ -48,7 +50,9 @@ class CanonicalOperationDefinitionsTest {
                     CanonicalOperation.CHANGE_RECOVER,
                     CanonicalOperation.DECLARED_EFFECTS_CHECK -> 3
                     CanonicalOperation.CALL_REPLACEMENT_PLAN,
-                    CanonicalOperation.CHANGE_RESTORE -> 1
+                    CanonicalOperation.INSPECTION_RUN,
+                    CanonicalOperation.CHANGE_RESTORE,
+                    CanonicalOperation.CHANGE_CLEANUP -> 1
                     CanonicalOperation.WORKSPACE_LIFECYCLE -> 2
                 }
             assertEquals("kast.${definition.operation.id.value}.v$version", definition.schema.value)

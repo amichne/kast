@@ -17,6 +17,8 @@ internal enum class PublicCliFlag(
     JQ_BYTES("--jq-max-bytes"),
     HELP("--help", false),
     REQUEST("--request"),
+    /** An inspection profile that IntelliJ IDEA wrote, such as `.idea/inspectionProfiles/Team.xml`. */
+    PROFILE("--profile"),
     /** The committed rule whose baseline has the waivers of a call replacement plan. */
     RULE("--rule"),
     /** A committed file with the calls that a rule accepts. */
@@ -266,6 +268,8 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
             processFlags + setOf(PublicCliFlag.REQUEST, PublicCliFlag.RULE, PublicCliFlag.BASELINE)
         PublicCliCommandId.EDIT_RESTORE ->
             processFlags + setOf(PublicCliFlag.EDIT, PublicCliFlag.KEEP, PublicCliFlag.OVERWRITE)
+        PublicCliCommandId.INSPECTION_RUN,
+        PublicCliCommandId.EDIT_CLEANUP -> processFlags + setOf(PublicCliFlag.PATH, PublicCliFlag.PROFILE)
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

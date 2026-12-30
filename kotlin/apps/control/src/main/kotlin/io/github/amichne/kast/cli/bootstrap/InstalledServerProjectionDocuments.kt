@@ -2,10 +2,13 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.cli.bootstrap.HostedRejectionSchemas
 import io.github.amichne.kast.cli.bootstrap.callReplacementPlanDocumentSchema
+import io.github.amichne.kast.cli.bootstrap.changeCleanupDocumentSchema
 import io.github.amichne.kast.cli.bootstrap.changeRestoreDocumentSchema
 import io.github.amichne.kast.cli.bootstrap.declaredEffectsCheckDocumentSchema
+import io.github.amichne.kast.cli.bootstrap.inspectionRunDocumentSchema
 import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.DiagnosticProgressDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.util.concurrent.ConcurrentHashMap
@@ -326,14 +329,13 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
                 ),
                 ServerSchemaProperty(
                     "progress",
-                    generatedOutputSchema(
-                        io.github.amichne.kast.protocol.contract.DiagnosticProgressDocument.serializer()
-                    ),
+                    generatedOutputSchema(DiagnosticProgressDocument.serializer()),
                     required = false,
                 ),
             )
         CanonicalOperation.DECLARED_EFFECTS_CHECK -> declaredEffectsCheckDocumentSchema()
         CanonicalOperation.CALL_REPLACEMENT_PLAN -> callReplacementPlanDocumentSchema()
+        CanonicalOperation.INSPECTION_RUN -> inspectionRunDocumentSchema()
         CanonicalOperation.CHANGE_PLAN ->
             outcomeSchema(
                 operation,
@@ -342,11 +344,9 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
             )
         CanonicalOperation.CHANGE_APPLY -> changeApplicationDocumentSchema(operation)
         CanonicalOperation.CHANGE_RESTORE -> changeRestoreDocumentSchema()
+        CanonicalOperation.CHANGE_CLEANUP -> changeCleanupDocumentSchema()
         CanonicalOperation.CHANGE_RECOVER ->
-            outcomeSchema(
-                operation,
-                ServerSchemaProperty("state", textSchema("Recovered workspace state.")),
-            )
+            outcomeSchema(operation, ServerSchemaProperty("state", textSchema("Recovered workspace state.")))
     }
 
 private val queryRunDocumentSchema: JsonObject by lazy {
