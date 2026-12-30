@@ -69,11 +69,44 @@ Earlier campaigns lost hours to slow, opaque runs. Follow these rules for every 
 It names no machine. Tools come from `PATH`, and the Java home, credential and directories come from arguments. A missing one stops the command with a typed failure.
 
 - An episode checks out the base commit alone, with no remote, so the fix commit is not on disk.
-- The episode's Pi receives an access token without its refresh token, and the token file is deleted when the episode ends.
+- By default Pi uses the subscription-backed `openai-codex` provider. An episode receives only its own access credential.
+  The runner removes the token file when Pi exits.
 - The grader receives only the patch. It excludes the participant's test edits and installs the hidden tests on a clean base checkout.
 
-A private repository holds the hidden tests, the qualification receipts and the subscription credential.
-Its GitHub Actions workflow runs each episode and each grade on its own fresh Linux VM.
+A private repository holds the hidden tests and the qualification receipts. Its GitHub Actions workflow runs each
+episode and each grade on a separate fresh Linux VM. Provider secrets belong in the execution environment.
+
+### Admission and records
+
+The command-line planner keeps the 256-job GitHub Actions limit. A caller that partitions the plan before submitting
+matrices can call `plan(..., matrix_limit=None)` and preserve the adjacent pairs in the returned order.
+
+Use `project_provider(document, provider, now_seconds, timeout_seconds)` before building or admitting work. A Codex
+credential must be a Pi OAuth document with at least two hours remaining and enough time for the participant budget.
+The runner checks again after preparation, just before starting Pi. A refresh token is never copied into the episode.
+Give `episode --credential` a private file and use `--consume-credential` to remove that file on read.
+
+For a separate, opt-in comparison, `--provider anthropic` takes a raw Anthropic API key file and uses API billing.
+Keep these observations separate from the registered study. Give both arms the same Pi version, exact model ID,
+thinking level, prompt, tools and timeout. The runner checks every assistant message against the selected provider
+and exact model, including any concrete `responseModel` the provider reports. Campaign exports require the effective
+thinking level in the journal or events (`thinking_source` must be `trace`). A command argument alone is insufficient.
+Each assistant turn needs a nonzero token receipt. Reported reasoning tokens are part of the output count.
+The last assistant message must finish with `stop` and Pi must emit `agent_settled` without an abort.
+A source-arm leak invalidates the episode. A provider quota error sets `quota_exhausted` so the caller can pause admission.
+
+For campaign episodes (`--export`), Pi 1.7.0 uses server-sent events and disables agent retries, provider retries,
+cache warming and automatic compaction. This avoids a second paid request after a transport failure or a truncated
+response. `--offline` disables startup catalog refreshes while allowing the requested model call. `--no-approve`
+ignores project-local Pi configuration. Repository `AGENTS.md` and `CLAUDE.md` still load, and both arms keep Pi's
+default tools.
+
+Use separate directories for `--record` and `--export`. Keep the raw record on the disposable worker. For an episode,
+the export contains only `episode.json` and `patch.diff`. Grade only a record with a null `failure_reason`. For a grade,
+the export contains only `grade.json`, with counts and the patch digest. Verify the digest against the episode before
+accepting the grade. Keep raw traces, logs and hidden test names out of uploads. Run untrusted code in a separate
+account without access to workflow credentials, refresh tokens, or workflow command files. Treat even the exported
+patch as untrusted input.
 
 ## Checks
 
