@@ -25,7 +25,6 @@ store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
 kast=$HOME/.local/bin/kast
 # The recipe that the build delivers, and not the one of this checkout.
 recipe=${XDG_DATA_HOME:-$HOME/.local/share}/kast/installation/share/kast/agent-tools/plugins/kast/skills/kast/scripts/kast-recipe
-target=linux-x86_64
 
 http4k=$work/http4k
 http4k_url=https://github.com/http4k/http4k
@@ -77,21 +76,39 @@ select_build() {
   if [[ -n ${GITHUB_OUTPUT:-} ]]; then printf 'build=%s\nrevision=%s\n' "$tag" "$revision" >> "$GITHUB_OUTPUT"; fi
 }
 
-# The assets of one release are the product directory that install.sh takes. The preview catalog is not used: it lists
+# Sets the target of this machine, as the build record names it, and the command that installs a product directory there.
+# install.sh supports Linux only. On a Mac, the command from Homebrew installs a build.
+installer_of_machine() {
+  case "$(uname -s):$(uname -m)" in
+    Linux:x86_64)
+      target=linux-x86_64
+      installer=("$repository/install.sh") ;;
+    Darwin:arm64)
+      command -v kast >/dev/null || fail "MISSING_TOOL: kast is not on PATH; run brew install amichne/tap/kast" 2
+      target=macos-aarch64
+      installer=(kast install) ;;
+    *) fail "UNSUPPORTED_MACHINE: Kast has builds for Linux x86-64 and macOS ARM64, and this is $(uname -s) $(uname -m)" 2 ;;
+  esac
+}
+
+# The assets of one release are the product directory that the installer takes. The preview catalog is not used: it lists
 # only the newest builds, and GitHub serves an old copy of it for some minutes after a release.
 install_build() {
   require curl jq
-  local tag=${ANSWER_TRUTH_BUILD:?MISSING_ENV: set ANSWER_TRUTH_BUILD to a release tag} product name
+  local tag=${ANSWER_TRUTH_BUILD:?MISSING_ENV: set ANSWER_TRUTH_BUILD to a release tag} product name target
+  local -a installer
   [[ ${GITHUB_ACTIONS:-} == true || ${ANSWER_TRUTH_REPLACE_INSTALLATION:-} == 1 ]] \
     || fail "INSTALLATION_PROTECTED: this replaces the installed Kast; set ANSWER_TRUTH_REPLACE_INSTALLATION=1 to allow it"
-  product=$(mktemp -d)
+  installer_of_machine
+  # The installer needs an absolute path without symbolic links, and the temporary directory of a Mac has one.
+  product=$(cd "$(mktemp -d)" && pwd -P)
   mkdir "$product/payload"
   release_asset "$tag" build-record.json "$product/build-record.json"
   while IFS= read -r name; do
     release_asset "$tag" "$name" "$product/payload/$name"
   done < <(jq -er --arg target "$target" '.targets[] | select(.target == $target)
     | .bundle.name, .runtime.name, .runtimeBase.name, .qualification.receipt.name' "$product/build-record.json")
-  "$repository/install.sh" --local-artifact "$product" --replace-existing
+  "${installer[@]}" --local-artifact "$product" --replace-existing
   mkdir -p "$evidence"
   jq -er --arg target "$target" '.targets[] | select(.target == $target) | .inputs.donorSha256' "$product/build-record.json" \
     > "$work/ide"
