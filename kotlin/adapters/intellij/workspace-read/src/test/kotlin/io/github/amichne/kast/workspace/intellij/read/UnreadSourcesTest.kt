@@ -20,6 +20,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import org.jetbrains.plugins.gradle.model.DefaultExternalProject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -112,6 +114,24 @@ class UnreadSourcesTest {
     }
 
     @Test
+    fun `a folder of two modules is a site only when the reader cannot rely on its facts`(@TempDir dir: Path) {
+        val workspace = dir.toRealPath()
+        val shared = write(workspace, "app/src/main/kotlin/Shared.kt", "val a = cost").parent
+        write(workspace, "app/src/test/kotlin/Own.kt", "val a = cost")
+        val own = boundary(workspace, "test", workspace.resolve("app/src/test/kotlin"))
+        val read = owned(workspace, listOf("main", "other").map { boundary(workspace, it, shared) } + own)
+        val unread = UnreadSources(emptyList(), read)
+        val names = UnreadSourceEvidence.Names(setOf("cost"))
+
+        assertTrue(unread.isEmpty)
+        assertTrue(unread.hasSharedFolders)
+        assertFalse(UnreadSources(emptyList(), owned(workspace, listOf(own))).hasSharedFolders)
+        assertEquals(emptyMap<String, Int>(), unread.found(workspace, names))
+        assertEquals(mapOf("Shared.kt" to 8), unread.found(workspace, names, isOpen = { true }))
+        assertEquals(emptyMap<String, Int>(), unread.found(workspace, names, isOpen = { it != shared }))
+    }
+
+    @Test
     fun `an imported module and a file hold their Groovy source`(@TempDir dir: Path) {
         val workspace = dir.toRealPath()
         val shop = write(workspace, "app/src/main/java/Shop.groovy", "def a = new Price().cost()")
@@ -199,6 +219,7 @@ class UnreadSourcesTest {
         evidence: UnreadSourceEvidence,
         kinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
         constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
+        isOpen: (Path) -> Boolean = { false },
     ): Map<String, Int> =
         sites(
                 workspace = root(workspace),
@@ -210,6 +231,7 @@ class UnreadSourcesTest {
                     ),
                 constraints = constraints,
                 evidence = evidence,
+                isOpen = isOpen,
             )
             .associate { it.file.fileName.toString() to it.start }
 

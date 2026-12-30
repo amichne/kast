@@ -1,0 +1,188 @@
+package io.github.amichne.kast.relation.intellij
+
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.runReadAction
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.module.Module
+import com.intellij.openapi.roots.ModuleRootManager
+import com.intellij.openapi.roots.ModuleRootModificationUtil
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.search.UseScopeEnlarger
+import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.ExtensionTestUtil
+import com.intellij.testFramework.IndexingTestUtil
+import io.github.amichne.kast.kernel.ResourceBudget
+import io.github.amichne.kast.kernel.ResultLimit
+import io.github.amichne.kast.relation.contract.RelationBudget
+import io.github.amichne.kast.relation.contract.RelationCompilation
+import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedDeclaration
+
+/** The modules `first` and `second` compile one folder, and each one has its own dependent. */
+class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
+    override val fixtureSdkName = "shared-folder-use-scope-jdk"
+
+    fun testEachModuleThatReadsASharedFolderAndItsDependentsHoldUses() {
+        ExtensionTestUtil.addExtensions(
+            UseScopeEnlarger.EP_NAME,
+            listOf(SharedFolderUseScope()),
+            testRootDisposable,
+        )
+        val fixture = sharedFolderFixture()
+        assertEquals(EACH_USE, fixture.files(RelationMeaning.References, "target"))
+        assertEquals(EACH_USE, fixture.files(RelationMeaning.References, "LIMIT"))
+        assertEquals(EACH_USE, fixture.files(RelationMeaning.References, "Base"))
+        assertEquals(EACH_USE, fixture.files(RelationMeaning.Inheritors, "Base"))
+        assertEquals(emptyList<String>(), fixture.files(RelationMeaning.References, "hidden"))
+    }
+
+    /** IntelliJ reads the folder for one of the two modules, and that module does not see the sources of the other. */
+    fun testASharedFolderCanMissOnlyADeclarationThatItsReadingModuleDoesNotSee() {
+        val fixture = sharedFolderFixture()
+        val folder = fixture.callerFile.parent
+        val missed = runReadAction {
+            listOf("First", "Second", "AfterFirst").associateWith { name ->
+                SharedFolderFacts(declaration(folderOf(name), "in$name")).canMissSubject(folder.toNioPath())
+            }
+        }
+        assertEquals(1, listOf("First", "Second").count { missed.getValue(it) })
+        assertEquals(false, missed.getValue("AfterFirst"))
+        val declared = runReadAction {
+            SharedFolderFacts(declaration(fixture.callerFile, "target")).canMissSubject(folder.toNioPath())
+        }
+        assertEquals(false, declared)
+    }
+
+    private fun folderOf(name: String): VirtualFile =
+        checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath("${name.lowercase()}/$name.kt"))
+
+    private fun declaration(file: VirtualFile, name: String): PsiNamedElement =
+        PsiTreeUtil.collectElementsOfType(psiManager.findFile(file) as KtFile, KtNamedDeclaration::class.java).first {
+            it.name == name
+        }
+
+    private fun NativeReferenceFixture.files(meaning: RelationMeaning, name: String): List<String> {
+        val read =
+            relation(
+                meaning,
+                RelationBudget(
+                    resources = ResourceBudget.RunnerControlled,
+                    returnedBytes = request.budget.returnedBytes,
+                    pageResults = ResultLimit.parse(64).nativeRefined(),
+                ),
+            ) {
+                declaration(callerFile, name)
+            }
+        val coverage = (read as? RelationCompilation.Qualified)?.coverage
+        assertTrue("The read of $name stopped: $coverage", read is RelationCompilation.Complete)
+        val batch = (read as RelationCompilation.Complete).batch
+        val places =
+            if (meaning == RelationMeaning.References) batch.referenceOccurrences.map { it.occurrence.file.toString() }
+            else batch.facts.map { it.source.file.toString() }
+        return places.map { it.substringAfterLast('/').trimEnd(')') }.distinct().sorted()
+    }
+
+    private fun sharedFolderFixture(): NativeReferenceFixture {
+        val single = conventionFixture(SHARED)
+        val shared = single.callerFile.parent
+        val folders = linkedMapOf<Module, VirtualFile>()
+        val roots = mutableListOf(module.name to shared, "second" to shared)
+        ApplicationManager.getApplication().invokeAndWait {
+            val second = createModule("second")
+            folders[second] = folder("Second")
+            val first = folder("First")
+            folders[createModule("afterFirst")] = folder("AfterFirst")
+            folders[createModule("afterSecond")] = folder("AfterSecond")
+            for ((owner, folder) in folders) {
+                ModuleRootModificationUtil.updateModel(owner) { model ->
+                    model.sdk = ModuleRootManager.getInstance(module).sdk
+                    model.addContentEntry(folder).addSourceFolder(folder, false)
+                    if (owner == second) model.addContentEntry(shared).addSourceFolder(shared, false)
+                }
+            }
+            ModuleRootModificationUtil.updateModel(module) { model ->
+                model.addContentEntry(first).addSourceFolder(first, false)
+            }
+            roots += module.name to first
+            val (_, afterFirst, afterSecond) = folders.keys.toList()
+            ModuleRootModificationUtil.addDependency(afterFirst, module)
+            ModuleRootModificationUtil.addDependency(afterSecond, second)
+            PsiDocumentManager.getInstance(project).commitAllDocuments()
+            IndexingTestUtil.waitUntilIndexesAreReady(project)
+        }
+        roots += folders.map { (owner, folder) -> owner.name to folder }
+        return NativeReferenceFixture(
+            project = project,
+            target = single.target,
+            callerFile = single.callerFile,
+            request = single.request,
+            model =
+                WorkspaceSearchScopeModel.compile(
+                    single.request.subject.lease.workspaceRoot,
+                    ImportedWorkspaceModelState.COMPLETE,
+                    roots.map { (owner, folder) -> boundary(owner, folder) },
+                ),
+        )
+    }
+
+    private fun folder(name: String): VirtualFile =
+        WriteCommandAction.writeCommandAction(project).compute<VirtualFile, RuntimeException> {
+            val folder = getOrCreateProjectBaseDir().createChildDirectory(this, name.lowercase())
+            folder.createChildData(this, "$name.kt").setBinaryContent(use(name).toByteArray())
+            folder.createChildData(this, "Java$name.java").setBinaryContent(javaUse(name).toByteArray())
+            folder
+        }
+
+    private fun boundary(owner: String, folder: VirtualFile) =
+        WorkspaceSourceRootBoundary(
+            ideaModuleName = owner,
+            linkedBuildRoot = getOrCreateProjectBaseDir().toNioPath(),
+            gradleProjectPath = ":$owner",
+            sourceSetName = "main",
+            sourceRoot = folder.toNioPath(),
+            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+            provenance = WorkspaceSourceRootProvenance.AUTHORED,
+        )
+}
+
+private val EACH_USE =
+    listOf("AfterFirst", "AfterSecond", "First", "Second").flatMap { listOf("$it.kt", "Java$it.java") }.sorted()
+
+private val SHARED =
+    """
+    package shared
+    fun target(): Int = 1
+    const val LIMIT: Int = 4
+    open class Base
+    private fun hidden(): Int = 2
+    """
+        .trimIndent()
+
+private fun use(name: String): String =
+    """
+    package ${name.lowercase()}
+    import shared.Base
+    import shared.LIMIT
+    import shared.target
+    class Sub$name : Base()
+    fun in$name(): Int = target() + LIMIT
+    fun hidden(): Int = 3
+    """
+        .trimIndent()
+
+private fun javaUse(name: String): String =
+    """
+    package ${name.lowercase()};
+    class Java$name extends shared.Base {
+        int in$name() { return shared.CallerKt.target() + shared.CallerKt.LIMIT; }
+    }
+    """
+        .trimIndent()

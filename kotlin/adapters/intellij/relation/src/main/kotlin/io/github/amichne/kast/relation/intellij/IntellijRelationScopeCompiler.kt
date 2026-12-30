@@ -104,9 +104,6 @@ internal class IntellijRelationScopeCompiler(
                 observation,
             )
         }
-        if (selectedScope is SymbolSearchScope.ExactFile && ownedRoots.size != 1) {
-            return rejected(IntellijRelationScopeFailure.TargetOwnershipAmbiguous, observation)
-        }
         val unknownSourceSets =
             when (val selected = constraints.sourceSets) {
                 SymbolDiscoverySourceSets.All -> false

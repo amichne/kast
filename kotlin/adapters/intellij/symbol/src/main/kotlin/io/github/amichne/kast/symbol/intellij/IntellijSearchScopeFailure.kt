@@ -15,8 +15,6 @@ sealed interface IntellijSearchScopeFailure {
 
     data object TargetProvenanceUnknown : IntellijSearchScopeFailure
 
-    data object TargetOwnershipAmbiguous : IntellijSearchScopeFailure
-
     data object NoReadableSourceRoots : IntellijSearchScopeFailure
 
     /** An exact source-set selection names no source set the complete model owns; emptiness would be vacuous. */
@@ -43,8 +41,7 @@ internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
         is IntellijSearchScopeFailure.ProjectModelRejected,
         IntellijSearchScopeFailure.LeaseRootMismatch -> IntellijReadCounter.SCOPE_REJECTED_MODEL_UNAVAILABLE
         IntellijSearchScopeFailure.OwnerNotInModel,
-        IntellijSearchScopeFailure.TargetProvenanceUnknown,
-        IntellijSearchScopeFailure.TargetOwnershipAmbiguous -> IntellijReadCounter.SCOPE_REJECTED_OWNER_UNKNOWN
+        IntellijSearchScopeFailure.TargetProvenanceUnknown -> IntellijReadCounter.SCOPE_REJECTED_OWNER_UNKNOWN
         IntellijSearchScopeFailure.NoReadableSourceRoots -> IntellijReadCounter.SCOPE_REJECTED_NO_READABLE_ROOTS
         IntellijSearchScopeFailure.SourceSetsNotInModel -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL
         IntellijSearchScopeFailure.DirectoryOutsideSourceRoots ->

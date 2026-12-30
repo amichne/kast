@@ -140,8 +140,9 @@ private constructor(
             return reject(ExactRevalidationRejection.UNSUPPORTED_DECLARATION)
         val path = Path.of(file.path.value)
         val owners = model.sourceRoots.filter { path.startsWith(Path.of(it.sourceRoot.value)) }
-        if (owners.size != 1) return reject(ExactRevalidationRejection.OWNER_MISMATCH)
-        val owner = owners.single()
+        // Several projects can compile one folder. The model has a fixed order, so each capture takes the same owner.
+        if (owners.distinctBy { it.sourceRoot }.size != 1) return reject(ExactRevalidationRejection.OWNER_MISMATCH)
+        val owner = owners.first()
         return if (owner.provenance == WorkspaceSourceRootProvenance.AUTHORED) Refinement.Refined(owner)
         else reject(ExactRevalidationRejection.UNSUPPORTED_DECLARATION)
     }

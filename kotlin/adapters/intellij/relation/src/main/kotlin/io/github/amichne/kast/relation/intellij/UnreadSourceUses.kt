@@ -16,6 +16,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.KotlinCallSyntax
 import io.github.amichne.kast.workspace.intellij.read.UnreadSourceEvidence
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
+import java.nio.file.Path
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIndex
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -38,11 +39,12 @@ internal class UnreadSourceUses(
         when (request.position) {
             is RelationReadPosition.Resume -> emptyList()
             RelationReadPosition.Start ->
-                if (unread.isEmpty) emptyList()
+                if (unread.isEmpty && !unread.hasSharedFolders) emptyList()
                 else
                     when (val rows = UnreadRows.of(plan, observation)) {
                         UnreadRows.None -> emptyList()
-                        is UnreadRows.Possible -> sites(request, rows.evidence)
+                        is UnreadRows.Possible ->
+                            sites(request, rows.evidence, SharedFolderFacts(plan.subject)::canMissSubject)
                     }
         }
 
@@ -51,7 +53,11 @@ internal class UnreadSourceUses(
         if (sites.isNotEmpty()) collector.leaveOpen { unread(sites) }
     }
 
-    private fun sites(request: RelationRequest, evidence: UnreadSourceEvidence): List<RelationOccurrence> {
+    private fun sites(
+        request: RelationRequest,
+        evidence: UnreadSourceEvidence,
+        isOpen: (Path) -> Boolean,
+    ): List<RelationOccurrence> {
         val workspace = request.subject.lease.workspaceRoot
         return unread
             .sites(
@@ -59,6 +65,7 @@ internal class UnreadSourceUses(
                 scope = request.searchScope,
                 constraints = request.searchConstraints,
                 evidence = evidence,
+                isOpen = isOpen,
             )
             .mapNotNull { site ->
                 when (

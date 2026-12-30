@@ -213,6 +213,10 @@ class NamedGradleSourceScopeTest {
             setOf(WorkspaceSearchScopeModelFailure.SOURCE_ROOT_OUTSIDE_WORKSPACE),
             rejected.cause.failures,
         )
+        assertEquals(
+            "the source folders of the Gradle model are not coherent: SOURCE_ROOT_OUTSIDE_WORKSPACE",
+            rejected.explanation(),
+        )
     }
 
     private fun scope(entries: List<WorkspaceSourceRootBoundary>) =

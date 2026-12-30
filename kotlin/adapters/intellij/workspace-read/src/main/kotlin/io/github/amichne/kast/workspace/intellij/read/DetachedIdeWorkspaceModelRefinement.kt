@@ -20,8 +20,8 @@ internal class RefinedDetachedModules private constructor(values: List<DetachedI
          * Proof transition: `(Path, List<DetachedModuleBoundary>) -> Refinement<RefinedDetachedModules,
          * DetachedModelCaptureFailure>`.
          *
-         * Establishes a non-empty, deterministically ordered aggregate of refined modules with unique names and exactly
-         * one module owner per source-root location. The closed expected failure is [DetachedModelCaptureFailure]. Raw
+         * Establishes a non-empty, deterministically ordered aggregate of refined modules with unique names. Two
+         * modules can own one source-root location. The closed expected failure is [DetachedModelCaptureFailure]. Raw
          * module extraction is permitted only at the live IntelliJ observation boundary.
          */
         internal fun refine(
@@ -39,15 +39,6 @@ internal class RefinedDetachedModules private constructor(values: List<DetachedI
             }
             if (modules.map(DetachedIdeModule::name).distinct().size != modules.size) {
                 return rejected(DetachedModelCaptureFailure.DUPLICATE_MODULE)
-            }
-            val ownersByRoot = linkedMapOf<DetachedWorkspaceRelativePath, DetachedModuleName>()
-            for (module in modules) {
-                for (sourceRoot in module.sourceRoots) {
-                    val existingOwner = ownersByRoot.putIfAbsent(sourceRoot.location, module.name)
-                    if (existingOwner != null && existingOwner != module.name) {
-                        return rejected(DetachedModelCaptureFailure.AMBIGUOUS_SOURCE_ROOT_OWNER)
-                    }
-                }
             }
             return Refinement.Refined(RefinedDetachedModules(modules.sortedBy { module -> module.name.value }))
         }

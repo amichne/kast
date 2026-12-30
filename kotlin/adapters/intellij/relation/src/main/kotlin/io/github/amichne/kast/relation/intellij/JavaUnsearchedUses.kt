@@ -15,6 +15,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.search
+import org.jetbrains.kotlin.asJava.elements.KtLightMember
 import org.jetbrains.kotlin.asJava.elements.KtLightMethod
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
 
@@ -23,7 +24,8 @@ import org.jetbrains.kotlin.psi.KtCallableDeclaration
  * when an annotation processor generates `getLeaf`. It also gives `Level.MID.weight()` to the body of `MID`, not to
  * `Level`, and a method that a class inherits twice to one of the two. This search visits each Java occurrence of the
  * subject's names. It admits those that [leavesOpen] reports, which confirmation names as unresolved and never as a
- * use, and those that name the subject through a constant, beside another method or through a compiled Kotlin facade.
+ * use, and those that name the subject through a constant, beside another method, through a compiled Kotlin facade or
+ * through the facade of another module that compiles the same file.
  */
 internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning: RelationMeaning) {
     private val members: List<PsiMember> =
@@ -65,7 +67,8 @@ internal class JavaUnsearchedUses(private val subject: PsiNamedElement, meaning:
                                 named.leavesOpen(site) ||
                                     named.holdsMethodThroughConstant(site) ||
                                     named.holdsMergedMethod(site) ||
-                                    named.holdsPartMethod(site)
+                                    named.holdsPartMethod(site) ||
+                                    named.holdsMemberOfAnotherFacade(site)
                             !candidate || process(site)
                         }
                 }
@@ -125,6 +128,20 @@ private fun List<PsiMember>.holdsPartMethod(site: PsiJavaCodeReferenceElement): 
         .multiResolve(false)
         .mapNotNull { it.element as? KtLightMethod }
         .any { it in this && (it.kotlinOrigin as? KtCallableDeclaration)?.isInCompiledFacade() == true }
+
+/**
+ * The platform reads a file once for each module that compiles it, and makes a separate facade class from each reading.
+ * Native search starts at the members of one of them. Java in another module resolves to a member of the other, which
+ * has the same place in the source and is not equal.
+ */
+private fun List<PsiMember>.holdsMemberOfAnotherFacade(site: PsiJavaCodeReferenceElement): Boolean {
+    val used = site.resolve()
+    val origin = (used as? KtLightMember<*>)?.kotlinOrigin
+    return origin != null && used !in this && any { (it as? KtLightMember<*>)?.kotlinOrigin?.isAt(origin) == true }
+}
+
+private fun PsiElement.isAt(other: PsiElement): Boolean =
+    textRange == other.textRange && containingFile.virtualFile == other.containingFile.virtualFile
 
 private class JavaNameSites(val found: Set<PsiJavaCodeReferenceElement>, val exhausted: Boolean) {
     companion object {
