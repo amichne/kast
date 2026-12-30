@@ -49,6 +49,7 @@ class Outcome(Enum):
     CHECKOUT_NOT_READY = "CHECKOUT_NOT_READY"
     MISSING_JDK = "MISSING_JDK"
     BUILD_FAILED = "BUILD_FAILED"
+    BUILD_CHANGES_SOURCES = "BUILD_CHANGES_SOURCES"
     KEY_DISAGREES = "KEY_DISAGREES"
     TOO_FEW_FUNCTIONS = "TOO_FEW_FUNCTIONS"
     KAST_NOT_READY = "KAST_NOT_READY"
@@ -109,12 +110,19 @@ def admit(path: Path, checkout: Path, work: Path) -> tuple[str, Admission]:
         return path.stem, Admission(Outcome.INVALID_PROFILE, str(error), None)
     if _git(checkout, "rev-parse", "HEAD") != profile.revision or _git(checkout, "status", "--porcelain", "--untracked-files=no"):
         return profile.name, Admission(Outcome.CHECKOUT_NOT_READY, f"the checkout is not a clean {profile.revision}", None)
+    for name, text in profile.ignored_files.items():
+        # A file that Git sees would make the checkout differ from the revision.
+        if subprocess.run(["git", "check-ignore", "-q", name], cwd=checkout, check=False).returncode != 0:
+            return profile.name, Admission(Outcome.INVALID_PROFILE, f"Git does not ignore {name}", None)
+        (checkout / name).write_text(text, encoding="utf-8")
     files, graph = keys.production_files(checkout, profile), work / "graph"
     shutil.rmtree(graph, ignore_errors=True)
     try:
         probes = keys.build(checkout, profile, files, graph)
     except keys.SetupError as error:
         return profile.name, Admission(Outcome.MISSING_JDK, str(error), None)
+    except batch_oracle.oracle.SourcesChanged as error:
+        return profile.name, Admission(Outcome.BUILD_CHANGES_SOURCES, " ".join(str(error).split()), None)
     except batch_oracle.CompileFailed as error:
         (work / "build.log").write_text(error.output, encoding="utf-8")
         return profile.name, Admission(Outcome.BUILD_FAILED, went_wrong(error.output, str(error)), None)

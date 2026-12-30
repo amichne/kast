@@ -102,7 +102,7 @@ def build(checkout: Path, profile: Profile, files: Files, graph: Path) -> tuple[
     changed = {path: lines for path, lines in marked.items() if lines != kotlin[path]}
     graph.mkdir(parents=True, exist_ok=True)
     # Incremental compiles and cached tasks print no warning, so each task runs. A daemon would hold the memory that Kast needs next.
-    command = ["./gradlew", "--no-daemon", "--console=plain", "--no-build-cache", "--no-configuration-cache", "-Pkotlin.incremental=false", "--rerun-tasks",
+    command = ["sh", "./gradlew", "--no-daemon", "--console=plain", "--no-build-cache", "--no-configuration-cache", "-Pkotlin.incremental=false", "--rerun-tasks",
                f"-Dorg.gradle.java.home={home}", f"-Porg.gradle.java.installations.paths={installations}", "-I", str(INIT_SCRIPT), "outsideUseGraph", *profile.build]
     environment = {**os.environ, "JAVA_HOME": home, "OUTSIDE_USE_GRAPH": str(graph), "OUTSIDE_USE_CLASSPATHS": ",".join(profile.classpaths)}
     output = batch_oracle.compile_changed(checkout, changed, command, environment)
@@ -193,7 +193,25 @@ def place(methods: Iterable[tuple[MethodId, int | None]], headers: Sequence[Decl
         free = [h for h in by_name[name] if h.id not in taken]
         if len(free) == 1 and len(bodiless) == 1:
             placed[bodiless[0]] = free[0].id
+    # An interface function without a body can have a method for its default arguments, and only that method has a line.
+    pairs = {plain: method for method in placed if (plain := without_defaults(method)) is not None}
+    for method in (method for bodiless in left.values() for method in bodiless if method not in placed and method in pairs):
+        placed[method] = placed[pairs[method]]
     return placed
+
+
+# What `f$default` has after the parameters of `f`: a number that tells which ones the call left out, and an unused marker.
+_DEFAULTS = "ILjava/lang/Object;)"
+
+
+def without_defaults(method: MethodId) -> MethodId | None:
+    """The interface method that `I$DefaultImpls.f$default` calls after it filled in the default arguments."""
+    owner = method.owner.removesuffix("$DefaultImpls")
+    receiver, name = f"(L{owner};", method.name.removesuffix("$default")
+    parameters, marks, result = method.descriptor.removeprefix(receiver).rpartition(_DEFAULTS)
+    if owner == method.owner or name == method.name or not marks or not method.descriptor.startswith(receiver):
+        return None
+    return MethodId(owner, name, f"({parameters}){result}")
 
 
 def read_class_files(checkout: Path, profile: Profile, files: Files, functions: Sequence[Declared], modules: Iterable[str]) -> ClassFiles:
@@ -231,11 +249,22 @@ def read_class_files(checkout: Path, profile: Profile, files: Files, functions: 
     return ClassFiles(declared, calls, _handles(program, declared), _overridden_outside(program, declared), java_names)
 
 
+def is_bridge(caller: MethodId, target: MethodId) -> bool:
+    """Whether the compiler wrote the call, so that a class has the default function that it inherits from an interface.
+
+    `override fun f() = super.f()` has the same shape. The compiler reports that use, so the two sources then disagree and the
+    function is in no case.
+    """
+    receiver = f"(L{target.owner.removesuffix('$DefaultImpls')};"
+    return (target.owner.endswith("$DefaultImpls") and caller.name == target.name
+            and target.descriptor == receiver + caller.descriptor.removeprefix("("))
+
+
 def _calls(methods: Iterable[JvmMethod], declared: Mapping[MethodId, str]) -> dict[str, frozenset[str]]:
     found: dict[str, set[str]] = defaultdict(set)
     for method in methods:
         for target, line in method.calls:
-            if target in declared:
+            if target in declared and not is_bridge(method.identity, target):
                 found[declared[target]].add(f"{method.path}:{line}")
         for target, path, line in method.inlined:
             if target in declared:

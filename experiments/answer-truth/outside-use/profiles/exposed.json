@@ -15,6 +15,7 @@
  "classpaths": [
   "compileClasspath"
  ],
+ "ignored_files": {},
  "blind_spots": [
   {
    "directory": "buildSrc",

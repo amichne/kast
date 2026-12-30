@@ -21,6 +21,7 @@
  "classpaths": [
   "jvmCompileClasspath"
  ],
+ "ignored_files": {},
  "blind_spots": [
   {
    "directory": "ktor-client/ktor-client-webrtc/ktor-client-webrtc-rs",

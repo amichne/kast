@@ -9,5 +9,6 @@
  "source_roots": ["src/main/kotlin", "src/main/java"],
  "class_directories": ["build/classes/kotlin/main", "build/classes/java/main"],
  "classpaths": ["compileClasspath"],
+ "ignored_files": {},
  "blind_spots": [{"directory": "gradle/gradle-plugins", "reason": "the code of the build itself"}]
 }

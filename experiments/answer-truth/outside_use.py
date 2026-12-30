@@ -84,11 +84,14 @@ class Profile:
     class_directories: tuple[str, ...]
     # The Gradle configurations that give the modules a production source set can use.
     classpaths: tuple[str, ...]
+    # The text of each file that the build needs and that Git ignores, such as local.properties.
+    ignored_files: Mapping[str, str]
     blind_spots: tuple[BlindSpot, ...]
 
     @staticmethod
     def decode(value: object) -> Profile:
-        keys = {"schema", "name", "repository", "revision", "jdk", "toolchains", "build", "source_roots", "class_directories", "classpaths", "blind_spots"}
+        keys = {"schema", "name", "repository", "revision", "jdk", "toolchains", "build", "source_roots", "class_directories", "classpaths",
+                "ignored_files", "blind_spots"}
         if not isinstance(value, dict) or set(value) != keys:
             raise InvalidProfile(f"a profile holds exactly {sorted(keys)}")
         record = cast(Record, value)
@@ -108,7 +111,7 @@ class Profile:
         return Profile(
             name, _text(record, "repository"), revision, record["jdk"], tuple(toolchains),
             _texts(record, "build"), _directories(record, "source_roots"),
-            _directories(record, "class_directories"), _texts(record, "classpaths"), _blind_spots(record["blind_spots"]),
+            _directories(record, "class_directories"), _texts(record, "classpaths"), _ignored_files(record["ignored_files"]), _blind_spots(record["blind_spots"]),
         )
 
     @staticmethod
@@ -130,6 +133,14 @@ class Profile:
             return None
         found = [path[:at] for root in self.source_roots if (at := path.find(f"/{root}/")) >= 0]
         return min(found, key=len) if found else None
+
+
+def _ignored_files(value: object) -> dict[str, str]:
+    if not isinstance(value, dict) or not all(isinstance(path, str) and isinstance(text, str) for path, text in value.items()):
+        raise InvalidProfile("ignored_files gives the text of each path, and can be empty")
+    if any(path.startswith("/") or ".." in path.split("/") for path in value):
+        raise InvalidProfile("ignored_files names paths in the checkout")
+    return value
 
 
 def _text(record: Record, key: str) -> str:

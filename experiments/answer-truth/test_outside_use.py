@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+import subprocess
 import tempfile
 import unittest
 import unittest.mock
@@ -26,7 +27,7 @@ CASE = Case("one", "repo", Stratum.SHARED_WIDE, ("src/main/kotlin",), (), (
 PROFILE = {
     "schema": suite.PROFILE_SCHEMA, "name": "repo", "repository": "https://example.invalid/repo", "revision": "0" * 40, "jdk": 21, "toolchains": [8], "build": ["classes"],
     "source_roots": ["src/main/kotlin", "src/main/java"], "class_directories": ["build/classes/kotlin/main"], "classpaths": ["compileClasspath"],
-    "blind_spots": [],
+    "ignored_files": {}, "blind_spots": [],
 }
 
 
@@ -72,7 +73,8 @@ class ProfileTest(unittest.TestCase):
             self.assertEqual(path.stem, Profile.read(path).name)
 
     def test_a_malformed_profile_is_refused(self):
-        for change in ({"revision": "main"}, {"jdk": "21"}, {"toolchains": ["8"]}, {"build": []}, {"source_roots": ["/src"]}, {"extra": 1}, {"blind_spots": ["x"]}):
+        for change in ({"revision": "main"}, {"jdk": "21"}, {"toolchains": ["8"]}, {"build": []}, {"source_roots": ["/src"]}, {"extra": 1}, {"blind_spots": ["x"]},
+                       {"ignored_files": {"../local.properties": ""}}, {"ignored_files": ["local.properties"]}):
             with self.subTest(change), self.assertRaises(suite.InvalidProfile):
                 Profile.decode({**PROFILE, **change})
 
@@ -207,6 +209,41 @@ class DrawTest(unittest.TestCase):
     def test_a_small_pool_is_named(self):
         with self.assertRaisesRegex(admission.TooFew, "TOO_FEW_FUNCTIONS"):
             admission.draw(pool(), 9, ())
+
+    def test_an_interface_function_and_its_default_arguments_are_one_function(self):
+        plain, defaults = keys.MethodId("p/I", "f", "(II)V"), keys.MethodId("p/I$DefaultImpls", "f$default", "(Lp/I;IIILjava/lang/Object;)V")
+        self.assertEqual(plain, keys.without_defaults(defaults))
+        self.assertIsNone(keys.without_defaults(plain))
+        overload = keys.MethodId("p/I", "f", "(J)V")
+        headers = [keys.Declared("p/I.kt", line, "f", False) for line in (2, 4)]
+        placed = keys.place([(plain, None), (overload, None), (defaults, 4)], headers, {})
+        self.assertEqual({plain: headers[1].id, defaults: headers[1].id}, placed)
+
+    def test_an_inherited_default_function_is_no_use(self):
+        default = keys.MethodId("p/I$DefaultImpls", "f", "(Lp/I;I)V")
+        self.assertTrue(keys.is_bridge(keys.MethodId("q/C", "f", "(I)V"), default))
+        for caller in (keys.MethodId("q/C", "g", "(I)V"), keys.MethodId("q/C", "f", "()V")):
+            self.assertFalse(keys.is_bridge(caller, default))
+        self.assertFalse(keys.is_bridge(keys.MethodId("q/C", "f", "(I)V"), keys.MethodId("p/I", "f", "(I)V")))
+
+    def test_a_build_gets_the_files_that_git_ignores_and_no_other(self):
+        with tempfile.TemporaryDirectory() as name:
+            work = Path(name) / "repo"
+            for command in (["init", "-q", str(work)], ["-C", str(work), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "x"]):
+                subprocess.run(["git", *command], check=True)
+            (work / ".git/info/exclude").write_text("local.properties\n", encoding="utf-8")
+            revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, capture_output=True, text=True, check=True).stdout.strip()
+
+            def admitted(files, stop=keys.SetupError("MISSING_ENV")):
+                path = Path(name) / f"{PROFILE['name']}.json"
+                path.write_text(json.dumps({**PROFILE, "revision": revision, "ignored_files": files}), encoding="utf-8")
+                with unittest.mock.patch.object(keys, "build", side_effect=stop):
+                    return admission.admit(path, work, Path(name))[1]
+
+            self.assertEqual("Git does not ignore settings.gradle", admitted({"settings.gradle": "x"}).detail)
+            self.assertIs(admission.Outcome.MISSING_JDK, admitted({"local.properties": "a=b"}).outcome)
+            self.assertEqual("a=b", (work / "local.properties").read_text(encoding="utf-8"))
+            self.assertIs(admission.Outcome.BUILD_CHANGES_SOURCES, admitted({}, oracle.SourcesChanged(" M settings.properties")).outcome)
 
     def test_only_an_admitted_repository_gives_cases(self):
         with tempfile.TemporaryDirectory() as name:

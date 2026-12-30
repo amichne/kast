@@ -17,6 +17,7 @@
  "classpaths": [
   "compileClasspath"
  ],
+ "ignored_files": {},
  "blind_spots": [
   {
    "directory": "tools/demobench",
