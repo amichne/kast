@@ -155,7 +155,11 @@ private constructor(
         domain: QueryRelationDomainDocument,
         fingerprint: QueryRelationDomainFingerprint,
     ): Boolean =
-        admitsDomain(domain, fingerprint) &&
+        (relation == RelationKindDocument.CALLEES ||
+            (relation == RelationKindDocument.CALLERS &&
+                (target is QueryCallableTargetDocument.NamedReference ||
+                    target is QueryCallableTargetDocument.UnavailableReference))) &&
+            admitsDomain(domain, fingerprint) &&
             when (val value = target) {
                 is QueryCallableTargetDocument.NamedReference ->
                     value.resultProjection.admitsSubject(subject) && value.resultProjection.admitsRelation(relation)

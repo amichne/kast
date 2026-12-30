@@ -181,20 +181,10 @@ private fun QueryRelationObservationWireDocument.admitsCallableObservations(
     values: List<QueryCallableObservationDocument>,
     subject: QueryReferenceDocument.ExactSymbol,
 ): Boolean =
-    when {
-        values.isNotEmpty() &&
-            relation != RelationKindDocument.CALLEES &&
-            !(relation == RelationKindDocument.CALLERS &&
-                values.all {
-                    (it.target is QueryCallableTargetDocument.NamedReference ||
-                        it.target is QueryCallableTargetDocument.UnavailableReference)
-                }) -> false
-        values.any { !it.admitsQuestion(subject, relation, effectiveDomain, domainFingerprint) } -> false
-        coverage == QueryRelationCoverageDocument.Exhausted && values.any { it.requiresLibrarySource() } -> false
-        else -> true
-    }
+    values.all { it.admitsQuestion(subject, relation, effectiveDomain, domainFingerprint) } &&
+        (coverage != QueryRelationCoverageDocument.Exhausted || values.none { it.requiresLibrarySource() })
 
-private fun QueryCallableObservationDocument.requiresLibrarySource(): Boolean =
+internal fun QueryCallableObservationDocument.requiresLibrarySource(): Boolean =
     when (val value = target) {
         is QueryCallableTargetDocument.DirectInvocations,
         is QueryCallableTargetDocument.UnavailableSupply,

@@ -218,11 +218,9 @@ private fun QueryWalkObservationWireDocument.retainedWalkEvidence(
 private fun QueryWalkObservationWireDocument.convertCallable(
     callable: QueryWalkCallableObservationWireDocument
 ): WireDocumentConversion<io.github.amichne.kast.protocol.contract.QueryWalkCallableObservationDocument> =
-    callable.toContract().flatMapConverted { admitted ->
+    callable.toContract(relation.toContract()).flatMapConverted { admitted ->
         when {
-            !extent.permitsExpansion(admitted.depth) ||
-                relation.toContract() != io.github.amichne.kast.protocol.contract.RelationKindDocument.CALLEES ->
-                WireDocumentConversion.Rejected
+            !extent.permitsExpansion(admitted.depth) -> WireDocumentConversion.Rejected
             admitted.requestedDomain != requestedDomain || admitted.effectiveDomain != effectiveDomain ->
                 WireDocumentConversion.Rejected
             admitted.depth.value == 0 && admitted.subject.token.value != subject.token ->
@@ -231,12 +229,8 @@ private fun QueryWalkObservationWireDocument.convertCallable(
                 WireDocumentConversion.Rejected
             admitted.subject.token.value == subject.token && admitted.domainFingerprint != domainFingerprint ->
                 WireDocumentConversion.Rejected
-            coverage == QueryWalkCoverageWireDocument.Complete &&
-                (admitted.observation.target
-                        as? io.github.amichne.kast.protocol.contract.QueryCallableTargetDocument.SourceLess)
-                    ?.disposition ==
-                    io.github.amichne.kast.protocol.contract.QuerySourceLessCallableDispositionDocument
-                        .LIBRARY_SOURCE_UNAVAILABLE -> WireDocumentConversion.Rejected
+            coverage == QueryWalkCoverageWireDocument.Complete && admitted.observation.requiresLibrarySource() ->
+                WireDocumentConversion.Rejected
             else -> WireDocumentConversion.Converted(admitted)
         }
     }
