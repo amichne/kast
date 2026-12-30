@@ -2,7 +2,9 @@
 
 Each arm gets the same prompt, the same read-only checkout and the same tools. Arm `source` cannot reach Kast. Arm `kast` also
 gets the installed `kast` command and the Kast skill of this checkout, and its use is optional. Arm `guided` is arm `kast` and one line that names
-the section of the skill for the task.
+the section of the skill for the task. Arm `kast-before` is arm `kast` with the Kast and the skill of the comparison of 29 December 2026.
+
+One Kast can be installed at a time. A session of a Kast arm stops before the model if the installed version is not the one of its arm.
 
 A private mount namespace keeps the answers away from every arm: this repository, the build output of the checkout, the
 result files, the transcripts of other sessions and `/tmp` are empty there. This needs Linux and root.
@@ -13,6 +15,7 @@ Settings, all from the environment:
   TOOL_SUITES_KONSIST      The clean Konsist checkout at the revision of the cases.
   TOOL_SUITES_REPLACEMENT  The project that `replacement_workspace.py write` made.
   TOOL_SUITES_RECORDS      A directory for the trace of each session. No session can read it.
+  TOOL_SUITES_KAST_VERSION The version that arms `kast` and `guided` measure, as `kast --version` prints it.
   TOOL_SUITES_EFFORT       The effort level; `low` when it is not set.
 """
 
@@ -27,20 +30,23 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import threading
 import time
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import cast
+from typing import IO, cast
 
-from tool_suites import TIME_LIMIT, Case, Record, Suite, Workspace, by_id
+from tool_suites import TIME_LIMIT, TIME_LIMIT_SECONDS, Case, Record, Suite, Workspace, by_id
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 # The sessions read this skill in the place of the installed one, so that a run can measure a change before its release.
 SKILL = REPOSITORY / "agent-tools" / "skills" / "kast"
-TIME_LIMIT_SECONDS = 1500
+# What arm `kast-before` measures: the Kast of the first comparison, and the skill that #2034 put on main for it.
+BEFORE_VERSION = "0.0.6305"
+BEFORE_SKILL_COMMIT = "d5ba3cb6a"
 TOOLS = "Bash,Read,Grep,Glob"
 # `kast` where a shell starts a command, so that a search for the word is no call.
 _KAST_CALL = re.compile(r"(?:^|[;&|(`\n]|\b(?:do|then|else|time|xargs|timeout \S+)\s)\s*(?:\w+=\S*\s+)*kast(?=\s)")
@@ -59,6 +65,8 @@ class Arm(Enum):
     KAST = "kast"
     # The same, and the name of the section that documents the command. The difference from KAST is the cost of finding the command.
     GUIDED = "guided"
+    # An older Kast with its own skill. The difference from KAST is the effect of the changes between them.
+    BEFORE = "kast-before"
 
 
 @dataclass(frozen=True)
@@ -142,7 +150,44 @@ def start_kast(kast: Kast, work: Path) -> None:
         raise SetupError(f"KAST_NOT_READY: {asked.stdout[-300:]}")
 
 
-def isolation(arm: Arm, work: Path, inputs: Path, records: Path, kast: Kast) -> str:
+def installed_version(kast: Kast) -> str:
+    asked = subprocess.run([str(kast.command), "--version"], capture_output=True, text=True, check=False, timeout=60)
+    lines = asked.stdout.split()
+    if asked.returncode != 0 or not lines:
+        raise SetupError(f"KAST_NOT_READY: {asked.stderr[-300:]}")
+    return lines[-1]
+
+
+def check_version(arm: Arm, kast: Kast) -> str:
+    """The version that the session of this arm measures. A session with the wrong one would count for the wrong arm."""
+    match arm:
+        case Arm.SOURCE:
+            return "none"
+        case Arm.KAST | Arm.GUIDED:
+            wanted = setting("TOOL_SUITES_KAST_VERSION")
+        case Arm.BEFORE:
+            wanted = BEFORE_VERSION
+    found = installed_version(kast)
+    if found != wanted:
+        raise SetupError(f"WRONG_KAST: arm {arm.value} measures {wanted}, and {found} is installed")
+    return found
+
+
+def skill_of(arm: Arm, made: Path) -> Path:
+    """The skill that the sessions of this arm read. An older one is written below `made`."""
+    match arm:
+        case Arm.SOURCE | Arm.KAST | Arm.GUIDED:
+            return SKILL
+        case Arm.BEFORE:
+            path = SKILL.relative_to(REPOSITORY)
+            packed = subprocess.run(["git", "archive", BEFORE_SKILL_COMMIT, str(path)], cwd=REPOSITORY, capture_output=True, check=False)
+            if packed.returncode != 0:
+                raise SetupError(f"MISSING_COMMIT: fetch {BEFORE_SKILL_COMMIT} into {REPOSITORY}")
+            subprocess.run(["tar", "-x", "-C", str(made)], input=packed.stdout, check=True)
+            return made / path
+
+
+def isolation(arm: Arm, work: Path, inputs: Path, records: Path, kast: Kast, skill: Path = SKILL) -> str:
     """The shell commands that build the session's own view of the file system."""
     q = lambda path: shlex.quote(str(path))
     keep = [work, inputs]
@@ -159,7 +204,7 @@ def isolation(arm: Arm, work: Path, inputs: Path, records: Path, kast: Kast) -> 
     lines = ["set -eu", "mount --make-rprivate /", f"mkdir -p {hold}", f"mount -t tmpfs tmpfs {hold}"]
     lines += [f"mkdir {hold}/{n}; mount --rbind {q(path)} {hold}/{n}" for n, path in enumerate(keep)]
     if arm is not Arm.SOURCE:
-        lines.append(f"mount --bind {q(SKILL)} {q(kast.skill)}")
+        lines.append(f"mount --bind {q(skill)} {q(kast.skill)}")
     hidden = [*secret, Path("/tmp")]
     if arm is Arm.SOURCE:
         hidden += [kast.installation, kast.store]
@@ -180,19 +225,19 @@ def build_directories(work: Path) -> list[Path]:
     return [work / path for path in listed.splitlines() if path.endswith("/")]
 
 
-def arm_text(arm: Arm, suite: Suite, kast: Kast) -> str:
+def arm_text(arm: Arm, suite: Suite, kast: Kast, skill: Path) -> str:
     match arm:
         case Arm.SOURCE:
             return ""
-        case Arm.KAST:
-            return skill_text(kast)
+        case Arm.KAST | Arm.BEFORE:
+            return skill_text(kast, skill)
         case Arm.GUIDED:
             section = guide(suite)
-            return f"{skill_text(kast)}\nThe section `{section.heading}` of {kast.skill / section.file} documents a command for this task.\n"
+            return f"{skill_text(kast, skill)}\nThe section `{section.heading}` of {kast.skill / section.file} documents a command for this task.\n"
 
 
-def skill_text(kast: Kast) -> str:
-    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+def skill_text(kast: Kast, source: Path) -> str:
+    skill = (source / "SKILL.md").read_text(encoding="utf-8")
     return (
         f"\nThe command `kast` is installed, and this project is ready for it. You can use it or not. "
         f"Its skill is below. The files that it names are in {kast.skill}.\n\n{skill}"
@@ -207,6 +252,8 @@ class Session:
     seconds: float
     tool_calls: int
     kast_calls: int
+    # The time in which at least one shell call that contains `kast` ran.
+    kast_seconds: float
     tokens: Mapping[str, int]
 
 
@@ -219,24 +266,55 @@ class NoAnswer(Exception):
     """The harness ended without a result, so the session says nothing about its arm."""
 
 
-def read_trace(trace: str, seconds: float) -> Session:
+@dataclass(frozen=True)
+class Stamped:
+    """One line of the trace, and the seconds from the start of the session until it arrived."""
+
+    at: float
+    text: str
+
+
+def stamp(stream: IO[str], started: float, into: list[Stamped]) -> None:
+    for line in stream:
+        into.append(Stamped(round(time.monotonic() - started, 3), line.rstrip("\n")))
+
+
+def covered(spans: Iterable[tuple[float, float]]) -> float:
+    """The length of the union of the spans, because an agent can run calls beside each other."""
+    total, reached = 0.0, 0.0
+    for start, end in sorted(spans):
+        total += max(0.0, end - max(start, reached))
+        reached = max(reached, end)
+    return round(total, 1)
+
+
+def read_trace(trace: Sequence[Stamped], seconds: float) -> Session:
     result, first, commands = None, None, []
-    for line in trace.splitlines():
+    begun: dict[str, float] = {}
+    ended: dict[str, float] = {}
+    for line in trace:
         try:
-            event = json.loads(line)
+            event = json.loads(line.text)
         except json.JSONDecodeError:
             continue
         if event.get("type") == "assistant":
-            commands += [str(part["input"].get("command", "")) for part in event["message"]["content"] if part.get("type") == "tool_use"]
+            for part in event["message"]["content"]:
+                if part.get("type") == "tool_use":
+                    called = str(part["input"].get("command", ""))
+                    commands.append(called)
+                    if _KAST_CALL.search(called):
+                        begun[part["id"]] = line.at
+        if event.get("type") == "user" and isinstance(event["message"]["content"], list):
+            ended |= {part["tool_use_id"]: line.at for part in event["message"]["content"] if part.get("type") == "tool_result"}
         if event.get("type") == "result":
             result = event
             first = first or event
     if result is None or first is None or first.get("is_error"):
-        raise NoAnswer(f"HARNESS_ERROR: {(result or {}).get('result', trace[-300:])}")
+        raise NoAnswer(f"HARNESS_ERROR: {(result or {}).get('result', [line.text for line in trace[-3:]])}")
     usage = result["usage"]
     tokens = {k: int(usage[k]) for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")}
     return Session(str(first["result"]), float(result["total_cost_usd"]), int(result["num_turns"]), round(seconds, 1),
-                   len(commands), sum(bool(_KAST_CALL.search(c)) for c in commands), tokens)
+                   len(commands), len(begun), covered((at, ended.get(call, seconds)) for call, at in begun.items()), tokens)
 
 
 def command(model: str, effort: str) -> list[str]:
@@ -249,35 +327,57 @@ def run(case: Case, arm: Arm, model: str, effort: str, prompt: str) -> Session |
     if shutil.which("unshare") is None or os.geteuid() != 0:
         raise SetupError("NO_ISOLATION: the sessions need unshare and root, so that no arm can read the answers")
     kast, work, records = Kast.find(), checkout(case.workspace), Path(setting("TOOL_SUITES_RECORDS")).resolve()
+    check_version(arm, kast)
     records.mkdir(parents=True, exist_ok=True)
     if arm is not Arm.SOURCE:
         start_kast(kast, work)
-    with tempfile.TemporaryDirectory(prefix="case-inputs-") as made:
-        inputs = Path(made)
+    with tempfile.TemporaryDirectory(prefix="case-inputs-") as made, tempfile.TemporaryDirectory(prefix="case-skill-") as unpacked:
+        inputs, skill = Path(made), skill_of(arm, Path(unpacked))
         for name, text in case.inputs.items():
             (inputs / name).write_text(text, encoding="utf-8")
-        script = f"{isolation(arm, work, inputs, records, kast)}\ncd {shlex.quote(str(work))}\nexec \"$@\"\n"
+        script = f"{isolation(arm, work, inputs, records, kast, skill)}\ncd {shlex.quote(str(work))}\nexec \"$@\"\n"
+        question = prompt.replace("INPUTS", str(inputs)) + arm_text(arm, case.suite, kast, skill)
         environment = {name: os.environ[name] for name in PASSED if name in os.environ}
+        trace, seconds, code, errors = _observe(["unshare", "--mount", "bash", "-c", script, "session", *command(model, effort)],
+                                                environment, question)
+    output = "\n".join(line.text for line in trace)
+    name = f"{case.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
+    (records / f"{name}.jsonl").write_text("".join(json.dumps({"at": line.at, "line": line.text}) + "\n" for line in trace), encoding="utf-8")
+    if code is None:
+        return TimedOut()
+    if code != 0 and not output:
+        raise NoAnswer(f"HARNESS_ERROR: {errors[-300:]}")
+    if _UNREACHABLE in output:
+        raise NoAnswer("KAST_UNREACHABLE: the coordinator could not read the checkout")
+    return read_trace(trace, seconds)
+
+
+def _observe(arguments: Sequence[str], environment: Mapping[str, str], question: str) -> tuple[list[Stamped], float, int | None, str]:
+    """The stamped output, the seconds, the exit code and the errors of one process. No exit code means that the time limit ended it."""
+    trace: list[Stamped] = []
+    with tempfile.TemporaryFile("w+", encoding="utf-8") as asked, tempfile.TemporaryFile("w+", encoding="utf-8") as errors:
+        asked.write(question)
+        asked.seek(0)
         started = time.monotonic()
         # The session gets its own process group, so that nothing that it started stays after the time limit.
-        process = subprocess.Popen(["unshare", "--mount", "bash", "-c", script, "session", *command(model, effort)], env=environment,
-                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        process = subprocess.Popen(arguments, env=dict(environment), stdin=asked, stdout=subprocess.PIPE, stderr=errors, text=True,
+                                   start_new_session=True)
+        output = cast(IO[str], process.stdout)
+        reader = threading.Thread(target=stamp, args=(output, started, trace), daemon=True)
+        reader.start()
+        code: int | None = None
         try:
-            output, errors = process.communicate(prompt.replace("INPUTS", str(inputs)) + arm_text(arm, case.suite, kast), TIME_LIMIT_SECONDS)
-        except subprocess.TimeoutExpired:
-            return TimedOut()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                code = process.wait(TIME_LIMIT_SECONDS)
+            seconds = time.monotonic() - started
         finally:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
             process.wait()
-        seconds = time.monotonic() - started
-    name = f"{case.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
-    (records / f"{name}.jsonl").write_text(output, encoding="utf-8")
-    if process.returncode != 0 and not output:
-        raise NoAnswer(f"HARNESS_ERROR: {errors[-300:]}")
-    if _UNREACHABLE in output:
-        raise NoAnswer("KAST_UNREACHABLE: the coordinator could not read the checkout")
-    return read_trace(output, seconds)
+            reader.join()
+            output.close()
+        errors.seek(0)
+        return trace, seconds, code, errors.read()
 
 
 def call_session(prompt: str, options: Mapping[str, object], context: Mapping[str, object]) -> Record:
@@ -289,7 +389,7 @@ def call_session(prompt: str, options: Mapping[str, object], context: Mapping[st
         return {"error": str(error)}
     match session:
         case TimedOut():
-            return {"output": TIME_LIMIT, "metadata": {"end": TIME_LIMIT}}
+            return {"output": TIME_LIMIT, "metadata": {"end": TIME_LIMIT, "seconds": TIME_LIMIT_SECONDS}}
         case Session():
             return _response(session)
 
@@ -302,5 +402,5 @@ def _response(session: Session) -> Record:
         "cost": session.usd,
         "tokenUsage": {"total": prompt_tokens + output_tokens, "prompt": prompt_tokens, "completion": output_tokens},
         "metadata": {"turns": session.turns, "seconds": session.seconds, "tool_calls": session.tool_calls,
-                     "kast_calls": session.kast_calls},
+                     "kast_calls": session.kast_calls, "kast_seconds": session.kast_seconds},
     }
