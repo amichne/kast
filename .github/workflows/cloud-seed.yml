@@ -76,12 +76,30 @@ jobs:
           ref: ${{ steps.build.outputs.revision }}
           persist-credentials: false
 
+      # Actions caches are visible to forks. Only cache the isolated public build's
+      # model, never a developer store, the Gradle home or an authenticated session.
+      - name: Restore the producer workspace for these build inputs
+        id: workspace
+        if: steps.build.outputs.skip != 'true' && github.repository == 'amichne/kast' && !github.event.repository.private
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/producer-model.zip
+          key: kast-model-v1-${{ matrix.user }}-${{ hashFiles('config/ci/tasks/cloud-seed.toml', 'mise.lock', '**/*.gradle*', '**/gradle.properties', 'gradle/**', 'build-logic/**', 'buildSrc/**') }}
+
       - name: Prepare the commit in a fresh Ubuntu container
         if: steps.build.outputs.skip != 'true'
         env:
           CLOUD_SEED_KAST_COMMIT: ${{ steps.build.outputs.build }}
           CLOUD_SEED_OUTPUT: ${{ runner.temp }}/cloud-seed
+          CLOUD_SEED_WORKSPACE: ${{ steps.workspace.outputs.cache-primary-key && format('{0}/producer-model.zip', runner.temp) || '' }}
         run: mise run cloud-seed:produce
+
+      - name: Save the first model only
+        if: steps.workspace.outputs.cache-primary-key && steps.workspace.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/producer-model.zip
+          key: ${{ steps.workspace.outputs.cache-primary-key }}
 
       - name: Build the seed image
         if: steps.build.outputs.skip != 'true'

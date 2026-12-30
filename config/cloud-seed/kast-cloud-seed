@@ -81,7 +81,12 @@ prepare() {
   local checkout=$1
   export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
   "$kast" config show --workspace "$checkout" --json >/dev/null
+  local wait_start=$SECONDS
   "$kast" workspace wait --workspace "$checkout"
+  local log outcome
+  log=$(workspace_container "$checkout")/state/log/idea.log
+  outcome=$(sed -n 's/.*kast_managed_import_reuse outcome=\([A-Z_]*\).*/\1/p' "$log" 2>/dev/null | tail -1) || outcome=
+  echo "kast-cloud-seed workspace waitSeconds=$(elapsed "$wait_start") model=${outcome:-UNKNOWN}"
   # shellcheck source=config/cloud-session/query.sh
   source "$repository/config/cloud-session/query.sh"
   (cd "$checkout" && query firstQuerySeconds "$kast")
@@ -104,8 +109,8 @@ await_catalogued() {
   fail "BUILD_NOT_CATALOGUED: the preview catalog did not list $build within 10 minutes" 4
 }
 
-# The Gradle home starts empty, so a seed holds only what preparing its commit needs. Gradle keeps every
-# transform it once made: a home that starts from an earlier seed grows with each seed.
+# The producer starts in a new container. The only reusable Gradle home is
+# the one selected by the pinned cold manifest, never a previous output.
 produce() {
   local source=${1:?USAGE: kast-cloud-seed produce SOURCE OUTPUT} output=${2:?USAGE: kast-cloud-seed produce SOURCE OUTPUT}
   local checkout=${CLOUD_SEED_CHECKOUT:?MISSING_ENV: set CLOUD_SEED_CHECKOUT to the path where produce prepares the checkout}
@@ -117,33 +122,53 @@ produce() {
   cp -a "$source" "$checkout"
   git config --global --add safe.directory "$checkout"
   await_catalogued "$build"
-  bash "$checkout/install.sh" --commit "$build"
+  local bootstrap=$SECONDS status=0
+  local -a model=()
+  if [[ -n ${CLOUD_SEED_BASELINE:-} ]]; then
+    if [[ -f ${CLOUD_SEED_MODEL:-} ]]; then model=(--private-index "$CLOUD_SEED_MODEL"); fi
+    DEV_CHECKOUT=$checkout "$here/kast-cloud-seed" restore-baseline "${model[@]}" || status=$?
+    # Only preflight refusals precede every write. Never reuse a partial extraction.
+    case $status in
+      0) ;;
+      3) echo "BASELINE_UNAVAILABLE: preparing from scratch" >&2 ;;
+      *) exit "$status" ;;
+    esac
+  fi
+  if [[ -z ${CLOUD_SEED_BASELINE:-} || $status == 3 ]]; then
+    bash "$checkout/install.sh" --commit "$build"
+  fi
+  echo "kast-cloud-seed bootstrap seconds=$(elapsed "$bootstrap")"
   local installed
   installed=$(jq -c .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json")
   [[ $(jq -r .sourceRevision <<<"$installed") == "$build" ]] || fail "KAST_BUILD_MISMATCH: installed $installed"
-  if [[ -n ${CLOUD_SEED_BASELINE:-} ]]; then
-    [[ $CLOUD_SEED_BASELINE =~ @sha256:[0-9a-f]{64}$ ]] || fail "BASELINE_DIGEST_REQUIRED: $CLOUD_SEED_BASELINE"
-    CLOUD_SEED_IMAGE=$CLOUD_SEED_BASELINE "$here/kast-cloud-seed" restore-index "$checkout" \
-      || echo "BASELINE_UNAVAILABLE: preparing from scratch after index rejection" >&2
-  fi
   local prepared=$SECONDS
   prepare "$checkout"
   prepared=$(elapsed "$prepared")
   read -r library jdk module other < <(queued_by_class "$(workspace_container "$checkout")/state/log/indexing-diagnostic")
 
   mkdir -p "$output/seed"
-  local exported
+  local exported exporting=$SECONDS
   exported=$("$kast" index export --workspace "$checkout" --output "$output/seed/kast-index.zip" --json) \
     || fail "KAST_EXPORT_FAILED: $exported"
   printf '%s\n' "$exported" > "$output/seed/export.json"
 
+  echo "kast-cloud-seed export seconds=$(elapsed "$exporting")"
+  # A separate producer-only model never enters the Docker build context.
+  if [[ -n ${CLOUD_SEED_MODEL:-} && ! -e $CLOUD_SEED_MODEL && $status == 0 ]]; then
+    local saving=$SECONDS
+    "$kast" index export --workspace "$checkout" --include-project --output "$CLOUD_SEED_MODEL" --json >/dev/null
+    echo "kast-cloud-seed model-export seconds=$(elapsed "$saving")"
+  fi
+
   # Import resolves the Kotlin build tools' metadata but can leave their JARs out of the cache.
   # Storing the CLI task graph resolves the compiler inputs without running the CLI build tasks.
-  local runtime
+  local runtime resolving=$SECONDS
   runtime=$(jq -er .runtimeRoot <<<"$installed")
   (cd "$checkout" && JAVA_HOME="$runtime/host/jbr" GRADLE_USER_HOME="$gradle_home" \
     ./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist)
 
+  echo "kast-cloud-seed resolve seconds=$(elapsed "$resolving")"
+  local packing=$SECONDS
   # Files that only describe one Gradle process or duplicate build outputs do not travel.
   rm -rf "$gradle_home/daemon" "$gradle_home/caches/build-cache-1" "$gradle_home/.tmp"
   find "$gradle_home" -name '*.lock' -type f -delete
@@ -164,6 +189,14 @@ produce() {
   local -a transforms
   mapfile -t transforms < <(cd "$gradle_home" && find caches -mindepth 2 -maxdepth 2 -name transforms)
   layer transforms "${transforms[@]}"
+  local transform_bytes=0
+  if [[ -d $output/layers/transforms ]]; then
+    transform_bytes=$(du -sb "$output/layers/transforms" | cut -f1)
+  fi
+  echo "kast-cloud-seed transforms bytes=$transform_bytes"
+  if (( transform_bytes > 2684354560 )); then
+    fail "TRANSFORM_BUDGET_EXCEEDED: $transform_bytes bytes exceeds 2.5 GiB. Refresh the cold baseline with CLOUD_SEED_COLD=1."
+  fi
   # The image copies every layer directory, including one with nothing in it.
   mkdir -p "$output/layers/distribution" "$output/layers/modules" "$output/layers/transforms"
   same_modes "$output/layers/distribution" "$output/layers/modules" "$output/layers/transforms"
@@ -187,6 +220,7 @@ produce() {
       home: $home, user: $user, storeRoot: $storeRoot, gradleHome: $gradleHome, checkout: $checkout,
       preparedSeconds: $preparedSeconds, queued: $queued}' > "$output/seed/manifest.json"
   du -sh "$output"/layers/* "$output/seed/kast-index.zip"
+  echo "kast-cloud-seed package seconds=$(elapsed "$packing")"
   echo "kast-cloud-seed produce seconds=$(elapsed "$start") manifest=$(jq -c . "$output/seed/manifest.json")"
 }
 
@@ -339,7 +373,7 @@ seed_layers() {
   fi
   while read -r digest; do
     (
-      registry_get "blobs/$digest" '*/*' > "$temp/${digest#sha256:}.tar.gz"
+      registry_get "blobs/$digest" '*/*' --retry-all-errors --output "$temp/${digest#sha256:}.tar.gz"
       [[ $(sha256sum "$temp/${digest#sha256:}.tar.gz" | cut -d' ' -f1) == "${digest#sha256:}" ]] \
         || fail "SEED_DIGEST_MISMATCH: layer $digest"
       if [[ $selection == all && $digest == "$last" ]]; then
@@ -440,6 +474,12 @@ restore_index() {
 }
 
 restore() {
+  local purpose=$1
+  shift
+  if [[ $purpose == restore-baseline ]]; then
+    [[ ${CLOUD_SEED_BASELINE:-} =~ @sha256:[0-9a-f]{64}$ ]] || fail "BASELINE_DIGEST_REQUIRED: ${CLOUD_SEED_BASELINE:-}"
+    local CLOUD_SEED_IMAGE=$CLOUD_SEED_BASELINE
+  fi
   require curl jq python3 sha256sum tar
   local start=$SECONDS selection=all temp layers_pid layer_status=0 install_status=0
   local -a index=()
@@ -453,6 +493,9 @@ restore() {
   # next setup. Atomic mkdir also excludes a concurrent restore to this home.
   local marker=${XDG_DATA_HOME:-$HOME/.local/share}/kast-cloud-seed.incomplete
   open_current_seed full
+  if [[ $purpose == restore-baseline ]]; then
+    seed_build=${CLOUD_SEED_KAST_COMMIT:?Missing target build}
+  fi
   if [[ $selection == all && ( -L $seed_dir || ( -e $seed_dir && -n $(ls -A "$seed_dir") ) ) ]]; then
     fail "SEED_TARGET_EXISTS: $seed_dir must be empty"
   fi
@@ -489,7 +532,7 @@ restore() {
   [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$seed_build" ]] \
     || fail "KAST_BUILD_MISMATCH: expected $seed_build"
 
-  trust_store
+  if [[ $purpose == restore ]]; then trust_store; fi
   local imported=$SECONDS
   seed_import "${DEV_CHECKOUT:-$repository}" "${index[@]}"
   imported=$(elapsed "$imported")
@@ -521,7 +564,7 @@ verify() {
 
 case ${1:-} in
   produce) produce "${@:2}" ;;
-  restore) restore "${@:2}" ;;
+  restore | restore-baseline) restore "$@" ;;
   restore-index) restore_index "${@:2}" ;;
   verify) verify "${@:2}" ;;
   *) fail "USAGE: kast-cloud-seed produce SOURCE OUTPUT | restore [--private-index ZIP] | restore-index [CHECKOUT] | verify CHECKOUT" 2 ;;

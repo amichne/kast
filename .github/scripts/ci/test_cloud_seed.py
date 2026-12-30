@@ -101,7 +101,12 @@ case "$url" in
   *) exit 91 ;;
 esac
 echo "$name" >> "$HOME/requests"
-cat "$HOME/registry/$name"
+if [[ " $* " == *" --output "* ]]; then
+  while [[ $1 != --output ]]; do shift; done
+  cp "$HOME/registry/$name" "$2"
+else
+  cat "$HOME/registry/$name"
+fi
 """,
         )
         self.command(
@@ -385,6 +390,24 @@ esac
         self.assertFalse((self.home / ".local/share/kast-cloud-seed.incomplete").exists())
         self.assertIn("SEED_TARGET_EXISTS", self.run_restore().stderr)
 
+    def test_producer_restores_gradle_for_a_new_build_without_session_properties(self) -> None:
+        config = self.installed_seed_config()
+        manifest = Manifest(config, [*self.gradle_layers(), self.layer()])
+        digest = self.blob(json.dumps(asdict(manifest)).encode(), "manifest.v1+json").digest
+        receipt = self.home / ".local/share/kast/management.json"
+        receipt.write_text(json.dumps(asdict(Installation(InstalledBuild(BUILD)))))
+        result = self.run_restore(checkout=self.checkout, baseline=f"ghcr.io/amichne/kast-cloud-seed@{digest}")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"build={BUILD}", result.stdout)
+        self.assertEqual((self.home / "imported").read_bytes(), self.index)
+        self.assertTrue((self.gradle / "transforms").is_file())
+        self.assertFalse(self.properties.exists())
+
+    def test_producer_rejects_a_moving_baseline_before_download(self) -> None:
+        result = self.run_restore(baseline="ghcr.io/amichne/kast-cloud-seed:latest")
+        self.assertIn("BASELINE_DIGEST_REQUIRED", result.stderr)
+        self.assertFalse((self.home / "requests").exists())
+
     def test_corrupt_gradle_layer_cannot_fall_back_or_import(self) -> None:
         config = self.installed_seed_config()
         dependencies = self.gradle_layers()
@@ -426,12 +449,16 @@ esac
         self.assertFalse((self.home / "invocation").exists())
         self.assertEqual(self.properties.read_text(), "keep=1\n")
 
-    def run_restore(self, archive: Path | None = None, checkout: Path = ROOT) -> subprocess.CompletedProcess[str]:
+    def run_restore(
+        self, archive: Path | None = None, checkout: Path = ROOT, baseline: str = ""
+    ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [SCRIPT, "restore", *(["--private-index", archive] if archive else [])],
+            [SCRIPT, "restore-baseline" if baseline else "restore", *(["--private-index", archive] if archive else [])],
             cwd=self.home,
             env={
                 "DEV_CHECKOUT": str(checkout),
+                "CLOUD_SEED_BASELINE": baseline,
+                "CLOUD_SEED_KAST_COMMIT": BUILD,
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
                 "TMPDIR": str(self.scratch),
