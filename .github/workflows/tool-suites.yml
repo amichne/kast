@@ -1,7 +1,7 @@
 name: Tool suites
 
 # Proves on a Mac that `sandbox-exec` keeps the answers of the tool suites away from an agent session
-# (experiments/answer-truth/tool_suites_sandbox.py). The source checks of ci.yml prove Landlock on Linux with the same
+# (experiments/answer-truth/tool_suites_sandbox.py). The source checks of ci.yml prove bubblewrap on Linux with the same
 # tests. It also proves that a Mac can install the older Kast of the comparison. No model runs here. No required check
 # reads the result, because only the experiments use this sandbox and that build.
 # The task is in config/ci/tasks/answer-truth.toml.
@@ -44,9 +44,4 @@ jobs:
         run: mise run answer-truth:sandbox
       # The comparison starts with this older build, and `kast upgrade` cannot install it.
       - name: Install the older Kast of the comparison
-        env:
-          ANSWER_TRUTH_BUILD: developer-v0.0.6305
-        run: |
-          brew install amichne/tap/kast
-          mise run answer-truth:install
-          test "$(kast --version | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1)" = 0.0.6305
+        run: mise run answer-truth:older-kast

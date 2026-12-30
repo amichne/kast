@@ -1,10 +1,10 @@
-"""What one agent session can see and change, and the sandbox that enforces it: Landlock on Linux and `sandbox-exec` on macOS.
+"""What one agent session can see and change, and the sandbox that enforces it: bubblewrap on Linux and `sandbox-exec` on macOS.
 
-Both need no root and no mounts, and both hold for everything that the session starts.
+Both need no root, and both hold for everything that the session starts.
 
 A `View` marks some paths. The nearest marked path at or above a file decides if the session can read it, so a session can read its own
-directory inside a hidden one. Both systems enforce the same view, except for names. Landlock cannot list a directory that holds
-a hidden path, and macOS can.
+directory inside a hidden one. Both systems enforce the same view. They differ in how a refusal looks: on Linux nothing is
+at a hidden path, and on macOS the system refuses to open it.
 """
 
 from __future__ import annotations
@@ -19,8 +19,9 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-import tool_suites_landlock as landlock
-from tool_suites_landlock import Access, NoIsolation, Rule
+
+class NoIsolation(Exception):
+    """This machine cannot hide the answers from a session. The message starts with `NO_ISOLATION`."""
 
 
 class Mark(Enum):
@@ -44,9 +45,16 @@ class View:
         marked = ((Mark.SHOWN, [Path("/"), *shown]), (Mark.NAMES, names), (Mark.HIDDEN, hidden))
         return View({path.resolve(): mark for mark, paths in marked for path in paths}, frozenset(path.resolve() for path in writable))
 
+    def nearest(self, path: Path) -> Mark:
+        """The mark that decides for the path. The root always has one."""
+        return next(self.marks[above] for above in (path, *path.parents) if above in self.marks)
+
+    def can_change(self, path: Path) -> bool:
+        return any(path.is_relative_to(above) for above in self.writable)
+
 
 class System(Enum):
-    LINUX = "landlock"
+    LINUX = "bubblewrap"
     MACOS = "sandbox-exec"
 
     @staticmethod
@@ -63,33 +71,48 @@ class System(Enum):
 # Linux.
 
 
-def open_around(root: Path, closed: Iterable[Path]) -> list[Path]:
-    """The largest paths below `root` that hold no closed path. Together they are all of `root` except the closed paths."""
-    # Landlock permits a whole directory, and no rule can take a part of it back.
-    inside = {path for path in closed if path.is_relative_to(root)}
-    if root in inside:
-        return []
-    if not inside:
-        return [root]
-    try:
-        with os.scandir(root) as entries:
-            children = sorted(Path(entry.path) for entry in entries if not entry.is_symlink())
-    except PermissionError:
-        # This user cannot list the directory, so what it holds stays refused.
-        return []
-    return [path for child in children for path in open_around(child, inside)]
+def _names_only(source: Path, copy: Path) -> None:
+    """Make a copy of a directory that has its names, and an empty file that nobody can open in the place of each file."""
+    copy.mkdir()
+    with os.scandir(source) as entries:
+        for entry in entries:
+            target = copy / entry.name
+            if entry.is_symlink():
+                target.symlink_to(os.readlink(entry.path))
+            elif entry.is_dir():
+                _names_only(Path(entry.path), target)
+            else:
+                target.touch(mode=0)
 
 
-def landlock_rules(view: View) -> landlock.Rules:
-    rules: list[Rule] = []
-    for shown in (path for path, mark in view.marks.items() if mark is Mark.SHOWN):
-        inside = {path: mark for path, mark in view.marks.items() if path != shown and path.is_relative_to(shown)}
-        rules += [Rule(path, Access.READ) for path in open_around(shown, inside)]
-        # The rules above list no directory that holds a mark. One rule for the whole directory can, if nothing in it is hidden.
-        if inside and set(inside.values()) == {Mark.NAMES}:
-            rules.append(Rule(shown, Access.LIST))
-    rules += [Rule(path, Access.LIST) for path, mark in view.marks.items() if mark is Mark.NAMES]
-    return (*rules, *(Rule(path, access) for path in sorted(view.writable) for access in (Access.LIST, Access.WRITE)))
+def bubblewrap_options(view: View, made: Path) -> list[str]:
+    """The mounts of the view. `made` is a new directory for what they need. A later mount covers an earlier one, so the deeper paths come later."""
+    closed = made / "closed"
+    closed.touch(mode=0)
+    # Without its own user namespace, a session of root could reach the files through the /proc entry of a process outside.
+    options = ["--unshare-user", "--cap-drop", "ALL"]
+    covered: list[Path] = []
+    for path in sorted({*view.marks, *view.writable}, key=lambda path: len(path.parts)):
+        # A session cannot make what is absent, because all above it is read-only or its own.
+        if not path.exists():
+            continue
+        match view.nearest(path):
+            case Mark.SHOWN:
+                # A plain mount refuses to open devices.
+                write = "--dev-bind" if path == Path("/dev") else "--bind"
+                options += [write if view.can_change(path) else "--ro-bind", str(path), str(path)]
+            case Mark.NAMES if path.is_dir():
+                names = made / f"names-{len(options)}"
+                _names_only(path, names)
+                options += ["--ro-bind", str(names), str(path)]
+            case Mark.HIDDEN if path.is_dir():
+                # The session can go through to its own directories below, and it can list nothing.
+                options += ["--perms", "0111", "--tmpfs", str(path)]
+                covered.append(path)
+            case Mark.NAMES | Mark.HIDDEN:
+                options += ["--ro-bind", str(closed), str(path)]
+    # Only now, because the mounts above make their mount points in these directories.
+    return [*options, *(word for path in covered for word in ("--remount-ro", str(path)))]
 
 
 # macOS.
@@ -130,34 +153,34 @@ def seatbelt_profile(view: View) -> str:
 # Both.
 
 
+def _program(name: str, hint: str = "") -> str:
+    program = shutil.which(name)
+    if program is None:
+        raise NoIsolation(f"NO_ISOLATION: {name} is not on PATH{hint}")
+    return program
+
+
 @dataclass(frozen=True)
 class Sandbox:
-    """A view that a file holds in the form of this system."""
+    """A view in the form of this system: the words before a command that run it inside."""
 
-    system: System
-    rules: Path
+    before: tuple[str, ...]
 
     @staticmethod
-    def write(view: View, path: Path) -> Sandbox:
-        system = System.here()
-        match system:
+    def write(view: View, made: Path) -> Sandbox:
+        """`made` is a new directory that must stay until the last command ends."""
+        made.mkdir()
+        match System.here():
             case System.LINUX:
-                text = landlock.written(landlock_rules(view))
+                return Sandbox((_program("bwrap", "; install the package bubblewrap"), *bubblewrap_options(view, made), "--"))
             case System.MACOS:
-                text = seatbelt_profile(view)
-        path.write_text(text, encoding="utf-8")
-        return Sandbox(system, path)
+                profile = made / "profile.sb"
+                profile.write_text(seatbelt_profile(view), encoding="utf-8")
+                return Sandbox((_program("sandbox-exec"), "-f", str(profile)))
 
     def around(self, command: Sequence[str]) -> list[str]:
         """The command line that runs the command in the sandbox."""
-        match self.system:
-            case System.LINUX:
-                return [sys.executable, "-I", str(Path(landlock.__file__).resolve()), str(self.rules), *command]
-            case System.MACOS:
-                program = shutil.which("sandbox-exec")
-                if program is None:
-                    raise NoIsolation("NO_ISOLATION: sandbox-exec is not on PATH")
-                return [program, "-f", str(self.rules), *command]
+        return [*self.before, *command]
 
 
 class Seen(Enum):
