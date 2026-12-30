@@ -1,4 +1,4 @@
-# Answer-truth tasks for .github/workflows/answer-truth.yml. The contract is in config/ci/tasks/ci.toml.
+# Answer-truth tasks for .github/workflows/answer-truth.yml and tool-suites.yml. The contract is in config/ci/tasks/ci.toml.
 # config/answer-truth/answer-truth describes each command and its settings, and
 # experiments/answer-truth/README.md#checks-in-ci describes the two checks.
 
@@ -31,3 +31,8 @@ run = "config/answer-truth/answer-truth http4k-push"
 extends = "fixed"
 description = "[network] Grade the uses of each frozen http4k declaration by the Kotlin compiler; fails on each answer that is wrong or absent"
 run = "config/answer-truth/answer-truth http4k-ask"
+
+["answer-truth:sandbox"]
+extends = "fixed"
+description = "Check the tool suites, and prove on this system that no session can read an answer; .github/workflows/tool-suites.yml runs it on a Mac"
+run = "python3 -m unittest discover -s experiments/answer-truth -p test_tool_suites.py"

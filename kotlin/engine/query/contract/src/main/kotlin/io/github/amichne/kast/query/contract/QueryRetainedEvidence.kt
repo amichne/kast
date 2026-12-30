@@ -87,6 +87,7 @@ internal fun QueryItemFailure.hasForeignBasis(lease: SemanticReadAuthority): Boo
         is QueryItemFailure.Facts -> selector.lease != lease
         is QueryItemFailure.Relation -> selector.lease != lease
         is QueryItemFailure.Walk -> selector.lease != lease
+        is QueryItemFailure.CallAbsence -> selector.lease != lease
     }
 
 internal fun retainedStorageBytes(

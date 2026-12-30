@@ -63,6 +63,12 @@ sealed interface QueryPredicateDocument {
 
     /** The declaration has none of one part. */
     @Serializable @SerialName("NONE") data class None(val fact: QueryAbsentFactDocument) : QueryPredicateDocument
+
+    /** No source in the scope calls the function. A row that Kast cannot decide makes the answer not complete. */
+    @Serializable
+    @SerialName("NOT_CALLED_IN")
+    data class NotCalledIn(@SerialName("expansion_scope") val expansionScope: QueryExpansionScopeDocument) :
+        QueryPredicateDocument
 }
 
 @Serializable

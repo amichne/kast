@@ -2,13 +2,16 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.externalSystem.util.calculateCrc
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.runInEdtAndGet
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.runtime.hosted.lifecycle.GradleHomeFiles
 import io.github.amichne.kast.runtime.hosted.lifecycle.GradleLibraryRefresh
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.compareGradleSettings
 import io.github.amichne.kast.runtime.hosted.lifecycle.refreshRecreatedJars
+import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Files
@@ -75,30 +78,54 @@ class NativeManagedGradleSettingsTest : NativeSmartModeFixtureTest() {
         assertEquals(ManagedImportReuse.INPUTS_CHANGED, inputs.compare())
     }
 
+    fun testUserPropertiesThatAppearAfterTheirRefreshInvalidateTheModel() = runBlocking {
+        val inputs = inputs(withUserProperties = false)
+        val gradleHome = GradleHomeFiles.refreshed(inputs.home)
+        Files.writeString(inputs.properties, "flavor=gold\n")
+        assertEquals(ManagedImportReuse.INPUTS_CHANGED, inputs.compare(gradleHome))
+    }
+
+    fun testAnInitScriptOfTheGradleHomeIsComparedLikeTheUserProperties() = runBlocking {
+        val inputs = inputs()
+        Files.writeString(inputs.initScript, "val flavor = 1\n")
+        assertEquals(ManagedImportReuse.INPUTS_CHANGED, inputs.compare())
+        val imported = inputs.copy(saved = inputs.saved + checksum(inputs.initScript))
+        assertEquals(ManagedImportReuse.CURRENT, imported.compare())
+        Files.writeString(inputs.initScript, "val flavor = 2\n")
+        assertEquals(ManagedImportReuse.INPUTS_CHANGED, imported.compare())
+        Files.delete(inputs.initScript)
+        assertEquals(ManagedImportReuse.INPUTS_CHANGED, imported.compare())
+    }
+
+    private suspend fun checksum(path: Path): Pair<String, Long> = readAction {
+        val file = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(path))
+        file.path to file.calculateCrc(project, IntellijWorkspaceRefreshPort.GRADLE)
+    }
+
     fun testUserPropertiesWithoutANativeChecksumCannotAuthorizeReuse() = runBlocking {
         val inputs = inputs(withUserProperties = false)
         Files.createFile(inputs.properties)
-        assertEquals(ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE, inputs.compare())
+        assertEquals(ManagedImportReuse.GRADLE_HOME_FILE_UNAVAILABLE, inputs.compare())
     }
 
     fun testAnUntrackedUserPropertiesFileCannotAuthorizeReuse() = runBlocking {
         val inputs = inputs(withUserProperties = false)
         Files.writeString(inputs.properties, "flavor=gold\n")
-        assertEquals(ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE, inputs.compare(files = listOf(inputs.build)))
+        assertEquals(ManagedImportReuse.GRADLE_HOME_FILE_UNAVAILABLE, inputs.compare(files = listOf(inputs.build)))
     }
 
     fun testSymlinkInPlaceOfUserPropertiesCannotAuthorizeReuse() = runBlocking {
         val inputs = inputs()
         val redirected = Files.move(inputs.properties, inputs.properties.resolveSibling("redirected"))
         Files.createSymbolicLink(inputs.properties, redirected)
-        assertEquals(ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE, inputs.compare())
+        assertEquals(ManagedImportReuse.GRADLE_HOME_FILE_UNAVAILABLE, inputs.compare())
     }
 
     fun testDirectoryInPlaceOfUserPropertiesCannotAuthorizeReuse() = runBlocking {
         val inputs = inputs()
         Files.delete(inputs.properties)
         Files.createDirectory(inputs.properties)
-        assertEquals(ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE, inputs.compare())
+        assertEquals(ManagedImportReuse.GRADLE_HOME_FILE_UNAVAILABLE, inputs.compare())
     }
 
     fun testAnotherHomesPropertiesCannotAuthorizeReuseEvenWithMatchingChecksums() = runBlocking {
@@ -106,7 +133,7 @@ class NativeManagedGradleSettingsTest : NativeSmartModeFixtureTest() {
         val otherHome = inputs.properties.parent.resolveSibling("other")
         assertEquals(
             ManagedImportReuse.INPUTS_UNAVAILABLE,
-            inputs.compare(userProperties = otherHome.resolve("gradle.properties")),
+            inputs.compare(gradleHome = GradleHomeFiles.refreshed(otherHome)),
         )
     }
 
@@ -117,12 +144,46 @@ class NativeManagedGradleSettingsTest : NativeSmartModeFixtureTest() {
         assertEquals(ManagedImportReuse.INPUTS_UNAVAILABLE, inputs.compare(files = files))
     }
 
+    /** The IDE reports the refresh of the user properties as a change, also when their content is the same. */
+    fun testAComparisonThatFindsNoChangeSettlesTheRefreshBeforeIt() = runBlocking {
+        val inputs = inputs()
+        val tracker = inputs.tracker()
+        val gradleHome = GradleHomeFiles.refreshed(inputs.home)
+        assertTrue(tracker.revision.pending())
+        val comparison = tracker.revision.beginInputComparison()
+        assertEquals(ManagedImportReuse.CURRENT, inputs.compare(gradleHome))
+        comparison.matched()
+        assertFalse(tracker.revision.pending())
+    }
+
+    fun testAnInputThatAppearsDuringTheComparisonStaysPending() = runBlocking {
+        val inputs = inputs()
+        val tracker = inputs.tracker()
+        val gradleHome = GradleHomeFiles.refreshed(inputs.home)
+        val comparison = tracker.revision.beginInputComparison()
+        val reuse = inputs.compare(gradleHome)
+        Files.writeString(inputs.local, "sdk.dir=/sdk\n")
+        runInEdtAndGet { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(inputs.local) }
+        assertEquals(ManagedImportReuse.CURRENT, reuse)
+        comparison.matched()
+        assertTrue(tracker.revision.pending())
+        assertEquals(ManagedImportReuse.INPUTS_CHANGED, inputs.compare(gradleHome))
+    }
+
+    private fun Inputs.tracker(): HostedGradleChangeTracker =
+        HostedGradleChangeTracker(project, root) { GradleModelInputs(listOf(build, local, properties)) }
+            .also { Disposer.register(testRootDisposable, it) }
+
     private data class Inputs(
         val root: CanonicalWorkspaceRoot,
         val build: Path,
         val properties: Path,
         val saved: Map<String, Long>,
-    )
+    ) {
+        val local: Path = build.resolveSibling("local.properties")
+        val home: Path = properties.parent
+        val initScript: Path = home.resolve("init.gradle.kts")
+    }
 
     private suspend fun inputs(withUserProperties: Boolean = true): Inputs {
         val directory = Files.createDirectories(Path.of(checkNotNull(project.basePath))).toRealPath()
@@ -135,6 +196,8 @@ class NativeManagedGradleSettingsTest : NativeSmartModeFixtureTest() {
             if (withUserProperties) listOf(build, Files.writeString(properties, "flavor=blue\n")) else listOf(build)
         val files = runInEdtAndGet {
             val local = LocalFileSystem.getInstance()
+            // The IDE reports a new file only in a directory whose children it knows.
+            checkNotNull(local.refreshAndFindFileByNioFile(checkout)).children
             paths.map { checkNotNull(local.refreshAndFindFileByNioFile(it)) }
         }
         val saved = readAction {
@@ -145,14 +208,14 @@ class NativeManagedGradleSettingsTest : NativeSmartModeFixtureTest() {
     }
 
     private suspend fun Inputs.compare(
-        userProperties: Path = properties,
-        files: List<Path> = listOf(build, properties),
+        gradleHome: GradleHomeFiles = GradleHomeFiles.refreshed(home),
+        files: List<Path> = listOf(build, local, properties, initScript),
     ): ManagedImportReuse =
         compareGradleSettings(
             project = project,
             root = root,
             files = files,
-            userProperties = userProperties,
+            gradleHome = gradleHome,
             savedChecksums = saved,
         )
 }

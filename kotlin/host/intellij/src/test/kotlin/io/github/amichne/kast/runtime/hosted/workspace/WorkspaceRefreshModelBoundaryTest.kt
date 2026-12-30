@@ -128,8 +128,7 @@ class WorkspaceRefreshModelBoundaryTest {
         port.changeInput()
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertTrue(port.models.needsModelReload())
-        val failed = WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.MODEL_RELOAD_REQUIRED)
-        assertEquals(failed, service.status(id(1)))
+        assertEquals(WorkspaceRefreshStatus.Complete, service.status(id(1)))
         val rejected = port.readiness() as WorkspaceCapabilityReadiness.Unavailable
         val detail =
             rejected.detail
@@ -142,7 +141,6 @@ class WorkspaceRefreshModelBoundaryTest {
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(WorkspaceRefreshStatus.Complete, service.status(id(2)))
         assertEquals(false, port.models.needsModelReload())
-        assertEquals(failed, service.status(id(1)))
     }
 
     @Test
@@ -205,7 +203,9 @@ private class ModelPort : WorkspaceRefreshPort {
     var existingImport = false
     var nativeReady = true
 
-    override fun readiness(): WorkspaceCapabilityReadiness =
+    override fun changesSoFar() = models.changesSoFar()
+
+    override fun readiness(demand: ModelInputDemand): WorkspaceCapabilityReadiness =
         models.readiness(
             if (nativeReady) facts.ready()
             else
@@ -213,7 +213,8 @@ private class ModelPort : WorkspaceRefreshPort {
                     facts.identity,
                     WorkspaceReadinessReason.INDEXING,
                     WorkspaceReadinessNextAction.OBSERVE_AGAIN,
-                )
+                ),
+            demand,
         )
 
     override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {

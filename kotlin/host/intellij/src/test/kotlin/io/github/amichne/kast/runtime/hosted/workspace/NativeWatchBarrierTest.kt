@@ -71,10 +71,12 @@ class NativeWatchBarrierTest {
         val outcome = barrier.syncOnce()
         val cookie = directory.listDirectoryEntries().single()
         assertEquals(emptyList<NativeWatchSync>(), outcome.seen)
-        barrier.reported(directory.resolveSibling("other").resolve(cookie.fileName).toString())
-        barrier.reported(directory.toRealPath().resolve("unrelated").toString())
+        barrier.reported(
+            NativeWatchReport.CreatedOrDeleted(directory.resolveSibling("other").resolve(cookie.fileName).toString())
+        )
+        barrier.reported(NativeWatchReport.CreatedOrDeleted(directory.toRealPath().resolve("unrelated").toString()))
         assertEquals(emptyList<NativeWatchSync>(), outcome.seen)
-        barrier.reported(directory.toRealPath().resolve(cookie.fileName).toString())
+        barrier.reported(NativeWatchReport.CreatedOrDeleted(directory.toRealPath().resolve(cookie.fileName).toString()))
         assertEquals(SYNCED, outcome.only())
         assertEquals(emptyList<Path>(), directory.listDirectoryEntries())
     }
@@ -84,20 +86,42 @@ class NativeWatchBarrierTest {
         val real = watched().let { directory.toRealPath() }
         for (report in
             listOf<(NativeWatchBarrier) -> Unit>(
-                { it.reportedDirectory(real.toString()) },
-                { it.reportedTree(real.parent.toString()) },
-                { it.reportedTree(null) },
+                { it.reported(NativeWatchReport.Directory(real.toString())) },
+                { it.reported(NativeWatchReport.Tree(real.parent.toString())) },
+                { it.reported(NativeWatchReport.Everything) },
             )) {
             val barrier = watched()
             val first = barrier.syncOnce()
             val second = barrier.syncOnce()
-            barrier.reportedDirectory(real.parent.toString())
-            barrier.reportedTree(real.resolveSibling("cookies-other").toString())
+            barrier.reported(NativeWatchReport.Directory(real.parent.toString()))
+            barrier.reported(NativeWatchReport.Tree(real.resolveSibling("cookies-other").toString()))
             assertEquals(emptyList<NativeWatchSync>(), first.seen + second.seen)
             report(barrier)
             assertEquals(SYNCED, first.only())
             assertEquals(SYNCED, second.only())
         }
+    }
+
+    @Test
+    fun `every report but those of the cookies waits for a refresh`() {
+        val barrier = watched()
+        val cookies = directory.toRealPath()
+        val changes =
+            listOf(
+                NativeWatchReport.Changed("/w/A.kt"),
+                NativeWatchReport.CreatedOrDeleted("/w/B.kt"),
+                NativeWatchReport.Directory("/w/src"),
+                NativeWatchReport.Tree(cookies.parent.toString()),
+                NativeWatchReport.Everything,
+            )
+        val ofCookies =
+            listOf(
+                NativeWatchReport.Changed(cookies.resolve("sync-1").toString()),
+                NativeWatchReport.CreatedOrDeleted(cookies.resolve("sync-1").toString()),
+                NativeWatchReport.Directory(cookies.toString()),
+            )
+        (changes + ofCookies).forEach(barrier::reported)
+        assertEquals(changes, barrier.reports.pending().reports)
     }
 
     @Test
@@ -107,7 +131,7 @@ class NativeWatchBarrierTest {
         platform.arrivals.single().completeExceptionally(TimeoutException())
         assertEquals(TIMED_OUT, outcome.only())
         assertEquals(emptyList<Path>(), directory.listDirectoryEntries())
-        barrier.reportedTree(null)
+        barrier.reported(NativeWatchReport.Everything)
         assertEquals(TIMED_OUT, outcome.only())
     }
 

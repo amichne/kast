@@ -93,27 +93,27 @@ private class BarrierReportingSink(
 
     override fun notifyDirtyPath(path: String) {
         platform.notifyDirtyPath(path)
-        barrier.reported(path)
+        barrier.reported(NativeWatchReport.Changed(path))
     }
 
     override fun notifyPathCreatedOrDeleted(path: String) {
         platform.notifyPathCreatedOrDeleted(path)
-        barrier.reported(path)
+        barrier.reported(NativeWatchReport.CreatedOrDeleted(path))
     }
 
     override fun notifyDirtyDirectory(path: String) {
         platform.notifyDirtyDirectory(path)
-        barrier.reportedDirectory(path)
+        barrier.reported(NativeWatchReport.Directory(path))
     }
 
     override fun notifyDirtyPathRecursive(path: String) {
         platform.notifyDirtyPathRecursive(path)
-        barrier.reportedTree(path)
+        barrier.reported(NativeWatchReport.Tree(path))
     }
 
     override fun notifyReset(path: String?) {
         platform.notifyReset(path)
-        barrier.reportedTree(path)
+        barrier.reported(if (path == null) NativeWatchReport.Everything else NativeWatchReport.Tree(path))
     }
 
     override fun notifyUserOnFailure(message: String, listener: NotificationListener?) =

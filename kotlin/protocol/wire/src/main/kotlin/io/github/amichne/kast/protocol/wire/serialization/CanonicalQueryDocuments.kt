@@ -64,28 +64,6 @@ internal enum class QueryExactFailureWireDocument {
 }
 
 @Serializable
-internal enum class QueryPredicateFailureWireDocument {
-    PREDICATE_UNPROVEN,
-    WORKSPACE_NOT_READY,
-    WORKSPACE_ROOT_MISMATCH,
-    STALE_GENERATION,
-    SOURCE_STATE_MISMATCH,
-    CANDIDATE_STALE,
-    SOURCE_SELECTOR_STALE,
-    SOURCE_SNAPSHOT_MISMATCH,
-    SOURCE_UNAVAILABLE,
-    DOCUMENT_DIRTY,
-    PSI_DOCUMENT_UNCOMMITTED,
-    OUTSIDE_SOURCE_SCOPE,
-    ANCHOR_NOT_FOUND,
-    AMBIGUOUS_ANCHOR,
-    REGION_NOT_APPLICABLE,
-    REGION_ABSENT,
-    COMPILER_ANALYSIS_UNAVAILABLE,
-    CONTRACT_VIOLATION,
-}
-
-@Serializable
 internal sealed interface QueryRunRejectionWireDocument {
     @Serializable
     @SerialName("COMPLETION_UNSUPPORTED")

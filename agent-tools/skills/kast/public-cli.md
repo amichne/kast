@@ -310,6 +310,7 @@ kast query --name find --kind function --in services/orders --parameters '(kotli
 ```
 
 [Filter flags](recipes.md#find-declarations-by-annotation-modifier-or-type) also select by annotation, modifier, modality and type. `--none annotation` keeps the declarations without one.
+`--not-called-in DIR` keeps the [functions that no source below `DIR` calls](recipes.md#find-public-functions-without-direct-test-calls).
 
 ### Details — Limit relation destinations
 

@@ -43,6 +43,8 @@ internal enum class ConventionCallRole(val functionName: String?) {
     GET_VALUE("getValue"),
     SET_VALUE("setValue"),
     INVOKE("invoke"),
+    /** The `invoke` of a computed value. No called name stands beside it, so the site has no other target. */
+    VALUE_INVOKE("invoke"),
     JAVA_GETTER(null),
     JAVA_SETTER(null),
     KOTLIN_PROPERTY(null);
@@ -73,6 +75,7 @@ internal enum class ConventionCallRole(val functionName: String?) {
             HAS_NEXT,
             NEXT,
             GET_VALUE,
+            VALUE_INVOKE,
             JAVA_GETTER,
             JAVA_SETTER -> true
         }
@@ -107,11 +110,14 @@ internal fun PsiElement.conventionRoles(): List<ConventionCallRole> =
                 ConventionCallRole.GET_VALUE,
                 ConventionCallRole.SET_VALUE,
             )
-        is KtCallExpression -> listOf(ConventionCallRole.INVOKE)
+        is KtCallExpression -> listOf(invokeRole())
         is KtWhenConditionWithExpression ->
             if (comparedWhen() == null) emptyList() else listOf(ConventionCallRole.OPERATOR)
         else -> emptyList()
     }
+
+private fun KtCallExpression.invokeRole(): ConventionCallRole =
+    if (callsComputedValue()) ConventionCallRole.VALUE_INVOKE else ConventionCallRole.INVOKE
 
 /** Every role at one site shares the native reference that owns the site's range. */
 internal fun PsiElement.conventionReferences(): List<KtReference> {
@@ -180,6 +186,7 @@ internal fun IntellijK2RelationProjection.resolveConvention(
         ConventionCallRole.JAVA_GETTER,
         ConventionCallRole.JAVA_SETTER -> resolveJavaAccessor(reference, role)
         ConventionCallRole.KOTLIN_PROPERTY -> resolvePropertyCall(reference)
+        ConventionCallRole.VALUE_INVOKE -> resolveValueInvocation(reference)
         ConventionCallRole.OPERATOR,
         ConventionCallRole.COMPONENT,
         ConventionCallRole.GET,
@@ -209,6 +216,17 @@ private fun IntellijK2RelationProjection.resolveConventionFunction(
             1 -> selectedConvention(functions.single(), role, observation)
             else -> ConventionCallTarget.Selected(IntellijK2ResolvedDeclaration.Unresolved)
         }
+    }
+
+/** An `invoke` reference also names a candidate that does not fit. Only the resolved call proves its target. */
+private fun IntellijK2RelationProjection.resolveValueInvocation(reference: KtReference): ConventionCallTarget =
+    observation.observedAnalyze(reference.element) {
+        val call = reference.element as? KtCallExpression
+        val invoked = call?.resolveCall()?.signature?.symbol as? KaNamedFunctionSymbol
+        if (call == null || invoked == null) ConventionCallTarget.Selected(IntellijK2ResolvedDeclaration.Unresolved)
+        else
+            resolvedInvocation(call, resolved = invoked, invoked = invoked)?.let(ConventionCallTarget::Selected)
+                ?: selectedConvention(invoked, ConventionCallRole.VALUE_INVOKE, observation)
     }
 
 internal fun KaSession.selectedConvention(

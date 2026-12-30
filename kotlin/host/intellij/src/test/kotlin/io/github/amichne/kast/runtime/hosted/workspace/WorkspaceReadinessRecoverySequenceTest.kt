@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted.workspace
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
+import io.github.amichne.kast.runtime.hosted.HostedGradleRevision
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.contract.WorkspaceEpochValidation
@@ -87,7 +88,9 @@ class WorkspaceReadinessRecoverySequenceTest {
         override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) =
             start(WorkspaceRefreshEffect.FILE_REFRESH, complete)
 
-        override fun readiness(): WorkspaceCapabilityReadiness =
+        override fun changesSoFar() = HostedGradleRevision().changesSoFar()
+
+        override fun readiness(demand: ModelInputDemand): WorkspaceCapabilityReadiness =
             if (ready) facts.ready()
             else
                 WorkspaceCapabilityReadiness.Pending(

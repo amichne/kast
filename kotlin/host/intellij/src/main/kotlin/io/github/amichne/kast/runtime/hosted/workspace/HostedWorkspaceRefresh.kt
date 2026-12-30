@@ -217,13 +217,13 @@ internal class HostedWorkspaceRefresh(
     fun legacyReadiness(): io.github.amichne.kast.workspace.intellij.read.hosted.HostedReadinessDocument =
         modelInputs.legacyReadiness(query.readiness(root))
 
-    fun needsModelReload(): Boolean = port.needsModelReload()
+    fun modelInputCoverage(demand: ModelInputDemand): ModelInputCoverage = modelInputs.coverage(demand)
 
     fun beginModelInputComparison(): io.github.amichne.kast.runtime.hosted.HostedGradleRevision.InputComparison =
         modelInputs.beginInputComparison()
 
-    fun readiness(selectedRoot: CanonicalWorkspaceRoot): WorkspaceCapabilityReadiness =
-        if (selectedRoot == root) port.readiness()
+    fun readiness(selectedRoot: CanonicalWorkspaceRoot, demand: ModelInputDemand): WorkspaceCapabilityReadiness =
+        if (selectedRoot == root) port.readiness(demand)
         else
             WorkspaceCapabilityReadiness.Blocked(
                 WorkspaceModelIdentity(selectedRoot, query.hostLifetime),

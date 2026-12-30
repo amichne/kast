@@ -5,7 +5,7 @@ Each suite covers one command. A case asks for one complete set, so a list with 
 
 | Suite | Command | Question | Cases | Lines in an answer |
 | --- | --- | --- | ---: | ---: |
-| `untested-functions` | The anti join of `kast query`, or `kast uses` for each function | Which functions of a package does no test call? | 9 | 11 to 137 |
+| `untested-functions` | `kast query --not-called-in`. The comparison below used an anti join or `kast uses` for each function | Which functions of a package does no test call? | 9 | 11 to 137 |
 | `type-facts` | `kast query --return-type` | Which functions return each of these types, also when the source does not write the type? | 6 | 87 to 257 |
 | `rule-baseline` | `kast rule check --baseline` | Where do four rules, their baselines and the code no longer agree? | 5 | 29 to 34 |
 | `library-uses` | `kast query --library` | Where does the code call each of these overloads of a library function? | 6 | 46 to 146 |
@@ -26,8 +26,12 @@ The difference between `source` and `kast` is the effect of an installation. The
 finding the command. A command that helps only in `guided` needs a better place in the skill.
 
 The prompt tells each arm not to build the project, not to run a compiler and not to download anything. It permits scripts.
-There is no limit on output. Each session runs in its own mount namespace, where the answers, this repository, other sessions and the class
-files of the checkout are absent.
+There is no limit on output.
+
+Claude Code or Codex runs the sessions. Each one runs in [a sandbox](tool_suites_sandbox.py): Landlock on Linux, and `sandbox-exec` on macOS.
+Neither needs root. The sandbox refuses to open the answers, this repository, other sessions and the class files of the checkout. A session
+can write only in its temporary directory. It sees the names of the class files. Sessions before 30 December 2026 ran in a mount namespace,
+which needed root and hid these names too.
 
 ## Grades
 
@@ -99,6 +103,143 @@ models or other code.
 so Kast refused each request about Konsist with `OUT_OF_SCOPE`. Their first answers were 3 trusted, 1 cautious and 1 warned, for $2.45, and the table leaves them out.
 The harness now starts Kast outside the sessions. The same fault stopped the 5 `kast` sessions before they reached the model.
 
+## Next comparison: the plan
+
+Written on 30 December 2026, before the first session. No session has run. The sessions run in Codex, on two models, each at low effort:
+
+- **Sol (`gpt-6.2-sol`) decides both parts.** The two tests below use its sessions only.
+- **Luna (`gpt-6-luna`) is a second run** with the same seed. The report describes it and makes no claim, because a gain of a weaker model
+  [does not transfer](corpus.md#admit-a-task) to a more capable one.
+
+An earlier version of this plan named Sonnet. The question has two parts:
+
+1. **Effect of the changes:** does a session with the new Kast take less time than one with Kast 0.0.6305?
+2. **Effect of Kast:** does a session with the new Kast take less time than one with source tools?
+
+The changes are #2039 and #2040 (functions that the type filter could not decide), #2041 (one compile of each search scope),
+#2043 (a Java `get()` is no operator) and #2045 (`--not-called-in`). The run starts only when all five are on `main` and a developer release holds them.
+
+### Arms and sessions
+
+| Arm | Kast and skill | Cases | Sessions |
+| --- | --- | --- | ---: |
+| `source` | None | All of `type-facts`, `untested-functions` and `library-uses` | 21 |
+| `kast` | The developer release of the `main` commit under test, with the skill of that commit | The same | 21 |
+| `kast-before` | 0.0.6305 from `4c580bcbb`, with the skill of `d5ba3cb6a` (#2034) | All of `type-facts` and `untested-functions`, and `library-uses-atomics` | 16 |
+
+`kast-before` is necessary for part 1. The old sessions ran beside each other, so their times cannot be compared with times from single sessions.
+It leaves out the other 5 `library-uses` cases, because no change was made for them.
+
+These stay equal in all arms of a run: the exact model ID at low effort, one Codex version, one machine with its sandbox, the case file and its revisions, the prompt, and the time
+limit of 25 minutes. The result records each of them. The old result does not record its model ID.
+
+### Measures
+
+| Order | Measure | Contrast | Cases | Test |
+| ---: | --- | --- | ---: | --- |
+| 1 | Session time | `kast` / `kast-before` | 16 | Sign test, p < 0.025: at least 13 cases faster |
+| 2 | Session time | `kast` / `source` | 21 | Sign test, p < 0.025: at least 17 cases faster |
+| 3 | Trusted answers | Both | 16 and 21 | McNemar; described, no claim |
+| 4 | Cost | Both | 16 and 21 | Ratio of totals and sign test; described, no claim |
+| 5 | Cost and time for each trusted answer | Each arm | All of the arm | None |
+
+- The two time tests share the 5% limit, thus 0.025 for each. The case counts assume no ties.
+- For each time measure, the report also gives the ratio of the totals, for each suite and for all cases. One suite is too small for a claim: with 6 cases, only 6 of 6
+  passes 0.05.
+- **A faster arm with fewer trusted answers is no gain.** Part 1 or 2 holds only if `kast` also has at least as many trusted answers as the other arm.
+- For each Kast session, the report gives the number of `kast` calls and the time in them. This separates a slow query from an agent that asks too often.
+- The report names each misleading answer with its missed and extra lines.
+
+### Which cases can show what
+
+The changes were developed on some of these cases, so a gain there shows that the repair reaches the agent. It does not show a gain on other code.
+The report gives both groups apart:
+
+| Group | Cases |
+| --- | --- |
+| Used to develop a change (9) | The 4 `type-facts` cases below `core`, the 4 http4k cases of `untested-functions`, and `library-uses-atomics` |
+| Not used (12) | The 2 `type-facts` cases below `connect`, the 5 Konsist cases of `untested-functions`, and 5 of `library-uses` |
+
+`library-uses` has no old result beside which to put the new one, only the [screen](#screen-on-sonnet-29-december-2026) of two cases. There `source` was
+exact each time, so expect a difference in time or cost and none in trusted answers.
+
+### Before the first session
+
+These steps start no model. If one fails, the run does not start.
+
+1. **Check the machine** with `tool_suites_run.py check`. It proves the sandbox, the login and the installed Kast. Linux must be 6.2 or later. `NO_ISOLATION` means that the
+   machine permits no sandbox, so no session can run there. On macOS this also happens inside another `sandbox-exec`, so start the run from a plain terminal. Each block repeats this check.
+2. **Install the Kast of the block.** A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
+3. **Build both checkouts.** For http4k, run `kspKotlin`, `:http4k-template-rocker:compileTestRocker` and `:http4k-connect-ksp-generator:kspTestKotlin`. Without the
+   last two, Kast misses generated sources of tests, and 3 functions and each search for `toList` over `connect` stay undecided. For Konsist, run `:lib:testClasses`.
+4. **Check the grader** with `controls.yaml`.
+5. **Ask Kast each question directly,** with both versions. Record the completeness, the difference from the key and the time.
+   The new Kast must give a complete answer that equals the key in each of its 21 cases. Settle each exception before the first session, because sessions would only pay to find it again.
+   [This check passed](#the-direct-answers) for Kast 0.0.6346. Do it again if the run uses a later build.
+
+### The direct answers
+
+`tool_suites_ask.py` asked these questions on 30 December 2026, without an agent. The new Kast is 0.0.6346 from main `8cf3224fc`, the first build with all five changes.
+
+| Suite | Kast 0.0.6305: complete and equal to the key | Time | Kast 0.0.6346: complete and equal to the key | Time |
+| --- | ---: | ---: | ---: | ---: |
+| `type-facts` | 2 of 6 | 1,018 s | **6 of 6** | 242 s |
+| `untested-functions`, http4k | 0 of 4 | 64 s to refuse | **4 of 4** | 85 s |
+| `untested-functions`, Konsist | 0 of 5 | 819 s to refuse | **5 of 5** | 64 s |
+| `library-uses-atomics` | 0 of 1 | 184 s | **1 of 1** | 10 s |
+| The other `library-uses` cases | Not asked | | **5 of 5** | 113 s |
+
+- **No list was wrong.** The 4 partial `type-facts` answers and the partial `library-uses-atomics` answer of 0.0.6305 also equal the key. An agent could not know that.
+- **0.0.6305 refused each anti join** with `RIGHT_INPUT_INCOMPLETE`. Its agents then ask `kast uses` for each function, so its times here say nothing about a session.
+- **Limits of the times:** each case ran once, on 4 processors. A second Host was busy during `library-uses-atomics` with 0.0.6305, and the new Kast answered the
+  `library-uses` cases after an earlier pass over the same questions. Without that pass, `library-uses-atomics` took 31 s. That pass also searched the tests.
+
+### Order of the run
+
+1. One session runs at a time, with no build or other work on the machine.
+2. The run has three blocks, which `tool_suites_run.py` makes: half of the `kast-before` cases, then all pairs of `source` and `kast`, then the other half of `kast-before`. Thus a slow
+   hour of the model service does not fall on one version only. Only the start of a block changes the installed Kast.
+3. A recorded seed sets the order of the cases, the halves, and which arm of each pair starts. Each arm starts first in 10 or 11 pairs.
+4. The import and the start of the Host are outside the session time, and the report gives them apart. After each start, one query for a type that no case asks for warms the Host.
+
+### Rules
+
+- A session that reaches the time limit counts as not trusted, with 25 minutes as its time and its cost unknown.
+- A session that the harness broke runs again. No other session runs again. The report lists each repeat with its reason and its first answer.
+- After the first pair of each suite, check that the traces are readable, that `source` did not reach Kast, and that each Kast arm used its own version. Do not
+  change a case, a prompt or the skill after that. If one must change, all sessions start again.
+- Each run stops at $40 of recorded cost, repeats included, and then needs a new approval. A session without a known cost counts as $2 there.
+
+### Estimate
+
+**These numbers are for Sonnet, and none exists for Sol or Luna.** After `before-1`, multiply its mean cost by the 58 sessions, and stop if the result is
+more than the limit.
+
+Codex reports tokens and no cost, so [the provider](tool_suites_provider.py) multiplies them by the list prices of 30 December 2026. With a ChatGPT login this
+is no bill, but it gives the limit and the report one unit. Each session gets a context of 272,000 tokens, because a larger request has another price.
+
+| | Sessions | Cost | Session time |
+| --- | ---: | ---: | ---: |
+| `source` and `kast` | 42 | $22 | 2.2 h |
+| `kast-before` | 16 | $7 | 1.0 h |
+| **All** | **58** | **$29** | **3.2 h** |
+
+- **Basis:** the old totals of `type-facts` and `untested-functions`, and the screen's mean for `library-uses`. For that suite the cost comes from two cases, so it is the weakest part.
+- **Cost:** the price that Claude Code reported. The changes can make `kast` cheaper than this.
+- **Time:** probably too high, because the old sessions shared one machine, and the Kast times still include `rule-baseline`.
+- **Not included:** the preparation. One first import of http4k takes about 10 minutes, and each Kast version needs its own.
+
+### What each result leads to
+
+| Result | Next step |
+| --- | --- |
+| Part 1 and part 2 hold | Report it for these cases and this model. Repeat on another repository before a general claim. |
+| Part 1 holds, part 2 does not | The changes help, but Kast is not shown to be faster than search. Use the time in `kast` calls to choose the next change. |
+| Part 1 does not hold | Read the traces for the new commands. If agents did not use them, change the skill. If they did, measure the query. |
+| A `kast` answer is misleading | Find its cause before any claim about time. |
+
+A test that does not pass is no proof that there is no difference.
+
 ## Screen on Sonnet, 29 December 2026
 
 This is a screen: one session for each arm on 13 of the 32 cases, at low effort. It decides which suites to run. It is no result to quote,
@@ -139,6 +280,7 @@ queries over all of `core` or `connect`.
    `core/template/jte` and `core/template/pug4j`. They compile without an error. The rows are right, but the agent then checks
    the rest by hand, which took most of the time in `type-facts`.
 3. **The documented anti join fails on http4k.** Over `core/core` it stops with `RIGHT_INPUT_INCOMPLETE`, so agents ask `kast uses` for each function.
+   The filter `--not-called-in` replaces it. One query for each http4k case is complete and gives the key: 124, 125, 137 and 66 functions. No session has used it yet.
 4. **Java library methods are refused.** The key of `library-uses-atomics` has no Kast answer, because a search that meets a Java library
    declaration is rejected.
 
@@ -162,8 +304,8 @@ an exceeded entry there.
 
 ## Commands
 
-The settings are environment variables. [The provider](tool_suites_agent.py) lists them, and it stops when one is missing.
-It needs Linux and root for the mount namespace.
+The settings are environment variables. [The harness](tool_suites_agent.py) and [the provider](tool_suites_provider.py) list them, and stop when one is missing.
+They need Linux with Landlock, and no root. Install the agent program outside `/tmp`, which no session can read.
 
 ```sh
 python3 replacement_workspace.py write --out REPLACEMENT      # the project of call-replacement
@@ -179,6 +321,27 @@ python3 ../tool_suites.py report RESULTS.json...
 Build both checkouts before a run, and [install Kast from the latest main](../AGENTS.md#run-on-the-latest-main). Without the build,
 Kast cannot analyze generated sources and gives partial answers. To make the cases again, see the usage text of
 [`tool_suites_freeze.py`](tool_suites_freeze.py).
+
+The [next comparison](#next-comparison-the-plan) has its own command, because one Kast can be installed at a time. It costs money.
+
+```sh
+export ANSWER_TRUTH_REPLACE_INSTALLATION=1 ANSWER_TRUTH_WORK=DIRECTORY
+export TOOL_SUITES_PROVIDER=codex TOOL_SUITES_MODEL=gpt-6.2-sol                    # or gpt-6-luna; or claude and its model
+python3 tool_suites_run.py check source kast                                       # the sandbox, the login and Kast; no cost
+install() { ANSWER_TRUTH_BUILD=$1 ../../config/answer-truth/answer-truth install; }     # `kast upgrade` has only the newest builds
+python3 tool_suites_run.py plan --seed SEED                                        # the sessions in their order
+python3 tool_suites_ask.py --arm kast --out ANSWERS.jsonl                          # the questions without an agent; no cost
+install developer-v0.0.6305
+python3 tool_suites_run.py run before-1 --seed SEED --out RESULTS --limit-usd 40
+install developer-v0.0.N
+python3 tool_suites_run.py run pairs --seed SEED --out RESULTS --limit-usd 40
+install developer-v0.0.6305
+python3 tool_suites_run.py run before-2 --seed SEED --out RESULTS --limit-usd 40
+python3 tool_suites.py report RESULTS/*.result.json
+```
+
+The run stops at a session that the harness broke. The same command continues, and keeps the result of the broken session. `RESULTS/run.json` records the
+Kast versions, the model and the commits of the run, and a block stops with `RUN_CHANGED` when one of them differs.
 
 ## Features without a suite
 

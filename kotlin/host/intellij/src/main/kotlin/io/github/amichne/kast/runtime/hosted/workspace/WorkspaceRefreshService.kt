@@ -142,7 +142,10 @@ internal class WorkspaceRefreshService(
         return entries.getValue(waiter).status
     }
 
-    /** Incremental read preparation joins equivalent demand and leaves final semantic admission to the query owner. */
+    /**
+     * Refreshes the files for one read, and leaves final semantic admission to the query owner. A read joins only an
+     * attempt that has not started. An active one can already have compared a file that changed before this read came.
+     */
     @Synchronized
     fun refreshForRead(complete: (WorkspaceRefreshStatus) -> Unit): () -> Unit =
         refreshForRead(pendingTimeoutNanos.nanoseconds, complete)
@@ -162,16 +165,8 @@ internal class WorkspaceRefreshService(
             complete(WorkspaceRefreshStatus.Rejected(WorkspaceRefreshRejection.CAPACITY))
             return {}
         }
-        val equivalent =
-            active?.takeIf { it.work.effect == WorkspaceRefreshEffectKind.Incremental }
-                ?: entries.values
-                    .firstOrNull {
-                        it.attempt.work.effect == WorkspaceRefreshEffectKind.Incremental &&
-                            it.status is WorkspaceRefreshStatus.Pending
-                    }
-                    ?.attempt
         val work =
-            equivalent?.work
+            queue.firstOrNull { it.work.effect == WorkspaceRefreshEffectKind.Incremental }?.work
                 ?: when (val stamp = nextStamp()) {
                     is Refinement.Refined -> WorkspaceRefreshWork(WorkspaceRefreshEffectKind.Incremental, stamp.value)
                     is Refinement.Rejected -> {
@@ -180,7 +175,7 @@ internal class WorkspaceRefreshService(
                     }
                 }
         val waiter = WorkspaceRefreshWaiter.Read()
-        when (val added = add(waiter, work, complete, selectedAttempt = equivalent, allowance = allowance)) {
+        when (val added = add(waiter, work, complete, allowance = allowance)) {
             is Refinement.Rejected -> {
                 complete(WorkspaceRefreshStatus.Rejected(added.failure))
                 return {}
@@ -223,14 +218,16 @@ internal class WorkspaceRefreshService(
                 }
         entries[waiter] =
             WorkspaceRefreshEntry(
-                attempt,
-                nanoTime(),
-                equivalent?.status
-                    ?: WorkspaceRefreshStatus.Pending(
-                        if (retainedActive != null) WorkspaceRefreshStage.EFFECT else WorkspaceRefreshStage.QUEUED
-                    ),
-                complete,
-                allowance,
+                attempt = attempt,
+                started = nanoTime(),
+                status =
+                    equivalent?.status
+                        ?: WorkspaceRefreshStatus.Pending(
+                            if (retainedActive != null) WorkspaceRefreshStage.EFFECT else WorkspaceRefreshStage.QUEUED
+                        ),
+                complete = complete,
+                allowance = allowance,
+                demand = port.changesSoFar(),
             )
         return Refinement.Refined(Unit)
     }
@@ -263,17 +260,19 @@ internal class WorkspaceRefreshService(
 
     private fun observeAdmission() {
         if (disposed || active != null || queue.isNotEmpty()) return
-        if (entries.values.none { it.status == WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.ADMISSION) }) return
+        val waiting =
+            entries.values.filter { it.status == WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.ADMISSION) }
         // Always reobserve through the native owner after effect settlement. No retained ready flag.
-        val next = port.readiness().settledAdmissionStatus()
-        if (next is WorkspaceRefreshStatus.Pending) return
-        if (next == WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.DISPOSED)) {
+        val observed =
+            waiting
+                .groupBy { it.demand }
+                .map { (demand, waiters) -> port.readiness(demand).settledAdmissionStatus() to waiters }
+        if (observed.any { (next) -> next == WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.DISPOSED) })
             dispose()
-            return
-        }
-        entries.values.toList().forEach {
-            if (it.status == WorkspaceRefreshStatus.Pending(WorkspaceRefreshStage.ADMISSION)) it.transition(next)
-        }
+        else
+            observed
+                .filter { (next) -> next !is WorkspaceRefreshStatus.Pending }
+                .forEach { (next, waiters) -> waiters.forEach { it.transition(next) } }
     }
 
     @Synchronized

@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.managed
 
 import java.io.IOException
+import java.nio.file.DirectoryIteratorException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -76,6 +77,50 @@ object FilesystemCanonicalRootDiscovery : CanonicalRootDiscoverer {
         }
     }
 }
+
+/** The settings-owned directories directly below a folder that has no owner of its own. */
+sealed interface CanonicalRootsBelow {
+    data object None : CanonicalRootsBelow
+
+    data class One(val root: CanonicalRoot) : CanonicalRootsBelow
+
+    /** At least two roots, in path order. */
+    data class Several(val first: CanonicalRoot, val second: CanonicalRoot, val rest: List<CanonicalRoot>) :
+        CanonicalRootsBelow
+
+    /** The folder's entries could not be listed. */
+    data object Unreadable : CanonicalRootsBelow
+}
+
+/**
+ * Finds the projects of a session that starts above its checkouts, such as a cloud session with several repositories.
+ * It reads one level only, and follows no symbolic link.
+ */
+fun canonicalRootsBelow(start: Path): CanonicalRootsBelow {
+    val roots =
+        try {
+            Files.newDirectoryStream(start.toRealPath()) { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }
+                .use { children -> children.sorted().flatMap(::ownRoot) }
+        } catch (_: IOException) {
+            return CanonicalRootsBelow.Unreadable
+        } catch (_: DirectoryIteratorException) {
+            return CanonicalRootsBelow.Unreadable
+        } catch (_: SecurityException) {
+            return CanonicalRootsBelow.Unreadable
+        }
+    return when (roots.size) {
+        0 -> CanonicalRootsBelow.None
+        1 -> CanonicalRootsBelow.One(roots[0])
+        else -> CanonicalRootsBelow.Several(roots[0], roots[1], roots.drop(2))
+    }
+}
+
+/** A child that inherits its root from an ancestor owns none. */
+private fun ownRoot(child: Path): List<CanonicalRoot> =
+    when (val found = FilesystemCanonicalRootDiscovery.discover(child)) {
+        is CanonicalRootDiscovery.Discovered -> listOf(found.root).filter { it.path == child }
+        is CanonicalRootDiscovery.Rejected -> emptyList()
+    }
 
 private sealed interface CanonicalParent {
     data class Parent(val path: Path) : CanonicalParent

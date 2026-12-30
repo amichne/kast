@@ -8,15 +8,25 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
+import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs
+import io.github.amichne.kast.runtime.hosted.workspace.ImportedInputContents
+import io.github.amichne.kast.runtime.hosted.workspace.InputContent
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputCoverage
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessDetail
-import org.jetbrains.plugins.gradle.service.project.GradleAutoImportAware
 
 /** A changed Gradle input is a presemantic blocker until a native import proves a new model. */
-internal class HostedGradleChangeTracker(project: Project, private val root: CanonicalWorkspaceRoot) : Disposable {
-    val revision = HostedGradleRevision()
-    private val awareness = GradleAutoImportAware()
+internal class HostedGradleChangeTracker(
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+    private val inputs: () -> GradleModelInputs = { GradleModelInputs.of(project, root) },
+) : Disposable {
+    private val contents = ImportedInputContents({ inputs().files }) { InputContent.of(project, it) }
+    val revision = HostedGradleRevision(contents)
     private val connection = project.messageBus.connect()
 
     init {
@@ -24,22 +34,22 @@ internal class HostedGradleChangeTracker(project: Project, private val root: Can
             VirtualFileManager.VFS_CHANGES,
             object : BulkFileListener {
                 override fun after(events: List<VFileEvent>) {
-                    if (events.size > MAXIMUM_VFS_EVENTS || events.any { affectsModel(it, project) }) revision.changed()
+                    if (events.size > MAXIMUM_VFS_EVENTS || affectModel(events)) revision.changed()
                 }
             },
         )
     }
 
-    private fun affectsModel(event: VFileEvent, project: Project): Boolean =
-        event.paths().any { path ->
-            if (!path.isWithin(root)) return@any false
-            try {
-                awareness.getAffectedExternalProjectPath(path, project)?.isWithin(root) == true
-            } catch (cancellation: ProcessCanceledException) {
-                throw cancellation
-            } catch (_: RuntimeException) {
-                true
+    private fun affectModel(events: List<VFileEvent>): Boolean =
+        try {
+            val inputs = inputs()
+            events.any { event ->
+                event.paths().any { inputs.affectedBy(it) && (it !in inputs.files || contents.changed(it)) }
             }
+        } catch (cancellation: ProcessCanceledException) {
+            throw cancellation
+        } catch (_: RuntimeException) {
+            true
         }
 
     override fun dispose() = connection.disconnect()
@@ -59,7 +69,9 @@ private fun VFileEvent.paths(): List<String> =
 internal fun String.isWithin(root: CanonicalWorkspaceRoot): Boolean = this == root.value || startsWith("${root.value}/")
 
 /** An import can discharge only the change revision it observed before starting. */
-internal class HostedGradleRevision {
+internal class HostedGradleRevision(
+    private val contents: ImportedInputContents = ImportedInputContents({ emptySet() }) { InputContent.Unknown }
+) {
     private var current = 0L
     private var imported = 0L
     private var latestOwnedImportCovered: Long? = null
@@ -72,13 +84,35 @@ internal class HostedGradleRevision {
 
     @Synchronized fun current(): Long = current
 
-    @Synchronized fun pending(): Boolean = failedImportCovered != null || current > imported
+    @Synchronized
+    fun pending(demand: ModelInputDemand = ModelInputDemand.Latest): Boolean =
+        failedImportCovered != null || required(demand) > imported
+
+    private fun required(demand: ModelInputDemand): Long =
+        when (demand) {
+            ModelInputDemand.Latest -> current
+            ModelInputDemand.LastImport -> imported
+            is ModelInputDemand.Before -> demand.request.value
+        }
 
     @Synchronized
-    fun pendingEvidence(): WorkspaceReadinessDetail? =
+    fun coverage(demand: ModelInputDemand): ModelInputCoverage =
+        if (pending(demand)) ModelInputCoverage.ReloadRequired(admitted(required(demand)))
+        else ModelInputCoverage.Covered
+
+    @Synchronized fun changesSoFar(): ModelInputDemand.Before = ModelInputDemand.Before(admitted(current))
+
+    private fun admitted(revision: Long): ModelInputRevision =
+        when (val parsed = ModelInputRevision.parse(revision)) {
+            is Refinement.Refined -> parsed.value
+            is Refinement.Rejected -> error("The revision counts up from zero")
+        }
+
+    @Synchronized
+    fun pendingEvidence(demand: ModelInputDemand = ModelInputDemand.Latest): WorkspaceReadinessDetail? =
         when {
             failedImportCovered != null -> WorkspaceReadinessDetail.ImportedModelIncomplete
-            current > imported ->
+            required(demand) > imported ->
                 WorkspaceReadinessDetail.PendingModelInputs(current, imported, latestOwnedImportCovered)
             else -> null
         }
@@ -88,8 +122,13 @@ internal class HostedGradleRevision {
         if (current != Long.MAX_VALUE) current++
     }
 
-    @Synchronized
     fun beginOwnedImport(): ImportTicket {
+        contents.importBegins()
+        return captureOwnedImport()
+    }
+
+    @Synchronized
+    private fun captureOwnedImport(): ImportTicket {
         latestOwnedImportCovered = current
         return ImportTicket.capture(this)
     }
@@ -122,7 +161,9 @@ internal class HostedGradleRevision {
         private val settled = java.util.concurrent.atomic.AtomicBoolean(false)
 
         fun matched() {
-            if (settled.compareAndSet(false, true)) owner.acknowledge(covered)
+            if (!settled.compareAndSet(false, true)) return
+            owner.contents.forget()
+            owner.acknowledge(covered)
         }
 
         companion object {
@@ -137,6 +178,7 @@ internal class HostedGradleRevision {
         fun settled(result: WorkspaceRefreshEffectResult) {
             if (result == WorkspaceRefreshEffectResult.RETIRED) return
             if (!settled.compareAndSet(false, true)) return
+            if (result != WorkspaceRefreshEffectResult.SUCCEEDED) owner.contents.forget()
             when (result) {
                 WorkspaceRefreshEffectResult.SUCCEEDED -> owner.importSucceeded(covered)
                 WorkspaceRefreshEffectResult.FAILED -> owner.importFailed(covered)

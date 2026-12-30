@@ -47,6 +47,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512
+        },
+        "modelInputs": {
+          "$ref": "#/$defs/modelInputs"
         }
       }
     },
@@ -74,6 +77,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 4096
+        },
+        "modelInputs": {
+          "$ref": "#/$defs/modelInputs"
         }
       }
     },
@@ -107,6 +113,9 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 2147483647
+        },
+        "modelInputs": {
+          "$ref": "#/$defs/modelInputs"
         }
       }
     },
@@ -128,7 +137,7 @@
             "DECLARED_EFFECTS_CHECK",
             "CALL_REPLACEMENT_PLAN",
             "CHANGE_PLAN",
-            "WORKSPACE_REFRESH"
+            "CHANGE_RESTORE"
           ]
         },
         "root": {
@@ -141,6 +150,9 @@
           "minLength": 1,
           "maxLength": 67108864,
           "description": "Encoded JSON refined by the owning canonical wire decoder; its generated request serializers are included in WireSchemaDigest."
+        },
+        "modelInputs": {
+          "$ref": "#/$defs/modelInputs"
         }
       }
     },
@@ -158,7 +170,7 @@
           "enum": [
             "CHANGE_APPLY",
             "CHANGE_RECOVER",
-            "CHANGE_RESTORE"
+            "WORKSPACE_REFRESH"
           ]
         },
         "root": {
@@ -175,6 +187,14 @@
       }
     }
   ],
+  "$defs": {
+    "modelInputs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999999999,
+      "description": "Only for a request that the Host answered with MODEL_REFRESH_REQUIRED: the model_inputs of that answer. The Host accepts the model of its last import when this import contains the change."
+    }
+  },
   "examples": [
     {
       "type": "DESCRIBE",

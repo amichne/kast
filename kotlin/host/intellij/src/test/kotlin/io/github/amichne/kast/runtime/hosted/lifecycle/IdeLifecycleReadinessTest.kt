@@ -1,9 +1,11 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
+import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessFixture
@@ -15,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 /** Real readiness policy and coroutine deadline; detached observations do not reproduce an IDE. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -27,17 +30,17 @@ class IdeLifecycleReadinessTest {
                 .value
         val result =
             IdeLifecycleReadiness(
-                    { testScheduler.currentTime >= 200 },
-                    target,
-                    {
+                    isDisposed = { testScheduler.currentTime >= 200 },
+                    target = target,
+                    observe = {
                         WorkspaceCapabilityReadiness.Pending(
                             facts.identity,
                             WorkspaceReadinessReason.INDEXING,
                             WorkspaceReadinessNextAction.OBSERVE_AGAIN,
                         )
                     },
-                    { error("Indexing cannot select a reload") },
-                    operation,
+                    modelReload = ModelReload.Allowed { error("Indexing cannot select a reload") },
+                    operation = operation,
                 )
                 .await()
         assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DISPOSED), result)
@@ -68,17 +71,20 @@ class IdeLifecycleReadinessTest {
         var reloads = 0
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    { current },
-                    {
-                        reloads++
-                        assertEquals(600, (operation.remaining() as Refinement.Refined).value.protocolMillis())
-                        delay(100)
-                        current = facts.ready()
-                        IdeLifecycleResult.Synced(target)
-                    },
-                    operation,
+                    isDisposed = { false },
+                    target = target,
+                    observe = { current },
+                    modelReload =
+                        ModelReload.Allowed {
+                            reloads++
+                            val remaining =
+                                assertInstanceOf<Refinement.Refined<ElapsedTimeAllowance>>(operation.remaining())
+                            assertEquals(600, remaining.value.protocolMillis())
+                            delay(100)
+                            current = facts.ready()
+                            IdeLifecycleResult.Synced(target)
+                        },
+                    operation = operation,
                 )
                 .await()
         assertEquals(IdeLifecycleResult.Opened(target), result)
@@ -100,11 +106,12 @@ class IdeLifecycleReadinessTest {
                 isDisposed = { false },
                 target = target,
                 observe = { current },
-                reloadModel = {
-                    reloads++
-                    current = facts.ready()
-                    IdeLifecycleResult.Synced(target)
-                },
+                modelReload =
+                    ModelReload.Allowed {
+                        reloads++
+                        current = facts.ready()
+                        IdeLifecycleResult.Synced(target)
+                    },
                 operation = operation,
             )
         assertEquals(IdeLifecycleResult.Opened(target), readiness.await())
@@ -125,14 +132,15 @@ class IdeLifecycleReadinessTest {
         var observations = 0
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    { if (++observations == 1) missing() else facts.ready() },
-                    {
-                        now = 500 * NANOS_PER_MILLI
-                        IdeLifecycleResult.Synced(target)
-                    },
-                    operation,
+                    isDisposed = { false },
+                    target = target,
+                    observe = { if (++observations == 1) missing() else facts.ready() },
+                    modelReload =
+                        ModelReload.Allowed {
+                            now = 500 * NANOS_PER_MILLI
+                            IdeLifecycleResult.Synced(target)
+                        },
+                    operation = operation,
                 )
                 .await()
         assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED), result)
@@ -155,19 +163,59 @@ class IdeLifecycleReadinessTest {
         val observedAt = mutableListOf<Long>()
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    {
+                    isDisposed = { false },
+                    target = target,
+                    observe = {
                         observedAt.add(testScheduler.currentTime)
                         // The last evidence holds through the settle window.
                         if (evidence.size > 1) evidence.removeFirst() else evidence.first()
                     },
-                    { IdeLifecycleResult.Synced(target) },
-                    operation,
+                    modelReload = ModelReload.Allowed { IdeLifecycleResult.Synced(target) },
+                    operation = operation,
                 )
                 .await()
         assertEquals(IdeLifecycleResult.Opened(target), result)
         assertEquals(listOf(0L, 0L, 100L, 200L, 300L), observedAt)
+    }
+
+    @Test
+    fun `an input that the reload wrote itself does not ask for a second reload`() = runTest {
+        val demands = mutableListOf<ModelInputDemand>()
+        val result =
+            IdeLifecycleReadiness(
+                    isDisposed = { false },
+                    target = target,
+                    observe = { demand ->
+                        demands += demand
+                        if (demand == ModelInputDemand.Latest) missing() else facts.ready()
+                    },
+                    modelReload = ModelReload.Allowed { IdeLifecycleResult.Synced(target) },
+                    operation = operation(1000),
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        assertEquals(ModelInputDemand.Latest, demands.first())
+        assertEquals(setOf(ModelInputDemand.LastImport), demands.drop(1).toSet())
+    }
+
+    @Test
+    fun `a reload that only observed an earlier import of the IDE is followed by one of Kast`() = runTest {
+        var reloads = 0
+        val result =
+            IdeLifecycleReadiness(
+                    isDisposed = { false },
+                    target = target,
+                    observe = { if (reloads < 2) missing() else facts.ready() },
+                    modelReload =
+                        ModelReload.Allowed {
+                            if (++reloads == 1) IdeLifecycleResult.Blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED)
+                            else IdeLifecycleResult.Synced(target)
+                        },
+                    operation = operation(1000),
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        assertEquals(2, reloads)
     }
 
     private fun indexing() =
@@ -186,7 +234,13 @@ class IdeLifecycleReadinessTest {
         operation: NativeWorkspacePreparation,
         observe: () -> WorkspaceCapabilityReadiness,
     ) =
-        IdeLifecycleReadiness({ false }, target, observe, { error("Readiness cannot select a reload") }, operation)
+        IdeLifecycleReadiness(
+                isDisposed = { false },
+                target = target,
+                observe = { observe() },
+                modelReload = ModelReload.Allowed { error("Readiness cannot select a reload") },
+                operation = operation,
+            )
             .await()
 
     @Test
@@ -224,20 +278,21 @@ class IdeLifecycleReadinessTest {
         var reloads = 0
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    {
+                    isDisposed = { false },
+                    target = target,
+                    observe = {
                         WorkspaceCapabilityReadiness.Pending(
                             facts.identity,
                             WorkspaceReadinessReason.INDEXING,
                             WorkspaceReadinessNextAction.OBSERVE_AGAIN,
                         )
                     },
-                    {
-                        reloads++
-                        error("Indexing must not trigger an import")
-                    },
-                    operation,
+                    modelReload =
+                        ModelReload.Allowed {
+                            reloads++
+                            error("Indexing must not trigger an import")
+                        },
+                    operation = operation,
                 )
                 .await() as IdeLifecycleResult.Blocked
         assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
@@ -254,14 +309,15 @@ class IdeLifecycleReadinessTest {
         var reloads = 0
         val result =
             IdeLifecycleReadiness(
-                    { false },
-                    target,
-                    ::missing,
-                    {
-                        reloads++
-                        IdeLifecycleResult.Synced(target)
-                    },
-                    operation,
+                    isDisposed = { false },
+                    target = target,
+                    observe = { missing() },
+                    modelReload =
+                        ModelReload.Allowed {
+                            reloads++
+                            IdeLifecycleResult.Synced(target)
+                        },
+                    operation = operation,
                 )
                 .await() as IdeLifecycleResult.Blocked
         assertEquals(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED, result.reason)

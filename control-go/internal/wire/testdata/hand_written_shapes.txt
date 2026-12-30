@@ -2,7 +2,7 @@ agent/agent.go:product
 agent/harness.go:readClaude
 agent/harness.go:readCodex
 agent/harness.go:readCopilot
-frontend/control.go:runtimeHome
+frontend/control.go:readProduct
 frontend/invocation.go:coordinator
 frontend/invocation.go:invocationRequest
 frontend/invocation.go:reply

@@ -190,10 +190,10 @@ internal class WorkspacePreparationRetentionTest {
                     inspections++
                     inspected()
                 },
-                { workspace, operation ->
+                { workspace, attempt ->
                     queries++
                     assertEquals(target, workspace.target)
-                    assertEquals(HostOperation.Status, operation)
+                    assertEquals(HostOperation.Status, attempt.operation)
                     native
                 },
             )

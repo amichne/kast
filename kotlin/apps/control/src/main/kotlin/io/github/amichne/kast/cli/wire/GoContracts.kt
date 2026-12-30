@@ -52,6 +52,7 @@ object GoContracts {
                                 )
                             ),
                     ),
+                    GoContract.GoWrites(CommandRecord.serializer().descriptor, views = emptyList()),
                 ),
         )
 

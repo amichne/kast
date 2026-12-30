@@ -37,6 +37,8 @@ func main() {
 		Stderr:      os.Stderr,
 		Signals:     signals,
 		Exec:        syscall.Exec,
+		Name:        os.Args[0],
+		Self:        frontend.RunSelf(executable, os.Args[1:], signals),
 		Capture:     frontend.RunChild,
 		Terminal:    terminal.Is,
 		Reset:       reset.Native,

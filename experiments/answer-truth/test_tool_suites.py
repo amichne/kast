@@ -1,8 +1,14 @@
 """Checks of the tool suites that need no model, no Kast and no checkout of http4k."""
 
+import contextlib
 import dataclasses
+import io
 import json
 import random
+import shutil
+import socket
+import sys
+import tarfile
 import tempfile
 import unittest
 import unittest.mock
@@ -14,9 +20,15 @@ import closure_oracle
 import replacement_workspace as replacement
 import tool_suites as suites
 import tool_suites_agent as agent
+import tool_suites_ask as direct
 import tool_suites_freeze as freezer
+import tool_suites_landlock as landlock
+import tool_suites_provider as provider
+import tool_suites_run as runner
+import tool_suites_sandbox as sandbox
 from tool_suites import Case, Control, Suite, Verdict, Workspace
 
+ON_LINUX = unittest.skipUnless(sys.platform == "linux", "Landlock is a part of Linux")
 CASE = Case("one", Suite.TYPE_FACTS, Workspace.HTTP4K, "Which ones?", {}, {"a": frozenset({"x.kt:1", "x.kt:2"}), "b": frozenset()})
 
 
@@ -100,25 +112,42 @@ class FrozenCasesTest(unittest.TestCase):
 
 class ReportTest(unittest.TestCase):
     def test_pairs_and_cost(self):
-        episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 0, 0)
+        episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 60 * usd, 0, 0)
         summary = suites.summarize([
             episode("p", "source", Verdict.MISLEADING, 1.0), episode("p", "kast", Verdict.TRUSTED, 0.5),
             episode("q", "source", Verdict.TRUSTED, 1.0), episode("q", "kast", Verdict.CAUTIOUS, 0.5),
         ])
         self.assertEqual(summary["untested-functions"], summary[suites.ALL])
         summary = summary[suites.ALL]
-        self.assertEqual({"pairs": 2, "only_kast_trusted": 1, "only_source_trusted": 1, "trusted_p": 1.0,
-                          "cost_pairs": 2, "cost_ratio": 0.5, "costs_less": 2, "costs_more": 0, "cost_p": 0.5}, summary["against_source"]["kast"])
+        self.assertEqual({"pairs": 2, "time_ratio": 0.5, "faster": 2, "slower": 0, "time_p": 0.5,
+                          "only_kast_trusted": 1, "only_base_trusted": 1, "trusted_p": 1.0,
+                          "cost_pairs": 2, "cost_ratio": 0.5, "costs_less": 2, "costs_more": 0, "cost_p": 0.5}, summary["against"]["source"]["kast"])
         self.assertEqual(1, summary["arms"]["source"]["misleading"])
+        # The wrong answer is paid too.
+        self.assertEqual((2.0, 120.0), (summary["arms"]["source"]["usd_per_trusted"], summary["arms"]["source"]["seconds_per_trusted"]))
+
+    def test_the_new_kast_is_compared_with_each_base_and_each_group_of_cases_is_apart(self):
+        episode = lambda case, arm, seconds: suites.Episode(case, Suite.TYPE_FACTS, arm, Verdict.TRUSTED, suites.Spent(1.0), seconds, 0, 0)
+        summary = suites.summarize([episode(case, arm, seconds) for case in ("type-facts-core-routing", "type-facts-connect-amazon")
+                                    for arm, seconds in (("source", 10.0), ("kast", 20.0), ("kast-before", 40.0))])
+        for part in (suites.ALL, suites.DEVELOPED, suites.OTHER):
+            against = summary[part]["against"]
+            self.assertEqual({"source", "kast-before"}, set(against))
+            self.assertEqual((2.0, 0.5), (against["source"]["kast"]["time_ratio"], against["kast-before"]["kast"]["time_ratio"]))
+        self.assertEqual((2, 1, 1), tuple(summary[part]["arms"]["kast"]["sessions"] for part in (suites.ALL, suites.DEVELOPED, suites.OTHER)))
+
+    def test_each_case_that_a_change_was_developed_on_exists(self):
+        self.assertLessEqual(suites.DEVELOPED_ON, {case.id for case in suites.load()})
 
     def test_a_time_limit_counts_as_not_trusted_with_its_cost_unknown(self):
         case = next(c for c in suites.load() if c.suite is Suite.UNTESTED)
         right = suites.control_reply(case, Control.CORRECT)
         with unittest.mock.patch.object(agent, "run", return_value=agent.TimedOut()), \
-                unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_MODEL": "any"}):
+                unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_PROVIDER": "claude", "TOOL_SUITES_MODEL": "any",
+                                                                 "TOOL_SUITES_HTTP4K": "/nowhere"}):
             stopped = agent.call_session("", {"config": {"arm": "source"}}, {"vars": {"case": case.id}})
         rows = [{"vars": {"case": case.id}, "provider": {"label": arm}, "response": response}
-                for arm, response in (("source", stopped), ("kast", {"output": right, "cost": 0.5}))]
+                for arm, response in (("source", stopped), ("kast", {"output": right, "cost": 0.5, "metadata": {"seconds": 30.0}}))]
         with tempfile.TemporaryDirectory() as made:
             path = Path(made) / "results.json"
             path.write_text(json.dumps({"results": {"results": rows}}), encoding="utf-8")
@@ -126,38 +155,148 @@ class ReportTest(unittest.TestCase):
         summary = suites.summarize(episodes)[suites.ALL]
         self.assertEqual((), failed)
         self.assertEqual((1, 1), (summary["arms"]["source"]["timed_out"], summary["arms"]["source"]["cost_unknown"]))
-        against = summary["against_source"]["kast"]
+        self.assertEqual(suites.TIME_LIMIT_SECONDS, summary["arms"]["source"]["seconds"])
+        against = summary["against"]["source"]["kast"]
         self.assertEqual((1, 1, 0), (against["pairs"], against["only_kast_trusted"], against["cost_pairs"]))
 
 
 class AgentTest(unittest.TestCase):
-    def isolation(self, arm, root):
+    def seen(self, arm, root, *paths):
+        """What a session of the arm finds at each path below `root`."""
+        return [found.value for found in sandbox.look(self.confined(arm, root), [root / path if isinstance(path, str) else path for path in paths])]
+
+    def confined(self, arm, root):
+        """The sandbox of a session of the arm, and small files for each thing that it can see or not."""
         kast = agent.Kast(root / "bin/kast", root / "kast", root / "store")
-        original, agent.build_directories = agent.build_directories, lambda work: [work / "build"]
-        try:
-            return agent.isolation(arm, root / "work", root / "inputs", root / "records", kast)
-        finally:
-            agent.build_directories = original
+        for path in (root / "work/src/a.kt", root / "work/build/a.class", root / "records/r", root / "bin/kast", root / "store/s", kast.skill / "SKILL.md"):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("text", encoding="utf-8")
+        (root / "session").mkdir()
+        place = agent.Place.make(root / "session", {"rule.json": "{}"}, agent.SKILL)
+        with unittest.mock.patch.object(agent, "build_directories", lambda work: [work / "build"]), \
+                unittest.mock.patch.dict(agent.os.environ, {"PATH": f"{root / 'bin'}:{agent.os.environ['PATH']}"}):
+            return sandbox.Sandbox.write(agent.isolation(arm, root / "work", place, root / "records", kast, ()), root / "rules")
 
     def test_each_arm_loses_the_answers_and_only_source_loses_kast(self):
+        installed = "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast/SKILL.md"
+        answers = (suites.CASES, "records/r", "work/build/a.class", installed, Path("/tmp"))
+        kast = ("bin/kast", "store/s", "session/skill/SKILL.md")
+        # A session can list the build output, and it can open nothing there.
+        inputs = ("work/src/a.kt", "work", "work/build", "session/inputs/rule.json", "session/tmp")
+        for arm, reach in ((agent.Arm.SOURCE, "refused"), (agent.Arm.KAST, "readable"), (agent.Arm.GUIDED, "readable")):
+            with self.subTest(arm), tempfile.TemporaryDirectory() as made:
+                self.assertEqual(["refused"] * 5 + [reach] * 3 + ["readable"] * 5, self.seen(arm, Path(made), *answers, *kast, *inputs))
+
+    def test_a_session_writes_only_in_its_temporary_directory(self):
         with tempfile.TemporaryDirectory() as made:
             root = Path(made)
-            source, kast, guided = (self.isolation(arm, root).splitlines() for arm in (agent.Arm.SOURCE, agent.Arm.KAST, agent.Arm.GUIDED))
-            self.assertEqual(kast, guided)
-            for hidden in (agent.REPOSITORY, root / "records", Path("/tmp")):
-                self.assertTrue(all(any(line.endswith(f"mount -t tmpfs tmpfs {hidden}") for line in lines) for lines in (source, kast)), hidden)
-            for hidden in (root / "kast", root / "store", root / "work/build"):
-                self.assertTrue(any(line.endswith(f"mount -t tmpfs tmpfs {hidden}") for line in source), hidden)
-            self.assertIn(f"mount --bind /dev/null {root / 'bin/kast'}", source)
-            changed = [line for line in kast if str(root / "kast") in line or str(root / "store") in line]
-            installed = root / "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast"
-            self.assertEqual([f"mount --bind {agent.SKILL} {installed}"], changed)
-            self.assertEqual(f"mount -o remount,bind,ro {root / 'work'}", source[-1])
+            confined = self.confined(agent.Arm.SOURCE, root)
+            script = "for path in work/new work/src/a.kt session/inputs/rule.json session/tmp/new; do (echo x > $path) 2>/dev/null && echo $path; done; rm -f work/src/a.kt"
+            done = agent.subprocess.run(confined.around(["sh", "-c", script]), cwd=root, capture_output=True, text=True, check=False)
+            self.assertEqual("session/tmp/new\n", done.stdout)
+            for directory in (Path("/tmp"), Path("/var/tmp"), Path(tempfile.gettempdir())):
+                other = directory / f"case-{agent.uuid.uuid4().hex}"
+                agent.subprocess.run(confined.around(["touch", str(other)]), capture_output=True, check=False)
+                self.assertFalse(other.exists(), other)
+            self.assertEqual("text", (root / "work/src/a.kt").read_text(encoding="utf-8"))
+
+    def test_no_other_name_opens_a_hidden_file(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            # macOS shows the files of the user below a second path too.
+            names = [root / "work/../records/r", Path("/System/Volumes/Data") / root.relative_to("/") / "records/r"]
+            (root / "session/tmp/symbolic").symlink_to(root / "records/r")
+            self.assertNotIn("readable", [found.value for found in sandbox.look(confined, [*names, root / "session/tmp/symbolic"])])
+            for hidden in ("records/r", "work/build/a.class"):
+                for way in (["ln"], ["cp"], ["mv"], *([["cp", "-c"]] if sys.platform == "darwin" else [])):
+                    with self.subTest(way, hidden=hidden):
+                        new = root / "session/tmp/new"
+                        agent.subprocess.run(confined.around([*way, str(root / hidden), str(new)]), capture_output=True, check=False)
+                        self.assertNotIn("readable", [found.value for found in sandbox.look(confined, [new])])
+                        self.assertTrue((root / hidden).is_file())
+                        new.unlink(missing_ok=True)
+
+    def test_a_session_cannot_start_a_hidden_program(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            # The name stays `echo`, because one program can hold many commands and choose by its name.
+            for name, code in (("records/echo", 126), ("work/build/echo", 126), ("session/tmp/echo", 0)):
+                shutil.copy("/bin/echo", root / name)
+                self.assertEqual(0, agent.subprocess.run([root / name], capture_output=True, check=False).returncode)
+                asked = agent.subprocess.run(confined.around(["sh", "-c", f"'{root / name}'"]), capture_output=True, text=True, check=False)
+                self.assertEqual(code, asked.returncode, (name, asked.stderr))
+
+    def test_here_documents_of_each_shell_work(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            with unittest.mock.patch.object(provider.shutil, "which", return_value="/x/claude"):
+                environment = provider.launch(provider.Subject(provider.Provider.CLAUDE, "m", "low"), root / "work", root / "session", root / "session/tmp").environment
+            for shell in filter(None, map(shutil.which, ("sh", "bash", "zsh"))):
+                asked = agent.subprocess.run(confined.around([shell, "-c", "cat <<E\ntext\nE"]), env=environment, capture_output=True, text=True, check=False)
+                self.assertEqual("text\n", asked.stdout, (shell, asked.stderr))
+
+    def test_the_nearest_mark_decides_in_a_profile_of_macos(self):
+        root = Path("/none")
+        view = sandbox.View.of([root / "a/b"], [root / "a/b/c"], [root / "a", root / 'q"\\'], [root / "w"])
+        self.assertEqual("""(version 1)
+(allow default)
+(allow file-read-data process-exec* (subpath "/"))
+(deny file-read-data process-exec* (subpath "/none/a"))
+(deny file-read-data process-exec* (subpath "/none/q\\"\\\\"))
+(allow file-read-data process-exec* (subpath "/none/a/b"))
+(allow file-read-data (subpath "/none/a/b/c"))
+(deny file-read-data process-exec* (require-all (subpath "/none/a/b/c") (vnode-type REGULAR-FILE)))
+(deny file-write*)
+(allow file-write* (subpath "/none/w"))
+""" + sandbox._HERE_DOCUMENTS + "\n", sandbox.seatbelt_profile(view))
+        with self.assertRaisesRegex(sandbox.NoIsolation, "NO_ISOLATION: '/none/a.nb' holds a character"):
+            sandbox.seatbelt_profile(sandbox.View.of([], [], [root / "a\nb"], []))
+
+    def test_another_system_stops_the_run(self):
+        with unittest.mock.patch.object(sandbox.sys, "platform", "win32"), self.assertRaisesRegex(sandbox.NoIsolation, "NO_ISOLATION: .* this is win32"):
+            sandbox.System.here()
 
     def test_answers_inside_a_directory_that_a_session_reads_stop_the_run(self):
         kast = agent.Kast(Path("/x/bin/kast"), Path("/x/kast"), Path("/x/store"))
         with self.assertRaisesRegex(agent.SetupError, "ANSWERS_VISIBLE: /x/work/records is in /x/work"):
-            agent.isolation(agent.Arm.SOURCE, Path("/x/work"), Path("/x/inputs"), Path("/x/work/records"), kast)
+            agent.isolation(agent.Arm.SOURCE, Path("/x/work"), agent.Place(Path("/x/session")), Path("/x/work/records"), kast, ())
+
+    @ON_LINUX
+    def test_a_kernel_that_refuses_landlock_stops_the_run(self):
+        # A system call that does not exist stands for a kernel or a container without Landlock.
+        with unittest.mock.patch.object(landlock, "_CREATE", 100_000), self.assertRaisesRegex(landlock.NoIsolation, "NO_ISOLATION: landlock_create_ruleset"):
+            landlock.apply(())
+
+    def test_a_landlock_that_permits_truncation_stops_the_run(self):
+        with unittest.mock.patch.object(landlock, "version", return_value=2), self.assertRaisesRegex(landlock.NoIsolation, "NO_ISOLATION: Landlock 2 "):
+            landlock.apply(())
+
+    def test_a_session_cannot_empty_a_file_of_the_checkout(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            source = root / "work/src/a.kt"
+            agent.subprocess.run(confined.around([sandbox.python_inside(), "-I", "-c", "import os, sys; os.truncate(sys.argv[1], 0)", str(source)]), capture_output=True, check=False)
+            self.assertEqual("text", source.read_text(encoding="utf-8"))
+
+    def test_the_checkout_gets_its_permissions_and_times_back(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            work = root / "work"
+            for arguments in (["init", "-q"], ["add", "src"]):
+                agent.subprocess.run(["git", *arguments], cwd=work, check=True)
+            paths = [work, work / "src", work / "src/a.kt", work / "build/a.class"]
+            state = lambda: [(path.stat().st_mode, path.stat().st_mtime_ns) for path in paths]
+            before = state()
+            with agent.kept_metadata(work):
+                agent.subprocess.run(confined.around(["sh", "-c", "touch -t 200001010000 src/a.kt; chmod 0 src/a.kt build/a.class src ."]), cwd=work, capture_output=True, check=False)
+                if sys.platform == "linux":
+                    self.assertEqual(0, work.stat().st_mode & 0o777)
+            self.assertEqual(before, state())
 
     def test_the_installation_is_where_kast_looks_for_it(self):
         with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.shutil, "which", return_value="/x/kast"), \
@@ -171,15 +310,26 @@ class AgentTest(unittest.TestCase):
 
     def test_only_the_sockets_of_a_host_stay_visible(self):
         with tempfile.TemporaryDirectory(prefix="kast-", dir="/tmp") as other, tempfile.TemporaryDirectory() as made:
-            self.assertNotIn(other, self.isolation(agent.Arm.KAST, Path(made)))
-        self.assertTrue(agent._SOCKETS.fullmatch("kast-" + "0a" * 16))
+            sockets = Path("/tmp") / f"kast-{agent.uuid.uuid4().hex}"
+            sockets.mkdir()
+            try:
+                confined = self.confined(agent.Arm.KAST, Path(made))
+                self.assertEqual(["refused", "readable"], [found.value for found in sandbox.look(confined, [Path(other), sockets])])
+                with socket.socket(socket.AF_UNIX) as host:
+                    host.bind(str(sockets / "s"))
+                    host.listen()
+                    client = "import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])"
+                    asked = agent.subprocess.run(confined.around([sandbox.python_inside(), "-I", "-c", client, str(sockets / "s")]), capture_output=True, text=True, check=False)
+                    self.assertEqual(0, asked.returncode, asked.stderr)
+            finally:
+                shutil.rmtree(sockets)
 
     def test_a_search_for_the_word_is_no_call_of_kast(self):
         for text in ("kast find x", "cd a; kast uses --ref r", "for r in a; do kast uses --ref $r; done", "x=$(kast find y)", "timeout 30 kast status",
                      "cat a | xargs kast find", "A=1 kast find x"):
-            self.assertTrue(agent._KAST_CALL.search(text), text)
+            self.assertTrue(provider._KAST_CALL.search(text), text)
         for text in ("grep -rn kast .", "grep 'kast find' README.md", "cat docs/kast.md", "ls /tmp/kast-1", ""):
-            self.assertFalse(agent._KAST_CALL.search(text), text)
+            self.assertFalse(provider._KAST_CALL.search(text), text)
 
     def test_each_guide_names_a_heading_that_the_skill_ships(self):
         for suite in Suite:
@@ -192,18 +342,195 @@ class AgentTest(unittest.TestCase):
         with self.assertRaisesRegex(agent.SetupError, "MISSING_ENV: set TOOL_SUITES_ABSENT"):
             agent.setting("TOOL_SUITES_ABSENT")
 
+    def test_a_kast_arm_refuses_the_version_of_another_arm(self):
+        kast = agent.Kast(Path("/x/kast"), Path("/x"), Path("/x"))
+        with unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_KAST_VERSION": "0.0.9000"}), \
+                unittest.mock.patch.object(agent, "installed_version", return_value="0.0.9000"):
+            self.assertEqual("0.0.9000", agent.check_version(agent.Arm.KAST, kast))
+            with self.assertRaisesRegex(agent.SetupError, "WRONG_KAST: arm kast-before measures 0.0.6305, and 0.0.9000 is installed"):
+                agent.check_version(agent.Arm.BEFORE, kast)
+
+    def test_the_older_arm_gets_the_older_skill(self):
+        packed = io.BytesIO()
+        with tarfile.open(fileobj=packed, mode="w") as archive:
+            name = tarfile.TarInfo("agent-tools/skills/kast/SKILL.md")
+            name.size = 3
+            archive.addfile(name, io.BytesIO(b"old"))
+        original = agent.subprocess.run
+
+        def answer(arguments, **options):
+            return SimpleNamespace(returncode=0, stdout=packed.getvalue()) if arguments[0] == "git" else original(arguments, **options)
+
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.subprocess, "run", answer):
+            old = agent.skill_of(agent.Arm.BEFORE, Path(made))
+            self.assertTrue(agent.arm_text(agent.Arm.BEFORE, Suite.UNTESTED, old).endswith("old"))
+            self.assertEqual(agent.SKILL, agent.skill_of(agent.Arm.KAST, Path(made)))
+
+    def test_calls_beside_each_other_count_once(self):
+        self.assertEqual(6.0, provider.covered([(1.0, 4.0), (2.0, 3.0), (3.0, 5.0), (8.0, 10.0)]))
+
+    def test_the_process_gives_stamped_lines_and_a_time_limit_keeps_them(self):
+        environment = {"PATH": agent.os.environ["PATH"]}
+        trace, _, code, errors = agent._observe(["sh", "-c", "cat; echo wrong >&2; exit 3"], environment, "a\nb\n", Path("/"))
+        self.assertEqual((["a", "b"], 3, "wrong\n"), ([line.text for line in trace], code, errors))
+        with unittest.mock.patch.object(agent, "TIME_LIMIT_SECONDS", 0.5):
+            trace, seconds, code, _ = agent._observe(["sh", "-c", "echo first; sleep 30"], environment, "", Path("/"))
+        self.assertEqual((["first"], None), ([line.text for line in trace], code))
+        self.assertLess(seconds, 10)
+
+    CLAUDE = provider.Subject(provider.Provider.CLAUDE, "any", "low")
+    SOL = provider.Subject(provider.Provider.CODEX, "gpt-6.2-sol", "low")
+
+    def codex(self, *events):
+        return agent.read_trace(self.SOL, [agent.Stamped(2.0 * n, json.dumps(e)) for n, e in enumerate(events, 1)], 14.0)
+
+    def test_a_codex_trace_gives_the_reply_the_price_and_the_time_in_kast(self):
+        def item(moment, name, kind, **rest):
+            return {"type": f"item.{moment}", "item": {"id": name, "type": kind, **rest}}
+
+        find, search = "/bin/bash -c 'kast find x'", "/bin/bash -c \"grep -rn 'kast find' .\""
+        usage = {"input_tokens": 1_000_000, "cached_input_tokens": 600_000, "cache_write_input_tokens": 100_000, "output_tokens": 10_000}
+        events = (
+            item("started", "1", "command_execution", command=find), item("completed", "1", "command_execution", command=find),
+            item("started", "2", "command_execution", command=search), item("completed", "2", "command_execution", command=search),
+            item("completed", "0", "tool_call", tool="exec"), item("completed", "3", "reasoning", text="r"), {"type": "error", "message": "Reconnecting"}, item("completed", "4", "agent_message", text="done"),
+        )
+        session = self.codex(*events, {"type": "turn.completed", "usage": usage})
+        self.assertEqual(("done", 2, 1, 2.0), (session.reply, session.tool_calls, session.kast_calls, session.kast_seconds))
+        self.assertAlmostEqual(0.3 * 2.00 + 0.6 * 0.10 + 0.1 * 2.50 + 0.01 * 10.00, session.usd)
+        for ending in ({"type": "turn.failed", "error": {"message": "no"}}, {"type": "turn.started"}):
+            with self.assertRaisesRegex(agent.NoAnswer, "HARNESS_ERROR"):
+                self.codex(*events, ending)
+
+    def test_a_subject_needs_a_known_provider_and_a_codex_model_needs_a_price(self):
+        for name, model, error in (("other", "m", "UNKNOWN_PROVIDER: other"), ("codex", "gpt-0", "UNKNOWN_PRICE: add gpt-0"), ("codex", "", "MISSING_ENV")):
+            with unittest.mock.patch.dict(agent.os.environ, {"TOOL_SUITES_PROVIDER": name, "TOOL_SUITES_MODEL": model}), \
+                    self.assertRaisesRegex(agent.SetupError, error):
+                provider.Subject.chosen()
+
+    def test_codex_gets_a_copy_of_its_login_and_a_renewed_one_is_kept(self):
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(provider.shutil, "which", lambda name: f"/x/{name}"):
+            home, session = Path(made) / "home", Path(made) / "session"
+            home.mkdir()
+            session.mkdir()
+            with unittest.mock.patch.dict(agent.os.environ, {"CODEX_HOME": str(home), "CODEX_API_KEY": ""}):
+                with self.assertRaisesRegex(agent.SetupError, "MISSING_CREDENTIAL"):
+                    provider.launch(self.SOL, Path("/w"), session, session)
+                (session / "codex").rmdir()
+                (home / "auth.json").write_text('{"tokens": 1}', encoding="utf-8")
+                started = provider.launch(self.SOL, Path("/w"), session, session)
+                self.assertEqual(str(session / "codex"), started.environment["CODEX_HOME"])
+                self.assertIn(home, provider.own_state(Path("/home")))
+                used = session / "codex/auth.json"
+                for text, kept in (("{}", '{"tokens": 1}'), ('{"tokens": 2}', '{"tokens": 2}')):
+                    used.write_text(text, encoding="utf-8")
+                    provider.finish(self.SOL, session)
+                    self.assertEqual(kept, (home / "auth.json").read_text(encoding="utf-8"))
+
+    def test_no_provider_gets_the_key_of_the_other(self):
+        keys = {"CODEX_API_KEY": "o", "ANTHROPIC_API_KEY": "a", "GH_TOKEN": "g"}
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(provider.shutil, "which", lambda name: f"/x/{name}"), \
+                unittest.mock.patch.dict(agent.os.environ, keys):
+            for subject, held in ((self.CLAUDE, {"ANTHROPIC_API_KEY"}), (self.SOL, {"CODEX_API_KEY"})):
+                self.assertEqual(held, keys.keys() & provider.launch(subject, Path("/w"), Path(made), Path(made)).environment.keys())
+
     def test_the_trace_gives_the_reply_and_counts_kast(self):
-        def use(command):
-            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"command": command}}]}}
+        def use(command, name):
+            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": name, "input": {"command": command}}]}}
+
+        def done(name):
+            return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": name}]}}
 
         usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"), 1)
         result = {"type": "result", "result": "done", "total_cost_usd": 0.1, "num_turns": 3, "usage": usage}
-        search = {"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"pattern": "kast", "path": "."}}]}}
-        trace = "\n".join(json.dumps(e) for e in (use("kast find x"), use("ls /tmp/kast-1"), search, result))
-        session = agent.read_trace(trace, 2.0)
-        self.assertEqual(("done", 3, 1), (session.reply, session.tool_calls, session.kast_calls))
+        search = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "s", "input": {"pattern": "kast", "path": "."}}]}}
+        events = (use("kast find x", "k"), done("k"), use("ls /tmp/kast-1", "l"), done("l"), search, done("s"), result)
+        session = agent.read_trace(self.CLAUDE, [agent.Stamped(2.0 * n, json.dumps(e)) for n, e in enumerate(events, 1)], 14.0)
+        self.assertEqual(("done", 3, 1, 2.0), (session.reply, session.tool_calls, session.kast_calls, session.kast_seconds))
         with self.assertRaisesRegex(agent.NoAnswer, "HARNESS_ERROR"):
-            agent.read_trace(json.dumps(result | {"is_error": True}), 2.0)
+            agent.read_trace(self.CLAUDE, [agent.Stamped(1.0, json.dumps(result | {"is_error": True}))], 2.0)
+
+
+class DirectTest(unittest.TestCase):
+    def test_each_overload_of_the_library_cases_has_a_key(self):
+        self.assertEqual({q.id: {f.label for f in q.functions} for q in freezer.LIBRARY_QUESTIONS}, {name: set(keys) for name, keys in direct.KEYS.items()})
+
+    def test_the_line_is_the_one_of_the_keyword_and_offsets_count_utf_16(self):
+        text = "// \U0001f600 fun\n@Fun\nprivate fun <T>\n    T.name() = 1\n"
+        with tempfile.TemporaryDirectory() as made:
+            Path(made, "A.kt").write_text(text, encoding="utf-8")
+            offset = len(text[: text.index("name")].encode("utf-16-le")) // 2
+            self.assertEqual("A.kt:3", direct.fun_line(Path(made), {"file": "A.kt", "name_offset": offset}))
+
+    def test_a_right_list_that_kast_calls_partial_is_exact_and_not_complete(self):
+        answered = direct.Answered(("COMPLETE", "PARTIAL"), 1.0, {"a": CASE.expected["a"]}, ())
+        row = direct.compare(CASE, agent.Arm.KAST, answered)
+        self.assertEqual((False, True), (row["complete"], row["exact"]))
+        row = direct.compare(CASE, agent.Arm.KAST, dataclasses.replace(answered, states=("COMPLETE",), lists={"b": frozenset({"x.kt:9"})}))
+        self.assertEqual((True, False, {"a": ["x.kt:1", "x.kt:2"]}, {"b": ["x.kt:9"]}), (row["complete"], row["exact"], row["missed"], row["extra"]))
+
+
+class RunTest(unittest.TestCase):
+    def test_the_plan_has_each_session_once_and_alternates_the_first_arm(self):
+        blocks = runner.plan(suites.load(), 1)
+        self.assertEqual([8, 42, 8], [len(sessions) for sessions in blocks.values()])
+        names = [planned.name for sessions in blocks.values() for planned in sessions]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual({agent.Arm.BEFORE}, {planned.arm for block in ("before-1", "before-2") for planned in blocks[block]})
+        pairs = blocks["pairs"]
+        for one, two in zip(pairs[::2], pairs[1::2], strict=True):
+            self.assertEqual((one.case, {agent.Arm.SOURCE, agent.Arm.KAST}), (two.case, {one.arm, two.arm}))
+        self.assertIn(sum(planned.arm is agent.Arm.SOURCE for planned in pairs[::2]), (10, 11))
+        self.assertEqual(blocks, runner.plan(suites.load(), 1))
+        self.assertNotEqual(blocks, runner.plan(suites.load(), 2))
+
+    def start(self, out, limit, cost=1.0, broken=()):
+        """Run three sessions with a provider that answers each one, or fails for the names in `broken`."""
+        asked = []
+
+        def ask(planned, target):
+            asked.append(planned.name)
+            response = {"error": "HARNESS_ERROR"} if planned.name in broken else {"output": "none", "cost": cost, "metadata": {"seconds": 5.0}}
+            row = {"vars": {"case": planned.case.id}, "provider": {"label": planned.arm.value}, "response": response}
+            target.write_text(json.dumps({"results": {"results": [row]}}), encoding="utf-8")
+
+        with unittest.mock.patch.object(runner, "ask", ask), contextlib.redirect_stdout(io.StringIO()) as said:
+            code = runner.run(self.sessions, out, limit)
+        return code, asked, said.getvalue()
+
+    def setUp(self):
+        self.sessions = runner.plan(suites.load(), 1)["pairs"][:3]
+
+    def test_a_block_continues_after_a_broken_session_and_keeps_it(self):
+        names = [planned.name for planned in self.sessions]
+        with tempfile.TemporaryDirectory() as made:
+            out = Path(made)
+            code, asked, said = self.start(out, 40.0, broken=(names[1],))
+            self.assertEqual((1, names[:2]), (code, asked))
+            self.assertIn("BROKEN_SESSION", said)
+            self.assertEqual((0, names[1:]), self.start(out, 40.0)[:2])
+            self.assertEqual((0, []), self.start(out, 40.0)[:2])
+            self.assertEqual(1, len(list(out.glob(f"{names[1]}.broken-*"))))
+            self.assertEqual(3.0 + runner.UNKNOWN_USD, runner.spent(out))
+
+    def test_a_directory_takes_the_sessions_of_one_run_only(self):
+        now = {"kast": "0.0.1", "model": "m"}
+        with tempfile.TemporaryDirectory() as made:
+            out = Path(made)
+            runner.bind(out, now)
+            runner.bind(out, dict(now))
+            with self.assertRaisesRegex(agent.SetupError, "RUN_CHANGED: .* kast: 0.0.1 before, 0.0.2 now$"):
+                runner.bind(out, now | {"kast": "0.0.2"})
+            (out / "run.json").unlink()
+            (out / "a.kast.result.json").write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(agent.SetupError, "RUN_UNKNOWN"):
+                runner.bind(out, now)
+
+    def test_the_limit_stops_the_run_before_the_next_session(self):
+        with tempfile.TemporaryDirectory() as made:
+            code, asked, said = self.start(Path(made), 2.0)
+        self.assertEqual((3, 2), (code, len(asked)))
+        self.assertIn("SPENDING_LIMIT: $2.00 of $2.00 is spent, and 1 sessions", said)
 
 
 SOURCE = ["package demo", "", "object Box {", "    fun of(): Uri = inner()", "    companion object {", "        fun one() = two()", "    }", "    val held = object : Job {", "        fun hidden() = two()", "    }", "    fun outer() {", "        fun local() = two()", "    }", "}", "", 'fun ((Int) -> Boolean).asJob(name: String = "") = Job(name)', "val job =", "    two()", ""]

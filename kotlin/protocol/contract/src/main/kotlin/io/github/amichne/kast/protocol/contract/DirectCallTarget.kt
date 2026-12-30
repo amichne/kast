@@ -1,8 +1,9 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.DeclarationKey
+import io.github.amichne.kast.symbol.contract.DirectCallGap
+import io.github.amichne.kast.symbol.contract.DirectCallSearch
 
 /** Why Kast cannot prove that no source calls the declaration of a key. */
 sealed interface DirectCallTargetFailure {
@@ -28,42 +29,25 @@ sealed interface DirectCallTargetFailure {
 @JvmInline
 value class DirectCallTarget private constructor(val key: DeclarationKeyDocument) {
     companion object {
-        /**
-         * A Java override has the parameter type `kotlin.Any!`, or `kotlin.Any` with a nullability annotation. The key
-         * of a compiled Java method has the Java type.
-         */
-        private val equality = Regex("""\.(equals:\((kotlin\.Any[?!]?|java\.lang\.Object)\)|hashCode:\(\))$""")
-
         fun parse(raw: String): Refinement<DirectCallTarget, DirectCallTargetFailure> =
             when (val key = DeclarationKey.parse(raw)) {
                 is Refinement.Refined ->
-                    when (val declaration = key.value) {
-                        is DeclarationKey.Source -> admitSource(declaration)
-                        is DeclarationKey.Library -> admitLibrary(declaration)
+                    when (val search = DirectCallSearch.of(key.value)) {
+                        DirectCallSearch.FindsEachCall ->
+                            Refinement.Refined(DirectCallTarget(DeclarationKeyDocument.from(key.value)))
+                        is DirectCallSearch.CanMissCalls -> Refinement.Rejected(search.gap.failure())
                     }
                 is Refinement.Rejected ->
                     Refinement.Rejected(DirectCallTargetFailure.InvalidKey(key.failure.document()))
             }
-
-        private fun admitSource(key: DeclarationKey.Source): Refinement<DirectCallTarget, DirectCallTargetFailure> =
-            when (key.kind) {
-                CompilerSymbolKind.FUNCTION -> admitFunction(key)
-                CompilerSymbolKind.CONSTRUCTOR -> Refinement.Rejected(DirectCallTargetFailure.Constructor)
-                CompilerSymbolKind.CLASSLIKE,
-                CompilerSymbolKind.ENUM_ENTRY,
-                CompilerSymbolKind.PROPERTY,
-                CompilerSymbolKind.TYPE_ALIAS -> Refinement.Rejected(DirectCallTargetFailure.NotAFunction)
-            }
-
-        private fun admitLibrary(key: DeclarationKey.Library): Refinement<DirectCallTarget, DirectCallTargetFailure> =
-            if (key.member.owner in KotlinMappedType) Refinement.Rejected(DirectCallTargetFailure.MappedType)
-            else admitFunction(key)
-
-        private fun admitFunction(key: DeclarationKey): Refinement<DirectCallTarget, DirectCallTargetFailure> =
-            when {
-                key.value.endsWith(".toString:()") -> Refinement.Rejected(DirectCallTargetFailure.StringConversion)
-                equality.containsMatchIn(key.value) -> Refinement.Rejected(DirectCallTargetFailure.Equality)
-                else -> Refinement.Refined(DirectCallTarget(DeclarationKeyDocument.from(key)))
-            }
     }
 }
+
+private fun DirectCallGap.failure(): DirectCallTargetFailure =
+    when (this) {
+        DirectCallGap.NOT_A_FUNCTION -> DirectCallTargetFailure.NotAFunction
+        DirectCallGap.MAPPED_TYPE -> DirectCallTargetFailure.MappedType
+        DirectCallGap.CONSTRUCTOR -> DirectCallTargetFailure.Constructor
+        DirectCallGap.STRING_CONVERSION -> DirectCallTargetFailure.StringConversion
+        DirectCallGap.EQUALITY -> DirectCallTargetFailure.Equality
+    }

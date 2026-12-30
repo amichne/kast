@@ -217,7 +217,10 @@ private fun List<RelationCallbackObservation>.excludedCallCount(): Int {
 
 private fun List<QueryItemFailure>.predicateReasons(): List<QueryPredicateFailureDocument> =
     filterIsInstance<QueryItemFailure.Visibility>().map { QueryPredicateFailureDocument.valueOf(it.reason.name) } +
-        filterIsInstance<QueryItemFailure.PredicateUnproven>().map { QueryPredicateFailureDocument.PREDICATE_UNPROVEN }
+        filterIsInstance<QueryItemFailure.PredicateUnproven>().map {
+            QueryPredicateFailureDocument.PREDICATE_UNPROVEN
+        } +
+        filterIsInstance<QueryItemFailure.CallAbsence>().map { it.reason.document() }
 
 private fun List<QuerySourceFailure>.sourceReasons(): List<QuerySourceFailureDocument> =
     filterIsInstance<QuerySourceFailure.Rejected>().map { QuerySourceFailureDocument.valueOf(it.reason.name) } +
@@ -228,7 +231,8 @@ private fun QueryItemFailure.summaryKind(): QueryEvidenceFailureKind =
         is QueryItemFailure.Refinement -> QueryEvidenceFailureKind.REFINEMENT
         is QueryItemFailure.ExactReference -> QueryEvidenceFailureKind.EXACT_REFERENCE
         is QueryItemFailure.Visibility,
-        is QueryItemFailure.PredicateUnproven -> QueryEvidenceFailureKind.PREDICATE
+        is QueryItemFailure.PredicateUnproven,
+        is QueryItemFailure.CallAbsence -> QueryEvidenceFailureKind.PREDICATE
         is QueryItemFailure.Source ->
             when (reason) {
                 is QuerySourceFailure.EnumerationIncomplete -> QueryEvidenceFailureKind.SOURCE_ENUMERATION_INCOMPLETE

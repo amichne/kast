@@ -280,27 +280,27 @@ internal class IdeLifecycleNative(
             IdeLifecycleReadiness(
                 isDisposed = { project.isDisposed },
                 target,
-                observe = {
-                    project.getService(HostedEndpointService::class.java).lifecycleReadiness(root)
+                observe = { demand ->
+                    project.getService(HostedEndpointService::class.java).lifecycleReadiness(root, demand)
                         ?: project.getService(HostedQueryService::class.java).workspaceReadiness(root)
                 },
-                reloadModel = {
-                    // This open already ran its one Kast-owned import; another obligation ends preparation.
-                    if (!reloadAllowed) blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED)
-                    else
-                        sync(
-                                project,
-                                target,
-                                operation,
-                                WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
-                                UUID.randomUUID().toString(),
-                            )
-                            .also { result ->
-                                if (result is IdeLifecycleResult.Synced) {
-                                    val _ = refreshManagedGradleLibraries(project, root)
+                modelReload =
+                    if (reloadAllowed)
+                        ModelReload.Allowed {
+                            sync(
+                                    project,
+                                    target,
+                                    operation,
+                                    WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
+                                    UUID.randomUUID().toString(),
+                                )
+                                .also { result ->
+                                    if (result is IdeLifecycleResult.Synced) {
+                                        val _ = refreshManagedGradleLibraries(project, root)
+                                    }
                                 }
-                            }
-                },
+                        }
+                    else ModelReload.Spent,
                 operation = operation,
                 recheckInputs = recheckInputs,
             )

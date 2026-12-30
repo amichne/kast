@@ -301,13 +301,16 @@ class ResultTest(unittest.TestCase):
 
 class ProviderTest(unittest.TestCase):
     def test_a_session_needs_the_checkout_and_the_two_arms(self):
-        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.dict(agent.os.environ, {"OUTSIDE_USE_CHECKOUTS": made}), \
+        with tempfile.TemporaryDirectory() as made, unittest.mock.patch.dict(sessions.os.environ, {"OUTSIDE_USE_CHECKOUTS": made, "TOOL_SUITES_PROVIDER": "claude",
+                                                                                                "TOOL_SUITES_MODEL": "any"}), \
                 unittest.mock.patch.object(agent, "by_id", return_value=Case("one", "http4k", Stratum.SHARED_WIDE, (), (), ())):
             stopped = agent.call_session("", {"config": {"arm": "source"}}, {"vars": {"case": "one"}})
         self.assertIn("MISSING_CHECKOUT", stopped["error"])
         self.assertEqual("", agent.arm_text(sessions.Arm.SOURCE, None))
         with self.assertRaisesRegex(sessions.SetupError, "NO_SUCH_ARM"):
             agent.arm_text(sessions.Arm.GUIDED, None)
+        with self.assertRaisesRegex(sessions.SetupError, "NO_SUCH_ARM"):
+            agent.arm_text(sessions.Arm.BEFORE, None)
 
 
 if __name__ == "__main__":

@@ -232,19 +232,24 @@ class WorkspaceRefreshServiceTest {
         val service = WorkspaceRefreshService(port, { 0L })
         val first = mutableListOf<WorkspaceRefreshStatus>()
         val second = mutableListOf<WorkspaceRefreshStatus>()
+        val _ = service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
         val cancelFirst = service.refreshForRead(first::add)
         val cancelSecond = service.refreshForRead(second::add)
         cancelFirst()
         assertEquals(listOf(WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.CANCELLED)), first)
         assertEquals(emptyList<WorkspaceRefreshStatus>(), second)
-        assertEquals(1, port.effects.size)
+        assertEquals(0, port.incrementalEffects)
+        port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
+        assertEquals(1, port.incrementalEffects)
         port.finish(WorkspaceRefreshEffectResult.SUCCEEDED)
         assertEquals(listOf(WorkspaceRefreshStatus.Complete), second)
         cancelSecond()
         assertEquals(listOf(WorkspaceRefreshStatus.Complete), second)
-        assertEquals(1, port.effects.size)
         assertEquals(1, port.incrementalEffects)
-        assertEquals(listOf(WorkspaceRefreshEffect.FILE_REFRESH), port.effects)
+        assertEquals(
+            listOf(WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, WorkspaceRefreshEffect.FILE_REFRESH),
+            port.effects,
+        )
     }
 
     @Test

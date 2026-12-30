@@ -128,7 +128,8 @@ private fun QueryStepDocument.hasCanonicalSyntax(): Boolean =
                 is QueryPredicateDocument.Annotation,
                 is QueryPredicateDocument.DeclaredType,
                 is QueryPredicateDocument.Parameters,
-                is QueryPredicateDocument.None -> true
+                is QueryPredicateDocument.None,
+                is QueryPredicateDocument.NotCalledIn -> true
             }
     }
 

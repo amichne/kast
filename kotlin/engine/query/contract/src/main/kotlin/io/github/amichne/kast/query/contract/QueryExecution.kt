@@ -10,6 +10,7 @@ import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.source.contract.SourceReadRejection
 import io.github.amichne.kast.source.contract.SourceTextProjection
 import io.github.amichne.kast.source.contract.SourceTextWithheldReason
+import io.github.amichne.kast.symbol.contract.DirectCallGap
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRejection
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
@@ -163,6 +164,16 @@ sealed interface QueryItemFailure {
         val meaning: RelationMeaning,
         val reason: TraversalRejection,
     ) : QueryItemFailure
+
+    /** No call was found, and [reason] does not let the search prove that there is none. */
+    data class CallAbsence(val selector: SymbolSelector, val reason: QueryCallAbsenceFailure) : QueryItemFailure
+}
+
+sealed interface QueryCallAbsenceFailure {
+    data class CanMissCalls(val gap: DirectCallGap) : QueryCallAbsenceFailure
+
+    /** A reference in code is neither a call nor a known other use, so it can be a call. */
+    data object UnclassifiedReference : QueryCallAbsenceFailure
 }
 
 sealed interface QuerySourceFailure {

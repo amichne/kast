@@ -3,6 +3,7 @@ package io.github.amichne.kast.runtime.hosted
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryDocument
@@ -16,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireEncoding
+import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 class HostedEndpointTest {
     private val host =
@@ -222,6 +225,30 @@ class HostedEndpointTest {
 
     private val smallRequestLimits =
         (ReadLimits.resolve(mapOf("KAST_READ_HOST_REQUEST_BYTES" to "16384")) as Refinement.Refined).value
+
+    @Test
+    fun `a repeated request names the model change that the import must contain`() {
+        val repeated = decoded(requests("repeated-request.json").single())
+        val first = decoded(requests("first-request.json").single())
+        assertEquals("Subject", assertInstanceOf<HostedRequest.Classes>(repeated.work).lookup.name.value)
+        assertEquals(ModelInputDemand.Latest, first.demand)
+        assertEquals(
+            ModelInputDemand.Before(
+                assertInstanceOf<Refinement.Refined<ModelInputRevision>>(ModelInputRevision.parse(7)).value
+            ),
+            repeated.demand,
+        )
+        for (request in requests("invalid-repeated-requests.jsonl")) assertEquals(
+            Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST),
+            HostedRequests.decode(request),
+        )
+    }
+
+    private fun requests(name: String): List<String> =
+        checkNotNull(javaClass.getResource("/ide-hosted/$name")).readText().trim().lines()
+
+    private fun decoded(request: String): HostedRequest =
+        assertInstanceOf<Refinement.Refined<HostedRequest>>(HostedRequests.decode(request)).value
 
     @Test
     fun `wire parser closes operation and field shapes before semantic admission`() {

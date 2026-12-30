@@ -147,6 +147,9 @@ The `WHERE` step carries one structured predicate.
 A `VISIBILITY` predicate has a nonempty unique `values` list drawn from compiler-established visibility states.
 A `PRIMITIVE` predicate selects `NAME`, `KIND`, or `FILE` and one operator: `EQUALS`, `NOT_EQUALS`, `STARTS_WITH`, or `ENDS_WITH`.
 Its literal must be nonblank and contain at most 512 characters.
+A `NOT_CALLED_IN` predicate has an `expansion_scope`, as an `EXPAND_RELATION` step has. It keeps the functions that no source in that scope calls.
+One call removes the row, also when the rest of the search is incomplete. A search that is complete and has no call keeps it.
+In each other case the row leaves the answer, `failures` or the omissions name the reason, and the answer is incomplete.
 The full schema rejects unknown variants, fields, operators, and malformed values before canonical lowering.
 Typed lowering preserves the admitted field, operator, literal, and visibility values.
 

@@ -20,6 +20,7 @@ internal fun PublicToolPredicate.lower(): QueryPredicateDocument =
         is PublicToolDeclaredTypePredicate -> QueryPredicateDocument.DeclaredType(position.lower(), className)
         is PublicToolParametersPredicate -> QueryPredicateDocument.Parameters(list)
         is PublicToolNonePredicate -> QueryPredicateDocument.None(fact.lower())
+        is PublicToolNotCalledInPredicate -> QueryPredicateDocument.NotCalledIn(expansionScope.lowerExpansionScope())
     }
 
 private fun PublicToolValues.lower(): QueryVisibilityDocument =

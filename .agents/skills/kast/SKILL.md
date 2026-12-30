@@ -90,7 +90,7 @@ start with the command, and read its section first:
 | --- | --- |
 | Which functions return a type, or have an annotation or a modifier? | [`kast recipe collect --all --kind function --in DIR --return-type CLASS`](recipes.md#find-declarations-by-annotation-modifier-or-type) |
 | Where does the project call a JDK or library function? | [`kast recipe collect --library PACKAGE --name NAME`](recipes.md#find-uses-of-a-library-declaration), then `kast uses --ref "$ref"` |
-| Which functions does no test call? | [One query with an anti join](recipes.md#find-public-functions-without-direct-test-calls) |
+| Which functions does no test call? | [One query with `--not-called-in DIR`](recipes.md#find-public-functions-without-direct-test-calls) |
 | Do the calls agree with a rule and its baseline? | [`kast rule check RULE_FILE --baseline BASELINE_FILE`](public-cli.md#example--check-a-committed-rule) |
 | Which calls can one replacement change, and which stay? | [`kast edit plan-call-replacement --request FILE`](public-cli.md#details--preview-a-call-replacement) |
 
