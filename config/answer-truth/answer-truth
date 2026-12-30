@@ -100,7 +100,7 @@ install_build() {
   [[ ${GITHUB_ACTIONS:-} == true || ${ANSWER_TRUTH_REPLACE_INSTALLATION:-} == 1 ]] \
     || fail "INSTALLATION_PROTECTED: this replaces the installed Kast; set ANSWER_TRUTH_REPLACE_INSTALLATION=1 to allow it"
   installer_of_machine
-  # The installer needs an absolute path without symbolic links, and the temporary directory of a Mac has one.
+  # The temporary directory of a Mac is behind a symbolic link. install.sh resolves it, and the command from Homebrew does not.
   product=$(cd "$(mktemp -d)" && pwd -P)
   mkdir "$product/payload"
   release_asset "$tag" build-record.json "$product/build-record.json"
