@@ -10,11 +10,13 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
+import io.github.amichne.kast.protocol.contract.InspectionRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
@@ -80,6 +82,11 @@ internal sealed interface HostedRequest {
         val request: ChangeRestoreRequest,
     ) : Change
 
+    data class CleanUp(
+        override val root: CanonicalWorkspaceRoot,
+        val request: ChangeCleanupRequest,
+    ) : Change
+
     sealed interface Read : HostedRequest
 
     data class Query(override val root: CanonicalWorkspaceRoot, val request: QueryRunRequest) : Read
@@ -96,6 +103,11 @@ internal sealed interface HostedRequest {
     data class PlanCallReplacement(
         override val root: CanonicalWorkspaceRoot,
         val request: CallReplacementPlanRequest,
+    ) : Read
+
+    data class Inspect(
+        override val root: CanonicalWorkspaceRoot,
+        val request: InspectionRunRequest,
     ) : Read
 }
 
@@ -144,7 +156,8 @@ internal object HostedRequests {
                 }
                 "CHANGE_APPLY",
                 "CHANGE_RECOVER",
-                "CHANGE_RESTORE" -> {
+                "CHANGE_RESTORE",
+                "CHANGE_CLEANUP" -> {
                     val effect = Json.decodeFromString<HostedChangeRequestDocument>(raw)
                     if (effect.root != root.value) return rejected
                     val envelope =
@@ -165,6 +178,10 @@ internal object HostedRequests {
                             decode(CanonicalOperationWireBindings.changeRestore.decodeRequest(envelope)) {
                                 HostedRequest.RestoreChange(root, it)
                             }
+                        HostedChangeRequestType.CHANGE_CLEANUP ->
+                            decode(CanonicalOperationWireBindings.changeCleanup.decodeRequest(envelope)) {
+                                HostedRequest.CleanUp(root, it)
+                            }
                     }
                 }
                 "QUERY_RUN",
@@ -172,6 +189,7 @@ internal object HostedRequests {
                 "DIAGNOSTIC_CHECK",
                 "DECLARED_EFFECTS_CHECK",
                 "CALL_REPLACEMENT_PLAN",
+                "INSPECTION_RUN",
                 "CHANGE_PLAN" -> {
                     if (json.keySet() != setOf("type", "root", "document")) return rejected
                     val envelope =
@@ -203,6 +221,10 @@ internal object HostedRequests {
                         "CALL_REPLACEMENT_PLAN" ->
                             decode(CanonicalOperationWireBindings.callReplacementPlan.decodeRequest(envelope)) {
                                 HostedRequest.PlanCallReplacement(root, it)
+                            }
+                        "INSPECTION_RUN" ->
+                            decode(CanonicalOperationWireBindings.inspectionRun.decodeRequest(envelope)) {
+                                HostedRequest.Inspect(root, it)
                             }
                         else -> rejected
                     }
@@ -327,4 +349,5 @@ private enum class HostedChangeRequestType {
     CHANGE_APPLY,
     CHANGE_RECOVER,
     CHANGE_RESTORE,
+    CHANGE_CLEANUP,
 }

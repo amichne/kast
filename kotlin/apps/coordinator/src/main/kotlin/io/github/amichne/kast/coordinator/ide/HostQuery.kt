@@ -71,6 +71,23 @@ sealed interface HostOperation {
             fun admit(request: PreparedOperationRequest): Refinement<Restore, HostFailure> =
                 when (request.hostedEffect) {
                     HostedRequestEffect.ChangeRestore -> Refinement.Refined(Restore(request))
+                    HostedRequestEffect.ChangeCleanup,
+                    is HostedRequestEffect.ChangePlan,
+                    is HostedRequestEffect.ChangeApply,
+                    is HostedRequestEffect.ChangeRecover,
+                    is HostedRequestEffect.QueryRun,
+                    is HostedRequestEffect.Operation -> Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)
+                }
+        }
+    }
+
+    /** The Host inspects and writes in one call, so no plan identity correlates it. */
+    class Cleanup private constructor(override val request: PreparedOperationRequest) : Change {
+        companion object {
+            fun admit(request: PreparedOperationRequest): Refinement<Cleanup, HostFailure> =
+                when (request.hostedEffect) {
+                    HostedRequestEffect.ChangeCleanup -> Refinement.Refined(Cleanup(request))
+                    HostedRequestEffect.ChangeRestore,
                     is HostedRequestEffect.ChangePlan,
                     is HostedRequestEffect.ChangeApply,
                     is HostedRequestEffect.ChangeRecover,
@@ -101,6 +118,7 @@ sealed interface HostOperation {
                             kind == HostedMutationOperation.CHANGE_RECOVER &&
                                 effect.planIdentity.value == identity.value
                         HostedRequestEffect.ChangeRestore,
+                        HostedRequestEffect.ChangeCleanup,
                         is HostedRequestEffect.ChangePlan,
                         is HostedRequestEffect.QueryRun,
                         is HostedRequestEffect.Operation -> false
@@ -133,7 +151,8 @@ enum class HostReadOperation(val canonical: CanonicalOperation) {
     SOURCE_READ(CanonicalOperation.SOURCE_READ),
     DIAGNOSTIC_CHECK(CanonicalOperation.DIAGNOSTIC_CHECK),
     DECLARED_EFFECTS_CHECK(CanonicalOperation.DECLARED_EFFECTS_CHECK),
-    CALL_REPLACEMENT_PLAN(CanonicalOperation.CALL_REPLACEMENT_PLAN);
+    CALL_REPLACEMENT_PLAN(CanonicalOperation.CALL_REPLACEMENT_PLAN),
+    INSPECTION_RUN(CanonicalOperation.INSPECTION_RUN);
 
     companion object {
         fun admit(operation: CanonicalOperation): Refinement<HostReadOperation, HostFailure> =

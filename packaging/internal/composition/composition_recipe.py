@@ -45,6 +45,8 @@ ROOTS = tuple(
         "intellij.platform.lang.impl.backend",
         "intellij.platform.editor.backend",
         "intellij.kotlin.codeInsight.base",
+        # The inspections of `kast inspection run` and `kast edit cleanup`. It brings the intentions module.
+        "intellij.kotlin.codeInsight.inspections",
         "intellij.platform.indexing.impl",
         # 263 declares the idePlatformKind extension point and its JVM, JS, Wasm, Native and
         # common kinds here; Gradle import fails with an empty platform kind list without it.

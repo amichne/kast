@@ -258,7 +258,8 @@ private fun HostExchange.HostRejected.canRetryReadiness(operation: HostOperation
         is HostOperation.Supertype ->
             recovery == HostedPresemanticRecovery.ModelReload || isMovedHostedRead(document.value)
         is HostOperation.Plan,
-        is HostOperation.Restore -> recovery == HostedPresemanticRecovery.ModelReload
+        is HostOperation.Restore,
+        is HostOperation.Cleanup -> recovery == HostedPresemanticRecovery.ModelReload
         is HostOperation.Mutation,
         HostOperation.Status -> false
     }

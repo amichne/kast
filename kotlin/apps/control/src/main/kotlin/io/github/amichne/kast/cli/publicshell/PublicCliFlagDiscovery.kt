@@ -10,7 +10,8 @@ internal fun flagDescriptor(
 ): PublicCliFlagDescriptor {
     if (command == PublicCliCommandId.DESCRIBE) return describeFlag(flag)
     if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) return diagnosticFlagDescriptor(flag, input)
-    if (command.takesOnlyRequest || command == PublicCliCommandId.EDIT_RESTORE) return describeFlag(flag)
+    if (command.takesOnlyRequest || command.inspects || command == PublicCliCommandId.EDIT_RESTORE)
+        return describeFlag(flag)
     val schema = QueryFlagSchemas(input).schema(flag)
     return PublicCliFlagDescriptor(
         flag.spelling,
@@ -108,7 +109,8 @@ private class QueryFlagSchemas(private val input: JsonObject) {
             PublicCliFlag.EDIT,
             PublicCliFlag.KEEP,
             PublicCliFlag.OVERWRITE -> null
-            // The commands about a rule read these files; no query field carries them.
+            // The commands about a rule or an inspection profile read these files; no query field carries them.
+            PublicCliFlag.PROFILE,
             PublicCliFlag.RULE,
             PublicCliFlag.BASELINE -> null
             // A presentation choice of the rule check command; no query field carries it.

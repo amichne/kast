@@ -348,17 +348,28 @@ private fun HostOperation.runnerControlsResponse(): Boolean =
         is HostOperation.Read ->
             when (val effect = request.hostedEffect) {
                 is HostedRequestEffect.QueryRun -> effect.executionMode == QueryExecutionModeDocument.RUNNER_CONTROLLED
-                is HostedRequestEffect.Operation -> effect.operation == CanonicalOperation.CALL_REPLACEMENT_PLAN
+                is HostedRequestEffect.Operation -> effect.operation in WHOLE_SELECTION_READS
                 HostedRequestEffect.ChangeRestore,
+                HostedRequestEffect.ChangeCleanup,
                 is HostedRequestEffect.ChangePlan,
                 is HostedRequestEffect.ChangeApply,
                 is HostedRequestEffect.ChangeRecover -> false
             }
         HostOperation.Status,
         is HostOperation.Classes,
-        is HostOperation.Supertype,
-        is HostOperation.Change -> false
+        is HostOperation.Supertype -> false
+        is HostOperation.Change ->
+            when (this) {
+                // A cleanup inspects its whole selection before it writes.
+                is HostOperation.Cleanup -> true
+                is HostOperation.Plan,
+                is HostOperation.Restore,
+                is HostOperation.Mutation -> false
+            }
     }
+
+/** A part of the answer is worth nothing here, so the Host reads to the end without a deadline of its own. */
+private val WHOLE_SELECTION_READS = setOf(CanonicalOperation.CALL_REPLACEMENT_PLAN, CanonicalOperation.INSPECTION_RUN)
 
 /** Re-prove the exact physical settings owner; neither aliases nor a nearest ancestor can replace it. */
 internal fun admitObservedHostedRoot(path: Path): Refinement<CanonicalRoot, HostFailure> =

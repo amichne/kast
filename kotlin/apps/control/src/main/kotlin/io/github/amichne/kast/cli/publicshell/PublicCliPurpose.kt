@@ -41,6 +41,14 @@ internal fun publicCliDescription(command: PublicCliCommandId): String =
             "End an edit that stopped before Kast could confirm it. The file gets the content from before the edit, " +
                 "also after a stop of the IDE process. Kast never overwrites content that it does not know, " +
                 "unless --overwrite names the file."
+        PublicCliCommandId.INSPECTION_RUN ->
+            "Run the inspections that an IntelliJ inspection profile enables on the Kotlin files of one path. " +
+                "Writes no file. Each finding says whether kast edit cleanup can apply its edit. The answer is " +
+                "partial when an inspection or a file was not read, and it names each one."
+        PublicCliCommandId.EDIT_CLEANUP ->
+            "Apply the edits of the cleanup inspections that an IntelliJ inspection profile enables on the Kotlin " +
+                "files of one path. Kast writes only edits after which the file still compiles, and only while each " +
+                "file has the content that it inspected. The answer lists the applied edits and each finding that stays."
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

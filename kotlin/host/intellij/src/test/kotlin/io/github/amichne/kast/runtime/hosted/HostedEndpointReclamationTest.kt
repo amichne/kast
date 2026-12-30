@@ -235,6 +235,7 @@ class HostedEndpointReclamationTest {
             "CHANGE_APPLY",
             "CHANGE_RECOVER",
             "CHANGE_RESTORE",
+            "CHANGE_CLEANUP",
         )
 
     private fun deadPid(): Long {

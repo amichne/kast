@@ -45,11 +45,13 @@ class OperationRegistryContractTest {
                 "diagnostic.check",
                 "declared-effects.check",
                 "call-replacement.plan",
+                "inspection.run",
                 "change.run",
                 "change.plan",
                 "change.apply",
                 "change.recover",
                 "change.restore",
+                "change.cleanup",
             ),
             CanonicalOperation.entries.map { it.id.value },
         )

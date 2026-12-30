@@ -106,6 +106,7 @@ private fun replayCommand(
         is PublicCliCommand.RuleBaseline -> session(ReplayOperation.RULE_BASELINE, command.workspace)
         is PublicCliCommand.PlanCallReplacement -> session(ReplayOperation.CALL_REPLACEMENT_PLAN, command.workspace)
         is PublicCliCommand.RestoreEdit -> session(ReplayOperation.EDIT_RESTORE, command.workspace)
+        is PublicCliCommand.Inspect -> session(ReplayOperation.INSPECTION, command.workspace)
         is PublicCliCommand.Sites -> session(ReplayOperation.SITES, command.workspace)
         is PublicCliCommand.Affected -> session(ReplayOperation.AFFECTED, command.workspace)
         is PublicCliCommand.Impact -> session(ReplayOperation.IMPACT, command.workspace)
@@ -228,6 +229,7 @@ private fun replayInputReadFailure(failure: PublicCliInputFailure): PublicPrepar
         is RuleFileFailure,
         is RuleBaselineFailure,
         is RuleSarifFailure,
+        is InspectionProfileUnread,
         is QueryFileFailure -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         PublicInputReadFailure.TOO_LARGE -> publicFailure(ToolRpcFailure.REQUEST_TOO_LARGE)
     }

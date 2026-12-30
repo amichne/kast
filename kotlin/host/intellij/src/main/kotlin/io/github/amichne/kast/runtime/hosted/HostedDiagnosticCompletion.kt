@@ -9,5 +9,6 @@ internal fun HostedRequest.Read.completionPolicy(): HostedReadCompletionPolicy =
         is HostedRequest.Query,
         is HostedRequest.Source,
         is HostedRequest.DeclaredEffectsCheck,
-        is HostedRequest.PlanCallReplacement -> HostedReadCompletionPolicy.HOST_CONTAINMENT
+        is HostedRequest.PlanCallReplacement,
+        is HostedRequest.Inspect -> HostedReadCompletionPolicy.HOST_CONTAINMENT
     }

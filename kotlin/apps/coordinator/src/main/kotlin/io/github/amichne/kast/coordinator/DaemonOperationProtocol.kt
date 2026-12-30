@@ -9,9 +9,11 @@ import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
 import io.github.amichne.kast.protocol.contract.CallReplacementPlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
+import io.github.amichne.kast.protocol.contract.ChangeCleanupRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ChangeRestoreRequest
+import io.github.amichne.kast.protocol.contract.InspectionRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadAnchorDocumentFailure
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -91,6 +93,8 @@ sealed interface DaemonChangeAction {
     @Serializable @SerialName("recover") data class Recover(val request: ChangeRecoverRequest) : EditStep
 
     @Serializable @SerialName("restore") data class Restore(val request: ChangeRestoreRequest) : DaemonChangeAction
+
+    @Serializable @SerialName("cleanup") data class Cleanup(val request: ChangeCleanupRequest) : DaemonChangeAction
 }
 
 /** The canonical request keeps its concrete type across the RPC boundary. */
@@ -103,6 +107,10 @@ sealed interface DaemonCanonicalRead {
     @Serializable
     @SerialName("call_replacement_plan")
     data class CallReplacementPlan(val request: CallReplacementPlanRequest) : DaemonCanonicalRead
+
+    @Serializable
+    @SerialName("inspection_run")
+    data class InspectionRun(val request: InspectionRunRequest) : DaemonCanonicalRead
 }
 
 @Serializable

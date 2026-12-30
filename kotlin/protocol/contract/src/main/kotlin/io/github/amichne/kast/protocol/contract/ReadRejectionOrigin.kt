@@ -110,6 +110,22 @@ fun CallReplacementPlanRejection.rejectionOrigin(): ReadRejectionOrigin =
         is CallReplacementPlanRejection.Read -> ReadRejectionOrigin.PROOF
     }
 
+/** A profile and a path come from the caller. Only the state of the IDE is no fault of the request. */
+fun InspectionRunRejection.rejectionOrigin(): ReadRejectionOrigin =
+    when (this) {
+        is InspectionRunRejection.Profile,
+        is InspectionRunRejection.Scope -> ReadRejectionOrigin.REQUEST
+        is InspectionRunRejection.Read -> ReadRejectionOrigin.PROOF
+    }
+
+fun ChangeCleanupRejection.rejectionOrigin(): ReadRejectionOrigin =
+    when (this) {
+        is ChangeCleanupRejection.Inspection -> cause.rejectionOrigin()
+        ChangeCleanupRejection.EarlierEditUnfinished,
+        ChangeCleanupRejection.EditRecordsUnavailable,
+        ChangeCleanupRejection.SourceChanged -> ReadRejectionOrigin.PROOF
+    }
+
 /** A file whose content only the user can judge is no fault of the request, and neither is an unreadable record. */
 fun ChangeRestoreRejection.rejectionOrigin(): ReadRejectionOrigin =
     when (this) {

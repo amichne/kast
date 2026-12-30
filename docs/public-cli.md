@@ -410,6 +410,25 @@ The order of the decisions is fixed:
 The record is an addition to the journal. Kast deletes neither the journal entry nor the stored original.
 A command that cannot name an edit or its file exits `2`. Each other rejection exits `10`.
 
+## Run an inspection profile
+
+`kast inspection run` runs the operation `inspection.run`, and `kast edit cleanup` runs `change.cleanup`. Both take `--path` and `--profile`.
+[Run your inspection profile](public/inspections.mdx) explains the answers to users.
+The CLI reads the profile and sends its text, so the Host never selects a profile of its own.
+The order of the decisions is fixed:
+
+1. Read the profile over the defaults of the installed IDE. A profile that enables no inspection of Kotlin source gives `NOTHING_ENABLED`.
+2. Select the Kotlin source files at the path. The imported Gradle model decides which files are source.
+3. Run each enabled local inspection on each file, with its scopes and suppressions. `gaps` names each inspection and file that
+   Kast did not read. With a gap, the answer is partial.
+4. For a cleanup, compute the edit of each finding on a copy of the file. Keep an edit out when it needs a choice, changes another
+   file, overlaps another edit, or adds a compiler error.
+5. Check each file against the inspected bytes. One changed file gives `SOURCE_CHANGED`, and Kast writes no file.
+6. Write the files in one write action. `remaining` holds the findings of step 3 that no edit ended, at their places before the write.
+
+A profile or a path that the caller can correct exits `2`. Findings do not change the exit status.
+Each other rejection and each partial answer exits `10`.
+
 ## Read output and exit status
 
 Semantic commands emit the existing RPC outcome in JSON with a final newline by default.

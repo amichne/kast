@@ -21,6 +21,9 @@ private data class SupertypeRequest(val root: String, val qualifiedName: String,
 private data class RestoreRequest(val root: String, val document: String, val type: String = "CHANGE_RESTORE")
 
 @Serializable
+private data class CleanupRequest(val root: String, val document: String, val type: String = "CHANGE_CLEANUP")
+
+@Serializable
 private data class MutationRequest(
     val root: String,
     val type: HostedMutationOperation,
@@ -38,6 +41,7 @@ fun HostOperation.encodeControlRequest(root: CanonicalRoot): ByteArray {
             is HostOperation.Supertype -> controlJson.encodeToString(SupertypeRequest(path, name.value))
             is HostOperation.Plan -> controlJson.encodeToString(PlanRequest(path, request.document))
             is HostOperation.Restore -> controlJson.encodeToString(RestoreRequest(path, request.document))
+            is HostOperation.Cleanup -> controlJson.encodeToString(CleanupRequest(path, request.document))
             is HostOperation.Mutation -> controlJson.encodeToString(MutationRequest(path, kind, request.document))
             is HostOperation.Read -> controlJson.encodeToString(ReadRequest(path, kind, request.document))
         }

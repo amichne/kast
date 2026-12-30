@@ -29,10 +29,12 @@
         "DIAGNOSTIC_CHECK",
         "DECLARED_EFFECTS_CHECK",
         "CALL_REPLACEMENT_PLAN",
+        "INSPECTION_RUN",
         "CHANGE_PLAN",
         "CHANGE_APPLY",
         "CHANGE_RECOVER",
-        "CHANGE_RESTORE"
+        "CHANGE_RESTORE",
+        "CHANGE_CLEANUP"
       ]
     },
     "descriptor": {
@@ -2203,15 +2205,17 @@
               "diagnostic.check",
               "declared-effects.check",
               "call-replacement.plan",
+              "inspection.run",
               "change.plan",
               "change.apply",
               "change.recover",
-              "change.restore"
+              "change.restore",
+              "change.cleanup"
             ]
           },
           "uniqueItems": true,
           "minItems": 1,
-          "maxItems": 10
+          "maxItems": 12
         }
       }
     },
