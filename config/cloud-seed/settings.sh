@@ -55,6 +55,7 @@ cloud_seed_container() {
     /mnt/kast/config/cloud-session/environment packages
     mkdir -p "$(dirname "$CHECKOUT")"
     git config --global --add safe.directory /mnt/kast
+    git config --global --add safe.directory /mnt/kast/.git
     git clone --quiet --no-local /mnt/kast "$CHECKOUT"
     chown -R "$CLOUD_SEED_USER" "$CHECKOUT"
     if [[ -d /out ]]; then chown "$CLOUD_SEED_USER" /out; fi'

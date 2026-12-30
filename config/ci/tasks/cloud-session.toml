@@ -56,6 +56,7 @@ trap 'docker rm --force "$container" >/dev/null' EXIT
 docker exec --user root --env HOME=/root "$container" bash -euo pipefail -c '
   if [[ $CHECKOUT != /home/ubuntu/* ]]; then /source/config/cloud-session/environment packages; fi
   git config --global --add safe.directory /source
+  git config --global --add safe.directory /source/.git
   mkdir -p "$(dirname "$CHECKOUT")" /mnt/kast
   git clone --quiet --no-local --no-checkout /source "$CHECKOUT"
   git -C "$CHECKOUT" archive HEAD .agents/setup .agents/resume config/cloud-session config/cloud-seed install.sh | tar -C /mnt/kast -xf -
