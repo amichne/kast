@@ -167,8 +167,8 @@ exact each time, so expect a difference in time or cost and none in trusted answ
 
 These steps start no model. If one fails, the run does not start.
 
-1. **Check the machine** with `tool_suites_run.py check`. It proves the sandbox, the login and the installed Kast. Linux needs bubblewrap and permission to make user namespaces, which `mise run answer-truth:bubblewrap` installs and tests. `NO_ISOLATION` means that the
-   machine permits no sandbox, so no session can run there. On macOS this also happens inside another `sandbox-exec`, so start the run from a plain terminal. Each block repeats this check.
+1. **Check the machine** with `tool_suites_run.py check`. It checks isolation, local provider settings and the installed Kast. It cannot verify a remote login.
+   Linux needs bubblewrap and permission to make user namespaces. Run `mise run answer-truth:bubblewrap` to install and test it. `NO_ISOLATION` means the CLI harness cannot isolate the session. On macOS this also happens inside another `sandbox-exec`, so start the run from a plain terminal. Each block repeats this check.
 2. **Install the Kast of the block.** On a Mac, first run `brew install amichne/tap/kast`, because that command installs each build there. A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
 3. **Build both checkouts.** For http4k, run `kspKotlin`, `:http4k-template-rocker:compileTestRocker` and `:http4k-connect-ksp-generator:kspTestKotlin`. Without the
    last two, Kast misses generated sources of tests, and 3 functions and each search for `toList` over `connect` stay undecided. For Konsist, run `:lib:testClasses`.
@@ -215,8 +215,8 @@ These steps start no model. If one fails, the run does not start.
 **These numbers are for Sonnet, and none exists for Sol or Luna.** After `before-1`, multiply its mean cost by the 58 sessions, and stop if the result is
 more than the limit.
 
-Codex reports tokens and no cost, so [the provider](tool_suites_provider.py) multiplies them by the list prices of 30 December 2026. With a ChatGPT login this
-is no bill, but it gives the limit and the report one unit. Each session gets a context of 272,000 tokens, because a larger request has another price.
+Codex reports tokens and no cost, so [the provider](tool_suites_provider.py) multiplies them by the list prices of 30 December 2026. The limit and the report use the same estimate.
+Each session gets a context of 272,000 tokens, because a larger request has another price.
 
 | | Sessions | Cost | Session time |
 | --- | ---: | ---: | ---: |
@@ -304,8 +304,9 @@ an exceeded entry there.
 
 ## Commands
 
-The settings are environment variables. [The harness](tool_suites_agent.py) and [the provider](tool_suites_provider.py) list them, and stop when one is missing.
-They need Linux with bubblewrap or a Mac, and no root. Install the agent program outside `/tmp`, which no session can read.
+For a spot check with no new agent login, [use an existing session](#use-an-existing-session).
+For CLI runs, [the harness](tool_suites_agent.py) and [the provider](tool_suites_provider.py) list the required environment variables.
+The CLI runs as a non-root user on Linux with bubblewrap or on a Mac. Install the agent program outside `/tmp`, which the sandbox hides.
 
 ```sh
 python3 replacement_workspace.py write --out REPLACEMENT      # the project of call-replacement
@@ -322,12 +323,37 @@ Build both checkouts before a run, and [install Kast from the latest main](../AG
 Kast cannot analyze generated sources and gives partial answers. To make the cases again, see the usage text of
 [`tool_suites_freeze.py`](tool_suites_freeze.py).
 
+### Use an existing session
+
+From `experiments/answer-truth`, prepare a question for the agent you already have. The commands need no provider, API key or Codex login.
+Choose a new directory outside the project. The `kast` arm checks the installed version and project readiness and includes the skill.
+Use `source` in a separate session without Kast for the same question. The `kast-before` arm checks for 0.0.6305 and copies the skill from
+`d5ba3cb6a`. The `guided` arm also names the relevant section in the current skill.
+
+```sh
+export TOOL_SUITES_HTTP4K=/path/to/pinned/http4k
+export TOOL_SUITES_KAST_VERSION=0.0.6372  # set this to the build under test
+case_id=library-uses-atomics
+task="$(mktemp -d)/task"
+python3 tool_suites_run.py session "$case_id" kast --out "$task"
+# After the agent saves its reply
+python3 tool_suites_run.py grade "$case_id" "$task/tmp/answer.json"
+```
+
+The caller supplies isolation. Give the agent the pinned project and `$task` at their original paths, with write access only to `$task/tmp`.
+Keep the harness, answer key, build output and other sessions out of view. Have it read `$task/question.txt` and save its reply in `$task/tmp/answer.json`.
+Grade outside the session. Only an exact answer marked complete exits with status 0. A different verdict exits with 1.
+Keep these checks separate from the comparison because they supply no timing or cost records.
+
+### Run the comparison
+
 The [next comparison](#next-comparison-the-plan) has its own command, because one Kast can be installed at a time. It costs money.
+A separate Codex CLI requires `CODEX_API_KEY` and uses a fresh, empty Codex home. It never copies or updates your current login.
 
 ```sh
 export ANSWER_TRUTH_REPLACE_INSTALLATION=1 ANSWER_TRUTH_WORK=DIRECTORY
 export TOOL_SUITES_PROVIDER=codex TOOL_SUITES_MODEL=gpt-6.2-sol                    # or gpt-6-luna; or claude and its model
-python3 tool_suites_run.py check source kast                                       # the sandbox, the login and Kast; no cost
+python3 tool_suites_run.py check source kast                                       # the sandbox, local settings and Kast
 install() { ANSWER_TRUTH_BUILD=$1 ../../config/answer-truth/answer-truth install; }     # `kast upgrade` has only the newest builds
 python3 tool_suites_run.py plan --seed SEED                                        # the sessions in their order
 python3 tool_suites_ask.py --arm kast --out ANSWERS.jsonl                          # the questions without an agent; no cost

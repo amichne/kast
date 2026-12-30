@@ -7,8 +7,8 @@ Settings, all from the environment:
   TOOL_SUITES_MODEL     The model of each session, such as `claude-sonnet-5-6`, `gpt-6.2-sol` or `gpt-6-luna`.
   TOOL_SUITES_EFFORT    The effort level; `low` when it is not set.
 
-Claude Code uses its own login or ANTHROPIC_API_KEY. Codex uses CODEX_API_KEY if it is set, and otherwise the `auth.json` of a
-ChatGPT login in CODEX_HOME or `~/.codex`.
+Claude Code uses its own login or ANTHROPIC_API_KEY. A separate Codex process needs CODEX_API_KEY.
+Use `tool_suites_run.py session` to answer in an existing session without starting a second agent.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ class Prices:
 
 
 # https://developers.openai.com/api/docs/pricing on 30 December 2026: standard service, short context, 30 minutes of cache.
-# Codex reports tokens and no cost. With a ChatGPT login nobody pays these prices, but they still give one unit for all sessions.
+# Codex reports tokens. The budget and report use the same list prices to estimate cost.
 CODEX_PRICES: Mapping[str, Prices] = {
     "gpt-6.2-sol": Prices(2.00, 0.10, 2.50, 10.00),
     "gpt-6-luna": Prices(0.10, 0.01, 0.125, 0.50),
@@ -88,21 +88,15 @@ class Subject:
         return subject
 
 
-class CodexLogin(Enum):
-    API_KEY = "api-key"
-    CHATGPT = "chatgpt"
-
-
 def codex_home() -> Path:
     return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
 
 
-def codex_login() -> CodexLogin:
-    if os.environ.get("CODEX_API_KEY", "").strip():
-        return CodexLogin.API_KEY
-    if (codex_home() / "auth.json").is_file():
-        return CodexLogin.CHATGPT
-    raise SetupError(f"MISSING_CREDENTIAL: set CODEX_API_KEY, or sign in with `codex login` so that {codex_home() / 'auth.json'} exists")
+def codex_key() -> str:
+    key = os.environ.get("CODEX_API_KEY", "").strip()
+    if not key:
+        raise SetupError("MISSING_CREDENTIAL: use `tool_suites_run.py session` in the current session or set CODEX_API_KEY for a separate CLI")
+    return key
 
 
 def described(subject: Subject) -> dict[str, str]:
@@ -112,7 +106,8 @@ def described(subject: Subject) -> dict[str, str]:
         case Provider.CLAUDE:
             return said | {"cost": "reported by Claude Code"}
         case Provider.CODEX:
-            return said | {"login": codex_login().value, "cost": f"list price: {CODEX_PRICES[subject.model]}"}
+            codex_key()
+            return said | {"login": "api-key", "cost": f"list price: {CODEX_PRICES[subject.model]}"}
 
 
 # Starting a session.
@@ -120,7 +115,7 @@ def described(subject: Subject) -> dict[str, str]:
 # A session gets these variables and no other one, so that no token or setting of the operator enters it.
 _PASSED = ("HOME", "PATH", "LANG", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE", "JAVA_HOME", "JAVA_TOOL_OPTIONS", "GRADLE_USER_HOME")
 _PASSED_TO_CLAUDE = ("ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "NODE_EXTRA_CA_CERTS")
-_PASSED_TO_CODEX = ("CODEX_API_KEY", "CODEX_CA_CERTIFICATE", "OPENAI_BASE_URL")
+_PASSED_TO_CODEX = ("CODEX_CA_CERTIFICATE", "OPENAI_BASE_URL")
 TOOLS = "Bash,Read,Grep,Glob"
 
 
@@ -151,13 +146,9 @@ def launch(subject: Subject, work: Path, session: Path, temporary: Path) -> Laun
                 common | _present(_PASSED_TO_CLAUDE) | {"CLAUDE_CODE_TMPDIR": str(temporary)}, (home / ".claude", home / ".claude.json"),
             )
         case Provider.CODEX:
+            key = codex_key()
             own = session / "codex"
             own.mkdir()
-            match codex_login():
-                case CodexLogin.API_KEY:
-                    pass
-                case CodexLogin.CHATGPT:
-                    shutil.copy(codex_home() / "auth.json", own / "auth.json")
             return Launch(
                 [_tool("codex"), "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
                  "--disable", "plugins", "--disable", "apps", "--no-subagents", "--web-search", "disabled",
@@ -166,26 +157,8 @@ def launch(subject: Subject, work: Path, session: Path, temporary: Path) -> Laun
                  # A login shell can replace PATH. Claude Code reads no instructions of the checkout either.
                  "-c", "allow_login_shell=false", "-c", "project_doc_max_bytes=0", "-c", f"model_context_window={SHORT_CONTEXT}",
                  "--model", subject.model, "--effort", subject.effort, "--cd", str(work), "-"],
-                common | _present(_PASSED_TO_CODEX) | {"CODEX_HOME": str(own)}, (own,),
+                common | _present(_PASSED_TO_CODEX) | {"CODEX_HOME": str(own), "CODEX_API_KEY": key}, (own,),
             )
-
-
-def finish(subject: Subject, session: Path) -> None:
-    """Keep a login that the program renewed. The old one stops working then, so the next session needs the new one."""
-    match subject.provider:
-        case Provider.CLAUDE:
-            pass
-        case Provider.CODEX:
-            match codex_login():
-                case CodexLogin.API_KEY:
-                    pass
-                case CodexLogin.CHATGPT:
-                    kept, used = codex_home() / "auth.json", session / "codex" / "auth.json"
-                    if used.is_file() and used.read_bytes() != kept.read_bytes() and "tokens" in json.loads(used.read_text(encoding="utf-8")):
-                        renewed = kept.with_name("auth.json.renewed")
-                        # `copy` keeps the mode, so that no other user can read the login.
-                        shutil.copy(used, renewed)
-                        renewed.replace(kept)
 
 
 def program_version(subject: Subject) -> list[str]:
