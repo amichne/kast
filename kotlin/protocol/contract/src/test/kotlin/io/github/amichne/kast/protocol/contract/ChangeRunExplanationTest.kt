@@ -20,6 +20,21 @@ class ChangeRunExplanationTest {
     }
 
     @Test
+    fun `a changed Gradle file is a named cause and the caller finds the target again`() {
+        for (phase in ChangeRunPhase.entries) {
+            val explanation = ChangeRunExplanation.ModelRefresh(phase)
+
+            assertEquals(ChangeNextAction.FIND_TARGET_AGAIN, explanation.nextAction)
+            assertEquals(ChangeSourceState.UNCHANGED, explanation.source)
+            assertEquals(
+                "A Gradle file changed after Kast imported the project, so the target reference is out of date. " +
+                    "Run kast find again and use the new reference. Kast did not change the source.",
+                explanation.message,
+            )
+        }
+    }
+
+    @Test
     fun `an expression body names the unsupported form`() {
         val explanation = ChangeRunExplanation.Planning(ChangePlanRejection.BLOCK_BODY_REQUIRED)
 

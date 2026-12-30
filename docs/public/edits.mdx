@@ -178,6 +178,8 @@ Before you apply a plan with your own tool, check these points:
 
 If a source directory of the workspace was created after Kast imported it, Kast rejects each edit before it writes, because a declaration there can change what the edit means. `error.explanation.message` names the directories and the `kast stop` command to run. `next_action` is `READ_PHASE_DOCUMENT`, and `error.plan` holds `SOURCE_ROOTS_NOT_IMPORTED` with the same directories in `roots`. Run the command, find the target again, then send the edit again so that Kast imports the workspace.
 
+If a Gradle file changed after Kast imported the project, such as `build.gradle.kts` or `gradle.properties`, Kast refuses the edit before it writes. A new import makes each earlier reference invalid, so Kast does not send the edit again itself. `next_action` is `FIND_TARGET_AGAIN`: run `kast find`, which imports the project again, then send the edit with the new reference.
+
 The two compiler fields are present only when the edited file has compiler errors. Lines and columns refer to the file with the edit in it, not to the restored file.
 
 When `source` is `UNCONFIRMED`, `next_action` is always `INSPECT_SOURCE`. Look at the file and the diff, then [restore the file](#restore-the-file-after-an-interrupted-edit) before you edit again.

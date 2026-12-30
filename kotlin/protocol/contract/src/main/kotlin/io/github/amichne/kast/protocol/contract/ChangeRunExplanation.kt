@@ -152,6 +152,33 @@ sealed interface ChangeRunExplanation {
         )
     }
 
+    /**
+     * The Host refused a phase, because a Gradle file changed after the import that issued the target. It compares the
+     * files before it starts the phase, so the source is always unchanged.
+     */
+    @Serializable
+    @SerialName("MODEL_REFRESH")
+    data class ModelRefresh
+    private constructor(
+        val phase: ChangeRunPhase,
+        override val source: ChangeSourceState,
+        override val message: String,
+        @SerialName("next_action") override val nextAction: ChangeNextAction,
+    ) : ChangeRunExplanation {
+        constructor(
+            phase: ChangeRunPhase
+        ) : this(
+            phase,
+            ChangeSourceState.UNCHANGED,
+            explain(
+                "A Gradle file changed after Kast imported the project, so the target reference is out of date. " +
+                    FIND_AGAIN,
+                ChangeSourceState.UNCHANGED,
+            ),
+            ChangeNextAction.FIND_TARGET_AGAIN,
+        )
+    }
+
     /** A phase answered outside its contract. */
     @Serializable
     @SerialName("PHASE")
