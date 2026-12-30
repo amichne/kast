@@ -4,6 +4,7 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiReference
+import org.jetbrains.kotlin.psi.KtCollectionLiteralExpression
 import org.jetbrains.kotlin.psi.KtConstructorDelegationReferenceExpression
 import org.jetbrains.kotlin.psi.KtEnumEntrySuperclassReferenceExpression
 import org.jetbrains.kotlin.psi.KtSecondaryConstructor
@@ -66,6 +67,7 @@ internal fun anchoredReferences(element: PsiElement, references: () -> Array<Psi
             own + (callee as? KtEnumEntrySuperclassReferenceExpression)?.references.orEmpty()
         }
         is KtSecondaryConstructor -> own + element.addedDelegation()
+        is KtCollectionLiteralExpression,
         is KtWhenConditionWithExpression -> own + element.conventionReferences()
         else -> own + element.javaImplicitCalls()
     }
