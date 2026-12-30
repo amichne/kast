@@ -35,13 +35,13 @@ internal suspend fun serveHostedConnection(
                         HostedConnectionDispatch.Completed
                     }
                     is Refinement.Refined ->
-                        when (val admitted = admitHostedConnectionDispatch(request.value)) {
+                        when (admitHostedConnectionDispatch(request.value.work)) {
                             HostedConnectionRequest.Bounded -> {
                                 writer.write(dispatch(request.value))
                                 HostedConnectionDispatch.Completed
                             }
-                            is HostedConnectionRequest.RunnerControlled ->
-                                HostedConnectionDispatch.RunnerControlled(admitted.request)
+                            HostedConnectionRequest.RunnerControlled ->
+                                HostedConnectionDispatch.RunnerControlled(request.value)
                         }
                 }
             }
@@ -73,29 +73,28 @@ internal suspend fun serveHostedConnection(
 private sealed interface HostedConnectionDispatch {
     data object Completed : HostedConnectionDispatch
 
-    data class RunnerControlled(val request: HostedRequest.Read) : HostedConnectionDispatch
+    data class RunnerControlled(val request: HostedRequest) : HostedConnectionDispatch
 }
 
 private sealed interface HostedConnectionRequest {
     data object Bounded : HostedConnectionRequest
 
-    data class RunnerControlled(val request: HostedRequest.Read) : HostedConnectionRequest
+    data object RunnerControlled : HostedConnectionRequest
 }
 
-private fun admitHostedConnectionDispatch(request: HostedRequest): HostedConnectionRequest =
+private fun admitHostedConnectionDispatch(request: HostedRequest.Work): HostedConnectionRequest =
     when (request) {
         is HostedRequest.Query ->
             when (val query = request.request) {
                 is QueryRunRequest.Run ->
                     when (query.executionMode) {
                         QueryExecutionModeDocument.BOUNDED -> HostedConnectionRequest.Bounded
-                        QueryExecutionModeDocument.RUNNER_CONTROLLED ->
-                            HostedConnectionRequest.RunnerControlled(request)
+                        QueryExecutionModeDocument.RUNNER_CONTROLLED -> HostedConnectionRequest.RunnerControlled
                     }
                 is QueryRunRequest.Resume,
                 is QueryRunRequest.ReadResult -> HostedConnectionRequest.Bounded
             }
-        is HostedRequest.PlanCallReplacement -> HostedConnectionRequest.RunnerControlled(request)
+        is HostedRequest.PlanCallReplacement -> HostedConnectionRequest.RunnerControlled
         is HostedRequest.Describe,
         is HostedRequest.Refresh,
         is HostedRequest.Classes,

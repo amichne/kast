@@ -18,8 +18,6 @@ import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.limits.FileSizeLimit
-import com.intellij.platform.eel.provider.LocalEelDescriptor
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -31,17 +29,13 @@ import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARG
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_REVISION
 import io.github.amichne.kast.runtime.hosted.workspace.importedRootBuild
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import kotlin.io.path.extension
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.jetbrains.plugins.gradle.properties.GradlePropertiesFile
-import org.jetbrains.plugins.gradle.settings.GradleSettings
 
 /**
  * What a saved imported model depends on beyond its build files. A Kast upgrade keeps the model only when its import
@@ -117,7 +111,7 @@ internal enum class ManagedImportReuse {
     IMPORT_IDENTITY_CHANGED,
     TRACKER_UNAVAILABLE,
     INPUTS_UNAVAILABLE,
-    USER_PROPERTIES_UNAVAILABLE,
+    GRADLE_HOME_FILE_UNAVAILABLE,
     DIRTY,
     INPUTS_CHANGED,
     CACHED_LIBRARY_UNAVAILABLE,
@@ -140,7 +134,11 @@ internal enum class ManagedImportReuse {
 }
 
 /** Compare the native import's saved checksums with the current Gradle settings after the VFS refresh. */
-internal suspend fun managedGradleImportReuse(project: Project, root: CanonicalWorkspaceRoot): ManagedImportReuse {
+internal suspend fun managedGradleImportReuse(
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+    gradleHome: GradleHomeFiles,
+): ManagedImportReuse {
     val imported =
         when (val import = managedImport(project, root)) {
             ManagedImport.Absent -> return ManagedImportReuse.NO_IMPORTED_MODEL
@@ -161,7 +159,14 @@ internal suspend fun managedGradleImportReuse(project: Project, root: CanonicalW
             if (readAction { ModuleManager.getInstance(project).modules.isEmpty() })
                 return ManagedImportReuse.NO_IMPORTED_MODEL
     }
-    val inputs = compareGradleInputs(project, root, checksums.checksums, imported.structure)
+    val inputs =
+        compareGradleInputs(
+            project = project,
+            root = root,
+            gradleHome = gradleHome,
+            savedChecksums = checksums.checksums,
+            structure = imported.structure,
+        )
     if (inputs != ManagedImportReuse.CURRENT) return inputs
     val jdk = moduleJdkReuse(project, root)
     val reuse = if (jdk == ManagedImportReuse.CURRENT) sourceRootReuse(project, root) else jdk
@@ -207,6 +212,7 @@ private fun trackedGradleInputs(
 private suspend fun compareGradleInputs(
     project: Project,
     root: CanonicalWorkspaceRoot,
+    gradleHome: GradleHomeFiles,
     savedChecksums: Map<String, Long>,
     structure: DataNode<ProjectData>,
 ): ManagedImportReuse {
@@ -214,20 +220,20 @@ private suspend fun compareGradleInputs(
     val awareness =
         ExternalSystemApiUtil.getManager(gradle) as? ExternalSystemAutoImportAware
             ?: return ManagedImportReuse.INPUTS_UNAVAILABLE
-    val (files, userProperties) =
-        readAction {
-            awareness.getAffectedExternalProjectFilePaths(root.value, project) to gradleUserProperties(project)
-        }
-    val settings = compareGradleSettings(project, root, files, userProperties, savedChecksums)
+    val files = readAction { awareness.getAffectedExternalProjectFilePaths(root.value, project) }
+    val settings =
+        compareGradleSettings(
+            project = project,
+            root = root,
+            files = files,
+            gradleHome = gradleHome,
+            savedChecksums = savedChecksums,
+        )
     if (settings != ManagedImportReuse.CURRENT) return settings
-    return withContext(Dispatchers.IO) { cachedGradleLibraryReuse(structure, userProperties.resolveSibling("caches")) }
+    return withContext(Dispatchers.IO) {
+        cachedGradleLibraryReuse(structure, gradleHome.home.resolve("caches"))
+    }
 }
-
-private fun gradleUserProperties(project: Project): Path =
-    GradlePropertiesFile.getPropertyPathInGradleUserHome(
-        GradleSettings.getInstance(project).serviceDirectoryPath,
-        LocalEelDescriptor,
-    )
 
 private fun gradleLibraryJars(structure: DataNode<ProjectData>, cache: Path): Sequence<Path> =
     ExternalSystemApiUtil.findAllRecursively(structure, ProjectKeys.LIBRARY_DEPENDENCY)
@@ -256,7 +262,7 @@ internal suspend fun refreshManagedGradleLibraries(
 ): GradleLibraryRefresh {
     if (project.isDisposed || !TrustedProjects.isProjectTrusted(project)) return GradleLibraryRefresh.UNCHANGED
     val imported = managedImport(project, root) as? ManagedImport.Saved ?: return GradleLibraryRefresh.UNCHANGED
-    val cache = readAction { gradleUserProperties(project).resolveSibling("caches") }
+    val cache = readAction { gradleHome(project).resolve("caches") }
     return withContext(Dispatchers.IO) { refreshRecreatedJars(gradleLibraryJars(imported.structure, cache)) }
 }
 
@@ -273,19 +279,39 @@ internal suspend fun compareGradleSettings(
     project: Project,
     root: CanonicalWorkspaceRoot,
     files: List<Path>,
-    userProperties: Path,
+    gradleHome: GradleHomeFiles,
     savedChecksums: Map<String, Long>,
 ): ManagedImportReuse {
-    if (userProperties !in files && !Files.notExists(userProperties, NOFOLLOW_LINKS))
-        return ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE
-    val current = files.mapNotNull { input ->
-        if (Files.notExists(input, NOFOLLOW_LINKS)) return@mapNotNull null
-        when (val file = gradleSettingsFile(input, root, userProperties)) {
-            is Refinement.Refined -> file.value
+    val current =
+        when (val known = gradleHome.known(files)) {
+            is Refinement.Refined -> known.value.toMutableList()
+            is Refinement.Rejected -> return known.failure
+        }
+    val compared = gradleHome.files.map { it.path }.toSet()
+    for (input in files.filterNot { it in compared || Files.notExists(it, NOFOLLOW_LINKS) }) {
+        when (val file = gradleSettingsFile(input, root)) {
+            is Refinement.Refined -> current += file.value
             is Refinement.Rejected -> return file.failure
         }
     }
     return compareGradleChecksums(project = project, root = root, current = current, savedChecksums = savedChecksums)
+}
+
+/** The existing files of the home, if [listed] names each of them. */
+private fun GradleHomeFiles.known(listed: List<Path>): Refinement<List<VirtualFile>, ManagedImportReuse> {
+    val unavailable = Refinement.Rejected(ManagedImportReuse.GRADLE_HOME_FILE_UNAVAILABLE)
+    val known = mutableListOf<VirtualFile>()
+    for (file in files) {
+        when (file) {
+            // The file can appear after its refresh, and then nothing has compared its content.
+            is GradleHomeFile.Absent ->
+                if (Files.exists(file.path, NOFOLLOW_LINKS))
+                    return Refinement.Rejected(ManagedImportReuse.INPUTS_CHANGED)
+            is GradleHomeFile.Known -> if (file.path in listed) known += file.file else return unavailable
+            is GradleHomeFile.Unavailable -> return unavailable
+        }
+    }
+    return Refinement.Refined(known)
 }
 
 private suspend fun compareGradleChecksums(
@@ -299,36 +325,20 @@ private suspend fun compareGradleChecksums(
     val checksums = current.associate { it.path to it.calculateCrc(project, gradle) }
     // IntelliJ omits zero checksums, including failed reads. An external file requires positive tracker evidence.
     if (checksums.any { (path, crc) -> crc == 0L && !path.isWithin(root) })
-        return@readAction ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE
+        return@readAction ManagedImportReuse.GRADLE_HOME_FILE_UNAVAILABLE
     if (savedChecksums == checksums.filterValues { it != 0L }) ManagedImportReuse.CURRENT
     else ManagedImportReuse.INPUTS_CHANGED
 }
 
-/** The lifecycle refresh covers the workspace. Only Gradle's configured user properties can be checked outside it. */
+/** The lifecycle refresh covers the workspace. Outside it, only the files in the Gradle home can be checked. */
 private fun gradleSettingsFile(
     input: Path,
     root: CanonicalWorkspaceRoot,
-    userProperties: Path,
 ): Refinement<VirtualFile, ManagedImportReuse> {
     val unavailable = Refinement.Rejected(ManagedImportReuse.INPUTS_UNAVAILABLE)
-    if (!input.isAbsolute || input != input.normalize()) return unavailable
-    if (!input.toString().isWithin(root)) {
-        return if (input == userProperties) refreshUserProperties(input) else unavailable
-    }
+    if (!input.isAbsolute || input != input.normalize() || !input.toString().isWithin(root)) return unavailable
     val file = LocalFileSystem.getInstance().findFileByNioFile(input) ?: return unavailable
     return Refinement.Refined(file)
-}
-
-private fun refreshUserProperties(path: Path): Refinement<VirtualFile, ManagedImportReuse> {
-    val unavailable = Refinement.Rejected(ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE)
-    return try {
-        if (!Files.isRegularFile(path, NOFOLLOW_LINKS) || !Files.isReadable(path) || path.toRealPath() != path)
-            return unavailable
-        if (Files.size(path) > FileSizeLimit.getContentLoadLimit(path.extension)) return unavailable
-        IntellijWorkspaceRefreshPort.refreshGradleUserProperties(path)
-    } catch (_: IOException) {
-        unavailable
-    }
 }
 
 /** The second comparison needs the same refreshed files and project trust as the first. */
@@ -353,8 +363,10 @@ internal suspend fun admitManagedImportReuse(
     root: CanonicalWorkspaceRoot,
     endpoint: HostedEndpointService,
 ): ManagedImportReuse {
+    val gradleHome = GradleHomeFiles.refreshed(readAction { gradleHome(project) })
+    // A change from here on stays pending, so no file may be listed or read before this line.
     val comparison = endpoint.lifecycleModelInputComparison()
-    val reuse = managedGradleImportReuse(project, root)
+    val reuse = managedGradleImportReuse(project, root, gradleHome)
     Logger.getInstance(IdeLifecycleNative::class.java).info("kast_managed_import_reuse outcome=$reuse")
     if (reuse == ManagedImportReuse.CURRENT && comparison is Refinement.Refined) comparison.value.matched()
     return reuse

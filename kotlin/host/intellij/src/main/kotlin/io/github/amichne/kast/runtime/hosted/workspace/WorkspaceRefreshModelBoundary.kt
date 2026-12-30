@@ -16,6 +16,10 @@ import kotlinx.serialization.json.encodeToJsonElement
 internal class WorkspaceRefreshModelBoundary(private val revisions: HostedGradleRevision) {
     fun needsModelReload(): Boolean = revisions.pending()
 
+    fun changesSoFar(): ModelInputDemand.Before = revisions.changesSoFar()
+
+    fun coverage(demand: ModelInputDemand): ModelInputCoverage = revisions.coverage(demand)
+
     fun beginOwnedImport(): HostedGradleRevision.ImportTicket = revisions.beginOwnedImport()
 
     fun beginInputComparison(): HostedGradleRevision.InputComparison = revisions.beginInputComparison()
@@ -33,9 +37,12 @@ internal class WorkspaceRefreshModelBoundary(private val revisions: HostedGradle
             )
         else current
 
-    fun readiness(current: WorkspaceCapabilityReadiness): WorkspaceCapabilityReadiness {
+    fun readiness(
+        current: WorkspaceCapabilityReadiness,
+        demand: ModelInputDemand = ModelInputDemand.Latest,
+    ): WorkspaceCapabilityReadiness {
         if (current !is WorkspaceCapabilityReadiness.Ready) return current
-        val pending = revisions.pendingEvidence() ?: return current
+        val pending = revisions.pendingEvidence(demand) ?: return current
         return WorkspaceCapabilityReadiness.Unavailable(
             current.identity,
             WorkspaceReadinessReason.MODEL_INCOMPLETE,

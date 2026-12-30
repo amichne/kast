@@ -6,7 +6,13 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 class WorkspaceRefreshPlanCacheTest {
-    private val key = WorkspaceRefreshPlanKey(rootModel = 3, vfsStructure = 11, linkedModules = setOf("/w", "/w/a"))
+    private val key =
+        WorkspaceRefreshPlanKey(
+            rootModel = 3,
+            vfsStructure = 11,
+            linkedModules = setOf("/w", "/w/a"),
+            lastImport = 100,
+        )
 
     @Test
     fun `an unchanged key reuses the plan without planning again`() {
@@ -29,6 +35,8 @@ class WorkspaceRefreshPlanCacheTest {
                 key.copy(vfsStructure = 12),
                 key.copy(linkedModules = setOf("/w")),
                 key.copy(linkedModules = null),
+                key.copy(lastImport = 200),
+                key.copy(lastImport = null),
             )) {
             val cache = WorkspaceRefreshPlanCache()
             val planned = Planner()
@@ -57,15 +65,17 @@ class WorkspaceRefreshPlanCacheTest {
         fun plan(): WorkspaceRefreshPlan {
             calls++
             return WorkspaceRefreshPlan(
-                sessions,
-                LibraryFiles.NONE,
-                WorkspaceRefreshScopeObservation(
-                    scope = WorkspaceRefreshScopeKind.IMPORTED,
-                    recursiveRoots = 2,
-                    flatDirectories = 1,
-                    outsideLibraries = 0,
-                    planning = WorkspaceRefreshPlanning.COMPUTED,
-                ),
+                sessions = sessions,
+                libraries = LibraryFiles.NONE,
+                outsideInputs = emptyList(),
+                observation =
+                    WorkspaceRefreshScopeObservation(
+                        scope = WorkspaceRefreshScopeKind.IMPORTED,
+                        recursiveRoots = 2,
+                        flatDirectories = 1,
+                        outsideLibraries = 0,
+                        planning = WorkspaceRefreshPlanning.COMPUTED,
+                    ),
             )
         }
     }

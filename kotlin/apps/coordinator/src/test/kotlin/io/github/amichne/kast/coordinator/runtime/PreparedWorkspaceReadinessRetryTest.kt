@@ -2,6 +2,7 @@ package io.github.amichne.kast.coordinator.runtime
 
 import io.github.amichne.kast.coordinator.DaemonOperationCall
 import io.github.amichne.kast.coordinator.directOperation
+import io.github.amichne.kast.coordinator.ide.HostAttempt
 import io.github.amichne.kast.coordinator.ide.HostClassName
 import io.github.amichne.kast.coordinator.ide.HostDescriptor
 import io.github.amichne.kast.coordinator.ide.HostDocuments
@@ -12,6 +13,7 @@ import io.github.amichne.kast.coordinator.ide.HostOperation
 import io.github.amichne.kast.coordinator.ide.HostedEndpointOwnerPid
 import io.github.amichne.kast.coordinator.ide.HostedMutationOperation
 import io.github.amichne.kast.coordinator.ide.HostedPlanIdentity
+import io.github.amichne.kast.coordinator.ide.HostedPresemanticRecovery
 import io.github.amichne.kast.coordinator.ide.ObservedHost
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
@@ -35,6 +37,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -42,29 +45,33 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 class PreparedWorkspaceReadinessRetryTest {
     @Test
-    fun `prepared read reloads once and retains the exact target`() = runTest {
-        val fixture = RetryCase()
-        val preparations = WorkspacePreparations(this, fixture::open)
-        try {
-            val rejection = fixture.decode(ModelReloadDocument())
-            val demand =
-                PreparedWorkspaceDemand(preparations, { fixture.inspected() }) { workspace, operation ->
-                    fixture.invocations++
-                    assertEquals(fixture.target, workspace.target)
-                    assertSame(fixture.read, operation)
-                    if (fixture.invocations == 1) rejection else fixture.completed
-                }
-            val ready = (demand.prepare(fixture.root) as Refinement.Refined).value
-            assertEquals(WorkspaceDemandResult.Native(fixture.completed), ready.query(fixture.root, fixture.read))
-            assertEquals(2, fixture.opens)
-            assertEquals(2, fixture.invocations)
-        } finally {
-            preparations.close()
+    fun `prepared read asks for the same change after at most two preparations and retains the exact target`() =
+        runTest {
+            val fixture = RetryCase()
+            val preparations = WorkspacePreparations(this, fixture::open)
+            try {
+                val rejection = fixture.decode(ModelReloadDocument())
+                val attempts = mutableListOf<HostAttempt>()
+                val demand =
+                    PreparedWorkspaceDemand(preparations, { fixture.inspected() }) { workspace, attempt ->
+                        assertEquals(fixture.target, workspace.target)
+                        attempts += attempt
+                        rejection
+                    }
+                val ready = assertInstanceOf<Refinement.Refined<WorkspaceDemand>>(demand.prepare(fixture.root)).value
+                assertEquals(WorkspaceDemandResult.Native(rejection), ready.query(fixture.root, fixture.read))
+                assertEquals(3, fixture.opens)
+                val needs = assertInstanceOf<HostedPresemanticRecovery.ModelReload>(rejection.recovery).needs
+                val repeats = HostAttempt.Preparation.entries.map { HostAttempt.AfterImport(fixture.read, needs, it) }
+                assertEquals(listOf(HostAttempt.First(fixture.read)) + repeats, attempts)
+            } finally {
+                preparations.close()
+            }
         }
-    }
 
     @Test
     fun `retained authority reloads again after its recovered record is rejected by a later model reload`() = runTest {
@@ -173,7 +180,8 @@ class PreparedWorkspaceReadinessRetryTest {
             val firstAttempts = CompletableDeferred<Unit>()
             val rejection = fixture.decode(FreshnessDocument(), operations.first())
             val demand =
-                PreparedWorkspaceDemand(preparations, { fixture.inspected() }) { workspace, operation ->
+                PreparedWorkspaceDemand(preparations, { fixture.inspected() }) { workspace, sent ->
+                    val operation = sent.operation
                     assertEquals(fixture.target, workspace.target)
                     val attempt = attempts.getOrDefault(operation, 0) + 1
                     attempts[operation] = attempt
@@ -377,8 +385,8 @@ private class RetryCase {
 
 @Serializable
 private data class ModelReloadDocument(
-    val type: String = "HOST_REJECTED",
-    val failure: String = "MODEL_REFRESH_REQUIRED",
+    val type: String = "MODEL_REFRESH_REQUIRED",
+    @SerialName("model_inputs") val needs: Long = 3,
 )
 
 @Serializable

@@ -10,6 +10,9 @@
     },
     {
       "$ref": "#/$defs/rejected"
+    },
+    {
+      "$ref": "#/$defs/modelRefreshRequired"
     }
   ],
   "$defs": {
@@ -158,6 +161,24 @@
         },
         "compatibility": {
           "$ref": "#/$defs/hostedCompatibility"
+        }
+      }
+    },
+    "modelRefreshRequired": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "model_inputs"
+      ],
+      "properties": {
+        "type": {
+          "const": "MODEL_REFRESH_REQUIRED"
+        },
+        "model_inputs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The last change of a Gradle model input that the imported model must contain. The repeated request names it as modelInputs."
         }
       }
     },

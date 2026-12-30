@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted.workspace
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
+import io.github.amichne.kast.runtime.hosted.HostedGradleRevision
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessFixture
 import java.nio.file.Path
@@ -25,7 +26,9 @@ class WorkspaceRefreshStartBoundaryTest {
             var starts = 0
             val port =
                 object : WorkspaceRefreshPort {
-                    override fun readiness() = facts.ready()
+                    override fun changesSoFar() = HostedGradleRevision().changesSoFar()
+
+                    override fun readiness(demand: ModelInputDemand) = facts.ready()
 
                     override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) =
                         start(WorkspaceRefreshEffect.FILE_REFRESH, complete)
@@ -59,7 +62,9 @@ class WorkspaceRefreshStartBoundaryTest {
         var unsettled = 0
         val port =
             object : WorkspaceRefreshPort {
-                override fun readiness() = facts.ready()
+                override fun changesSoFar() = HostedGradleRevision().changesSoFar()
+
+                override fun readiness(demand: ModelInputDemand) = facts.ready()
 
                 override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) =
                     start(WorkspaceRefreshEffect.FILE_REFRESH, complete)

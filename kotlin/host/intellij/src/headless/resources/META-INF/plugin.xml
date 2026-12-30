@@ -13,4 +13,7 @@
     <applicationService serviceImplementation="io.github.amichne.kast.runtime.hosted.workspace.NativeWatchBarrier"/>
     <vfs.local.pluggableFileWatcher implementation="io.github.amichne.kast.runtime.hosted.workspace.KastNativeFileWatcher"/>
   </extensions>
+  <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
+    <autoReloadSettingsCollector implementation="io.github.amichne.kast.runtime.hosted.workspace.ConventionalGradleInputs"/>
+  </extensions>
 </idea-plugin>

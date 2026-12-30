@@ -10,9 +10,7 @@ import com.intellij.openapi.externalSystem.util.ExternalSystemUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
-import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.newvfs.RefreshQueue
-import com.intellij.openapi.vfs.newvfs.VfsImplUtil
 import com.intellij.util.concurrency.AppExecutorUtil
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
@@ -21,7 +19,6 @@ import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
 import io.github.amichne.kast.runtime.hosted.HostedGradleRevision
 import io.github.amichne.kast.runtime.hosted.ProjectDocumentPreparation
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
-import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.prepareProjectJbr
 import io.github.amichne.kast.runtime.hosted.prepareProjectDocuments
 import io.github.amichne.kast.runtime.hosted.saveProjectDocuments
@@ -194,10 +191,10 @@ internal class IntellijWorkspaceRefreshPort(
         return observeExistingWorkspaceImport(project, root, complete, boundary::mayHaveStarted)
     }
 
-    override fun readiness(): WorkspaceCapabilityReadiness =
-        indexingReadiness(project, modelInputs.readiness(query.workspaceReadiness(root)))
+    override fun changesSoFar(): ModelInputDemand.Before = modelInputs.changesSoFar()
 
-    fun needsModelReload(): Boolean = modelInputs.needsModelReload()
+    override fun readiness(demand: ModelInputDemand): WorkspaceCapabilityReadiness =
+        indexingReadiness(project, modelInputs.readiness(query.workspaceReadiness(root), demand))
 
     private fun refreshFiles(
         complete: (WorkspaceRefreshEffectResult) -> Unit,
@@ -208,16 +205,16 @@ internal class IntellijWorkspaceRefreshPort(
                 ?: return complete(WorkspaceRefreshEffectResult.FAILED)
         // Explicit disk refresh cannot depend on the native watcher having reported the change yet.
         VfsUtil.markDirty(true, false, directory)
-        val libraries = refreshPlans.plan(project, root, directory).libraries
+        val plan = refreshPlans.plan(project, root, directory)
         boundary.mayHaveStarted()
-        RefreshQueue.getInstance().refresh(true, true, { completeForcedRefresh(libraries, complete) }, directory)
+        RefreshQueue.getInstance().refresh(true, true, { completeForcedRefresh(plan, complete) }, directory)
     }
 
-    /** The finish callback holds the write lock, which the refresh of a library must not. */
-    private fun completeForcedRefresh(libraries: LibraryFiles, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    /** The finish callback holds the write lock, which the refresh of these files must not. */
+    private fun completeForcedRefresh(plan: WorkspaceRefreshPlan, complete: (WorkspaceRefreshEffectResult) -> Unit) {
         AppExecutorUtil.getAppExecutorService().execute {
             WorkspaceRefreshStartBoundary().run(::startFailure, complete, ::observeUnsettledStart) {
-                libraryRefresh.refresh(libraries)
+                plan.refreshOutsideSessions(libraryRefresh)
                 completeFileRefresh(complete)
             }
         }
@@ -258,7 +255,7 @@ internal class IntellijWorkspaceRefreshPort(
         AppExecutorUtil.getAppExecutorService().execute {
             boundary.run(::startFailure, complete, ::observeUnsettledStart) {
                 refreshPlannedRoots(plan.sessions, rescan)
-                libraryRefresh.refresh(plan.libraries)
+                plan.refreshOutsideSessions(libraryRefresh)
                 rescan.scanned { completeFileRefresh(complete) }
             }
         }
@@ -363,18 +360,6 @@ internal class IntellijWorkspaceRefreshPort(
 
     companion object {
         val GRADLE = ProjectSystemId("GRADLE")
-
-        /**
-         * Invalidate just the configured Gradle user file, outside a read action. A timestamp-based refresh misses
-         * same-size edits with a restored timestamp. The native checksum and a later import must see the same file.
-         */
-        fun refreshGradleUserProperties(path: Path): Refinement<VirtualFile, ManagedImportReuse> {
-            val file = LocalFileSystem.getInstance().findFileByNioFile(path)
-            if (file == null || !file.isValid || file.isDirectory)
-                return Refinement.Rejected(ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE)
-            VfsImplUtil.forceSyncRefresh(file)
-            return Refinement.Refined(file)
-        }
     }
 }
 
