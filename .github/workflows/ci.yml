@@ -125,6 +125,10 @@ jobs:
 
       - uses: ./.github/actions/source-toolchain
 
+      # The tests of the tool suites start it (experiments/answer-truth/tool_suites_sandbox.py).
+      - name: Install bubblewrap
+        run: mise run answer-truth:bubblewrap
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         env:
