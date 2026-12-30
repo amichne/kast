@@ -1,7 +1,11 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiRecordComponent
+import io.github.amichne.kast.symbol.contract.JavaArgumentLimit
+import io.github.amichne.kast.symbol.contract.isKotlinConvention
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -30,11 +34,14 @@ import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression
 internal fun PsiNamedElement.conventionSyntax(): ConventionSiteSyntax? =
     when (this) {
         is KtNamedFunction -> name?.let(ConventionSiteSyntax::forFunction)
-        is com.intellij.psi.PsiMethod -> ConventionSiteSyntax.forFunction(name)
-        is com.intellij.psi.PsiRecordComponent -> calledJavaMethod()?.conventionSyntax()
+        is PsiMethod -> name.takeIf { isKotlinConvention(it, argumentLimit()) }?.let(ConventionSiteSyntax::forFunction)
+        is PsiRecordComponent -> calledJavaMethod()?.conventionSyntax()
         is KtParameter -> takeIf { it.isDataComponent() }?.componentPosition()?.let(ConventionSiteSyntax::Destructuring)
         else -> null
     }
+
+private fun PsiMethod.argumentLimit(): JavaArgumentLimit =
+    if (isVarArgs) JavaArgumentLimit.None else JavaArgumentLimit.AtMost(parameterList.parametersCount)
 
 /** The value whose type selects the function of a convention call, as `a` does in `a + b`, `a[i]` and `a(x)`. */
 internal sealed interface ConventionOperand {

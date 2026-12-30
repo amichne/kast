@@ -712,7 +712,12 @@ If another presentation needs paging, `PAGE_OUTPUT_UNSUPPORTED` means to read it
 Each overload and each imported library version has its own row.
 Select every row that the question covers. One row proves nothing about another overload or version.
 Destinations are workspace source. Operators and data class properties of a library stay partial.
-A search that meets a Java library declaration rejects, and so does `callees`.
+A Java method is an operator only if it can take the arguments that the syntax passes. `Supplier.get()` takes no index,
+so its list can be complete. `File.compareTo(File)` stays partial, because `a < b` calls it.
+Java library methods work too, each overload apart. A search that meets a method that Kotlin knows under another name,
+such as `ArrayList.size()`, is partial. The key of one overload, such as
+`v1:library:java_method:java.util.ArrayList.remove:(java.lang.Object)`, avoids it: `kast query --key KEY --relation references`.
+`callees` rejects each library declaration.
 A package that no dependency declares returns a complete, empty result. Confirm the package first.
 A library ref expires when the read basis moves. Select it again.
 
