@@ -62,7 +62,7 @@ esac
         self.command("bin/docker", r"""
 case "$1 $2" in
   "run --detach") echo session ;;
-  "cp --quiet") ;;
+  "exec --user") [[ $3 == root ]] ;;
   "rm --force") rm -f "$HOME/kotlin/apps/control/build/install/kast" ;;
   "exec session")
     case "$3" in
@@ -120,7 +120,7 @@ esac
         script.write_text("#!/bin/bash\nset -eu\n" + body + "\n")
         script.chmod(0o700)
 
-    def verify(self, case: str = "latest", build_exit: int = 0, query_exit: int = 0) -> subprocess.CompletedProcess[str]:
+    def verify(self, case: str = "latest", build_exit: int = 0, query_exit: int = 0, image: str = "") -> subprocess.CompletedProcess[str]:
         (self.root / "answer").write_text(json.dumps(self.answer))
         (self.root / "compiled-answer").write_text(json.dumps(self.compiled_answer))
         return subprocess.run(
@@ -132,6 +132,7 @@ esac
                 "QUERY_EXIT": str(query_exit),
                 "CLOUD_SESSION_CASE": case,
                 "RESTORED": self.seed,
+                "DEV_IMAGE": image,
             },
         )
 
@@ -144,6 +145,16 @@ esac
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"checkout={checkout} image=ghcr.io/amichne/kast-cloud-seed:{self.seed}", result.stdout)
                 self.assertIn(f"checkout={checkout} seed={self.seed}", result.stdout)
+
+    def test_non_root_image_uses_the_matching_layout_and_same_offline_gate(self) -> None:
+        tags = RegistryTags([self.head, self.seed + "-ubuntu"])
+        (self.root / "tags").write_text(json.dumps(asdict(tags)))
+        result = self.verify("matching", image="local-candidate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"checkout={self.seed} image=ghcr.io/amichne/kast-cloud-seed:{self.seed}-ubuntu", result.stdout)
+        self.assertIn("compiledCliQuery=complete", result.stdout)
+        self.assertIn("siblingQuerySeconds=", result.stdout)
+        self.assertIn("resumeSeconds=", result.stdout)
 
     def test_earlier_excludes_the_head_image(self) -> None:
         (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head, self.seed]))))

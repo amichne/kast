@@ -56,3 +56,7 @@ start=$SECONDS
 KAST_DEVELOPMENT_CHECKOUT=$PWD "$here/../../.agents/resume"
 echo "cloud-session:verify resumeSeconds=$((SECONDS - start))"
 test -z "$(git status --porcelain)"
+echo "cloud-session:verify preparedKiB=$(du -sk "$HOME" "$PWD" | awk '{total+=$1} END {print total}')"
+if [[ -r /sys/fs/cgroup/memory.peak ]]; then
+  echo "cloud-session:verify cgroupPeakBytes=$(cat /sys/fs/cgroup/memory.peak)"
+fi

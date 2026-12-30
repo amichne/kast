@@ -52,7 +52,7 @@ shells() {
   done <<< "$bins"
   {
     printf 'export JAVA_HOME=%q LC_ALL=C.UTF-8\n' "$JAVA_HOME"
-    printf 'if [[ ${PATH%%%%:*} != %q ]]; then export PATH=%q:"$PATH"; fi\n' "$links" "$links"
+    echo 'if [[ ${PATH%%:*} != "$HOME/.local/bin" ]]; then export PATH="$HOME/.local/bin:$PATH"; fi'
     printf 'export BASH_ENV=%q\n' "$profile"
   } > "$profile"
   hook='source "$HOME/.config/kast/environment.sh" # Kast development tools'
@@ -75,7 +75,7 @@ docker_wrapper() {
   {
     printf '#!/usr/bin/env bash\nset -eu\ndocker=%q\n' "$docker"
     cat <<'WRAPPER'
-answers() { curl -fsS --max-time 2 --unix-socket /var/run/docker.sock http://localhost/_ping >/dev/null 2>&1; }
+answers() { [[ $(curl -fsS --max-time 2 --unix-socket /var/run/docker.sock http://localhost/_ping 2>/dev/null) == OK ]]; }
 if [[ -z ${DOCKER_HOST:-}${DOCKER_CONTEXT:-} ]] && ! answers && { (( EUID == 0 )) || [[ ${KAST_START_DOCKER:-} == 1 ]]; }; then
   mkdir -p "$HOME/.local/state"
   (
@@ -84,7 +84,9 @@ if [[ -z ${DOCKER_HOST:-}${DOCKER_CONTEXT:-} ]] && ! answers && { (( EUID == 0 )
     if ! pgrep -x dockerd >/dev/null; then
       elevate=()
       if (( EUID != 0 )); then elevate=(sudo -n); fi
-      setsid nohup "${elevate[@]}" /usr/sbin/dockerd </dev/null >"$HOME/.local/state/kast-dockerd.log" 2>&1 9>&- &
+      daemon=/usr/sbin/dockerd
+      if [[ ! -x $daemon ]]; then daemon=/usr/bin/dockerd; fi
+      setsid nohup "${elevate[@]}" "$daemon" </dev/null >"$HOME/.local/state/kast-dockerd.log" 2>&1 9>&- &
     fi
     for ((i=0; i<30; i++)); do
       answers && exit 0
@@ -175,8 +177,17 @@ for name, version in pins.items():
 if not sys.version.split()[0].startswith(pathlib.Path(".python-version").read_text().strip() + "."):
     reject("python")
 mint = json.loads(pathlib.Path(".github/tools/mintlify/package.json").read_text())["dependencies"]["mint"]
-if subprocess.check_output(["mint", "--version"], text=True).strip() != mint:
+# npm can link .bin/mint to the transitive @mintlify/cli. Its --version
+# prints the enclosing project's version. Check both the lock and command.
+target = pathlib.Path.home() / ".local/share/kast-tools/.github/tools/mintlify"
+entry = target / "node_modules/.bin/mint"
+if not entry.is_file() or not entry.samefile(shutil.which("mint") or "/"):
     reject("mint")
+if json.loads((target / "node_modules/mint/package.json").read_text())["version"] != mint:
+    reject("mint")
+if (target / "package-lock.json").read_bytes() != pathlib.Path(".github/tools/mintlify/package-lock.json").read_bytes():
+    reject("mint")
+subprocess.run(["mint", "--version"], stdout=subprocess.DEVNULL, check=True)
 PY
 }
 
@@ -210,7 +221,10 @@ PROFILE
   uv sync --locked --project config/kotlin-semantic-coverage/tooling --python "$(command -v python3)"
   npm ci --ignore-scripts --engine-strict --prefix docs/internal/tooling/markdown
   local start=$SECONDS
-  ./gradlew --no-daemon --console=plain --no-configuration-cache --init-script "$here/prepare.gradle" prepareDevelopmentDependencies
+  # The init script visits every project's configurations. Isolated projects requires
+  # the configuration cache, so disable both for this one preparation invocation.
+  ./gradlew --no-daemon --console=plain --no-configuration-cache -Dorg.gradle.isolated-projects=false \
+    --init-script "$here/prepare.gradle" prepareDevelopmentDependencies
   echo "kast-cloud-tools prepare gradleSeconds=$((SECONDS-start)) seconds=$SECONDS"
 }
 

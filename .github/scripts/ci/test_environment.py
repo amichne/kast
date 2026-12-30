@@ -47,7 +47,7 @@ class EnvironmentTest(unittest.TestCase):
             cwd=self.home,
             env={
                 "HOME": str(self.home),
-                "PATH": "/usr/bin:/bin",
+                "PATH": f"{self.home}/bin:/usr/bin:/bin",
                 "CLOUD_SESSION_KAST_LINK": str(self.home / "launcher"),
                 **settings,
             },
@@ -78,7 +78,14 @@ class EnvironmentTest(unittest.TestCase):
         self.assertIn("COLD_PREPARATION", result.stderr)
         self.assertEqual(
             self.calls.read_text().splitlines(),
-            ["tools install", "seed restore", "install --channel preview", "tools prepare", "kast workspace", "kast stop"],
+            [
+                "tools install",
+                "seed restore",
+                "install --channel preview",
+                "tools prepare",
+                "kast workspace",
+                "kast stop",
+            ],
         )
 
     def test_existing_store_is_never_overlaid_and_incomplete_restore_is_rejected(self) -> None:
@@ -88,7 +95,9 @@ class EnvironmentTest(unittest.TestCase):
         result = self.invoke(".agents/setup")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("restore=reused", result.stdout)
-        self.assertEqual(self.calls.read_text().splitlines(), ["tools install", "tools prepare", "kast workspace", "kast stop"])
+        self.assertEqual(
+            self.calls.read_text().splitlines(), ["tools install", "tools prepare", "kast workspace", "kast stop"]
+        )
         self.calls.write_text("")
         (self.data / "kast-cloud-seed.incomplete").touch()
         for operation in ("setup", "resume"):
@@ -108,7 +117,7 @@ class EnvironmentTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.home / ".gradle").resolve(), unrelated)
 
-    def test_resume_accepts_a_matching_worktree_and_rejects_changed_pins_without_installing(self) -> None:
+    def prepare_matching_worktree(self) -> Path:
         shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
         config = self.home / ".config/kast"
         config.mkdir(parents=True)
@@ -116,16 +125,16 @@ class EnvironmentTest(unittest.TestCase):
         (self.links / "python3").symlink_to(sys.executable)
         self.command(self.home / "java/bin/java", "exit 0")
         (self.links / "java").symlink_to(self.home / "java/bin/java")
-        self.command(self.links / "mint", '[[ $* == --version ]]; echo 1')
+        self.command(self.links / "mint", "[[ $* == --version ]]; echo 1")
         self.command(
             self.links / "mise",
-            '''echo "mise $1" >> "$HOME/calls"
+            """echo "mise $1" >> "$HOME/calls"
 [[ $MISE_OFFLINE == 1 ]]
 case "$1" in
   trust) ;;
   ls) cat "$HOME/tools.json" ;;
   *) exit 91 ;;
-esac''',
+esac""",
         )
         (self.home / "tools.json").write_text(
             json.dumps({"java": [{"installed": True, "version": "11", "install_path": str(self.home / "java")}]})
@@ -133,12 +142,37 @@ esac''',
         sibling = self.home / "sibling"
         mint = sibling / ".github/tools/mintlify/package.json"
         mint.parent.mkdir(parents=True)
+        mint.with_name("package-lock.json").touch()
         mint.write_text('{"dependencies":{"mint":"1"}}')
         (sibling / ".python-version").write_text(f"{sys.version_info.major}.{sys.version_info.minor}")
         (sibling / "mise.toml").write_text('[tools]\njava = "11"\n')
         (sibling / "mise.lock").touch()
         for name in ("mise.toml", "mise.lock"):
             shutil.copy2(sibling / name, config / f"{name}.installed")
+        return sibling
+
+    def test_reusing_the_image_needs_no_installer_or_daemon_restart(self) -> None:
+        sibling = self.prepare_matching_worktree()
+        commands = self.home / "bin"
+        self.command(commands / "dpkg-query", "echo 'install ok installed'")
+        self.command(commands / "uname", "echo Linux x86_64")
+        self.command(commands / "dockerd", "exit 92")
+        self.command(commands / "docker", 'echo "docker $*" >> "$HOME/calls"')
+        self.command(commands / "curl", 'echo ping >> "$HOME/calls"; echo OK')
+        result = self.invoke(
+            "config/cloud-session/environment", "tools", KAST_DEVELOPMENT_CHECKOUT=str(sibling), KAST_START_DOCKER="1"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("reuse", result.stdout)
+        for _ in range(2):
+            result = self.invoke(str(self.links / "docker"), "info", KAST_START_DOCKER="1")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.calls.read_text().splitlines(), ["mise trust", "mise ls", "ping", "docker info", "ping", "docker info"]
+        )
+
+    def test_resume_accepts_a_matching_worktree_and_rejects_changed_pins_without_installing(self) -> None:
+        sibling = self.prepare_matching_worktree()
         (sibling / "dirty").write_text("keep")
         result = self.invoke(".agents/resume", KAST_DEVELOPMENT_CHECKOUT=str(sibling))
         self.assertEqual(result.returncode, 0, result.stderr)

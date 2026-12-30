@@ -23,7 +23,18 @@ case ${1:-} in
     ;;
   push)
     docker push "$repository:$revision"
-    digest=sha256:$(digest_of "$repository:$revision")
+    manifest=$(mktemp)
+    previous=$(mktemp)
+    trap 'rm -f "$manifest" "$previous"' EXIT
+    docker buildx imagetools inspect "$repository:$revision" --raw > "$manifest"
+    digest=sha256:$(sha256sum "$manifest" | cut -d' ' -f1)
+    jq -er '"image compressedLayerBytes=\([.layers[].size] | add)"' "$manifest"
+    if docker buildx imagetools inspect "$repository:latest" --raw > "$previous" && jq -e '.layers' "$previous" >/dev/null; then
+      jq -r --slurpfile old "$previous" '
+        ($old[0].layers | map(.digest)) as $known |
+        [.layers[] | select(.digest as $id | $known | index($id) == null)] |
+        "image changedLayers=\(length) changedBytes=\(map(.size) | add // 0)"' "$manifest"
+    fi
     [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
     echo "image=$repository@$digest" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
     ;;

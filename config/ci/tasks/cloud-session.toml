@@ -7,14 +7,13 @@ extends = "fixed"
 description = "[container] [network] Set up a fresh cloud session, then build the CLI and require a complete query without a network"
 run = '''
 #!/usr/bin/env bash
-# The container stands in for a new cloud session: Ubuntu 24.04, root, HOME=/root, and a clone at the
-# session's path. Setup must supply uv itself, because Gradle's configuration stops without it. The
-# session's image has npm, from which setup installs mise; here the runner's mise stands in for that.
 set -euo pipefail
+# The target layout is independent of HOME on the machine running Docker.
+CLOUD_SEED_USER=root
+if [[ -n ${DEV_IMAGE:-} ]]; then CLOUD_SEED_USER=ubuntu; fi
 source config/cloud-seed/settings.sh
-mise=$(command -v mise) || { echo "MISSING_TOOL: mise is not on PATH" >&2; exit 2; }
 revision=$(git rev-parse HEAD)
-image=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest}
+image=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest$CLOUD_SEED_SUFFIX}
 seed=
 case ${CLOUD_SESSION_CASE:-latest} in
   latest) ;;
@@ -23,47 +22,54 @@ case ${CLOUD_SESSION_CASE:-latest} in
     repository=${CLOUD_SEED_REPOSITORY#*/}
     token=$(curl -fsSL --retry 3 "https://ghcr.io/token?scope=repository:$repository:pull" | jq -er .token)
     tags=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" "https://ghcr.io/v2/$repository/tags/list" \
-      | jq -r '.tags[] | select(test("^[0-9a-f]{40}$"))')
+      | jq -r --arg suffix "$CLOUD_SEED_SUFFIX" '.tags[] | select(endswith($suffix)) | rtrimstr($suffix) | select(test("^[0-9a-f]{40}$"))')
     from=HEAD
     if [[ $CLOUD_SESSION_CASE == earlier ]]; then from=HEAD^; fi
     seed=$(git rev-list --first-parent "$from" | grep -Fx "$tags" | sed -n '1p') \
       || { echo "SEED_MISSING: no retained seed on the history of $from" >&2; exit 1; }
     if [[ $CLOUD_SESSION_CASE == matching ]]; then revision=$seed; fi
-    image=$CLOUD_SEED_REPOSITORY:$seed
+    image=$CLOUD_SEED_REPOSITORY:$seed$CLOUD_SEED_SUFFIX
     ;;
   *) echo "INVALID_SESSION_CASE: $CLOUD_SESSION_CASE" >&2; exit 2 ;;
 esac
 echo "cloud-session:verify checkout=$revision image=$image"
-base=$CLOUD_SEED_BASE
-adapter=config/cloud-session/setup
+base=${DEV_IMAGE:-$CLOUD_SEED_BASE}
 checkout=$CLOUD_SEED_SESSION_CHECKOUT
 manifest=/opt/kast-cloud-seed/manifest.json
 if [[ -n ${DEV_IMAGE:-} ]]; then
-  base=$DEV_IMAGE
-  checkout=/home/ubuntu/kast
-  adapter=.agents/setup
-  manifest=/home/ubuntu/.local/share/kast-cloud-seed/manifest.json
-  image=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest-ubuntu}
+  checkout=$CLOUD_SEED_HOME/kast
+  manifest=$CLOUD_SEED_HOME/.local/share/kast-cloud-seed/manifest.json
+  if [[ $base == *@sha256:* ]]; then
+    start=$SECONDS
+    docker pull --platform linux/amd64 "$base"
+    echo "cloud-session:verify pullSeconds=$((SECONDS-start)) image=$base"
+    actual=$(docker image inspect "$base" | jq -er '.[0].Config.Labels["io.kast.inputs"]')
+    [[ $actual == "$(config/cloud-session/image key)" ]] || { echo "IMAGE_INPUT_MISMATCH: $actual" >&2; exit 1; }
+  fi
 fi
-container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" \
-  --env KAST_WORKSPACE_PREPARATION_WAIT=indefinite --env "CLOUD_SEED_IMAGE=$image" --env "REVISION=$revision" --env "ADAPTER=$adapter" \
+container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/source:ro" \
+  --env KAST_WORKSPACE_PREPARATION_WAIT=indefinite --env "CLOUD_SEED_IMAGE=$image" --env "REVISION=$revision" --env "KAST_PROFILE=${KAST_PROFILE:-standard}" \
   --env "KAST_SEED=${KAST_SEED:-required}" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
-if [[ -z ${DEV_IMAGE:-} ]]; then
-  docker cp --quiet --follow-link "$mise" "$container:/usr/local/bin/mise"
-fi
+# The host checkout can be private to its owner. Clone as container root, then give the
+# disposable copy to the target user. Use today's adapter even for a historical seed.
+docker exec --user root --env HOME=/root "$container" bash -euo pipefail -c '
+  if [[ $CHECKOUT != /home/ubuntu/* ]]; then /source/config/cloud-session/environment packages; fi
+  git config --global --add safe.directory /source
+  mkdir -p "$(dirname "$CHECKOUT")" /mnt/kast
+  git clone --quiet --no-local --no-checkout /source "$CHECKOUT"
+  git -C "$CHECKOUT" archive HEAD .agents/setup .agents/resume config/cloud-session config/cloud-seed install.sh | tar -C /mnt/kast -xf -
+  git -C "$CHECKOUT" checkout --quiet --detach "$REVISION"
+  if [[ $CHECKOUT == /home/ubuntu/* ]]; then chown -R ubuntu:ubuntu "$CHECKOUT"; fi'
 docker exec "$container" bash -euo pipefail -c '
+  cd "$CHECKOUT"
+  export KAST_DEVELOPMENT_CHECKOUT=$PWD
   if (( EUID == 0 )); then
-    /mnt/kast/config/cloud-session/environment packages
+    /mnt/kast/config/cloud-session/setup
   else
     /mnt/kast/config/cloud-session/access verify
-  fi
-  git config --global --add safe.directory /mnt/kast
-  mkdir -p "$(dirname "$CHECKOUT")"
-  git clone --quiet --no-local --no-checkout /mnt/kast "$CHECKOUT"
-  cd "$CHECKOUT"
-  git checkout --quiet --detach "$REVISION"
-  KAST_DEVELOPMENT_CHECKOUT=$PWD "/mnt/kast/$ADAPTER"'
+    /mnt/kast/.agents/setup
+  fi'
 docker network disconnect bridge "$container"
 if [[ ${KAST_SEED:-required} == required ]]; then
   restored=$(docker exec "$container" jq -er .sourceRevision "$manifest")
