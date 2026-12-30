@@ -19,10 +19,13 @@ import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
@@ -77,16 +80,15 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         val missed = runReadAction {
             listOf("First", "Second", "AfterFirst").associateWith { name ->
                 SharedFolderFacts(declaration(folderOf(name), "in$name"), setOf("in$name"))
-                    .canMissSubject(folder.toNioPath())
+                    .openNames(folder.toNioPath())
             }
         }
-        assertEquals(1, listOf("First", "Second").count { missed.getValue(it) })
-        assertEquals(false, missed.getValue("AfterFirst"))
+        assertEquals(1, listOf("First", "Second").count { missed.getValue(it) == setOf("in$it") })
+        assertEquals(emptySet<String>(), missed.getValue("AfterFirst"))
         val declared = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target"))
-                .canMissSubject(folder.toNioPath())
+            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target")).openNames(folder.toNioPath())
         }
-        assertEquals(false, declared)
+        assertEquals(emptySet<String>(), declared)
     }
 
     /** `First` and `Second` each add a `choose(String)`, so `choose("")` can bind to `choose(Any)` in one of them. */
@@ -94,10 +96,28 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         val fixture = sharedFolderFixture()
         val missed = runReadAction {
             SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"))
-                .canMissSubject(fixture.callerFile.parent.toNioPath())
+                .openNames(fixture.callerFile.parent.toNioPath())
         }
-        assertEquals(true, missed)
+        assertEquals(setOf("choose"), missed)
     }
+
+    /** `First` and `Second` each add a `choose(String)` and a `Named`, which a shared declaration can bind to. */
+    fun testACalleeOrASuperOfASharedDeclarationCanDifferBetweenItsModules() {
+        val fixture = sharedFolderFixture()
+        assertTrue(fixture.isComplete(RelationMeaning.Callees, "sameCall"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "otherCall"))
+        assertFalse(fixture.isComplete(RelationMeaning.References, "choose"))
+        assertTrue(fixture.isComplete(RelationMeaning.Supers, "Money"))
+        assertFalse(fixture.isComplete(RelationMeaning.Supers, "OtherSuper"))
+        assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherSuper"))
+    }
+
+    private fun NativeReferenceFixture.isComplete(meaning: RelationMeaning, name: String): Boolean =
+        when (val read = shared(meaning, name)) {
+            is RelationCompilation.Complete -> true
+            is RelationCompilation.Qualified -> false
+            is RelationCompilation.Rejected -> error("The read of $name was rejected: $read")
+        }
 
     private fun folderOf(name: String): VirtualFile =
         checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath("${name.lowercase()}/$name.kt"))
@@ -107,18 +127,27 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
             it.name == name
         }
 
+    private fun NativeReferenceFixture.shared(meaning: RelationMeaning, name: String): RelationCompilation =
+        relation(
+            meaning,
+            RelationBudget(
+                resources = ResourceBudget.RunnerControlled,
+                returnedBytes = request.budget.returnedBytes,
+                pageResults = ResultLimit.parse(ROWS).nativeRefined(),
+            ),
+            IntellijRelationCompilerQuery(unread = UnreadSources(emptyList(), sourceRoots())),
+        ) {
+            declaration(callerFile, name)
+        }
+
+    private fun NativeReferenceFixture.sourceRoots(): List<ModelOwnedSourceRoot> =
+        when (val compiled = model) {
+            is WorkspaceSearchScopeModelCompilation.Compiled -> compiled.model.sourceRoots
+            is WorkspaceSearchScopeModelCompilation.Rejected -> error(compiled.failures)
+        }
+
     private fun NativeReferenceFixture.files(meaning: RelationMeaning, name: String): List<String> {
-        val read =
-            relation(
-                meaning,
-                RelationBudget(
-                    resources = ResourceBudget.RunnerControlled,
-                    returnedBytes = request.budget.returnedBytes,
-                    pageResults = ResultLimit.parse(64).nativeRefined(),
-                ),
-            ) {
-                declaration(callerFile, name)
-            }
+        val read = shared(meaning, name)
         val coverage = (read as? RelationCompilation.Qualified)?.coverage
         assertTrue("The read of $name stopped: $coverage", read is RelationCompilation.Complete)
         val batch = (read as RelationCompilation.Complete).batch
@@ -192,6 +221,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
 }
 
 private const val READINGS = 20
+private const val ROWS = 64
 
 private val EACH_USE =
     listOf("AfterFirst", "AfterSecond", "First", "Second").flatMap { listOf("$it.kt", "Java$it.java") }.sorted()
@@ -204,7 +234,13 @@ private val SHARED =
     open class Base
     private fun hidden(): Int = 2
     fun choose(value: Any): Int = 1
-    class Money { operator fun plus(other: Money): Money = other }
+    interface Worth
+    open class Named
+    open class OtherSuper : Named()
+    class BelowOtherSuper : OtherSuper()
+    fun sameCall(choose: Int): Money { val kept = choose; return if (kept > 0) Money() else Money() }
+    fun otherCall(): Int = choose("")
+    class Money : Worth { operator fun plus(other: Money): Money = other }
     """
         .trimIndent()
 
@@ -218,7 +254,9 @@ private fun use(name: String): String =
     class Sub$name : Base()
     fun in$name(): Int = target() + LIMIT
     fun hidden(): Int = 3
+    class Other { fun plus(other: Money): Int = 4 }
     fun choose(value: String): Int = 2
+    class Named
     fun sum$name(): Money = Money() + Money()
     """
         .trimIndent()

@@ -114,7 +114,9 @@ class UnreadSourcesTest {
     }
 
     @Test
-    fun `a folder of two modules is a site only when the reader cannot rely on its facts`(@TempDir dir: Path) {
+    fun `a file of a shared folder is a site only for a name that its modules can bind differently`(
+        @TempDir dir: Path
+    ) {
         val workspace = dir.toRealPath()
         val shared = write(workspace, "app/src/main/kotlin/Shared.kt", "val a = cost").parent
         write(workspace, "app/src/test/kotlin/Own.kt", "val a = cost")
@@ -127,8 +129,8 @@ class UnreadSourcesTest {
         assertTrue(unread.hasSharedFolders)
         assertFalse(UnreadSources(emptyList(), owned(workspace, listOf(own))).hasSharedFolders)
         assertEquals(emptyMap<String, Int>(), unread.found(workspace, names))
-        assertEquals(mapOf("Shared.kt" to 8), unread.found(workspace, names, isOpen = { true }))
-        assertEquals(emptyMap<String, Int>(), unread.found(workspace, names, isOpen = { it != shared }))
+        assertEquals(mapOf("Shared.kt" to 8), unread.found(workspace, names, openNames = { setOf("cost", "price") }))
+        assertEquals(emptyMap<String, Int>(), unread.found(workspace, names, openNames = { setOf("price") }))
     }
 
     @Test
@@ -219,7 +221,7 @@ class UnreadSourcesTest {
         evidence: UnreadSourceEvidence,
         kinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
         constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
-        isOpen: (Path) -> Boolean = { false },
+        openNames: (Path) -> Set<String> = { emptySet() },
     ): Map<String, Int> =
         sites(
                 workspace = root(workspace),
@@ -231,7 +233,7 @@ class UnreadSourcesTest {
                     ),
                 constraints = constraints,
                 evidence = evidence,
-                isOpen = isOpen,
+                openNames = openNames,
             )
             .associate { it.file.fileName.toString() to it.start }
 

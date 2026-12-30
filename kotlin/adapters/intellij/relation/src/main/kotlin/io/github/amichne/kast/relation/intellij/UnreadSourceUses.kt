@@ -15,6 +15,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.KotlinCallSyntax
 import io.github.amichne.kast.workspace.intellij.read.UnreadSourceEvidence
+import io.github.amichne.kast.workspace.intellij.read.UnreadSourceSite
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
 import java.nio.file.Path
 import org.jetbrains.kotlin.idea.KotlinFileType
@@ -41,15 +42,16 @@ internal class UnreadSourceUses(
             RelationReadPosition.Start ->
                 if (unread.isEmpty && !unread.hasSharedFolders) emptyList()
                 else
-                    when (val rows = UnreadRows.of(plan, observation)) {
-                        UnreadRows.None -> emptyList()
-                        is UnreadRows.Possible ->
-                            sites(
-                                request,
-                                rows.evidence,
-                                SharedFolderFacts(plan.subject, rows.names)::canMissSubject,
-                            )
-                    }
+                    occurrences(request, plan.ownNames()) +
+                        when (val rows = UnreadRows.of(plan, observation)) {
+                            UnreadRows.None -> emptyList()
+                            is UnreadRows.Possible ->
+                                sites(
+                                    request,
+                                    rows.evidence,
+                                    SharedFolderFacts(plan.subject, rows.names)::openNames,
+                                )
+                        }
         }
 
     /** Leaves the read open for each of [sites]. The search still gives the rows of the source that Kast can read. */
@@ -60,32 +62,44 @@ internal class UnreadSourceUses(
     private fun sites(
         request: RelationRequest,
         evidence: UnreadSourceEvidence,
-        isOpen: (Path) -> Boolean,
+        openNames: (Path) -> Set<String>,
     ): List<RelationOccurrence> {
-        val workspace = request.subject.lease.workspaceRoot
-        return unread
-            .sites(
-                workspace = workspace,
+        val sites =
+            unread.sites(
+                workspace = request.subject.lease.workspaceRoot,
                 scope = request.searchScope,
                 constraints = request.searchConstraints,
                 evidence = evidence,
-                isOpen = isOpen,
+                openNames = openNames,
             )
-            .mapNotNull { site ->
-                when (
-                    val file =
-                        SymbolDiscoveryFileIdentity.fromBoundary(workspace, site.file, site.file.toUri().toString())
-                ) {
-                    is Refinement.Rejected -> null
-                    is Refinement.Refined ->
-                        when (val occurrence = RelationOccurrence.fromBoundary(file.value, site.start, site.end)) {
-                            is Refinement.Rejected -> null
-                            is Refinement.Refined -> occurrence.value
-                        }
-                }
+        return occurrences(request, sites)
+    }
+
+    private fun occurrences(request: RelationRequest, sites: List<UnreadSourceSite>): List<RelationOccurrence> {
+        val workspace = request.subject.lease.workspaceRoot
+        return sites.mapNotNull { site ->
+            when (
+                val file = SymbolDiscoveryFileIdentity.fromBoundary(workspace, site.file, site.file.toUri().toString())
+            ) {
+                is Refinement.Rejected -> null
+                is Refinement.Refined ->
+                    when (val occurrence = RelationOccurrence.fromBoundary(file.value, site.start, site.end)) {
+                        is Refinement.Rejected -> null
+                        is Refinement.Refined -> occurrence.value
+                    }
             }
+        }
     }
 }
+
+/** The names in a shared folder from which the rows of a read come. The rows of other reads come from the uses. */
+private fun IntellijRelationPlan.ownNames(): List<UnreadSourceSite> =
+    when (this) {
+        is IntellijRelationPlan.Callees -> SharedDeclarationNames.inBody(subject)
+        is IntellijRelationPlan.Supers -> SharedDeclarationNames.inSupertypes(subject)
+        is IntellijRelationPlan.Definitions,
+        is IntellijRelationPlan.References -> emptyList()
+    }
 
 /** Whether another file can hold a row of a read, and what the text of such a file contains. */
 private sealed interface UnreadRows {

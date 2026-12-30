@@ -48,6 +48,25 @@ sealed interface UnreadSourceEvidence {
     data class Text(val text: String) : UnreadSourceEvidence
 }
 
+/** This evidence for the declarations with one of [selected] only. Evidence without names stays as it is. */
+private fun UnreadSourceEvidence.about(selected: Set<String>): UnreadSourceEvidence =
+    when (this) {
+        UnreadSourceEvidence.Declarations,
+        is UnreadSourceEvidence.Text -> this
+        is UnreadSourceEvidence.NamedDeclarations -> copy(names = names intersect selected)
+        is UnreadSourceEvidence.Names -> copy(names = names intersect selected)
+        is UnreadSourceEvidence.NamesOrSyntax -> {
+            val called = methods intersect selected
+            UnreadSourceEvidence.NamesOrSyntax(
+                names = names intersect selected,
+                methods = called,
+                kotlin = if (called.isEmpty()) KotlinCallSyntax.None else kotlin,
+                propertyByName = propertyByName && called.isNotEmpty(),
+            )
+        }
+        is UnreadSourceEvidence.OfPrivate -> copy(evidence = evidence.about(selected))
+    }
+
 /** How Kotlin source can call a declaration without its name. */
 sealed interface KotlinCallSyntax {
     /** It cannot. */
@@ -83,6 +102,8 @@ class UnreadSources(
         }
     }
 
+    private class Candidate(val file: UnreadFile, val evidence: UnreadSourceEvidence)
+
     private class UnreadFile(val path: Path, val language: SourceLanguage, val owners: List<ModelOwnedSourceRoot>)
 
     private val files: List<UnreadFile> by lazy {
@@ -110,28 +131,33 @@ class UnreadSources(
     private val texts = ConcurrentHashMap<Path, String>()
 
     /**
-     * The first site of each file in the selected scope that can hold a row, in path order. [isOpen] tells for a shared
-     * folder if its compiler facts can miss the subject of the read.
+     * The first site of each file in the selected scope that can hold a row, in path order. [openNames] gives the names
+     * that the compiler facts of a shared folder can bind to another declaration than one of its modules does.
      */
     fun sites(
         workspace: CanonicalWorkspaceRoot,
         scope: SymbolSearchScope,
         constraints: SymbolDiscoveryConstraints,
         evidence: UnreadSourceEvidence,
-        isOpen: (Path) -> Boolean = { false },
+        openNames: (Path) -> Set<String> = { emptySet() },
     ): List<UnreadSourceSite> =
-        (files + sharedFiles(isOpen))
-            .distinctBy(UnreadFile::path)
-            .filter { file ->
-                file.owners.any { it.isSelected(scope, constraints.sourceSets) } &&
-                    scope.admitsFile(workspace, file.path)
+        (files.map { Candidate(it, evidence) } + shared(evidence, openNames))
+            .distinctBy { it.file.path }
+            .filter { candidate ->
+                candidate.file.owners.any { it.isSelected(scope, constraints.sourceSets) } &&
+                    scope.admitsFile(workspace, candidate.file.path)
             }
-            .filter { constraints.admitsDirectory(workspace, it.path) && constraints.admitsPackage(it) }
-            .mapNotNull { site(it.path, it.language, evidence) }
+            .filter { constraints.admitsDirectory(workspace, it.file.path) && constraints.admitsPackage(it.file) }
+            .mapNotNull { site(it.file.path, it.file.language, it.evidence) }
 
-    private fun sharedFiles(isOpen: (Path) -> Boolean): List<UnreadFile> =
-        shared.filterKeys(isOpen).flatMap { (root, owners) ->
-            UnreadSourceFiles.below(root).map { UnreadFile(it.first, it.second, owners) }
+    private fun shared(evidence: UnreadSourceEvidence, openNames: (Path) -> Set<String>): List<Candidate> =
+        shared.flatMap { (root, owners) ->
+            val names = openNames(root)
+            if (names.isEmpty()) emptyList()
+            else
+                UnreadSourceFiles.below(root).map { (file, language) ->
+                    Candidate(UnreadFile(file, language, owners), evidence.about(names))
+                }
         }
 
     private fun ModelOwnedSourceRoot.isSelected(
