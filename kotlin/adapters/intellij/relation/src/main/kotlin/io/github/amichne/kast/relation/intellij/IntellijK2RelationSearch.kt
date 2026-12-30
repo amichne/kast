@@ -431,16 +431,6 @@ internal class IntellijK2RelationSearch(
                 is IntellijK2ResolvedDeclaration.Unsupported -> callableEmitter.retainNamedReference(candidate)
             }
 
-        private val conventions =
-            IntellijConventionCallees(
-                request,
-                projection,
-                collector,
-                observation,
-                ::incompleteCallee,
-                ::processConventionTarget,
-            )
-
         private val callableEmitter =
             IntellijCallableObservationEmitter(
                 request,
@@ -452,6 +442,16 @@ internal class IntellijK2RelationSearch(
                 observation,
                 summaries,
                 resultProjection,
+            )
+
+        private val conventions =
+            IntellijConventionCallees(
+                request = request,
+                projection = projection,
+                collector = collector,
+                observation = observation,
+                callables = callableEmitter,
+                found = ::processConventionTarget,
             )
 
         private fun retainUnownedCallee(

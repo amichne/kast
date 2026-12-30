@@ -13,7 +13,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtCallElement
-import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
@@ -96,8 +95,8 @@ internal class IntellijCalleeInventory(
         val owner = site.nearestDeclaration()
         if (owner.enclosing()?.declaration !== subject) return true
         val references = site.conventionReferences()
-        // Every call expression is a possible invoke site, so a missing invoke reference is not a missing call.
-        if (references.isEmpty()) return site is KtCallExpression || unresolvedSite()
+        // A call of a name is a possible invoke site, so a missing invoke reference is not a missing call.
+        if (references.isEmpty()) return ConventionCallRole.INVOKE in roles || unresolvedSite()
         return references.all { reference -> collectRoles(reference, roles, owner, inventory) }
     }
 
@@ -169,6 +168,8 @@ internal class IntellijCalleeInventory(
                     collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
                         inventory.append(locators.callee(CalleeProviderItem.Reference(reference, owner)))
                 }
+            // `collectConvention` records the function that runs the value.
+            KotlinCallReferences.ComputedValue -> true
             KotlinCallReferences.Unresolved ->
                 collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
                     inventory.append(locators.callee(CalleeProviderItem.Unresolved(call, owner)))
