@@ -12,7 +12,7 @@ enum class TraversalCallableObservationFailure {
     MEANING_MISMATCH,
 }
 
-/** A symbolic callee or resolved source boundary retains its exact frontier without becoming a named call edge. */
+/** A callable reference or symbolic callee retains its exact frontier without becoming a named call edge. */
 @ConsistentCopyVisibility
 data class TraversalCallableObservation
 private constructor(
@@ -36,7 +36,7 @@ private constructor(
                 observation.requestedDomain != plan.expansion ||
                     observation.effectiveDomain != RelationScopeFingerprint.from(entry.node.endpoint, plan.expansion) ->
                     Refinement.Rejected(TraversalCallableObservationFailure.DOMAIN_MISMATCH)
-                entry.meaning != io.github.amichne.kast.relation.contract.RelationMeaning.Callees ->
+                observation.meaning != entry.meaning || entry.meaning !in plan.expansionMeanings ->
                     Refinement.Rejected(TraversalCallableObservationFailure.MEANING_MISMATCH)
                 !plan.admitsEndpoint(entry.node.endpoint) || !plan.budget.extent.permitsExpansion(entry.depth) ->
                     Refinement.Rejected(TraversalCallableObservationFailure.DEPTH_MISMATCH)
