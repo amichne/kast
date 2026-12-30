@@ -750,7 +750,6 @@ kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/Quer
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryWalkProjection.kt	DISCARDS_REASON	5
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/ReacquiringQueryReferences.kt	ESCAPES_CLOSURE	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/RetainedQueryPresentation.kt	NESTED_IN_EXPRESSION	4
-kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/SourceReadReferenceAdmission.kt	ASSUMES_TYPE	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/SourceRequestAdmission.kt	ERASES_OUTCOME	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/SourceRequestAdmission.kt	ESCAPES_CLOSURE	1
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/SourceRequestAdmission.kt	NESTED_IN_EXPRESSION	1

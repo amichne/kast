@@ -3,6 +3,10 @@ package io.github.amichne.kast.runtime.hosted
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
+import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
+import io.github.amichne.kast.protocol.contract.ChangePlanRequest
+import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
@@ -13,6 +17,8 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
@@ -242,6 +248,42 @@ class HostedEndpointTest {
             Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST),
             HostedRequests.decode(request),
         )
+    }
+
+    @Test
+    fun `only the rest of an earlier answer or edit needs less than the latest model`() {
+        fun <T> refined(parsed: Refinement<T, *>): T = assertInstanceOf<Refinement.Refined<T>>(parsed).value
+        val root = refined(CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")))
+        val exact = refined(ProtocolText.parse("exact:v5:ZJ0-eU0JwDt3KvgABWJbFA"))
+        val result = refined(QueryResultReference.parse("result:v1:00000000-0000-0000-0000-000000000001"))
+        fun query(from: QueryFromDocument) =
+            HostedRequest.Query(
+                root,
+                QueryRunRequest.Run(
+                    from = from,
+                    steps = refined(BoundedProtocolList.create(emptyList())),
+                    output = QueryOutputDocument.Symbols(refined(BoundedProtocolList.create(emptyList()))),
+                    execution =
+                        QueryExecutionDocument(
+                            QueryExecutionKindDocument.EXHAUSTIVE,
+                            QueryExecutionBudgetDocument.INTERACTIVE,
+                        ),
+                ),
+            )
+        val references = refined(BoundedProtocolList.create(listOf(QueryReferenceDocument.ExactSymbol(exact))))
+        val intent = ChangeIntentDocument.AddDeclaration(exact, refined(ProtocolText.parse("fun added() = Unit")))
+
+        for (work in
+            listOf(
+                query(QueryFromDocument.References(references)),
+                query(QueryFromDocument.Result(result)),
+                HostedRequest.PlanChange(root, ChangePlanRequest(intent)),
+            )) assertEquals(ModelInputDemand.Latest, work.demand)
+        for (work in
+            listOf(
+                HostedRequest.ApplyChange(root, ChangeApplyRequest(exact)),
+                HostedRequest.RecoverChange(root, ChangeRecoverRequest(exact)),
+            )) assertEquals(ModelInputDemand.EarlierAnswer, work.demand)
     }
 
     private fun requests(name: String): List<String> =

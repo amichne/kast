@@ -13,6 +13,14 @@ internal sealed interface ModelInputDemand {
      */
     data object LastImport : ModelInputDemand
 
+    /**
+     * The changes that an earlier answer of the imported model can have. The rest of that answer, or the edit that it
+     * planned, exists only in this model. A change before the Host admitted the first read of the model can be newer
+     * than the import, such as a file that the build writes itself, but it is not newer than the command that got the
+     * answer. A later change makes the answer out of date.
+     */
+    data object EarlierAnswer : ModelInputDemand
+
     /** The changes that came before a request, which now repeats after an import. */
     data class Before(val request: ModelInputRevision) : ModelInputDemand
 }

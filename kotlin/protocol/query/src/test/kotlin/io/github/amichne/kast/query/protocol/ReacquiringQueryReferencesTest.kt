@@ -1,6 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import kotlinx.coroutines.test.runTest
@@ -20,7 +21,7 @@ class ReacquiringQueryReferencesTest {
         val reads =
             ReacquiringQueryReferences(
                 unavailable(fixture),
-                ExactReferenceReacquisition { _, _ ->
+                ExactReferenceReacquisition { _, _, _ ->
                     attempts++
                     CanonicalSelectorDecoding.Decoded(other.selector)
                 },
@@ -28,7 +29,7 @@ class ReacquiringQueryReferencesTest {
         repeat(2) {
             assertEquals(
                 CanonicalSelectorDecoding.Rejected(CanonicalSelectorDecodingFailure.REVALIDATION_BASIS_MOVED),
-                reads.acquireExact(fixture.exact, fixture.authority),
+                reads.acquireExact(fixture.exact, fixture.authority, ExactRevalidationPolicy.CURRENT_DECLARATION),
             )
         }
         assertEquals(1, attempts)
@@ -59,7 +60,7 @@ class ReacquiringQueryReferencesTest {
         val reads =
             ReacquiringQueryReferences(
                 strict,
-                ExactReferenceReacquisition { _, _ ->
+                ExactReferenceReacquisition { _, _, _ ->
                     attempts++
                     CanonicalSelectorDecoding.Decoded(fixture.selector)
                 },
@@ -67,7 +68,7 @@ class ReacquiringQueryReferencesTest {
         repeat(2) {
             assertEquals(
                 CanonicalSelectorDecoding.Decoded(fixture.selector),
-                reads.acquireExact(fixture.exact, fixture.authority),
+                reads.acquireExact(fixture.exact, fixture.authority, ExactRevalidationPolicy.CURRENT_DECLARATION),
             )
         }
         assertEquals(1, attempts)
@@ -104,14 +105,14 @@ class ReacquiringQueryReferencesTest {
             val reads =
                 ReacquiringQueryReferences(
                     stale,
-                    ExactReferenceReacquisition { _, _ ->
+                    ExactReferenceReacquisition { _, _, _ ->
                         acquisitions++
                         CanonicalSelectorDecoding.Decoded(fixture.selector)
                     },
                 )
             assertEquals(
                 CanonicalSelectorDecoding.Decoded(fixture.selector),
-                reads.acquireExact(fixture.exact, fixture.authority),
+                reads.acquireExact(fixture.exact, fixture.authority, ExactRevalidationPolicy.CURRENT_DECLARATION),
             )
             assertEquals(
                 io.github.amichne.kast.protocol.contract.ReadReferenceAcquisitionReason.STALE_SEMANTIC_AUTHORITY,
@@ -123,11 +124,13 @@ class ReacquiringQueryReferencesTest {
             val current =
                 ReacquiringQueryReferences(
                     fixture.references,
-                    ExactReferenceReacquisition { _, _ ->
+                    ExactReferenceReacquisition { _, _, _ ->
                         error("Current authority cannot trigger acquisition")
                     },
                 )
-            val restored = current.acquireExact(fixture.exact, fixture.authority) as CanonicalSelectorDecoding.Decoded
+            val restored =
+                current.acquireExact(fixture.exact, fixture.authority, ExactRevalidationPolicy.CURRENT_DECLARATION)
+                    as CanonicalSelectorDecoding.Decoded
             assertEquals(
                 CanonicalSelectorEncoding.Encoded(fixture.exact),
                 CanonicalSelectorCodec.encodeExact(restored.value),
@@ -154,11 +157,11 @@ class ReacquiringQueryReferencesTest {
             val reads =
                 ReacquiringQueryReferences(
                     strict,
-                    ExactReferenceReacquisition { _, _ -> error("No search is authorized") },
+                    ExactReferenceReacquisition { _, _, _ -> error("No search is authorized") },
                 )
             assertEquals(
                 CanonicalSelectorDecoding.Rejected(failure),
-                reads.acquireExact(fixture.exact, fixture.authority),
+                reads.acquireExact(fixture.exact, fixture.authority, ExactRevalidationPolicy.CURRENT_DECLARATION),
             )
         }
     }

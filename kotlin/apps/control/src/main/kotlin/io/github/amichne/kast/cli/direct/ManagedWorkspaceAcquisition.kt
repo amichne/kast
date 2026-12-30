@@ -266,6 +266,7 @@ internal class InstalledWorkspaceAcquisition(private val context: InstalledClien
                 when (admission) {
                     WorkspaceOperationAdmission.PREPARE ->
                         ManagedWorkspaceQuery.open(admitted.value, root, environment, WorkspaceSeedHost)
+                    WorkspaceOperationAdmission.RUNNING_HOST,
                     WorkspaceOperationAdmission.EXISTING_AUTHORITY ->
                         ManagedWorkspaceQuery.openExisting(admitted.value, root, environment)
                 }

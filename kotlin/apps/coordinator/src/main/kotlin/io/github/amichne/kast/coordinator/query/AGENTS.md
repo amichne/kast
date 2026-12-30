@@ -70,7 +70,8 @@ Impact witness output still uses the existing protocol route through value paths
 `READ_SOURCE` keeps the `candidateRef` field for compatibility.
 The field accepts an issued candidate, exact symbol, or source selector and preserves its exact bytes.
 Public exact-symbol focus uses the canonical `SnapshotSymbol` anchor.
-It restores the original authority and rejects stale or ambiguous references without reacquisition.
+It accepts a reference of an earlier model only if the file has the same text and the compiler finds the same
+declaration there. It rejects a reference after a change of that file, and it rejects an ambiguous reference.
 The private canonical `Symbol` anchor keeps its explicit first-page reacquisition behavior.
 
 The `region` choice selects the anchor, body, file, or smallest strict enclosing region.

@@ -186,6 +186,7 @@ private fun configuredDirectWorkspaceOperationClient(
         val selected =
             when (call.workspaceAdmission()) {
                 WorkspaceOperationAdmission.PREPARE -> preparation.demand
+                WorkspaceOperationAdmission.RUNNING_HOST -> preparation.running
                 WorkspaceOperationAdmission.EXISTING_AUTHORITY -> preparation.existing
             }
         runBlocking { selected.query(root, operation) }.daemonResult()

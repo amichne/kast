@@ -48,6 +48,8 @@ The Gradle build that Kast imported decides which source is in scope.
 
 Change a build script, a version catalog, `gradle.properties` or `local.properties`, and Kast imports the build again before it answers.
 
+A reference from `kast find` stays usable. The next command that uses it finds the same declaration in the new import. If your build writes one of these files itself during each import, Kast imports it again for each command, so each command takes longer.
+
 It can miss a change in these places:
 
 - another file that a build script reads
