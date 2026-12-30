@@ -1,58 +1,74 @@
-"""The view of the file system that one agent session gets, without root and without mounts.
+"""What one agent session can see and change, and the sandbox that enforces it: Landlock on Linux and `sandbox-exec` on macOS.
 
-Landlock, a Linux security module that any user can apply to itself, refuses each read, listing, start and write that no rule
-permits. The rules hold for the process and for everything that it starts, and nothing can remove them.
+Both need no root and no mounts, and both hold for everything that the session starts.
 
-A rule permits a whole directory, and no rule can take a part of it back. Thus `open_around` permits what stands beside a hidden
-path on each level. The directories above a hidden path cannot be listed then, except where a `Listed` rule permits it.
-
-Usage, by the provider:
-  python tool_suites_sandbox.py POLICY.json COMMAND [ARGUMENT...]
+A `View` marks some paths. The nearest marked path at or above a file decides if the session can read it, so a session can read its own
+directory inside a hidden one. Both systems enforce the same view, except for names. Landlock cannot list a directory that holds
+a hidden path, and macOS can.
 """
 
 from __future__ import annotations
 
-import ctypes
 import json
 import os
+import shutil
 import subprocess
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+import tool_suites_landlock as landlock
+from tool_suites_landlock import Access, NoIsolation, Rule
 
-class NoIsolation(Exception):
-    """This machine cannot hide the answers from a session. The message starts with `NO_ISOLATION`."""
 
+class Mark(Enum):
+    """What a session gets from a path and everything below it, up to the next mark."""
 
-class Access(Enum):
-    """What a rule permits for a path and everything below it. The rules of one path add up."""
-
-    # The names of the entries, without their contents.
-    LIST = "list"
-    READ = "read"
-    # Change, make and remove entries. This does not let a session read them.
-    WRITE = "write"
+    SHOWN = "shown"
+    # The session can list the directories, and it can open no file.
+    NAMES = "names"
+    HIDDEN = "hidden"
 
 
 @dataclass(frozen=True)
-class Rule:
-    path: Path
-    access: Access
+class View:
+    marks: Mapping[Path, Mark]
+    # A session can change only these.
+    writable: frozenset[Path]
+
+    @staticmethod
+    def of(shown: Iterable[Path], names: Iterable[Path], hidden: Iterable[Path], writable: Iterable[Path]) -> View:
+        """A path with two marks gets the stricter one. A symbolic link gives no access of its own, so only real paths count."""
+        marked = ((Mark.SHOWN, [Path("/"), *shown]), (Mark.NAMES, names), (Mark.HIDDEN, hidden))
+        return View({path.resolve(): mark for mark, paths in marked for path in paths}, frozenset(path.resolve() for path in writable))
 
 
-Policy = tuple[Rule, ...]
+class System(Enum):
+    LINUX = "landlock"
+    MACOS = "sandbox-exec"
+
+    @staticmethod
+    def here() -> System:
+        match sys.platform:
+            case "linux":
+                return System.LINUX
+            case "darwin":
+                return System.MACOS
+            case other:
+                raise NoIsolation(f"NO_ISOLATION: the sessions need Linux or macOS, and this is {other}")
 
 
-def open_around(root: Path, hidden: Iterable[Path]) -> list[Path]:
-    """The largest paths below `root` that hold no hidden path. Together they are all of `root` except the hidden paths."""
-    # A symbolic link gives no access of its own, so only real paths count.
-    root, below = root.resolve(), {path.resolve() for path in hidden}
-    if any(root.is_relative_to(path) for path in below):
+# Linux.
+
+
+def open_around(root: Path, closed: Iterable[Path]) -> list[Path]:
+    """The largest paths below `root` that hold no closed path. Together they are all of `root` except the closed paths."""
+    # Landlock permits a whole directory, and no rule can take a part of it back.
+    inside = {path for path in closed if path.is_relative_to(root)}
+    if root in inside:
         return []
-    inside = {path for path in below if path.is_relative_to(root)}
     if not inside:
         return [root]
     try:
@@ -64,95 +80,84 @@ def open_around(root: Path, hidden: Iterable[Path]) -> list[Path]:
     return [path for child in children for path in open_around(child, inside)]
 
 
-# The kernel interface: linux/landlock.h. The numbers are the same on x86_64 and aarch64.
-
-_CREATE, _ADD_RULE, _RESTRICT = 444, 445, 446
-_VERSION = 1 << 0
-_RULE_PATH = 1
-_NO_NEW_PRIVILEGES = 38
-_EXECUTE, _WRITE_FILE, _READ_FILE, _READ_DIR = (1 << bit for bit in range(4))
-_REFER, _TRUNCATE = 1 << 13, 1 << 14
-# Removing and making entries of each kind.
-_CHANGE_ENTRIES = sum(1 << bit for bit in range(4, 13))
-# A rule for a file takes these rights only.
-_OF_FILE = _EXECUTE | _WRITE_FILE | _READ_FILE | _TRUNCATE
+def landlock_rules(view: View) -> landlock.Rules:
+    rules: list[Rule] = []
+    for shown in (path for path, mark in view.marks.items() if mark is Mark.SHOWN):
+        inside = {path: mark for path, mark in view.marks.items() if path != shown and path.is_relative_to(shown)}
+        rules += [Rule(path, Access.READ) for path in open_around(shown, inside)]
+        # The rules above list no directory that holds a mark. One rule for the whole directory can, if nothing in it is hidden.
+        if inside and set(inside.values()) == {Mark.NAMES}:
+            rules.append(Rule(shown, Access.LIST))
+    rules += [Rule(path, Access.LIST) for path, mark in view.marks.items() if mark is Mark.NAMES]
+    return (*rules, *(Rule(path, access) for path in sorted(view.writable) for access in (Access.LIST, Access.WRITE)))
 
 
-class _Ruleset(ctypes.Structure):
-    _fields_ = [("handled_access_fs", ctypes.c_uint64)]
+# macOS.
 
 
-class _PathRule(ctypes.Structure):
-    _pack_ = 1
-    _layout_ = "ms"
-    _fields_ = [("allowed_access", ctypes.c_uint64), ("parent_fd", ctypes.c_int32)]
+def _quoted(path: Path) -> str:
+    text = str(path)
+    if not text.isprintable():
+        raise NoIsolation(f"NO_ISOLATION: {text!r} holds a character that a sandbox profile cannot name")
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def _call(name: str, number: int, *arguments: object) -> int:
-    result = ctypes.CDLL(None, use_errno=True).syscall(number, *arguments)
-    if result < 0:
-        raise NoIsolation(f"NO_ISOLATION: {name}: {os.strerror(ctypes.get_errno())}. The sessions need a Linux kernel with Landlock, "
-                          "and a container that permits its system calls")
-    return int(result)
+def _marked(path: Path, mark: Mark) -> str:
+    below = f"(subpath {_quoted(path)})"
+    match mark:
+        case Mark.SHOWN:
+            return f"(allow file-read-data process-exec* {below})"
+        case Mark.NAMES:
+            return f"(allow file-read-data {below})\n(deny file-read-data process-exec* (require-all {below} (vnode-type REGULAR-FILE)))"
+        case Mark.HIDDEN:
+            # Without the refusal to start, a session could still run a program that it cannot read.
+            return f"(deny file-read-data process-exec* {below})"
 
 
-def version() -> int:
-    """The Landlock version of the kernel."""
-    if sys.platform != "linux":
-        raise NoIsolation(f"NO_ISOLATION: Landlock needs Linux, and this is {sys.platform}")
-    return _call("landlock_create_ruleset", _CREATE, None, ctypes.c_size_t(0), ctypes.c_uint32(_VERSION))
+# The `bash` and `sh` of macOS ignore TMPDIR. They write each here-document to `sh-thd-NUMBER` in a system directory that they first test
+# for writing, and remove it at once.
+_HERE_DOCUMENTS = """(allow file-write-data (literal "/private/tmp") (literal "/private/var/tmp"))
+(allow file-read-data file-write* (regex #"^/private/(var/)?tmp/sh-thd"))"""
 
 
-def _rights(access: Access) -> int:
-    match access:
-        case Access.LIST:
-            return _READ_DIR
-        case Access.READ:
-            return _READ_DIR | _READ_FILE | _EXECUTE
-        case Access.WRITE:
-            return _WRITE_FILE | _CHANGE_ENTRIES | _REFER | _TRUNCATE
+def seatbelt_profile(view: View) -> str:
+    """The profile for `sandbox-exec`. The last rule that fits a path decides, so the deeper paths come later."""
+    marks = (_marked(path, mark) for path, mark in sorted(view.marks.items(), key=lambda marked: len(marked[0].parts)))
+    writable = (f"(allow file-write* (subpath {_quoted(path)}))" for path in sorted(view.writable))
+    return "\n".join(("(version 1)", "(allow default)", *marks, "(deny file-write*)", *writable, _HERE_DOCUMENTS)) + "\n"
 
 
-def apply(policy: Policy) -> None:
-    """Restrict this process, and each one that it starts, to the policy."""
-    found = version()
-    # An older kernel refuses all moves between directories, and does not know the truncation of a file that is not open for writing.
-    known = (_rights(Access.READ) | _rights(Access.WRITE)) & ~(_REFER if found < 2 else 0) & ~(_TRUNCATE if found < 3 else 0)
-    asked = _Ruleset(known)
-    ruleset = _call("landlock_create_ruleset", _CREATE, ctypes.byref(asked), ctypes.c_size_t(ctypes.sizeof(asked)), ctypes.c_uint32(0))
-    for rule in policy:
-        # A path that is gone needs no permission.
-        try:
-            opened = os.open(rule.path, os.O_PATH | os.O_CLOEXEC)
-        except FileNotFoundError:
-            continue
-        try:
-            rights = _rights(rule.access) & known & (-1 if rule.path.is_dir() else _OF_FILE)
-            if rights:
-                permitted = _PathRule(rights, opened)
-                _call("landlock_add_rule", _ADD_RULE, ctypes.c_int(ruleset), ctypes.c_int(_RULE_PATH), ctypes.byref(permitted), ctypes.c_uint32(0))
-        finally:
-            os.close(opened)
-    if ctypes.CDLL(None, use_errno=True).prctl(_NO_NEW_PRIVILEGES, 1, 0, 0, 0) != 0:
-        raise NoIsolation(f"NO_ISOLATION: prctl: {os.strerror(ctypes.get_errno())}")
-    _call("landlock_restrict_self", _RESTRICT, ctypes.c_int(ruleset), ctypes.c_uint32(0))
-    os.close(ruleset)
+# Both.
 
 
-# The policy file, and the process that applies it.
+@dataclass(frozen=True)
+class Sandbox:
+    """A view that a file holds in the form of this system."""
 
+    system: System
+    rules: Path
 
-def write(policy: Policy, path: Path) -> None:
-    path.write_text(json.dumps([[str(rule.path), rule.access.value] for rule in policy]), encoding="utf-8")
+    @staticmethod
+    def write(view: View, path: Path) -> Sandbox:
+        system = System.here()
+        match system:
+            case System.LINUX:
+                text = landlock.written(landlock_rules(view))
+            case System.MACOS:
+                text = seatbelt_profile(view)
+        path.write_text(text, encoding="utf-8")
+        return Sandbox(system, path)
 
-
-def read(path: Path) -> Policy:
-    return tuple(Rule(Path(name), Access(access)) for name, access in json.loads(path.read_text(encoding="utf-8")))
-
-
-def wrapped(policy: Path, command: Sequence[str]) -> list[str]:
-    """The command line that runs the command under the policy in the file."""
-    return [sys.executable, "-I", str(Path(__file__).resolve()), str(policy), *command]
+    def around(self, command: Sequence[str]) -> list[str]:
+        """The command line that runs the command in the sandbox."""
+        match self.system:
+            case System.LINUX:
+                return [sys.executable, "-I", str(Path(landlock.__file__).resolve()), str(self.rules), *command]
+            case System.MACOS:
+                program = shutil.which("sandbox-exec")
+                if program is None:
+                    raise NoIsolation("NO_ISOLATION: sandbox-exec is not on PATH")
+                return [program, "-f", str(self.rules), *command]
 
 
 class Seen(Enum):
@@ -178,24 +183,10 @@ print(json.dumps([look(path) for path in sys.argv[1:]]))
 """
 
 
-def look(policy: Path, paths: Sequence[Path]) -> tuple[Seen, ...]:
-    """Open each path under the policy, as a session would."""
-    asked = subprocess.run(wrapped(policy, [sys.executable, "-I", "-c", _LOOK, *map(str, paths)]), capture_output=True, text=True, check=False)
+def look(sandbox: Sandbox, paths: Sequence[Path]) -> tuple[Seen, ...]:
+    """Open each path in the sandbox, as a session would."""
+    asked = subprocess.run(sandbox.around([sys.executable, "-I", "-c", _LOOK, *map(str, paths)]), capture_output=True, text=True, check=False)
     if asked.returncode != 0:
         said = asked.stderr.strip()
         raise NoIsolation(said if said.startswith("NO_ISOLATION") else f"NO_ISOLATION: {said[-300:]}")
     return tuple(Seen(word) for word in json.loads(asked.stdout))
-
-
-def main(arguments: Sequence[str]) -> int:
-    policy, *command = arguments
-    try:
-        apply(read(Path(policy)))
-    except NoIsolation as error:
-        print(error, file=sys.stderr)
-        return 2
-    os.execvp(command[0], command)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))

@@ -31,7 +31,7 @@ from pathlib import Path
 from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Workspace, digest, load, read_results
 from tool_suites_agent import BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, check_version, checkout, prove_isolation, start_kast
 from tool_suites_provider import SetupError, Subject, described, program_version, setting
-from tool_suites_sandbox import NoIsolation
+from tool_suites_sandbox import NoIsolation, System
 
 CONFIGS = Path(__file__).resolve().parent / "tool-suites"
 SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
@@ -83,6 +83,7 @@ def shared(seed: int, subject: Subject) -> dict[str, str]:
         "skill_before": BEFORE_SKILL_COMMIT,
         **described(subject),
         "program": _said(program_version(subject), REPOSITORY),
+        "sandbox": System.here().value,
         "repository": _said(["git", "rev-parse", "HEAD"], REPOSITORY),
         "cases": digest(load()),
         **{workspace.value: _said(["git", "rev-parse", "HEAD"], checkout(workspace)) for workspace in (Workspace.HTTP4K, Workspace.KONSIST)},

@@ -661,6 +661,7 @@ class SourceInventoryTest(unittest.TestCase):
                 ("homebrew.yml", "install"),
                 ("homebrew.yml", "stable-upgrade"),
                 ("installed-acceptance.yml", "acceptance"),
+                ("tool-suites.yml", "macos"),
             },
             guarded,
         )

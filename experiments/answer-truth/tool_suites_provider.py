@@ -139,7 +139,8 @@ def own_state(home: Path) -> tuple[Path, ...]:
 
 def launch(subject: Subject, work: Path, session: Path, temporary: Path) -> Launch:
     """The program for one session. `session` is a new directory of this session, and `temporary` is where the agent can write."""
-    common = _present(_PASSED) | {"TMPDIR": str(temporary)}
+    # zsh, the usual shell on macOS, writes each here-document below TMPPREFIX, which is in /tmp by default.
+    common = _present(_PASSED) | {"TMPDIR": str(temporary), "TMPPREFIX": str(temporary / "zsh")}
     match subject.provider:
         case Provider.CLAUDE:
             home = Path.home()

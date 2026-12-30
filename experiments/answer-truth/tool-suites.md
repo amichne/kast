@@ -28,9 +28,10 @@ finding the command. A command that helps only in `guided` needs a better place 
 The prompt tells each arm not to build the project, not to run a compiler and not to download anything. It permits scripts.
 There is no limit on output.
 
-Claude Code or Codex runs the sessions. Each one runs in a [Landlock sandbox](tool_suites_sandbox.py), which refuses to open the answers, this
-repository, other sessions and the class files of the checkout. A session can write only in its temporary directory. It sees the names of
-the class files. Sessions before 30 December 2026 ran in a mount namespace, which needed root and hid these names too.
+Claude Code or Codex runs the sessions. Each one runs in [a sandbox](tool_suites_sandbox.py): Landlock on Linux, and `sandbox-exec` on macOS.
+Neither needs root. The sandbox refuses to open the answers, this repository, other sessions and the class files of the checkout. A session
+can write only in its temporary directory. It sees the names of the class files. Sessions before 30 December 2026 ran in a mount namespace,
+which needed root and hid these names too.
 
 ## Grades
 
@@ -129,7 +130,7 @@ The changes are #2039 and #2040 (functions that the type filter could not decide
 `kast-before` is necessary for part 1. The old sessions ran beside each other, so their times cannot be compared with times from single sessions.
 It leaves out the other 5 `library-uses` cases, because no change was made for them.
 
-These stay equal in all arms of a run: the exact model ID at low effort, one Codex version, one machine, the case file and its revisions, the prompt, and the time
+These stay equal in all arms of a run: the exact model ID at low effort, one Codex version, one machine with its sandbox, the case file and its revisions, the prompt, and the time
 limit of 25 minutes. The result records each of them. The old result does not record its model ID.
 
 ### Measures
@@ -167,7 +168,7 @@ exact each time, so expect a difference in time or cost and none in trusted answ
 These steps start no model. If one fails, the run does not start.
 
 1. **Check the machine** with `tool_suites_run.py check`. It proves the sandbox, the login and the installed Kast. `NO_ISOLATION` means that the
-   machine has no Landlock, so no session can run there. Each block repeats this check.
+   machine permits no sandbox, so no session can run there. On macOS this also happens inside another `sandbox-exec`, so start the run from a plain terminal. Each block repeats this check.
 2. **Install the Kast of the block.** A session of a Kast arm stops with `WRONG_KAST` when another version is installed.
 3. **Build both checkouts.** For http4k, run `kspKotlin`, `:http4k-template-rocker:compileTestRocker` and `:http4k-connect-ksp-generator:kspTestKotlin`. Without the
    last two, Kast misses generated sources of tests, and 3 functions and each search for `toList` over `connect` stay undecided. For Konsist, run `:lib:testClasses`.

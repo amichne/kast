@@ -5,6 +5,8 @@ import dataclasses
 import io
 import json
 import random
+import shutil
+import socket
 import sys
 import tarfile
 import tempfile
@@ -20,12 +22,12 @@ import tool_suites as suites
 import tool_suites_agent as agent
 import tool_suites_ask as direct
 import tool_suites_freeze as freezer
+import tool_suites_landlock as landlock
 import tool_suites_provider as provider
 import tool_suites_run as runner
 import tool_suites_sandbox as sandbox
 from tool_suites import Case, Control, Suite, Verdict, Workspace
 
-# The sessions run on Linux only, and so do the checks of their sandbox.
 ON_LINUX = unittest.skipUnless(sys.platform == "linux", "Landlock is a part of Linux")
 CASE = Case("one", Suite.TYPE_FACTS, Workspace.HTTP4K, "Which ones?", {}, {"a": frozenset({"x.kt:1", "x.kt:2"}), "b": frozenset()})
 
@@ -160,6 +162,10 @@ class ReportTest(unittest.TestCase):
 class AgentTest(unittest.TestCase):
     def seen(self, arm, root, *paths):
         """What a session of the arm finds at each path below `root`."""
+        return [found.value for found in sandbox.look(self.confined(arm, root), [root / path if isinstance(path, str) else path for path in paths])]
+
+    def confined(self, arm, root):
+        """The sandbox of a session of the arm, and small files for each thing that it can see or not."""
         kast = agent.Kast(root / "bin/kast", root / "kast", root / "store")
         for path in (root / "work/src/a.kt", root / "work/build/a.class", root / "records/r", root / "bin/kast", root / "store/s", kast.skill / "SKILL.md"):
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -168,29 +174,88 @@ class AgentTest(unittest.TestCase):
         place = agent.Place.make(root / "session", {"rule.json": "{}"}, agent.SKILL)
         with unittest.mock.patch.object(agent, "build_directories", lambda work: [work / "build"]), \
                 unittest.mock.patch.dict(agent.os.environ, {"PATH": f"{root / 'bin'}:{agent.os.environ['PATH']}"}):
-            policy = agent.isolation(arm, root / "work", place, root / "records", kast, ())
-        sandbox.write(policy, root / "policy.json")
-        return [found.value for found in sandbox.look(root / "policy.json", [root / path if isinstance(path, str) else path for path in paths])]
+            return sandbox.Sandbox.write(agent.isolation(arm, root / "work", place, root / "records", kast, ()), root / "rules")
 
-    @ON_LINUX
     def test_each_arm_loses_the_answers_and_only_source_loses_kast(self):
         installed = "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast/SKILL.md"
         answers = (suites.CASES, "records/r", "work/build/a.class", installed, Path("/tmp"))
         kast = ("bin/kast", "store/s", "session/skill/SKILL.md")
-        inputs = ("work/src/a.kt", "work", "session/inputs/rule.json", "session/tmp")
+        # A session can list the build output, and it can open nothing there.
+        inputs = ("work/src/a.kt", "work", "work/build", "session/inputs/rule.json", "session/tmp")
         for arm, reach in ((agent.Arm.SOURCE, "refused"), (agent.Arm.KAST, "readable"), (agent.Arm.GUIDED, "readable")):
             with self.subTest(arm), tempfile.TemporaryDirectory() as made:
-                self.assertEqual(["refused"] * 5 + [reach] * 3 + ["readable"] * 4, self.seen(arm, Path(made), *answers, *kast, *inputs))
+                self.assertEqual(["refused"] * 5 + [reach] * 3 + ["readable"] * 5, self.seen(arm, Path(made), *answers, *kast, *inputs))
 
-    @ON_LINUX
     def test_a_session_writes_only_in_its_temporary_directory(self):
         with tempfile.TemporaryDirectory() as made:
             root = Path(made)
-            self.seen(agent.Arm.SOURCE, root)
+            confined = self.confined(agent.Arm.SOURCE, root)
             script = "for path in work/new work/src/a.kt session/inputs/rule.json session/tmp/new; do (echo x > $path) 2>/dev/null && echo $path; done; rm -f work/src/a.kt"
-            done = agent.subprocess.run(sandbox.wrapped(root / "policy.json", ["sh", "-c", script]), cwd=root, capture_output=True, text=True, check=False)
+            done = agent.subprocess.run(confined.around(["sh", "-c", script]), cwd=root, capture_output=True, text=True, check=False)
             self.assertEqual("session/tmp/new\n", done.stdout)
+            for directory in (Path("/tmp"), Path("/var/tmp"), Path(tempfile.gettempdir())):
+                other = directory / f"case-{agent.uuid.uuid4().hex}"
+                agent.subprocess.run(confined.around(["touch", str(other)]), capture_output=True, check=False)
+                self.assertFalse(other.exists(), other)
             self.assertEqual("text", (root / "work/src/a.kt").read_text(encoding="utf-8"))
+
+    def test_no_other_name_opens_a_hidden_file(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            # macOS shows the files of the user below a second path too.
+            names = [root / "work/../records/r", Path("/System/Volumes/Data") / root.relative_to("/") / "records/r"]
+            (root / "session/tmp/symbolic").symlink_to(root / "records/r")
+            self.assertNotIn("readable", [found.value for found in sandbox.look(confined, [*names, root / "session/tmp/symbolic"])])
+            for hidden in ("records/r", "work/build/a.class"):
+                for way in (["ln"], ["cp"], ["mv"], *([["cp", "-c"]] if sys.platform == "darwin" else [])):
+                    with self.subTest(way, hidden=hidden):
+                        new = root / "session/tmp/new"
+                        agent.subprocess.run(confined.around([*way, str(root / hidden), str(new)]), capture_output=True, check=False)
+                        self.assertNotIn("readable", [found.value for found in sandbox.look(confined, [new])])
+                        self.assertTrue((root / hidden).is_file())
+                        new.unlink(missing_ok=True)
+
+    def test_a_session_cannot_start_a_hidden_program(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            for name, code in (("bin/kast", 126), ("work/build/a.class", 126), ("session/tmp/echo", 0)):
+                shutil.copy("/bin/echo", root / name)
+                self.assertEqual(0, agent.subprocess.run([root / name], capture_output=True, check=False).returncode)
+                asked = agent.subprocess.run(confined.around(["sh", "-c", f"'{root / name}'"]), capture_output=True, text=True, check=False)
+                self.assertEqual(code, asked.returncode, (name, asked.stderr))
+
+    def test_here_documents_of_each_shell_work(self):
+        with tempfile.TemporaryDirectory() as made:
+            root = Path(made).resolve()
+            confined = self.confined(agent.Arm.SOURCE, root)
+            with unittest.mock.patch.object(provider.shutil, "which", return_value="/x/claude"):
+                environment = provider.launch(provider.Subject(provider.Provider.CLAUDE, "m", "low"), root / "work", root / "session", root / "session/tmp").environment
+            for shell in filter(None, map(shutil.which, ("sh", "bash", "zsh"))):
+                asked = agent.subprocess.run(confined.around([shell, "-c", "cat <<E\ntext\nE"]), env=environment, capture_output=True, text=True, check=False)
+                self.assertEqual("text\n", asked.stdout, (shell, asked.stderr))
+
+    def test_the_nearest_mark_decides_in_a_profile_of_macos(self):
+        root = Path("/none")
+        view = sandbox.View.of([root / "a/b"], [root / "a/b/c"], [root / "a", root / 'q"\\'], [root / "w"])
+        self.assertEqual("""(version 1)
+(allow default)
+(allow file-read-data process-exec* (subpath "/"))
+(deny file-read-data process-exec* (subpath "/none/a"))
+(deny file-read-data process-exec* (subpath "/none/q\\"\\\\"))
+(allow file-read-data process-exec* (subpath "/none/a/b"))
+(allow file-read-data (subpath "/none/a/b/c"))
+(deny file-read-data process-exec* (require-all (subpath "/none/a/b/c") (vnode-type REGULAR-FILE)))
+(deny file-write*)
+(allow file-write* (subpath "/none/w"))
+""" + sandbox._HERE_DOCUMENTS + "\n", sandbox.seatbelt_profile(view))
+        with self.assertRaisesRegex(sandbox.NoIsolation, "NO_ISOLATION: '/none/a.nb' holds a character"):
+            sandbox.seatbelt_profile(sandbox.View.of([], [], [root / "a\nb"], []))
+
+    def test_another_system_stops_the_run(self):
+        with unittest.mock.patch.object(sandbox.sys, "platform", "win32"), self.assertRaisesRegex(sandbox.NoIsolation, "NO_ISOLATION: .* this is win32"):
+            sandbox.System.here()
 
     def test_answers_inside_a_directory_that_a_session_reads_stop_the_run(self):
         kast = agent.Kast(Path("/x/bin/kast"), Path("/x/kast"), Path("/x/store"))
@@ -200,8 +265,8 @@ class AgentTest(unittest.TestCase):
     @ON_LINUX
     def test_a_kernel_that_refuses_landlock_stops_the_run(self):
         # A system call that does not exist stands for a kernel or a container without Landlock.
-        with unittest.mock.patch.object(sandbox, "_CREATE", 100_000), self.assertRaisesRegex(sandbox.NoIsolation, "NO_ISOLATION: landlock_create_ruleset"):
-            sandbox.apply(())
+        with unittest.mock.patch.object(landlock, "_CREATE", 100_000), self.assertRaisesRegex(landlock.NoIsolation, "NO_ISOLATION: landlock_create_ruleset"):
+            landlock.apply(())
 
     def test_the_installation_is_where_kast_looks_for_it(self):
         with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.shutil, "which", return_value="/x/kast"), \
@@ -213,15 +278,21 @@ class AgentTest(unittest.TestCase):
             (share / "kast-workspaces").mkdir()
             self.assertEqual((share / "kast", share / "kast-workspaces"), (agent.Kast.find().installation, agent.Kast.find().store))
 
-    @ON_LINUX
     def test_only_the_sockets_of_a_host_stay_visible(self):
         with tempfile.TemporaryDirectory(prefix="kast-", dir="/tmp") as other, tempfile.TemporaryDirectory() as made:
             sockets = Path("/tmp") / f"kast-{agent.uuid.uuid4().hex}"
             sockets.mkdir()
             try:
-                self.assertEqual(["refused", "readable"], self.seen(agent.Arm.KAST, Path(made), Path(other), sockets))
+                confined = self.confined(agent.Arm.KAST, Path(made))
+                self.assertEqual(["refused", "readable"], [found.value for found in sandbox.look(confined, [Path(other), sockets])])
+                with socket.socket(socket.AF_UNIX) as host:
+                    host.bind(str(sockets / "s"))
+                    host.listen()
+                    client = "import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])"
+                    asked = agent.subprocess.run(confined.around([sys.executable, "-I", "-c", client, str(sockets / "s")]), capture_output=True, text=True, check=False)
+                    self.assertEqual(0, asked.returncode, asked.stderr)
             finally:
-                sockets.rmdir()
+                shutil.rmtree(sockets)
 
     def test_a_search_for_the_word_is_no_call_of_kast(self):
         for text in ("kast find x", "cd a; kast uses --ref r", "for r in a; do kast uses --ref $r; done", "x=$(kast find y)", "timeout 30 kast status",

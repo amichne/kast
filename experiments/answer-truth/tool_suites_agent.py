@@ -7,7 +7,7 @@ the section of the skill for the task. Arm `kast-before` is arm `kast` with the 
 One Kast can be installed at a time. A session of a Kast arm stops before the model if the installed version is not the one of its arm.
 
 A sandbox keeps the answers away from every arm: no session can read this repository, the build output of the checkout, the
-result files, the transcripts of other sessions or the rest of `/tmp`. This needs Linux with Landlock, and no root.
+result files, the transcripts of other sessions or the rest of the temporary directories. `tool_suites_sandbox.py` makes it on Linux and macOS.
 
 Settings, all from the environment, besides those of `tool_suites_provider.py`:
   TOOL_SUITES_HTTP4K       The clean http4k checkout at the revision of the cases.
@@ -39,7 +39,7 @@ from typing import IO, cast
 import tool_suites_sandbox as sandbox
 from tool_suites import CASES, TIME_LIMIT, TIME_LIMIT_SECONDS, Case, Record, Suite, Workspace, by_id
 from tool_suites_provider import NoAnswer, Session, SetupError, Stamped, Subject, finish, launch, own_state, read_trace, setting
-from tool_suites_sandbox import Access, Policy, Rule, Seen, open_around
+from tool_suites_sandbox import Sandbox, Seen, View
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 # The sessions read this skill in the place of the installed one, so that a run can measure a change before its release.
@@ -200,8 +200,10 @@ class Place:
         return place
 
 
-def isolation(arm: Arm, work: Path, place: Place, records: Path, kast: Kast, writable: Sequence[Path]) -> Policy:
+def isolation(arm: Arm, work: Path, place: Place, records: Path, kast: Kast, writable: Sequence[Path]) -> View:
     """What the session can read and change. `writable` is what its agent program needs."""
+    # macOS gives each user another temporary directory besides /tmp.
+    temporary = [Path("/tmp"), Path(tempfile.gettempdir())]
     kept, hidden = [work, place.root], [REPOSITORY, records, *own_state(Path.home())]
     changed = [place.temporary, Path("/dev"), *writable]
     match arm:
@@ -212,19 +214,16 @@ def isolation(arm: Arm, work: Path, place: Place, records: Path, kast: Kast, wri
             others = [kast.skill]
             # The Host listens in a directory that Kast makes below /tmp. Each other name there can hold anything.
             sockets = sorted(path for path in Path("/tmp").iterdir() if _SOCKETS.fullmatch(path.name))
-            # The installation can be below /tmp too.
+            # The installation can be in a temporary directory too.
             kept += [kast.command.resolve(), kast.installation, kast.store, *sockets]
             changed += [kast.installation, kast.store, *sockets]
     for path in hidden:
-        # A kept directory shows all that it holds.
+        # A session can list a kept directory, and the names below a hidden path can say too much.
         shown = next((directory for directory in kept if path.resolve().is_relative_to(directory.resolve())), None)
         if shown is not None:
             raise SetupError(f"ANSWERS_VISIBLE: {path} is in {shown}, which the sessions can read. Move it.")
     # The class files would give the answer to a session that reads them. A session sees their names only.
-    readable = open_around(Path("/"), [*hidden, *others, Path("/tmp"), work, place.root])
-    readable += open_around(work, build_directories(work))
-    readable += [path for directory in kept[1:] for path in open_around(directory, others)]
-    return (*(Rule(path, Access.READ) for path in readable), Rule(work, Access.LIST), *(Rule(path, access) for path in changed for access in (Access.LIST, Access.WRITE)))
+    return View.of(shown=kept, names=build_directories(work), hidden=[*hidden, *others, *temporary], writable=changed)
 
 
 def kast_commands() -> list[Path]:
@@ -274,25 +273,24 @@ class Prepared:
 
     place: Place
     work: Path
-    policy: Path
+    sandbox: Sandbox
     command: Sequence[str]
     environment: Mapping[str, str]
 
     def confined(self, command: Sequence[str]) -> list[str]:
-        return sandbox.wrapped(self.policy, command)
+        return self.sandbox.around(command)
 
 
 @contextlib.contextmanager
 def prepared(case: Case, arm: Arm, subject: Subject, kast: Kast, records: Path) -> Iterator[Prepared]:
     work = checkout(case.workspace)
     with tempfile.TemporaryDirectory(prefix="case-") as made, tempfile.TemporaryDirectory(prefix="case-skill-") as unpacked, \
-            tempfile.TemporaryDirectory(prefix="case-policy-") as rules:
+            tempfile.TemporaryDirectory(prefix="case-rules-") as rules:
         place = Place.make(Path(made), case.inputs, skill_of(arm, Path(unpacked)))
         started = launch(subject, work, place.root, place.temporary)
-        policy = Path(rules) / "policy.json"
-        sandbox.write(isolation(arm, work, place, records, kast, started.writable), policy)
+        confined = Sandbox.write(isolation(arm, work, place, records, kast, started.writable), Path(rules) / "rules")
         try:
-            yield Prepared(place, work, policy, started.command, started.environment)
+            yield Prepared(place, work, confined, started.command, started.environment)
         finally:
             finish(subject, place.root)
 
@@ -336,7 +334,7 @@ def prove_isolation(case: Case, arm: Arm, subject: Subject, kast: Kast, records:
             case Arm.KAST | Arm.GUIDED | Arm.BEFORE:
                 secret.append(kast.skill / "SKILL.md")
                 needed += [kast.command, ready.place.skill]
-        seen = sandbox.look(ready.policy, [*secret, *needed])
+        seen = sandbox.look(ready.sandbox, [*secret, *needed])
         wrong = [str(path) for path, found in zip(secret, seen, strict=False) if found is Seen.READABLE]
         if wrong:
             raise SetupError(f"ANSWERS_VISIBLE: a session of {arm.value} can read {', '.join(wrong[:5])}")
