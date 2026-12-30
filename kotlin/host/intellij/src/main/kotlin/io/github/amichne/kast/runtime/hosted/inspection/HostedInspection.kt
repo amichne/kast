@@ -10,6 +10,7 @@ import io.github.amichne.kast.diagnostic.intellij.inspection.InspectionPurpose
 import io.github.amichne.kast.diagnostic.intellij.inspection.IntellijInspections
 import io.github.amichne.kast.diagnostic.intellij.inspection.inspectionRejection
 import io.github.amichne.kast.diagnostic.intellij.inspection.kotlinFiles
+import io.github.amichne.kast.diagnostic.intellij.inspection.loadCommittedScopes
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
@@ -26,6 +27,7 @@ import io.github.amichne.kast.query.protocol.evidenceBasis
 import io.github.amichne.kast.runtime.hosted.HostedResponse
 import io.github.amichne.kast.runtime.hosted.HostedSemanticServices
 import io.github.amichne.kast.runtime.hosted.hostedProtocolText
+import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 
@@ -45,6 +47,9 @@ internal class HostedInspection(
         selection: InspectionSelectionDocument,
         purpose: InspectionPurpose,
     ): Refinement<InspectedSelection, InspectionRunRejection> {
+        val workspace = project.stateStore.projectBasePath
+        // An IDE that a person uses reads the shared scopes itself and can hold changes that are not saved.
+        if (ManagedHeadlessHost.current() != null) loadCommittedScopes(project, workspace)
         val profile =
             when (val admitted = InspectionProfileSelection.admit(selection.profile, project)) {
                 is Refinement.Refined -> admitted.value
@@ -55,7 +60,6 @@ internal class HostedInspection(
                 is Refinement.Refined -> parsed.value
                 is Refinement.Rejected -> return parsed.failure.inspectionRejection()
             }
-        val workspace = project.stateStore.projectBasePath
         val files =
             when (val listed = services.diagnosticPorts.enumeration.kotlinFiles(scope, context.limits, workspace)) {
                 is Refinement.Refined -> listed.value

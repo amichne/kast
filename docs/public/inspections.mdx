@@ -55,7 +55,7 @@ Do the step, then run the command again:
 | `next_action` | Reasons | What to do |
 | --- | --- | --- |
 | `DISABLE_INSPECTION` | `UNAVAILABLE`, `NEEDS_WHOLE_PROJECT`, `EDITOR_ONLY` | Kast cannot run the rule. Turn it off in a copy of the profile for Kast, as shown below. The IDE can still run it. |
-| `DEFINE_SCOPE` | `SCOPE_UNDEFINED` | Commit the named scope in `.idea/scopes`, or remove it from the rule. |
+| `DEFINE_SCOPE` | `SCOPE_UNDEFINED` | Commit the named scope in `.idea/scopes` of the workspace root, or remove it from the rule. A scope with a wrong pattern, or with a reference to a scope that is absent, is also undefined. |
 | `FIX_COMPILER_ERRORS` | `COMPILER_ERRORS` | Run `kast check FILE` and correct the errors. They can hide findings. |
 | `CONFIGURE_MODULE_JDK` | `MODULE_JDK_UNAVAILABLE` | Install the JDK that the module uses, or change its toolchain. |
 | `CHECK_WORKSPACE_STATUS` | `SOURCE_UNAVAILABLE` | Run `kast status`. |

@@ -1,10 +1,12 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.diagnostic.intellij.inspection.InspectionProfileSelection
+import io.github.amichne.kast.diagnostic.intellij.inspection.loadCommittedScopes
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.InspectionFileGapReason
 import io.github.amichne.kast.protocol.contract.InspectionProfileProblem
 import io.github.amichne.kast.protocol.contract.SkippedInspectionReason
+import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 
 private const val REDUNDANT = "package app\n\nclass Empty()\n\nfun work(): Unit {\n    println()\n}\n"
@@ -60,6 +62,40 @@ class NativeInspectionRunTest : NativeInspectionFixtureTest() {
             listOf(SkippedInspectionReason.SCOPE_UNDEFINED),
             report.gaps.inspections.values.map { it.reason },
         )
+    }
+
+    fun testAScopeThatTheRepositorySharesProtectsItsFiles() = runBlocking {
+        val paths = sources(mapOf("app/A.kt" to REDUNDANT, "app/B.kt" to REDUNDANT.replace("package app", "package b")))
+        val root = getOrCreateProjectBaseDir().toNioPath()
+        val scopes = Files.createDirectories(root.resolve(".idea/scopes"))
+        fun share(pattern: String) {
+            val scope = """<scope name="Team scope" pattern="$pattern" />"""
+            val _ =
+                Files.writeString(
+                    scopes.resolve("Team_scope.xml"),
+                    """<component name="DependencyValidationManager">$scope</component>""",
+                )
+            loadCommittedScopes(project, root)
+        }
+        val scoped =
+            profileOf(
+                "RedundantUnitReturnType",
+                inner = """<scope name="Team scope" level="WARNING" enabled="false" />""",
+            )
+        share("file:*B.kt")
+        val report = inspect(paths, scoped).report()
+        assertTrue(report.gaps.toString(), report.gaps.isEmpty())
+        assertEquals(listOf("A.kt"), report.findings.values.map { it.problem.site.file.value.substringAfterLast("/") })
+        for (pattern in listOf("file:(", "file:a.kt||\$Absent", "\$Team scope")) {
+            share(pattern)
+            assertEquals(
+                listOf(SkippedInspectionReason.SCOPE_UNDEFINED),
+                inspect(paths, scoped).report().gaps.inspections.values.map { it.reason },
+            )
+        }
+        Files.delete(scopes.resolve("Team_scope.xml"))
+        loadCommittedScopes(project, root)
+        assertEquals(1, inspect(paths, scoped).report().gaps.inspections.values.size)
     }
 
     fun testAFileWithACompilerErrorIsAGap() = runBlocking {

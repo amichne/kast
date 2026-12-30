@@ -209,7 +209,7 @@ private enum class NamedScopes {
  * cleanup would then change files that the profile protects. So such an inspection does not run at all.
  */
 private fun namedScopes(tools: Tools, project: Project): NamedScopes =
-    if (tools.tools.all { it == tools.defaultState || it.getScope(project) != null }) NamedScopes.DEFINED
+    if (tools.tools.all { it == tools.defaultState || definesScope(project, it.scopeName) }) NamedScopes.DEFINED
     else NamedScopes.UNDEFINED
 
 private const val UNNAMED_PROFILE = "unnamed"
