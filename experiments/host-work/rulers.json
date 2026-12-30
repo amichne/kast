@@ -13,6 +13,28 @@
         "--json"
       ],
       "purpose": "Two edited properties of one data class. Each property also needs its component calls, so a second property shows if the Host shares that work."
+    },
+    {
+      "id": "return-type-engine",
+      "commit": "3f8b5612a2c8761052108eeafa6cec6203393f06",
+      "history": 1,
+      "patch": "rulers/return-type-engine.patch",
+      "arguments": [
+        "query",
+        "--all",
+        "--kind",
+        "function",
+        "--in",
+        "kotlin/engine",
+        "--return-type",
+        "kotlin.Boolean",
+        "--max-results",
+        "1000",
+        "--max-returned-bytes",
+        "900000",
+        "--json"
+      ],
+      "purpose": "The declared return type of each function below one large directory. The edit is one comment, because a query of a set has no diff to read; the number of functions decides the work."
     }
   ]
 }

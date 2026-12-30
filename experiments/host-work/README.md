@@ -69,7 +69,8 @@ These steps were done by hand before, and each one gave a wrong result at least 
 - **It refuses a Host that the CLI cannot use.** Such a Host rejects the reads after about four seconds, which looks like a fast run. The error is `CONTRACT_MISMATCH`.
 - **It refuses a partial answer.** The error is `PARTIAL_ANSWER`.
 - **It reads each log file.** The Host log rotates at 10 MB. The tool takes the new receipts of all files, and requires one Host process.
-- **It compares answers** without `ref` and `result`, the two fields that change between equal answers.
+- **It compares answers** without the fields that change between equal answers, such as `ref` and `result`.
+- **It refuses a paged answer** of `kast query`, because a lost row could be on a later page. The error is `PAGED_ANSWER`.
 
 The tool owns a clone in `$XDG_CACHE_HOME/kast-host-work` (default `~/.cache/kast-host-work`) and stops its Host at the end. It changes no other workspace.
 
