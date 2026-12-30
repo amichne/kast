@@ -63,7 +63,7 @@ Depends on gate 1.
 - [ ] Run [`closure_oracle.py` and `edit_oracle.py`](../experiments/answer-truth/closure-oracle.md) on those bytes. No
       complete list is wrong. Each verified edit compiles and moves no existing call.
 - [ ] Record the build, the workspace, the case digest and the result next to the build.
-- [ ] [`docs/results.json`](results.json) holds the figures of this run, and `mise run docs:results --write` put them on the
+- [ ] [`docs/results.json`](results.json) holds the figures of this run, and `mise run docs-results --write` put them on the
       pages. The release notes name the build.
 
 ### 3. Installed upgrade from the baseline stable release

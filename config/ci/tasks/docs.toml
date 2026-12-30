@@ -8,10 +8,6 @@ extends = "fixed"
 description = "[network] Parser, glossary, and installer-example suites"
 run = "python3 .github/scripts/ci/verify_documentation.py"
 
-["docs:results"]
-description = "Check the experiment results on public pages against docs/results.json; --write updates the pages"
-run = "python3 docs/internal/results.py"
-
 ["docs:mintlify-install"]
 extends = "fixed"
 description = "[network] Install the locked Mintlify CLI with empty npm configuration"

@@ -89,7 +89,7 @@ def main(root: Path, arguments: list[str]) -> int:
         if updated != text and write:
             page.write_text(updated)
         elif updated != text:
-            problems.append(f"{name}: run `mise run docs:results --write`")
+            problems.append(f"{name}: run `mise run docs-results --write`")
     print("\n".join(problems) or "Every result on the pages is current.")
     return 1 if problems else 0
 

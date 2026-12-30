@@ -81,9 +81,9 @@ To publish a new result:
 
 1. Update the report under `experiments/`.
 2. Change the figures, the Kast version and the date of the run in `docs/results.json`.
-3. Run `mise run docs:results --write`. It puts the values on the pages and rejects a value that the report does not hold.
+3. Run `mise run docs-results --write`. It puts the values on the pages and rejects a value that the report does not hold.
 
-A sentence such as “none was wrong” can become false when a figure changes. Put it in a `data-result-claim`, which compares two keys, or a key and a whole number, with `=`, `<` or `>`. The page hides the sentence when the comparison fails, and `mise run docs:results` asks you to rewrite it.
+A sentence such as “none was wrong” can become false when a figure changes. Put it in a `data-result-claim`, which compares two keys, or a key and a whole number, with `=`, `<` or `>`. The page hides the sentence when the comparison fails, and `mise run docs-results` asks you to rewrite it.
 
 To read the results from another place, change `source` in `results.js`. The pages stay the same.
 
