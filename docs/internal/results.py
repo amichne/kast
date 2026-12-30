@@ -28,27 +28,29 @@ def shown(value: int | str) -> str:
 
 
 def read_results(root: Path) -> tuple[dict[str, int | str], list[str]]:
-    """Return each `run.name` with its value, and each value that its report does not hold."""
+    """Return each `run.name` with its value, and each value that its report does not confirm."""
     document = json.loads((root / RESULTS).read_text())
     if document["format"] != 1:
         raise ValueError(f"{RESULTS}: format {document['format']} is not supported")
     values: dict[str, int | str] = {}
     problems: list[str] = []
     for run, record in document["runs"].items():
-        report = (root / record["report"]).read_text()
         for name in FACTS & record.keys():
             values[f"{run}.{name}"] = record[name]
-        if record["kast"] not in report:
+        if record["kast"] not in (root / record["report"]).read_text():
             problems.append(f"{RESULTS}: {record['report']} does not name Kast {record['kast']}")
         for name, figure in record["figures"].items():
-            value = figure["value"]
+            value, evidence = figure["value"], figure["evidence"]
             if type(value) is not int or not figure["unit"]:
                 raise ValueError(f"{RESULTS}: {run}.{name} needs a whole number and a unit")
+            if evidence.count("{}") != 1:
+                raise ValueError(f"{RESULTS}: {run}.{name} needs evidence with one {{}}")
             values[f"{run}.{name}"] = value
-            if not re.search(rf"(?<![\d.,]){re.escape(shown(value))}(?![\d%]|[.,]\d)", report):
-                problems.append(
-                    f"{RESULTS}: {record['report']} does not hold {run}.{name} = {value}"
-                )
+            source = figure.get("report", record["report"])
+            report = " ".join((root / source).read_text().split())
+            quote = evidence.replace("{}", shown(value))
+            if len(re.findall(rf"(?<![\w.,]){re.escape(quote)}(?![\w%]|[.,]\d)", report)) != 1:
+                problems.append(f"{RESULTS}: {source} does not hold {run}.{name} once as: {quote}")
     return values, problems
 
 
