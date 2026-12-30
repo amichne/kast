@@ -63,18 +63,21 @@ internal enum class IntellijK2DefinitionConfirmation {
 internal sealed interface IntellijK2ResolvedDeclaration {
     data class Found(val declaration: PsiNamedElement) : IntellijK2ResolvedDeclaration
 
+    /** The call runs a function value through the `invoke` of a builtin function type. */
+    sealed interface InvokedValue : IntellijK2ResolvedDeclaration
+
     data class ParameterInvocation(
         val callable: org.jetbrains.kotlin.psi.KtNamedFunction,
         val parameter: org.jetbrains.kotlin.psi.KtParameter,
         val position: io.github.amichne.kast.relation.contract.ValueArgumentPosition,
         val call: org.jetbrains.kotlin.psi.KtCallExpression,
-    ) : IntellijK2ResolvedDeclaration
+    ) : InvokedValue
 
     /** A builtin invoke signature is only the binding; its receiver still requires complete immutable-value proof. */
     data class FunctionInvocation(
         val call: org.jetbrains.kotlin.psi.KtCallExpression,
         val callable: io.github.amichne.kast.relation.contract.SourceLessCallable,
-    ) : IntellijK2ResolvedDeclaration
+    ) : InvokedValue
 
     data class SourceLess(val callable: io.github.amichne.kast.relation.contract.SourceLessCallable) :
         IntellijK2ResolvedDeclaration

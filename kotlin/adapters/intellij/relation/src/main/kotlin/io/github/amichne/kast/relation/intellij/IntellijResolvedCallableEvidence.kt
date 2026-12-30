@@ -38,6 +38,15 @@ internal fun KaSession.resolvedParameterInvocation(
 ): IntellijK2ResolvedDeclaration? {
     val call = reference.element.parent as? KtCallExpression ?: return null
     val invoked = call.resolveCall()?.signature?.symbol as? KaNamedFunctionSymbol ?: return null
+    return resolvedInvocation(call, resolved, invoked)
+}
+
+/** Null when [invoked] is not the `invoke` of a builtin function type and [resolved] is not a parameter. */
+internal fun KaSession.resolvedInvocation(
+    call: KtCallExpression,
+    resolved: KaSymbol,
+    invoked: KaNamedFunctionSymbol,
+): IntellijK2ResolvedDeclaration? {
     if (!confirmsBuiltinFunctionInvoke(invoked))
         return if (resolved is KaValueParameterSymbol) IntellijK2ResolvedDeclaration.InvokeReceiver else null
     val parameterSymbol =
@@ -133,7 +142,8 @@ private fun KaSession.functionValueInvocation(
     call: KtCallExpression,
     symbol: KaNamedFunctionSymbol,
 ): IntellijK2ResolvedDeclaration =
-    when (val projected = sourceLessCallable(symbol)) {
+    // A source type such as `interface Filter : (Handler) -> Handler` inherits `invoke`; the builtin still declares it.
+    when (val projected = sourceLessCallable(symbol.fakeOverrideOriginal)) {
         is IntellijK2ResolvedDeclaration.SourceLess ->
             IntellijK2ResolvedDeclaration.FunctionInvocation(call, projected.callable)
         else -> projected

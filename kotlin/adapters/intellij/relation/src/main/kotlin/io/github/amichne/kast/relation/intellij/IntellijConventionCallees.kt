@@ -20,7 +20,7 @@ internal class IntellijConventionCallees(
     private val projection: IntellijK2RelationProjection,
     private val collector: IntellijRelationCollector,
     private val observation: IntellijReadObservation,
-    private val incomplete: (CalleeProviderItem, RelationLimitation) -> Boolean,
+    private val callables: IntellijCallableObservationEmitter,
     private val found: (CalleeProviderItem.Convention, PsiNamedElement) -> Boolean,
 ) {
     fun process(candidate: CalleeProviderItem.Convention): Boolean =
@@ -35,13 +35,12 @@ internal class IntellijConventionCallees(
                     }
                     is IntellijK2ResolvedDeclaration.SourceLess,
                     is IntellijK2ResolvedDeclaration.Unsupported ->
-                        incomplete(candidate, RelationLimitation.UNSUPPORTED_ITEM)
+                        callables.incomplete(candidate, RelationLimitation.UNSUPPORTED_ITEM)
+                    is IntellijK2ResolvedDeclaration.InvokedValue -> callables.retainInvokedValue(candidate, target)
                     IntellijK2ResolvedDeclaration.InvokeReceiver,
-                    is IntellijK2ResolvedDeclaration.FunctionInvocation,
-                    is IntellijK2ResolvedDeclaration.ParameterInvocation,
                     IntellijK2ResolvedDeclaration.Unresolved -> {
                         observation.count(IntellijReadCounter.RELATION_K2_UNAVAILABLE_TARGETS)
-                        incomplete(candidate, RelationLimitation.UNRESOLVED_TARGET)
+                        callables.incomplete(candidate, RelationLimitation.UNRESOLVED_TARGET)
                     }
                 }
         }
@@ -49,7 +48,7 @@ internal class IntellijConventionCallees(
     /** Operators on binary types must not consume the capacity of a domain that excludes libraries. */
     private fun dismissBinary(candidate: CalleeProviderItem.Convention): Boolean {
         if ((request.searchScope as? SymbolSearchScope.Workspace)?.libraries == SymbolLibraryPolicy.INCLUDE)
-            return incomplete(candidate, RelationLimitation.UNSUPPORTED_ITEM)
+            return callables.incomplete(candidate, RelationLimitation.UNSUPPORTED_ITEM)
         observation.count(IntellijReadCounter.SCOPE_FILTERED)
         return collector.dismissProviderItem()
     }
