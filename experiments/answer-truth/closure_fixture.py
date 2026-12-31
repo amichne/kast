@@ -61,6 +61,10 @@ COMPILE_TASKS = {
 }
 # The Android plugin and Kast read the location of the SDK from `local.properties`, as in each Android checkout.
 ANDROID_PROJECT = "android"
+# The commands whose JSON `rows` and `read` can read. `kast query` states its completeness in another form.
+READABLE_COMMANDS = frozenset(
+    {"affected", "callees", "callers", "find", "impact", "implementations", "recipe", "uses", "walk"}
+)
 COMPLETE_EXIT = 0
 INCOMPLETE_EXIT = 10
 _MARKER = re.compile(r"//#([a-z0-9][a-z0-9-]*)\s*$")
@@ -188,6 +192,8 @@ def _case(raw: Json) -> Case:
     rows = tuple(sorted(raw["rows"]))
     if (kind is Kind.EMPTY) != (not rows) and kind is not Kind.REFUSAL:
         raise Claim(f"CASE_KIND: {raw['id']}")
+    if raw["command"][0] not in READABLE_COMMANDS:
+        raise Claim(f"CASE_COMMAND: {raw['id']}: {raw['command'][0]}")
     return Case(
         id=raw["id"],
         claim=raw["claim"],
