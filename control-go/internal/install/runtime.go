@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // A build's runtime is composed from two published files. The runtime archive holds the build's own files and a
@@ -304,6 +305,11 @@ func composeRuntime(source *runtimeSource, directory, root string, stored stored
 	return source.writeRecords(directory, root)
 }
 
+// contentTime is the time of every runtime file. The path of a runtime names its content, so the time carries no
+// information. The IDE reads jdkAnnotations.jar here for the JDK, and an index records its time. With the time of the
+// installation, the IDE could index it again on every machine but the producer of a restored index.
+var contentTime = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
 func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File, stored storedRuntimeFiles) error {
 	if file.UncompressedSize64 != uint64(*entry.Bytes) {
 		return invalidRuntime("%q has another size than its manifest", entry.Path)
@@ -317,7 +323,7 @@ func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File, sto
 		mode = 0o555
 	}
 	if stored.cloned(entry, destination, mode) {
-		return nil
+		return storageFailure(os.Chtimes(destination, contentTime, contentTime))
 	}
 	reader, err := file.Open()
 	if err != nil {
@@ -331,7 +337,7 @@ func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File, sto
 	if hex.EncodeToString(hash.Sum(nil)) != entry.SHA256 {
 		return invalidRuntime("%q does not match its manifest", entry.Path)
 	}
-	return nil
+	return storageFailure(os.Chtimes(destination, contentTime, contentTime))
 }
 
 // A runtimeClone creates a new file from a stored file. The target manifest bounds the copy.
