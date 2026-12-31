@@ -29,12 +29,13 @@ concurrency:
 jobs:
   base:
     name: Base ${{ matrix.subject }} ${{ matrix.copy }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        subject: [kotlinpoet]
+        subject: [kotlinpoet, kast]
         # The second copy shows whether two clean producers give the same blobs.
         copy: [first, second]
     steps:
@@ -73,14 +74,7 @@ jobs:
       fail-fast: false
       max-parallel: 7
       matrix:
-        trial:
-          - kotlinpoet docs
-          - kotlinpoet source
-          - kotlinpoet dependency
-          - kotlinpoet plugin
-          - kotlinpoet generator
-          - kotlinpoet wrapper
-          - kotlinpoet lockfile
+        trial: [kast docs, kast source, kast dependency, kast plugin, kast convention, kast lockfile]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -104,6 +98,8 @@ jobs:
         with:
           name: incremental-base-${{ steps.names.outputs.subject }}-first
           path: ${{ runner.temp }}/base
+          run-id: ${{ steps.names.outputs.subject == 'kast' && '52998253626' || github.run_id }}
+          github-token: ${{ github.token }}
       - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product" ${{ steps.names.outputs.subject }}
       - run: >-
           sudo -E env "PATH=$PATH" experiments/incremental-baseline/run trial --subject ${{ steps.names.outputs.subject }}
