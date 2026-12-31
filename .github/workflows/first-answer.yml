@@ -26,6 +26,11 @@ on:
         required: false
         type: string
         default: ''
+      platform:
+        description: The platform of the trials. A comparison is inside one platform, so each can have its own run
+        type: choice
+        options: [every, linux-x64, macos-arm64]
+        default: every
 
 permissions:
   contents: read
@@ -33,8 +38,10 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   FIRST_ANSWER_TRIALS: ${{ github.event_name == 'pull_request' && '1' || inputs.trials }}
-  # The repository has one switch for its jobs on a Mac.
-  FIRST_ANSWER_PLATFORMS: ${{ vars.KAST_MACOS_CHECKS == 'true' && 'linux-x64 macos-arm64' || 'linux-x64' }}
+  # The repository has one switch for its jobs on a Mac. It sets the platforms unless a request names one.
+  FIRST_ANSWER_PLATFORMS: >-
+    ${{ github.event_name == 'workflow_dispatch' && inputs.platform != 'every' && inputs.platform
+    || vars.KAST_MACOS_CHECKS == 'true' && 'linux-x64 macos-arm64' || 'linux-x64' }}
 
 concurrency:
   group: first-answer-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}

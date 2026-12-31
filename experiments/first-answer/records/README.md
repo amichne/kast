@@ -14,6 +14,8 @@ Each record has these files:
 
 The run also has the replies of Kast to each question. They are too large to keep here. The answer of each `MATCHED` trial equals the key in [`subjects/`](../subjects/).
 
+The clock and its commands are the same in later harnesses. The library question of KotlinPoet and its control came after `2026-12-31-linux-cold`, and both run after the clock stops, so its times stay comparable. A comparison still uses only the cold trials of its own run, because the Kast build must be the same.
+
 A record belongs to the harness that made it, because a later harness can require other fields. To make a report again, use that commit:
 
 ```shell
