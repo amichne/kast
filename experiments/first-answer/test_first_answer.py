@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import unittest
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from pathlib import Path
 from typing import cast
@@ -38,6 +39,11 @@ MAIN = Key("main", KEPT, frozenset({KEPT, REMOVED, *IMPORTS}))
 # The same number of rows as MAIN, so a comparison of counts would accept one for the other.
 MOVED = Key("moved", KEPT, frozenset({KEPT, ADDED, *IMPORTS}))
 Document = dict[str, object]
+
+
+def only_these_settings(**values: str) -> AbstractContextManager[object]:
+    """The caller can have settings that a trial refuses, as the build of this repository has on a runner."""
+    return mock.patch.dict(os.environ, {"PATH": os.environ["PATH"], **values}, clear=True)
 
 
 def recorded(name: str) -> Evidence:
@@ -282,7 +288,7 @@ class HostLogTest(unittest.TestCase):
         self.assertEqual(7, queued)
 
     def test_the_records_of_a_host_come_from_the_container_of_its_checkout(self) -> None:
-        with tempfile.TemporaryDirectory() as scratch, mock.patch.dict(os.environ, {"HOME": scratch}):
+        with tempfile.TemporaryDirectory() as scratch, only_these_settings(HOME=scratch):
             store = Path(scratch) / ".local/share/kast-workspaces/containers"
             for name in ("one", "two"):
                 (store / name / "state/log").mkdir(parents=True)
@@ -404,7 +410,7 @@ class NeutralTest(unittest.TestCase):
     def test_a_setting_that_moves_a_store_stops_a_trial_before_the_checkout(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:
             for name in ("GRADLE_USER_HOME", "KAST_INSTALL_ROOT"):
-                with mock.patch.dict(os.environ, {"HOME": scratch, name: "/warm"}), self.assertRaisesRegex(HarnessError, f"SETTINGS_NOT_NEUTRAL.*{name}"):
+                with only_these_settings(HOME=scratch, **{name: "/warm"}), self.assertRaisesRegex(HarnessError, f"SETTINGS_NOT_NEUTRAL.*{name}"):
                     trial.run_trial(load_subject("kotlinpoet"), Revision.BASE, "cold", 1, "0" * 40, Path(scratch) / "checkout", Path(scratch) / "out")
 
     def test_a_trial_that_stops_during_a_phase_leaves_a_manifest(self) -> None:
@@ -414,7 +420,7 @@ class NeutralTest(unittest.TestCase):
         def no_checkout(_subject: Subject, _revision: Revision, _destination: Path) -> None:
             """The repository of the test already is a checkout."""
 
-        with tempfile.TemporaryDirectory() as scratch, mock.patch.dict(os.environ, {"HOME": scratch}):
+        with tempfile.TemporaryDirectory() as scratch, only_these_settings(HOME=scratch):
             out, checkout = Path(scratch) / "out", REPOSITORY_ROOT
             with (
                 mock.patch.object(trial, "check_out", no_checkout), mock.patch.object(trial, "timed", stopped),
