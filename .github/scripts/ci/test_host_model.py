@@ -9,9 +9,12 @@ from __future__ import annotations
 import io
 import json
 import subprocess
+import tomllib
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+
+import yaml
 
 from host_model import (
     PIN,
@@ -208,6 +211,16 @@ class RepositoryTest(unittest.TestCase):
         listed = subprocess.run(("git", "ls-files", "-z"), cwd=ROOT, capture_output=True, text=True, check=True)
         catalogs = {path for path in listed.stdout.split("\0") if Path(path).name == "marketplace.json"}
         self.assertEqual(catalogs, {tree.catalog for tree in TREES})
+
+    def test_the_scope_job_and_the_local_aggregate_always_run_the_gate(self) -> None:
+        # `Pull request checks` needs the scope job, and no condition can omit the job or the step.
+        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        self.assertNotIn("if", jobs["scope"])
+        self.assertIn("scope", jobs["required"]["needs"])
+        steps = [step for step in jobs["scope"]["steps"] if step.get("run") == "mise run ci:host-model"]
+        self.assertEqual([{"name", "run"}], [set(step) for step in steps])
+        tasks = tomllib.loads((ROOT / "config/ci/tasks/ci.toml").read_text())
+        self.assertIn({"task": "ci:host-model"}, tasks["ci:pr"]["run"])
 
 
 if __name__ == "__main__":

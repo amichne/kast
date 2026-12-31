@@ -361,7 +361,8 @@ def selected_checks(outputs: str) -> frozenset[Check] | Rejected:
 
 def plan(selected: frozenset[Check], base: str) -> tuple[Step, ...]:
     """The `Source feedback` jobs for this selection, cheapest first. Product checks run on main."""
-    steps = [Step("Generated artifacts", ("mise", "run", "generated")), Step("CI decisions", ("mise", "run", "ci:decisions"))]
+    steps = [Step("Generated artifacts", ("mise", "run", "generated")),
+             Step("Host model", ("mise", "run", "ci:host-model")), Step("CI decisions", ("mise", "run", "ci:decisions"))]
     if Check.DOCUMENTATION in selected:
         steps.append(Step("Documentation", ("mise", "run", "docs:all")))
     if Check.SOURCE in selected:

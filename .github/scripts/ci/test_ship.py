@@ -149,6 +149,7 @@ class PlanTest(unittest.TestCase):
         generated = Step("Generated artifacts", ("mise", "run", "generated"))
         self.assertEqual(
             (generated,
+             Step("Host model", ("mise", "run", "ci:host-model")),
              Step("CI decisions", ("mise", "run", "ci:decisions")),
              Step("Go advisories", ("mise", "run", "ci:frontend-vulnerabilities")),
              Step("Composition lint", ("mise", "run", "composed:lint")),
@@ -159,6 +160,7 @@ class PlanTest(unittest.TestCase):
         )
         self.assertEqual(
             (generated,
+             Step("Host model", ("mise", "run", "ci:host-model")),
              Step("CI decisions", ("mise", "run", "ci:decisions")),
              Step("Documentation", ("mise", "run", "docs:all"))),
             plan(frozenset({Check.DOCUMENTATION}), BASE),
@@ -363,7 +365,7 @@ class ShipTest(unittest.TestCase):
         self.assertEqual(head, self.head(self.checkout))
         tasks = self.tasks()
         self.assertEqual(
-            ["trust --quiet", "run ci:scope", "run generated", "run ci:decisions", "run ci:frontend-vulnerabilities", "run composed:lint", "run composed:tests", "run ci:portable", "run ci:source"],
+            ["trust --quiet", "run ci:scope", "run generated", "run ci:host-model", "run ci:decisions", "run ci:frontend-vulnerabilities", "run composed:lint", "run composed:tests", "run ci:portable", "run ci:source"],
             [" ".join(task.split()[:2]) for _, task, _ in tasks],
         )
         worktree = {directory for directory, task, _ in tasks if task.startswith("run ")}
