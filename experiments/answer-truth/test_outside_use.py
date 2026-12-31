@@ -110,7 +110,7 @@ class KeyTest(unittest.TestCase):
         line = len(before) + 1
         (function,) = [f for f in keys.batch_oracle.declared(files) if f.file == LIB]
         probe = oracle.Compiled(function.id, frozenset(oracle.Use(p, n, c, oracle.use_kind(files[p][n - 1] if p in files else "target()", c)) for p, n, c in uses))
-        held = {"declared": {MethodId("LibKt", "target", "()I"): function.id}, "calls": {function.id: frozenset(calls)}, "handles": {},
+        held = {"declared": {MethodId("LibKt", "target", "()I"): function.id}, "calls": {function.id: frozenset(calls)}, "handles": {}, "java_handles": frozenset(),
                 "overridden_outside": frozenset(), "java_names": {}}
         graph = keys.Graph(changes.pop("graph", {"lib": frozenset(), "app": frozenset({"lib"})}))
         self.assertEqual(line, function.line)
@@ -147,6 +147,10 @@ class KeyTest(unittest.TestCase):
         function = f"{LIB}:1:target"
         (found,) = self.key(app=("val x = ::target",), uses=((APP, 1, 11),), calls=(), handles={function: frozenset({"app"})}).pooled
         self.assertEqual(frozenset({f"{APP}:1"}), found.outside)
+
+    def test_a_java_reference_has_no_line(self):
+        function = f"{LIB}:1:target"
+        self.assert_left_out(LeftOut.JAVA_REFERENCE, handles={function: frozenset({"app"})}, java_handles=frozenset({function}))
 
     def test_an_import_alone_or_a_use_in_generated_code_has_no_line(self):
         self.assert_left_out(LeftOut.USE_WITHOUT_LINE, uses=((APP, 1, 8),), calls=())
