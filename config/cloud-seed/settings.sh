@@ -83,8 +83,11 @@ cloud_seed_container() {
     git clone --quiet --no-local /mnt/kast "$CHECKOUT"
     chown -R "$CLOUD_SEED_USER" "$CHECKOUT"
     if [[ -d /out ]]; then chown "$CLOUD_SEED_USER" /out; fi'
-  docker exec --user "$CLOUD_SEED_USER" --env "HOME=$CLOUD_SEED_HOME" "$container" \
-    bash -euo pipefail -c '"$CHECKOUT/config/cloud-session/environment" tools'
+  # The image's /tmp may contain npm scratch files owned by the image builder.
+  docker exec --user "$CLOUD_SEED_USER" --env "HOME=$CLOUD_SEED_HOME" "$container" bash -euo pipefail -c '
+    RUNNER_TEMP=$(mktemp -d)
+    export RUNNER_TEMP
+    "$CHECKOUT/config/cloud-session/environment" tools'
 }
 
 cloud_seed_exec() {
