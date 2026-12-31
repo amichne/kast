@@ -1,7 +1,7 @@
 {
   "pythonVersion": "3.12",
   "typeCheckingMode": "strict",
-  "extraPaths": ["../../../experiments/host-work", "../../../experiments/first-answer"],
+  "extraPaths": ["../../../experiments/host-work", "../../../experiments/first-answer", "../../../experiments/mac-baseline"],
   "include": [
     "required_checks.py",
     "directory_toolchains.py",
@@ -30,6 +30,7 @@
     "rollout.py",
     "../../../experiments/host-work",
     "../../../experiments/first-answer",
+    "../../../experiments/mac-baseline",
     "../../../distribution/release/run_product_gate.py"
   ],
   "reportMatchNotExhaustive": "error",

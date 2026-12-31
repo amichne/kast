@@ -53,6 +53,7 @@ SOURCE_REQUIRED = frozenset(
         ":siteMigrationTest",
         ":hostWorkTest",
         ":firstAnswerTest",
+        ":macBaselineTest",
         ":managedInstallationTest",
         ":developerPublicationTest",
         ":verifyDocumentationGlossary",

@@ -301,6 +301,8 @@ def plan(
         tasks.update((":hostWorkTest", ":firstAnswerTest"))
     if any(path.startswith(("experiments/first-answer/", "fixtures/prepared-checkout/")) for path in paths):
         tasks.add(":firstAnswerTest")
+    if any(path.startswith("experiments/mac-baseline/") for path in paths):
+        tasks.add(":macBaselineTest")
     return Plan(
         1,
         revision,

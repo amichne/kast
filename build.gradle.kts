@@ -771,8 +771,17 @@ val firstAnswerTest = tasks.register<Exec>("firstAnswerTest") {
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/first-answer", "-p", "test_*.py")
 }
 
+val macBaselineTest = tasks.register<Exec>("macBaselineTest") {
+    dependsOn(preparePythonTestEnvironment)
+    group = "verification"
+    description = "Checks the answer judgement and the packed paths of the Mac baseline experiment."
+    inputs.dir(layout.projectDirectory.dir("experiments/mac-baseline"))
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/mac-baseline", "-p", "test_*.py")
+}
+
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, hostWorkTest, firstAnswerTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, hostWorkTest, firstAnswerTest,
+        macBaselineTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")
