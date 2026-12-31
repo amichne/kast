@@ -90,7 +90,7 @@ The workflow compiles both subjects again and fails when a key differs.
 - A control, a build check or the check of the keys failed or has no result.
 
 For each trial, the report also shows the processor, the kernel, the memory, the receipt of the restore, and whether a server slowed a download with HTTP 429.
-A push runs one trial of each row. Its report says that it is not the measurement.
+A pull request that changes the harness runs one trial of each row. Its report says that it is not the measurement.
 
 [`records/`](records/README.md) keeps the measurements that an issue or a decision uses.
 
