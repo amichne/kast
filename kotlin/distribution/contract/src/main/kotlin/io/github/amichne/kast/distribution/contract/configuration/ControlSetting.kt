@@ -58,6 +58,10 @@ enum class ControlSetting(
     }
 }
 
+/** The published declarations of names that no [ConfigurationParameter] delivers to the JVM. */
+internal val undeliveredDeclarations: List<ConfigurationDeclaration> =
+    ControlSetting.entries.map { it.declaration() } + DerivedConfigurationDeclarations.all
+
 /** What a source does with a name that no [ConfigurationParameter] has. */
 internal sealed interface UndeclaredAssignment {
     data object Ignored : UndeclaredAssignment
