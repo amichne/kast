@@ -2,8 +2,8 @@
 # The pinned format 2 images are cold builds. Their Dockerfile order is fixed.
 # Derived images can reorder the disjoint Gradle layers, but never serve as a base.
 seed_parts=(distribution modules transforms rest)
-root_pin=sha256:ef396074626544b0bc55bc4327f04b107dde50278fffffba7df620b75532f0db
-ubuntu_pin=sha256:2db9382747a76e06387f89716a72a90ac520666048b258f53b822c5895416e3c
+root_pin=sha256:3e1a07f8aa68fd4e04c95dedab44417641590bb3bdd54555c4814d3c65cd6344
+ubuntu_pin=sha256:a96f17f729270f7191ae9ff8eb485985aa2eddcab4b07865a3b90e812fbc8ced
 
 seed_baseline() {
   case "$CLOUD_SEED_USER" in

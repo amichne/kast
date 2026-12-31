@@ -149,6 +149,9 @@ produce() {
   # skips Gradle import. Storing the CLI task graph resolves compiler JARs.
   local runtime resolving=$SECONDS
   runtime=$(jq -er .runtimeRoot <<<"$installed")
+  # Kast admits its shared Gradle home only as a private directory. Without a baseline, Gradle runs
+  # here before Kast does and would create that directory with the umask of this shell.
+  (umask 077; mkdir -p "$gradle_home")
   (cd "$checkout" && JAVA_HOME="$runtime/host/jbr" GRADLE_USER_HOME="$gradle_home" \
     ./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist)
 
