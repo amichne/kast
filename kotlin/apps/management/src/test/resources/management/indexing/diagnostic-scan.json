@@ -1,0 +1,131 @@
+{
+  "appInfo": {
+    "build": "263.8311.190",
+    "buildDate": "2026-12-03T11:30:00Z[UTC]",
+    "productCode": "IC",
+    "generated": "2026-12-31T14:37:13.550584165Z",
+    "os": "Linux",
+    "runtime": "JetBrains s.r.o. 25.0.5.1 25.0.5.1+1-b635.102"
+  },
+  "runtimeInfo": {
+    "maxMemory": 2147483648,
+    "numberOfProcessors": 4,
+    "maxNumberOfIndexingThreads": 4,
+    "maxSizeOfFileForIntelliSense": 2560000,
+    "maxSizeOfFileForContentLoading": 20971520
+  },
+  "type": "Scanning",
+  "projectIndexingActivityHistory": {
+    "projectName": "project",
+    "times": {
+      "scanningReason": "On project open",
+      "scanningType": "FULL_ON_PROJECT_OPEN",
+      "scanningId": 0,
+      "creatingIteratorsTime": 0,
+      "concurrentHandlingWallTimeWithoutPauses": 0,
+      "concurrentHandlingWallTimeWithPauses": 0,
+      "concurrentHandlingSumOfThreadTimesWithPauses": 1849414511,
+      "concurrentIterationAndScannersApplicationSumOfThreadTimesWithPauses": 1017553818,
+      "concurrentFileCheckSumOfThreadTimesWithPauses": 829124904,
+      "delayedPushPropertiesStageTime": 0,
+      "indexExtensionsTime": 25706,
+      "dumbWallTimeWithPauses": 0,
+      "dumbWallTimeWithoutPauses": 0,
+      "updatingStart": "2026-12-31T14:37:12.758595628Z",
+      "updatingEnd": "2026-12-31T14:37:13.543907275Z",
+      "totalWallTimeWithPauses": 785311647,
+      "wallTimeOnPause": 8720464,
+      "isCancelled": true,
+      "cancellationReason": "Full scanning is queued",
+      "totalWallTimeWithoutPauses": 776591183
+    },
+    "fileCount": {
+      "numberOfFileProviders": 11,
+      "numberOfScannedFiles": 233,
+      "numberOfFilesIndexedByInfrastructureExtensionsDuringScan": 0,
+      "numberOfFilesScheduledForIndexingAfterScan": 8
+    },
+    "scanningStatistics": [
+      {
+        "providerName": "Library a.jar",
+        "numberOfScannedFiles": 7,
+        "numberOfSkippedFiles": 0,
+        "numberOfFilesForIndexing": 0,
+        "numberOfFilesFullyIndexedByInfrastructureExtensions": 0,
+        "filesFullyIndexedByInfrastructureExtensions": [],
+        "statusTime": 0,
+        "totalOneThreadTimeWithPauses": 459943653,
+        "iterationAndScannersApplicationTime": 424282898,
+        "filesCheckTime": 35541375,
+        "timeProcessingUpToDateFiles": 0,
+        "timeUpdatingContentLessIndexes": 0,
+        "timeIndexingWithoutContentViaInfrastructureExtension": 0,
+        "roots": []
+      },
+      {
+        "providerName": "JDK x (java.base)",
+        "numberOfScannedFiles": 9,
+        "numberOfSkippedFiles": 0,
+        "numberOfFilesForIndexing": 2,
+        "numberOfFilesFullyIndexedByInfrastructureExtensions": 0,
+        "filesFullyIndexedByInfrastructureExtensions": [],
+        "statusTime": 0,
+        "totalOneThreadTimeWithPauses": 459943653,
+        "iterationAndScannersApplicationTime": 424282898,
+        "filesCheckTime": 35541375,
+        "timeProcessingUpToDateFiles": 0,
+        "timeUpdatingContentLessIndexes": 0,
+        "timeIndexingWithoutContentViaInfrastructureExtension": 0,
+        "roots": []
+      },
+      {
+        "providerName": "Module m",
+        "numberOfScannedFiles": 5,
+        "numberOfSkippedFiles": 0,
+        "numberOfFilesForIndexing": 5,
+        "numberOfFilesFullyIndexedByInfrastructureExtensions": 0,
+        "filesFullyIndexedByInfrastructureExtensions": [],
+        "statusTime": 0,
+        "totalOneThreadTimeWithPauses": 459943653,
+        "iterationAndScannersApplicationTime": 424282898,
+        "filesCheckTime": 35541375,
+        "timeProcessingUpToDateFiles": 0,
+        "timeUpdatingContentLessIndexes": 0,
+        "timeIndexingWithoutContentViaInfrastructureExtension": 0,
+        "roots": []
+      },
+      {
+        "providerName": "Indexable set contributor 'Scratches & Consoles' (project)",
+        "numberOfScannedFiles": 1,
+        "numberOfSkippedFiles": 0,
+        "numberOfFilesForIndexing": 1,
+        "numberOfFilesFullyIndexedByInfrastructureExtensions": 0,
+        "filesFullyIndexedByInfrastructureExtensions": [],
+        "statusTime": 0,
+        "totalOneThreadTimeWithPauses": 459943653,
+        "iterationAndScannersApplicationTime": 424282898,
+        "filesCheckTime": 35541375,
+        "timeProcessingUpToDateFiles": 0,
+        "timeUpdatingContentLessIndexes": 0,
+        "timeIndexingWithoutContentViaInfrastructureExtension": 0,
+        "roots": []
+      },
+      {
+        "providerName": "Synthetic library y",
+        "numberOfScannedFiles": 5000,
+        "numberOfSkippedFiles": 0,
+        "numberOfFilesForIndexing": 5000,
+        "numberOfFilesFullyIndexedByInfrastructureExtensions": 0,
+        "filesFullyIndexedByInfrastructureExtensions": [],
+        "statusTime": 0,
+        "totalOneThreadTimeWithPauses": 459943653,
+        "iterationAndScannersApplicationTime": 424282898,
+        "filesCheckTime": 35541375,
+        "timeProcessingUpToDateFiles": 0,
+        "timeUpdatingContentLessIndexes": 0,
+        "timeIndexingWithoutContentViaInfrastructureExtension": 0,
+        "roots": []
+      }
+    ]
+  }
+}

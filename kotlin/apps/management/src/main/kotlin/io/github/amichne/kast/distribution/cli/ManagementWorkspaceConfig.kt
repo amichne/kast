@@ -172,6 +172,17 @@ private fun workspaceConfigReport(
     )
 }
 
+/** Whether this machine, its installation or the saved workspace file sets [parameter]. */
+internal fun settingIsEffective(
+    installation: Path,
+    workspace: CanonicalRoot,
+    environment: Map<String, String>,
+    parameter: ConfigurationParameter,
+): Boolean =
+    resolveSources(workspaceSources(installation, workspace, environment).sources).inspection().any {
+        it.key == parameter.key
+    }
+
 private fun workspaceSources(installation: Path, workspace: CanonicalRoot, environment: Map<String, String>) =
     when (val read = InstalledWorkspaceConfigurationIngress.load(installation, workspace.path, environment)) {
         is SavedConfigurationIngress.Loaded -> read

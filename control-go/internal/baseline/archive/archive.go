@@ -12,6 +12,7 @@ import (
 	"hash"
 	"io"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -31,6 +32,7 @@ const (
 type Selection struct {
 	component Component
 	root      string
+	version   string
 }
 
 // Select admits a component and the Gradle version whose files it holds. The version becomes part of a path.
@@ -40,13 +42,13 @@ func Select(component Component, gradleVersion string) (Selection, error) {
 	}
 	switch component {
 	case Distribution:
-		return Selection{component, "wrapper/dists"}, nil
+		return Selection{component, "wrapper/dists", gradleVersion}, nil
 	case Modules:
-		return Selection{component, "caches/modules-2"}, nil
+		return Selection{component, "caches/modules-2", gradleVersion}, nil
 	case Transforms:
-		return Selection{component, "caches/" + gradleVersion + "/transforms"}, nil
+		return Selection{component, "caches/" + gradleVersion + "/transforms", gradleVersion}, nil
 	case GeneratedJars:
-		return Selection{component, "caches/" + gradleVersion + "/generated-gradle-jars"}, nil
+		return Selection{component, "caches/" + gradleVersion + "/generated-gradle-jars", gradleVersion}, nil
 	default:
 		return Selection{}, reject(SelectionInvalid, "", "component %d does not exist", component)
 	}
@@ -95,6 +97,10 @@ const (
 	maximumParts = 64
 	// permitted are the only mode bits in an archive.
 	permitted = 0o755
+	// usable are the bits that an owner needs to read a file, and to enter, change and move a directory. Without them a
+	// restored tree could be neither moved nor deleted.
+	usableFile      = 0o400
+	usableDirectory = 0o700
 	// linkMode is the one mode of a link. Systems disagree about it, and none of them uses it.
 	linkMode = 0o755
 	// copyBytes is the unit of a copy, and thus of an interruption.
@@ -112,6 +118,40 @@ var omissions = []struct {
 	{Distribution, ".lck", "it is the wrapper's lock of the producing machine"},
 	{Distribution, ".part", "it is an unfinished download"},
 	{Distribution, ".zip", "the unpacked distribution replaces it; the wrapper reads only the .ok marker"},
+}
+
+// distributionName is the directory of one released Gradle distribution. The wrapper derives it from the download's name.
+var distributionName = regexp.MustCompile(`^gradle-(.+)-(?:bin|all)$`)
+
+// foreign gives the reason why a name directly beneath the root is not part of the component, or nothing. A cache also
+// holds what later Gradle releases, other builds and people put there.
+func (s Selection) foreign(name string) string {
+	first, _, _ := strings.Cut(s.relative(name), "/")
+	switch s.component {
+	case Modules:
+		if first != "files-2.1" && !strings.HasPrefix(first, "metadata-") {
+			return "it is neither a module file nor its metadata"
+		}
+	case Distribution:
+		if match := distributionName.FindStringSubmatch(first); match == nil || match[1] != s.version {
+			return "it is not the Gradle distribution of the wrapper"
+		}
+	case Transforms, GeneratedJars:
+	}
+	return ""
+}
+
+// private gives the reason why a file of an unpacked distribution must stay on its machine, or nothing. A released
+// distribution has none of them, and an added one can hold a credential.
+func (s Selection) private(name string) string {
+	if s.component != Distribution {
+		return ""
+	}
+	directory, base := path.Split(name)
+	if base == "gradle.properties" || (path.Base(directory) == "init.d" && base != "readme.txt") {
+		return "it configures Gradle on this machine, and a baseline never carries that"
+	}
+	return ""
 }
 
 // omitted gives the reason to leave out the regular file, or nothing.

@@ -1,0 +1,210 @@
+package baseline
+
+import (
+	"bytes"
+	"context"
+	"encoding/json/v2"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/amichne/kast/frontend/internal/wire"
+)
+
+func TestOnlyTheNamedRegistryReceivesTheToken(t *testing.T) {
+	credential, err := credentialOf(map[string]string{hostVariable: "ghcr.io", userVariable: "me", tokenVariable: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if user, secret, ok := credential("GHCR.io"); !ok || user != "me" || secret != "secret" {
+		t.Errorf("ghcr.io receives %q, %q, %v", user, secret, ok)
+	}
+	for _, host := range []string{"evil.example", "ghcr.io.evil.example", "ghcr.io:8443", ""} {
+		if _, secret, ok := credential(host); ok || secret != "" {
+			t.Errorf("%q receives the token", host)
+		}
+	}
+	var usage *Rejection
+	if _, err := credentialOf(map[string]string{tokenVariable: "secret"}); !errors.As(err, &usage) || usage.Failure != UsageRejected {
+		t.Errorf("a token without a host gives %v", err)
+	}
+	if credential, err := credentialOf(nil); err != nil {
+		t.Error(err)
+	} else if _, _, ok := credential("ghcr.io"); ok {
+		t.Error("no token became a credential")
+	}
+}
+
+func TestNoChildReceivesTheToken(t *testing.T) {
+	got := WithoutCredential([]string{"A=1", userVariable + "=me", tokenVariable + "=secret", "KAST_BASELINE=x"})
+	if want := []string{"A=1", "KAST_BASELINE=x"}; !slices.Equal(got, want) {
+		t.Errorf("a child receives %v, want %v", got, want)
+	}
+}
+
+// ready answers the public commands and the wrapper of a machine whose Host starts from the imported index.
+func ready(f *fixture, ran *[]string) {
+	f.effects.Kast = func(_ context.Context, variables []string, _ io.Writer, arguments ...string) (int, error) {
+		*ran = append(*ran, strings.Join(append(variables, arguments...), " "))
+		if arguments[0] == "workspace" {
+			f.product.workspace.Prepared = true
+			f.product.workspace.SeededFrom = "donor"
+		}
+		return 0, nil
+	}
+	f.effects.Run = func(_ context.Context, _ string, _ []string, _ io.Writer, command ...string) (int, error) {
+		*ran = append(*ran, strings.Join(append([]string{filepath.Base(command[0])}, command[1:]...), " "))
+		return 0, nil
+	}
+}
+
+func TestAPreparationRestoresGeneratesAndWaitsInThisOrder(t *testing.T) {
+	f := newFixture(t)
+	f.product.workspace.Settings.Generate = []string{"kspKotlin"}
+	f.product.workspace.Settings.HostHeapMib = 4096
+	var ran []string
+	ready(f, &ran)
+	result, err := f.prepare(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Index != wire.BaselineIndexUseUsed {
+		t.Errorf("the index is %s", result.Index)
+	}
+	root := f.product.workspace.Root
+	if want := []string{"gradlew --console=plain kspKotlin",
+		"config set KAST_HOST_MAX_HEAP_MIB 4096 --workspace " + root, "workspace wait --workspace " + root}; !slices.Equal(ran, want) {
+		t.Errorf("ran %q, want %q", ran, want)
+	}
+}
+
+func TestAWorkspaceWithoutTheRestoredIndexIsNamed(t *testing.T) {
+	f := newFixture(t)
+	var ran []string
+	ready(f, &ran)
+	kast := f.effects.Kast
+	f.effects.Kast = func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error) {
+		status, err := kast(ctx, variables, out, arguments...)
+		f.product.workspace.SeededFrom = "another donor"
+		return status, err
+	}
+	_, err := f.prepare(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference})
+	var unused *Rejection
+	if !errors.As(err, &unused) || unused.Failure != IndexNotUsed {
+		t.Errorf("the error is %v, want %s", err, IndexNotUsed)
+	}
+}
+
+func TestARefusalHasADocumentWithEveryReason(t *testing.T) {
+	f := newFixture(t)
+	f.product.rejections[wire.BaselineComponentKindWorkspaceIndex] =
+		wire.NewBaselineRejection(wire.BaselineMismatchStoreRoot, "/root/store", "/home/ubuntu/store")
+	var out bytes.Buffer
+	f.out, f.json = &out, true
+	err := f.showPreparation(t.Context(), options{mode: "required", from: f.reference})
+	requireRefusal(t, err, wire.BaselineObservationPartlyCompatible)
+	var result wire.BaselinePreparation
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if last := result.Plan.Candidates[4]; result.Plan.Decision != wire.BaselineDecisionRefuse ||
+		last.Rejections[0].Reason != wire.BaselineMismatchStoreRoot {
+		t.Errorf("the document is %+v", result)
+	}
+	if !strings.Contains(f.log.String(), "STORE_ROOT: the baseline has /root/store; here is /home/ubuntu/store") {
+		t.Errorf("the text form is\n%s", f.log)
+	}
+}
+
+// Kast refuses a store that others can enter, and a build comes before the first workspace.
+func TestABuildCreatesAPrivateGradleHome(t *testing.T) {
+	f := newFixture(t)
+	var ran []string
+	ready(f, &ran)
+	if err := f.gradle(t.Context(), f.product.workspace, []string{"classes"}); err != nil {
+		t.Fatal(err)
+	}
+	for home := f.product.workspace.GradleHome; home != filepath.Dir(f.product.workspace.StoreRoot); home = filepath.Dir(home) {
+		if info, err := os.Stat(home); err != nil || info.Mode().Perm() != 0o700 {
+			t.Errorf("%s has the mode %v (%v)", home, info.Mode(), err)
+		}
+	}
+}
+
+func TestVerifyAcceptsOnlyCompleteEvidence(t *testing.T) {
+	good := wire.BaselineIndexing{SchemaVersion: 1, Scans: 2, Library: wire.BaselineScan{Providers: 1, Scanned: 9},
+		Jdk: wire.BaselineScan{Providers: 1, Scanned: 9}}
+	if defect := unproven(good); defect != "" {
+		t.Errorf("complete evidence is refused: %s", defect)
+	}
+	for name, change := range map[string]func(*wire.BaselineIndexing){
+		"no scan":               func(e *wire.BaselineIndexing) { e.Scans = 0 },
+		"an unread record":      func(e *wire.BaselineIndexing) { e.Unread = 1 },
+		"no library":            func(e *wire.BaselineIndexing) { e.Library.Scanned = 0 },
+		"no JDK":                func(e *wire.BaselineIndexing) { e.Jdk.Scanned = 0 },
+		"a queued library file": func(e *wire.BaselineIndexing) { e.Library.Queued = 1 },
+		"an unknown provider":   func(e *wire.BaselineIndexing) { e.Unknown = []string{"Synthetic library y"} },
+	} {
+		evidence := good
+		if change(&evidence); unproven(evidence) == "" {
+			t.Errorf("%s is accepted", name)
+		}
+	}
+}
+
+func TestVerifyNeedsAMachineWithoutAnotherIndex(t *testing.T) {
+	f := newFixture(t)
+	if err := unused(f.store, f.product.workspace); err != nil {
+		t.Errorf("a new machine is refused: %v", err)
+	}
+	f.must(t, wire.BaselineModeRequired)
+	f.product.workspace.Seedable = false
+	if err := unused(f.store, f.product.workspace); err == nil {
+		t.Error("an earlier restore is accepted")
+	}
+	workspace := newFixture(t).product.workspace
+	workspace.Seedable = true
+	if err := unused(newFixture(t).store, workspace); err == nil {
+		t.Error("a saved index is accepted")
+	}
+}
+
+func TestARemoteLosesItsCredential(t *testing.T) {
+	for remote, want := range map[string]string{
+		"https://user:secret@github.com/a/b?token=x": "https://github.com/a/b",
+		"https://github.com/a/b.git":                 "https://github.com/a/b.git",
+		"git@github.com:a/b.git":                     "github.com:a/b.git",
+		"/srv/git/a":                                 "/srv/git/a",
+	} {
+		if got := withoutCredential(remote); got != want {
+			t.Errorf("%s becomes %s, want %s", remote, got, want)
+		}
+	}
+}
+
+func TestInitWritesTheSmallestPolicyOnce(t *testing.T) {
+	f := newFixture(t)
+	plant(t, f.product.workspace.Root, map[string]string{"settings.gradle.kts": ""})
+	if err := f.initialize(t.Context(), options{from: "ghcr.io/team/baseline:main"}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(f.product.workspace.Root, policyName)
+	first, err := os.ReadFile(path)
+	var policy wire.BaselinePolicy
+	if err = errors.Join(err, json.Unmarshal(first, &policy)); err != nil {
+		t.Fatal(err)
+	}
+	if policy.Baseline == nil || *policy.Trust != wire.BaselineTrustRegistry || policy.Prepare != nil {
+		t.Errorf("the policy is %s", first)
+	}
+	if err := f.initialize(t.Context(), options{}); err == nil {
+		t.Error("an existing policy was replaced")
+	}
+	if again, _ := os.ReadFile(path); !bytes.Equal(first, again) {
+		t.Error("an existing policy was changed")
+	}
+}

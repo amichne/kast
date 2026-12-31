@@ -133,13 +133,13 @@ class ContainerPublicationTest {
         val journal = store.root.resolve(BaselineJournal.PATH)
         val receipt = store.root.resolve(BaselineReceipt.PATH)
         Files.createDirectories(journal.parent)
-        Files.writeString(journal, "{}")
+        Files.createFile(journal)
         assertEquals(Refinement.Rejected(ContainerFailure.BASELINE_INCOMPLETE), store.create(creation, runtime))
         Files.delete(journal)
         // The complete commit falls between the choice of the seed and the publication.
         val overtaken =
             store.withStagedCreation(creation, runtime) { staged ->
-                Files.writeString(receipt, "{}")
+                Files.createFile(receipt)
                 store.publishCreation(staged)
             }
         assertEquals(Refinement.Rejected(ContainerFailure.BUSY), overtaken)
@@ -147,7 +147,7 @@ class ContainerPublicationTest {
         // The commit began after the choice of the seed and has no receipt yet.
         val interrupted =
             store.withStagedCreation(creation, runtime) { staged ->
-                Files.writeString(journal, "{}")
+                Files.createFile(journal)
                 store.publishCreation(staged)
             }
         assertEquals(Refinement.Rejected(ContainerFailure.BASELINE_INCOMPLETE), interrupted)

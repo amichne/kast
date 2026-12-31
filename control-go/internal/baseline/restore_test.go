@@ -47,12 +47,15 @@ type product struct {
 	rejections            map[wire.BaselineComponentKind]wire.BaselineRejection
 	importing             func() wire.BaselineImport
 	imports, wrongImports int
+	importedFor           []string
 }
 
 func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 	switch arguments[0] {
 	case "describe":
-		return json.Marshal(p.workspace)
+		described := p.workspace
+		described.Root = arguments[1]
+		return json.Marshal(described)
 	case "assess":
 		answer := p.assessment
 		answer.Candidates = nil
@@ -65,6 +68,7 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 		return json.Marshal(answer)
 	case "import":
 		p.imports++
+		p.importedFor = append(p.importedFor, arguments[1])
 		if content, err := os.ReadFile(arguments[2]); err != nil || !bytes.HasPrefix(content, []byte("PK")) {
 			p.wrongImports++
 		}
@@ -154,7 +158,7 @@ func newFixture(t *testing.T) *fixture {
 }
 
 func (f *fixture) try(ctx context.Context, mode wire.BaselineMode) (settled, error) {
-	return f.restore(ctx, request{mode, f.reference}, f.product.workspace)
+	return f.restore(ctx, request{mode: mode, reference: f.reference}, f.product.workspace)
 }
 
 func (f *fixture) must(t *testing.T, mode wire.BaselineMode) settled {
@@ -258,7 +262,7 @@ func TestAnInterruptedCommitIsFinishedWithoutTheBaseline(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		seen, err := f.observe(t.Context(), request{wire.BaselineModeRequired, f.reference}, workspace)
+		seen, err := f.observe(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference}, workspace)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -291,7 +295,7 @@ func TestAnInterruptedCommitIsFinishedWithoutTheBaseline(t *testing.T) {
 
 func TestAnInterruptedCommitWhoseFilesAreGoneStartsAgain(t *testing.T) {
 	f := newFixture(t)
-	seen, err := f.observe(t.Context(), request{wire.BaselineModeRequired, f.reference}, f.product.workspace)
+	seen, err := f.observe(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference}, f.product.workspace)
 	if err == nil {
 		err = os.MkdirAll(f.store.directory, 0o700)
 	}
@@ -553,7 +557,7 @@ func TestTwoRestoresShareOneResult(t *testing.T) {
 	results := make(chan error, 2)
 	for range 2 {
 		go func() {
-			_, err := f.restore(t.Context(), request{wire.BaselineModeRequired, f.reference}, workspace)
+			_, err := f.restore(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference}, workspace)
 			results <- err
 		}()
 	}
@@ -567,4 +571,91 @@ func TestTwoRestoresShareOneResult(t *testing.T) {
 	}
 	f.requireFiles(t, wholeFiles)
 	f.requireSettled(t)
+}
+
+// Another checkout finishes the work, but the index still belongs to the checkout that asked for it.
+func TestAnInterruptedRestoreKeepsItsOwnCheckout(t *testing.T) {
+	interrupted := func(t *testing.T) (*fixture, wire.BaselineJournal) {
+		f := newFixture(t)
+		plant(t, f.product.workspace.Root, map[string]string{"settings.gradle.kts": ""})
+		if err := os.MkdirAll(f.store.directory, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		seen, err := f.observe(t.Context(), request{mode: wire.BaselineModeAuto, reference: f.reference}, f.product.workspace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		journal, err := f.stage(t.Context(), f.store, seen, f.product.workspace)
+		if err == nil {
+			err = f.store.write(journalName, journal)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f, journal
+	}
+	other := func(f *fixture) wire.BaselineWorkspace {
+		workspace := f.product.workspace
+		workspace.Root += "-other"
+		return workspace
+	}
+
+	f, journal := interrupted(t)
+	if _, err := f.restore(t.Context(), request{mode: wire.BaselineModeOff}, other(f)); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{journal.Workspace}; !slices.Equal(f.product.importedFor, want) {
+		t.Errorf("the index was imported for %v, want %v", f.product.importedFor, want)
+	}
+	f.requireFiles(t, wholeFiles)
+
+	// With another Gradle home, this process cannot finish it, and must not discard it without a request.
+	f, _ = interrupted(t)
+	f.product.workspace.Machine = "another Gradle home"
+	var busy *Rejection
+	if _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto}, other(f)); !errors.As(err, &busy) ||
+		busy.Failure != StoreBusy || !strings.Contains(busy.Detail, journal.Workspace[len(journal.Workspace)-8:]) {
+		t.Errorf("the error is %v, want %s with the checkout", err, StoreBusy)
+	}
+	if _, found, _ := f.store.journal(); !found {
+		t.Error("the interrupted restore of another checkout was discarded")
+	}
+	if _, err := f.restore(t.Context(), request{mode: wire.BaselineModeOff}, other(f)); err != nil {
+		t.Error(err)
+	}
+	f.requireFiles(t, map[string]string{})
+	f.requireSettled(t)
+
+	// After an upgrade, its own checkout starts again.
+	f, _ = interrupted(t)
+	f.product.workspace.Machine = "a later Kast"
+	f.must(t, wire.BaselineModeRequired)
+	f.requireFiles(t, wholeFiles)
+}
+
+// A rename cannot cross file systems. The commit must find that before its journal exists.
+func TestAGradleCacheOnAnotherFileSystemIsRefusedBeforeTheCommit(t *testing.T) {
+	elsewhere, err := os.MkdirTemp("/dev/shm", "kast-baseline-test-")
+	if err != nil {
+		t.Skip("this system has no second file system for the test")
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(elsewhere) })
+	f := newFixture(t)
+	home := f.product.workspace.GradleHome
+	if err := errors.Join(os.MkdirAll(home, 0o700), os.Symlink(elsewhere, filepath.Join(home, "caches"))); err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.try(t.Context(), wire.BaselineModeAuto)
+	requireRefusal(t, err, wire.BaselineObservationStorageUnavailable)
+	f.requireSettled(t)
+}
+
+func TestTheRepositoryCannotChooseAMutableDirectory(t *testing.T) {
+	f := newFixture(t)
+	directory, _, _ := strings.Cut(f.reference, "@")
+	_, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, true}, f.product.workspace)
+	requireRefusal(t, err, wire.BaselineObservationUnpinned)
+	if _, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, false}, f.product.workspace); err != nil {
+		t.Error(err)
+	}
 }

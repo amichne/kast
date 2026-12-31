@@ -13,8 +13,11 @@ import io.github.amichne.kast.distribution.contract.baseline.BaselineScan
 import io.github.amichne.kast.distribution.contract.baseline.BaselineSource
 import io.github.amichne.kast.distribution.contract.baseline.BaselineTrust
 import io.github.amichne.kast.kernel.Refinement
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -175,6 +178,14 @@ class WorkspaceBaselineTest {
                     managementJson.encodeToString(MANIFEST.copy(blobs = MANIFEST.blobs + MANIFEST.blobs.first())),
                 "a short digest" to changedBlob { it.copy(digest = "sha256:ab") },
                 "a negative size" to changedBlob { it.copy(bytes = -1) },
+                "a line break in the source" to
+                    managementJson.encodeToString(
+                        MANIFEST.copy(source = MANIFEST.source.copy(repository = "https://x\nDecision: reuse"))
+                    ),
+                "an escape code in the platform build" to
+                    managementJson.encodeToString(
+                        MANIFEST.copy(storage = MANIFEST.storage.copy(platformBuild = "263\u001b[2K"))
+                    ),
                 "no entries" to changedBlob { it.copy(entries = 0) },
             )
         for ((name, text) in damaged) assertEquals(BaselineDefect.MANIFEST_INVALID, defect(text), name)
@@ -186,6 +197,8 @@ class WorkspaceBaselineTest {
         val file = Files.createDirectories(temporary.resolve("gradle/wrapper")).resolve("gradle-wrapper.properties")
         Files.writeString(file, "distributionUrl=${URL.replace(":", "\\:")}\n")
         assertEquals(GradleWrapper.Declared(URL, "9.9.4"), gradleWrapper(temporary))
+        Files.writeString(file, "distributionUrl=${URL.replace("https://", "https\\://user:secret@")}\n")
+        assertEquals(GradleWrapper.Declared(URL, "9.9.4"), gradleWrapper(temporary))
         Files.writeString(file, "distributionUrl=https\\://example.com/custom.zip\n")
         assertEquals(GradleWrapper.Undeclared, gradleWrapper(temporary))
         Files.writeString(file, "distributionUrl=\\u00zz\n")
@@ -193,20 +206,8 @@ class WorkspaceBaselineTest {
     }
 
     @Test
-    fun `an absent or unreadable indexing record is not an empty queue`(@TempDir temporary: Path) {
-        assertEquals(0, readIndexing(temporary.resolve("absent")).scans)
-        fun provider(name: String, scanned: Int, queued: Int) =
-            """{"providerName":"$name","numberOfScannedFiles":$scanned,"numberOfFilesForIndexing":$queued,"x":1}"""
-        fun record(name: String, vararg providers: String) {
-            val _ =
-                Files.writeString(
-                    Files.createDirectories(temporary.resolve("project")).resolve("diagnostic-$name.json"),
-                    """{"projectIndexingActivityHistory":{"scanningStatistics":[${providers.joinToString()}]}}""",
-                )
-        }
-        record("1", provider("Library a.jar", 7, 0), provider("JDK x (java.base)", 9, 2), provider("Module m", 5, 5))
-        record("2")
-        Files.writeString(temporary.resolve("project/diagnostic-3.json"), """{"projectIndexingActivityHistory":[]}""")
+    fun `an absent, unreadable or unknown indexing record is not an empty queue`(@TempDir temporary: Path) {
+        assertEquals(0, readIndexing(temporary).scans)
         assertEquals(
             BaselineIndexing(
                 1,
@@ -215,8 +216,9 @@ class WorkspaceBaselineTest {
                 BaselineScan(1, 7, 0),
                 BaselineScan(1, 9, 2),
                 listOf("2 files: JDK x (java.base)"),
+                listOf("Synthetic library y"),
             ),
-            readIndexing(temporary),
+            readIndexing(resource("indexing")),
         )
     }
 
@@ -224,16 +226,40 @@ class WorkspaceBaselineTest {
     fun `a policy is optional and a damaged one stops`(@TempDir temporary: Path) {
         assertEquals(BaselinePolicy(1), baselinePolicy(temporary))
         val file = temporary.resolve(BaselinePolicy.FILE)
-        Files.writeString(file, """{"schemaVersion":1,"generate":["kspKotlin"],"trust":"registry"}""")
-        assertEquals(
-            BaselinePolicy(1, generate = listOf("kspKotlin"), trust = BaselineTrust.REGISTRY),
-            baselinePolicy(temporary),
-        )
-        for (damaged in listOf("{", """{"token":"x"}""", """{"schemaVersion":2}""", """{"schemaVersion":1,"retain":0}""")) {
-            Files.writeString(file, damaged)
-            assertThrows<ManagementRejected>(damaged) { baselinePolicy(temporary) }
+        val policy = BaselinePolicy(1, generate = listOf("kspKotlin"), trust = BaselineTrust.REGISTRY)
+        val document = managementJson.encodeToString(policy)
+        Files.writeString(file, document)
+        assertEquals(policy, baselinePolicy(temporary))
+        val damaged =
+            listOf(
+                "{",
+                document.replaceFirst("{", "{\"token\":\"x\","),
+                managementJson.encodeToString(policy.copy(schemaVersion = 2)),
+                managementJson.encodeToString(policy.copy(retain = 0)),
+            )
+        for (text in damaged) {
+            Files.writeString(file, text)
+            assertThrows<ManagementRejected>(text) { baselinePolicy(temporary) }
         }
     }
+
+    @Test
+    fun `an import stops at the declared size`(@TempDir temporary: Path) {
+        val archive = temporary.resolve("index.zip")
+        ZipOutputStream(Files.newOutputStream(archive)).use { zip ->
+            zip.putNextEntry(ZipEntry("system/large"))
+            zip.write(ByteArray(LARGE))
+        }
+        fun read(limit: Long): Int =
+            boundedZip(Files.newInputStream(archive), limit).use { zip ->
+                val _ = zip.nextEntry
+                zip.readAllBytes().size
+            }
+        assertEquals(LARGE, read(LARGE.toLong()))
+        assertThrows<IOException> { read(LARGE - 1L) }
+    }
+
+    private fun resource(name: String): Path = Path.of(checkNotNull(javaClass.getResource("/management/$name")).toURI())
 
     private fun changedBlob(change: (BaselineBlob) -> BaselineBlob): String =
         managementJson.encodeToString(
@@ -278,6 +304,7 @@ class WorkspaceBaselineTest {
         )
 
     private companion object {
+        const val LARGE = 100_000
         const val STORE = "/root/.local/share/kast-workspaces"
         const val URL = "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip"
         val STORAGE = IndexStorage(ContainerPlatform.LINUX_X64, "263.8311.190", "a".repeat(64))

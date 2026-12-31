@@ -36,6 +36,7 @@ internal fun readIndexing(log: Path): BaselineIndexing {
     val providers = scans.filterNotNull().flatten()
     val library = providers.filter { it.providerName.startsWith("Library ") }
     val jdk = providers.filter { it.providerName.startsWith("JDK ") }
+    val unknown = providers.map { it.providerName }.filter { name -> KNOWN_PROVIDERS.none(name::startsWith) }
     return BaselineIndexing(
         BASELINE_SCHEMA_VERSION,
         scans.count { !it.isNullOrEmpty() },
@@ -47,6 +48,7 @@ internal fun readIndexing(log: Path): BaselineIndexing {
             .sortedByDescending { it.numberOfFilesForIndexing }
             .take(MAXIMUM_NAMED_PROVIDERS)
             .map { "${it.numberOfFilesForIndexing} files: ${it.providerName}" },
+        unknown.distinct().take(MAXIMUM_NAMED_PROVIDERS),
     )
 }
 
@@ -71,5 +73,11 @@ private fun scannedProviders(record: Path): List<IndexingProvider>? =
     } catch (_: SerializationException) {
         null
     }
+
+/**
+ * IntelliJ's names for a dependency, the JDK, the checkout's own sources, and the files of the IDE itself. Work under
+ * any other name is unknown, so it can hide files that a baseline should have saved.
+ */
+private val KNOWN_PROVIDERS = listOf("Library ", "JDK ", "Module ", "Indexable set contributor ")
 
 private const val MAXIMUM_NAMED_PROVIDERS = 10

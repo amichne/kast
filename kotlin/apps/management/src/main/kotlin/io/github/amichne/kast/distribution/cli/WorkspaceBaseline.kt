@@ -87,6 +87,7 @@ private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<Admi
         runtimeDigest.matches(manifest.storage.distributionSha256) &&
             manifest.storage.platformBuild.isNotBlank() &&
             runtimeDigest.matches(manifest.buildInputs) &&
+            manifest.texts().none { text -> text.any(Char::isISOControl) } &&
             manifest.blobs.isNotEmpty() &&
             manifest.blobs.distinctBy { it.kind }.size == manifest.blobs.size &&
             manifest.blobs.all(::admittedBlob)
@@ -103,6 +104,20 @@ private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<Admi
             AdmittedBaseline(manifest, IndexTarget(manifest.storage, storeRoot.value, gradleHome.value), gradle)
         )
 }
+
+/** What Kast shows from a manifest. A control character there could forge a line of a plan. */
+private fun WorkspaceBaselineManifest.texts(): List<String> =
+    listOf(
+        producer.kastVersion,
+        producer.kastRevision,
+        source.repository,
+        source.revision,
+        storage.platformBuild,
+        paths.storeRoot,
+        paths.gradleHome,
+        gradle.version,
+        gradle.distributionUrl,
+    )
 
 private val blobDigest = Regex("sha256:[0-9a-f]{64}")
 
@@ -121,12 +136,17 @@ internal sealed interface GradleWrapper {
     data object Undeclared : GradleWrapper
 
     companion object {
-        private val DISTRIBUTION = Regex("https?://[^\\s?#]+/gradle-([0-9][0-9A-Za-z.+-]*)-(?:bin|all)\\.zip")
+        private val DISTRIBUTION =
+            Regex("(https?://)(?:[^\\s?#/@]*@)?([^\\s?#@]+/gradle-([0-9][0-9A-Za-z.+-]*)-(?:bin|all)\\.zip)")
 
+        /** A wrapper can sign in through its URL. That credential stays in the wrapper file. */
         fun of(url: String): GradleWrapper =
             when (val match = DISTRIBUTION.matchEntire(url)) {
                 null -> Undeclared
-                else -> Declared(url, match.groupValues[1])
+                else -> {
+                    val (scheme, address, version) = match.destructured
+                    Declared(scheme + address, version)
+                }
             }
     }
 }

@@ -247,6 +247,8 @@ data class BaselineReceipt(
 @Serializable
 data class BaselineJournal(
     val schemaVersion: Int,
+    /** The checkout that the restore was for. The process that finishes it can run in another one. */
+    val workspace: String,
     val staging: String,
     /** The staged index archive. [BaselineMove.to] is empty, and so is the list when the restore has no index. */
     val index: List<BaselineMove>,
@@ -296,6 +298,8 @@ data class BaselineIndexing(
     val jdk: BaselineScan,
     /** The providers with the most queued library and JDK files. */
     val queued: List<String>,
+    /** Providers of a class that Kast does not know. Their work can be anything, so it is never accepted. */
+    val unknown: List<String>,
 )
 
 /** The result of `kast baseline produce --json`. */

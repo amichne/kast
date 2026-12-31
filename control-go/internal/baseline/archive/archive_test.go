@@ -24,8 +24,9 @@ import (
 )
 
 const (
-	version = "9.9.4"
-	modules = "caches/modules-2"
+	version    = "9.9.4"
+	modules    = "caches/modules-2"
+	transforms = "caches/9.9.4/transforms"
 )
 
 var stamp = time.Date(2026, 12, 31, 4, 30, 47, 123456789, time.UTC)
@@ -65,10 +66,10 @@ func gradleHome(t *testing.T) string {
 	plant(t, home, modules+"/files-2.1/"+long+"ü.jar", strings.Repeat("0123456789", 100_000), 0o755, stamp)
 	plant(t, home, modules+"/modules-2.lock", "lock", 0o644, stamp)
 	plant(t, home, modules+"/gc.properties", "", 0o644, stamp)
-	plant(t, home, "wrapper/dists/gradle-bin/h/gradle/bin/gradle", "#!/bin/sh", 0o755, stamp)
-	plant(t, home, "wrapper/dists/gradle-bin/h/gradle-bin.zip.ok", "", 0o644, stamp)
+	plant(t, home, "wrapper/dists/gradle-9.9.4-bin/h/gradle/bin/gradle", "#!/bin/sh", 0o755, stamp)
+	plant(t, home, "wrapper/dists/gradle-9.9.4-bin/h/gradle-bin.zip.ok", "", 0o644, stamp)
 	for _, name := range []string{"gradle-bin.zip", "gradle-bin.zip.lck", "gradle-bin.zip.part"} {
-		plant(t, home, "wrapper/dists/gradle-bin/h/"+name, "transient", 0o644, stamp)
+		plant(t, home, "wrapper/dists/gradle-9.9.4-bin/h/"+name, "transient", 0o644, stamp)
 	}
 	plant(t, home, "caches/9.9.4/transforms/k/transformed/a.jar", "transformed", 0o644, stamp)
 	plant(t, home, "caches/9.9.4/generated-gradle-jars/gradle-api-9.9.4.jar", "generated", 0o644, stamp)
@@ -153,7 +154,7 @@ func rejected(t *testing.T, err error, want Failure) *Rejection {
 func TestARoundTripKeepsTheComponentAndNothingElse(t *testing.T) {
 	home := gradleHome(t)
 	omitted := map[Component][]string{
-		Distribution:  {"gradle-bin/h/gradle-bin.zip ", "gradle-bin/h/gradle-bin.zip.lck ", "gradle-bin/h/gradle-bin.zip.part "},
+		Distribution:  {"gradle-9.9.4-bin/h/gradle-bin.zip ", "gradle-9.9.4-bin/h/gradle-bin.zip.lck ", "gradle-9.9.4-bin/h/gradle-bin.zip.part "},
 		Modules:       {"modules-2.lock ", "gc.properties "},
 		GeneratedJars: {"generated-gradle-jars.lock "},
 	}
@@ -219,12 +220,12 @@ func TestAFileKeepsItsTimeToTheNanosecond(t *testing.T) {
 		time.Date(1969, 12, 31, 14, 15, 44, 123456789, time.UTC),
 	} {
 		home, staging := t.TempDir(), t.TempDir()
-		plant(t, home, modules+"/a.jar", "x", 0o644, modified)
-		raw, summary := packed(t, home, selected(t, Modules))
-		if _, err := Extract(t.Context(), bytes.NewReader(raw), staging, selected(t, Modules), summary.limits()); err != nil {
+		plant(t, home, transforms+"/a.jar", "x", 0o644, modified)
+		raw, summary := packed(t, home, selected(t, Transforms))
+		if _, err := Extract(t.Context(), bytes.NewReader(raw), staging, selected(t, Transforms), summary.limits()); err != nil {
 			t.Fatal(err)
 		}
-		info, err := os.Stat(filepath.Join(staging, modules, "a.jar"))
+		info, err := os.Stat(filepath.Join(staging, transforms, "a.jar"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -249,13 +250,13 @@ func TestTheContentDigestKeepsItsEncoding(t *testing.T) {
 
 func TestPackDropsThePermissionsThatNoArchiveCarries(t *testing.T) {
 	home := t.TempDir()
-	plant(t, home, modules+"/tool", "x", 0o777|os.ModeSetuid|os.ModeSetgid|os.ModeSticky, stamp)
-	raw, summary := packed(t, home, selected(t, Modules))
+	plant(t, home, transforms+"/tool", "x", 0o777|os.ModeSetuid|os.ModeSetgid|os.ModeSticky, stamp)
+	raw, summary := packed(t, home, selected(t, Transforms))
 	staging := t.TempDir()
-	if _, err := Extract(t.Context(), bytes.NewReader(raw), staging, selected(t, Modules), summary.limits()); err != nil {
+	if _, err := Extract(t.Context(), bytes.NewReader(raw), staging, selected(t, Transforms), summary.limits()); err != nil {
 		t.Fatal(err)
 	}
-	if info, err := os.Stat(filepath.Join(staging, modules, "tool")); err != nil || info.Mode() != 0o755 {
+	if info, err := os.Stat(filepath.Join(staging, transforms, "tool")); err != nil || info.Mode() != 0o755 {
 		t.Errorf("mode %v, %v", info.Mode(), err)
 	}
 }
@@ -271,15 +272,15 @@ func TestPackRefusesByName(t *testing.T) {
 		want  Failure
 		named string
 	}{
-		"FIFO":                  {modules + "/pipe", fifo, ForbiddenType, modules + "/pipe"},
-		"FIFO as a lock":        {modules + "/pipe.lock", fifo, ForbiddenType, modules + "/pipe.lock"},
-		"absolute link":         {modules + "/link", link("/etc/passwd"), EscapingLink, modules + "/link"},
-		"link to the home":      {modules + "/link", link("../../gradle.properties"), EscapingLink, modules + "/link"},
-		"link that detours":     {modules + "/link", link("a/../b"), EscapingLink, modules + "/link"},
-		"line feed":             {modules + "/a\nb", func(name string) error { return os.WriteFile(name, nil, 0o600) }, UnsafePath, modules + "/a\nb"},
-		"backslash":             {modules + `/a\b`, func(name string) error { return os.Mkdir(name, 0o700) }, UnsafePath, modules + `/a\b`},
-		"root that is a link":   {"caches/modules-2", link("modules-1"), ForbiddenType, modules},
-		"root that is absent":   {"caches/modules-1", func(string) error { return nil }, ComponentAbsent, modules},
+		"FIFO":                  {transforms + "/pipe", fifo, ForbiddenType, transforms + "/pipe"},
+		"FIFO as a lock":        {transforms + "/pipe.lock", fifo, ForbiddenType, transforms + "/pipe.lock"},
+		"absolute link":         {transforms + "/link", link("/etc/passwd"), EscapingLink, transforms + "/link"},
+		"link to the home":      {transforms + "/link", link("../../gradle.properties"), EscapingLink, transforms + "/link"},
+		"link that detours":     {transforms + "/link", link("a/../b"), EscapingLink, transforms + "/link"},
+		"line feed":             {transforms + "/a\nb", func(name string) error { return os.WriteFile(name, nil, 0o600) }, UnsafePath, transforms + "/a\nb"},
+		"backslash":             {transforms + `/a\b`, func(name string) error { return os.Mkdir(name, 0o700) }, UnsafePath, transforms + `/a\b`},
+		"root that is a link":   {transforms, link("other"), ForbiddenType, transforms},
+		"root that is absent":   {"caches/transforms-1", func(string) error { return nil }, ComponentAbsent, transforms},
 		"parent that is a link": {"caches", link("elsewhere"), ForbiddenType, "caches"},
 	}
 	for name, test := range cases {
@@ -289,15 +290,15 @@ func TestPackRefusesByName(t *testing.T) {
 			if err := errors.Join(os.MkdirAll(filepath.Dir(place), 0o700), test.make(place)); err != nil {
 				t.Fatal(err)
 			}
-			_, err := Pack(t.Context(), io.Discard, home, selected(t, Modules))
+			_, err := Pack(t.Context(), io.Discard, home, selected(t, Transforms))
 			if got := rejected(t, err, test.want); got.Path != test.named {
 				t.Errorf("names %q, want %q", got.Path, test.named)
 			}
 		})
 	}
-	_, err := Pack(t.Context(), io.Discard, filepath.Join(t.TempDir(), "none"), selected(t, Modules))
+	_, err := Pack(t.Context(), io.Discard, filepath.Join(t.TempDir(), "none"), selected(t, Transforms))
 	rejected(t, err, ComponentAbsent)
-	_, err = Pack(t.Context(), brokenWriter{}, gradleHome(t), selected(t, Modules))
+	_, err = Pack(t.Context(), brokenWriter{}, gradleHome(t), selected(t, Transforms))
 	rejected(t, err, StorageUnwritable)
 }
 
@@ -349,7 +350,7 @@ func symlink(name, target string) member {
 }
 
 func special(kind byte, name string) member {
-	return member{header: tar.Header{Typeflag: kind, Name: name, Mode: 0o644, Linkname: modules + "/a"}}
+	return member{header: tar.Header{Typeflag: kind, Name: name, Mode: 0o644, Linkname: transforms + "/a"}}
 }
 
 func moded(entry member, mode int64) member {
@@ -395,7 +396,7 @@ func compressed(t *testing.T, raw []byte) []byte {
 }
 
 func TestExtractRefusesWhatPackNeverWrites(t *testing.T) {
-	root, a := directory(modules), modules+"/a"
+	root, a := directory(transforms), transforms+"/a"
 	below := func(entries ...member) []member { return append([]member{root}, entries...) }
 	// The tar writer refuses the records of a sparse file, so they are written under another name of the same length.
 	sparse := framed(t, root, member{header: tar.Header{Typeflag: tar.TypeReg, Name: a, Mode: 0o644, Size: 515,
@@ -407,8 +408,8 @@ func TestExtractRefusesWhatPackNeverWrites(t *testing.T) {
 		block[156] = tar.TypeGNUSparse
 		copy(block[257:265], "ustar  \x00")
 	})
-	slashed := framed(t, root, file(modules+"/a_", "abc"))
-	rewrite(slashed[512:1024], func(block []byte) { block[len(modules+"/a")] = '/' })
+	slashed := framed(t, root, file(transforms+"/a_", "abc"))
+	rewrite(slashed[512:1024], func(block []byte) { block[len(transforms+"/a")] = '/' })
 
 	plain := framed(t, root, file(a, "abc"))
 	cases := map[string]struct {
@@ -417,34 +418,33 @@ func TestExtractRefusesWhatPackNeverWrites(t *testing.T) {
 		want    Failure
 	}{
 		"absolute path":              {members: below(file("/etc/cron.d/a", "x")), want: UnsafePath},
-		"parent part":                {members: below(file(modules+"/../../init.d/a.gradle", "x")), want: UnsafePath},
+		"parent part":                {members: below(file(transforms+"/../../init.d/a.gradle", "x")), want: UnsafePath},
 		"leading parent":             {members: below(file("../a", "x")), want: UnsafePath},
-		"current part":               {members: below(file(modules+"/./a", "x")), want: UnsafePath},
-		"empty part":                 {members: below(file(modules+"//a", "x")), want: UnsafePath},
-		"backslash":                  {members: below(file(modules+`/..\a`, "x")), want: UnsafePath},
-		"line feed":                  {members: below(file(modules+"/a\nb", "x")), want: UnsafePath},
-		"carriage return":            {members: below(file(modules+"/a\rb", "x")), want: UnsafePath},
+		"current part":               {members: below(file(transforms+"/./a", "x")), want: UnsafePath},
+		"empty part":                 {members: below(file(transforms+"//a", "x")), want: UnsafePath},
+		"backslash":                  {members: below(file(transforms+`/..\a`, "x")), want: UnsafePath},
+		"line feed":                  {members: below(file(transforms+"/a\nb", "x")), want: UnsafePath},
+		"carriage return":            {members: below(file(transforms+"/a\rb", "x")), want: UnsafePath},
 		"file with a trailing slash": {stream: compressed(t, slashed), want: UnsafePath},
-		"long part":                  {members: below(file(modules+"/"+strings.Repeat("a", 256), "x")), want: UnsafePath},
-		"long path":                  {members: below(file(modules+strings.Repeat("/"+strings.Repeat("a", 200), 21), "x")), want: UnsafePath},
-		"deep path":                  {members: below(file(modules+strings.Repeat("/a", 64), "x")), want: UnsafePath},
+		"long part":                  {members: below(file(transforms+"/"+strings.Repeat("a", 256), "x")), want: UnsafePath},
+		"long path":                  {members: below(file(transforms+strings.Repeat("/"+strings.Repeat("a", 200), 21), "x")), want: UnsafePath},
+		"deep path":                  {members: below(file(transforms+strings.Repeat("/a", 64), "x")), want: UnsafePath},
 
 		"init script":             {members: below(directory("init.d"), file("init.d/a.gradle", "x")), want: OutsideSelection},
-		"sibling with the prefix": {members: below(directory(modules + "-evil")), want: OutsideSelection},
+		"sibling with the prefix": {members: below(directory(transforms + "-evil")), want: OutsideSelection},
 		"other component":         {members: below(directory("wrapper")), want: OutsideSelection},
-		"lock file":               {members: below(file(modules+"/modules-2.lock", "x")), want: OutsideSelection},
-		"collection state":        {members: below(file(modules+"/gc.properties", "")), want: OutsideSelection},
+		"lock file":               {members: below(file(transforms+"/modules-2.lock", "x")), want: OutsideSelection},
 
-		"hard link":             {members: below(file(a, "x"), special(tar.TypeLink, modules+"/b")), want: ForbiddenType},
+		"hard link":             {members: below(file(a, "x"), special(tar.TypeLink, transforms+"/b")), want: ForbiddenType},
 		"character device":      {members: below(special(tar.TypeChar, a)), want: ForbiddenType},
 		"block device":          {members: below(special(tar.TypeBlock, a)), want: ForbiddenType},
 		"FIFO":                  {members: below(special(tar.TypeFifo, a)), want: ForbiddenType},
 		"global header":         {members: []member{{header: tar.Header{Typeflag: tar.TypeXGlobalHeader, PAXRecords: map[string]string{"path": a}}}}, want: ForbiddenType},
 		"sparse file":           {stream: compressed(t, sparse), want: ForbiddenType},
 		"old GNU sparse file":   {stream: compressed(t, oldSparse), want: ForbiddenType},
-		"root that is a file":   {members: []member{file(modules, "x")}, want: ForbiddenType},
-		"root that is a link":   {members: []member{symlink(modules, "modules-1")}, want: ForbiddenType},
-		"parent that is a link": {members: []member{symlink("caches", "modules-1")}, want: ForbiddenType},
+		"root that is a file":   {members: []member{file(transforms, "x")}, want: ForbiddenType},
+		"root that is a link":   {members: []member{symlink(transforms, "transforms-1")}, want: ForbiddenType},
+		"parent that is a link": {members: []member{symlink("caches", "transforms-1")}, want: ForbiddenType},
 
 		"setuid":                   {members: below(moded(file(a, "x"), 0o4755)), want: ForbiddenMode},
 		"setgid":                   {members: below(moded(file(a, "x"), 0o2755)), want: ForbiddenMode},
@@ -452,6 +452,8 @@ func TestExtractRefusesWhatPackNeverWrites(t *testing.T) {
 		"group-writable":           {members: below(moded(file(a, "x"), 0o664)), want: ForbiddenMode},
 		"other-writable directory": {members: below(moded(directory(a), 0o757)), want: ForbiddenMode},
 		"link with another mode":   {members: below(moded(symlink(a, "b"), 0o777)), want: ForbiddenMode},
+		"unreadable file":          {members: below(moded(file(a, "x"), 0o200)), want: ForbiddenMode},
+		"read-only directory":      {members: below(moded(directory(a), 0o555)), want: ForbiddenMode},
 
 		"duplicate file":   {members: below(file(a, "x"), file(a, "y")), want: DuplicateEntry},
 		"duplicate root":   {members: below(root), want: DuplicateEntry},
@@ -469,10 +471,10 @@ func TestExtractRefusesWhatPackNeverWrites(t *testing.T) {
 		"link with a line feed":   {members: below(symlink(a, "b\nc")), want: EscapingLink},
 		// Its text stays inside, but its resolution passes through the first link and leaves.
 		"link that leaves through a link": {members: below(directory(a), directory(a+"/b"), symlink(a+"/b/c", "../.."),
-			symlink(modules+"/d", "a/b/c/../../x")), want: EscapingLink},
+			symlink(transforms+"/d", "a/b/c/../../x")), want: EscapingLink},
 
 		"extended attribute":        {members: below(recorded(file(a, "x"), "SCHILY.xattr.security.capability", "x")), want: MalformedArchive},
-		"file before its directory": {members: below(file(modules+"/b/a", "x")), want: MalformedArchive},
+		"file before its directory": {members: below(file(transforms+"/b/a", "x")), want: MalformedArchive},
 		"no root":                   {members: nil, want: MalformedArchive},
 		"fewer entries":             {members: below(), want: MalformedArchive},
 		"not gzip":                  {stream: plain, want: MalformedArchive},
@@ -504,15 +506,15 @@ func TestExtractRefusesWhatPackNeverWrites(t *testing.T) {
 			if len(test.members) > 2 {
 				limits.Entries = int64(len(test.members))
 			}
-			summary, err := Extract(t.Context(), bytes.NewReader(stream), staging, selected(t, Modules), limits)
+			summary, err := Extract(t.Context(), bytes.NewReader(stream), staging, selected(t, Transforms), limits)
 			rejected(t, err, test.want)
 			if summary != (Summary{}) {
 				t.Errorf("a refusal reported %+v", summary)
 			}
 			for _, line := range tree(t, outer) {
 				name, _, _ := strings.Cut(line, " ")
-				inside := strings.HasPrefix(name, "home/staging/"+modules+"/")
-				if !inside && !slices.Contains([]string{".", "home", "home/staging", "home/staging/caches", "home/staging/" + modules}, name) {
+				inside := strings.HasPrefix(name, "home/staging/"+transforms+"/")
+				if !inside && !slices.Contains([]string{".", "home", "home/staging", "home/staging/caches", "home/staging/caches/9.9.4", "home/staging/" + transforms}, name) {
 					t.Errorf("a refusal wrote %s", line)
 				}
 				if strings.Contains(line, " -> ") {
@@ -522,8 +524,8 @@ func TestExtractRefusesWhatPackNeverWrites(t *testing.T) {
 		})
 	}
 	// The members that every case varies are themselves admitted.
-	accepted := []member{directory("caches"), root, file(a, "abc"), directory(modules + "/b"), symlink(modules+"/b/c", "../a")}
-	if _, err := Extract(t.Context(), bytes.NewReader(compressed(t, framed(t, accepted...))), t.TempDir(), selected(t, Modules),
+	accepted := []member{directory("caches"), root, file(a, "abc"), directory(transforms + "/b"), symlink(transforms+"/b/c", "../a")}
+	if _, err := Extract(t.Context(), bytes.NewReader(compressed(t, framed(t, accepted...))), t.TempDir(), selected(t, Transforms),
 		Limits{ExpandedBytes: 3, Entries: 5}); err != nil {
 		t.Error(err)
 	}
@@ -543,18 +545,18 @@ func rewrite(block []byte, edit func([]byte)) {
 }
 
 func TestExtractStopsAtTheDeclaredTotals(t *testing.T) {
-	root := directory(modules)
+	root := directory(transforms)
 	extract := func(limits Limits, members ...member) (string, error) {
 		staging := t.TempDir()
-		_, err := Extract(t.Context(), bytes.NewReader(compressed(t, framed(t, members...))), staging, selected(t, Modules), limits)
-		return filepath.Join(staging, modules), err
+		_, err := Extract(t.Context(), bytes.NewReader(compressed(t, framed(t, members...))), staging, selected(t, Transforms), limits)
+		return filepath.Join(staging, transforms), err
 	}
-	a, b := file(modules+"/a", "abc"), file(modules+"/b", "defg")
+	a, b := file(transforms+"/a", "abc"), file(transforms+"/b", "defg")
 	if _, err := extract(Limits{ExpandedBytes: 7, Entries: 3}, root, a, b); err != nil {
 		t.Fatal(err)
 	}
 	written, err := extract(Limits{ExpandedBytes: 6, Entries: 3}, root, a, b)
-	if got := rejected(t, err, TooManyBytes); got.Path != modules+"/b" {
+	if got := rejected(t, err, TooManyBytes); got.Path != transforms+"/b" {
 		t.Errorf("names %q", got.Path)
 	}
 	if lines := tree(t, written); len(lines) != 2 {
@@ -594,26 +596,26 @@ func endless(t *testing.T, prefix, chunk []byte) (io.Reader, *atomic.Int64) {
 func TestABombStopsAtTheLimit(t *testing.T) {
 	const declared = 1 << 20
 	// The header promises more than the manifest, so nothing of the file is written.
-	huge := member{header: tar.Header{Typeflag: tar.TypeReg, Name: modules + "/a", Mode: 0o644, Size: 1 << 40}}
+	huge := member{header: tar.Header{Typeflag: tar.TypeReg, Name: transforms + "/a", Mode: 0o644, Size: 1 << 40}}
 	var prefix bytes.Buffer
 	writer := tar.NewWriter(&prefix)
-	root := directory(modules)
+	root := directory(transforms)
 	if err := errors.Join(writer.WriteHeader(&root.header), writer.WriteHeader(&huge.header)); err != nil {
 		t.Fatal(err)
 	}
 	staging := t.TempDir()
 	stream, _ := endless(t, prefix.Bytes(), make([]byte, 1<<20))
-	_, err := Extract(t.Context(), stream, staging, selected(t, Modules), Limits{ExpandedBytes: declared, Entries: 2})
+	_, err := Extract(t.Context(), stream, staging, selected(t, Transforms), Limits{ExpandedBytes: declared, Entries: 2})
 	rejected(t, err, TooManyBytes)
-	if lines := tree(t, filepath.Join(staging, modules)); len(lines) != 1 {
+	if lines := tree(t, filepath.Join(staging, transforms)); len(lines) != 1 {
 		t.Errorf("wrote %v", lines)
 	}
 
 	// The tar reader consumes extended records without end before it reports an entry.
-	records := recorded(file(modules+"/a", ""), "comment", strings.Repeat("a", 1<<16))
+	records := recorded(file(transforms+"/a", ""), "comment", strings.Repeat("a", 1<<16))
 	repeated := chopped(framed(t, records), tarTrailer+512)
 	stream, expanded := endless(t, framed(t, root)[:512], repeated)
-	_, err = Extract(t.Context(), stream, t.TempDir(), selected(t, Modules), Limits{ExpandedBytes: declared, Entries: 2})
+	_, err = Extract(t.Context(), stream, t.TempDir(), selected(t, Transforms), Limits{ExpandedBytes: declared, Entries: 2})
 	rejected(t, err, TooManyBytes)
 	// The compressor holds some megabytes of so repetitive a stream before the reader sees them.
 	if expanded.Load() > 256<<20 {
@@ -716,12 +718,12 @@ func TestAnInterruptionStopsALargeFile(t *testing.T) {
 	home := t.TempDir()
 	noise := make([]byte, 8<<20)
 	rand.NewChaCha8([32]byte{}).Read(noise)
-	plant(t, home, modules+"/large.jar", string(noise), 0o644, stamp)
-	raw, summary := packed(t, home, selected(t, Modules))
+	plant(t, home, transforms+"/large.jar", string(noise), 0o644, stamp)
+	raw, summary := packed(t, home, selected(t, Transforms))
 
 	ctx, cancel := context.WithCancel(t.Context())
 	var written bytes.Buffer
-	_, err := Pack(ctx, &cancelling{&written, 3, cancel}, home, selected(t, Modules))
+	_, err := Pack(ctx, &cancelling{&written, 3, cancel}, home, selected(t, Transforms))
 	rejected(t, err, Interrupted)
 	if written.Len() > len(raw)/2 {
 		t.Errorf("packed %d of %d bytes after the interruption", written.Len(), len(raw))
@@ -729,7 +731,7 @@ func TestAnInterruptionStopsALargeFile(t *testing.T) {
 
 	ctx, cancel = context.WithCancel(t.Context())
 	source := bytes.NewBuffer(raw)
-	_, err = Extract(ctx, &cancelling{source, 3, cancel}, t.TempDir(), selected(t, Modules), summary.limits())
+	_, err = Extract(ctx, &cancelling{source, 3, cancel}, t.TempDir(), selected(t, Transforms), summary.limits())
 	rejected(t, err, Interrupted)
 	if source.Len() < len(raw)/2 {
 		t.Errorf("read all but %d of %d bytes after the interruption", source.Len(), len(raw))
@@ -740,15 +742,90 @@ func TestPackRefusesAFileThatChangesMeanwhile(t *testing.T) {
 	home := t.TempDir()
 	noise := make([]byte, 8<<20)
 	rand.NewChaCha8([32]byte{}).Read(noise)
-	jar := filepath.Join(home, modules, "large.jar")
+	jar := filepath.Join(home, transforms, "large.jar")
 	for name, change := range map[string]func(){
 		"grown":     func() { _ = os.Truncate(jar, 9<<20) },
 		"shortened": func() { _ = os.Truncate(jar, 1<<20) },
 	} {
-		plant(t, home, modules+"/large.jar", string(noise), 0o644, stamp)
-		_, err := Pack(t.Context(), &cancelling{&bytes.Buffer{}, 3, change}, home, selected(t, Modules))
-		if got := rejected(t, err, SourceUnreadable); got.Path != modules+"/large.jar" {
+		plant(t, home, transforms+"/large.jar", string(noise), 0o644, stamp)
+		_, err := Pack(t.Context(), &cancelling{&bytes.Buffer{}, 3, change}, home, selected(t, Transforms))
+		if got := rejected(t, err, SourceUnreadable); got.Path != transforms+"/large.jar" {
 			t.Errorf("%s: names %q", name, got.Path)
+		}
+	}
+}
+
+// A cache and a distribution can hold files that a person or a company added. None of them is part of a baseline.
+func TestOnlyTheKnownPartsOfAComponentTravel(t *testing.T) {
+	home := gradleHome(t)
+	want, _ := packed(t, home, selected(t, Modules))
+	plant(t, home, modules+"/unknown/settings.xml", "secret", 0o600, stamp)
+	plant(t, home, modules+"/notes.txt", "secret", 0o600, stamp)
+	if got, _ := packed(t, home, selected(t, Modules)); !bytes.Equal(got, want) {
+		t.Error("an unknown part of the module cache was packed")
+	}
+	want, _ = packed(t, home, selected(t, Distribution))
+	plant(t, home, "wrapper/dists/gradle-8.14-bin/h/gradle/bin/gradle", "other", 0o755, stamp)
+	plant(t, home, "wrapper/dists/CACHEDIR.TAG", "tag", 0o644, stamp)
+	if got, _ := packed(t, home, selected(t, Distribution)); !bytes.Equal(got, want) {
+		t.Error("the distribution of another build was packed")
+	}
+	inside := "wrapper/dists/gradle-9.9.4-bin/h/gradle/"
+	plant(t, home, inside+"init.d/readme.txt", "documentation", 0o644, stamp)
+	packed(t, home, selected(t, Distribution))
+	for _, name := range []string{inside + "init.d/corp.gradle", inside + "gradle.properties"} {
+		plant(t, home, name, "secret", 0o600, stamp)
+		_, err := Pack(t.Context(), io.Discard, home, selected(t, Distribution))
+		if got := rejected(t, err, OutsideSelection); got.Path != name {
+			t.Errorf("names %q, want %q", got.Path, name)
+		}
+		if err := os.Remove(filepath.Join(home, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestExtractRefusesTheUnknownPartsOfAComponent(t *testing.T) {
+	dists := "wrapper/dists"
+	release := []member{directory(dists), directory(dists + "/gradle-9.9.4-bin"), directory(dists + "/gradle-9.9.4-bin/init.d")}
+	for name, test := range map[string]struct {
+		component Component
+		members   []member
+	}{
+		"module collection state": {Modules, []member{directory(modules), file(modules+"/gc.properties", "")}},
+		"module lock":             {Modules, []member{directory(modules), file(modules+"/modules-2.lock", "x")}},
+		"unknown module part":     {Modules, []member{directory(modules), directory(modules + "/unknown")}},
+		"other release":           {Distribution, []member{directory(dists), directory(dists + "/gradle-8.14-bin")}},
+		"init script":             {Distribution, append(release, file(dists+"/gradle-9.9.4-bin/init.d/a.gradle", "x"))},
+		"properties":              {Distribution, append(release, file(dists+"/gradle-9.9.4-bin/gradle.properties", "x"))},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := Extract(t.Context(), bytes.NewReader(compressed(t, framed(t, test.members...))), t.TempDir(),
+				selected(t, test.component), Limits{ExpandedBytes: 3, Entries: 9})
+			rejected(t, err, OutsideSelection)
+		})
+	}
+}
+
+// Without the owner's bits, nobody could move or delete a restored tree.
+func TestPackMakesEachEntryUsableByItsOwner(t *testing.T) {
+	home := t.TempDir()
+	plant(t, home, transforms+"/k/a.jar", "x", 0o044, stamp)
+	if err := os.Chmod(filepath.Join(home, transforms, "k"), 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(home, transforms, "k"), 0o700) })
+	if os.Geteuid() != 0 {
+		t.Skip("only root can read the unreadable file")
+	}
+	raw, summary := packed(t, home, selected(t, Transforms))
+	staging := t.TempDir()
+	if _, err := Extract(t.Context(), bytes.NewReader(raw), staging, selected(t, Transforms), summary.limits()); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]fs.FileMode{"k": 0o755, "k/a.jar": 0o444} {
+		if info, err := os.Stat(filepath.Join(staging, transforms, name)); err != nil || info.Mode().Perm() != want {
+			t.Errorf("%s has the mode %v, want %v", name, info.Mode().Perm(), want)
 		}
 	}
 }

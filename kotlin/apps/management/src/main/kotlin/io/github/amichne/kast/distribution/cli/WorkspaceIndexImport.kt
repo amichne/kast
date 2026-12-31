@@ -3,6 +3,7 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.kernel.Refinement
 import java.io.BufferedInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
@@ -47,10 +48,11 @@ internal fun importWorkspaceIndex(
     gradleHome: Path,
     input: Path,
     existing: ExistingSnapshot = ExistingSnapshot.REPLACE,
+    expandedBytes: Long = Long.MAX_VALUE,
 ): WorkspaceIndexImport {
     val stream =
         try {
-            ZipInputStream(BufferedInputStream(Files.newInputStream(input)))
+            boundedZip(BufferedInputStream(Files.newInputStream(input)), expandedBytes)
         } catch (_: NoSuchFileException) {
             return WorkspaceIndexImport.NotFound(input.toString())
         } catch (_: IOException) {
@@ -68,6 +70,22 @@ internal fun importWorkspaceIndex(
             is IndexImportDecision.Accepted -> 
                 installIndex(store, runtime, gradleHome, decision.key, manifest, zip, existing)
         }
+    }
+}
+
+internal fun boundedZip(source: InputStream, expandedBytes: Long): ZipInputStream =
+    BoundedZipInputStream(source, expandedBytes)
+
+/**
+ * Stops after [remaining] expanded bytes. The local headers that this stream reads can disagree with the archive's
+ * directory, so a size that someone else computed is only a claim.
+ */
+private class BoundedZipInputStream(source: InputStream, private var remaining: Long) : ZipInputStream(source) {
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val count = super.read(buffer, offset, length)
+        if (count > 0) remaining -= count
+        if (remaining < 0) throw IOException("The archive holds more bytes than its size says.")
+        return count
     }
 }
 

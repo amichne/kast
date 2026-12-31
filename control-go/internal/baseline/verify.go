@@ -17,11 +17,10 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 	if err != nil {
 		return err
 	}
-	if workspace.Prepared {
-		return reject(EvidenceMissing, "Verify on a machine or in a container without this workspace.",
-			"%s has a Kast workspace already, so its index proves nothing", workspace.Root)
+	if err := unused(openStore(workspace.StoreRoot), workspace); err != nil {
+		return err
 	}
-	r := request{wire.BaselineModeRequired, first(o.from, i.environment[referenceVariable])}
+	r := request{mode: wire.BaselineModeRequired, reference: first(o.from, i.environment[referenceVariable])}
 	if err := i.proven(ctx, r, workspace); err != nil {
 		return err
 	}
@@ -42,11 +41,11 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 	defer func() {
 		// The caller's context can be over. The worktree is this command's own.
 		ctx := context.WithoutCancel(ctx)
-		_ = i.kast(ctx, workspace, "stop", "--workspace", sibling)
+		_ = i.kast(ctx, i.effects.Log, "stop", "--workspace", sibling)
 		_ = i.git(ctx, workspace.Root, "worktree", "remove", "--force", sibling)
 	}()
 	// One Host at a time, and a stopped Host is what gives its index to a new workspace.
-	if err := i.kast(ctx, workspace, "stop", "--workspace", workspace.Root); err != nil {
+	if err := i.kast(ctx, i.effects.Log, "stop", "--workspace", workspace.Root); err != nil {
 		return err
 	}
 	second := *i
@@ -56,6 +55,25 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 		return err
 	}
 	return second.proven(ctx, r, other)
+}
+
+// unused requires a machine on which only the baseline can supply an index. An earlier restore or a saved index would
+// answer in its place.
+func unused(s store, workspace wire.BaselineWorkspace) error {
+	_, interrupted, err := s.journal()
+	if err != nil {
+		return err
+	}
+	_, restored, err := s.receipt()
+	if err != nil {
+		return err
+	}
+	if workspace.Prepared || workspace.Seedable || interrupted || restored {
+		return reject(EvidenceMissing, "Verify in a new container, or with a new Kast store.",
+			"%s holds a workspace, a saved index or an earlier restore, so it proves nothing about the baseline",
+			workspace.StoreRoot)
+	}
+	return nil
 }
 
 func (i *invocation) proven(ctx context.Context, r request, workspace wire.BaselineWorkspace) error {
@@ -86,6 +104,8 @@ func (i *invocation) proven(ctx context.Context, r request, workspace wire.Basel
 // unproven names what the evidence lacks. Absent evidence is never taken for an empty queue.
 func unproven(indexing wire.BaselineIndexing) string {
 	switch {
+	case len(indexing.Unknown) > 0:
+		return "IntelliJ scanned files of a kind that Kast does not know: " + indexing.Unknown[0]
 	case indexing.Unread > 0:
 		return "an indexing record has a form that Kast cannot read"
 	case indexing.Scans == 0 || indexing.Library.Scanned == 0 || indexing.Jdk.Scanned == 0:

@@ -12,6 +12,7 @@ import io.github.amichne.kast.distribution.contract.baseline.BaselineProduction
 import io.github.amichne.kast.distribution.contract.baseline.BaselineSettings
 import io.github.amichne.kast.distribution.contract.baseline.BaselineSource
 import io.github.amichne.kast.distribution.contract.baseline.BaselineWorkspace
+import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
 import io.github.amichne.kast.kernel.Refinement
 import java.io.StringReader
 import java.nio.file.Files
@@ -51,8 +52,8 @@ internal sealed interface BaselineRequest {
     /** What is the manifest for the packed components in [document]? */
     data class Compose(override val workspace: Path, val document: Path) : BaselineRequest
 
-    /** Install the index archive [document] for new workspaces. */
-    data class Import(override val workspace: Path, val document: Path) : BaselineRequest
+    /** Install the index archive [document], which expands to [expandedBytes], for new workspaces. */
+    data class Import(override val workspace: Path, val document: Path, val expandedBytes: Long) : BaselineRequest
 
     /** What did IntelliJ index again in this checkout's workspace? */
     data class Indexing(override val workspace: Path) : BaselineRequest
@@ -67,12 +68,14 @@ internal sealed interface BaselineRequest {
                         Assess(Path.of(arguments[2]), Path.of(arguments[3]))
                     arguments.size == 4 && arguments[1] == "compose" ->
                         Compose(Path.of(arguments[2]), Path.of(arguments[3]))
-                    arguments.size == 4 && arguments[1] == "import" ->
-                        Import(Path.of(arguments[2]), Path.of(arguments[3]))
+                    arguments.size == 5 && arguments[1] == "import" ->
+                        Import(Path.of(arguments[2]), Path.of(arguments[3]), arguments[4].toLong())
                     else -> throw ManagementRejected("baseline-protocol", "invalid request")
                 }
             } catch (_: InvalidPathException) {
                 throw ManagementRejected("baseline-protocol", "invalid path")
+            } catch (_: NumberFormatException) {
+                throw ManagementRejected("baseline-protocol", "invalid size")
             }
     }
 }
@@ -85,7 +88,7 @@ private fun answerBaseline(request: BaselineRequest, environment: Map<String, St
             managementJson.encodeToString(installation.assess(boundedDocument(request.document)))
         is BaselineRequest.Compose ->
             managementJson.encodeToString(installation.compose(boundedDocument(request.document)))
-        is BaselineRequest.Import -> managementJson.encodeToString(installation.install(request.document))
+        is BaselineRequest.Import -> managementJson.encodeToString(installation.install(request))
         is BaselineRequest.Indexing -> managementJson.encodeToString(installation.indexing())
     }
 }
@@ -97,6 +100,7 @@ internal class BaselineInstallation(
     val root: Path,
     val target: IndexTarget,
     val gradle: GradleWrapper,
+    val heapIsSet: Boolean,
 )
 
 @Suppress("ThrowsCount")
@@ -116,7 +120,7 @@ private fun baselineInstallation(workspace: Path, environment: Map<String, Strin
     val root =
         when (canonical) {
             is Refinement.Rejected -> reject(canonical.failure)
-            is Refinement.Refined -> canonical.value.path
+            is Refinement.Refined -> canonical.value
         }
     val gradleHome =
         when (val home = importGradleHome(selected, canonical, environment)) {
@@ -126,9 +130,15 @@ private fun baselineInstallation(workspace: Path, environment: Map<String, Strin
     return BaselineInstallation(
         selected.product,
         selected.store,
-        root,
+        root.path,
         IndexTarget(IndexStorage.of(selected.product.runtime), selected.store.root, gradleHome),
-        gradleWrapper(root),
+        gradleWrapper(root.path),
+        settingIsEffective(
+            selectedInstallation(management).version.path,
+            root,
+            environment,
+            ConfigurationParameter.HOST_MAX_HEAP_MIB,
+        ),
     )
 }
 
@@ -148,7 +158,7 @@ internal fun BaselineInstallation.describe(): BaselineWorkspace =
         store.workspace(root) is Refinement.Refined,
         seededFrom(),
         snapshots().occupied(snapshotKey()),
-        baselinePolicy(root).settings(),
+        settings(baselinePolicy(root)),
     )
 
 private fun BaselineInstallation.snapshots() = WorkspaceSeedSnapshots(store)
@@ -156,8 +166,11 @@ private fun BaselineInstallation.snapshots() = WorkspaceSeedSnapshots(store)
 private fun BaselineInstallation.snapshotKey(): String =
     WorkspaceSeedSnapshots.snapshotKey(target.storage, target.gradleHome)
 
-private fun BaselinePolicy.settings() =
-    BaselineSettings(baseline, trust, prepare, generate, readiness, hostHeapMib)
+/** A heap that this machine already sets wins over the policy, so the policy then has none. */
+private fun BaselineInstallation.settings(policy: BaselinePolicy) =
+    with(policy) {
+        BaselineSettings(baseline, trust, prepare, generate, readiness, if (heapIsSet) 0 else hostHeapMib)
+    }
 
 /** A repository without the file has every default. A damaged file stops the command, because it can hold the trust. */
 internal fun baselinePolicy(root: Path): BaselinePolicy {
@@ -285,7 +298,8 @@ private fun unassessed(defect: BaselineDefect): BaselineAssessment =
  * Imports the staged index of a commit. An earlier attempt can have finished it, and another command can have made a
  * workspace or saved an index since the plan.
  */
-private fun BaselineInstallation.install(archive: Path): BaselineImport {
+private fun BaselineInstallation.install(request: BaselineRequest.Import): BaselineImport {
+    val archive = request.document
     val source =
         when (val read = readIndexLibraries(archive)) {
             is Refinement.Rejected -> return importAnswer(BaselineImportOutcome.REJECTED, read.failure.name)
@@ -311,6 +325,7 @@ private fun BaselineInstallation.install(archive: Path): BaselineImport {
                                     target.gradleHome,
                                     archive.toAbsolutePath(),
                                     ExistingSnapshot.KEEP,
+                                    request.expandedBytes,
                                 )
                             )
                     }

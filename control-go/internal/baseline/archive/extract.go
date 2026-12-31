@@ -177,6 +177,17 @@ func (x *extractor) admit(header *tar.Header) (entry, error) {
 	if header.Mode&^permitted != 0 || (admitted.kind == linkKind && header.Mode != linkMode) {
 		return entry{}, reject(ForbiddenMode, name, "its mode is %#o", header.Mode)
 	}
+	if missing := usable(admitted.kind) &^ uint32(header.Mode); missing != 0 {
+		return entry{}, reject(ForbiddenMode, name, "its owner cannot use the mode %#o", header.Mode)
+	}
+	if !above && name != x.selection.root {
+		if reason := x.selection.foreign(name); reason != "" {
+			return entry{}, reject(OutsideSelection, name, "%s", reason)
+		}
+		if reason := x.selection.private(name); reason != "" {
+			return entry{}, reject(OutsideSelection, name, "%s", reason)
+		}
+	}
 	if x.kinds[name] != 0 {
 		return entry{}, reject(DuplicateEntry, name, "it is in the archive twice")
 	}
@@ -200,6 +211,19 @@ func (x *extractor) admit(header *tar.Header) (entry, error) {
 		return entry{}, reject(TooManyBytes, name, "the manifest declares %d bytes", x.limits.ExpandedBytes)
 	}
 	return admitted, nil
+}
+
+// usable are the bits that an entry of this kind must have.
+func usable(kind kind) uint32 {
+	switch kind {
+	case directoryKind:
+		return usableDirectory
+	case fileKind:
+		return usableFile
+	case linkKind:
+		return linkMode
+	}
+	return 0
 }
 
 // beneathDirectory requires that the entry's directory came first, as Pack writes it. No entry can then lie beneath a

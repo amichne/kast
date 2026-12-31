@@ -24,7 +24,7 @@ func runBaseline(catalog *Catalog, installation string, parsed invocation, proce
 		command := catalog.jvmCommand(installation, javaHome, process.Executable,
 			invocation{entry: "management", arguments: arguments})
 		child := process
-		child.Environment = slices.Concat(process.Environment, variables)
+		child.Environment = slices.Concat(baseline.WithoutCredential(process.Environment), variables)
 		return process.Capture(ctx, command, child.jvmEnvironment(command), strings.NewReader(""), stdout, stderr)
 	}
 	ctx, cancel := context.WithCancel(context.Background())

@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os/exec"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -25,11 +26,35 @@ const (
 	childGrace = 5 * time.Second
 )
 
-// The credential of one registry. Only the host that the reference names receives it.
+// The credential of one registry. A repository's policy can name any registry, so only the host that this machine's
+// environment names receives it.
 const (
+	hostVariable  = "KAST_BASELINE_HOST"
 	userVariable  = "KAST_BASELINE_USER"
 	tokenVariable = "KAST_BASELINE_TOKEN"
 )
+
+// WithoutCredential is the environment for a child. A build and the product need no registry.
+func WithoutCredential(environment []string) []string {
+	return slices.DeleteFunc(slices.Clone(environment), func(variable string) bool {
+		return strings.HasPrefix(variable, userVariable+"=") || strings.HasPrefix(variable, tokenVariable+"=")
+	})
+}
+
+// credentialOf admits the credential of this environment.
+func credentialOf(variables map[string]string) (func(host string) (user, secret string, ok bool), error) {
+	host, secret := variables[hostVariable], variables[tokenVariable]
+	if secret != "" && host == "" {
+		return nil, reject(UsageRejected, "Set "+hostVariable+" to the registry that the token is for, such as ghcr.io.",
+			"%s is set without %s", tokenVariable, hostVariable)
+	}
+	return func(asked string) (string, string, bool) {
+		if secret == "" || !strings.EqualFold(asked, host) {
+			return "", "", false
+		}
+		return first(variables[userVariable], "token"), secret, true
+	}, nil
+}
 
 // Native performs one invocation on this machine.
 func Native(ctx context.Context, product Product, executable, directory string, environment, arguments []string,
@@ -39,6 +64,11 @@ func Native(ctx context.Context, product Product, executable, directory string, 
 		name, value, _ := strings.Cut(variable, "=")
 		variables[name] = value
 	}
+	credential, err := credentialOf(variables)
+	if err != nil {
+		return err
+	}
+	inherited := WithoutCredential(environment)
 	effects := Effects{
 		Ask: func(ctx context.Context, arguments ...string) ([]byte, error) {
 			return ask(ctx, product, log, arguments)
@@ -48,7 +78,7 @@ func Native(ctx context.Context, product Product, executable, directory string, 
 		},
 		Run: func(ctx context.Context, directory string, added []string, out io.Writer, command ...string) (int, error) {
 			child := exec.CommandContext(ctx, command[0], command[1:]...)
-			child.Dir, child.Env, child.Stdout, child.Stderr = directory, append(environment[:len(environment):len(environment)], added...), out, log
+			child.Dir, child.Env, child.Stdout, child.Stderr = directory, slices.Concat(inherited, added), out, log
 			child.Cancel = func() error { return child.Process.Signal(syscall.SIGTERM) }
 			child.WaitDelay = childGrace
 			err := child.Run()
@@ -58,11 +88,8 @@ func Native(ctx context.Context, product Product, executable, directory string, 
 			}
 			return 0, err
 		},
-		Transport: http.DefaultTransport,
-		Credential: func(string) (user, secret string, ok bool) {
-			secret = variables[tokenVariable]
-			return first(variables[userVariable], "token"), secret, secret != ""
-		},
+		Transport:  http.DefaultTransport,
+		Credential: credential,
 		Pause: func(ctx context.Context, duration time.Duration) {
 			select {
 			case <-ctx.Done():

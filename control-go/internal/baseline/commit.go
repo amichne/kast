@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -71,12 +72,16 @@ func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJ
 		if unmet(index.Candidate) {
 			continue
 		}
-		imported, err := i.importIndex(ctx, root, index.From)
+		imported, err := i.importIndex(ctx, root, index)
 		if err != nil {
 			return receipt, err
 		}
 		switch imported.Outcome {
 		case wire.BaselineImportOutcomeInstalled:
+			// The product's own record of the import survives a power loss, so its files must also.
+			if err := syncFiles(s.directory); err != nil {
+				return receipt, unwritable(err)
+			}
 			receipt.Donor = imported.Donor
 			receipt.Restored = append(receipt.Restored, wire.NewBaselineRestored(index.Candidate.Blob, ""))
 		case wire.BaselineImportOutcomeDisplaced:
@@ -185,10 +190,11 @@ func (s store) settle(staging string) error {
 	return nil
 }
 
-func (i *invocation) importIndex(ctx context.Context, root, archive string) (imported wire.BaselineImport, err error) {
+func (i *invocation) importIndex(ctx context.Context, root string, index wire.BaselineMove) (imported wire.BaselineImport, err error) {
 	for attempt := 1; ; attempt++ {
 		imported = wire.BaselineImport{}
-		if err := i.ask(ctx, &imported, "import", root, archive); err != nil {
+		if err := i.ask(ctx, &imported, "import", root, index.From,
+			strconv.FormatInt(index.Candidate.Blob.ExpandedBytes, 10)); err != nil {
 			return imported, err
 		}
 		if imported.Outcome != wire.BaselineImportOutcomeBusy || attempt == importAttempts {

@@ -129,6 +129,7 @@ private fun containerRecovery(reason: ContainerFailure): String? =
     when (reason) {
         ContainerFailure.RUNTIME_UNAVAILABLE -> "kast upgrade --repair"
         ContainerFailure.INVALID_GRADLE_HOME -> MISSING_GRADLE_HOME_RECOVERY
+        ContainerFailure.BASELINE_INCOMPLETE -> "kast workspace prepare"
         else -> null
     }
 

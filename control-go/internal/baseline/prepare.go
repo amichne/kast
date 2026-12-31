@@ -84,8 +84,16 @@ func (i *invocation) finish(ctx context.Context, s store, r request, workspace w
 		i.log("the files of an interrupted restore are gone; starting again")
 		return true, errors.Join(s.settle(journal.Staging), s.sweep())
 	}
+	root, err := i.owner(ctx, journal, r, workspace)
+	if err != nil {
+		return true, err
+	}
+	if root == "" {
+		i.log("the interrupted restore was for another Kast or Gradle home and is removed")
+		return true, errors.Join(s.settle(journal.Staging), s.sweep())
+	}
 	i.log("finishing the interrupted restore of %s", journal.Receipt.Reference)
-	_, err = i.commit(ctx, s, journal, workspace.Root)
+	_, err = i.commit(ctx, s, journal, root)
 	var rejected *spoiled
 	if errors.As(err, &rejected) {
 		if r.mode != wire.BaselineModeOff {
@@ -95,6 +103,35 @@ func (i *invocation) finish(ctx context.Context, s store, r request, workspace w
 		err = nil
 	}
 	return true, errors.Join(err, s.sweep())
+}
+
+// owner is the checkout that an interrupted restore was for, or nothing when the restore is abandoned. Its index still
+// belongs there, although another checkout finishes the work. Components that already moved are complete, so to abandon
+// a restore loses no more than its report.
+func (i *invocation) owner(ctx context.Context, journal wire.BaselineJournal, r request, caller wire.BaselineWorkspace) (
+	string, error) {
+	root, machine := caller.Root, caller.Machine
+	if present, err := exists(journal.Workspace); err != nil {
+		return "", unwritable(err)
+	} else if present && journal.Workspace != caller.Root {
+		first := *i
+		first.directory = journal.Workspace
+		described, err := first.describe(ctx)
+		if err != nil {
+			return "", err
+		}
+		root, machine = described.Root, described.Machine
+	}
+	if machine == journal.Receipt.Machine {
+		return root, nil
+	}
+	// After an upgrade or a new wrapper, no process can finish the restore of its own checkout.
+	if r.mode == wire.BaselineModeOff || root == caller.Root {
+		return "", nil
+	}
+	return "", reject(StoreBusy, "Run `kast workspace prepare` in that checkout with the same GRADLE_USER_HOME, or add "+
+		"`--baseline off` here to remove the interrupted restore.",
+		"an interrupted restore for %s used another Kast, Gradle or Gradle home", journal.Workspace)
 }
 
 // reuse answers from the receipt alone, so a resume needs no network. A receipt applies to the same reference on the
@@ -148,15 +185,19 @@ func (i *invocation) prepare(ctx context.Context, r request) (wire.BaselinePrepa
 	}
 	r = r.under(before.Settings)
 	baseline, err := i.restore(ctx, r, before)
-	if err != nil {
-		return none, err
+	if baseline.plan.SchemaVersion != 0 {
+		i.report(baseline.plan)
 	}
-	i.report(baseline.plan)
-	// A policy's generated sources are never in a baseline, and the first import needs them.
-	if !before.Prepared {
-		if err := i.gradle(ctx, before, before.Settings.Generate); err != nil {
+	if err != nil {
+		if baseline.plan.SchemaVersion == 0 {
 			return none, err
 		}
+		return wire.NewBaselinePreparation(wire.BaselineSchemaVersion, baseline.plan, wire.BaselineIndexUseNotRestored,
+			wire.BaselinePreparationGradleHome(before.GradleHome)), err
+	}
+	// Generated sources are never in a baseline. An earlier query can have opened the checkout without them.
+	if err := i.gradle(ctx, before, before.Settings.Generate); err != nil {
+		return none, err
 	}
 	if err := i.settleWorkspace(ctx, before); err != nil {
 		return none, err

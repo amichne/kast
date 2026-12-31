@@ -2,6 +2,8 @@ package baseline
 
 import (
 	"context"
+	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 
@@ -18,6 +20,10 @@ func (i *invocation) gradle(ctx context.Context, workspace wire.BaselineWorkspac
 }
 
 func (i *invocation) wrapper(ctx context.Context, workspace wire.BaselineWorkspace, arguments ...string) error {
+	// Kast refuses a store that others can enter, and Gradle creates its home with the usual permissions.
+	if err := os.MkdirAll(workspace.GradleHome, 0o700); err != nil {
+		return unwritable(err)
+	}
 	variables := []string{"GRADLE_USER_HOME=" + workspace.GradleHome}
 	// The caller's Java wins, because a build can need a release that Kast does not ship.
 	if i.environment["JAVA_HOME"] == "" {
@@ -37,17 +43,21 @@ func (i *invocation) wrapper(ctx context.Context, workspace wire.BaselineWorkspa
 	return nil
 }
 
-// settleWorkspace waits until the workspace's Host has imported and indexed the build.
+// settleWorkspace waits until the workspace's Host has imported and indexed the build. The policy's heap becomes a
+// saved setting of the workspace, because a later command with another heap would conflict with this Host. The product
+// reports no heap when this machine already sets one.
 func (i *invocation) settleWorkspace(ctx context.Context, workspace wire.BaselineWorkspace) error {
-	return i.kast(ctx, workspace, "workspace", "wait", "--workspace", workspace.Root)
+	if heap := workspace.Settings.HostHeapMib; heap > 0 {
+		if err := i.kast(ctx, io.Discard, "config", "set", heapVariable, strconv.Itoa(heap),
+			"--workspace", workspace.Root); err != nil {
+			return err
+		}
+	}
+	return i.kast(ctx, i.effects.Log, "workspace", "wait", "--workspace", workspace.Root)
 }
 
-func (i *invocation) kast(ctx context.Context, workspace wire.BaselineWorkspace, arguments ...string) error {
-	var variables []string
-	if heap := workspace.Settings.HostHeapMib; heap > 0 && i.environment[heapVariable] == "" {
-		variables = append(variables, heapVariable+"="+strconv.Itoa(heap))
-	}
-	status, err := i.effects.Kast(ctx, variables, i.effects.Log, arguments...)
+func (i *invocation) kast(ctx context.Context, out io.Writer, arguments ...string) error {
+	status, err := i.effects.Kast(ctx, nil, out, arguments...)
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}

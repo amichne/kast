@@ -81,6 +81,9 @@ func (r Reference) usable() bool {
 // person named the bytes on their own disk.
 func (r Reference) Pinned() bool { return r.digest != "" || r.directory != "" }
 
+// Mutable reports a local directory without a digest.
+func (r Reference) Mutable() bool { return r.directory != "" && r.digest == "" }
+
 func (r Reference) String() string {
 	text := r.host + "/" + r.name
 	switch {

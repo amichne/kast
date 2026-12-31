@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -113,6 +114,7 @@ func help(selected []action) string {
 	text.WriteString("Without --from, REF is " + referenceVariable + " or the \"baseline\" of " + policyName + ".\n")
 	text.WriteString("auto starts cold when no baseline fits, required refuses, and off ignores it. " + modeVariable + " sets the default.\n")
 	text.WriteString("A damaged baseline is always refused.\n")
+	text.WriteString("A private registry needs " + hostVariable + " and " + tokenVariable + ". Only that host receives the token.\n")
 	return text.String()
 }
 
@@ -195,14 +197,16 @@ func (i *invocation) request(o options) (request, error) {
 	mode := wire.BaselineMode(first(o.mode, i.environment[modeVariable], string(wire.BaselineModeAuto)))
 	switch mode {
 	case wire.BaselineModeAuto, wire.BaselineModeRequired, wire.BaselineModeOff:
-		return request{mode, first(o.from, i.environment[referenceVariable])}, nil
+		return request{mode: mode, reference: first(o.from, i.environment[referenceVariable])}, nil
 	default:
 		return request{}, reject(UsageRejected, usage, "the mode %q is not auto, required or off", mode)
 	}
 }
 
 func (r request) under(settings wire.BaselineSettings) request {
-	r.reference = first(r.reference, settings.Baseline)
+	if r.reference == "" {
+		r.reference, r.fromPolicy = settings.Baseline, true
+	}
 	return r
 }
 
@@ -255,11 +259,12 @@ func (i *invocation) showPreparation(ctx context.Context, o options) error {
 		return err
 	}
 	result, err := i.prepare(ctx, r)
+	if i.json && result.SchemaVersion != 0 {
+		// A refusal has a document also, because its plan names every reason.
+		return errors.Join(i.document(result), err)
+	}
 	if err != nil {
 		return err
-	}
-	if i.json {
-		return i.document(result)
 	}
 	_, err = fmt.Fprintf(i.out, "The workspace is ready.\nIndex: %s\nGradle home: %s\n"+
 		"To use the same files in a shell: export GRADLE_USER_HOME=%s\n",

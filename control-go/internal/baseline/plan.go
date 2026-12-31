@@ -17,6 +17,8 @@ import (
 type request struct {
 	mode      wire.BaselineMode
 	reference string
+	// fromPolicy marks a reference that the repository chose, and not the person who runs the command.
+	fromPolicy bool
 }
 
 // observation is what was learned about a baseline before the first write. Only a restorable one has an artifact.
@@ -70,8 +72,10 @@ func (i *invocation) observe(ctx context.Context, r request, workspace wire.Base
 	if err != nil {
 		return observation{}, reject(UsageRejected, usage, "%v", err)
 	}
-	if workspace.Settings.Trust != wire.BaselineTrustRegistry && !reference.Pinned() {
-		return only(wire.BaselineObservationUnpinned, "the reference is a tag, and the policy requires a digest")
+	// A person who names a directory chose its bytes. A repository that names one did not.
+	if workspace.Settings.Trust != wire.BaselineTrustRegistry && !reference.Pinned() ||
+		r.fromPolicy && reference.Mutable() {
+		return only(wire.BaselineObservationUnpinned, "the reference has no digest, and the policy requires one")
 	}
 	client := source.Client{Transport: i.effects.Transport, Credential: i.effects.Credential,
 		Pause: func(duration time.Duration) { i.effects.Pause(ctx, duration) }}

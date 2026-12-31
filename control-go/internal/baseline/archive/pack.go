@@ -96,7 +96,7 @@ func (p *packer) directory(name string) error {
 	if err != nil {
 		return reject(SourceUnreadable, name, "%v", err)
 	}
-	if err := p.header(entry{path: name, kind: directoryKind, mode: permissions(info)}, directoryTime); err != nil {
+	if err := p.header(entry{path: name, kind: directoryKind, mode: permissions(info) | usableDirectory}, directoryTime); err != nil {
 		return err
 	}
 	for _, child := range children {
@@ -127,8 +127,14 @@ func (p *packer) child(name string, mode fs.FileMode) error {
 	if mode.IsRegular() && p.selection.omitted(name) != "" {
 		return nil
 	}
+	if p.selection.foreign(name) != "" {
+		return nil
+	}
 	if !safePath(name) {
 		return reject(UnsafePath, name, "an archive cannot carry this name")
+	}
+	if reason := p.selection.private(name); reason != "" {
+		return reject(OutsideSelection, name, "%s", reason)
 	}
 	switch mode {
 	case 0:
@@ -162,7 +168,7 @@ func (p *packer) file(name string) error {
 	if !info.Mode().IsRegular() {
 		return reject(SourceUnreadable, name, "it was replaced while it was read")
 	}
-	file := entry{path: name, kind: fileKind, mode: permissions(info), size: info.Size()}
+	file := entry{path: name, kind: fileKind, mode: permissions(info) | usableFile, size: info.Size()}
 	if err := p.header(file, info.ModTime()); err != nil {
 		return err
 	}

@@ -355,6 +355,7 @@ type BaselineIndexing struct {
 	Library       BaselineScan `json:"library"`
 	Jdk           BaselineScan `json:"jdk"`
 	Queued        []string     `json:"queued"`
+	Unknown       []string     `json:"unknown"`
 }
 
 type BaselineScan struct {
@@ -597,17 +598,21 @@ const (
 
 type BaselineJournal struct {
 	SchemaVersion int             `json:"schemaVersion"`
+	Workspace     string          `json:"workspace"`
 	Staging       string          `json:"staging"`
 	Index         []BaselineMove  `json:"index"`
 	Moves         []BaselineMove  `json:"moves"`
 	Receipt       BaselineReceipt `json:"receipt"`
 }
 
+type BaselineJournalWorkspace string
+
 type BaselineJournalStaging string
 
 // NewBaselineJournal takes each field that a reader requires.
 func NewBaselineJournal(
 	schemaVersion int,
+	workspace BaselineJournalWorkspace,
 	staging BaselineJournalStaging,
 	index []BaselineMove,
 	moves []BaselineMove,
@@ -615,6 +620,7 @@ func NewBaselineJournal(
 ) BaselineJournal {
 	return BaselineJournal{
 		SchemaVersion: schemaVersion,
+		Workspace:     string(workspace),
 		Staging:       string(staging),
 		Index:         index,
 		Moves:         moves,

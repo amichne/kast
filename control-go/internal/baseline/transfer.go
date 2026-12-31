@@ -22,7 +22,18 @@ import (
 // observation, a signal, or a local failure; none of them changed anything that Kast or Gradle reads.
 func (i *invocation) stage(ctx context.Context, s store, seen observation, workspace wire.BaselineWorkspace) (
 	journal wire.BaselineJournal, err error) {
-	if err := roomFor(seen.plan.Candidates, s.directory, workspace.GradleHome); err != nil {
+	var targets []string
+	for _, candidate := range seen.plan.Candidates {
+		if !fits(candidate) || candidate.Blob.Kind == wire.BaselineComponentKindWorkspaceIndex {
+			continue
+		}
+		selected, err := selection(candidate.Blob.Kind, seen.gradleVersion)
+		if err != nil {
+			return journal, err
+		}
+		targets = append(targets, filepath.Join(workspace.GradleHome, filepath.FromSlash(selected.Root())))
+	}
+	if err := roomFor(seen.plan.Candidates, s.directory, targets); err != nil {
 		return journal, err
 	}
 	staging, err := os.MkdirTemp(s.directory, stagingPrefix)
@@ -71,7 +82,8 @@ func (i *invocation) stage(ctx context.Context, s store, seen observation, works
 	receipt := wire.NewBaselineReceipt(wire.BaselineSchemaVersion, wire.BaselineReceiptId(randomName()),
 		wire.BaselineReceiptReference(seen.plan.Reference), wire.BaselineReceiptDigest(seen.artifact.Digest()), seen.source,
 		wire.BaselineReceiptMachine(workspace.Machine), "", []wire.BaselineRestored{}, some(rejected))
-	return wire.NewBaselineJournal(wire.BaselineSchemaVersion, wire.BaselineJournalStaging(staging), some(index),
+	return wire.NewBaselineJournal(wire.BaselineSchemaVersion, wire.BaselineJournalWorkspace(workspace.Root),
+		wire.BaselineJournalStaging(staging), some(index),
 		some(inOrder(moves)), receipt), nil
 }
 
@@ -214,23 +226,26 @@ func indexSummary(path string) (found archive.Summary, err error) {
 }
 
 // roomFor checks that the renames and the bytes are possible before the first transfer.
-func roomFor(candidates []wire.BaselineCandidate, staging, gradleHome string) error {
+func roomFor(candidates []wire.BaselineCandidate, staging string, targets []string) error {
 	short := func(format string, values ...any) error {
 		return &spoiled{wire.BaselineObservationStorageUnavailable, fmt.Sprintf(format, values...)}
 	}
-	var here, there syscall.Stat_t
+	var here syscall.Stat_t
 	if err := syscall.Stat(staging, &here); err != nil {
 		return short("%v", err)
 	}
-	above, err := nearest(gradleHome)
-	if err == nil {
-		err = syscall.Stat(above, &there)
-	}
-	if err != nil {
-		return short("%v", err)
-	}
-	if here.Dev != there.Dev {
-		return short("the Gradle home %s is on another file system than %s", gradleHome, staging)
+	for _, target := range targets {
+		var there syscall.Stat_t
+		above, err := nearest(filepath.Dir(target))
+		if err == nil {
+			err = syscall.Stat(above, &there)
+		}
+		if err != nil {
+			return short("%v", err)
+		}
+		if here.Dev != there.Dev {
+			return short("%s is on another file system than %s, so a restore cannot move files there", above, staging)
+		}
 	}
 	var needed int64
 	for _, candidate := range candidates {
