@@ -2,7 +2,9 @@ package baseline
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/amichne/kast/frontend/internal/wire"
 )
@@ -29,7 +31,11 @@ var buildInputText = map[wire.BaselineBuildInputs]string{
 // describePlan is the text form of a plan. It names every reason, as the JSON form does.
 func describePlan(plan wire.BaselinePlan) string {
 	var text strings.Builder
-	fmt.Fprintf(&text, "Baseline: %s\n", first(plan.Reference, "none"))
+	reference := first(plan.Reference, "none")
+	if strings.ContainsFunc(reference, unicode.IsControl) {
+		reference = strconv.Quote(reference)
+	}
+	fmt.Fprintf(&text, "Baseline: %s\n", reference)
 	fmt.Fprintf(&text, "Decision: %s (%s: %s)\n", decisionText[plan.Decision], plan.Observation, plan.Detail)
 	if plan.Source != nil {
 		fmt.Fprintf(&text, "Source: %s at %s\n", plan.Source.Repository, plan.Source.Revision)

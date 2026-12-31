@@ -3,6 +3,7 @@ package source
 import (
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 const (
@@ -35,6 +36,10 @@ type Reference struct {
 // Parse admits "HOST/NAME:TAG", "HOST/NAME@sha256:HEX", "oci:DIRECTORY" and "oci:DIRECTORY@sha256:HEX".
 // A registry reference has no default host and no default tag.
 func Parse(text string) (Reference, error) {
+	// A repository's policy can hold the reference, and a line break would forge a line of the report.
+	if strings.ContainsFunc(text, unicode.IsControl) {
+		return Reference{}, &InvalidReference{"it holds a control character; " + referenceForm}
+	}
 	if directory, local := strings.CutPrefix(text, localScheme); local {
 		return parseLocal(directory)
 	}

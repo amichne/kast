@@ -230,21 +230,13 @@ func roomFor(candidates []wire.BaselineCandidate, staging string, targets []stri
 	short := func(format string, values ...any) error {
 		return &spoiled{wire.BaselineObservationStorageUnavailable, fmt.Sprintf(format, values...)}
 	}
-	var here syscall.Stat_t
-	if err := syscall.Stat(staging, &here); err != nil {
-		return short("%v", err)
-	}
 	for _, target := range targets {
-		var there syscall.Stat_t
 		above, err := nearest(filepath.Dir(target))
 		if err == nil {
-			err = syscall.Stat(above, &there)
+			err = movable(staging, above)
 		}
 		if err != nil {
-			return short("%v", err)
-		}
-		if here.Dev != there.Dev {
-			return short("%s is on another file system than %s, so a restore cannot move files there", above, staging)
+			return short("a restore cannot move files from %s to %s: %v", staging, above, err)
 		}
 	}
 	var needed int64
@@ -265,6 +257,20 @@ func roomFor(candidates []wire.BaselineCandidate, staging string, targets []stri
 		return short("%s has %s free, and the baseline needs %s", staging, size(free), size(needed))
 	}
 	return nil
+}
+
+// movable moves an empty directory there and deletes it. Only a real move shows the limits of mounts, permissions and
+// file types: two mounts of one disk have the same device number, and a move between them still fails.
+func movable(from, to string) error {
+	probe, err := os.MkdirTemp(from, stagingPrefix+"probe-")
+	if err != nil {
+		return err
+	}
+	moved := filepath.Join(to, "."+filepath.Base(probe))
+	if err := os.Rename(probe, moved); err != nil {
+		return errors.Join(err, os.Remove(probe))
+	}
+	return os.Remove(moved)
 }
 
 // nearest is the path itself or its first parent that exists.

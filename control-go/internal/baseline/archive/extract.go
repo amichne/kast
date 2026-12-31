@@ -184,7 +184,7 @@ func (x *extractor) admit(header *tar.Header) (entry, error) {
 		if reason := x.selection.foreign(name); reason != "" {
 			return entry{}, reject(OutsideSelection, name, "%s", reason)
 		}
-		if reason := x.selection.private(name); reason != "" {
+		if reason := x.selection.private(name, admitted.kind == linkKind); reason != "" {
 			return entry{}, reject(OutsideSelection, name, "%s", reason)
 		}
 	}

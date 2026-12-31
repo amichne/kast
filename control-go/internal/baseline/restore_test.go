@@ -78,6 +78,9 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 			p.workspace.Seedable = true
 		}
 		return json.Marshal(answer)
+	case "indexing":
+		scan := wire.BaselineScan{Providers: 1, Scanned: 9}
+		return json.Marshal(wire.BaselineIndexing{SchemaVersion: 1, Scans: 1, Library: scan, Jdk: scan})
 	default:
 		return nil, errors.New("unexpected request " + arguments[0])
 	}
@@ -177,7 +180,8 @@ func newFixture(t *testing.T) *fixture {
 }
 
 func (f *fixture) try(ctx context.Context, mode wire.BaselineMode) (settled, error) {
-	return f.restore(ctx, request{mode: mode, reference: f.reference}, f.product.workspace)
+	result, _, err := f.restore(ctx, request{mode: mode, reference: f.reference}, f.product.workspace)
+	return result, err
 }
 
 func (f *fixture) must(t *testing.T, mode wire.BaselineMode) settled {
@@ -309,6 +313,37 @@ func TestAnInterruptedCommitIsFinishedWithoutTheBaseline(t *testing.T) {
 		}
 		f.requireFiles(t, wholeFiles)
 		f.requireSettled(t)
+	}
+}
+
+// A build without its own build logic leaves Gradle's directory for generated archives empty.
+func TestAComponentWithoutAFileIsNoPartOfTheBaseline(t *testing.T) {
+	f := newFixture(t)
+	home, private := t.TempDir(), t.TempDir()
+	plant(t, home, wholeFiles)
+	archives := filepath.Join(home, "caches/9.9.4/generated-gradle-jars")
+	if err := os.RemoveAll(archives); err != nil {
+		t.Fatal(err)
+	}
+	plant(t, archives, map[string]string{"generated-gradle-jars.lock": "lock"})
+	producer := f.product.workspace
+	producer.GradleHome = home
+	index := filepath.Join(private, "index.zip")
+	file, err := os.Create(index)
+	if err == nil {
+		err = errors.Join(zip.NewWriter(file).Close(), file.Close())
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	blobs, layers, err := f.pack(t.Context(), producer, private, index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(blobs) != 4 || len(layers) != 4 || slices.ContainsFunc(blobs, func(blob wire.BaselineBlob) bool {
+		return blob.Kind == wire.BaselineComponentKindGradleGeneratedJars
+	}) {
+		t.Errorf("the baseline has %+v", blobs)
 	}
 }
 
@@ -564,8 +599,17 @@ func TestAStoreInUseIsBusyAndTheNextRunFinishes(t *testing.T) {
 	if !errors.As(err, &busy) || busy.Failure != StoreBusy {
 		t.Fatalf("the error is %v, want %s", err, StoreBusy)
 	}
+	// The second busy run finds the journal of the first. No run may delete the files that the journal names.
+	if err := os.RemoveAll(f.layout); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.try(t.Context(), wire.BaselineModeAuto); !errors.As(err, &busy) || busy.Failure != StoreBusy {
+		t.Fatalf("the second error is %v, want %s", err, StoreBusy)
+	}
 	f.product.importing = installed
-	f.must(t, wire.BaselineModeAuto)
+	if result := f.must(t, wire.BaselineModeRequired); len(result.receipt.Restored) != 5 {
+		t.Errorf("the receipt is %+v", result.receipt)
+	}
 	f.requireFiles(t, wholeFiles)
 	f.requireSettled(t)
 }
@@ -576,7 +620,7 @@ func TestTwoRestoresShareOneResult(t *testing.T) {
 	results := make(chan error, 2)
 	for range 2 {
 		go func() {
-			_, err := f.restore(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference}, workspace)
+			_, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference}, workspace)
 			results <- err
 		}()
 	}
@@ -592,27 +636,30 @@ func TestTwoRestoresShareOneResult(t *testing.T) {
 	f.requireSettled(t)
 }
 
+// interrupted is a machine whose restore ended right after its durable journal.
+func interrupted(t *testing.T) (*fixture, wire.BaselineJournal) {
+	t.Helper()
+	f := newFixture(t)
+	plant(t, f.product.workspace.Root, map[string]string{"settings.gradle.kts": ""})
+	if err := os.MkdirAll(f.store.directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	seen, err := f.observe(t.Context(), request{mode: wire.BaselineModeAuto, reference: f.reference}, f.product.workspace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	journal, err := f.stage(t.Context(), f.store, seen, f.product.workspace)
+	if err == nil {
+		err = f.store.write(journalName, journal)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f, journal
+}
+
 // Another checkout finishes the work, but the index still belongs to the checkout that asked for it.
 func TestAnInterruptedRestoreKeepsItsOwnCheckout(t *testing.T) {
-	interrupted := func(t *testing.T) (*fixture, wire.BaselineJournal) {
-		f := newFixture(t)
-		plant(t, f.product.workspace.Root, map[string]string{"settings.gradle.kts": ""})
-		if err := os.MkdirAll(f.store.directory, 0o700); err != nil {
-			t.Fatal(err)
-		}
-		seen, err := f.observe(t.Context(), request{mode: wire.BaselineModeAuto, reference: f.reference}, f.product.workspace)
-		if err != nil {
-			t.Fatal(err)
-		}
-		journal, err := f.stage(t.Context(), f.store, seen, f.product.workspace)
-		if err == nil {
-			err = f.store.write(journalName, journal)
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		return f, journal
-	}
 	other := func(f *fixture) wire.BaselineWorkspace {
 		workspace := f.product.workspace
 		workspace.Root += "-other"
@@ -620,8 +667,12 @@ func TestAnInterruptedRestoreKeepsItsOwnCheckout(t *testing.T) {
 	}
 
 	f, journal := interrupted(t)
-	if _, err := f.restore(t.Context(), request{mode: wire.BaselineModeOff}, other(f)); err != nil {
+	_, seen, err := f.restore(t.Context(), request{mode: wire.BaselineModeOff}, other(f))
+	if err != nil {
 		t.Fatal(err)
+	}
+	if !seen.Seedable {
+		t.Error("the caller keeps a description from before the index was saved")
 	}
 	if want := []string{journal.Workspace}; !slices.Equal(f.product.importedFor, want) {
 		t.Errorf("the index was imported for %v, want %v", f.product.importedFor, want)
@@ -632,14 +683,14 @@ func TestAnInterruptedRestoreKeepsItsOwnCheckout(t *testing.T) {
 	f, _ = interrupted(t)
 	f.product.workspace.Machine = "another Gradle home"
 	var busy *Rejection
-	if _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto}, other(f)); !errors.As(err, &busy) ||
+	if _, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto}, other(f)); !errors.As(err, &busy) ||
 		busy.Failure != StoreBusy || !strings.Contains(busy.Detail, journal.Workspace[len(journal.Workspace)-8:]) {
 		t.Errorf("the error is %v, want %s with the checkout", err, StoreBusy)
 	}
 	if _, found, _ := f.store.journal(); !found {
 		t.Error("the interrupted restore of another checkout was discarded")
 	}
-	if _, err := f.restore(t.Context(), request{mode: wire.BaselineModeOff}, other(f)); err != nil {
+	if _, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeOff}, other(f)); err != nil {
 		t.Error(err)
 	}
 	f.requireFiles(t, map[string]string{})
@@ -669,12 +720,106 @@ func TestAGradleCacheOnAnotherFileSystemIsRefusedBeforeTheCommit(t *testing.T) {
 	f.requireSettled(t)
 }
 
+func TestAFileInTheWayIsFoundBeforeTheCommit(t *testing.T) {
+	f := newFixture(t)
+	plant(t, f.product.workspace.GradleHome, map[string]string{"wrapper": "a file"})
+	_, err := f.try(t.Context(), wire.BaselineModeAuto)
+	requireRefusal(t, err, wire.BaselineObservationStorageUnavailable)
+	f.requireFiles(t, map[string]string{"wrapper": "a file"})
+	f.requireSettled(t)
+}
+
+// The checkout that started a restore can be damaged later. A caller without a baseline is not blocked by it.
+func TestOffRemovesTheRestoreOfAnUnreadableCheckout(t *testing.T) {
+	f, journal := interrupted(t)
+	other := f.product.workspace
+	other.Root += "-other"
+	f.directory = other.Root
+	ask := f.effects.Ask
+	f.effects.Ask = func(ctx context.Context, arguments ...string) ([]byte, error) {
+		if arguments[0] == "describe" && arguments[1] == journal.Workspace {
+			return nil, errors.New("invalid kast-baseline.json")
+		}
+		return ask(ctx, arguments...)
+	}
+	if _, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto}, other); err == nil {
+		t.Error("auto discarded the restore of another checkout")
+	}
+	if _, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeOff}, other); err != nil {
+		t.Error(err)
+	}
+	f.requireFiles(t, map[string]string{})
+	f.requireSettled(t)
+}
+
+// Each file that Kast or Gradle reads appears only while a durable journal can explain it.
+func TestTheJournalExistsFromBeforeTheFirstVisibleChangeUntilTheReceipt(t *testing.T) {
+	f := newFixture(t)
+	installed := f.product.importing
+	f.product.importing = func() wire.BaselineImport {
+		if _, found, err := f.store.journal(); !found || err != nil {
+			t.Errorf("the index was imported without a journal: %v", err)
+		}
+		f.requireFiles(t, map[string]string{})
+		return installed()
+	}
+	f.must(t, wire.BaselineModeRequired)
+
+	// A journal that cannot be deleted keeps its staged files.
+	f, journal := interrupted(t)
+	name := filepath.Join(f.store.directory, journalName)
+	if err := errors.Join(os.Remove(name), os.MkdirAll(filepath.Join(name, "held"), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.store.settle(journal.Staging); err == nil {
+		t.Error("the commit ended with its journal in place")
+	}
+	if complete, err := whole(journal); !complete || err != nil {
+		t.Errorf("the staged files are gone before the journal: %v", err)
+	}
+}
+
+func TestAMoveNeverReplacesADirectoryThatAppeared(t *testing.T) {
+	_, journal := interrupted(t)
+	move := journal.Moves[0]
+	if err := os.MkdirAll(move.To, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if occupied, err := place(move); !occupied || err != nil {
+		t.Errorf("an empty directory gives %v, %v", occupied, err)
+	}
+	if staged, err := exists(move.From); !staged || err != nil {
+		t.Errorf("the staged component is gone: %v", err)
+	}
+}
+
+func TestAReceiptAnswersOnlyForItsMachineAndWithAnIndex(t *testing.T) {
+	f := newFixture(t)
+	f.must(t, wire.BaselineModeRequired)
+	r := request{mode: wire.BaselineModeAuto, reference: f.reference}
+	for name, test := range map[string]struct {
+		change func(*wire.BaselineWorkspace)
+		found  bool
+	}{
+		"the same machine":        {func(*wire.BaselineWorkspace) {}, true},
+		"another machine":         {func(w *wire.BaselineWorkspace) { w.Machine = "other" }, false},
+		"no index any more":       {func(w *wire.BaselineWorkspace) { w.Seedable = false }, false},
+		"a workspace that exists": {func(w *wire.BaselineWorkspace) { w.Seedable, w.Prepared = false, true }, true},
+	} {
+		workspace := f.product.workspace
+		test.change(&workspace)
+		if _, found, err := reuse(f.store, r, workspace); found != test.found || err != nil {
+			t.Errorf("%s: the receipt answers %v, %v", name, found, err)
+		}
+	}
+}
+
 func TestTheRepositoryCannotChooseAMutableDirectory(t *testing.T) {
 	f := newFixture(t)
 	directory, _, _ := strings.Cut(f.reference, "@")
-	_, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, true}, f.product.workspace)
+	_, _, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, true}, f.product.workspace)
 	requireRefusal(t, err, wire.BaselineObservationUnpinned)
-	if _, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, false}, f.product.workspace); err != nil {
+	if _, _, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, false}, f.product.workspace); err != nil {
 		t.Error(err)
 	}
 }

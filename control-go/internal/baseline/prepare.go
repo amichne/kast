@@ -15,24 +15,31 @@ type settled struct {
 }
 
 // restore finishes an interrupted commit, then reuses, restores or refuses. The lock covers the plan, so another
-// restore cannot change what the plan saw.
-func (i *invocation) restore(ctx context.Context, r request, workspace wire.BaselineWorkspace) (settled, error) {
+// restore cannot change what the plan saw. It also returns the machine as it was before this restore, because a wait
+// for another one makes the caller's description old.
+func (i *invocation) restore(ctx context.Context, r request, workspace wire.BaselineWorkspace) (
+	settled, wire.BaselineWorkspace, error) {
 	s := openStore(workspace.StoreRoot)
 	release, waited, err := s.lock(ctx, i.effects.Log)
 	if err != nil {
-		return settled{}, err
+		return settled{}, workspace, err
 	}
 	defer release()
 	finished, err := i.finish(ctx, s, r, workspace)
 	if err != nil {
-		return settled{}, err
+		return settled{}, workspace, err
 	}
 	if waited || finished {
-		// The index store changed after the caller's description of the machine.
 		if workspace, err = i.describe(ctx); err != nil {
-			return settled{}, err
+			return settled{}, workspace, err
 		}
 	}
+	result, err := i.admitted(ctx, s, r, workspace)
+	return result, workspace, err
+}
+
+// admitted reuses, restores or refuses. The caller holds the lock and no journal exists.
+func (i *invocation) admitted(ctx context.Context, s store, r request, workspace wire.BaselineWorkspace) (settled, error) {
 	if reused, found, err := reuse(s, r, workspace); found || err != nil {
 		return reused, err
 	}
@@ -89,7 +96,7 @@ func (i *invocation) finish(ctx context.Context, s store, r request, workspace w
 		return true, err
 	}
 	if root == "" {
-		i.log("the interrupted restore was for another Kast or Gradle home and is removed")
+		i.log("the interrupted restore cannot be finished for its checkout and is removed")
 		return true, errors.Join(s.settle(journal.Staging), s.sweep())
 	}
 	i.log("finishing the interrupted restore of %s", journal.Receipt.Reference)
@@ -102,7 +109,11 @@ func (i *invocation) finish(ctx context.Context, s store, r request, workspace w
 		i.log("the interrupted restore was removed: %v", rejected)
 		err = nil
 	}
-	return true, errors.Join(err, s.sweep())
+	if err != nil {
+		// The journal stays, and the next run needs the staged files that it names.
+		return true, err
+	}
+	return true, s.sweep()
 }
 
 // owner is the checkout that an interrupted restore was for, or nothing when the restore is abandoned. Its index still
@@ -117,6 +128,11 @@ func (i *invocation) owner(ctx context.Context, journal wire.BaselineJournal, r 
 		first := *i
 		first.directory = journal.Workspace
 		described, err := first.describe(ctx)
+		if err != nil && ctx.Err() == nil && r.mode == wire.BaselineModeOff {
+			// That checkout is damaged, and this caller wants no baseline. Every other checkout waits for the journal.
+			i.log("%s, which started the restore, cannot be read: %v", journal.Workspace, err)
+			return "", nil
+		}
 		if err != nil {
 			return "", err
 		}
@@ -184,7 +200,7 @@ func (i *invocation) prepare(ctx context.Context, r request) (wire.BaselinePrepa
 		return none, err
 	}
 	r = r.under(before.Settings)
-	baseline, err := i.restore(ctx, r, before)
+	baseline, before, err := i.restore(ctx, r, before)
 	if baseline.plan.SchemaVersion != 0 {
 		i.report(baseline.plan)
 	}

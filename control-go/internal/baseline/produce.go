@@ -48,6 +48,12 @@ func (i *invocation) produce(ctx context.Context, o options) error {
 	if err != nil {
 		return err
 	}
+	// A wrong path would show only after the build and the complete index.
+	if wanted := workspace.Settings.Readiness; wanted.Name != "" {
+		if found, err := exists(filepath.Join(workspace.Root, wanted.File)); !found || err != nil {
+			return reject(EvidenceMissing, "Correct \"readiness\" in "+policyName+".", "the checkout has no file %s", wanted.File)
+		}
+	}
 	tasks := append(append([]string{}, workspace.Settings.Prepare...), workspace.Settings.Generate...)
 	if len(workspace.Settings.Prepare) == 0 {
 		i.log("%s names no \"prepare\" task, so the baseline holds only what the IDE import resolves; "+
@@ -203,7 +209,8 @@ func (i *invocation) pack(ctx context.Context, workspace wire.BaselineWorkspace,
 			if errors.As(err, &absent) && absent.Failure == archive.ComponentAbsent {
 				return nil
 			}
-			if err == nil {
+			// Gradle makes some directories before it has a file for them. Nothing in them is work to save.
+			if err == nil && blob.ExpandedBytes > 0 {
 				packed[position] = &blob
 				i.log("%s: %s in %.1f s", kind, size(blob.Bytes), time.Since(started).Seconds())
 			}

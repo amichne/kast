@@ -80,6 +80,40 @@ func TestAPreparationRestoresGeneratesAndWaitsInThisOrder(t *testing.T) {
 		"config set KAST_HOST_MAX_HEAP_MIB 4096 --workspace " + root, "workspace wait --workspace " + root}; !slices.Equal(ran, want) {
 		t.Errorf("ran %q, want %q", ran, want)
 	}
+
+	// An edit can make generated sources old, so a resume makes them again.
+	ran = nil
+	if _, err := f.prepare(t.Context(), request{mode: wire.BaselineModeRequired, reference: f.reference}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(ran, "gradlew --console=plain kspKotlin") || f.product.imports != 1 {
+		t.Errorf("the resume ran %q and imported %d times", ran, f.product.imports)
+	}
+}
+
+// Any other step can use the network, so it could supply what the baseline lacks before the offline build.
+func TestVerifyBuildsOfflineBeforeAnyOtherStep(t *testing.T) {
+	f := newFixture(t)
+	f.product.workspace.Settings.Generate = []string{"kspKotlin"}
+	f.product.workspace.Settings.Prepare = []string{"testClasses"}
+	var ran []string
+	ready(f, &ran)
+	run := f.effects.Run
+	f.effects.Run = func(ctx context.Context, directory string, variables []string, out io.Writer, command ...string) (int, error) {
+		if len(ran) == 0 {
+			f.requireFiles(t, wholeFiles)
+		}
+		return run(ctx, directory, variables, out, command...)
+	}
+	if err := f.verify(t.Context(), options{from: f.reference}); err != nil {
+		t.Fatal(err)
+	}
+	if want := "gradlew --console=plain --offline kspKotlin testClasses"; ran[0] != want {
+		t.Errorf("verify started with %q, want %q", ran[0], want)
+	}
+	if err := f.verify(t.Context(), options{from: f.reference}); err == nil {
+		t.Error("verify accepts a machine with an earlier restore")
+	}
 }
 
 func TestAWorkspaceWithoutTheRestoredIndexIsNamed(t *testing.T) {
@@ -132,6 +166,21 @@ func TestABuildCreatesAPrivateGradleHome(t *testing.T) {
 		if info, err := os.Stat(home); err != nil || info.Mode().Perm() != 0o700 {
 			t.Errorf("%s has the mode %v (%v)", home, info.Mode(), err)
 		}
+	}
+}
+
+func TestProduceFindsAWrongReadinessFileBeforeTheBuild(t *testing.T) {
+	f := newFixture(t)
+	f.product.workspace.Settings.Readiness = wire.NewBaselineReadiness("A", "src/A.kt")
+	var ran []string
+	ready(f, &ran)
+	err := f.produce(t.Context(), options{output: filepath.Join(t.TempDir(), "layout")})
+	var missing *Rejection
+	if !errors.As(err, &missing) || missing.Failure != EvidenceMissing || !strings.Contains(missing.Detail, "src/A.kt") {
+		t.Errorf("the error is %v, want %s with the file", err, EvidenceMissing)
+	}
+	if slices.ContainsFunc(ran, func(command string) bool { return !strings.HasPrefix(command, "git ") }) {
+		t.Errorf("ran %q before the refusal", ran)
 	}
 }
 

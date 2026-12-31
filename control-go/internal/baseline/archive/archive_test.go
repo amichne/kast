@@ -783,6 +783,14 @@ func TestOnlyTheKnownPartsOfAComponentTravel(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// A link gives the scripts another name.
+	plant(t, home, inside+"conf/corp.gradle", "secret", 0o600, stamp)
+	scripts := filepath.Join(home, inside+"init.d")
+	if err := errors.Join(os.RemoveAll(scripts), os.Symlink("conf", scripts)); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Pack(t.Context(), io.Discard, home, selected(t, Distribution))
+	rejected(t, err, OutsideSelection)
 }
 
 func TestExtractRefusesTheUnknownPartsOfAComponent(t *testing.T) {
@@ -798,6 +806,8 @@ func TestExtractRefusesTheUnknownPartsOfAComponent(t *testing.T) {
 		"other release":           {Distribution, []member{directory(dists), directory(dists + "/gradle-8.14-bin")}},
 		"init script":             {Distribution, append(release, file(dists+"/gradle-9.9.4-bin/init.d/a.gradle", "x"))},
 		"properties":              {Distribution, append(release, file(dists+"/gradle-9.9.4-bin/gradle.properties", "x"))},
+		"link": {Distribution, []member{directory(dists), directory(dists + "/gradle-9.9.4-bin"),
+			symlink(dists+"/gradle-9.9.4-bin/init.d", "conf")}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := Extract(t.Context(), bytes.NewReader(compressed(t, framed(t, test.members...))), t.TempDir(),

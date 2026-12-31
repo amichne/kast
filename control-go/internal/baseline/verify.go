@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/amichne/kast/frontend/internal/wire"
@@ -21,12 +22,17 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 		return err
 	}
 	r := request{mode: wire.BaselineModeRequired, reference: first(o.from, i.environment[referenceVariable])}
-	if err := i.proven(ctx, r, workspace); err != nil {
+	if _, _, err := i.restore(ctx, r, workspace); err != nil {
 		return err
 	}
+	// The offline build comes first. An online build or the IDE import can download what the baseline lacks.
 	if len(workspace.Settings.Prepare) == 0 {
 		i.log("%s names no \"prepare\" task, so no offline build is proven", policyName)
-	} else if err := i.gradle(ctx, workspace, append([]string{"--offline"}, workspace.Settings.Prepare...)); err != nil {
+	} else if err := i.gradle(ctx, workspace, slices.Concat([]string{"--offline"}, workspace.Settings.Generate,
+		workspace.Settings.Prepare)); err != nil {
+		return err
+	}
+	if err := i.proven(ctx, r, workspace); err != nil {
 		return err
 	}
 	parent, err := os.MkdirTemp("", "kast-baseline-verify-")

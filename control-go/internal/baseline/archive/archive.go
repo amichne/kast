@@ -142,10 +142,14 @@ func (s Selection) foreign(name string) string {
 }
 
 // private gives the reason why a file of an unpacked distribution must stay on its machine, or nothing. A released
-// distribution has none of them, and an added one can hold a credential.
-func (s Selection) private(name string) string {
+// distribution has none of them, and an added one can hold a credential. It has no link either, and a link could give
+// such a file another name.
+func (s Selection) private(name string, link bool) string {
 	if s.component != Distribution {
 		return ""
+	}
+	if link {
+		return "a released distribution has no link"
 	}
 	directory, base := path.Split(name)
 	if base == "gradle.properties" || (path.Base(directory) == "init.d" && base != "readme.txt") {

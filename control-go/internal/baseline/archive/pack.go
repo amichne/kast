@@ -133,7 +133,7 @@ func (p *packer) child(name string, mode fs.FileMode) error {
 	if !safePath(name) {
 		return reject(UnsafePath, name, "an archive cannot carry this name")
 	}
-	if reason := p.selection.private(name); reason != "" {
+	if reason := p.selection.private(name, mode&fs.ModeSymlink != 0); reason != "" {
 		return reject(OutsideSelection, name, "%s", reason)
 	}
 	switch mode {

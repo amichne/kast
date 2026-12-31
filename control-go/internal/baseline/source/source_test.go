@@ -281,6 +281,7 @@ func TestAReferenceHasFourForms(t *testing.T) {
 		"https://ghcr.io/kast:latest", "ghcr.io:port/kast:latest", "ghcr.io/kast@sha512:" + hex + hex,
 		"ghcr.io/kast@sha256:" + strings.ToUpper(hex), "ghcr.io/kast@sha256:" + hex + "\n", "ghcr.io/kast:latest\n",
 		"ghcr.io/kast:latest@sha256:" + hex, "oci:/tmp/layout@sha256:abc", "oci:/tmp/layout@sha512:" + hex, "oci:@sha256:" + hex,
+		"oci:/tmp/layout\nDecision: restore", "oci:/tmp/\x1b[8mlayout",
 		"person:secret@ghcr.io/kast:latest", "ghcr.io/" + strings.Repeat("a", 256) + ":latest",
 	} {
 		_, err := Parse(text)
