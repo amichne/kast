@@ -32,7 +32,7 @@ A repository on another CI service calls the same `kast baseline produce` and `k
 - `produce` ends the machine of the build, and then accepts only the regular files of an OCI layout with the content that their names promise. A build could otherwise leave a link to a file of the runner, and the upload would follow it.
 - `push` joins exactly one layout for each home of the caller, because `verify` covers only these.
 - No job reads the Actions cache of the caller, because another workflow could plant a program in it. Only a step that calls GitHub or the registry gets the token.
-- `produce` puts a random secret in each place where a developer or a tool keeps one. The scan of all layers then fails if a layer holds it. The scan reads archives and ZIP entries, but not a JAR within an archive or a compressed IntelliJ record.
+- `produce` puts a random secret in each place where a developer or a tool keeps one ([`plant`](plant)). With `gradleModel`, the Gradle properties and the init scripts of Kast get none, because a consumer uses the model only when it has the same ones. The scan of all layers then fails if a layer holds it. The scan reads archives and ZIP entries, but not a JAR within an archive or a compressed IntelliJ record.
 - An attestation follows the verification. Thus it proves both the builder and the verification. `promote` checks it before it moves a tag.
 
 ## A Mac has no container

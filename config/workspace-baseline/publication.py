@@ -3,7 +3,7 @@
   select            Admit the inputs of the caller and write them as step outputs.
   merge             Join the layouts of all home directories into one layout, and name its digest.
   scan              Fail when a planted secret is in any layer.
-  policy            Refuse a policy that gives the verification nothing to prove.
+  policy            Refuse a policy that gives the verification nothing to prove, and print its GradleModel.
   admit             Refuse a package that more people can read than the repository.
   promote           Point the tags at a verified digest, never back to an older commit.
   prune             Delete the baselines that no reason keeps.
@@ -245,8 +245,15 @@ def select(environment: Mapping[str, str], repository_facts: Mapping[str, object
     return Selection(image, layouts, visibility(repository_facts, repository), publish, key)
 
 
-def policy(content: bytes) -> None:
-    """Without these fields, the verification opens the workspace but neither builds nor asks anything."""
+class GradleModel(StrEnum):
+    """Whether the baseline holds the model of the Gradle import."""
+
+    LOCAL = "local"
+    PORTABLE = "portable"
+
+
+def policy(content: bytes) -> GradleModel:
+    """Without the two fields, the verification opens the workspace but neither builds nor asks anything."""
     declared = document(content, POLICY)
     tasks, readiness = declared.get("prepare"), declared.get("readiness")
     # Kast ignores an empty task and an empty name.
@@ -257,6 +264,8 @@ def policy(content: bytes) -> None:
     absent = [name for name, present in named.items() if not present]
     if absent:
         raise Rejection(Failure.POLICY_INCOMPLETE, f"{POLICY} must have {' and '.join(absent)} to prove a baseline")
+    # Kast rejects a value that is not a boolean.
+    return GradleModel.PORTABLE if declared.get("gradleModel") is True else GradleModel.LOCAL
 
 
 def output(values: Mapping[str, str]) -> None:
@@ -954,7 +963,7 @@ def main() -> int:
             if source.is_symlink():
                 # Git gives the target of a link in place of its content, so retention could not read the policy.
                 raise Rejection(Failure.INPUT_REJECTED, f"{POLICY} is a link; make it a regular file")
-            policy(source.read_bytes())
+            print(policy(source.read_bytes()))
         case "admit":
             moment, package = cast(Moment, options.moment), github()
             admit(package.visibility(), Visibility(environment["BASELINE_VISIBILITY"]), moment)

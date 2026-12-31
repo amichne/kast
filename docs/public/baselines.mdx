@@ -142,7 +142,7 @@ Then install the same Kast release and the same Ubuntu `packages`, and run one c
 kast workspace prepare
 ```
 
-It prints what it restores and the reason for each part that it does not use. Run it again to resume: it then needs no download, and it does not change your files. Run `kast baseline plan` to see the same report without a change.
+It prints what it restores and the reason for each part that it does not use. Run it again to resume: it then needs no download, and it does not change your files. With [`gradleModel`](/reference#start-a-new-machine-from-a-baseline), the first start of a Kotlin Multiplatform project writes the library files that the Gradle import would write below `.kotlin/metadata`, and it replaces no file. Run `kast baseline plan` to see the same report without a change.
 
 | Option | Result when the baseline is absent or does not fit |
 | --- | --- |
@@ -218,6 +218,8 @@ with:
 ```
 
 The workflow then also prepares and verifies on GitHub-hosted Macs. In a private repository, GitHub charges more for a minute on a Mac than for one on Linux. A hosted Mac has only 7 GB of memory, and `hostHeapMib` also applies there.
+
+A Mac home is proven for a build of the size of KotlinPoet, whose verification takes about 5 minutes there. The verification of a much larger build has not passed on a hosted Mac yet. One home that fails stops the promotion of all homes, so leave the Mac out of `homes` for such a build.
 
 On your Mac, install Kast with Homebrew, make the directory for your user only, and give it to each Kast command as `HOME`:
 
