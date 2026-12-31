@@ -109,7 +109,10 @@ Each platform has its own result. An arm is `FASTER` on it only when, for each s
 An arm is one entry in `design.json`: `phases` has, for each platform, the commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
 An arm has no trials on a platform that `phases` does not name, and the control arm must have trials on each platform of another arm.
 `startsFrom` is the result that Kast must record for the index of the workspace, such as `SNAPSHOT_SEEDED` for a restored one.
-The harness has no knowledge of a baseline. If a phase restores one, `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
+
+If a phase restores a baseline, it names it as `{baseline}`. `baselines` then has, for that platform, one pinned reference for each subject and `kastBuild`, the build that made them.
+Kast uses a restored index only with the same build. So the arm has trials only in a run of that build, together with the control arm. The report of another run names the arm that it left out.
+The harness does not read a baseline. `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
 
 A platform is one kind of hosted runner. `home` is the `HOME` of its trials, or `RUNNER` for the one of the machine. A Mac baseline is bound to the path of its home, so each arm on a Mac uses the same fixed path.

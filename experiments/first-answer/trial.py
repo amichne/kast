@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import assert_never
 
-from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, check_out, reader, require_tools, run, source_digest
+from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, check_out, reader, require_tools, run, source_digest, subject_ids
 
 from answer import Evidence, Judgement, LibraryFunction, NoLibraryCalls, Reply, Target, Verdict, encode_evidence, evidence_window, judge, presented
 from decoding import ContractError, as_list, as_object, closed_object, decode, natural, positive, text
@@ -68,11 +68,26 @@ class Platform:
 
 
 @dataclass(frozen=True, slots=True)
+class Baselines:
+    """What the phases of one platform restore. Kast uses a restored index only with the build that made it."""
+
+    build: str
+    # The pinned reference for each subject.
+    references: Mapping[str, str]
+
+
+@dataclass(frozen=True, slots=True)
 class Arm:
     # What each platform runs before the question. An arm has no trials on a platform that is absent here.
     phases: Mapping[str, tuple[Phase, ...]]
+    # The baselines of each platform whose phases name `{baseline}`.
+    baselines: Mapping[str, Baselines]
     # The index that the Host must say it started from. A restore that fell back to a cold start is not a trial of a restore.
     starts_from: str
+
+    def runs(self, platform_: str, build: str) -> bool:
+        """Whether the arm has trials on the platform with this Kast build."""
+        return platform_ in self.phases and (platform_ not in self.baselines or self.baselines[platform_].build == build)
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,13 +192,20 @@ def load_design() -> Design:
         platforms.append(Platform(name, text(fields, "runner", at), text(fields, "system", at), text(fields, "architecture", at), text(fields, "home", at)))
     arms: dict[str, Arm] = {}
     for name, value in as_object(root["arms"], where).items():
-        arm = closed_object(value, frozenset({"purpose", "phases", "startsFrom"}), f"{where}.arms.{name}")
+        arm = closed_object(value, frozenset({"purpose", "phases", "baselines", "startsFrom"}), f"{where}.arms.{name}")
         phases: dict[str, tuple[Phase, ...]] = {}
         for target, items in as_object(arm["phases"], f"{where}.arms.{name}").items():
             if target not in {item.name for item in platforms}:
                 raise ContractError(f"{where}.arms.{name}.phases: {target!r} is not a platform")
             phases[target] = decode_phases(items, f"{where}.arms.{name}.phases.{target}")
-        arms[name] = Arm(phases, text(arm, "startsFrom", f"{where}.arms.{name}"))
+        baselines = {
+            target: decode_baselines(item, f"{where}.arms.{name}.baselines.{target}")
+            for target, item in as_object(arm["baselines"], f"{where}.arms.{name}").items()
+        }
+        restoring = {target for target, items in phases.items() if any("{baseline}" in word for phase in items for word in phase.command)}
+        if restoring != set(baselines):
+            raise ContractError(f"{where}.arms.{name}: the phases of {sorted(restoring)} name a baseline, and `baselines` has {sorted(baselines)}")
+        arms[name] = Arm(phases, baselines, text(arm, "startsFrom", f"{where}.arms.{name}"))
     rule = closed_object(root["comparison"], frozenset({"control", "trials", "sharedMachineKinds"}), f"{where}.comparison")
     comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where), positive(rule, "sharedMachineKinds", where))
     if comparison.control not in arms:
@@ -201,6 +223,20 @@ def load_design() -> Design:
         empty_before=words(root["emptyBefore"], where),
         phase_limit_seconds=positive(root, "phaseLimitSeconds", where),
     )
+
+
+COMMIT = re.compile(r"[0-9a-f]{40}")
+PINNED = re.compile(r"\S+@sha256:[0-9a-f]{64}")
+
+
+def decode_baselines(value: object, where: str) -> Baselines:
+    fields = closed_object(value, frozenset({"kastBuild", "references"}), where)
+    build = text(fields, "kastBuild", where)
+    named = closed_object(fields["references"], frozenset(subject_ids()), f"{where}.references")
+    references = {name: text(named, name, f"{where}.references") for name in named}
+    if COMMIT.fullmatch(build) is None or not all(PINNED.fullmatch(item) for item in references.values()):
+        raise ContractError(f"{where}: a full commit, and a reference with a sha256 digest for each subject, are required")
+    return Baselines(build, references)
 
 
 def decode_phases(value: object, where: str) -> tuple[Phase, ...]:
@@ -475,8 +511,11 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     where = find_platform(design, host.system, host.architecture)
     if where.name not in design.arms[arm].phases:
         raise HarnessError(f"NO_PHASES: design.json does not run the arm {arm} on {where.name}")
-    if not re.fullmatch(r"[0-9a-f]{40}", build):
+    if not COMMIT.fullmatch(build):
         raise HarnessError(f"INVALID_BUILD: {build!r}; give the full commit of a published Kast build")
+    baselines = design.arms[arm].baselines.get(where.name)
+    if baselines is not None and baselines.build != build:
+        raise HarnessError(f"BASELINE_OF_ANOTHER_BUILD: Kast {baselines.build} made the baselines of {arm}, and the trial asks for {build}")
     occupied = [name for name in design.empty_before if (home() / name).exists()]
     if occupied:
         raise HarnessError(f"STORE_NOT_EMPTY: {occupied} exist in {home()}; a trial needs a new machine or HOME")
@@ -501,7 +540,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         "resources": asdict(NotMeasured(platform.system())), "host": {"type": "NO_HOST_LOG"}, "baseline": {}, "rateLimited": False,
     }
     keep(out, record)
-    fill = {"{repository}": str(REPOSITORY), "{build}": build}
+    fill = {"{repository}": str(REPOSITORY), "{build}": build, **({"{baseline}": baselines.references[subject.id]} if baselines else {})}
     plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases[where.name]]
     plan.append(Phase("answer", tuple(uses_command(["kast"], subject.target))))
 

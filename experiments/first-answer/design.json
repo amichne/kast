@@ -20,6 +20,7 @@
     "cold": {
       "purpose": "Nothing is prepared. The machine has the JDKs and tools of the runner image, and no Kast, Gradle home or workspace store.",
       "startsFrom": "NO_ELIGIBLE_DONOR",
+      "baselines": {},
       "phases": {
         "linux-x64": [
           {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]}

@@ -25,7 +25,7 @@ if [[ -z $build ]]; then
   [[ -n $tag ]] || { echo "NO_DEVELOPER_BUILD: $repository has no developer release" >&2; exit 1; }
   build=$(gh release download "$tag" --repo "$repository" --pattern build-record.json --output - | jq -er .sourceRevision)
 fi
-trials=$(python3 experiments/first-answer/first_answer.py matrix ${FIRST_ANSWER_TRIALS:+--trials "$FIRST_ANSWER_TRIALS"} \
+trials=$(python3 experiments/first-answer/first_answer.py matrix --build "$build" ${FIRST_ANSWER_TRIALS:+--trials "$FIRST_ANSWER_TRIALS"} \
   ${FIRST_ANSWER_PLATFORMS:+--platforms $FIRST_ANSWER_PLATFORMS})
 echo "first-answer:plan build=$build trials=$(jq length <<< "$trials")"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then printf 'build=%s\ntrials=%s\n' "$build" "$trials" >> "$GITHUB_OUTPUT"; fi

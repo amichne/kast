@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure the time from a fresh checkout to the first correct, complete Kast answer.
 
-  first_answer.py matrix [--trials N]
+  first_answer.py matrix --build COMMIT [--trials N]
       Print the trials of design.json as a GitHub Actions matrix.
   first_answer.py trial --subject ID --revision base|edit --arm ARM --block N --build COMMIT --checkout DIR --out DIR
       Run one trial. Needs a machine or HOME without Kast, a Gradle home or a workspace store.
@@ -235,25 +235,26 @@ def memory_differences(name: str, found: Iterable[Trial]) -> list[str]:
     return [f"- {name}: the trials differ in the memory: {sizes[0]:.1f} to {sizes[-1]:.1f} GiB"]
 
 
-def planned(design: trial.Design, trials: int, platforms: Collection[str]) -> list[tuple[Cell, int]]:
+def planned(design: trial.Design, trials: int, platforms: Collection[str], build: str) -> list[tuple[Cell, int]]:
     """Every trial that a full result has, in the order of the matrix."""
-    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design) if cell.platform in platforms]
+    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design, build) if cell.platform in platforms]
 
 
-def planned_cells(design: trial.Design) -> list[Cell]:
+def planned_cells(design: trial.Design, build: str) -> list[Cell]:
+    """An arm that restores the baselines of another Kast build has no rows."""
     return [
         Cell(platform.name, subject, revision.value, name)
         for platform in design.platforms for subject in subject_ids() for revision in design.revisions
-        for name, arm in design.arms.items() if platform.name in arm.phases
+        for name, arm in design.arms.items() if arm.runs(platform.name, build)
     ]
 
 
-def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, platforms: Collection[str], full: bool) -> list[str]:
+def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, platforms: Collection[str], build: str, full: bool) -> list[str]:
     """The rule of design.json, which was there before the first comparison. Each platform has its own result."""
     rule = design.comparison
     lines: list[str] = []
     rows: dict[tuple[str, str], list[Cell]] = {}
-    for cell in planned_cells(design):
+    for cell in planned_cells(design, build):
         if cell.arm != rule.control and cell.platform in platforms:
             rows.setdefault((cell.arm, cell.platform), []).append(cell)
     for (arm, platform), found in rows.items():
@@ -302,7 +303,9 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         )
     for question in sorted({(item.cell.subject, item.cell.revision) for item in trials}):
         mixed += differences(" ".join(question), [item.sources for item in trials if (item.cell.subject, item.cell.revision) == question])
-    expected = planned(design, wanted, platforms)
+    # Trials of two builds are a problem above, and then no build gives a full result.
+    build = min(item.conditions["Kast build"] for item in trials)
+    expected = planned(design, wanted, platforms, build)
     equipment = {
         name: sorted({f"{item.equipment['machine']}, image `{item.equipment['runner image']}`" for item in trials if item.cell.platform == name})
         for name in {item.cell.platform for item in trials}
@@ -341,7 +344,7 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         problems.append(f"- The check of the answer keys: `{keys}`")
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
     lines += ["## Problems", "", *(problems or ["None. Each planned trial is valid, and the controls, the builds and the answer keys passed."])]
-    lines += ["", "## Comparison", "", *compare(cells, design, platforms, not problems)]
+    lines += ["", "## Comparison", "", *compare(cells, design, platforms, build, not problems)]
     lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 9]
     lines += [
         f"| {cell} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
@@ -352,6 +355,14 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         lines += ["", f"**This run shows that the harness works. It is not the measurement:** it has {wanted} of the {design.trials} trials of each row."]
     if absent := [platform.name for platform in design.platforms if platform.name not in platforms]:
         lines += ["", f"This run did not include {', '.join(absent)}."]
+    for arm, platform, baselines in (
+        (name, platform, found) for name, arm in design.arms.items() for platform, found in arm.baselines.items() if platform in platforms
+    ):
+        if baselines.build == build:
+            lines += ["", f"`{arm}` on {platform} restores baselines that Kast build `{baselines.build}` made: "
+                      + ", ".join(f"{subject} `{reference}`" for subject, reference in sorted(baselines.references.items())) + "."]
+        else:
+            lines += ["", f"This run did not include `{arm}` on {platform}, because Kast build `{baselines.build}` made its baselines."]
     if problems:
         lines += ["", "**This is not a full result.**"]
     return "\n".join(lines) + "\n", not problems
@@ -364,7 +375,7 @@ def selected(design: trial.Design, names: Sequence[str]) -> Collection[str]:
     return names or known_names
 
 
-def matrix(trials: int, platforms: Collection[str]) -> str:
+def matrix(trials: int, platforms: Collection[str], build: str) -> str:
     design = trial.load_design()
     by_name = {platform.name: platform for platform in design.platforms}
     rows: list[Mapping[str, object]] = [
@@ -372,7 +383,7 @@ def matrix(trials: int, platforms: Collection[str]) -> str:
             "platform": cell.platform, "runner": by_name[cell.platform].runner, "home": by_name[cell.platform].home,
             "subject": cell.subject, "revision": cell.revision, "arm": cell.arm, "block": block,
         }
-        for cell, block in planned(design, trials, platforms)
+        for cell, block in planned(design, trials, platforms, build)
     ]
     return json.dumps(rows)
 
@@ -381,6 +392,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     modes = parser.add_subparsers(dest="mode", required=True)
     rows = modes.add_parser("matrix")
+    rows.add_argument("--build", required=True, help="the Kast commit of the trials")
     rows.add_argument("--trials", type=int, help="trials of each row; default design.json")
     rows.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
     for name in ("trial", "controls", "builds", "judge"):
@@ -415,7 +427,7 @@ def dispatch(arguments: argparse.Namespace) -> int:
     match arguments.mode:
         case "matrix":
             design = trial.load_design()
-            print(matrix(arguments.trials or design.trials, selected(design, arguments.platforms)))
+            print(matrix(arguments.trials or design.trials, selected(design, arguments.platforms), arguments.build))
             return 0
         case "report":
             present = [path for path in arguments.directories if (path / "manifest.json").is_file()]
