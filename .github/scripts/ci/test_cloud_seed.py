@@ -783,6 +783,88 @@ exit 7
         self.assertFalse(any(call.startswith("install") for call in self.calls_made()))
 
 
+@unittest.skipUnless(shutil.which("sha256sum") and os.uname().sysname == "Linux", "Linux seed tools")
+class SeedLayersTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="seed layers ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.modules = self.root / "caches/modules-2"
+        self.modules.mkdir(parents=True)
+
+    def shell(self, command: str) -> str:
+        return subprocess.check_output(
+            ["bash", "-euo", "pipefail", "-c", 'source "$1"; source "$2"; ' + command,
+             "layers", SCRIPT.parent / "settings.sh", SCRIPT.parent / "layers.sh"],
+            cwd=self.root,
+            env={"HOME": "/root", "PATH": os.environ["PATH"]},
+            text=True,
+        ).strip()
+
+    def fingerprint(self) -> str:
+        return self.shell("seed_fingerprint . caches/modules-2")
+
+    def test_order_and_directory_times_do_not_change_the_fingerprint(self) -> None:
+        files = [self.modules / "a jar", self.modules / "b\njar"]
+        for path in files:
+            path.write_bytes(b"same")
+            os.utime(path, (10, 10))
+        first = self.fingerprint()
+        for path in files:
+            path.unlink()
+        for path in reversed(files):
+            path.write_bytes(b"same")
+            os.utime(path, (10, 10))
+        os.utime(self.modules, (20, 20))
+        self.assertEqual(self.fingerprint(), first)
+
+    def test_library_content_mode_and_timestamp_each_invalidate_reuse(self) -> None:
+        jar = self.modules / "library.jar"
+        jar.write_bytes(b"old")
+        jar.chmod(0o644)
+        os.utime(jar, (10, 10))
+        original = self.fingerprint()
+        os.utime(jar, (11, 11))
+        self.assertNotEqual(self.fingerprint(), original)
+        os.utime(jar, (10, 10))
+        jar.chmod(0o600)
+        self.assertNotEqual(self.fingerprint(), original)
+        jar.chmod(0o644)
+        jar.write_bytes(b"new")
+        os.utime(jar, (10, 10))
+        self.assertNotEqual(self.fingerprint(), original)
+        jar.unlink()
+        self.assertNotEqual(self.fingerprint(), original)
+
+    def test_changed_modules_replace_only_their_slot_and_keep_the_index_last(self) -> None:
+        self.shell("""
+mkdir -p baseline layers/modules/root/.gradle layers/rest/root/.gradle seed
+seed_baseline > baseline/image
+touch baseline/distribution.reuse baseline/transforms.reuse
+echo jar > layers/modules/root/.gradle/library.jar
+touch -d @42 layers/modules/root/.gradle/library.jar
+echo data > layers/rest/root/.gradle/metadata
+echo zip > seed/kast-index.zip
+echo '{"sourceRevision":"rev","kastCommit":"build"}' > seed/manifest.json
+seed_delta_build "$PWD"
+regctl() { printf '%s\\n' "$@" > invocation; }
+seed_delta_push "$PWD" ghcr.io/amichne/kast-cloud-seed:rev rev
+""")
+        args = (self.root / "invocation").read_text().splitlines()
+        removed = [args[i + 1] for i, arg in enumerate(args) if arg == "--layer-rm-index"]
+        added = [args[i + 1] for i, arg in enumerate(args) if arg == "--layer-add"]
+        self.assertEqual(removed, ["1", "3", "4"])
+        self.assertEqual(added, ["tar=delta/modules.tar", "tar=delta/rest.tar", "tar=delta/index.tar"])
+        self.assertIn("org.opencontainers.image.revision=rev", args)
+        self.assertIn("io.github.amichne.kast.seed.kast-commit=build", args)
+        with tarfile.open(self.root / "delta/modules.tar") as layer:
+            jar = layer.getmember("root/.gradle/library.jar")
+            self.assertEqual((jar.mtime, jar.uid, jar.gid), (42, 0, 0))
+            self.assertEqual(layer.getmember("root/.gradle").mtime, 1)
+        with tarfile.open(self.root / "delta/index.tar") as layer:
+            self.assertEqual(layer.getmember(INDEX).mtime, 1)
+
+
 class LayoutTest(unittest.TestCase):
     def test_each_home_selects_its_own_tag(self) -> None:
         for home, user, tag in (("/root", "root", "latest"), ("/home/ubuntu", "ubuntu", "latest-ubuntu")):

@@ -67,11 +67,21 @@ When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 sti
 
 ### How the producer reuses work
 
-The [produce task](../ci/tasks/cloud-seed.toml) pins a verified cold manifest per layout. Step 1 restores its Gradle distribution, dependency cache, transforms and portable index while installing the requested Kast build. It checks the installation receipt against the requested commit. An unavailable or incompatible manifest permits cold preparation. A failed layer transfer or corrupt index stops production. The session trust store stays out of the producer.
+The [layer configuration](layers.sh) pins a verified cold manifest per layout. Step 1 restores its Gradle distribution, dependency cache, transforms and portable index while installing the requested Kast build. It checks the installation receipt against the requested commit. An unavailable or incompatible manifest permits cold preparation. A failed layer transfer or corrupt index stops production. The session trust store stays out of the producer.
 
 The public Kast workflow saves one producer model per layout and set of build inputs. On a miss, the isolated container runs `kast index export --include-project` after the ordinary portable export. On a hit, it downloads only the pinned Gradle layers and supplies the saved ZIP to `kast index import`. The Host decides whether the model is current. Every run still scans this checkout and requires an exhaustive answer. A cache hit alone does not prove that Gradle import was skipped.
 
 Actions caches can be read by forks. This workflow uses only public sources in a fresh container without credentials. The model lives outside the image context and contains no Gradle home. Keep developer workspaces and private checkouts out of Actions caches. For a local run, set `CLOUD_SEED_WORKSPACE` to a trusted ZIP in private storage, or to a new path there to capture the first model. Use separate files per layout and baseline.
+
+### Publish changed layers
+
+The cold [Dockerfile](Dockerfile) defines five layers. For each update, the producer compares the Gradle distribution, modules and transforms with their state immediately after restore. The comparison sorts paths, normalizes ownership and ignores directory modification times. It includes file contents, permission bits, link targets and file timestamps. A JAR timestamp change can invalidate an IntelliJ stamp.
+
+With a baseline, `cloud-seed:build` stages replacement tar files. It normalizes directory timestamps and the index archive envelope to one second after the Unix epoch. It preserves the exported ZIP and Gradle file times. The mutable Gradle metadata and portable index are replaced each time.
+
+On Linux x86-64, `cloud-seed:push` uses a checksum-pinned regctl binary and the Docker registry login. It references the unchanged compressed blobs directly, removes replaced descriptors and appends new layers with the index last. It checks the resulting manifest and reports changed and total compressed bytes. An empty machine can pull the complete image directly. Restoring requires no patch chain. A changed module cache replaces that entire layer.
+
+A cold build uses Docker for all five layers. Keep both pinned manifests when pruning registry versions. Only pin cold builds, since a derived image can order the independent Gradle layers differently.
 
 ### Bound transform growth
 

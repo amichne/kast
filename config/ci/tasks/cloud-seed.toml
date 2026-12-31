@@ -84,11 +84,12 @@ fi
 
 ["cloud-seed:build"]
 extends = "fixed"
-description = "[container] Build the seed image of HEAD from CLOUD_SEED_OUTPUT as ghcr.io/amichne/kast-cloud-seed:<commit>"
+description = "[container] Stage changed seed layers or build a cold image for HEAD from CLOUD_SEED_OUTPUT"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 source config/cloud-seed/settings.sh
+source config/cloud-seed/layers.sh
 output=${CLOUD_SEED_OUTPUT:-$PWD/build/cloud-seed}
 manifest=$output/seed/manifest.json
 [[ -f $manifest ]] || { echo "MISSING_SEED: run mise run cloud-seed:produce first; no $manifest" >&2; exit 1; }
@@ -106,7 +107,6 @@ if [[ -n $(find "$output" ! -user "$(id -u)" -print -quit) ]]; then
   sudo chown -R "$(id -u):$(id -g)" "$output"
 fi
 if [[ -f $output/baseline/image ]]; then
-  source config/cloud-seed/layers.sh
   seed_delta_build "$output"
   exit 0
 fi
@@ -128,11 +128,11 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 source config/cloud-seed/settings.sh
+source config/cloud-seed/layers.sh
 output=${CLOUD_SEED_OUTPUT:-$PWD/build/cloud-seed}
 revision=$(git rev-parse HEAD)
 image=$CLOUD_SEED_REPOSITORY:$revision$CLOUD_SEED_SUFFIX
 if [[ -f $output/baseline/image ]]; then
-  source config/cloud-seed/layers.sh
   tool=$(mktemp -d)
   trap 'rm -rf "$tool"' EXIT
   curl -fsSL --retry 3 https://github.com/regclient/regclient/releases/download/v0.12.1/regctl-linux-amd64 -o "$tool/regctl"
@@ -140,6 +140,22 @@ if [[ -f $output/baseline/image ]]; then
   chmod 700 "$tool/regctl"
   export PATH="$tool:$PATH"
   cloud_seed_push "$image" seed_delta_push "$output" "$image" "$revision"
+  # Inspect the published descriptors. Account for registry bytes separately
+  # from the full size that an empty machine must download.
+  regctl manifest get "$(seed_baseline)" --format raw-body > "$tool/base"
+  regctl manifest get "$image" --format raw-body > "$tool/published"
+  for i in "${!seed_parts[@]}"; do
+    [[ -f $output/baseline/${seed_parts[i]}.reuse ]] || continue
+    jq -e --argjson i "$i" --slurpfile base "$tool/base" '
+      $base[0].layers[$i] as $wanted | any(.layers[:-1][]; . == $wanted)
+    ' "$tool/published" >/dev/null || { echo "REUSED_LAYER_MISSING: ${seed_parts[i]}" >&2; exit 1; }
+  done
+  jq -er --slurpfile base "$tool/base" '
+    select((.layers | length) == 5 and .layers[-1].digest != $base[0].layers[-1].digest) |
+    [$base[0].layers[].digest] as $known |
+    [.layers[] | select(.digest as $d | $known | index($d) == null)] as $changed |
+    "cloud-seed:push reusedLayers=\(5 - ($changed | length)) changedLayerBytes=\([$changed[].size] | add) fullLayerBytes=\([.layers[].size] | add)"
+  ' "$tool/published" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 else
   cloud_seed_push "$image"
 fi
