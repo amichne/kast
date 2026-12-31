@@ -34,11 +34,19 @@ sys.exit(int(os.environ["FAKE_KAST_EXIT"]))
 """
 
 
-def document(callers: list[dict], omissions: int = 0) -> str:
+def document(callers: list[dict], omissions: int = 0, total: int | None = None, exhaustive: bool = True) -> str:
+    """One reply of `kast query`. When total is more than the callers, the reply is the first page of a longer answer."""
     items = [{"connections": [{"source": {"file": caller["file"], "qualified_identity": caller["qualifiedIdentity"]}}]}
              for caller in callers]
+    rows = len(items)
+    total = rows if total is None else total
+    first_page = {"row_window": {"type": "MORE", "start": 0, "end": rows, "total": total}, "next_cursor": rows}
     return json.dumps({"type": "COMPLETE", "document": {"status": "COMPLETE", "items": items,
-        "original_evidence_summary": {"failure_count": 0, "omission_count": omissions}}})
+        "original_evidence_summary": {"failure_count": 0, "omission_count": omissions},
+        "coverage": {"exhaustive": exhaustive},
+        "evidence_window": {"type": "FINAL", "start": 0, "end": 2, "total": 2},
+        "invocation": {"accumulated_row_count": total, "stop": {"type": "COMPLETED"}},
+        **(first_page if rows < total else {})}})
 
 
 class PreparedCheckoutTest(unittest.TestCase):
@@ -103,6 +111,21 @@ class PreparedCheckoutTest(unittest.TestCase):
 
     def test_check_treats_an_answer_with_omissions_as_incomplete(self) -> None:
         status, result = self.check("main", document([KEPT, REMOVED], omissions=1))
+        self.assertEqual((1, "QUERY_INCOMPLETE"), (status, result["type"]))
+
+    def test_check_rejects_the_first_page_even_when_its_callers_are_the_expected_ones(self) -> None:
+        # Kast reports COMPLETE and exhaustive on each page, so only the row counts show the rows that did not arrive.
+        status, result = self.check("branch", document([KEPT, ADDED], total=3))
+        self.assertEqual((1, "QUERY_TRUNCATED"), (status, result["type"]))
+
+    def test_check_rejects_fewer_rows_than_the_query_accumulated(self) -> None:
+        reply = json.loads(document([KEPT, ADDED], total=3))
+        del reply["document"]["row_window"], reply["document"]["next_cursor"]
+        status, result = self.check("branch", json.dumps(reply))
+        self.assertEqual((1, "QUERY_TRUNCATED"), (status, result["type"]))
+
+    def test_check_treats_an_answer_that_is_not_exhaustive_as_incomplete(self) -> None:
+        status, result = self.check("branch", document([KEPT, ADDED], exhaustive=False))
         self.assertEqual((1, "QUERY_INCOMPLETE"), (status, result["type"]))
 
     def test_check_reports_a_rejected_query(self) -> None:
