@@ -24,20 +24,27 @@ import org.jetbrains.plugins.gradle.settings.GradleSettings
 internal class GradleModelInputs(
     val paths: List<Path>,
     val directories: Set<Path> = emptySet(),
-    private val isBuildCode: (String) -> Boolean = { false },
+    val isBuildCode: (String) -> Boolean = { false },
 ) {
     private val byFile = paths.associateBy { FileUtil.toSystemIndependentName(it.normalize().toString()) }
 
     val files: Set<String>
         get() = byFile.keys
 
-    private val filesAndParents =
-        files.flatMapTo(HashSet()) { file ->
-            generateSequence(file) { it.substringBeforeLast('/', "").ifEmpty { null } }
-        }
+    private val filesByPlace =
+        files
+            .flatMap { file ->
+                generateSequence(file) { it.substringBeforeLast('/', "").ifEmpty { null } }.map { it to file }
+            }
+            .groupBy({ it.first }, { it.second })
 
-    /** The IDE reports a created, moved or deleted directory once and does not name the files in it. */
-    fun affectedBy(path: String): Boolean = path in filesAndParents || isBuildCode(path)
+    /**
+     * The files that an event for [path] can be about: the file itself, or each one below the directory. The IDE
+     * reports a created, moved or deleted directory once and does not name the files in it.
+     */
+    fun at(path: String): List<String> = filesByPlace[path].orEmpty()
+
+    fun affectedBy(path: String): Boolean = path in filesByPlace || isBuildCode(path)
 
     /** The refresh of the workspace does not cover these files, such as `gradle.properties` in the Gradle home. */
     fun outside(root: CanonicalWorkspaceRoot): List<Path> =

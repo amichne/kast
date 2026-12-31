@@ -27,7 +27,7 @@ class NativeGradleModelInputsTest : NativeSmartModeFixtureTest() {
         listOf(checkout, userProperties.parent).forEach { list(it) }
         val root = root()
         val catalog = checkout.resolve("gradle/libs.versions.toml")
-        val inputs = GradleModelInputs(listOf(catalog, userProperties))
+        val inputs = GradleModelInputs(listOf(catalog, checkout.resolve(JAVA_HOME_SETTING), userProperties))
         tracker = HostedGradleChangeTracker(project, root) { inputs }
         Disposer.register(testRootDisposable, tracker)
     }
@@ -98,6 +98,27 @@ class NativeGradleModelInputsTest : NativeSmartModeFixtureTest() {
         assertTrue(tracker.revision.pending())
     }
 
+    /** The IDE lists a file in the directory that the first import of a checkout makes. */
+    fun testTheDirectoryOfGradleIsAChangeOnlyWithItsSetting() {
+        val setting = checkout.resolve(JAVA_HOME_SETTING)
+        Files.createDirectories(setting.resolveSibling("9.9.4"))
+        list(checkout)
+        assertFalse(tracker.revision.pending())
+        list(setting.parent)
+        Files.writeString(setting, "java.home=/jdk\n")
+        list(setting.parent)
+        assertTrue(tracker.revision.pending())
+    }
+
+    fun testTheDirectoryOfGradleThatAppearsWithItsSettingIsAChange() {
+        Files.writeString(
+            Files.createDirectory(checkout.resolve(".gradle")).resolve("config.properties"),
+            "java.home=/jdk\n",
+        )
+        list(checkout)
+        assertTrue(tracker.revision.pending())
+    }
+
     /** As the refresh of a read does: one level, with the children known. */
     private fun list(directory: Path) {
         val file = runInEdtAndGet { checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(directory)) }
@@ -109,5 +130,6 @@ class NativeGradleModelInputsTest : NativeSmartModeFixtureTest() {
 
     private companion object {
         const val MILLIS_PER_SECOND = 1_000L
+        const val JAVA_HOME_SETTING = ".gradle/config.properties"
     }
 }
