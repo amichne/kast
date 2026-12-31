@@ -3,7 +3,7 @@
 set -uo pipefail
 umask 077 # Kast refuses a store that other users can read
 action=$1 url=$2 revision=$3 name=$4 query=$5 policy=$6 layouts=$7 arm=${8:-}
-work=${RUNNER_TEMP:?MISSING_ENV: set RUNNER_TEMP}/$action store=$HOME/.local/share/kast-workspaces out=$PWD/evidence
+work=${RUNNER_TEMP:?MISSING_ENV: set RUNNER_TEMP}/${PLACE:-$action} store=$HOME/.local/share/kast-workspaces out=$PWD/evidence
 mkdir -p "$work" "$out"
 since() { python3 -c "import sys,time; print(f'{time.time()-float(sys.argv[1]):.1f}')" "$1"; }
 begin() { date +%s.%N; }

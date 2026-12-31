@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [model, index]
+        arm: [model]
         round: [1]
         project:
           - name: kotlinpoet
@@ -51,9 +51,10 @@ jobs:
           QUERY: ${{ matrix.project.query }}
           POLICY: ${{ matrix.project.policy }}
           ARM: ${{ matrix.arm }}
+          PLACE: produce # the path of the producer
         run: bash experiments/gradle-model/baseline.sh verify "$URL" "$REVISION" "$NAME" "$QUERY" "$POLICY" "$RUNNER_TEMP/layout" "$ARM"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: evidence-verify-${{ matrix.project.name }}-${{ matrix.arm }}-${{ matrix.round }}
+          name: evidence-same-path-${{ matrix.project.name }}-${{ matrix.arm }}-${{ matrix.round }}
           path: evidence
