@@ -87,6 +87,8 @@ The workflow compiles both subjects again and fails when a key differs.
 For each trial, the report also shows the processor, the kernel, the memory, the receipt of the restore, and whether a server slowed a download with HTTP 429.
 A push runs one trial of each row. Its report says that it is not the measurement.
 
+[`records/`](records/README.md) keeps the measurements that an issue or a decision uses.
+
 ## Compare arms
 
 The rule was written before the first comparison, and `comparison` in [`design.json`](design.json) holds its values.
