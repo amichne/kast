@@ -51,6 +51,8 @@ BEFORE_SKILL_COMMIT = "d5ba3cb6a"
 _SOCKETS = re.compile(r"kast-[0-9a-f]{32}")
 # A question that each project can answer, with an empty list.
 _READY = ("query", "--name", "ToolSuitesReady", "--kind", "class", "--json")
+# `kast find`, `kast uses` and the other short commands run a file of the installed skill, and `kast query` does not.
+_RECIPE = ("recipe", "collect", "--name", "ToolSuitesReady", "--kind", "class", "--json")
 # The recovery text of a coordinator that cannot read the directory of the request.
 _UNREACHABLE = "Run the command from a readable directory of the project."
 
@@ -212,7 +214,8 @@ def isolation(arm: Arm, work: Path, place: Place, records: Path, kast: Kast, wri
             others: list[Path] = [kast.installation, kast.store, place.skill, *kast_commands()]
         case Arm.KAST | Arm.GUIDED | Arm.BEFORE:
             # The skill of the arm is in the place of the session, and the installed one can differ from it.
-            others = [kast.skill]
+            # Its scripts stay, because the short commands of Kast run them.
+            others = sorted(kast.skill.glob("*.md"))
             # The Host listens in a directory that Kast makes below /tmp. Each other name there can hold anything.
             sockets = sorted(path for path in Path("/tmp").iterdir() if _SOCKETS.fullmatch(path.name))
             # The installation can be in a temporary directory too.
@@ -363,10 +366,11 @@ def prove_isolation(task: Task, arm: Arm, subject: Subject, kast: Kast, records:
             case Arm.SOURCE:
                 pass
             case Arm.KAST | Arm.GUIDED | Arm.BEFORE:
-                asked = subprocess.run(ready.confined([str(kast.command), *_READY]), cwd=ready.work, env=dict(ready.environment),
-                                       capture_output=True, text=True, check=False, timeout=TIME_LIMIT_SECONDS)
-                if asked.returncode != 0:
-                    raise SetupError(f"KAST_NOT_READY: in the sandbox: {(asked.stdout + asked.stderr)[-300:]}")
+                for command in (_READY, _RECIPE):
+                    asked = subprocess.run(ready.confined([str(kast.command), *command]), cwd=ready.work, env=dict(ready.environment),
+                                           capture_output=True, text=True, check=False, timeout=TIME_LIMIT_SECONDS)
+                    if asked.returncode != 0:
+                        raise SetupError(f"KAST_NOT_READY: in the sandbox: kast {command[0]}: {(asked.stdout + asked.stderr)[-300:]}")
 
 
 def _observe(arguments: Sequence[str], environment: Mapping[str, str], question: str, work: Path) -> tuple[list[Stamped], float, int | None, str]:
