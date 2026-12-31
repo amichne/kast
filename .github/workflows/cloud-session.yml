@@ -1,6 +1,6 @@
 # Cloud session: run the one setup command of a Claude cloud session in a fresh Ubuntu container, then
 # build the CLI and query the checkout without a network. It runs when a branch changes
-# what setup reads, and on main after each new cloud seed. config/cloud-session/README.md describes
+# what setup reads, and on main after each new cloud seed. config/cloud-session/AGENTS.md describes
 # the setup.
 name: Cloud session
 

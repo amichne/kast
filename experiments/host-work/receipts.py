@@ -1,6 +1,6 @@
 """Read the Host's `kast_semantic_read` receipts and add them up into counted work.
 
-The Host writes one receipt for each admitted read. docs/hosted-read-configuration.md describes the fields.
+The Host writes one receipt for each admitted read. guidance/host-reads.md describes the fields.
 """
 
 from __future__ import annotations

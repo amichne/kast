@@ -21,6 +21,15 @@ extends = "fixed"
 description = "[network] Reject a stale generated file whose generator needs no Gradle; ci:source checks the others"
 run = "python3 .github/scripts/ci/generated.py --ci"
 
+["ci:knowledge"]
+extends = "fixed"
+description = "[network] Reject a page outside the website, a link that leaves it, a stale claim, and a number without a record"
+run = [
+  "uv run --locked --project config/knowledge python config/knowledge/surfaces.py",
+  "uv run --locked --project config/knowledge python config/knowledge/ledger.py check",
+  "python3 experiments/evidence/evidence.py check",
+]
+
 ["ci:host-model"]
 extends = "fixed"
 description = "[network] Require agent-tools and its marketplace catalog to stay in the pinned xchg host model"

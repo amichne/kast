@@ -7,7 +7,6 @@ tags: [kast, navigation]
 timestamp: "2026-12-12T10:59:03Z"
 source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
-  - path: kotlin/apps/coordinator/README.md
   - path: kotlin/apps/coordinator/build.gradle.kts
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorRetirement.kt
@@ -18,6 +17,7 @@ code_sources:
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/ManagedSemanticDeployment.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContract.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/DaemonUpgradeGate.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceDemand.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparations.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/storage/PrivateRecordFiles.kt
   - path: kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json
@@ -43,7 +43,6 @@ Owns the semantic coordinator, its installation-owned state, workspace preparati
 
 ## Key Files
 
-- [README.md](README.md) - coordinator lifecycle and integration architecture.
 - [SemanticServiceLaunch.kt](src/main/kotlin/io/github/amichne/kast/coordinator/SemanticServiceLaunch.kt) - the coordinator's launch command and supervisor job.
 - [SemanticCoordinatorRetirement.kt](src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorRetirement.kt) - fenced retirement, including the legacy Codex-home-keyed directory.
 - [InstalledCoordinator.kt](src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt) - installed coordinator composition.
@@ -68,12 +67,19 @@ Owns the semantic coordinator, its installation-owned state, workspace preparati
 - Gradle project: `:coordinator`.
 - Run `./gradlew :coordinator:verifyPublicQueryGeneration` after public schema or generator changes.
 - Private service entry points live in `cli`. The public CLI and tool RPC share `KastDirectToolSession` there.
+- After an admission change, run `mise run gradle verifyJsonContracts verifyKastArchitecture` and the focused `PublicToolContractTest` and `PublicToolSchemaTest`. Schema parity proves no compiler behavior.
 - [PublicToolContractTest.kt](src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContractTest.kt) - public admission cases.
 - [PublicToolCompletionPolicyTest.kt](src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionPolicyTest.kt) - strict completion policy cases.
 
 ## Navigation Hints
 
 - For public syntax, read the nested query guide, authored schema, and canonical mappings.
+- One preparation serves each canonical root, and concurrent callers share it. It runs in the service scope, so it continues when a caller disconnects. Observation never starts or repeats an effect.
+- `WorkspacePreparations` holds 256 records. Only a terminal record that a newer one replaced can go. Otherwise a new root gets `CAPACITY_EXCEEDED`.
+- `WorkspaceDemand` retries only what the Host rejected before an answer: a read once after a move, and a model reader after an import. Never retry a mutation or a lost transport reply.
+- Hold `DaemonUpgradeGate.transition` across the admission of work and the registration of its asynchronous part. Otherwise new work can start behind a sealed upgrade.
+- macOS runs the coordinator as a `launchd` job in the `gui` domain of the user. Linux uses `systemd-run` with the user manager, or a detached process without one, as in most containers.
+- `kast-service` accepts only `retire-semantic` and `disable`. With `KAST_MANAGED_HEADLESS_STATE`, `disable` stops the managed Host; otherwise it stops the coordinator. Each other argument exits with 64.
 - For preparation failures, trace the exact root through `WorkspacePreparations` into the Host client.
 - For managed headless selection, read `IdeLifecycleDeployment` and `ManagedSemanticDeployment`.
 - Keep deployment admission on workspace preparation and exact-reference reads. Reject an invalid managed selection without desktop fallback.

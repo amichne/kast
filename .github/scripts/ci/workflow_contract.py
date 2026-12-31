@@ -38,9 +38,8 @@ GUIDES = (
     "AGENTS.md",
     "*/AGENTS.md",
     "*/*/AGENTS.md",
-    "docs/development.md",
-    "docs/internal/documentation-structure.md",
-    ".github/scripts/ci/README.md",
+    "*/*/*/AGENTS.md",
+    "guidance/*.md",
     ".github/tools/mintlify/mint.sh",
 )
 

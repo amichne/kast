@@ -1,90 +1,58 @@
 ---
-type: Module Guide
-title: "Kast docs"
-description: "Routes public questions to Mintlify guides and identifies the owners of contributor documentation and glossary rules."
+type: Engineering Guide
+title: "Kast documentation website"
+description: "Read before adding, changing or removing a page, a redirect or the README."
 resource: "repo://docs"
 tags: [kast, navigation]
-timestamp: "2026-12-24T14:55:48Z"
-source_revision: b3a23c377b3f959a413bffcfc4037e0eb3675409
+timestamp: "2026-12-31T23:59:00Z"
+source_revision: c0c122b95589164ac2e409edbcdda92f5ff72536
 code_sources:
-  - path: .github/scripts/ci/test_verify_documentation.py
-  - path: .github/scripts/ci/validation_scope.py
-  - path: agent-tools/skills/kast/SKILL.md
-  - path: agent-tools/skills/kast/recipes.md
-  - path: agent-tools/skills/kast/public-cli.md
-  - path: docs/development.md
-  - path: docs/release-checklist.md
-  - path: docs/glossary.json
-  - path: docs/hosted-read-configuration.md
-  - path: docs/internal/documentation-structure.md
-  - path: docs/internal/tooling/check_glossary.py
-  - path: docs/internal/tooling/glossary_json.py
+  - path: config/knowledge/surfaces.py
   - path: docs/public/docs.json
-  - path: docs/public/callbacks.mdx
-  - path: docs/public/index.mdx
-  - path: docs/public/lambda-callers.mdx
-  - path: docs/public/reference.mdx
-  - path: docs/public/sidebar-toggle.js
-  - path: docs/public/use.mdx
-  - path: docs/topology-impact.md
-  - path: install.sh
+  - path: experiments/evidence/evidence.py
 x-slopsentral-claims: |
-  claim site-pages "The public sidebar has four topics that expand in place under `Guides`, between `Get started` and `Reference and help`."
-    in docs/AGENTS.md#scope
-    pins key docs/public/docs.json#/navigation/groups
-    pins key docs/public/docs.json#/interaction/drilldown
+  claim people-surfaces "People read two things: the root `README.md` and the pages of the website in `docs/public`."
+    in docs/AGENTS.md#where-people-read
+    pins symbol config/knowledge/surfaces.py::reader
+  claim github-exceptions "A page can link to three GitHub addresses: the repository, its issues, and a private security report."
+    in docs/AGENTS.md#links
+    pins symbol config/knowledge/surfaces.py::GITHUB_ACTIONS
+    pins symbol config/knowledge/surfaces.py::link_fault
 ---
 
-# docs
+# Kast documentation website
 
-## Scope
+## Where people read
 
-Choose a public page by reader task. Use [internal guidance](internal/AGENTS.md) for tooling and policy.
+People read two things: the root `README.md` and the pages of the website in `docs/public`.
+Every other Markdown file is a guide for agents, ships in the agent plugin, or is a copy of another project's file. `mise run knowledge` refuses any other page.
 
-The public sidebar has four topics that expand in place under `Guides`, between `Get started` and `Reference and help`.
+| Page | It answers |
+| --- | --- |
+| [Start](public/index.mdx) | What does Kast do for me, and how do I set it up? |
+| [Read an answer](public/answers.mdx) | What can I do with this answer? |
+| [Commands](public/commands.mdx) | Which command answers my question? |
+| [Evidence](public/evidence.mdx) | Why believe the word *complete*, and what is not proven? |
+| [Fix a problem](public/fix-problems.mdx) | What went wrong, and what do I do? |
+| [README](../README.md) | What is it, and how do I start? |
 
-## Purpose
+## Add or change a page
 
-This directory owns the public Mintlify site, contributor guides and glossary rules. Reports keep the source revision and scope of each result.
+- Add a page only for a reader's question that no page answers. Add one at a time.
+- Leave out how Kast works inside. State a fact only when it changes what the reader does next. An option belongs in `--help`, and an agent's procedure belongs in the [shipped skill](../agent-tools/skills/kast/SKILL.md).
+- Start with a line of code or a question. Give the example first, then the rule. Keep a paragraph to one thought.
+- State what is true. Put a limit beside its claim.
+- Pin each fact that can change to its source, in the page's `x-slopsentral-claims` block. Follow [guide maintenance](../guidance/guide-maintenance.md).
+- Never type a measured number. [The evidence rules](../experiments/AGENTS.md) say where a number comes from.
+- When you rename or delete a page, add a redirect to `docs.json`. A published address keeps working.
 
-## Key Files
+## Links
 
-- [docs.json](public/docs.json) - site navigation and redirects from earlier routes.
-- [Overview and setup](public/index.mdx) - see what a connected agent can look up during everyday work, set up Kast and verify the first answer.
-- [How Kast works](public/how-it-works.mdx) - explain declarations, relationships, completeness and the Host.
-- [Tasks for your agent](public/use.mdx) and [CLI reference](public/reference.mdx) - find the same guides by task or command.
-- [Lambda callers](public/lambda-callers.mdx) and [declared effect sets](public/callbacks.mdx) - interpret caller evidence and check a rule.
-- [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.
-- [results.json](results.json) - experiment figures that public pages show, by key. Follow [the procedure for a new result](internal/documentation-structure.md#show-an-experiment-result).
-- [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
-- [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
-- [Repository map](repository-map.md) - trace a request, find the relevant guide and choose a check.
-- [development.md](development.md) - commands to change code and select a focused test.
-- [release-checklist.md](release-checklist.md) - gates before a stable promotion, and why the installer and schema URLs name `main`.
-- [topology-impact.md](topology-impact.md) - rules for dependency impact, report fields, and the off switch.
-- [public-cli.md](public-cli.md) - contributor contract for `kast query`, its private reports and exit statuses.
-- [static-query-execution.md](static-query-execution.md) - rules for query execution, callback proof and fact reuse.
-- [hosted-read-configuration.md](hosted-read-configuration.md) - read limits, their defaults and the Host log records.
+- A link in the README goes to `https://kast.michne.com`. A link on a page starts with `/`.
+- A page can link to three GitHub addresses: the repository, its issues, and a private security report.
+- The check refuses every other link, and a link to a page or heading that does not exist.
 
-## Subdirectories
+## Check
 
-- [public/](public/) - site source.
-- [internal/](internal/AGENTS.md) - documentation policy, the glossary tool, and repository navigation.
-
-## Entry Points
-
-- Run `mise run docs:all` for the parser, glossary, installer-example, and Mintlify checks.
-- Give each major reader question its own page. Link it from the relevant group in `docs.json` and the appropriate question or command entry point. Keep variants of the same task together.
-- Follow the [documentation policy](internal/documentation-structure.md) to preserve published links and review CI coverage when adding pages.
-- Public setup starts with the remote installer, which selects the latest stable build. Use `kast upgrade` for updates.
-- Use `kast agent install` to connect Claude Code, Codex, GitHub Copilot, or Pi, and `kast install skill` to export the skill for another one. `kast agent` runs the agent's own commands. Kast writes no agent configuration.
-- Describe query commands with the wording and limits of the Kast skill in `agent-tools/skills/kast`.
-- `sidebar-toggle.js` owns the desktop sidebar toggle for Maple.
-- Run `mise run gradle verifyDocumentationGlossary` to examine terms and generated files.
-
-## Navigation Hints
-
-- For a public claim, trace the page into its current command, skill, or protocol owner.
-- The glossary governs current docs and agent instructions within its stated scope.
-- Keep only current documents. Delete a plan, review or evidence record when its work ends. Git history is the record.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+Run `mise run knowledge` for the pages, links and claims, `mise run evidence` for the numbers, and `mise run docs:all` for these and the Mintlify build.
+Look at the changed page with `mise run docs-preview`, at desktop and phone width.

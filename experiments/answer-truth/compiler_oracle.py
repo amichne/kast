@@ -23,10 +23,11 @@ Usage:
       --task TASK [--task ...] --scope ROOT [--scope ...] --out cases/compiler-http4k-core.json
   python compiler_oracle.py report --inventory INVENTORY.json --checkout DIR \\
       --frozen cases/compiler-http4k-core.json --kast KAST.jsonl [--kast-build VERSION] \\
-      [--known-incomplete cases/compiler-http4k-core-not-complete.json] [--summary SUMMARY.json] [--out ROWS.json]
+      [--known-incomplete cases/compiler-http4k-core-not-complete.json] [--summary SUMMARY.json] [--out ROWS.json] \\
+      [--observations OBSERVATIONS.tsv]
 
-The cases are the 200 frozen cases of cases/http4k-core.json and the 476 pinned other-name rows of
-the navigation comparison. Run `probe` and `ask` on an unchanged checkout, never at the same time.
+The cases are the 676 functions that cases/compiler-http4k-core.json names. Run `probe` and `ask` on an unchanged
+checkout, never at the same time.
 
 `report` exits 1 and names each declaration whose complete answer is wrong, or that Kast did not answer. An answer
 that is not complete does not fail it. `--known-incomplete` names the declarations that were not complete before, and
@@ -54,11 +55,16 @@ from pathlib import Path
 from typing import Any, ClassVar, cast
 
 import answer_truth as truth
-import navigation
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evidence"))
+
+from evidence import tsv  # noqa: E402
 
 Record = dict[str, Any]  # Inventory rows, report rows and a JSON object before `decode` admits it.
 MARK = "kast-compiler-oracle"
 SCHEMA = "kast.answer-truth.compiler-oracle.v2"
+FROZEN = Path(__file__).resolve().parent / "cases" / "compiler-http4k-core.json"
+MODULE = "core/core"
 TAIL = 2000  # The most characters of compiler output that a failed probe keeps.
 # Kotlin before 1.8 writes `w: /A.kt: (3, 5): message`, and later versions write `w: file:///A.kt:3:5 message`.
 _KOTLIN_WARNING = re.compile(r"^w: (?:file://)?(?P<path>/[^:]+):(?: \()?(?P<line>[1-9]\d*)(?::|, )(?P<column>[1-9]\d*)(?:\):)? (?P<message>.*)$")
@@ -387,11 +393,15 @@ def parse_uses(output: str, checkout: Path, name: str, read: Callable[[str, int]
 
 
 def cases(inventory: Mapping[str, object]) -> list[Record]:
-    """The 676 navigation declarations with the inventory's current expected sites."""
-    _, original = truth._frozen_cases(navigation.ROOT / "cases" / "http4k-core.json")
+    """The functions that the frozen oracle names, with the inventory's current expected sites."""
+    document = load_frozen(FROZEN)
+    if inventory["workspace"] != document.workspace.encode():
+        raise SystemExit(f"OTHER_WORKSPACE: the inventory is not for the workspace of {FROZEN.name}")
     rows = {str(row["id"]): row for row in cast(list[Record], inventory["candidates"])}
-    selected = [rows[str(row["id"])] for row in original] + navigation.other_catalog(cast(Record, inventory))
-    return sorted(selected, key=lambda row: str(row["id"]))
+    absent = sorted(probe.id for probe in document.probes if probe.id not in rows)
+    if absent:
+        raise SystemExit(f"ABSENT_CASES: the inventory lacks {len(absent)} frozen functions, such as {absent[0]}")
+    return sorted((rows[probe.id] for probe in document.probes), key=lambda row: str(row["id"]))
 
 
 def _sha256(path: Path) -> str:
@@ -532,7 +542,7 @@ def command_ask(arguments: argparse.Namespace) -> int:
 
     def ask(row: Record) -> KastRow:
         base = ["uses", "--name", str(row["name"]), "--file", str(row["file"]), "--line", str(row["line"])]
-        return KastRow(str(row["id"]), answer(base, ["--relation-in", navigation.MODULE]), answer(base, []))
+        return KastRow(str(row["id"]), answer(base, ["--relation-in", MODULE]), answer(base, []))
 
     with ThreadPoolExecutor(arguments.jobs) as pool, out.open("a", encoding="utf-8") as ledger:
         for result in pool.map(ask, [row for row in selected if row["id"] not in done]):
@@ -779,6 +789,19 @@ def command_freeze(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def observations(rows: Sequence[Record]) -> str:
+    """One row for each function, with the grade of each answer beside the compiler's outcome."""
+
+    def exact(value: object) -> str:
+        return "EXACT" if value else "NOT_EXACT"
+
+    return tsv(["id", "compiler", "kast_module", "kast_project", "class_files", "text_search"], [
+        [row["id"], row["outcome"], row["kast_module"], row["kast_workspace"], exact(row["bytecode_exact"]), exact(row["text_module_exact"])]
+        if row["outcome"] == ProbeOutcome.COMPILED.value else [row["id"], row["outcome"], *["NO_KEY"] * 4]
+        for row in rows
+    ])
+
+
 def command_report(arguments: argparse.Namespace) -> int:
     checkout = Path(arguments.checkout).resolve()
     selected = cases(truth._load(Path(arguments.inventory)))
@@ -789,9 +812,11 @@ def command_report(arguments: argparse.Namespace) -> int:
     missing = [row["id"] for row in selected if row["id"] not in compiler or row["id"] not in kast]
     if missing:
         raise SystemExit(f"{len(missing)} cases have no answer, such as {missing[0]}")
-    rows = report(selected, compiler, kast, files, navigation.MODULE)
+    rows = report(selected, compiler, kast, files, MODULE)
     if arguments.out:
         truth._write(Path(arguments.out), rows)
+    if arguments.observations:
+        arguments.observations.write_text(observations(rows), encoding="utf-8")
     result = {"kast": arguments.kast_build, "cases_digest": document.probes_digest(), **summary(rows, files)}
     if arguments.known_incomplete:
         known = KnownIncomplete.decode(truth._load(Path(arguments.known_incomplete)))
@@ -839,6 +864,7 @@ def main(argv: Sequence[str]) -> int:
     grade_parser.add_argument("--known-incomplete")
     grade_parser.add_argument("--summary")
     grade_parser.add_argument("--out")
+    grade_parser.add_argument("--observations", type=Path, help="the rows for `mise run evidence accept uses-accuracy`")
     arguments = parser.parse_args(argv)
     return {"probe": command_probe, "ask": command_ask, "freeze": command_freeze, "report": command_report}[arguments.command](arguments)
 

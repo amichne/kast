@@ -28,10 +28,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import answer_truth as truth
-import change_sets
 import compiler_oracle as oracle
 
 NUMBERED = re.compile(rf"{re.escape(oracle.MARK)}-(?P<number>\d+)\b")
+_OVERRIDE = re.compile(r"\boverride\b.*\bfun\b")
 _COMMENT = ("*", "//", "/*")
 _DECLARED = re.compile(r"\bfun\b[^=(]*?[\s.](?P<name>`[^`]+`|\w+)\s*\(")
 
@@ -69,7 +69,7 @@ def declared(files: Mapping[str, Sequence[str]]) -> tuple[Declared, ...]:
                 continue
             name = header["name"].strip("`")
             if len(list(truth.header_pattern(name).finditer(text))) == 1 and not _is_deprecated(lines, number):
-                found.append(Declared(file, number, name, change_sets.OVERRIDE.search(text) is not None))
+                found.append(Declared(file, number, name, _OVERRIDE.search(text) is not None))
     return tuple(found)
 
 

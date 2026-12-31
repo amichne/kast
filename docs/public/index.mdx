@@ -1,17 +1,25 @@
 ---
-title: "Let your coding agent look up code the way you do"
-sidebarTitle: "Overview and setup"
-description: "What Kast is, what it finds that a text search can’t and how to connect it to your coding agent."
-keywords:
-  - "Kotlin"
-  - "Java"
-  - "coding agents"
-  - "find usages"
-  - "setup"
+title: "Your job stays the same. Your words do more."
+sidebarTitle: "Start"
+description: "Kast lets your coding agent ask the Kotlin compiler which code uses what, and says whether the list is complete."
 icon: "scan-search"
+type: Page
+x-slopsentral-claims: |
+  claim start-first-query-trust "Your first question in a project trusts that project's build code and runs Gradle with your permissions."
+    in docs/public/index.mdx#set-up
+    pins symbol kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/SessionPreparationTrust.kt::SessionPreparationTrust
+  claim start-idle-stop "Kast stops its background process after 30 idle minutes."
+    in docs/public/index.mdx#set-up
+    pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt::HostIdleShutdown
+  claim start-agents "The plugin works with Claude Code, Codex, GitHub Copilot and Pi."
+    in docs/public/index.mdx#set-up
+    pins lines control-go/internal/agent/harness.go#L11-L42
+  claim start-platforms "Kast runs on an Apple silicon Mac and on Linux x86-64."
+    in docs/public/index.mdx#set-up
+    pins lines control-go/internal/install/release.go#L43-L44
 ---
 
-You’re about to change `AccountStore.get`. Does this line call it?
+Does this line call `AccountStore.get`?
 
 ```kotlin
 val account = accounts[id]
@@ -19,186 +27,92 @@ val account = accounts[id]
 
 The word `get` isn’t on the line, so a text search skips it. The compiler can’t skip it. To build the line, it had to decide which `get` those brackets mean.
 
-Kast lets you and your coding agent ask the compiler. It’s a command-line tool for Kotlin and Java that lists the callers, implementations and uses of the code you mean, by file and line. Then it tells you whether the list is complete.
+Kast lets you and your coding agent ask the compiler. You get the uses by file and line, and Kast tells you whether the list is complete.
 
-[Set up Kast](#set-up) · [See what to ask](/use) · [How Kast works](/how-it-works)
+## Six words to use
 
-## What makes Kast different?
+You already know these words. With Kast, your agent can answer them with proof.
 
-### It finds uses that don’t contain the name
+| Say | You get |
+| --- | --- |
+| **callers** | The functions that call this one, also through a lambda or `map(::charge)` |
+| **uses** | Each line that refers to it, also when the name isn’t on the line |
+| **implementations** | Each class or function behind an interface |
+| **affected** | What your change left alone and still depends on it |
+| **value** | Where a value goes after this line |
+| **complete** | Whether that’s all of them |
 
-`order.total` can call a Java method named `getTotal()`. Search for `getTotal` and you miss that line. You also get a comment, a string and another class’s getter.
+End each question with **“Is that all of them?”** [Read the answer](/answers) before you act on it.
 
-<img src="/images/value/exact-vs-guess.svg" alt="Six lines of code. Text search for getTotal misses the Kotlin property order.total and matches a comment, a string and a different getter. Three lines use Order.getTotal." />
+## Say it with Kast
 
-Kast resolves each line to the declaration it refers to. Your agent starts from the three real uses.
-
-<div id="it-says-when-the-list-is-complete" />
-
-### It tells two empty lists apart
-
-You search for a function and get nothing back. Maybe nothing uses it. Maybe the search can’t see the line that does. The screen looks the same.
-
-Kast says which case you’re in. An empty list of uses marked *complete* means that no source in the scope you asked about uses the function. An empty list marked *not complete* names what Kast couldn’t settle, so your agent knows that the question is still open. [See what a complete answer proves](/answers).
-
-<div id="combine-answers-like-sets" />
-<div id="it-can-build-on-an-earlier-answer" />
-
-### Each answer can start the next question
-
-Take the public functions in `orders`. Remove the ones your tests call directly. Ask who calls the rest.
-
-<img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
-
-Kast keeps an exact reference to each declaration, so nobody has to guess which `refund` you meant. If the list of test calls has a hole, Kast refuses to subtract it. The missed call would leave a tested function in your list of untested ones.
-
-<div id="what-is-kast-good-at" />
-
-## Six questions, one command each
-
-People ask these in reviews and migrations. Each card opens the guide with the full command.
-
-<CardGroup cols={2}>
-  <Card title="Does app still use anything in legacy?" href="/module-boundaries">
-    <img src="/images/value/question-module.svg" alt="Two uses go from app to legacy." />
-
-    `kast recipe collect … --relation references`
-  </Card>
-  <Card title="Who can run this function, three steps back?" href="/queries#follow-several-relationships">
-    <img src="/images/value/question-walk.svg" alt="Three functions in a row lead to the one you ask about." />
-
-    `kast walk … --relation callers --depth 3`
-  </Card>
-  <Card title="Which code calls both charge and refund?" href="/shared-callers">
-    <img src="/images/value/question-both.svg" alt="Two sets overlap. The answer is the overlap." />
-
-    `kast recipe collect … --intersect "$callersOfCharge"`
-  </Card>
-  <Card title="Who calls any implementation of this interface?" href="/implementations#include-calls-through-the-interface">
-    <img src="/images/value/question-dispatch.svg" alt="One call goes through an interface to three implementations." />
-
-    `kast uses --dispatch --ref "$ref"`
-  </Card>
-  <Card title="Which uses did my change leave alone?" href="/review-changes">
-    <img src="/images/value/question-diff.svg" alt="One change has three uses. One of them still needs a look." />
-
-    `kast affected --base main`
-  </Card>
-  <Card title="Where does this value go?" href="/value-flow">
-    <img src="/images/value/question-value.svg" alt="A value moves through three places to a fourth." />
-
-    `kast impact --ref "$ref" --seed 1`
-  </Card>
-</CardGroup>
-
-You can also ask [what happens after someone submits an order](/callers#follow-outgoing-calls-or-inspect-uses), [what else has to change if `charge` takes another argument](/review-changes#look-ahead-before-editing), [which public functions your tests never call directly](/test-calls) or [whether the code you just edited has Kotlin errors](/diagnostics).
-
-<Tip>
-  Ask Kast when the question is who, which or whether that’s all of them. Use text search for strings, comments and configuration files.
-</Tip>
+| You say today | Say this |
+| --- | --- |
+| “Find where we charge a card.” | “List the callers of `PaymentGateway.charge`. Is that all of them?” |
+| “Is this function dead?” | “List every use of `refund`, tests too. Is the list complete?” |
+| “Review my branch.” | “What did my diff leave alone that still uses the code I changed? Check each one.” |
+| “Rename this parameter safely.” | “What else has to change if `charge` takes another argument?” |
 
 ## Follow one bug
 
-A customer is charged for the same order every night.
+A customer is charged for the same order every night. What can charge a card?
 
-> Order A1 was charged again last night. What can charge a card, and why would it happen twice?
+Kast lists two callers of `PaymentGateway.charge`, and the list is complete. You expected `Checkout.submitOrder`. The other one is `PaymentRetry.retryUnpaid`:
 
-Your agent asks Kast who calls `PaymentGateway.charge`. `Checkout.submitOrder` is the caller you’d expect. The other one is easy to skim past.
-
-```kotlin PaymentRetry.kt
+```kotlin
 fun retryUnpaid(): List<Receipt> = orders.unpaid().map(gateway::charge)
 ```
 
-There’s no call to `charge` on that line, at least none that looks like one. `map` makes the calls.
-
-1. **Find the cause.** The callers of `retryUnpaid` lead to `NightlyJobs.run`. Your agent reads both paths. Checkout records the receipt. The retry doesn’t, so the order is still unpaid the next night.
-2. **Make the fix.** `retryUnpaid` should record each receipt and return nothing. Does anyone use the list it returns? Only `NightlyJobs.run` calls the function, and it ignores the result.
-3. **Check the work.** The edited code has no Kotlin errors. No test calls `retryUnpaid` directly, so your agent writes one that runs the retry twice and expects one charge.
-
-Kast found the callers, checked for errors and listed what the tests call. Your agent worked out the bug from what it read. You decide whether the fix is right.
-
-## What can’t Kast see?
-
-Kast reads code without running it. A call that exists only at run time, through reflection or dependency injection, is outside every answer.
-
-It reads Gradle projects. Maven projects aren’t supported, and [Java support is narrower](#java-and-maven) than Kotlin support.
+No text on that line looks like a call. `map` makes the calls, and nobody records the receipts, so the order is unpaid again the next night. Kast found the callers. Your agent read them and worked out the bug.
 
 ## Set up
 
-You need an Apple silicon Mac or Linux x86-64, and a Gradle project. Kast is free and open source. It brings its own Java and analysis engine, so you don’t need an IDE and you can leave `JAVA_HOME` alone. Gradle still needs the toolchains your project declares.
+You need a Gradle project with Kotlin or Java code. Kast runs on an Apple silicon Mac and on Linux x86-64. It brings its own Java, so you need no IDE.
 
-<Steps titleSize="h3">
+<Steps>
   <Step title="Install Kast" id="install">
-    <Tabs>
-      <Tab title="Mac">
-        Use [Homebrew](https://brew.sh):
+    On a Mac, with Homebrew:
 
-        ```shell
-        brew install amichne/tap/kast
-        kast install
-        ```
-      </Tab>
-      <Tab title="Linux">
-        Run the installer from any directory:
+    ```shell
+    brew install amichne/tap/kast
+    kast install
+    ```
 
-        ```shell
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
-        ```
+    On Linux:
 
-        If your shell cannot find `kast`, add `~/.local/bin` to your `PATH` and open a new terminal.
-      </Tab>
-    </Tabs>
-
-    Run `kast --version`. If it prints a version, Kast is installed. Already had it? [Update Kast](/updates).
+    ```shell
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+    ```
   </Step>
-
   <Step title="Connect your agent" id="connect">
-    Choose Claude Code, Codex, GitHub Copilot or Pi during installation. If you skipped that step, run:
-
     ```shell
     kast agent install
     ```
 
-    Check [hook permissions](/agents) and start a new agent session in a Gradle project whose build code you trust. The first query, including one from your agent, grants trust to that exact root. Gradle runs with your user permissions.
+    The plugin works with Claude Code, Codex, GitHub Copilot and Pi. Start a new session afterwards. In Codex, approve the hook in `/hooks`. Copilot runs the hook only in a folder that you trust.
   </Step>
+  <Step title="Ask a question that you can check" id="first-question">
+    Pick a function with a caller that you know, and keep that caller out of the prompt.
 
-  <Step title="Give your agent a question you can verify" id="first-query">
-    Pick a function with a caller you know. Leave the caller out of the prompt. Replace `submitOrder` with the function’s name.
+    > Use Kast to find every use of `submitOrder`, tests too. Show me files and lines. Is that all of them?
 
-    > Use Kast to find every use of `submitOrder`. Separate overloads, include tests and callable references, and show me file and line numbers. Is the list complete? Don’t change any files.
-
-    The first import and indexing can take several minutes. Later queries reuse that work.
-
-    Is your caller on the list? If it’s missing, [check the scope](/answers#check-what-you-asked-for). If it’s there, open the reported line. Did the agent pick the right overload? Did it [justify “every”](/agents#verify-the-connection)?
+    Is your caller on the list? If your agent searched text instead, name Kast in the question.
   </Step>
 </Steps>
 
-<Accordion title="What runs on my machine?">
-  Installation and hooks grant no trust. The first query starts a private analysis Host for the project. It keeps the Gradle model and indexes ready, stops after 30 idle minutes by default and starts again on the next query. You can [change its memory limit](/workspace-settings#apply-a-change).
+Your first question in a project trusts that project's build code and runs Gradle with your permissions. That import can take several minutes. Later questions reuse it. Kast stops its background process after 30 idle minutes.
 
-  Queries use the installed runtime without contacting release servers. Gradle may need network access and credentials. For CI or a cloud workspace, you can [reuse an index](/reuse-index).
-</Accordion>
+Your code stays on your machine. Gradle can still use the network for your build.
 
-<Accordion title="What about Java and Maven?" id="java-and-maven">
-  Kast finds uses of Java declarations, including enums, records, fields, and Kotlin property reads of Java getters. It cannot select a Java annotation type or list calls inside a Java method. [Diagnostics](/diagnostics) and [edits](/edits) cover Kotlin files only. Kast does not support Maven projects.
-</Accordion>
+## Know the edges
 
-## Check it yourself
+- **Run time.** Kast reads code and never runs it. Calls through reflection or dependency injection are outside every answer.
+- **One Gradle build.** Another repository that uses your library isn’t in the answer. Kast doesn’t read Maven projects.
+- **Java.** Kast finds uses of Java code. It can’t list the calls inside a Java method, and it checks and edits Kotlin files only.
+- **Time.** The first question in a project is slow, and [an agent session can take longer with Kast](/evidence).
 
-Let’s play a game. On a disposable branch, make one change and don’t tell your agent where. Ask it to investigate, compare its evidence with your change, then undo the experiment.
+<Note>
+  Use text search for strings, comments and configuration files. Ask Kast when the question is who, which or whether that’s all of them.
+</Note>
 
-- <a id="distinguish-a-call-from-a-comment" href="/find-uses#check-it-yourself">Add a call, a comment and a string.</a> Does the agent count only the new call as a use?
-- <a id="check-a-module-boundary" href="/module-boundaries#check-it-yourself">Add an import from a retired module.</a> Can the agent identify the dependency even without a call?
-- <a id="find-a-call-you-missed-in-a-diff" href="/review-changes#try-a-parameter-swap">Swap two same-typed parameters.</a> Leave one call untouched. Does the agent flag that line?
-
-We played it too, with the Kotlin compiler as the referee. On the core module of http4k, <a id="measured-on-a-public-project" href="/find-uses#which-calls-does-text-search-miss">Kast <span data-result="uses.kast">1.0.2</span> found exactly the call sites the compiler reports</a> for <span data-result="uses.exact">673</span> of <span data-result="uses.declarations">673</span> declarations. Whole-word search did for <span data-result="uses.search_exact">234</span>.
-
-We [checked <span data-result="lists.complete">2,107</span> more complete lists](/answers#how-we-check-complete-lists), such as callers and implementations.<span data-result-claim="lists.wrong = 0"> None was wrong.</span> A separate experiment covers [what an agent catches in review](/review-changes#can-my-agent-find-a-call-i-missed-in-a-diff).
-
-## Next
-
-[Choose a task for your agent](/use) · [Read an answer](/answers) · [Inspect the commands](/reference)
-
-## Trademarks
-
-IntelliJ IDEA and JetBrains are trademarks of [JetBrains s.r.o.](https://www.jetbrains.com) Kast is not affiliated with JetBrains, and JetBrains does not endorse it.
+IntelliJ IDEA and JetBrains are trademarks of JetBrains s.r.o. JetBrains doesn’t make or endorse Kast.

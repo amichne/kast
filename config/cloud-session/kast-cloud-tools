@@ -216,10 +216,8 @@ org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF
 # End Kast development profile
 PROFILE
   python3 packaging/internal/verification/prepare-python-test-environment.py
-  UV_PROJECT_ENVIRONMENT="$PWD/build/documentation/python" \
-    uv sync --locked --project docs/internal/tooling --python "$(command -v python3)"
+  uv sync --locked --project config/knowledge --python "$(command -v python3)"
   uv sync --locked --project config/kotlin-semantic-coverage/tooling --python "$(command -v python3)"
-  npm ci --ignore-scripts --engine-strict --prefix docs/internal/tooling/markdown
   local start=$SECONDS
   # The init script visits every project's configurations. Isolated projects requires
   # the configuration cache, so disable both for this one preparation invocation.

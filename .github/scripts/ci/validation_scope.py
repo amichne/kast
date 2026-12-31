@@ -17,47 +17,20 @@ ROOT = Path(__file__).resolve().parents[3]
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 # Audited authored site inputs. Adding a page requires reviewing its product consumers.
 # The docs lane checks installer examples. Generated schemas stay outside.
-DOCUMENTATION_PATHS = frozenset(
-    {
-        "docs/public/agents.mdx",
-        "docs/public/answers.mdx",
-        "docs/public/baselines.mdx",
-        "docs/public/callbacks.mdx",
-        "docs/public/callers.mdx",
-        "docs/public/diagnostics.mdx",
-        "docs/public/edits.mdx",
-        "docs/public/find-uses.mdx",
-        "docs/public/fix-errors.mdx",
-        "docs/public/forbid-calls.mdx",
-        "docs/public/how-it-works.mdx",
-        "docs/public/implementations.mdx",
-        "docs/public/index.mdx",
-        "docs/public/inspections.mdx",
-        "docs/public/lambda-callers.mdx",
-        "docs/public/migration.mdx",
-        "docs/public/module-boundaries.mdx",
-        "docs/public/queries.mdx",
-        "docs/public/reference.mdx",
-        "docs/public/reuse-index.mdx",
-        "docs/public/review-changes.mdx",
-        "docs/public/shared-callers.mdx",
-        "docs/public/stability.mdx",
-        "docs/public/test-calls.mdx",
-        "docs/public/updates.mdx",
-        "docs/public/use.mdx",
-        "docs/public/value-flow.mdx",
-        "docs/public/workspace-settings.mdx",
-    }
-)
+DOCUMENTATION_PATHS = frozenset({
+    "docs/public/answers.mdx",
+    "docs/public/commands.mdx",
+    "docs/public/evidence.mdx",
+    "docs/public/fix-problems.mdx",
+    "docs/public/index.mdx",
+})
 
 # These inputs include their navigation and installer-example consumers in the documentation lane.
 # verify_documentation.py retains those direct checks without product assembly.
 DOCUMENTATION_CONSUMER_PATHS = frozenset({
-    "docs/public/docs.json", "docs/public/sidebar-toggle.js", "docs/public/results.js", "docs/results.json",
-    ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
-    "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
-    "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
-    "docs/static-query-execution.md",
+    "docs/public/docs.json", "docs/AGENTS.md", ".github/scripts/ci/AGENTS.md", "README.md",
+    "guidance/development.md", "guidance/documentation.md", "guidance/guide-maintenance.md", "guidance/host-reads.md",
+    "guidance/queries.md", "guidance/release.md",
 })
 
 

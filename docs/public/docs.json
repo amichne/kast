@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "maple",
   "name": "Kast",
-  "description": "Let your coding agent look up Kotlin and Java code the way you do in an IDE. Find every use of a declaration, and know whether the list is complete.",
+  "description": "Let your coding agent ask the Kotlin compiler which code uses what, and know whether the list is complete.",
   "colors": {
     "primary": "#3154C7",
     "light": "#8FA7FF",
@@ -29,74 +29,13 @@
   "navigation": {
     "groups": [
       {
-        "group": "Get started",
+        "group": "Kast",
         "pages": [
           "index",
-          "agents",
-          "use",
-          "how-it-works",
-          "answers"
-        ]
-      },
-      {
-        "group": "Guides",
-        "pages": [
-          {
-            "group": "Understand code",
-            "icon": "folder-search",
-            "expanded": false,
-            "pages": [
-              "find-uses",
-              "callers",
-              "implementations",
-              "value-flow",
-              "lambda-callers"
-            ]
-          },
-          {
-            "group": "Change code",
-            "icon": "file-pen-line",
-            "expanded": false,
-            "pages": [
-              "module-boundaries",
-              "forbid-calls",
-              "edits",
-              "diagnostics",
-              "inspections",
-              "test-calls",
-              "review-changes"
-            ]
-          },
-          {
-            "group": "Build queries",
-            "icon": "list-filter",
-            "expanded": false,
-            "pages": [
-              "queries",
-              "shared-callers",
-              "callbacks"
-            ]
-          },
-          {
-            "group": "Manage Kast",
-            "icon": "sliders-horizontal",
-            "expanded": false,
-            "pages": [
-              "updates",
-              "workspace-settings",
-              "baselines",
-              "reuse-index"
-            ]
-          }
-        ]
-      },
-      {
-        "group": "Reference and help",
-        "pages": [
-          "reference",
-          "stability",
-          "migration",
-          "fix-errors"
+          "answers",
+          "commands",
+          "evidence",
+          "fix-problems"
         ]
       }
     ]
@@ -120,69 +59,45 @@
     },
     "links": [
       {
-        "header": "Get started",
+        "header": "Use Kast",
         "items": [
           {
-            "label": "Overview and setup",
+            "label": "Start",
             "href": "/"
-          },
-          {
-            "label": "Connect an agent",
-            "href": "/agents"
-          },
-          {
-            "label": "Tasks for your agent",
-            "href": "/use"
-          },
-          {
-            "label": "How Kast works",
-            "href": "/how-it-works"
           },
           {
             "label": "Read an answer",
             "href": "/answers"
+          },
+          {
+            "label": "Commands",
+            "href": "/commands"
           }
         ]
       },
       {
-        "header": "Guides",
+        "header": "Check and repair",
         "items": [
           {
-            "label": "Find uses",
-            "href": "/find-uses"
+            "label": "Evidence",
+            "href": "/evidence"
           },
           {
-            "label": "Trace callers",
-            "href": "/callers"
-          },
-          {
-            "label": "Follow a value",
-            "href": "/value-flow"
-          },
-          {
-            "label": "Review a diff",
-            "href": "/review-changes"
+            "label": "Fix a problem",
+            "href": "/fix-problems"
           }
         ]
       },
       {
-        "header": "Reference and help",
+        "header": "Contact",
         "items": [
           {
-            "label": "CLI reference",
-            "href": "/reference"
+            "label": "Open an issue",
+            "href": "https://github.com/amichne/kast/issues"
           },
           {
-            "label": "Declared effect sets",
-            "href": "/callbacks"
-          },
-          {
-            "label": "Troubleshooting",
-            "href": "/fix-errors"
-          },
-          {
-            "label": "Security",
-            "href": "https://github.com/amichne/kast/security"
+            "label": "Report a security problem",
+            "href": "https://github.com/amichne/kast/security/advisories/new"
           }
         ]
       }
@@ -216,16 +131,120 @@
   },
   "redirects": [
     {
+      "source": "/agents",
+      "destination": "/#set-up"
+    },
+    {
+      "source": "/use",
+      "destination": "/"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/answers"
+    },
+    {
+      "source": "/find-uses",
+      "destination": "/commands"
+    },
+    {
+      "source": "/callers",
+      "destination": "/commands"
+    },
+    {
+      "source": "/implementations",
+      "destination": "/commands"
+    },
+    {
+      "source": "/value-flow",
+      "destination": "/commands"
+    },
+    {
+      "source": "/lambda-callers",
+      "destination": "/answers#close-a-gap"
+    },
+    {
+      "source": "/module-boundaries",
+      "destination": "/commands"
+    },
+    {
+      "source": "/forbid-calls",
+      "destination": "/commands#keep-a-rule"
+    },
+    {
+      "source": "/edits",
+      "destination": "/commands#change-code"
+    },
+    {
+      "source": "/diagnostics",
+      "destination": "/commands"
+    },
+    {
+      "source": "/inspections",
+      "destination": "/commands"
+    },
+    {
+      "source": "/test-calls",
+      "destination": "/commands#ask-about-a-whole-set"
+    },
+    {
+      "source": "/review-changes",
+      "destination": "/commands"
+    },
+    {
+      "source": "/queries",
+      "destination": "/commands#ask-about-a-whole-set"
+    },
+    {
+      "source": "/shared-callers",
+      "destination": "/commands#ask-about-a-whole-set"
+    },
+    {
+      "source": "/callbacks",
+      "destination": "/answers#close-a-gap"
+    },
+    {
+      "source": "/updates",
+      "destination": "/commands#manage-kast"
+    },
+    {
+      "source": "/workspace-settings",
+      "destination": "/commands#manage-kast"
+    },
+    {
+      "source": "/baselines",
+      "destination": "/commands#manage-kast"
+    },
+    {
+      "source": "/reuse-index",
+      "destination": "/commands#manage-kast"
+    },
+    {
+      "source": "/reference",
+      "destination": "/commands"
+    },
+    {
+      "source": "/stability",
+      "destination": "/commands#what-stays-the-same"
+    },
+    {
+      "source": "/migration",
+      "destination": "/commands#what-stays-the-same"
+    },
+    {
+      "source": "/fix-errors",
+      "destination": "/fix-problems"
+    },
+    {
       "source": "/project-map",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/simulator.html",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/simulator",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/glossary",
@@ -233,31 +252,31 @@
     },
     {
       "source": "/reference/api",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/reference/callback-observations",
-      "destination": "/lambda-callers"
+      "destination": "/answers#close-a-gap"
     },
     {
       "source": "/reference/callbacks",
-      "destination": "/callbacks"
+      "destination": "/answers#close-a-gap"
     },
     {
       "source": "/reference/change",
-      "destination": "/edits"
+      "destination": "/commands#change-code"
     },
     {
       "source": "/reference/cli",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/compatibility",
-      "destination": "/stability"
+      "destination": "/commands#what-stays-the-same"
     },
     {
       "source": "/reference/composition",
-      "destination": "/queries"
+      "destination": "/commands#ask-about-a-whole-set"
     },
     {
       "source": "/reference/evidence-boundaries",
@@ -269,11 +288,11 @@
     },
     {
       "source": "/reference/integrations",
-      "destination": "/agents"
+      "destination": "/#set-up"
     },
     {
       "source": "/reference/lifecycles",
-      "destination": "/workspace-settings"
+      "destination": "/commands#manage-kast"
     },
     {
       "source": "/reference/limits",
@@ -281,19 +300,19 @@
     },
     {
       "source": "/reference/management",
-      "destination": "/updates"
+      "destination": "/commands#manage-kast"
     },
     {
       "source": "/reference/mcp-catalog",
-      "destination": "/agents"
+      "destination": "/#set-up"
     },
     {
       "source": "/reference/program-tracing",
-      "destination": "/value-flow"
+      "destination": "/commands"
     },
     {
       "source": "/reference/query-pipelines",
-      "destination": "/queries"
+      "destination": "/commands#ask-about-a-whole-set"
     },
     {
       "source": "/reference/responses",
@@ -301,35 +320,35 @@
     },
     {
       "source": "/reference/schemas",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/search",
-      "destination": "/find-uses"
+      "destination": "/commands"
     },
     {
       "source": "/reference/source-map",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/staleness",
-      "destination": "/queries"
+      "destination": "/commands#ask-about-a-whole-set"
     },
     {
       "source": "/reference/symbols",
-      "destination": "/find-uses"
+      "destination": "/commands"
     },
     {
       "source": "/reference/troubleshooting",
-      "destination": "/fix-errors"
+      "destination": "/fix-problems"
     },
     {
       "source": "/reference/walkthrough",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/search",
-      "destination": "/find-uses"
+      "destination": "/commands"
     },
     {
       "source": "/start",
@@ -337,39 +356,39 @@
     },
     {
       "source": "/troubleshooting",
-      "destination": "/fix-errors"
+      "destination": "/fix-problems"
     },
     {
       "source": "/change",
-      "destination": "/review-changes"
+      "destination": "/commands"
     },
     {
       "source": "/query-pipelines",
-      "destination": "/queries"
+      "destination": "/commands#ask-about-a-whole-set"
     },
     {
       "source": "/workspaces",
-      "destination": "/workspace-settings"
+      "destination": "/commands#manage-kast"
     },
     {
       "source": "/developers",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/agent-harnesses",
-      "destination": "/agents"
+      "destination": "/#set-up"
     },
     {
       "source": "/architecture/:slug*",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/explanation/:slug*",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/how-to/:slug*",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/tutorials/:slug*",
@@ -377,35 +396,35 @@
     },
     {
       "source": "/concepts/:slug*",
-      "destination": "/use"
+      "destination": "/"
     },
     {
       "source": "/api-reference/:slug*",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/callables/:slug*",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/models/:slug*",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/internals/:slug*",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/examples/:slug*",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/reference/callables.openapi.json",
-      "destination": "/reference"
+      "destination": "/commands"
     },
     {
       "source": "/examples/:slug*",
-      "destination": "/reference"
+      "destination": "/commands"
     }
   ]
 }

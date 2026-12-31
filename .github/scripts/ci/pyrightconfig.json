@@ -1,7 +1,7 @@
 {
   "pythonVersion": "3.12",
   "typeCheckingMode": "strict",
-  "extraPaths": ["../../../experiments/host-work", "../../../experiments/first-answer", "../../../experiments/mac-baseline"],
+  "extraPaths": ["../../../experiments/host-work", "../../../experiments/evidence"],
   "include": [
     "required_checks.py",
     "directory_toolchains.py",
@@ -29,8 +29,7 @@
     "verification_plan.py",
     "rollout.py",
     "../../../experiments/host-work",
-    "../../../experiments/first-answer",
-    "../../../experiments/mac-baseline",
+    "../../../experiments/evidence",
     "../../../config/workspace-baseline/publication.py",
     "../../../distribution/release/run_product_gate.py"
   ],

@@ -47,5 +47,16 @@ For a live write, begin with [the IntelliJ bindings](intellij/change/src/main/ko
 
 The [process adapter](../platform/process/) starts the prepared command. Inside IntelliJ, both entry modes use the [Host](../host/AGENTS.md).
 
-Read the [native fixture rules](intellij/relation/NATIVE_FIXTURES.md) before changing compiler inputs.
 Check the [fixture switch](../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) and inspect actual test results before reporting coverage.
+
+## Native fixtures
+
+Run `mise run gradle :relation:intellij:nativeFixtureTest --tests '*NativeCallbackRowTest'`. `check` runs the same classes in shards. The ordinary `test` task runs none of them.
+
+- The fixtures run headless on the exact `idea-platform-build` of the version catalog, in K2 mode, with only the Java, Kotlin and TOML plugins. Each task keeps its IDE state below `build/native-test/`.
+- `-PnativeFixtureIdeaHome=PATH` selects an extracted distribution of that same build and reads it only. `admitNativeFixtureIdea` rejects another build. For an empty classpath or a build mismatch, look for an old value in `~/.gradle/gradle.properties`.
+- Light fixtures extend `NewLightKotlinCodeInsightFixtureTestCase`. Module, library and scope cases extend `HeavyPlatformTestCase`. Never use `KotlinCoreEnvironment`: it has neither the indexes nor the persistent VFS.
+- First prove a nonempty control at the exact file and offset. An empty result can otherwise mean that the index did not see the source.
+- Cancel or expire inside a native callback, with the injected clock. Do not use a sleep, a longer deadline or a timing threshold.
+- A search count covers the production scope and callback boundary. It states nothing about dependency capture, retention or transport.
+- `:relation:intellij:compileDeclaredEffectFixture` owns the dependency archive that relation and Host fixtures share. Copy it for each case.

@@ -56,11 +56,6 @@ class PublicSkillCommandDriftTest {
         assertTrue("kast query --ref \"\$ref\" --relation callers $selection --json" in section)
         val example = "kast query --name target --relation callers $selection"
         assertTrue(example in publicCliHelp(PublicCliCommandId.DECLARED_EFFECTS_CHECK))
-        val page = Files.readString(Path.of("../../../docs/public/callbacks.mdx"))
-        val referenceSection = page.substringAfter("\n## Write a declared effect set\n").substringBefore("\n## ")
-        val publicEffectSet = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
-        assertEquals(set, Json.decodeFromString<DeclaredEffectSetDocument>(publicEffectSet.groupValues[1]))
-        assertTrue(example in referenceSection)
         val rule = set.rules.values.single()
         assertEquals("steps.step", rule.id.value)
         assertEquals("demo.Steps", rule.callable.owner.value)
@@ -107,23 +102,23 @@ class PublicSkillCommandDriftTest {
     }
 
     @Test
-    fun `each request file of the public documentation is admitted as the command reads it`() {
-        for (page in listOf("test-calls.mdx", "queries.mdx")) {
-            val files =
-                Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL)
-                    .findAll(Files.readString(Path.of("../../../docs/public/$page")))
-                    .map { it.groupValues[1] }
-                    .filter { "\"request\"" in it }
-                    .toList()
-            assertEquals(1, files.size, page)
-            assertAdmittedAsRead(files.single())
+    fun `every query command on the website parses with the shipped CLI`() {
+        val pages =
+            Files.list(Path.of("../../../docs/public")).use { files ->
+                files.filter { it.toString().endsWith(".mdx") }.sorted().toList()
+            }
+        val commands = pages.flatMap { semanticCommands(Files.readString(it).replace("```shell\n", "```sh\n")) }
+        assertTrue(commands.size >= 2, "expected the website's commands, found ${commands.size}")
+        for (argv in commands) {
+            val parsed = parsePublicCliArguments(argv)
+            assertTrue(parsed is Refinement.Refined, "$argv -> $parsed")
         }
     }
 
     /** Binds each parameter that the document declares to a value of its type. */
     private fun assertAdmittedAsRead(document: String) {
         val values =
-            mapOf("module" to "orders", "target" to "v1:function:shop.orders.refund:(shop.orders.Order)").filterKeys {
+            mapOf("target" to "v1:function:shop.orders.refund:(shop.orders.Order)").filterKeys {
                 "\"$it\"" in document
             }
         val argv = listOf("query", "plan", "--request", "-") + values.map { (name, value) -> "--bind=$name=$value" }

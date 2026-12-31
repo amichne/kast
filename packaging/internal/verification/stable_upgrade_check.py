@@ -1,6 +1,6 @@
 """Upgrade the baseline stable release to one candidate, with a Kotlin query before and after.
 
-Release gate 3 of docs/release-checklist.md. The stable release is the one that
+Release gate 3 of guidance/release.md. The stable release is the one that
 `config/ci/acceptance-baseline.json` pins. On an Apple silicon Mac, the published Homebrew formula
 installs it. On Linux, the root `install.sh` does. The installed command then upgrades itself. Each
 run uses a disposable HOME and downloads published builds. It needs one coding agent on PATH.

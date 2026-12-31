@@ -1,0 +1,150 @@
+"""Prove that each wrong record or page is refused, and that the committed records and pages agree."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from collections.abc import Callable
+from pathlib import Path
+
+import evidence
+from decoding import ContractError, as_object
+from evidence import EvidenceError, Run
+
+HERE = Path(__file__).resolve().parent
+ID = "agent-answers"
+
+
+class Copy:
+    """A disposable copy of the records and of the pages that show them."""
+
+    def __init__(self, directory: Path) -> None:
+        self.repository = directory
+        self.root = directory / "experiments/evidence"
+        shutil.copytree(HERE, self.root, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(evidence.REPOSITORY / "docs/public", directory / "docs/public")
+        shutil.copy(evidence.REPOSITORY / "README.md", directory)
+        shutil.copytree(HERE.parent / "answer-truth/cases", directory / "experiments/answer-truth/cases")
+
+    def edit(self, path: str, old: str, new: str) -> None:
+        target = self.repository / path
+        content = target.read_text(encoding="utf-8")
+        if old not in content:
+            raise AssertionError(f"{path} does not hold {old}")
+        target.write_text(content.replace(old, new, 1), encoding="utf-8")
+
+    def faults(self) -> list[str]:
+        return evidence.faults(self.repository, self.root)
+
+
+class EvidenceTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.copy = Copy(Path(directory.name))
+
+    def refused(self, fault: str) -> None:
+        self.assertTrue(any(line.startswith(fault) for line in self.copy.faults()), self.copy.faults())
+
+    def test_the_committed_records_and_pages_agree(self) -> None:
+        self.assertEqual([], self.copy.faults())
+
+    def test_a_wrong_row_changes_the_claim_and_the_page(self) -> None:
+        path = self.copy.root / "uses-accuracy/observations.tsv"
+        lines = path.read_text().splitlines()
+        row = next(number for number, line in enumerate(lines) if "\tCOMPILED\t" in line)
+        lines[row] = lines[row].replace("EXACT_COMPLETE", "WRONG_COMPLETE")
+        path.write_text("\n".join(lines) + "\n")
+        self.refused("CLAIM_FAILS: complete-lists-are-exact")
+        self.refused("PAGE_DIFFERS: docs/public/evidence.mdx")
+
+    def test_a_changed_case_file_makes_the_record_old(self) -> None:
+        self.copy.edit("experiments/answer-truth/cases/tool-suites.json", "{", "{ ")
+        self.refused("INPUT_CHANGED")
+
+    def test_a_value_that_a_person_typed_is_refused(self) -> None:
+        self.copy.edit("docs/public/evidence.mdx", 'data-evidence="agent-answers.trusted.treatment">20<', 'data-evidence="agent-answers.trusted.treatment">21<')
+        self.refused("PAGE_DIFFERS")
+
+    def test_a_number_without_a_record_is_refused(self) -> None:
+        page = self.copy.repository / "docs/public/evidence.mdx"
+        page.write_text(page.read_text() + "\nKast is right 99.9% of the time.\n")
+        self.refused("UNMARKED_NUMBER: docs/public/evidence.mdx states 99.9%")
+
+    def test_a_mark_that_the_check_cannot_read_is_refused(self) -> None:
+        page = self.copy.repository / "docs/public/evidence.mdx"
+        page.write_text(page.read_text() + "\n<b data-evidence='agent-answers.trusted.treatment'>twenty</b>\n")
+        self.refused("UNREAD_MARK")
+
+    def test_a_removed_claim_sentence_is_refused(self) -> None:
+        self.copy.edit("docs/public/evidence.mdx", "**Time.** The study does not show that Kast saves time", "is short")
+        self.refused("CLAIM_NOT_STATED: docs/public/evidence.mdx does not hold the sentence of no-time-saving-shown")
+
+    def test_an_experiment_without_a_claim_is_refused(self) -> None:
+        shutil.copytree(self.copy.root / ID, self.copy.root / "another")
+        self.refused("UNUSED_EXPERIMENT: no claim rests on another")
+
+    def test_a_second_result_is_refused(self) -> None:
+        shutil.copy(self.copy.root / ID / "observations.tsv", self.copy.root / ID / "observations-2.tsv")
+        with self.assertRaisesRegex(EvidenceError, "NOT_ONE_RECORD"):
+            self.copy.faults()
+
+    def test_a_result_beside_the_harness_is_refused(self) -> None:
+        shutil.copy(self.copy.root / ID / "observations.tsv", self.copy.root.parent / "answer-truth/run.tsv")
+        self.refused("RESULT_OUTSIDE_EVIDENCE: answer-truth/run.tsv")
+
+    def test_no_record_is_a_failure(self) -> None:
+        for name in ("agent-answers", "lists-accuracy", "uses-accuracy"):
+            shutil.rmtree(self.copy.root / name)
+        with self.assertRaisesRegex(EvidenceError, "NO_RECORDS"):
+            self.copy.faults()
+
+    def test_a_test_needs_a_plan_from_before_the_run(self) -> None:
+        self.change(lambda record: record.update(plan="none"))
+        with self.assertRaisesRegex(ContractError, "needs a plan"):
+            self.copy.faults()
+
+    def test_a_result_without_a_plan_cannot_carry_a_tested_claim(self) -> None:
+        def describe(record: dict[str, object]) -> None:
+            measures = as_object(record["measures"], ID)
+            record["measures"] = {**measures, "trusted": {**as_object(measures["trusted"], ID), "test": "described"}}
+
+        self.change(describe)
+        with self.assertRaisesRegex(EvidenceError, "WRONG_SUPPORT"):
+            self.copy.faults()
+
+    def change(self, edit: Callable[[dict[str, object]], object]) -> None:
+        path = self.copy.root / ID / "experiment.json"
+        record = json.loads(path.read_text())
+        edit(record)
+        path.write_text(json.dumps(record))
+
+    def test_accept_replaces_the_record_and_refuses_an_older_run(self) -> None:
+        rows = self.copy.root / ID / "observations.tsv"
+        new = self.copy.repository / "new.tsv"
+        new.write_text(rows.read_text().replace("CAUTIOUS", "TRUSTED"))
+        run = Run("2027-01-05", "0.0.9999", "a" * 40, "b" * 40)
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            evidence.accept(self.copy.root, ID, new, run, "c" * 40, self.copy.repository)
+        self.assertIn("agent-answers.trusted.treatment: 20 -> 21", printed.getvalue())
+        self.assertEqual(new.read_text(), rows.read_text())
+        self.refused("PAGE_DIFFERS")
+        with self.assertRaisesRegex(EvidenceError, "OLDER_RUN"):
+            evidence.accept(self.copy.root, ID, new, Run("2026-01-01", "0", "a" * 40, "b" * 40), "c" * 40, self.copy.repository)
+
+    def test_a_refused_record_leaves_the_kept_one(self) -> None:
+        kept = (self.copy.root / ID / "observations.tsv").read_text()
+        bad = self.copy.repository / "bad.tsv"
+        bad.write_text("id\tkast_verdict\nx\tTRUSTED\n")
+        with self.assertRaises(ContractError):
+            evidence.accept(self.copy.root, ID, bad, Run("2027-01-05", "1", "a" * 40, "b" * 40), "c" * 40, self.copy.repository)
+        self.assertEqual(kept, (self.copy.root / ID / "observations.tsv").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

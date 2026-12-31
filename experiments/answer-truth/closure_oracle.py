@@ -48,6 +48,7 @@ from typing import Any, assert_never
 import answer_truth as truth
 import compiler_oracle as compiler
 from callsite_oracle import JvmMethod
+from compiler_oracle import tsv
 
 Record = dict[str, Any]
 MODULE = "core/core"
@@ -846,6 +847,21 @@ GRADERS: Mapping[Relation, Callable[[Expected, Record], Verdict]] = {
 }
 
 
+def observations(rows: Sequence[Mapping[str, object]]) -> str:
+    """One row for each question. An answer that leaves out calls says so, thus it is not a complete list."""
+
+    def grade(value: str) -> str:
+        match Grade(value):
+            case Grade.EXACT:
+                return "EXACT"
+            case Grade.WRONG | Grade.WRONG_ROW:
+                return "WRONG"
+            case Grade.NOT_COMPLETE | Grade.EXCLUDES_CALLS | Grade.DECLARED:
+                return "NOT_COMPLETE"
+
+    return tsv(["id", "list", "grade"], [[f"{row['relation']}:{row['id']}", row["relation"], grade(str(row["grade"]))] for row in rows])
+
+
 def command_report(arguments: argparse.Namespace) -> None:
     expected = load_expected(arguments)
     rows = []
@@ -860,6 +876,8 @@ def command_report(arguments: argparse.Namespace) -> None:
             print(f"{relation.value:16} " + "  ".join(f"{g.value}={counts[g.value]}" for g in Grade))
     if arguments.out:
         Path(arguments.out).write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
+    if arguments.observations:
+        arguments.observations.write_text(observations(rows), encoding="utf-8")
 
 
 def main(argv: Sequence[str]) -> None:
@@ -879,6 +897,7 @@ def main(argv: Sequence[str]) -> None:
         else:
             command.add_argument("--answers", required=True)
             command.add_argument("--out")
+            command.add_argument("--observations", type=Path, help="the rows for `mise run evidence accept lists-accuracy`")
     arguments = parser.parse_args(argv)
     arguments.run(arguments)
 

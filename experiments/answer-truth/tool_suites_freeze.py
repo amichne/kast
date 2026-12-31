@@ -34,19 +34,21 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from pathlib import Path
 
-import answer_truth as truth  # First, because it adds the directory of `callsite_oracle`.
+import answer_truth as truth
 import batch_oracle
 import closure_oracle
 import compiler_oracle as oracle
 import replacement_workspace as replacement
 from answer_truth import JvmMethod
-from name_frequency import KONSIST
 from tool_suites import Case, Suite, Workspace, freeze
 
 SEED = 20261229
 REPOSITORY = "https://github.com/http4k/http4k"
 REVISION = "3200e87303028fd098792f49eca11711aa678037"
 MODULE = "core/core"
+KONSIST_REPOSITORY = "https://github.com/LemonAppDev/konsist"
+KONSIST_REVISION = "d292a43d7bc25b6558a692bd4bf8a8b2e4042cda"
+KONSIST_MODULE = "lib"
 MAIN = f"{MODULE}/src/main/kotlin/org/http4k"
 Files = Mapping[str, Sequence[str]]
 
@@ -477,8 +479,8 @@ class UntestedQuestion:
 
 
 _HTTP4K_TESTS = (f"{MODULE}/src/test",)
-_KONSIST_MAIN = f"{KONSIST.path}/src/main/kotlin/com/lemonappdev/konsist"
-_KONSIST_TESTS = tuple(f"{KONSIST.path}/src/{name}" for name in ("test", "apiTest", "integrationTest", "konsistTest"))
+_KONSIST_MAIN = f"{KONSIST_MODULE}/src/main/kotlin/com/lemonappdev/konsist"
+_KONSIST_TESTS = tuple(f"{KONSIST_MODULE}/src/{name}" for name in ("test", "apiTest", "integrationTest", "konsistTest"))
 UNTESTED = (
     *(UntestedQuestion(f"http4k-{name}", Workspace.HTTP4K, f"{MAIN}/{name}", _HTTP4K_TESTS) for name in ("core", "lens", "filter", "routing")),
     *(UntestedQuestion(f"konsist-{name.replace('/', '-')}", Workspace.KONSIST, f"{_KONSIST_MAIN}/{name}", _KONSIST_TESTS)
@@ -778,10 +780,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     given = Prepared(arguments.http4k, arguments.http4k_batch, arguments.konsist, arguments.konsist_batch, arguments.baselines)
     check_revision(given.http4k, REVISION)
-    check_revision(given.konsist, KONSIST.revision)
+    check_revision(given.konsist, KONSIST_REVISION)
     cases = all_cases(given)
     freeze(cases, {"http4k": {"repository": REPOSITORY, "revision": REVISION}, "seed": SEED, "replacement_seed": replacement.SEED,
-                   "konsist": {"repository": KONSIST.repository, "revision": KONSIST.revision}})
+                   "konsist": {"repository": KONSIST_REPOSITORY, "revision": KONSIST_REVISION}})
     for case in cases:
         print(case.id, case.size, sep="\t")
     return 0

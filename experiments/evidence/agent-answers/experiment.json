@@ -1,0 +1,99 @@
+{
+  "question": "Does an agent with Kast give more answers that a person can act on without a check?",
+  "method": "The same agent answers each question one time with Kast and one time with source tools only. A trusted answer is an exact list that the agent calls complete. The answer keys come from the compiler and from class files.",
+  "limits": [
+    "One model ran, claude-sonnet-5-6, at medium effort.",
+    "The questions come from two projects, http4k and Konsist.",
+    "Nine of the questions were used to improve Kast before the run.",
+    "Each question asks for a list that text search does not give directly."
+  ],
+  "run": {
+    "date": "2026-12-31",
+    "kast": "0.0.6463",
+    "commit": "c8b0f2357734695f966192efe313f9218821dfdf",
+    "harness": "4f93a8759b95db39c4c43c80b06d635fd453fec7"
+  },
+  "plan": "4f93a8759b95db39c4c43c80b06d635fd453fec7",
+  "subjects": [
+    {
+      "repository": "http4k/http4k",
+      "revision": "3200e87303028fd098792f49eca11711aa678037"
+    },
+    {
+      "repository": "LemonAppDev/konsist",
+      "revision": "d292a43d7bc25b6558a692bd4bf8a8b2e4042cda"
+    }
+  ],
+  "inputs": {
+    "experiments/answer-truth/cases/tool-suites.json": "f3d0f1704f12ce8ac6611a0c35683ba5fa7409de4f6b5bec119af1d522eedd1b"
+  },
+  "measures": {
+    "trusted": {
+      "kind": "paired-share",
+      "treatment": {
+        "kast_verdict": [
+          "TRUSTED"
+        ]
+      },
+      "baseline": {
+        "source_verdict": [
+          "TRUSTED"
+        ]
+      },
+      "among": {},
+      "test": "one-sided"
+    },
+    "wrong-kast": {
+      "kind": "share",
+      "hit": {
+        "kast_verdict": [
+          "WARNED",
+          "MISLEADING",
+          "TIMED_OUT"
+        ]
+      },
+      "among": {}
+    },
+    "wrong-source": {
+      "kind": "share",
+      "hit": {
+        "source_verdict": [
+          "WARNED",
+          "MISLEADING",
+          "TIMED_OUT"
+        ]
+      },
+      "among": {}
+    },
+    "misleading-kast": {
+      "kind": "share",
+      "hit": {
+        "kast_verdict": [
+          "MISLEADING"
+        ]
+      },
+      "among": {}
+    },
+    "misleading-source": {
+      "kind": "share",
+      "hit": {
+        "source_verdict": [
+          "MISLEADING"
+        ]
+      },
+      "among": {}
+    },
+    "cost": {
+      "kind": "paired-ratio",
+      "treatment": "kast_usd",
+      "baseline": "source_usd",
+      "unit": "usd"
+    },
+    "time": {
+      "kind": "paired-ratio",
+      "treatment": "kast_seconds",
+      "baseline": "source_seconds",
+      "unit": "seconds"
+    }
+  }
+}

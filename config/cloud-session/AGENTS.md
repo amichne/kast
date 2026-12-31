@@ -1,0 +1,56 @@
+---
+type: Engineering Guide
+title: "Linux development sessions"
+description: "Read before preparing a Linux workspace, giving it remote access, or changing its setup or image."
+resource: "repo://config/cloud-session"
+tags: [kast, navigation]
+timestamp: "2026-12-31T23:30:00Z"
+source_revision: c0c122b95589164ac2e409edbcdda92f5ff72536
+code_sources:
+  - path: .agents/resume
+  - path: .agents/setup
+  - path: .devcontainer/devcontainer.json
+  - path: .github/workflows/dev-image.yml
+  - path: config/ci/tasks/cloud-session.toml
+  - path: config/cloud-session/access
+  - path: config/cloud-session/environment
+  - path: config/cloud-session/image
+  - path: config/cloud-session/kast-cloud-tools
+  - path: config/cloud-session/setup
+  - path: config/cloud-session/verify
+---
+
+# Linux development sessions
+
+## Scope
+
+Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools, and the [seed](../cloud-seed/AGENTS.md) holds Gradle state and an index. Keep checkouts, worktrees and sign-ins outside both.
+
+## Set up
+
+- Run `.agents/setup` as the development user with `sudo`, in a dedicated home. A Claude cloud session runs `config/cloud-session/setup`. Run setup again after a pin changes or a tool is missing. `.agents/resume` only checks.
+- Set `DEV_SEED` to `auto`, `required` or `off`, and `DEV_PROFILE` to `thin` (2 CPUs, 8 GiB), `standard` (4 CPUs, 16 GiB) or `evaluation` (8 CPUs, 32 GiB).
+- Set `KAST_WORKSPACE_PREPARATION_WAIT=indefinite` when the provider has no deadline. Keep `GRADLE_USER_HOME` unset.
+- After `SEED_INCOMPLETE`, start with a fresh home. Never put a seed over an existing cache or edit index paths.
+- Besides the package registries, the network policy must allow `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `dl.google.com`, `tuf-repo-cdn.sigstore.dev`, `deb.debian.org`, `ghcr.io` and `pkg-containers.githubusercontent.com`.
+- A container rebuild can replace the home. Save work first. Keep sibling worktrees under `/workspaces` in Codespaces.
+
+## Trust boundaries
+
+- The dev container is privileged for nested Docker. Use it only with trusted code on an isolated host.
+- Sign in after creation. Keep credentials in private user storage. Never put home directories, agent state, key files, pairing codes or other secrets in a commit, a prebuild or an image input.
+- Give an untrusted reviewer a separate container with only a read-only mount of a `git clone --no-local` at the commit. Give it no implementation mount and no credentials. A detached worktree shares Git metadata, so it is not a boundary.
+- For a trusted review, use a detached worktree and `codex --sandbox read-only --ask-for-approval never`. Compare `git status --porcelain` of the implementation before and after.
+- Enter a remote-control pairing code only in a trusted client.
+- Use `config/cloud-session/access connect` only with a tailnet whose rules let only the intended client use SSH as the development user. That account has `sudo`. Only `connect` can enroll a machine. Open no public listener or port.
+- Pass an auth key as a private, one-time key file, or on standard input: `printf '%s' "$TS_AUTHKEY" | env -u TS_AUTHKEY config/cloud-session/access connect /dev/stdin`. Then run `unset TS_AUTHKEY`.
+- Keep `/var/lib/kast-tailnet` private to one workspace. It holds the identity of the node.
+- To disconnect, run `rm -f ~/.local/state/kast-tailnet-enabled` and `sudo tailscale --socket=/var/lib/kast-tailnet/socket logout`. `rex server stop` ends all its sessions, so save work first.
+- Send no synthetic activity to prevent a suspension.
+
+## Change the setup or the image
+
+- Commit first. `mise run dev-image:build` uses only the allowlist in [image](image). Never add a home or a working tree to it.
+- Run `mise run cloud-session:verify`. For the image, set `DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) DEV_SEED=auto`. For a cold run, set `DEV_SEED=off`.
+- `CLOUD_SESSION_CASE=matching` builds the nearest seeded ancestor with its own seed. `earlier` builds `HEAD` with the seed of an ancestor. A push can start the check before its new seed exists. Then run the workflow again after the Cloud seed workflow passes.
+- Only a passing build of `main` promotes the image digest.

@@ -7,6 +7,7 @@ import json
 import random
 import shutil
 import socket
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -582,6 +583,19 @@ class RunTest(unittest.TestCase):
             (out / "a.kast.result.json").write_text("{}", encoding="utf-8")
             with self.assertRaisesRegex(agent.SetupError, "RUN_UNKNOWN"):
                 runner.bind(out, now)
+
+    def test_warming_accepts_a_partial_answer_and_refuses_a_failure(self):
+        kast = agent.Kast(Path("kast"), Path("installation"), Path("store"))
+        sessions = [planned for planned in runner.plan(suites.load(), 1)["pairs"] if planned.case.workspace is suites.Workspace.HTTP4K][:1]
+        for code, ready in ((0, True), (10, True), (2, False)):
+            answered = subprocess.CompletedProcess([], code, stdout="{}", stderr="")
+            with self.subTest(code=code), unittest.mock.patch.object(runner, "checkout", lambda _: Path(".")), \
+                    unittest.mock.patch.object(runner.subprocess, "run", lambda *_, **__: answered):
+                if ready:
+                    self.assertEqual({"http4k"}, set(runner.warm(sessions, kast)))
+                else:
+                    with self.assertRaisesRegex(agent.SetupError, "KAST_NOT_READY: http4k"):
+                        runner.warm(sessions, kast)
 
     def test_the_limit_stops_the_run_before_the_next_session(self):
         with tempfile.TemporaryDirectory() as made:

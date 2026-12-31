@@ -118,7 +118,7 @@ def main() -> int:
     everything = build_files(builds)
     rules: dict[str, Rule] = {
         "each push": lambda _: True,
-        "the filter in docs/public/baselines.mdx": documented,
+        "the documented path filter": documented,
         "files that Kast digests now": seen_by_kast,
         "all build files": everything,
         "all build files without build tests": scripts_only(everything, builds),

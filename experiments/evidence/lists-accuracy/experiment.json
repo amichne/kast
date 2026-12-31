@@ -1,0 +1,50 @@
+{
+  "question": "Is each list that Kast calls complete exact, also when it is not a list of uses?",
+  "method": "The compiler and the class files give the expected list of callers, callees, implementations, overridden members, uses through an override, absent names, and references between modules.",
+  "limits": [
+    "The questions come from one project, http4k.",
+    "The run kept the totals of each kind of list, so the record has no row for each question.",
+    "The run used Kast 1.0.2, which is older than the other records."
+  ],
+  "run": {
+    "date": "2026-12-28",
+    "kast": "1.0.2",
+    "commit": "24af03e41672f0f108771fa6446679e3b8b4d2f8",
+    "harness": "24af03e41672f0f108771fa6446679e3b8b4d2f8"
+  },
+  "plan": "none",
+  "subjects": [
+    {
+      "repository": "http4k/http4k",
+      "revision": "3200e87303028fd098792f49eca11711aa678037"
+    }
+  ],
+  "inputs": {
+    "experiments/answer-truth/cases/compiler-http4k-core.json": "016396ddf434977dd452e0500f4d6425e9b1de0047e02dc98502e298307483f9"
+  },
+  "measures": {
+    "wrong": {
+      "kind": "share",
+      "hit": {
+        "grade": [
+          "WRONG"
+        ]
+      },
+      "among": {
+        "grade": [
+          "EXACT",
+          "WRONG"
+        ]
+      }
+    },
+    "not-complete": {
+      "kind": "share",
+      "hit": {
+        "grade": [
+          "NOT_COMPLETE"
+        ]
+      },
+      "among": {}
+    }
+  }
+}

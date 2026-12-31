@@ -1,7 +1,0 @@
-// Lets a marked class compile, and lets javac report the mark. Applied by oracle.py only.
-allprojects {
-    afterEvaluate {
-        tasks.withType(JavaCompile).configureEach { options.compilerArgs += ["-Xlint:deprecation", "-Xmaxwarns", "10000"] }
-        tasks.matching { it.hasProperty("compilerOptions") }.configureEach { compilerOptions.allWarningsAsErrors.set(false) }
-    }
-}

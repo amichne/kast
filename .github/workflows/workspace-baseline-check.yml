@@ -8,7 +8,7 @@ on:
       - .github/workflows/workspace-baseline.yml
       - .github/workflows/workspace-baseline-check.yml
       - config/workspace-baseline/**
-      - '!config/workspace-baseline/README.md'
+      - '!config/workspace-baseline/AGENTS.md'
       - fixtures/workspace-baseline/**
       - packaging/workspace-tools.Dockerfile
 

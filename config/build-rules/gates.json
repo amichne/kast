@@ -173,9 +173,9 @@
     "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/callArgumentPosition/defaultArg.kt",
     "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/contracts.kt",
     "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/lambdaParameters.kt",
-    "experiments/natural-tasks/oracle-sample/src/sample/Formatter.kt",
-    "experiments/natural-tasks/oracle-sample/src/sample/Main.kt",
-    "experiments/natural-tasks/oracle-sample/src/sample/Shapes.kt",
-    "experiments/natural-tasks/oracle-sample/src/sample/Util.kt"
+    "experiments/answer-truth/oracle-sample/src/sample/Formatter.kt",
+    "experiments/answer-truth/oracle-sample/src/sample/Main.kt",
+    "experiments/answer-truth/oracle-sample/src/sample/Shapes.kt",
+    "experiments/answer-truth/oracle-sample/src/sample/Util.kt"
   ]
 }

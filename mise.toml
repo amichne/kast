@@ -9,7 +9,7 @@ go = "1.27.5"
 _.path = ["{{config_root}}/bin"]
 
 [task_config]
-includes = ["config/ci/tasks/dev.toml", "config/ci/tasks/release.toml", "config/ci/tasks/ci.toml", "config/ci/tasks/docs.toml", "config/ci/tasks/composed.toml", "config/ci/tasks/prepared-checkout.toml", "config/ci/tasks/first-answer.toml", "config/ci/tasks/cloud-seed.toml", "config/ci/tasks/cloud-session.toml", "config/ci/tasks/site-migration.toml", "config/ci/tasks/answer-truth.toml", "config/ci/tasks/kast-rules.toml", "config/ci/tasks/mac-baseline.toml"]
+includes = ["config/ci/tasks/dev.toml", "config/ci/tasks/release.toml", "config/ci/tasks/ci.toml", "config/ci/tasks/docs.toml", "config/ci/tasks/composed.toml", "config/ci/tasks/prepared-checkout.toml", "config/ci/tasks/cloud-seed.toml", "config/ci/tasks/cloud-session.toml", "config/ci/tasks/answer-truth.toml", "config/ci/tasks/kast-rules.toml"]
 
 # CI installs the tools each job needs. Running a task must not fetch unrelated tools.
 [settings]

@@ -1,6 +1,6 @@
 """Runs the planned comparison of the tool suites, one session at a time. A run costs money.
 
-`tool-suites.md` holds the plan. One Kast can be installed at a time, so the sessions are in three blocks: half of arm `kast-before`,
+One Kast can be installed at a time, so the sessions are in three blocks: half of arm `kast-before`,
 all pairs of `source` and `kast`, and the other half of `kast-before`. The seed decides the rest of the order.
 
 Each session has its own result file in the output directory. A second run of a block skips the sessions that have an answer.
@@ -47,6 +47,8 @@ SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
 BLOCKS = ("before-1", "pairs", "before-2")
 # What the limit counts for a session that ended without a known cost. It is more than twice the mean of the most expensive arm so far.
 UNKNOWN_USD = 2.0
+# Kast exits 10 for a valid request without a complete proof. The warming query needs only an answer of the Host.
+HOST_ANSWERED = frozenset({0, 10})
 
 
 @dataclass(frozen=True)
@@ -142,7 +144,7 @@ def warm(sessions: Sequence[Planned], kast: Kast) -> dict[str, float]:
         started = time.monotonic()
         asked = subprocess.run([str(kast.command), "query", "--all", "--kind", "function", "--in", directory, "--return-type", "kotlin.Boolean",
                                 "--accepted-completeness=partial", "--json"], cwd=checkout(workspace), capture_output=True, text=True, check=False)
-        if asked.returncode != 0:
+        if asked.returncode not in HOST_ANSWERED:
             raise SetupError(f"KAST_NOT_READY: {workspace.value}: {asked.stdout[-300:]}")
         seconds[workspace.value] = round(time.monotonic() - started, 1)
     return seconds

@@ -13,9 +13,9 @@ x-slopsentral-claims: |
     in control-go/internal/frontend/AGENTS.md#scope
     pins lines control-go/internal/frontend/run.go#L191-L194
 
-  claim child-routing "Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation."
+  claim child-routing "For a command that neither Go nor the coordinator serves, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation."
     in control-go/internal/frontend/AGENTS.md#scope
-    pins lines control-go/internal/frontend/run.go#L94-L100
+    pins lines control-go/internal/frontend/run.go#L133-L142
 ---
 
 # Control command dispatch
@@ -25,7 +25,7 @@ x-slopsentral-claims: |
 Start in [Run](run.go) before changing a command in the [JVM parser](../../../kotlin/apps/management/AGENTS.md).
 
 The Go `installs` predicate requires an option immediately after `install` and at least one argument claimed by the installer, so `install skill` falls through.
-Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation.
+For a command that neither Go nor the coordinator serves, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation.
 
 Check [argument classification](invocation.go) and [catalog admission](catalog.go) together. Preserve argv and the caller’s working directory. Cover terminal output and piped output separately.
 [record.go](record.go) appends one JSON line for each command that reads or changes code, while `~/.local/state/kast/records` exists.

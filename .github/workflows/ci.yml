@@ -76,6 +76,9 @@ jobs:
       - name: Reject stale generated files
         run: mise run ci:generated
 
+      - name: Reject a stale claim, a link that leaves the website, and a number without a record
+        run: mise run ci:knowledge
+
       - name: Require the agent tools to stay in the host model
         run: mise run ci:host-model
 

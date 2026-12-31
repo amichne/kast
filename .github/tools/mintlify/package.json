@@ -8,7 +8,7 @@
     "node": "24.21.0"
   },
   "scripts": {
-    "test": "node --test test-runtime.mjs test-tables.mjs test-results.mjs"
+    "test": "node --test test-runtime.mjs test-tables.mjs"
   },
   "dependencies": {
     "mint": "4.3.206"

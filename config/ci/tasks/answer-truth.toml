@@ -1,6 +1,6 @@
 # Answer-truth tasks for .github/workflows/answer-truth.yml and tool-suites.yml. The contract is in config/ci/tasks/ci.toml.
 # config/answer-truth/answer-truth describes each command and its settings, and
-# experiments/answer-truth/README.md#checks-in-ci describes the two checks.
+# experiments/AGENTS.md describes the two checks.
 
 ["answer-truth:select"]
 extends = "fixed"

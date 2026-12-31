@@ -11,14 +11,8 @@
 # recipe-rejections
 /agent-tools/skills/kast/scripts/recipe-rejections.sh linguist-generated generator=recipe-rejections
 
-# glossary
-/docs/GLOSSARY.md linguist-generated generator=glossary
-
 # installer
 /install.sh linguist-generated generator=installer
-
-# overview-figures
-/docs/public/images/value/*.svg linguist-generated generator=overview-figures
 
 # platform-lines
 /kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
@@ -67,3 +61,6 @@
 # This verbatim Kotlin snapshot links into the upstream generator tree.
 # Keep its original bytes and check Kast-authored links in the surrounding guide.
 /config/kotlin-semantic-coverage/upstream/Readme.md -knowledge-links
+
+# A link of a website page is an address of the website. `config/knowledge/surfaces.py` checks these links.
+/docs/public/*.mdx -knowledge-links
