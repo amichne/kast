@@ -24,7 +24,7 @@ import argparse
 import json
 import statistics
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -40,13 +40,17 @@ GIB = 1 << 30
 SAME_MEMORY = 0.05
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, order=True)
 class Cell:
-    """The trials of one subject, revision and arm."""
+    """The trials of one subject, revision and arm on one platform. The order of the fields is the order of the rows."""
 
+    platform: str
     subject: str
     revision: str
     arm: str
+
+    def __str__(self) -> str:
+        return f"{self.platform} {self.subject} {self.revision} {self.arm}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,11 +59,15 @@ class Trial:
     block: int
     # What must be equal in every trial of a report, by name. A difference makes the times incomparable.
     conditions: Mapping[str, str]
-    # What must be equal in every trial of one cell.
+    # What must be equal in every trial of one platform.
+    equipment: Mapping[str, str]
+    # What must be equal in every trial of one subject and revision, also between arms and platforms.
     sources: Mapping[str, str]
     # The index that the Host started from, and what the restore says about each component.
     seed: str
     receipt: str
+    # The digest of the `kast` command.
+    command: str | None
     # The runtime of the installed Kast. A trial that failed before the installation has none.
     runtime: str | None
     attempt: str
@@ -78,6 +86,11 @@ class Trial:
     rate_limited: bool
     received_gib: float | None
     peak_gib: float | None
+
+    @property
+    def machine_kind(self) -> tuple[str, str]:
+        """The processor and the cloud, which is the last part of a kernel name such as `7.0.0-1018-aws`."""
+        return self.processor, self.kernel.rpartition("-")[2]
 
     @property
     def valid(self) -> bool:
@@ -157,12 +170,14 @@ def read_trial(directory: Path) -> Trial:
     receipt = as_object(root["baseline"], where).get("receipt", "ABSENT")
     checks = read_checks(directory)
     return Trial(
-        cell=Cell(text(subject, "id", where), text(subject, "revision", where), arm),
+        cell=Cell(text(root, "platform", where), text(subject, "id", where), text(subject, "revision", where), arm),
         block=positive(root, "block", where),
         conditions={
             "design": text(root, "designDigest", where),
             "Kast build": text(root, "requestedBuild", where),
             "harness": text(harness, "commit", where) + (" with local changes" if field(harness, "changed", where) is True else ""),
+        },
+        equipment={
             "runner image": str(settings.get("ImageVersion", "none")),
             "machine": f"{text(machine, 'system', where)} {text(machine, 'architecture', where)}, {positive(machine, 'cores', where)} cores",
         },
@@ -171,6 +186,7 @@ def read_trial(directory: Path) -> Trial:
         },
         seed=seed,
         receipt=receipt if isinstance(receipt, str) else json.dumps(receipt, sort_keys=True),
+        command=text(as_object(field(as_object(root["kast"], where), "command", where), where), "sha256", where) if "kast" in root else None,
         runtime=text(as_object(root["kast"], where), "runtimeSha256", where) if "kast" in root else None,
         attempt=str(settings.get("GITHUB_RUN_ATTEMPT", "1")),
         checks=frozenset(checks),
@@ -219,24 +235,30 @@ def memory_differences(name: str, found: Iterable[Trial]) -> list[str]:
     return [f"- {name}: the trials differ in the memory: {sizes[0]:.1f} to {sizes[-1]:.1f} GiB"]
 
 
-def planned(design: trial.Design, trials: int) -> list[tuple[Cell, int]]:
+def planned(design: trial.Design, trials: int, platforms: Collection[str]) -> list[tuple[Cell, int]]:
     """Every trial that a full result has, in the order of the matrix."""
-    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design)]
+    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design) if cell.platform in platforms]
 
 
 def planned_cells(design: trial.Design) -> list[Cell]:
-    return [Cell(subject, revision.value, arm) for subject in subject_ids() for revision in design.revisions for arm in design.arms]
+    return [
+        Cell(platform.name, subject, revision.value, name)
+        for platform in design.platforms for subject in subject_ids() for revision in design.revisions
+        for name, arm in design.arms.items() if platform.name in arm.phases
+    ]
 
 
-def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: bool) -> list[str]:
-    """The rule of design.json, which was there before the first comparison."""
+def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, platforms: Collection[str], full: bool) -> list[str]:
+    """The rule of design.json, which was there before the first comparison. Each platform has its own result."""
     rule = design.comparison
     lines: list[str] = []
-    for arm in sorted(set(design.arms) - {rule.control}):
+    rows: dict[tuple[str, str], list[Cell]] = {}
+    for cell in planned_cells(design):
+        if cell.arm != rule.control and cell.platform in platforms:
+            rows.setdefault((cell.arm, cell.platform), []).append(cell)
+    for (arm, platform), found in rows.items():
         slower: list[str] = []
-        for cell in planned_cells(design):
-            if cell.arm != arm:
-                continue
+        for cell in found:
             candidate = [item for item in cells.get(cell, ()) if item.valid]
             control = [item for item in cells.get(replace(cell, arm=rule.control), ()) if item.valid]
             name = f"{cell.subject} {cell.revision}"
@@ -246,13 +268,15 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: b
                 slower.append(f"{name} has a trial that a server slowed with HTTP 429")
             elif max(item.seconds for item in candidate) >= min(item.seconds for item in control):
                 slower.append(f"{name} has a time of `{arm}` that is not below each time of `{rule.control}`")
+            elif len({item.machine_kind for item in candidate} & {item.machine_kind for item in control}) < rule.shared_machine_kinds:
+                slower.append(f"{name} has no processor of one cloud that ran both arms, so the machines can be the cause")
         if not full:
             slower.append("the result is not full")
-        lines.append(f"- `{arm}` against `{rule.control}`: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
+        lines.append(f"- `{arm}` against `{rule.control}` on {platform}: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
     return lines or [f"There is no arm to compare with `{rule.control}`."]
 
 
-def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int) -> tuple[str, bool]:
+def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int, platforms: Collection[str]) -> tuple[str, bool]:
     """The text of the report, and whether nothing is absent and nothing failed."""
     if not trials:
         raise HarnessError(f"NO_TRIALS: no directory has a manifest; without one: {list(unread)}")
@@ -264,33 +288,46 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         cells.setdefault(item.cell, []).append(item)
     places = [(item.cell, item.block) for item in trials]
     if len(places) != len(set(places)):
-        raise HarnessError("DUPLICATE_TRIAL: two directories have the same subject, revision, arm and block")
+        raise HarnessError("DUPLICATE_TRIAL: two directories have the same platform, subject, revision, arm and block")
     mixed = differences("all trials", [item.conditions for item in trials])
-    mixed += memory_differences("all trials", trials)
-    mixed += differences("all valid trials", [{"Kast runtime": str(item.runtime)} for item in trials if item.valid])
-    for cell, found in cells.items():
-        mixed += differences(f"{cell.subject} {cell.revision} {cell.arm}", [item.sources for item in found])
-    expected = planned(design, wanted)
+    for name in sorted({item.cell.platform for item in trials}):
+        mixed += differences(f"all trials on {name}", [item.equipment for item in trials if item.cell.platform == name])
+        mixed += memory_differences(f"all trials on {name}", [item for item in trials if item.cell.platform == name])
+        # A build has another runtime and command for each platform.
+        mixed += differences(
+            f"all valid trials on {name}", [
+                {"Kast runtime": str(item.runtime), "Kast command": str(item.command)}
+                for item in trials if item.valid and item.cell.platform == name
+            ]
+        )
+    for question in sorted({(item.cell.subject, item.cell.revision) for item in trials}):
+        mixed += differences(" ".join(question), [item.sources for item in trials if (item.cell.subject, item.cell.revision) == question])
+    expected = planned(design, wanted, platforms)
+    equipment = {
+        name: sorted({f"{item.equipment['machine']}, image `{item.equipment['runner image']}`" for item in trials if item.cell.platform == name})
+        for name in {item.cell.platform for item in trials}
+    }
     lines = [
         "# First correct, complete answer", "",
-        *(f"- {name.capitalize()}: {', '.join(f'`{value}`' for value in sorted({item.conditions[name] for item in trials}))}" for name in trials[0].conditions), "",
+        *(f"- {name.capitalize()}: {', '.join(f'`{value}`' for value in sorted({item.conditions[name] for item in trials}))}" for name in trials[0].conditions),
+        *(f"- {name}: {', '.join(value)}" for name, value in sorted(equipment.items())), "",
         "All times are seconds. A summary is the median and, in parentheses, the range. Only `MATCHED` trials have a time.", "",
-        "| Subject | Revision | Arm | Valid | First answer | Each time | Install | Wait and answer | Gradle import | Indexing | Received GiB | Peak memory GiB |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Platform | Subject | Revision | Arm | Valid | First answer | Each time | Before the question | Wait and answer | Gradle import | Indexing | Received GiB | Peak memory GiB |",
+        "|" + " --- |" * 13,
     ]
     problems = [*mixed, *(f"- No manifest: `{name}`" for name in unread)]
-    for cell in sorted({cell for cell, _ in expected} | set(cells), key=lambda item: (item.subject, item.revision, item.arm)):
+    for cell in sorted({cell for cell, _ in expected} | set(cells)):
         found = cells.get(cell, [])
         valid = [item for item in found if item.valid]
         summary = ["not combined"] * 7 if mixed else [
-            spread([item.seconds for item in valid]), spread([total(item.phases, "install") for item in valid]),
+            spread([item.seconds for item in valid]), spread([sum(seconds for name, seconds in item.phases if name != "answer") for item in valid]),
             spread([total(item.phases, "answer") for item in valid]), spread([total(item.spans, "gradle-import") for item in valid]),
             spread([total(item.spans, "indexing") for item in valid]), known(item.received_gib for item in valid), known(item.peak_gib for item in valid),
         ]
         times = ", ".join(f"{item.seconds:.0f}" for item in valid) or "none"
-        lines.append("| " + " | ".join([cell.subject, cell.revision, cell.arm, f"{len(valid)} of {len(found)}", summary[0], times, *summary[1:]]) + " |")
+        lines.append("| " + " | ".join([cell.platform, cell.subject, cell.revision, cell.arm, f"{len(valid)} of {len(found)}", summary[0], times, *summary[1:]]) + " |")
     for item in trials:
-        name = f"{item.cell.subject} {item.cell.revision} {item.cell.arm}, block {item.block}"
+        name = f"{item.cell}, block {item.block}"
         if not item.valid:
             problems.append(f"- {name}: `{item.outcome}`" + "".join(f"\n  - {row[:300]}" for row in item.detail[:5]))
         if item.attempt != "1":
@@ -299,28 +336,43 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         # The checks run in the first block, as the workflow says.
         if item.block == 1:
             problems += [f"- {name}: the check `{check}` has no result" for check in CHECKS if check not in item.checks]
-    problems += [f"- {cell.subject} {cell.revision} {cell.arm}, block {block}: no trial" for cell, block in expected if (cell, block) not in places]
+    problems += [f"- {cell}, block {block}: no trial" for cell, block in expected if (cell, block) not in places]
     if keys != "success":
         problems.append(f"- The check of the answer keys: `{keys}`")
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
     lines += ["## Problems", "", *(problems or ["None. Each planned trial is valid, and the controls, the builds and the answer keys passed."])]
-    lines += ["", "## Comparison", "", *compare(cells, design, not problems)]
+    lines += ["", "## Comparison", "", *compare(cells, design, platforms, not problems)]
     lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 9]
     lines += [
-        f"| {cell.subject} {cell.revision} {cell.arm} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
+        f"| {cell} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
         f"| {item.receipt[:600].replace('|', ' ')} | {'yes' if item.rate_limited else 'no'} | {item.processor} | {item.kernel} | {item.ram_gib:.1f} |"
-        for cell, found in sorted(cells.items(), key=lambda entry: (entry[0].subject, entry[0].revision, entry[0].arm)) for item in found
+        for cell, found in sorted(cells.items()) for item in found
     ]
     if wanted < design.trials:
         lines += ["", f"**This run shows that the harness works. It is not the measurement:** it has {wanted} of the {design.trials} trials of each row."]
+    if absent := [platform.name for platform in design.platforms if platform.name not in platforms]:
+        lines += ["", f"This run did not include {', '.join(absent)}."]
     if problems:
         lines += ["", "**This is not a full result.**"]
     return "\n".join(lines) + "\n", not problems
 
 
-def matrix(trials: int) -> str:
+def selected(design: trial.Design, names: Sequence[str]) -> Collection[str]:
+    known_names = [platform.name for platform in design.platforms]
+    if unknown := sorted(set(names) - set(known_names)):
+        raise HarnessError(f"UNKNOWN_PLATFORM: {unknown}; design.json has {known_names}")
+    return names or known_names
+
+
+def matrix(trials: int, platforms: Collection[str]) -> str:
+    design = trial.load_design()
+    by_name = {platform.name: platform for platform in design.platforms}
     rows: list[Mapping[str, object]] = [
-        {"subject": cell.subject, "revision": cell.revision, "arm": cell.arm, "block": block} for cell, block in planned(trial.load_design(), trials)
+        {
+            "platform": cell.platform, "runner": by_name[cell.platform].runner, "home": by_name[cell.platform].home,
+            "subject": cell.subject, "revision": cell.revision, "arm": cell.arm, "block": block,
+        }
+        for cell, block in planned(design, trials, platforms)
     ]
     return json.dumps(rows)
 
@@ -328,7 +380,9 @@ def matrix(trials: int) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     modes = parser.add_subparsers(dest="mode", required=True)
-    modes.add_parser("matrix").add_argument("--trials", type=int)
+    rows = modes.add_parser("matrix")
+    rows.add_argument("--trials", type=int, help="trials of each row; default design.json")
+    rows.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
     for name in ("trial", "controls", "builds", "judge"):
         mode = modes.add_parser(name)
         mode.add_argument("--subject", choices=subject_ids(), required=True)
@@ -347,6 +401,7 @@ def main() -> int:
     combined.add_argument("--out", type=Path, required=True)
     combined.add_argument("--keys", choices=("success", "failure", "cancelled", "skipped", "not-run"), required=True)
     combined.add_argument("--trials", type=int, help="valid trials that each row needs; default design.json")
+    combined.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
     combined.add_argument("directories", type=Path, nargs="+")
     arguments = parser.parse_args()
     try:
@@ -359,12 +414,15 @@ def main() -> int:
 def dispatch(arguments: argparse.Namespace) -> int:
     match arguments.mode:
         case "matrix":
-            print(matrix(arguments.trials or trial.load_design().trials))
+            design = trial.load_design()
+            print(matrix(arguments.trials or design.trials, selected(design, arguments.platforms)))
             return 0
         case "report":
             present = [path for path in arguments.directories if (path / "manifest.json").is_file()]
             unread = [path.name for path in arguments.directories if path not in present]
-            body, full = report([read_trial(path) for path in present], unread, arguments.keys, arguments.trials or trial.load_design().trials)
+            design = trial.load_design()
+            wanted, platforms = arguments.trials or design.trials, selected(design, arguments.platforms)
+            body, full = report([read_trial(path) for path in present], unread, arguments.keys, wanted, platforms)
             arguments.out.write_text(body)
             print(body)
             return 0 if full else 1

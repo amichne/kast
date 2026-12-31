@@ -76,6 +76,9 @@ jobs:
       - name: Reject stale generated files
         run: mise run ci:generated
 
+      - name: Require the agent tools to stay in the host model
+        run: mise run ci:host-model
+
       - name: Select checks
         id: scope
         shell: bash

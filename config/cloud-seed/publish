@@ -22,12 +22,20 @@ sign_in() { # registry scope
     "https://ghcr.io/token?scope=repository:$repository:$1" | jq -er .token)
 }
 
-# Reads a manifest into a file and sets status to 200 or 404. Any other answer is a failure, not an absent tag.
-manifest() { # reference, file
-  status=$(curl -sSL --retry 3 -o "$2" -w '%{http_code}' -H "Authorization: Bearer $token" -H "Accept: $types" \
-    "https://ghcr.io/v2/$repository/manifests/$1")
+# Reads a document into a file and sets status to 200 or 404. Any other answer is a failure, not an absent tag.
+# ghcr.io sometimes does not know a document that it has. A 404 is an answer only after it repeats: without that,
+# a promotion would see no current tag, and it could move the tag backwards.
+document() { # path, file, optional accept header
+  local delay
+  for delay in 1 2 4 ''; do
+    status=$(curl -sSL --retry 3 -o "$2" -w '%{http_code}' -H "Authorization: Bearer $token" -H "Accept: ${3:-*/*}" \
+      "https://ghcr.io/v2/$repository/$1")
+    [[ $status == 404 && -n $delay ]] || break
+    sleep "$delay"
+  done
   [[ $status == 200 || $status == 404 ]] || fail "REGISTRY_FAILED: status $status for $1"
 }
+manifest() { document "manifests/$1" "$2" "$types"; } # reference, file
 
 digest_of() { echo "sha256:$(sha256sum "$1" | cut -d' ' -f1)"; }
 
@@ -35,9 +43,8 @@ digest_of() { echo "sha256:$(sha256sum "$1" | cut -d' ' -f1)"; }
 revision_of() { # manifest file, required home
   local config
   config=$(jq -er .config.digest "$1")
-  curl -fsSL --retry 3 -o "$work/config.json" -H "Authorization: Bearer $token" \
-    "https://ghcr.io/v2/$repository/blobs/$config"
-  [[ $(digest_of "$work/config.json") == "$config" ]] || fail "CONFIG_MISMATCH: $config"
+  document "blobs/$config" "$work/config.json"
+  [[ $status == 200 && $(digest_of "$work/config.json") == "$config" ]] || fail "CONFIG_MISMATCH: $config"
   jq -e --arg home "$2" '.config.Labels["io.github.amichne.kast.seed.home"] == $home' "$work/config.json" >/dev/null \
     || fail "SEED_LAYOUT_MISMATCH: $config was not made for $2"
   jq -er '.config.Labels["org.opencontainers.image.revision"]' "$work/config.json"

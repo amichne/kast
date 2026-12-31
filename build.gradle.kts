@@ -313,12 +313,14 @@ val installedProductTest = tasks.register<Exec>("installedProductTest") {
 }
 
 // Resolve tools from this invocation, rather than the daemon's original process environment.
-fun validationExecutable(command: String) = layout.file(providers.environmentVariable("PATH").map { searchPath ->
+fun validationExecutablePath(command: String) = providers.environmentVariable("PATH").map { searchPath ->
     searchPath.split(java.io.File.pathSeparator)
         .map { java.io.File(it, command) }
         .firstOrNull { it.isFile && it.canExecute() }
-        ?.absoluteFile ?: throw GradleException("Validation executable is unavailable: $command")
-})
+        ?.absolutePath ?: throw GradleException("Validation executable is unavailable: $command")
+}
+
+fun validationExecutable(command: String) = layout.file(validationExecutablePath(command).map { java.io.File(it) })
 
 val validationEnvironment = providers.environmentVariable("PATH").zip(providers.environmentVariable("HOME")) { path, home ->
     mapOf("PATH" to path, "HOME" to home, "LC_ALL" to "C", "PYTHONDONTWRITEBYTECODE" to "1")
@@ -386,13 +388,16 @@ val packagingTestModules = listOf(
 val packagingTestModulePath =
     packagingTestModules.joinToString(java.io.File.pathSeparator) { layout.projectDirectory.dir(it).asFile.absolutePath }
 
-val offlineInstallerTools = providers.exec {
-    workingDir(layout.projectDirectory)
-    setEnvironment(validationEnvironment.get())
-    environment("PYTHONPATH", packagingTestModulePath)
-    commandLine(validationExecutable("python3").get().asFile, "-c",
-        "import json; from installer_fixture import admitted_tools; print(json.dumps({name: str(path) for name, path in admitted_tools().items()}))")
-}.standardOutput.asText.map { Json.decodeFromString<Map<String, String>>(it) }
+val offlineInstallerTools = providers.of(support.tasks.ToolAnswer::class) {
+    parameters {
+        workingDirectory.set(layout.projectDirectory)
+        environment.putAll(validationEnvironment)
+        environment.put("PYTHONPATH", packagingTestModulePath)
+        executable.set(validationExecutablePath("python3"))
+        arguments.set(listOf("-c",
+            "import json; from installer_fixture import admitted_tools; print(json.dumps({name: str(path) for name, path in admitted_tools().items()}))"))
+    }
+}.map { Json.decodeFromString<Map<String, String>>(it) }
 
 tasks.withType<SealedVerificationTask>().configureEach {
     if (name in offlineInstallerChecks) {
@@ -522,9 +527,16 @@ val documentationMarkdownDependencies = tasks.register<Exec>("documentationMarkd
 
 val documentationEnvironment = layout.buildDirectory.dir("documentation/python")
 val documentationPythonVersion = providers.fileContents(layout.projectDirectory.file(".python-version")).asText.map { it.trim() }
-val documentationPython = providers.exec {
-    commandLine(validationExecutable("uv").get().asFile, "python", "find", "--system", documentationPythonVersion.get())
-}.standardOutput.asText.map { it.trim() }
+val documentationPython = providers.of(support.tasks.ToolAnswer::class) {
+    parameters {
+        workingDirectory.set(layout.projectDirectory)
+        environment.putAll(validationEnvironment)
+        environment.putAll(providers.environmentVariable("UV_PYTHON_INSTALL_DIR")
+            .map { directory -> mapOf("UV_PYTHON_INSTALL_DIR" to directory) }.orElse(emptyMap()))
+        executable.set(validationExecutablePath("uv"))
+        arguments.set(documentationPythonVersion.map { version -> listOf("python", "find", "--system", version) })
+    }
+}
 
 val documentationPythonDependencies = tasks.register<Exec>("documentationPythonDependencies") {
     group = "verification"
