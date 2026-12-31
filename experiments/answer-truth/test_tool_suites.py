@@ -167,7 +167,8 @@ class AgentTest(unittest.TestCase):
     def confined(self, arm, root):
         """The sandbox of a session of the arm, and small files for each thing that it can see or not."""
         kast = agent.Kast(root / "bin/kast", root / "kast", root / "store")
-        for path in (root / "work/src/a.kt", root / "work/build/a.class", root / "records/r", root / "bin/kast", root / "store/s", kast.skill / "SKILL.md"):
+        for path in (root / "work/src/a.kt", root / "work/build/a.class", root / "records/r", root / "bin/kast", root / "store/s", kast.skill / "SKILL.md",
+                     kast.skill / "scripts/kast-recipe"):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("text", encoding="utf-8")
         (root / "session").mkdir()
@@ -177,15 +178,16 @@ class AgentTest(unittest.TestCase):
             return sandbox.Sandbox.write(agent.isolation(arm, root / "work", place, root / "records", kast, ()), root / "rules")
 
     def test_each_arm_loses_the_answers_and_only_source_loses_kast(self):
-        installed = "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast/SKILL.md"
-        answers = (suites.CASES, "records/r", "work/build/a.class", installed, Path("/tmp"))
-        kast = ("bin/kast", "store/s", "session/skill/SKILL.md")
+        installed = "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast"
+        answers = (suites.CASES, "records/r", "work/build/a.class", f"{installed}/SKILL.md", Path("/tmp"))
+        # `kast find`, `kast uses` and each other recipe run this file of the installed skill.
+        kast = ("bin/kast", "store/s", "session/skill/SKILL.md", f"{installed}/scripts/kast-recipe")
         # A session can list the build output, and it can open nothing there.
         inputs = ("work/src/a.kt", "work", "work/build", "session/inputs/rule.json", "session/tmp")
         for arm, reach in ((agent.Arm.SOURCE, False), (agent.Arm.KAST, True), (agent.Arm.GUIDED, True)):
             with self.subTest(arm), tempfile.TemporaryDirectory() as made:
                 found = self.seen(arm, Path(made), *answers, *kast, *inputs)
-                self.assertEqual([False] * 5 + [reach] * 3 + [True] * 5, [state == "readable" for state in found], found)
+                self.assertEqual([False] * 5 + [reach] * 4 + [True] * 5, [state == "readable" for state in found], found)
 
     def test_a_session_lists_the_names_of_the_build_output(self):
         with tempfile.TemporaryDirectory() as made:
