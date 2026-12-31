@@ -748,6 +748,17 @@ val hostWorkTest = tasks.register<Exec>("hostWorkTest") {
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/host-work", "-p", "test_*.py")
 }
 
+val firstAnswerTest = tasks.register<Exec>("firstAnswerTest") {
+    dependsOn(preparePythonTestEnvironment)
+    group = "verification"
+    description = "Checks that the first-answer harness accepts only the correct, complete answer of the right revision."
+    inputs.dir(layout.projectDirectory.dir("experiments/first-answer"))
+    // The harness uses the strict JSON readers of the Host work measurement, and its recorded answers describe this fixture.
+    inputs.dir(layout.projectDirectory.dir("experiments/host-work"))
+    inputs.dir(layout.projectDirectory.dir("fixtures/prepared-checkout"))
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/first-answer", "-p", "test_*.py")
+}
+
 val macBaselineTest = tasks.register<Exec>("macBaselineTest") {
     dependsOn(preparePythonTestEnvironment)
     group = "verification"
@@ -757,8 +768,8 @@ val macBaselineTest = tasks.register<Exec>("macBaselineTest") {
 }
 
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, hostWorkTest, macBaselineTest,
-        kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, hostWorkTest, firstAnswerTest,
+        macBaselineTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

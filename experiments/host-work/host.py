@@ -142,7 +142,7 @@ class Installation:
 
 
 def read_installation() -> Installation:
-    tool("kast")
+    """Read the installation below HOME. This needs no `kast` on PATH; a caller that runs `kast` requires it itself."""
     share = home() / ".local/share"
     delivered = share / "kast/installation/share/kast"
     if not delivered.is_dir():

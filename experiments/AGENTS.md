@@ -31,6 +31,11 @@ Keep smoke results separate from analysis data.
 [Host work](host-work/README.md) counts the work of a Host for a fixed command, and compares it with kept records.
 Use `mise run host-work measure` for a performance change. It starts no agent, and it measures your checkout, so the next rule does not apply to it.
 
+## Measure the first answer
+
+[First answer](first-answer/README.md) measures the time from a fresh checkout to the first correct, complete answer.
+It starts no agent. Its answer keys come from the Kotlin compiler.
+
 ## Run on the latest main
 
 Before every evaluation run, update to the latest `main` and install Kast from it. A result from an older

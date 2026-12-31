@@ -17,6 +17,7 @@ WORKFLOWS = ROOT / ".github/workflows"
 
 class Failure(StrEnum):
     UNADMITTED_STEP = "UNADMITTED_STEP"
+    HIDDEN_FAILURE = "HIDDEN_FAILURE"
     UNKNOWN_TASK = "UNKNOWN_TASK"
     UNUSED_TASK = "UNUSED_TASK"
     TASK_FILE_NOT_INCLUDED = "TASK_FILE_NOT_INCLUDED"
@@ -91,6 +92,19 @@ def workflow_steps(directory: Path = WORKFLOWS) -> list[tuple[str, str]]:
     return steps
 
 
+def hidden_failures(directory: Path) -> Iterator[Violation]:
+    """Steps that pipe a task into the summary in a shell without pipefail, so the step passes when the task fails.
+
+    GitHub sets pipefail only for a step that names `shell: bash`. A step without `shell` runs `bash -e`.
+    """
+    for path in sorted((*directory.glob("*.yml"), *directory.glob("*.yaml"))):
+        for job_id, job in (yaml.safe_load(path.read_text()).get("jobs") or {}).items():
+            for index, step in enumerate(job.get("steps") or []):
+                if normalize(step.get("run", "")).endswith(_SUMMARY_SUFFIX) and step.get("shell") != "bash":
+                    yield Violation(Failure.HIDDEN_FAILURE, f"{path.name}:{job_id}:{step.get('name') or index}",
+                                    "add `shell: bash` to the step, so tee cannot hide the task's failure")
+
+
 def step_task(command: str) -> str | None:
     """The task a step runs, or None when the step is not an admitted task invocation."""
     body = command.removesuffix(_SUMMARY_SUFFIX)
@@ -153,6 +167,7 @@ def violations(root: Path = ROOT) -> list[Violation]:
             found.append(Violation(Failure.UNKNOWN_TASK, location, task))
         else:
             used.add(task)
+    found.extend(hidden_failures(workflows))
     for name, definition in declared.items():
         for dependency in references(definition):
             used.add(dependency)
