@@ -1,0 +1,7 @@
+#!/bin/sh
+here=$(cd "$(dirname "$0")" && pwd)
+sh "$here/gradlew.real" "$@"
+status=$?
+echo "daemons end $(date -u +%T)"
+sh "$here/gradlew.real" --stop
+exit $status

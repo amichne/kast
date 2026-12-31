@@ -125,13 +125,18 @@ sys.exit(0 if (plan["decision"], plan.get("digest")) == ("RESTORE", sys.argv[1])
     exit 1
   fi
   status=0
-  ( while sleep 45; do
+  ( set +e +o pipefail; while sleep 45; do
+      sudo lsof -nP -a -iTCP -c Runner -c provisio -Fn | sed -n 's/^n/sample:   runner /p' | sort -u
+      sudo pfctl -vsr 2>/dev/null | grep -A1 "^block" | grep Packets | sed 's/^/sample:   blocked/'
       echo "sample: $(date -u +%T) $(sysctl -n vm.swapusage vm.loadavg | tr '\n' ' ') free $(memory_pressure -Q | tail -1 | grep -o '[0-9]*%')"
       ps -axo rss=,pcpu=,etime=,command= | sort -rn | head -5 | awk '{ r=$1; $1=""; printf "sample:   %d MiB %s\n", r/1024, substr($0, 1, 110) "..." substr($0, length($0)-60) }'
     done ) &
   sampler=$!
   echo "stage: baseline verify $(date -u +%T)"
-  run kast baseline verify --workspace "$workspace" --from "$reference" || status=$?
+  run kast baseline verify --workspace "$workspace" --from "$reference" &
+  verifier=$!
+  ( sleep 2100; echo "WATCHDOG: verify runs for 35 minutes"; kill "$verifier" ) &
+  wait "$verifier" || status=$?
   evidence verified
   (( status == 0 )) || exit "$status"
   echo "stage: resume $(date -u +%T)"

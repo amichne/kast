@@ -1,0 +1,57 @@
+name: Mac verify experiment
+on:
+  push:
+    branches: [feature/kast-mac-verify-experiment]
+    paths: [.github/workflows/verify-experiment.yml]
+permissions: {}
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        daemon: [stays, stops]
+    runs-on: macos-15
+    timeout-minutes: 75
+    permissions: {contents: read, packages: read}
+    env:
+      BASELINE_IMAGE: ghcr.io/amichne/kast-baseline-benchmark
+      BASELINE_DIGEST: sha256:5eb0c8db6ea5821355135f13235471709dd5b84c8d417cddb88d033580df1710
+      BASELINE_LAYOUT: ${{ github.workspace }}/layout
+      BASELINE_SOURCE: ${{ github.workspace }}/source/repository
+      KAST_BUILD: 715c2db4a189309deccf52954b8d7bcddd4e2e19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source/repository
+          ref: ac5aadc142ed90260b9083a5ad9570f136226f8b
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: false
+          cache: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise run baseline:pull
+      - env:
+          DAEMON: ${{ matrix.daemon }}
+        run: |
+          echo '{"schemaVersion": 1, "prepare": [":cli:compileKotlin"], "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}' > source/repository/kast-baseline.json
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet uv python@3.12
+          if [ "$DAEMON" = stops ]; then
+            cd source/repository
+            mv gradlew gradlew.real
+            cp ../../config/workspace-baseline/gradlew-stops gradlew
+            chmod +x gradlew
+          fi
+      - env:
+          BASELINE_HOME: /Users/Shared/kast-baseline
+          EVIDENCE: ${{ runner.temp }}/evidence
+        run: mise run baseline:verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evidence-${{ matrix.daemon }}
+          path: ${{ runner.temp }}/evidence
