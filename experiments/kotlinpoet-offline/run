@@ -48,8 +48,9 @@ if [[ $mode == tasks ]]; then
   gradle warm "$work/a/kotlinpoet" "$home" online "${targets[@]}"
 else
   gradle warm "$work/a/kotlinpoet" "$home" online --no-configuration-cache --init-script "$here/resolve-all.gradle" kastResolveAll
-  grep -h 'kast-resolve' "$work/logs/warm.log" | awk '$NF' | grep -v 'failures=0' | head -40 > "$work/logs/unresolved.txt"
 fi || { cat "$work/logs/warm.log"; exit 1; }
+# No line here means that every configuration resolved.
+awk '/kast-resolve/ && !/failures=0/' "$work/logs/warm.log" | head -40 > "$work/logs/unresolved.txt"
 sizes "$home" "$mode"
 # Copy before the first offline case, so that no case repairs the state of a later case.
 mkdir -p "$work/copy" "$work/elsewhere/user"
