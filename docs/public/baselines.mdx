@@ -28,11 +28,11 @@ A **baseline** holds that work: the Gradle files that your build uses, and the K
 - The build works in a checkout without Git history and without submodules, because the workflow makes such a checkout.
 - You accept who can read the result. GitHub gives a new package the visibility of its repository, so the first run in a public repository publishes the baseline to everyone.
 
-A baseline holds the Gradle distribution, the dependencies and the index. It does not hold other tools that a build downloads:
+A baseline holds the Gradle distribution, the dependencies, the index and each JDK that Gradle downloaded into its home. It does not hold these tools:
 
 | Tool | What to do |
 | --- | --- |
-| A JDK that a Gradle toolchain downloads | Install that JDK on the producer and on each consumer, for example with the `packages` input on Linux. The workflow cannot install one on a Mac. |
+| A JDK that Gradle found elsewhere on the producer, for example one from the `packages` input | Install that JDK on each consumer too, or let a Gradle toolchain download it. |
 | Node.js and Yarn, for Kotlin/JS and Wasm | Leave these tasks out of `prepare`. Each consumer downloads the tools when it runs such a task. |
 | The Kotlin/Native distribution in `~/.konan` | A project whose import or prepared tasks need it, for example for a `linuxX64()` target, does not pass the verification. [Issue 2128](https://github.com/amichne/kast/issues/2128) has the state. For another project, leave the native tasks out of `prepare`. |
 | An Android SDK | A build that needs one is not supported. |
@@ -133,6 +133,8 @@ The summary of the run shows the digest. Set it as `baseline` in `kast-baseline.
 ```json
 "baseline": "ghcr.io/OWNER/REPOSITORY-kast-baseline@sha256:DIGEST"
 ```
+
+Each machine that restores a baseline needs a Kast version that can read it. Before you pin a newer producer, update Kast on the consumers. An older Kast reports `UNSUPPORTED_VERSION` and downloads no part of the baseline: `auto` starts without it, and `required` refuses.
 
 Then install the same Kast release and the same Ubuntu `packages`, and run one command in the checkout:
 
@@ -288,6 +290,7 @@ Push the directory to a registry with a tool for OCI layouts. Give `produce` no 
 | `STORE_ROOT` or `GRADLE_HOME` | The home directory or `GRADLE_USER_HOME` differs from the producer. | Add the home directory to `homes`, or do not set `GRADLE_USER_HOME`. |
 | `IDE_DISTRIBUTION` or `INDEX_FORMAT` | The consumer has another Kast build. | Install the build that `kast` names in the workflow. |
 | `TARGET_OCCUPIED`, `WORKSPACE_EXISTS` or `SNAPSHOT_OCCUPIED` | Gradle or Kast already worked on this machine. | Restore before the first Gradle or Kast command. Kast does not replace existing files. |
+| `UNSUPPORTED_VERSION` | A newer Kast made the baseline, and this Kast cannot read it. | Update Kast on the consumer. |
 | `UNPINNED` | The reference has no digest. | Add `@sha256:DIGEST`. |
 | `ACCESS_DENIED` | The package is not public, or the token cannot read it. | See [Read a private package](#read-a-private-package). |
 | `NOT_FOUND` | The digest is wrong, or the workflow deleted the old baseline. | Set the digest of a newer run. |
