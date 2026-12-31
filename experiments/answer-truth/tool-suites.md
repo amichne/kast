@@ -334,6 +334,19 @@ whether it closes the gap in trusted answers that the first run found at low eff
 - **Limit:** $60 of recorded cost, because medium effort can take more tokens.
 - **Also reported, with no claim:** trusted answers and cost beside those of the first run at low effort.
 
+### Haiku: the plan
+
+Written on 31 December 2026, after the repeat and before this run starts. The two Sonnet runs found more trusted answers with Kast. This run asks the same
+question of a smaller model. A result here describes Haiku only, because a gain of a weaker model [does not transfer](corpus.md#admit-a-task) to a stronger one.
+
+**Hypothesis:** with Haiku (`claude-haiku-5-5`) at low effort, `kast` gives more trusted answers than `source`.
+
+- **Test:** exact McNemar test on the 21 pairs, p < 0.05, one-sided, as in [the repeat](#repeat-the-plan).
+- **Sessions:** block `pairs` only, 42 sessions with seed `20261234`, on the machine of the first run. Arms, cases, Kast 0.0.6463, effort, harness and rules stay
+  those of the first run.
+- **Limit:** $20 of recorded cost.
+- **Also reported, with no claim:** the sign test on session time, the ratio of total costs, and each answer that is not trusted.
+
 ## Screen on Sonnet, 29 December 2026
 
 This is a screen: one session for each arm on 13 of the 32 cases, at low effort. It decides which suites to run. It is no result to quote,
