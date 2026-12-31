@@ -145,7 +145,7 @@ jobs:
 
   report:
     name: Report
-    needs: [plan, trial]
+    needs: [plan, trial, key]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -167,6 +167,8 @@ jobs:
           pattern: first-answer-trial-*
           path: build/first-answer/trials
       - name: Combine the trials
+        env:
+          FIRST_ANSWER_KEYS: ${{ needs.key.result }}
         run: mise run first-answer:report
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

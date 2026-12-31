@@ -11,5 +11,5 @@
     }
   },
   "emptyBefore": [".gradle", ".m2", ".konan", ".local/bin/kast", ".local/share/kast", ".local/share/kast-workspaces", ".local/share/JetBrains", ".cache/JetBrains"],
-  "phaseLimitSeconds": 2400
+  "phaseLimitSeconds": 1500
 }

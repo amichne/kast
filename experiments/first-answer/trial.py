@@ -11,6 +11,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import threading
@@ -19,8 +20,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import assert_never
 
-from subjects import HERE, HarnessError, Revision, Subject, check_out, reader, require_tools, run, source_digest
+from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, check_out, reader, require_tools, run, source_digest
 
 from answer import Evidence, Judgement, Reply, Target, Verdict, encode_evidence, evidence_window, judge, presented
 from decoding import ContractError, as_list, as_object, closed_object, decode, natural, positive, text
@@ -31,10 +33,18 @@ DESIGN = HERE / "design.json"
 DESIGN_KIND = "kast.first-answer.design.v1"
 MANIFEST_KIND = "kast.first-answer.manifest.v1"
 ANSWER_KIND = "kast.first-answer.answer.v1"
-# Settings that can change an answer or its time. Values of other variables are never recorded.
-RECORDED_ENVIRONMENT = re.compile(r"^(CI|JAVA_HOME|LANG|LC_ALL|GRADLE_USER_HOME|GRADLE_OPTS|KAST_[A-Z_]+|ImageOS|ImageVersion)$")
+CHECK_KIND = "kast.first-answer.check.v1"
+# Settings that can change an answer or its time, or that name the run. The manifest has no value of another variable.
+RECORDED = ("CI", "JAVA_HOME", "LANG", "LC_ALL", "ImageOS", "ImageVersion", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")
+# JVM options can hold the password of a proxy, so the manifest says only that they are set.
+NAMED_ONLY = ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS")
+# These can point Kast or Gradle to a store outside HOME, where the check of the empty stores does not look.
+REFUSED = re.compile(r"^(GRADLE_USER_HOME|KAST_[A-Z0-9_]+)$")
+SETTINGS = {"KAST_WORKSPACE_PREPARATION_WAIT": "indefinite"}
 SAMPLE_SECONDS = 0.5
 PAGE_LIMIT = 200
+# A question to a Host that has answered before.
+ASK_SECONDS = 600
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,7 +162,7 @@ def home() -> Path:
 def environment() -> dict[str, str]:
     """Every arm gets the same environment. The wait is unlimited, because the harness has its own limit."""
     path = f"{home() / '.local/bin'}{os.pathsep}{os.environ['PATH']}"
-    return {**os.environ, "PATH": path, "KAST_WORKSPACE_PREPARATION_WAIT": "indefinite"}
+    return {**os.environ, "PATH": path, **SETTINGS}
 
 
 def timed(name: str, argv: Sequence[str], cwd: Path, limit: int, output: Path) -> Command:
@@ -173,15 +183,33 @@ def uses_command(kast: Sequence[str], target: Target) -> list[str]:
     return [*kast, "uses", "--name", target.name, "--file", target.file, "--line", str(target.line), "--json"]
 
 
-def ask(command: Sequence[str], cwd: Path) -> Reply:
-    done = subprocess.run(list(command), cwd=cwd, env=environment(), capture_output=True, text=True, check=False)
-    return Reply(done.returncode, done.stdout)
+@dataclass(frozen=True, slots=True)
+class Asked:
+    """One question outside the clock, with its reply."""
+
+    argv: tuple[str, ...]
+    reply: Reply
+    stderr: str
 
 
-def next_page(replies: Sequence[Reply]) -> tuple[str, ...] | None:
+def ask(command: Sequence[str], cwd: Path, extra: Mapping[str, str] | None = None) -> Asked:
+    try:
+        done = subprocess.run(
+            list(command), cwd=cwd, env={**environment(), **(extra or {})}, capture_output=True, text=True, check=False, timeout=ASK_SECONDS
+        )
+    except subprocess.TimeoutExpired:
+        return Asked(tuple(command), Reply(124, ""), f"no reply in {ASK_SECONDS} seconds")
+    return Asked(tuple(command), Reply(done.returncode, done.stdout), done.stderr)
+
+
+def replies(questions: Sequence[Asked]) -> tuple[Reply, ...]:
+    return tuple(item.reply for item in questions)
+
+
+def next_page(read: Sequence[Reply]) -> tuple[str, ...] | None:
     """The arguments that read the next page: first every row, then the evidence that no page of rows had space for."""
     try:
-        bodies = [as_object(as_object(decode(reply.stdout, "page"), "page").get("document"), "page") for reply in replies]
+        bodies = [as_object(as_object(decode(reply.stdout, "page"), "page").get("document"), "page") for reply in read]
         last = bodies[-1]
         windows = [evidence_window(body, "page") for body in bodies]
         held = presented((start, end) for start, end, _ in windows)
@@ -202,7 +230,7 @@ def next_page(replies: Sequence[Reply]) -> tuple[str, ...] | None:
         return None
 
 
-def audit(kast: Sequence[str], target: Target, checkout: Path, scope: Sequence[str] = ()) -> tuple[Reply, ...]:
+def audit(kast: Sequence[str], target: Target, checkout: Path, scope: Sequence[str] = ()) -> tuple[Asked, ...]:
     """Every page of the query that asks the question of `kast uses` again and also names its root, scope and columns."""
     pages = [ask([
         *kast, "query", "--name", target.name, "--kind", "class", "--in", target.file, "--relation", "references", *scope,
@@ -210,7 +238,7 @@ def audit(kast: Sequence[str], target: Target, checkout: Path, scope: Sequence[s
     ], checkout)]
     asked: tuple[str, ...] = ()
     # The same request twice means that the last page did not advance; the judge then finds what is absent.
-    while len(pages) < PAGE_LIMIT and (following := next_page(pages)) is not None and following != asked:
+    while len(pages) < PAGE_LIMIT and (following := next_page(replies(pages))) is not None and following != asked:
         asked = following
         pages.append(ask([*kast, "result", "read", *following, "--output", "occurrences", "--json"], checkout))
     return tuple(pages)
@@ -232,6 +260,7 @@ def host_logs(checkout: Path) -> Path | None:
 
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3}) ")
 INDEXED = re.compile(r"Unindexed files update took (\d+)ms")
+HOST_JVM = re.compile(r"AppStarter - JVM: (.+)$")
 QUEUED = re.compile(r"Scanning completed for .*number of files for indexing: (\d+)")
 
 
@@ -277,7 +306,8 @@ def toolchain(subject: Subject, checkout: Path) -> dict[str, object]:
         "gradleDistribution": distribution[1].replace("\\", "") if distribution else "ABSENT",
         "wrapperJarSha256": file_digest(checkout / "gradle/wrapper/gradle-wrapper.jar"),
         "gradlePropertiesSha256": file_digest(checkout / "gradle.properties"),
-        "environment": {name: value for name, value in sorted(os.environ.items()) if RECORDED_ENVIRONMENT.match(name)},
+        "environment": {name: value for name, value in sorted(environment().items()) if name in RECORDED or name in SETTINGS},
+        "setWithoutValue": [name for name in NAMED_ONLY if name in os.environ],
     }
 
 
@@ -293,6 +323,14 @@ def installed() -> dict[str, object]:
     products = sorted((installation.store / "runtimes" / installation.runtime).rglob("product-info.json"))
     ide = as_object(decode(products[0].read_text(), "product-info.json"), "product-info.json").get("buildNumber") if products else "ABSENT"
     return {"version": installation.version, "commit": installation.commit, "runtimeSha256": installation.runtime, "ideBuild": ide}
+
+
+def harness() -> dict[str, object]:
+    """The commit of the harness and of the `install.sh` that the clock includes."""
+    return {
+        "commit": run(["git", "rev-parse", "HEAD"], REPOSITORY, "HARNESS_COMMIT_UNKNOWN").strip(),
+        "changed": bool(run(["git", "status", "--porcelain", "--", str(HERE), "install.sh"], REPOSITORY, "HARNESS_COMMIT_UNKNOWN").strip()),
+    }
 
 
 def baseline(checkout: Path) -> dict[str, object]:
@@ -318,12 +356,15 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     occupied = [name for name in design.empty_before if (home() / name).exists()]
     if occupied:
         raise HarnessError(f"STORE_NOT_EMPTY: {occupied} exist in {home()}; a trial needs a new machine or HOME")
+    refused = sorted(name for name in os.environ if REFUSED.match(name))
+    if refused:
+        raise HarnessError(f"SETTINGS_NOT_NEUTRAL: unset {refused}; they can move a store or change Kast")
     require_tools(subject)
     out.mkdir(parents=True)
     check_out(subject, revision, checkout)
     before = source_digest(checkout)
     record: dict[str, object] = {
-        "kind": MANIFEST_KIND, "designDigest": design.digest, "arm": arm, "block": block,
+        "kind": MANIFEST_KIND, "harness": harness(), "designDigest": design.digest, "arm": arm, "block": block,
         "subject": {
             "id": subject.id, "repository": subject.repository, "commit": subject.commit, "revision": revision.value,
             "tree": run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip(), "sourceDigest": before,
@@ -331,7 +372,11 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         },
         "requestedBuild": build, "machine": machine(checkout), "toolchain": toolchain(subject, checkout),
         "paths": {"home": str(home()), "checkout": str(checkout)}, "emptyBefore": list(design.empty_before),
+        # A trial that ends here, or during a phase, keeps this outcome. It is a failure with a record.
+        "outcome": {"type": "UNFINISHED"}, "commands": [], "clock": {"startNs": 0, "stopNs": 0},
+        "resources": asdict(NotMeasured(platform.system())), "host": {"type": "NO_HOST_LOG"}, "baseline": {},
     }
+    keep(out, record)
     fill = {"{repository}": str(REPOSITORY), "{build}": build}
     plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm]]
     plan.append(Phase("answer", tuple(uses_command(["kast"], subject.target))))
@@ -354,25 +399,33 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     )
     clock = {"startNs": commands[0].start_ns, "stopNs": commands[-1].end_ns}
     record |= {"commands": [asdict(item) for item in commands], "clock": clock, "resources": asdict(resources), "baseline": baseline(checkout)}
+    keep(out, record)
 
     answered = commands[-1].name == "answer"
     if answered:
         uses = Reply(commands[-1].exit, (out / "commands/answer.stdout").read_text())
-        repeat = timed("repeat", uses_command(["kast"], subject.target), checkout, design.phase_limit_seconds, out / "commands")
-        evidence = Evidence(uses, audit(["kast"], subject.target, checkout), before, source_digest(checkout))
+        pages: tuple[Asked, ...] = ()
+        if uses.exit == 0:
+            repeat = timed("repeat", uses_command(["kast"], subject.target), checkout, ASK_SECONDS, out / "commands")
+            pages = audit(["kast"], subject.target, checkout)
+            record |= {"repeat": asdict(repeat), "audit": [list(item.argv) for item in pages]}
+        evidence = Evidence(uses, replies(pages), before, source_digest(checkout))
         (out / "evidence.json").write_text(encode_evidence(evidence))
         judgement = judge_live(subject, revision, checkout, evidence)
         write_answer(out / "answer.json", subject, revision, judgement)
         record |= {
             "outcome": {"type": "JUDGED", "verdict": judgement.verdict.name, "detail": list(judgement.detail[:20])},
-            "repeatMillis": (repeat.end_ns - repeat.start_ns) // 1_000_000,
             "kast": installed(),
         }
     else:
         record["outcome"] = {"type": "PHASE_FAILED", "phase": commands[-1].name, "exit": commands[-1].exit}
     record["host"] = keep_host_logs(checkout, out)
-    (out / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
+    keep(out, record)
     return record
+
+
+def keep(out: Path, record: Mapping[str, object]) -> None:
+    (out / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
 
 
 def expand(word: str, values: Mapping[str, str]) -> str:
@@ -403,20 +456,39 @@ def keep_host_logs(checkout: Path, out: Path) -> dict[str, object]:
     body = current.read_text(errors="replace") if current.is_file() else ""
     spans, queued = host_spans(body)
     limited = any("Too Many Requests" in path.read_text(errors="replace") for path in logs.glob("*.log"))
-    return {"type": "HOST_LOG", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued, "registryRateLimited": limited}
+    # The JDK of the Host and of its Gradle import differ from the `java` on PATH.
+    jvm = next((match[1] for line in body.splitlines() if (match := HOST_JVM.search(line))), "ABSENT")
+    gradle = logs.parent / "gradle-home.json"
+    return {"type": "HOST_LOG", "jvm": jvm, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued, "registryRateLimited": limited}
 
 
-def compiled_control(subject: Subject) -> list[str]:
+def ask_compiled(control: CompiledControl, subject: Subject, revision: Revision, checkout: Path, out: Path) -> dict[str, object]:
+    """Ask both questions of the trial again, through the Control that the subject compiled and the scripts of its checkout."""
     try:
         installation = read_installation()
     except MeasurementError as error:
         raise HarnessError(str(error)) from error
-    runtime = str(installation.store / "runtimes" / installation.runtime)
-    return [expand(word, {"{runtime}": runtime}) for word in subject.compiled_control]
+    fill = {"{runtime}": str(installation.store / "runtimes" / installation.runtime), "{checkout}": str(checkout)}
+    launch = [expand(word, fill) for word in control.launch]
+    # The recipe takes the Control as one program, so the arguments of the JVM need a file.
+    launcher = out / "builds/compiled-kast"
+    launcher.write_text(f'#!/bin/sh\nexec {shlex.join(launch)} "$@"\n')
+    launcher.chmod(0o755)
+    before = source_digest(checkout)
+    uses = ask(uses_command([str(checkout / control.recipe)], subject.target), checkout, {"KAST_RECIPE_KAST": str(launcher)})
+    pages = audit([str(launcher)], subject.target, checkout)
+    evidence = Evidence(uses.reply, replies(pages), before, source_digest(checkout))
+    (out / "builds/compiled-evidence.json").write_text(encode_evidence(evidence))
+    judgement = judge_live(subject, revision, checkout, evidence)
+    passed = judgement.verdict is Verdict.MATCHED
+    return {
+        "type": "JUDGED", "launch": launch, "argv": [list(item.argv) for item in (uses, *pages)], "verdict": judgement.verdict.name,
+        "detail": list(judgement.detail[:20]), "stderr": "" if passed else uses.stderr[-2000:], "passed": passed,
+    }
 
 
 def run_builds(subject: Subject, revision: Revision, checkout: Path, out: Path) -> dict[str, object]:
-    """The build checks of the subject, after the trial and outside its clock. Then the compiled Control asks the question again."""
+    """The build checks of the subject, after the trial and outside its clock. Then the compiled Control answers too."""
     design = load_design()
     results: list[dict[str, object]] = []
     for build in subject.builds:
@@ -424,34 +496,50 @@ def run_builds(subject: Subject, revision: Revision, checkout: Path, out: Path) 
         produced = (checkout / build.produces).exists()
         results.append({"name": build.name, "argv": list(build.command), "exit": command.exit, "seconds": round((command.end_ns - command.start_ns) / 1e9, 1),
                         "produces": build.produces, "produced": produced, "passed": command.exit == 0 and produced})
-    report: dict[str, object] = {"builds": results, "compiledControl": {"type": "NOT_APPLICABLE"}}
-    if subject.compiled_control:
-        kast = compiled_control(subject)
-        before = source_digest(checkout)
-        evidence = Evidence(ask(uses_command(kast, subject.target), checkout), audit(kast, subject.target, checkout), before, source_digest(checkout))
-        judgement = judge_live(subject, revision, checkout, evidence)
-        report["compiledControl"] = {"type": "JUDGED", "argv": kast, "verdict": judgement.verdict.name, "detail": list(judgement.detail[:20])}
-    out.mkdir(parents=True, exist_ok=True)
+    passed = all(item["passed"] is True for item in results)
+    control: dict[str, object]
+    match subject.compiled_control:
+        case NoControl():
+            control = {"type": "NOT_APPLICABLE"}
+        case CompiledControl() as compiled:
+            control = ask_compiled(compiled, subject, revision, checkout, out) if passed else {"type": "NOT_ASKED"}
+            passed = passed and control.get("passed") is True
+        case _:
+            assert_never(subject.compiled_control)
+    report: dict[str, object] = {"kind": CHECK_KIND, "passed": passed, "builds": results, "compiledControl": control}
     (out / "builds.json").write_text(json.dumps(report, indent=2) + "\n")
     return report
 
 
-def run_controls(subject: Subject, revision: Revision, checkout: Path) -> list[tuple[str, Verdict, Judgement]]:
-    """Ask the live Host for answers that must not pass. Each row has its name, the required verdict and the real one."""
+@dataclass(frozen=True, slots=True)
+class Control:
+    name: str
+    required: Verdict
+    judgement: Judgement
+
+    @property
+    def passed(self) -> bool:
+        return self.judgement.verdict is self.required
+
+
+def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path) -> tuple[Control, ...]:
+    """Ask the live Host for answers that must not pass, and keep the result of each in controls.json."""
     target = subject.target
     digest = source_digest(checkout)
-    uses = ask(uses_command(["kast"], target), checkout)
-    pages = audit(["kast"], target, checkout)
+    uses = ask(uses_command(["kast"], target), checkout).reply
+    pages = replies(audit(["kast"], target, checkout))
     whole = Evidence(uses, pages, digest, digest)
     narrow = ["--relation-in", str(Path(target.file).parent)]
-    scoped = Evidence(ask([*uses_command(["kast"], target), *narrow], checkout), audit(["kast"], target, checkout, narrow), digest, digest)
+    scoped = Evidence(
+        ask([*uses_command(["kast"], target), *narrow], checkout).reply, replies(audit(["kast"], target, checkout, narrow)), digest, digest
+    )
     other = next(item for item in Revision if item is not revision)
     stale = judge(whole, target, str(checkout), subject.key(other), [subject.key(revision)], reader(checkout))
     rows = [
-        ("the complete answer", Verdict.MATCHED, judge_live(subject, revision, checkout, whole)),
-        ("only the first page", Verdict.TRUNCATED, judge_live(subject, revision, checkout, Evidence(uses, pages[:1], digest, digest))),
-        ("a search of one directory", Verdict.WRONG_SCOPE, judge_live(subject, revision, checkout, scoped)),
-        ("the answer of the other revision", Verdict.STALE, stale),
+        Control("the complete answer", Verdict.MATCHED, judge_live(subject, revision, checkout, whole)),
+        Control("only the first page", Verdict.TRUNCATED, judge_live(subject, revision, checkout, Evidence(uses, pages[:1], digest, digest))),
+        Control("a search of one directory", Verdict.WRONG_SCOPE, judge_live(subject, revision, checkout, scoped)),
+        Control("the answer of the other revision", Verdict.STALE, stale),
     ]
     # Kast finds a new Groovy directory only when a Host starts: https://github.com/amichne/kast/issues/2096
     groovy = checkout / unread_directory(target) / "FirstAnswerControl.groovy"
@@ -460,11 +548,20 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path) -> list[t
     try:
         ask(["kast", "stop", "--workspace", str(checkout)], checkout)
         changed = source_digest(checkout)
-        partial = Evidence(ask(uses_command(["kast"], target), checkout), (), changed, changed)
-        rows.append(("a Groovy use that Kast cannot read", Verdict.PARTIAL, judge_live(subject, revision, checkout, partial)))
+        partial = Evidence(ask(uses_command(["kast"], target), checkout).reply, (), changed, changed)
+        rows.append(Control("a Groovy use that Kast cannot read", Verdict.PARTIAL, judge_live(subject, revision, checkout, partial)))
     finally:
         shutil.rmtree(groovy.parent)
-    return rows
+    body = {
+        "kind": CHECK_KIND, "passed": all(item.passed for item in rows),
+        "controls": [
+            {"name": item.name, "required": item.required.name, "verdict": item.judgement.verdict.name, "detail": [row[:600] for row in item.judgement.detail[:5]]}
+            for item in rows
+        ],
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "controls.json").write_text(json.dumps(body, indent=2) + "\n")
+    return tuple(rows)
 
 
 def unread_directory(target: Target) -> str:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -16,16 +17,17 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from subjects import HERE, HarnessError, Revision, load_subject, reader, subject_ids
+from subjects import HERE, HarnessError, Revision, Subject, load_subject, reader, source_digest, subject_ids
 
 import first_answer
 import trial
 from answer import (
-    Category, Context, Evidence, Judgement, Key, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, judge, position,
+    Category, Context, Evidence, Judgement, Key, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, judge, position,
 )
 from decoding import ContractError
 
-FIXTURE = HERE.parents[1] / "fixtures/prepared-checkout/main"
+REPOSITORY_ROOT = HERE.parents[1]
+FIXTURE = REPOSITORY_ROOT / "fixtures/prepared-checkout/main"
 CALLERS = "callers/src/main/kotlin/fixture/preparedcheckout/callers/"
 TARGET = Target("Ledger", "fixture.preparedcheckout.ledger.Ledger", "ledger/src/main/kotlin/fixture/preparedcheckout/ledger/Ledger.kt", 3)
 KEPT = Site(CALLERS + "Kept.kt", 5, 25, Category.USE)
@@ -189,6 +191,27 @@ class AnswerTest(unittest.TestCase):
         result = self.rejects(Verdict.MISMATCH, lost)
         self.assertEqual((f"absent: {' '.join(map(str, gone.encode()))}",), result.detail)
 
+    def test_a_page_that_names_a_loss_is_partial_although_its_summary_counts_none(self) -> None:
+        def omission(body: Document) -> None:
+            child(body, "document")["omissions"] = [{}]
+
+        def excluded(body: Document) -> None:
+            for value in cast(list[Document], child(body, "document")["relation_observations"]):
+                value["scope_exclusions"] = [{}]
+
+        def resumable(body: Document) -> None:
+            for value in cast(list[Document], child(body, "document")["relation_observations"]):
+                value["coverage"] = {"type": "RESUMABLE", "limitations": ["RESULT_LIMIT_REACHED"]}
+
+        for change in (omission, excluded, resumable):
+            with self.subTest(change.__name__):
+                self.rejects(Verdict.PARTIAL, change_pages(self.evidence, change))
+
+    def test_a_reply_that_a_signal_ended_can_be_judged_again(self) -> None:
+        evidence = replace(self.evidence, uses=Reply(-9, ""))
+        self.assertEqual(evidence, decode_evidence(encode_evidence(evidence), "evidence"))
+        self.rejects(Verdict.REJECTED, evidence)
+
     def test_an_extra_row_is_a_mismatch(self) -> None:
         result = self.rejects(Verdict.MISMATCH, self.evidence, Key("main", KEPT, MAIN.sites - {REMOVED}))
         self.assertEqual((f"extra: {' '.join(map(str, REMOVED.encode()))}",), result.detail)
@@ -277,38 +300,139 @@ class ReportTest(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
 
-    def trial(self, block: int, seconds: int, outcome: Document | None = None, image: str = "1") -> first_answer.Trial:
-        directory = self.root / f"{block}-{seconds}-{image}"
+    def directory(self, block: int = 1, seconds: int = 100, revision: str = "base", subject: str = "kast", change: Document | None = None) -> Path:
+        directory = self.root / f"{subject}-{revision}-{block}-{len(list(self.root.iterdir()))}"
         directory.mkdir()
         end = seconds * 10**9
         manifest: Document = {
-            "kind": trial.MANIFEST_KIND, "designDigest": "sha256:d", "arm": "cold", "block": block, "requestedBuild": "b",
-            "subject": {"id": "kast", "revision": "base"}, "machine": {"processor": "P"}, "toolchain": {"environment": {"ImageVersion": image}},
+            "kind": trial.MANIFEST_KIND, "harness": {"commit": "h", "changed": False}, "designDigest": trial.load_design().digest,
+            "arm": "cold", "block": block, "requestedBuild": "b", "kast": {"commit": "b", "runtimeSha256": "r"},
+            "subject": {"id": subject, "revision": revision, "commit": "c", "tree": "t", "keySha256": "k"},
+            "machine": {"system": "Linux", "architecture": "x86_64", "processor": "P", "cores": 4, "ramBytes": 16_760_320_000},
+            "toolchain": {"environment": {"ImageVersion": "1"}},
             "clock": {"startNs": 0, "stopNs": end}, "commands": [{"name": "answer", "start_ns": 0, "end_ns": end}],
             "resources": {"type": "NOT_MEASURED", "platform": "Darwin"}, "host": {"type": "NO_HOST_LOG"},
-            "outcome": outcome or {"type": "JUDGED", "verdict": "MATCHED", "detail": []},
+            "baseline": {"receipt": "ABSENT", "workspaceSeed": {"schemaVersion": 1, "result": {"type": "NO_ELIGIBLE_DONOR"}}},
+            "outcome": {"type": "JUDGED", "verdict": "MATCHED", "detail": []},
         }
-        (directory / "manifest.json").write_text(json.dumps(manifest))
-        return first_answer.read_trial(directory)
+        (directory / "manifest.json").write_text(json.dumps({**manifest, **(change or {})}))
+        if block == 1:
+            for check in first_answer.CHECKS:
+                self.check(directory, check, True)
+        return directory
+
+    @staticmethod
+    def check(directory: Path, name: str, passed: bool) -> None:
+        (directory / f"{name}.json").write_text(json.dumps({"kind": trial.CHECK_KIND, "passed": passed}))
+
+    def full(self, blocks: int = 1) -> list[Path]:
+        """Each trial of the design, for the first `blocks` blocks."""
+        return [
+            self.directory(block, 100 * block, revision, subject)
+            for block in range(1, blocks + 1) for subject in subject_ids() for revision in ("base", "edit")
+        ]
+
+    def report(self, directories: list[Path], wanted: int = 1, keys: str = "success") -> tuple[str, bool]:
+        return first_answer.report([first_answer.read_trial(path) for path in directories], [], keys, wanted)
+
+    def not_full(self, expected: str, directories: list[Path], wanted: int = 1, keys: str = "success") -> str:
+        body, full = self.report(directories, wanted, keys)
+        self.assertFalse(full)
+        self.assertIn(expected, body)
+        self.assertIn("not a full result", body)
+        return body
 
     def test_a_full_report_has_the_median_the_range_and_each_time(self) -> None:
-        body, full = first_answer.report([self.trial(1, 100), self.trial(2, 300), self.trial(3, 110)], 3)
-        self.assertTrue(full)
-        self.assertIn("| 3 of 3 | 110 (100 to 300) | 100, 300, 110 |", body)
+        body, full = self.report(self.full(3), 3)
+        self.assertTrue(full, body)
+        self.assertIn("| kast | base | cold | 3 of 3 | 200 (100 to 300) | 100, 200, 300 |", body)
+        self.assertIn("3 of the 6 trials of each row", body)
 
     def test_a_wrong_answer_has_no_time_and_the_report_is_not_full(self) -> None:
         stale: Document = {"type": "JUDGED", "verdict": "STALE", "detail": ["old rows"]}
-        body, full = first_answer.report([self.trial(1, 100), self.trial(2, 5, stale)], 1)
+        body = self.not_full("kast base cold, block 2: `STALE`", [*self.full(), self.directory(2, 5, change={"outcome": stale})])
+        self.assertIn("| kast | base | cold | 1 of 2 | 100 (100 to 100) | 100 |", body)
+
+    def test_an_absent_row_and_an_absent_block_are_problems(self) -> None:
+        body = self.not_full("- kotlinpoet edit cold, block 1: no trial", self.full()[:-1])
+        self.assertIn("| kotlinpoet | edit | cold | 0 of 0 | none | none |", body)
+        self.not_full("- kast base cold, block 2: no trial", self.full(), 2)
+
+    def test_a_failed_or_absent_check_is_a_problem_although_every_answer_is_right(self) -> None:
+        directories = self.full()
+        self.check(directories[0], "builds", False)
+        self.not_full("the check `builds` failed", directories)
+        (directories[0] / "builds.json").unlink()
+        self.not_full("the check `builds` has no result", directories)
+        self.not_full("answer keys: `failure`", self.full(), keys="failure")
+
+    def test_an_unfinished_trial_and_a_directory_without_a_manifest_are_problems(self) -> None:
+        unfinished: Document = {"outcome": {"type": "UNFINISHED"}, "commands": [], "clock": {"startNs": 0, "stopNs": 0}, "baseline": {}}
+        directories = [*self.full()[1:], self.directory(change=unfinished)]
+        self.not_full("kast base cold, block 1: `UNFINISHED`", directories)
+        body, full = first_answer.report([first_answer.read_trial(path) for path in self.full()], ["lost"], "success", 1)
         self.assertFalse(full)
-        self.assertIn("| 1 of 2 | 100 (100 to 100) | 100 |", body)
-        self.assertIn("block 2: `STALE`", body)
+        self.assertIn("No manifest: `lost`", body)
 
-    def test_too_few_trials_are_not_a_full_result(self) -> None:
-        self.assertFalse(first_answer.report([self.trial(1, 100)], 6)[1])
+    def test_an_answer_of_another_build_is_not_valid(self) -> None:
+        other = self.directory(change={"kast": {"commit": "x", "runtimeSha256": "r"}})
+        self.not_full("kast base cold, block 1: `WRONG_BUILD`", [*self.full()[1:], other])
 
-    def test_trials_of_two_runner_images_are_refused(self) -> None:
-        with self.assertRaisesRegex(HarnessError, "MIXED_CONDITIONS"):
-            first_answer.report([self.trial(1, 100), self.trial(2, 100, image="2")], 2)
+    def test_trials_under_different_conditions_are_refused(self) -> None:
+        subject: Document = {"id": "kast", "revision": "base", "commit": "c", "tree": "t", "keySha256": "other"}
+        seeded: Document = {"receipt": "ABSENT", "workspaceSeed": {"result": {"type": "SNAPSHOT_SEEDED"}}}
+        machine: Document = {"system": "Linux", "architecture": "x86_64", "processor": "P", "cores": 16, "ramBytes": 16_760_320_000}
+        cases: dict[str, Document] = {
+            "runner image": {"toolchain": {"environment": {"ImageVersion": "2"}}},
+            "harness": {"harness": {"commit": "h", "changed": True}},
+            "machine": {"machine": machine},
+            "Kast build": {"requestedBuild": "x", "kast": {"commit": "x", "runtimeSha256": "r"}},
+            "Kast runtimes": {"kast": {"commit": "b", "runtimeSha256": "x"}},
+            "key": {"subject": subject},
+            "index seed": {"baseline": seeded},
+        }
+        for name, change in cases.items():
+            with self.subTest(name), self.assertRaisesRegex(HarnessError, f"MIXED_CONDITIONS.*{name}"):
+                self.report([self.directory(1), self.directory(2, change=change)])
+
+    def test_the_same_trial_twice_is_refused(self) -> None:
+        with self.assertRaisesRegex(HarnessError, "DUPLICATE_TRIAL"):
+            self.report([self.directory(), self.directory()])
+
+
+class NeutralTest(unittest.TestCase):
+    def test_a_setting_that_moves_a_store_stops_a_trial_before_the_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            for name in ("GRADLE_USER_HOME", "KAST_INSTALL_ROOT"):
+                with mock.patch.dict(os.environ, {"HOME": scratch, name: "/warm"}), self.assertRaisesRegex(HarnessError, f"SETTINGS_NOT_NEUTRAL.*{name}"):
+                    trial.run_trial(load_subject("kotlinpoet"), Revision.BASE, "cold", 1, "0" * 40, Path(scratch) / "checkout", Path(scratch) / "out")
+
+    def test_a_trial_that_stops_during_a_phase_leaves_a_manifest(self) -> None:
+        def stopped(*_: object) -> None:
+            raise KeyboardInterrupt
+
+        def no_checkout(_subject: Subject, _revision: Revision, _destination: Path) -> None:
+            """The repository of the test already is a checkout."""
+
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.dict(os.environ, {"HOME": scratch}):
+            out, checkout = Path(scratch) / "out", REPOSITORY_ROOT
+            with (
+                mock.patch.object(trial, "check_out", no_checkout), mock.patch.object(trial, "timed", stopped),
+                self.assertRaises(KeyboardInterrupt),
+            ):
+                trial.run_trial(load_subject("kotlinpoet"), Revision.BASE, "cold", 1, "0" * 40, checkout, out)
+            self.assertEqual("UNFINISHED", first_answer.read_trial(out).outcome)
+
+    def test_the_content_of_an_untracked_file_changes_the_digest_of_the_sources(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            checkout = Path(scratch)
+            git = ["git", "-C", scratch, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+            for command in (["init", "--quiet"], ["commit", "--quiet", "--allow-empty", "--no-verify", "--message", "x"]):
+                subprocess.run([*git, *command], check=True)
+            (checkout / "A.kt").write_text("one")
+            before = source_digest(checkout)
+            (checkout / "A.kt").write_text("two")
+            self.assertNotEqual(before, source_digest(checkout))
 
 
 if __name__ == "__main__":

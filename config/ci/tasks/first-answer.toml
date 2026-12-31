@@ -6,6 +6,7 @@
 #   FIRST_ANSWER_REVISION  base or edit.
 #   FIRST_ANSWER_ARM       an arm of design.json.
 #   FIRST_ANSWER_BLOCK     the number of the trial.
+#   FIRST_ANSWER_KEYS      result of the check of the answer keys: success, failure, cancelled, skipped or not-run.
 #   FIRST_ANSWER_WORK      a new directory for the checkout and the records.
 
 ["first-answer:plan"]
@@ -47,7 +48,7 @@ run = '''
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 python3 experiments/first-answer/first_answer.py controls --subject "${FIRST_ANSWER_SUBJECT:?MISSING_ENV}" \
-  --revision "${FIRST_ANSWER_REVISION:?MISSING_ENV}" --checkout "${FIRST_ANSWER_WORK:?MISSING_ENV}/checkout"
+  --revision "${FIRST_ANSWER_REVISION:?MISSING_ENV}" --checkout "${FIRST_ANSWER_WORK:?MISSING_ENV}/checkout" --out "$FIRST_ANSWER_WORK/trial"
 '''
 
 ["first-answer:builds"]
@@ -74,13 +75,13 @@ python3 experiments/first-answer/oracle.py check --subject "${FIRST_ANSWER_SUBJE
 
 ["first-answer:report"]
 extends = "fixed"
-description = "[artifacts] Combine the trials below FIRST_ANSWER_WORK; fails when a trial is not valid or a row has too few trials"
+description = "[artifacts] Combine the trials below FIRST_ANSWER_WORK; fails when a trial is absent or not valid, or when a check failed"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 work=${FIRST_ANSWER_WORK:?MISSING_ENV}
 status=0
-python3 experiments/first-answer/first_answer.py report --out "$work/report.md" \
+python3 experiments/first-answer/first_answer.py report --out "$work/report.md" --keys "${FIRST_ANSWER_KEYS:?MISSING_ENV}" \
   ${FIRST_ANSWER_TRIALS:+--trials "$FIRST_ANSWER_TRIALS"} "$work"/trials/* || status=$?
 if [[ -f $work/report.md ]]; then cat "$work/report.md" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"; fi
 exit "$status"

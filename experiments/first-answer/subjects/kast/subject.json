@@ -17,7 +17,11 @@
   "oracleTasks": [":cli:compileKotlin", ":cli:compileTestKotlin"],
   "requires": ["uv"],
   "builds": [
-    {"name": "control-distribution", "command": ["./gradlew", ":cli:installDist"], "produces": "kotlin/apps/control/build/install/kast/lib"}
+    {"name": "control-distribution", "command": ["./gradlew", "--no-scan", ":cli:installDist"], "produces": "kotlin/apps/control/build/install/kast/lib"}
   ],
-  "compiledControl": ["{runtime}/host/jbr/bin/java", "-cp", "kotlin/apps/control/build/install/kast/lib/*", "io.github.amichne.kast.cli.KastControlMain"]
+  "compiledControl": {
+    "type": "COMPILED",
+    "launch": ["{runtime}/host/jbr/bin/java", "-cp", "{checkout}/kotlin/apps/control/build/install/kast/lib/*", "io.github.amichne.kast.cli.KastControlMain"],
+    "recipe": "agent-tools/skills/kast/scripts/kast-recipe"
+  }
 }

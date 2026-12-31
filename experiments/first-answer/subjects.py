@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "host-work"))  # The strict JSON readers have one copy.
 
 from answer import Key, Site, Target, decode_key
-from decoding import ContractError, as_list, closed_object, decode, positive, text
+from decoding import ContractError, as_list, as_object, closed_object, decode, positive, text
 
 SUBJECTS = HERE / "subjects"
 SUBJECT_KIND = "kast.first-answer.subject.v1"
@@ -52,6 +52,20 @@ class Build:
 
 
 @dataclass(frozen=True, slots=True)
+class CompiledControl:
+    """How to ask the Control that `builds` compiles, instead of the installed one."""
+
+    launch: tuple[str, ...]
+    # The script behind `kast uses`. It calls the Control that KAST_RECIPE_KAST names.
+    recipe: str
+
+
+@dataclass(frozen=True, slots=True)
+class NoControl:
+    """The subject is not Kast, so its build makes no Control."""
+
+
+@dataclass(frozen=True, slots=True)
 class Subject:
     id: str
     repository: str
@@ -64,8 +78,7 @@ class Subject:
     # Programs that the build of the subject needs on PATH before Gradle can read it.
     requires: tuple[str, ...]
     builds: tuple[Build, ...]
-    # How to start the CLI that `builds` compiles. Empty when the subject is not Kast.
-    compiled_control: tuple[str, ...]
+    compiled_control: CompiledControl | NoControl
 
     @property
     def patch(self) -> Path:
@@ -97,6 +110,19 @@ def reviewed(value: object, location: str) -> tuple[Reviewed, ...]:
     return tuple(rows)
 
 
+def compiled_control(value: object, location: str) -> CompiledControl | NoControl:
+    kind = text(as_object(value, location), "type", location)
+    match kind:
+        case "NONE":
+            closed_object(value, frozenset({"type"}), location)
+            return NoControl()
+        case "COMPILED":
+            fields = closed_object(value, frozenset({"type", "launch", "recipe"}), location)
+            return CompiledControl(strings(fields["launch"], location), text(fields, "recipe", location))
+        case _:
+            raise ContractError(f"{location}.type: {kind!r} is not NONE or COMPILED")
+
+
 def load_subject(identity: str) -> Subject:
     path = SUBJECTS / identity / "subject.json"
     if not path.is_file():
@@ -126,7 +152,7 @@ def load_subject(identity: str) -> Subject:
         oracle_tasks=strings(root["oracleTasks"], f"{where}.oracleTasks"),
         requires=strings(root["requires"], f"{where}.requires"),
         builds=tuple(builds),
-        compiled_control=strings(root["compiledControl"], f"{where}.compiledControl"),
+        compiled_control=compiled_control(root["compiledControl"], f"{where}.compiledControl"),
     )
 
 
@@ -167,9 +193,14 @@ def source_digest(checkout: Path) -> str:
     """Changes when a tracked file, or a file that Git does not ignore, changes."""
     digest = hashlib.sha256()
     for command in (
-        ["git", "rev-parse", "HEAD^{tree}"], ["git", "diff", "--binary", "HEAD"], ["git", "ls-files", "--others", "--exclude-standard"],
+        ["git", "rev-parse", "HEAD^{tree}"], ["git", "diff", "--binary", "HEAD"],
     ):
         digest.update(run(command, checkout, "SOURCE_DIGEST_FAILED").encode() + b"\0")
+    untracked = run(["git", "ls-files", "-z", "--others", "--exclude-standard"], checkout, "SOURCE_DIGEST_FAILED")
+    for name in filter(None, untracked.split("\0")):
+        path = checkout / name
+        content = os.readlink(path).encode() if path.is_symlink() else path.read_bytes()
+        digest.update(name.encode() + b"\0" + hashlib.sha256(content).digest())
     return "sha256:" + digest.hexdigest()
 
 

@@ -10,7 +10,7 @@ gh workflow run first-answer.yml -f trials=1          # one trial of each row
 python3 experiments/first-answer/first_answer.py --help
 ```
 
-A trial needs a machine or a `HOME` without Kast, a Gradle home or a workspace store. It stops with `STORE_NOT_EMPTY` before the clock starts if one exists.
+A trial needs a machine or a `HOME` without Kast, a Gradle home or a workspace store. It stops with `STORE_NOT_EMPTY` before the clock starts if one exists, and with `SETTINGS_NOT_NEUTRAL` if `GRADLE_USER_HOME` or a `KAST_` variable is set, because these can point to another store.
 
 ## The clock
 
@@ -46,7 +46,8 @@ After the clock stops, the harness asks the same question with `kast query`, fol
 | `MISMATCH` | The rows differ from the key; the manifest lists each difference |
 | `MATCHED` | Each row equals the key, in file, line, column and category |
 
-`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each.
+`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each. `builds` compiles the subject.
+For Kast it then asks the Control that this build made, through the `kast uses` script of the same checkout, and requires `MATCHED`.
 The tests do the same on recorded replies, and also remove one row consistently from both questions.
 
 ## The two revisions
@@ -66,13 +67,16 @@ The workflow compiles both subjects again and fails when a key differs.
 
 | File | Content |
 | --- | --- |
-| `manifest.json` | Commits, builds, JDK, wrapper, machine, paths, empty stores, commands, clock, stages, resources and outcome |
+| `manifest.json` | Commits, builds, the harness, the JDK of the Host and of the shell, wrapper, machine, paths, empty stores, commands, clock, stages, resources and outcome |
 | `answer.json` | The rows with their counts, scope and verdict, without tokens that differ between equal answers |
+| `controls.json` | The required and the real verdict of each control |
 | `evidence.json` | The unchanged replies; `first_answer.py judge` judges them again |
 | `builds.json` | The build checks and the answer of the Control that the build made |
 | `commands/`, `host-log/` | Output of each command, and the Host log |
 
-`report` refuses trials that differ in design, Kast build or runner image. It gives each time, the median and the range, and it claims no gain.
+`report` refuses trials that differ in design, harness, Kast build, runner image or machine size, and trials of one row that differ in sources, key or index seed.
+It gives each time, the median and the range, and it claims no gain. An absent trial, a failed control or build, and a failed key check are problems, and the report is then not full.
+A push runs one trial of each row. Its report says that it is not the measurement.
 
 ## Add an arm
 
@@ -84,4 +88,5 @@ A change of `design.json` changes its digest, so new trials cannot join old ones
 
 - The recorded controls come from Kast 0.0.6470. Their workspace path is replaced with `/workspace`.
 - KotlinPoet generates Kotlin source only inside its KSP tests. The build check runs those tests; the timed question excludes generated sources, as `kast uses` does by default.
+- The restored cloud session of [#2077](https://github.com/amichne/kast/pull/2077) is another flow. `cloud-session.yml` measures it, and this harness does not repeat it.
 - One question for each repository does not measure other queries.

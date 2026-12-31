@@ -54,7 +54,7 @@ def compile_marked(subject: Subject, checkout: Path) -> str:
     """The output of all attempts. A registry can refuse a download, and Gradle keeps the finished tasks of a failed attempt."""
     command = [
         "./gradlew", "--init-script", str(HERE / "oracle.init.gradle"), "-Dorg.gradle.unsafe.isolated-projects=false",
-        "--no-build-cache", "--no-configuration-cache", "--console=plain", "--continue", *subject.oracle_tasks,
+        "--no-build-cache", "--no-configuration-cache", "--no-scan", "--console=plain", "--continue", *subject.oracle_tasks,
     ]
     output: list[str] = []
     for _ in range(ATTEMPTS):

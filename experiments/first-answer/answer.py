@@ -194,6 +194,8 @@ class Page:
     root: str
     moment: Moment
     scopes: tuple[Mapping[str, object], ...]
+    # Whether an observation of the page says that the search reached its end.
+    exhausted: bool
     rows: tuple[Row, ...]
 
 
@@ -320,6 +322,9 @@ def read_page(reply: Reply, target: Target, read: Callable[[str], str], location
     exhaustive = field(as_object(field(body, "coverage", location), location), "exhaustive", location)
     if states != ("COMPLETE", "COMPLETE") or lost or exhaustive is not True:
         return Judgement(Verdict.PARTIAL, (f"{location}: {states}, failures and omissions {lost}, exhaustive {exhaustive}",))
+    named = [name for name in ("failures", "omissions") if as_list(field(body, name, location), location)]
+    if named:
+        return Judgement(Verdict.PARTIAL, (f"{location}: the page lists {named}, although its summary counts none",))
     items = as_list(field(body, "items", location), location)
     # The identity check comes before the rows: a row of another target would be a wrong question, not a wrong answer.
     for index, item in enumerate(items):
@@ -339,7 +344,9 @@ def read_page(reply: Reply, target: Target, read: Callable[[str], str], location
     if end - start != len(items):
         return Judgement(Verdict.TRUNCATED, (f"{location}: rows {start} to {end}, but the page holds {len(items)}",))
     live = as_object(field(body, "live", location), location)
-    observations = as_list(field(body, "relation_observations", location), location)
+    observations = [as_object(value, location) for value in as_list(field(body, "relation_observations", location), location)]
+    if any(as_list(field(value, "scope_exclusions", location), location) for value in observations):
+        return Judgement(Verdict.PARTIAL, (f"{location}: the search left out a part of its scope",))
     return Page(
         start,
         end,
@@ -349,7 +356,8 @@ def read_page(reply: Reply, target: Target, read: Callable[[str], str], location
         evidence_total,
         text(live, "root", location),
         Moment(text(live, "host", location), natural(live, "epoch", location), text(live, "content_view", location)),
-        tuple(as_object(field(as_object(value, location), "effective_domain", location), location) for value in observations),
+        tuple(as_object(field(value, "effective_domain", location), location) for value in observations),
+        any(text(as_object(field(value, "coverage", location), location), "type", location) == "EXHAUSTED" for value in observations),
         tuple(read_row(item, read, f"{location}.items[{index}]") for index, item in enumerate(items)),
     )
 
@@ -396,6 +404,8 @@ def read_audit(replies: Sequence[Reply], target: Target, read: Callable[[str], s
     held = presented(page.evidence for page in pages)
     if any(page.evidence_total != held for page in pages):
         return Judgement(Verdict.TRUNCATED, (f"the pages hold {held} of {last.evidence_total} entries of evidence",))
+    if any(page.scopes for page in pages) and not any(page.exhausted for page in pages):
+        return Judgement(Verdict.PARTIAL, ("no page says that the search of the references reached its end",))
     return Audit(tuple(pages))
 
 
@@ -499,7 +509,11 @@ def decode_evidence(body: str, location: str) -> Evidence:
         stdout = fields["stdout"]
         if not isinstance(stdout, str):
             raise ContractError(f"{where}.stdout: a string is required")
-        return Reply(natural(fields, "exit", where), stdout)
+        code = fields["exit"]
+        # A command that a signal ended has a negative exit code.
+        if not isinstance(code, int) or isinstance(code, bool):
+            raise ContractError(f"{where}.exit: an integer is required")
+        return Reply(code, stdout)
 
     keys = frozenset({"kind", "sourcesBefore", "sourcesAfter", "uses", "pages"})
     root = closed_object(decode(body, location), keys, location)
