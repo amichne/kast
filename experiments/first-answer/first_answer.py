@@ -40,13 +40,17 @@ GIB = 1 << 30
 SAME_MEMORY = 0.05
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, order=True)
 class Cell:
-    """The trials of one subject, revision and arm."""
+    """The trials of one subject, revision and arm on one platform. The order of the fields is the order of the rows."""
 
+    platform: str
     subject: str
     revision: str
     arm: str
+
+    def __str__(self) -> str:
+        return f"{self.platform} {self.subject} {self.revision} {self.arm}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +59,8 @@ class Trial:
     block: int
     # What must be equal in every trial of a report, by name. A difference makes the times incomparable.
     conditions: Mapping[str, str]
+    # What must be equal in every trial of one platform.
+    equipment: Mapping[str, str]
     # What must be equal in every trial of one cell.
     sources: Mapping[str, str]
     # The index that the Host started from, and what the restore says about each component.
@@ -157,12 +163,14 @@ def read_trial(directory: Path) -> Trial:
     receipt = as_object(root["baseline"], where).get("receipt", "ABSENT")
     checks = read_checks(directory)
     return Trial(
-        cell=Cell(text(subject, "id", where), text(subject, "revision", where), arm),
+        cell=Cell(text(root, "platform", where), text(subject, "id", where), text(subject, "revision", where), arm),
         block=positive(root, "block", where),
         conditions={
             "design": text(root, "designDigest", where),
             "Kast build": text(root, "requestedBuild", where),
             "harness": text(harness, "commit", where) + (" with local changes" if field(harness, "changed", where) is True else ""),
+        },
+        equipment={
             "runner image": str(settings.get("ImageVersion", "none")),
             "machine": f"{text(machine, 'system', where)} {text(machine, 'architecture', where)}, {positive(machine, 'cores', where)} cores",
         },
@@ -225,7 +233,11 @@ def planned(design: trial.Design, trials: int) -> list[tuple[Cell, int]]:
 
 
 def planned_cells(design: trial.Design) -> list[Cell]:
-    return [Cell(subject, revision.value, arm) for subject in subject_ids() for revision in design.revisions for arm in design.arms]
+    return [
+        Cell(platform.name, subject, revision.value, name)
+        for platform in design.platforms for subject in subject_ids() for revision in design.revisions
+        for name, arm in design.arms.items() if platform.name in arm.phases
+    ]
 
 
 def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: bool) -> list[str]:
@@ -239,7 +251,7 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: b
                 continue
             candidate = [item for item in cells.get(cell, ()) if item.valid]
             control = [item for item in cells.get(replace(cell, arm=rule.control), ()) if item.valid]
-            name = f"{cell.subject} {cell.revision}"
+            name = f"{cell.platform} {cell.subject} {cell.revision}"
             if min(len(candidate), len(control)) < rule.trials:
                 slower.append(f"{name} has fewer than {rule.trials} valid trials of each arm")
             elif any(item.rate_limited for item in (*candidate, *control)):
@@ -264,33 +276,40 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         cells.setdefault(item.cell, []).append(item)
     places = [(item.cell, item.block) for item in trials]
     if len(places) != len(set(places)):
-        raise HarnessError("DUPLICATE_TRIAL: two directories have the same subject, revision, arm and block")
+        raise HarnessError("DUPLICATE_TRIAL: two directories have the same platform, subject, revision, arm and block")
     mixed = differences("all trials", [item.conditions for item in trials])
-    mixed += memory_differences("all trials", trials)
     mixed += differences("all valid trials", [{"Kast runtime": str(item.runtime)} for item in trials if item.valid])
+    for name in sorted({item.cell.platform for item in trials}):
+        mixed += differences(f"all trials on {name}", [item.equipment for item in trials if item.cell.platform == name])
+        mixed += memory_differences(f"all trials on {name}", [item for item in trials if item.cell.platform == name])
     for cell, found in cells.items():
-        mixed += differences(f"{cell.subject} {cell.revision} {cell.arm}", [item.sources for item in found])
+        mixed += differences(str(cell), [item.sources for item in found])
     expected = planned(design, wanted)
+    equipment = {
+        name: sorted({f"{item.equipment['machine']}, image `{item.equipment['runner image']}`" for item in trials if item.cell.platform == name})
+        for name in {item.cell.platform for item in trials}
+    }
     lines = [
         "# First correct, complete answer", "",
-        *(f"- {name.capitalize()}: {', '.join(f'`{value}`' for value in sorted({item.conditions[name] for item in trials}))}" for name in trials[0].conditions), "",
+        *(f"- {name.capitalize()}: {', '.join(f'`{value}`' for value in sorted({item.conditions[name] for item in trials}))}" for name in trials[0].conditions),
+        *(f"- {name}: {', '.join(value)}" for name, value in sorted(equipment.items())), "",
         "All times are seconds. A summary is the median and, in parentheses, the range. Only `MATCHED` trials have a time.", "",
-        "| Subject | Revision | Arm | Valid | First answer | Each time | Install | Wait and answer | Gradle import | Indexing | Received GiB | Peak memory GiB |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Platform | Subject | Revision | Arm | Valid | First answer | Each time | Before the question | Wait and answer | Gradle import | Indexing | Received GiB | Peak memory GiB |",
+        "|" + " --- |" * 13,
     ]
     problems = [*mixed, *(f"- No manifest: `{name}`" for name in unread)]
-    for cell in sorted({cell for cell, _ in expected} | set(cells), key=lambda item: (item.subject, item.revision, item.arm)):
+    for cell in sorted({cell for cell, _ in expected} | set(cells)):
         found = cells.get(cell, [])
         valid = [item for item in found if item.valid]
         summary = ["not combined"] * 7 if mixed else [
-            spread([item.seconds for item in valid]), spread([total(item.phases, "install") for item in valid]),
+            spread([item.seconds for item in valid]), spread([sum(seconds for name, seconds in item.phases if name != "answer") for item in valid]),
             spread([total(item.phases, "answer") for item in valid]), spread([total(item.spans, "gradle-import") for item in valid]),
             spread([total(item.spans, "indexing") for item in valid]), known(item.received_gib for item in valid), known(item.peak_gib for item in valid),
         ]
         times = ", ".join(f"{item.seconds:.0f}" for item in valid) or "none"
-        lines.append("| " + " | ".join([cell.subject, cell.revision, cell.arm, f"{len(valid)} of {len(found)}", summary[0], times, *summary[1:]]) + " |")
+        lines.append("| " + " | ".join([cell.platform, cell.subject, cell.revision, cell.arm, f"{len(valid)} of {len(found)}", summary[0], times, *summary[1:]]) + " |")
     for item in trials:
-        name = f"{item.cell.subject} {item.cell.revision} {item.cell.arm}, block {item.block}"
+        name = f"{item.cell}, block {item.block}"
         if not item.valid:
             problems.append(f"- {name}: `{item.outcome}`" + "".join(f"\n  - {row[:300]}" for row in item.detail[:5]))
         if item.attempt != "1":
@@ -299,7 +318,7 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         # The checks run in the first block, as the workflow says.
         if item.block == 1:
             problems += [f"- {name}: the check `{check}` has no result" for check in CHECKS if check not in item.checks]
-    problems += [f"- {cell.subject} {cell.revision} {cell.arm}, block {block}: no trial" for cell, block in expected if (cell, block) not in places]
+    problems += [f"- {cell}, block {block}: no trial" for cell, block in expected if (cell, block) not in places]
     if keys != "success":
         problems.append(f"- The check of the answer keys: `{keys}`")
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
@@ -307,9 +326,9 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     lines += ["", "## Comparison", "", *compare(cells, design, not problems)]
     lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 9]
     lines += [
-        f"| {cell.subject} {cell.revision} {cell.arm} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
+        f"| {cell} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
         f"| {item.receipt[:600].replace('|', ' ')} | {'yes' if item.rate_limited else 'no'} | {item.processor} | {item.kernel} | {item.ram_gib:.1f} |"
-        for cell, found in sorted(cells.items(), key=lambda entry: (entry[0].subject, entry[0].revision, entry[0].arm)) for item in found
+        for cell, found in sorted(cells.items()) for item in found
     ]
     if wanted < design.trials:
         lines += ["", f"**This run shows that the harness works. It is not the measurement:** it has {wanted} of the {design.trials} trials of each row."]
@@ -319,8 +338,14 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
 
 
 def matrix(trials: int) -> str:
+    design = trial.load_design()
+    platforms = {platform.name: platform for platform in design.platforms}
     rows: list[Mapping[str, object]] = [
-        {"subject": cell.subject, "revision": cell.revision, "arm": cell.arm, "block": block} for cell, block in planned(trial.load_design(), trials)
+        {
+            "platform": cell.platform, "runner": platforms[cell.platform].runner, "home": platforms[cell.platform].home,
+            "subject": cell.subject, "revision": cell.revision, "arm": cell.arm, "block": block,
+        }
+        for cell, block in planned(design, trials)
     ]
     return json.dumps(rows)
 

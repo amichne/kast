@@ -40,7 +40,7 @@ RECORDED = ("CI", "JAVA_HOME", "LANG", "LC_ALL", "ImageOS", "ImageVersion", "GIT
 NAMED_ONLY = ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS")
 # These can point Kast or Gradle to a store outside HOME, where the check of the empty stores does not look.
 REFUSED = re.compile(r"^(GRADLE_USER_HOME|KAST_[A-Z0-9_]+)$")
-SETTINGS = {"KAST_WORKSPACE_PREPARATION_WAIT": "indefinite"}
+SETTINGS = {"KAST_WORKSPACE_PREPARATION_WAIT": "indefinite", "HOMEBREW_NO_AUTO_UPDATE": "1"}
 SAMPLE_SECONDS = 0.5
 PAGE_LIMIT = 200
 # A question to a Host that has answered before.
@@ -55,8 +55,22 @@ class Phase:
 
 
 @dataclass(frozen=True, slots=True)
+class Platform:
+    """One kind of machine. Times of two platforms are never combined or compared."""
+
+    name: str
+    # The label of the hosted runner.
+    runner: str
+    system: str
+    architecture: str
+    # The HOME of each trial, or RUNNER for the HOME of the machine. A Mac baseline is bound to the path of its home.
+    home: str
+
+
+@dataclass(frozen=True, slots=True)
 class Arm:
-    phases: tuple[Phase, ...]
+    # What each platform runs before the question. An arm has no trials on a platform that is absent here.
+    phases: Mapping[str, tuple[Phase, ...]]
     # The index that the Host must say it started from. A restore that fell back to a cold start is not a trial of a restore.
     starts_from: str
 
@@ -74,6 +88,7 @@ class Design:
     digest: str
     trials: int
     revisions: tuple[Revision, ...]
+    platforms: tuple[Platform, ...]
     arms: Mapping[str, Arm]
     comparison: Comparison
     empty_before: tuple[str, ...]
@@ -146,31 +161,59 @@ def load_design() -> Design:
     body = DESIGN.read_text()
     where = "design.json"
     root = closed_object(
-        decode(body, where), frozenset({"kind", "trials", "revisions", "arms", "comparison", "emptyBefore", "phaseLimitSeconds"}), where
+        decode(body, where), frozenset({"kind", "trials", "revisions", "platforms", "arms", "comparison", "emptyBefore", "phaseLimitSeconds"}), where
     )
     if text(root, "kind", where) != DESIGN_KIND:
         raise ContractError(f"{where}.kind: {DESIGN_KIND} is required")
+    platforms: list[Platform] = []
+    for name, value in as_object(root["platforms"], where).items():
+        at = f"{where}.platforms.{name}"
+        fields = closed_object(value, frozenset({"runner", "system", "architecture", "home"}), at)
+        platforms.append(Platform(name, text(fields, "runner", at), text(fields, "system", at), text(fields, "architecture", at), text(fields, "home", at)))
     arms: dict[str, Arm] = {}
     for name, value in as_object(root["arms"], where).items():
         arm = closed_object(value, frozenset({"purpose", "phases", "startsFrom"}), f"{where}.arms.{name}")
-        phases: list[Phase] = []
-        for item in as_list(arm["phases"], f"{where}.arms.{name}"):
-            fields = closed_object(item, frozenset({"name", "command"}), f"{where}.arms.{name}")
-            phases.append(Phase(text(fields, "name", where), words(fields["command"], where)))
-        arms[name] = Arm(tuple(phases), text(arm, "startsFrom", f"{where}.arms.{name}"))
+        phases: dict[str, tuple[Phase, ...]] = {}
+        for target, items in as_object(arm["phases"], f"{where}.arms.{name}").items():
+            if target not in {item.name for item in platforms}:
+                raise ContractError(f"{where}.arms.{name}.phases: {target!r} is not a platform")
+            phases[target] = decode_phases(items, f"{where}.arms.{name}.phases.{target}")
+        arms[name] = Arm(phases, text(arm, "startsFrom", f"{where}.arms.{name}"))
     rule = closed_object(root["comparison"], frozenset({"control", "trials"}), f"{where}.comparison")
     comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where))
     if comparison.control not in arms:
         raise ContractError(f"{where}.comparison.control: {comparison.control!r} is not an arm")
+    for name, arm in arms.items():
+        if alone := set(arm.phases) - set(arms[comparison.control].phases):
+            raise ContractError(f"{where}.arms.{name}.phases: {sorted(alone)} have no trials of the control arm")
     return Design(
         digest="sha256:" + hashlib.sha256(body.encode()).hexdigest(),
         trials=positive(root, "trials", where),
         revisions=tuple(Revision(item) for item in words(root["revisions"], where)),
+        platforms=tuple(platforms),
         arms=arms,
         comparison=comparison,
         empty_before=words(root["emptyBefore"], where),
         phase_limit_seconds=positive(root, "phaseLimitSeconds", where),
     )
+
+
+def decode_phases(value: object, where: str) -> tuple[Phase, ...]:
+    phases: list[Phase] = []
+    for item in as_list(value, where):
+        fields = closed_object(item, frozenset({"name", "command"}), where)
+        phases.append(Phase(text(fields, "name", where), words(fields["command"], where)))
+    names = [phase.name for phase in phases]
+    if len({*names, "answer", "repeat"}) != len(names) + 2:
+        raise ContractError(f"{where}: {names} must differ, and cannot be answer or repeat; each names a file of the output")
+    return tuple(phases)
+
+
+def find_platform(design: Design, system: str, architecture: str) -> Platform:
+    for platform_ in design.platforms:
+        if (platform_.system, platform_.architecture) == (system, architecture):
+            return platform_
+    raise HarnessError(f"UNKNOWN_PLATFORM: {system} {architecture}; design.json has {[item.name for item in design.platforms]}")
 
 
 def words(value: object, location: str) -> tuple[str, ...]:
@@ -401,6 +444,10 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     design = load_design()
     if arm not in design.arms:
         raise HarnessError(f"UNKNOWN_ARM: {arm}; design.json has {sorted(design.arms)}")
+    host = this_machine()
+    where = find_platform(design, host.system, host.architecture)
+    if where.name not in design.arms[arm].phases:
+        raise HarnessError(f"NO_PHASES: design.json does not run the arm {arm} on {where.name}")
     if not re.fullmatch(r"[0-9a-f]{40}", build):
         raise HarnessError(f"INVALID_BUILD: {build!r}; give the full commit of a published Kast build")
     occupied = [name for name in design.empty_before if (home() / name).exists()]
@@ -414,7 +461,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     check_out(subject, revision, checkout)
     before = source_digest(checkout)
     record: dict[str, object] = {
-        "kind": MANIFEST_KIND, "harness": harness(), "designDigest": design.digest, "arm": arm, "block": block,
+        "kind": MANIFEST_KIND, "harness": harness(), "designDigest": design.digest, "platform": where.name, "arm": arm, "block": block,
         "subject": {
             "id": subject.id, "repository": subject.repository, "commit": subject.commit, "revision": revision.value,
             "tree": run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip(), "sourceDigest": before,
@@ -428,7 +475,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     }
     keep(out, record)
     fill = {"{repository}": str(REPOSITORY), "{build}": build}
-    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases]
+    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases[where.name]]
     plan.append(Phase("answer", tuple(uses_command(["kast"], subject.target))))
 
     linux = platform.system() == "Linux"

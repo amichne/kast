@@ -309,13 +309,13 @@ class ReportTest(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
 
-    def directory(self, block: int = 1, seconds: int = 100, revision: str = "base", subject: str = "kast", change: Document | None = None) -> Path:
-        directory = self.root / f"{subject}-{revision}-{block}-{len(list(self.root.iterdir()))}"
+    def directory(self, block: int = 1, seconds: int = 100, revision: str = "base", subject: str = "kast", change: Document | None = None, platform: str = "linux-x64") -> Path:
+        directory = self.root / f"{platform}-{subject}-{revision}-{block}-{len(list(self.root.iterdir()))}"
         directory.mkdir()
         end = seconds * 10**9
         manifest: Document = {
             "kind": trial.MANIFEST_KIND, "harness": {"commit": "h", "changed": False}, "designDigest": trial.load_design().digest,
-            "arm": "cold", "block": block, "requestedBuild": "b", "kast": {"commit": "b", "runtimeSha256": "r"},
+            "platform": platform, "arm": "cold", "block": block, "requestedBuild": "b", "kast": {"commit": "b", "runtimeSha256": "r"},
             "subject": {"id": subject, "revision": revision, "commit": "c", "tree": "t", "keySha256": "k"},
             "machine": MACHINE,
             "toolchain": {"environment": {"ImageVersion": "1"}},
@@ -337,8 +337,8 @@ class ReportTest(unittest.TestCase):
     def full(self, blocks: int = 1) -> list[Path]:
         """Each trial of the design, for the first `blocks` blocks."""
         return [
-            self.directory(block, 100 * block, revision, subject)
-            for block in range(1, blocks + 1) for subject in subject_ids() for revision in ("base", "edit")
+            self.directory(block, 100 * block, cell.revision, cell.subject, platform=cell.platform)
+            for block in range(1, blocks + 1) for cell in first_answer.planned_cells(trial.load_design())
         ]
 
     def report(self, directories: list[Path], wanted: int = 1, keys: str = "success") -> tuple[str, bool]:
@@ -354,18 +354,18 @@ class ReportTest(unittest.TestCase):
     def test_a_full_report_has_the_median_the_range_and_each_time(self) -> None:
         body, full = self.report(self.full(3), 3)
         self.assertTrue(full, body)
-        self.assertIn("| kast | base | cold | 3 of 3 | 200 (100 to 300) | 100, 200, 300 |", body)
+        self.assertIn("| linux-x64 | kast | base | cold | 3 of 3 | 200 (100 to 300) | 100, 200, 300 |", body)
         self.assertIn("3 of the 6 trials of each row", body)
 
     def test_a_wrong_answer_has_no_time_and_the_report_is_not_full(self) -> None:
         stale: Document = {"type": "JUDGED", "verdict": "STALE", "detail": ["old rows"]}
         body = self.not_full("kast base cold, block 2: `STALE`", [*self.full(), self.directory(2, 5, change={"outcome": stale})])
-        self.assertIn("| kast | base | cold | 1 of 2 | 100 (100 to 100) | 100 |", body)
+        self.assertIn("| linux-x64 | kast | base | cold | 1 of 2 | 100 (100 to 100) | 100 |", body)
 
     def test_an_absent_row_and_an_absent_block_are_problems(self) -> None:
-        body = self.not_full("- kotlinpoet edit cold, block 1: no trial", self.full()[:-1])
-        self.assertIn("| kotlinpoet | edit | cold | 0 of 0 | none | none |", body)
-        self.not_full("- kast base cold, block 2: no trial", self.full(), 2)
+        body = self.not_full("- macos-arm64 kotlinpoet edit cold, block 1: no trial", self.full()[:-1])
+        self.assertIn("| macos-arm64 | kotlinpoet | edit | cold | 0 of 0 | none | none |", body)
+        self.not_full("- linux-x64 kast base cold, block 2: no trial", self.full(), 2)
 
     def test_a_failed_or_absent_check_is_a_problem_although_every_answer_is_right(self) -> None:
         directories = self.full()
@@ -401,7 +401,7 @@ class ReportTest(unittest.TestCase):
         for name, change in cases.items():
             with self.subTest(name):
                 body = self.not_full(f"the trials differ in the {name}", [*self.full(), self.directory(2, 77, change=change)])
-                self.assertIn("| kast | base | cold | 2 of 2 | not combined | 100, 77 |", body)
+                self.assertIn("| linux-x64 | kast | base | cold | 2 of 2 | not combined | 100, 77 |", body)
 
     def test_runners_of_two_clouds_with_nearly_equal_memory_are_combined(self) -> None:
         # The two sizes come from run 52993417768, where one label gave a runner of Azure and one of AWS.
@@ -421,20 +421,35 @@ class ReportTest(unittest.TestCase):
         again: Document = {"toolchain": {"environment": {"ImageVersion": "1", "GITHUB_RUN_ATTEMPT": "2"}}}
         self.not_full("from attempt 2 of the run", [*self.full()[1:], self.directory(change=again)])
         body, _ = self.report([*self.full()[1:], self.directory(change={"rateLimited": True})])
-        self.assertIn("| kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P | K | 15.6 |", body)
+        self.assertIn("| linux-x64 kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P | K | 15.6 |", body)
+
+    def test_two_platforms_have_their_own_machine_and_their_own_times(self) -> None:
+        mac: Document = {"toolchain": {"environment": {"ImageVersion": "20"}}, "machine": {**MACHINE, "system": "Darwin", "cores": 3, "ramBytes": 7 << 30}}
+        directories = self.full()
+        for path in directories:
+            if path.name.startswith("macos"):
+                (path / "manifest.json").write_text(json.dumps({**json.loads((path / "manifest.json").read_text()), **mac}))
+        body, full = self.report(directories)
+        self.assertTrue(full, body)
+        self.assertIn("- linux-x64: Linux x86_64, 4 cores, image `1`", body)
+        self.assertIn("- macos-arm64: Darwin x86_64, 3 cores, image `20`", body)
+        self.assertIn("| macos-arm64 | kast | base | cold | 1 of 1 | 100 (100 to 100) | 100 |", body)
 
     def test_an_arm_is_faster_only_when_each_time_is_below_each_time_of_the_control_in_every_row(self) -> None:
         design = trial.load_design()
         cold = design.arms["cold"]
-        design = replace(design, trials=2, arms={"cold": cold, "warm": cold}, comparison=trial.Comparison("cold", 2))
+        design = replace(design, trials=2, arms={"cold": cold, "warm": trial.Arm({"linux-x64": ()}, cold.starts_from)}, comparison=trial.Comparison("cold", 2))
         times = {"cold": (100, 90), "warm": (80, 70)}
 
         def verdict(change: Callable[[Path], None] = lambda _: None) -> str:
             directories = [
-                self.directory(block, times[arm][block - 1], revision, subject, {"arm": arm})
-                for block in (1, 2) for subject in subject_ids() for revision in ("base", "edit") for arm in design.arms
+                self.directory(block, times[cell.arm][block - 1], cell.revision, cell.subject, {"arm": cell.arm}, cell.platform)
+                for block in (1, 2) for cell in first_answer.planned_cells(design) if cell.platform == "linux-x64"
+            ] + [
+                self.directory(block, 100, cell.revision, cell.subject, platform=cell.platform)
+                for block in (1, 2) for cell in first_answer.planned_cells(design) if cell.platform != "linux-x64"
             ]
-            change(directories[-1])
+            change(next(path for path in reversed(directories) if path.name.startswith("linux-x64")))
             return next(row for row in self.report(directories, 2)[0].splitlines() if "against `cold`" in row)
 
         def slow(directory: Path) -> None:
@@ -452,13 +467,35 @@ class ReportTest(unittest.TestCase):
 
         with mock.patch.object(trial, "load_design", return_value=design):
             self.assertIn("**FASTER** in every row", verdict())
-            self.assertIn("**NOT_SHOWN**: kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
+            self.assertIn("**NOT_SHOWN**: linux-x64 kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
             self.assertIn("HTTP 429", verdict(limited))
             self.assertIn("the result is not full", verdict(stale))
 
     def test_the_same_trial_twice_is_refused(self) -> None:
         with self.assertRaisesRegex(HarnessError, "DUPLICATE_TRIAL"):
             self.report([self.directory(), self.directory()])
+
+
+class DesignTest(unittest.TestCase):
+    def test_a_design_that_cannot_give_a_comparison_is_refused(self) -> None:
+        phases = [{"name": "install", "command": ["true"]}]
+        cold = {"purpose": "p", "startsFrom": "s", "phases": {"linux-x64": phases}}
+        cases: dict[str, tuple[Document, str]] = {
+            "'other' is not a platform": ({"cold": {**cold, "phases": {"other": phases}}}, "cold"),
+            "'warm' is not an arm": ({"cold": cold}, "warm"),
+            "have no trials of the control arm": ({"cold": cold, "warm": {**cold, "phases": {"macos-arm64": phases}}}, "cold"),
+            "each names a file": ({"cold": {**cold, "phases": {"linux-x64": [*phases, *phases]}}}, "cold"),
+        }
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "design.json"
+            for expected, (arms, control) in cases.items():
+                path.write_text(json.dumps({**json.loads(trial.DESIGN.read_text()), "arms": arms, "comparison": {"control": control, "trials": 6}}))
+                with self.subTest(expected), mock.patch.object(trial, "DESIGN", path), self.assertRaisesRegex(ContractError, expected):
+                    trial.load_design()
+
+    def test_a_machine_that_no_platform_names_is_refused(self) -> None:
+        with self.assertRaisesRegex(HarnessError, "UNKNOWN_PLATFORM: Linux aarch64"):
+            trial.find_platform(trial.load_design(), "Linux", "aarch64")
 
 
 class ClockTest(unittest.TestCase):
@@ -473,7 +510,7 @@ class ClockTest(unittest.TestCase):
 
     def run_trial(self, install: str, limit: int = 60) -> Document:
         design = replace(
-            trial.load_design(), arms={"cold": trial.Arm((trial.Phase("install", ("sh", "-c", install)),), "ABSENT")}, phase_limit_seconds=limit
+            trial.load_design(), arms={"cold": trial.Arm({item.name: (trial.Phase("install", ("sh", "-c", install)),) for item in trial.load_design().platforms}, "ABSENT")}, phase_limit_seconds=limit
         )
         product: Document = {"commit": "0" * 40, "runtimeSha256": "r"}
         with (
