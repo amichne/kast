@@ -7,6 +7,7 @@ package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMember
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNameIdentifierOwner
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.Refinement
@@ -27,6 +28,7 @@ import io.github.amichne.kast.workspace.intellij.read.LocalCompilerDeclaration
 import io.github.amichne.kast.workspace.intellij.read.declarationOverload
 import io.github.amichne.kast.workspace.intellij.read.hasLocalIdentity
 import io.github.amichne.kast.workspace.intellij.read.javaMemberIdentity
+import io.github.amichne.kast.workspace.intellij.read.kotlinForm
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -157,6 +159,7 @@ internal fun KaSession.symbolOf(declaration: PsiNamedElement): KaDeclarationSymb
     when (declaration) {
         is KtNamedDeclaration -> declaration.symbol
         is PsiClass -> declaration.namedClassSymbol
+        is PsiMethod -> declaration.callableSymbol ?: kotlinForm(declaration)
         is PsiMember -> declaration.callableSymbol
         else -> null
     }

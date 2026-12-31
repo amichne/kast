@@ -98,7 +98,10 @@ private fun KaSession.workspaceOverload(declaration: PsiNamedElement): Declarati
         is PsiEnumConstant -> DeclarationOverload.Unstated
         is PsiMethod ->
             if (declaration.bodiedConstant() == null)
-                overloadOf(declaration.callableSymbol, declaration.parameterList.parameters.toList())
+                overloadOf(
+                    declaration.callableSymbol ?: kotlinForm(declaration),
+                    declaration.parameterList.parameters.toList(),
+                )
             else DeclarationOverload.of(constantBodyMethod(declaration))
         // Kotlin reads a Java field and a record component as a property without a receiver.
         is PsiVariable -> DeclarationOverload.of(facts(parameters = DeclarationParameters.None))
