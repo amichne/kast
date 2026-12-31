@@ -20,6 +20,7 @@ logs() { cat "$store"/containers/*/state/log/idea.log 2>/dev/null | grep -aE "ka
 git clone -q "$url" "$work/$name" && cd "$work/$name" && git checkout -q "$revision" || exit 1
 policy=${policy/@FILESPEC@/$(git ls-files | grep '/FileSpec.kt$' | head -1)}
 if [ "$action" = produce ]; then
+  mkdir -p "$layouts" || exit 1
   for arm in model index; do
     policy $arm
     for pause in 20 60 120 0; do # a public repository sometimes refuses a runner
