@@ -131,13 +131,18 @@ cp "$6" "$HOME/imported"
         script.write_text("#!/bin/bash\nset -eu\n" + body)
         script.chmod(0o700)
 
-    def verify(self, answer: str) -> subprocess.CompletedProcess[str]:
+    def verify(self, answer: str, providers: tuple[str, ...] = ("Library 'fixture'",)) -> subprocess.CompletedProcess[str]:
         self.properties.write_text("systemProp.javax.net.ssl.trustStore=/fixture/cacerts\n")
         container = self.store / "containers/fixture"
         state = container / "state"
         state.mkdir(parents=True, exist_ok=True)
         (container / "container.json").write_text(json.dumps(asdict(Container(str(self.checkout)))))
         (state / "workspace-seed.json").write_text(json.dumps(asdict(WorkspaceSeed(SeedResult()))))
+        diagnostics = state / "log/indexing-diagnostic/fixture"
+        diagnostics.mkdir(parents=True, exist_ok=True)
+        scans = [{"providerName": name, "numberOfFilesForIndexing": 0} for name in providers]
+        history = {"projectIndexingActivityHistory": {"scanningStatistics": scans}}
+        (diagnostics / "diagnostic-1.json").write_text(json.dumps(history))
         (self.home / "answer").write_text(answer)
         calls = self.home / "calls"
         calls.write_text("")
@@ -191,6 +196,23 @@ esac
                 scope[field] = previous
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("KAST_QUERY_INCOMPLETE", result.stderr)
+
+    def test_a_scan_that_lists_no_library_is_not_evidence_of_reuse(self) -> None:
+        answer = complete_answer()
+        answer["document"]["live"]["root"] = str(self.checkout)
+        for providers in ((), ("Module 'fixture'",), ("Renamed provider",)):
+            with self.subTest(providers=providers):
+                result = self.verify(json.dumps(answer), providers)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("SCAN_EVIDENCE_MISSING", result.stderr)
+
+    def test_changed_bytes_never_permit_cold_preparation(self) -> None:
+        """Exit 3 tells setup that no seed exists. Other bytes than the digest names are not an absent seed."""
+        for fault in ({"pinned": True, "changed": True}, {"bad_config": True}):
+            with self.subTest(fault=fault):
+                result = self.restore(self.layer(), **fault)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("SEED_INTEGRITY", result.stderr)
 
     def blob(self, data: bytes, kind: str) -> Descriptor:
         digest = "sha256:" + hashlib.sha256(data).hexdigest()
@@ -299,7 +321,7 @@ esac
 
     def test_image_labels_must_match_the_advertised_config_digest(self) -> None:
         layer = self.layer()
-        self.assertIn("SEED_UNREACHABLE", self.restore(layer, bad_config=True).stderr)
+        self.assertIn("SEED_INTEGRITY", self.restore(layer, bad_config=True).stderr)
         self.assertNotIn(layer.digest, (self.home / "requests").read_text())
 
     def test_paths_are_checked_before_downloading(self) -> None:
