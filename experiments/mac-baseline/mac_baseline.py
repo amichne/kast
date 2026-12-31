@@ -262,19 +262,36 @@ def sizes(paths: Sequence[Path]) -> dict[str, int]:
     return {path.name: path.stat().st_size for path in paths if path.is_file()}
 
 
-def pack_gradle(gradle: Path, allowed: Sequence[str], target: Path) -> list[str]:
+@dataclass(frozen=True)
+class Selection:
+    """The allowed parts of one Gradle home, and the command that writes them as a tar stream."""
+
+    parts: tuple[str, ...]
+    write: tuple[str, ...]
+
+
+def select_gradle(gradle: Path, allowed: Sequence[str]) -> Selection:
     found = {pattern: sorted(path.relative_to(gradle).as_posix() for path in gradle.glob(pattern)) for pattern in allowed}
-    parts = [part for matches in found.values() for part in matches]
+    parts = tuple(part for matches in found.values() for part in matches)
     if not all(found.values()):
         raise ExperimentError(f"GRADLE_HOME_INCOMPLETE: found only {parts} below {gradle}")
-    pipe((tool("tar"), "--format", "pax", "--exclude", "*.lock", "-cf", "-", "-C", str(gradle), *parts),
-         (tool("zstd"), "-q", "-T0", "-3", "-f", "-o", str(target)))
-    return parts
+    return Selection(parts, (tool("tar"), "--format", "pax", "--exclude", "*.lock", "-cf", "-", "-C", str(gradle), *parts))
+
+
+def receive_gradle(gradle: Path) -> tuple[str, ...]:
+    """Make the Gradle home, and give the command that reads the tar stream into it."""
+    private_directory(gradle)
+    return (tool("tar"), "-xf", "-", "-C", str(gradle))
+
+
+def pack_gradle(gradle: Path, allowed: Sequence[str], target: Path) -> list[str]:
+    selected = select_gradle(gradle, allowed)
+    pipe(selected.write, (tool("zstd"), "-q", "-T0", "-3", "-f", "-o", str(target)))
+    return list(selected.parts)
 
 
 def unpack_gradle(source: Path, gradle: Path) -> None:
-    private_directory(gradle)
-    pipe((tool("zstd"), "-q", "-d", "-c", str(source)), (tool("tar"), "-xf", "-", "-C", str(gradle)))
+    pipe((tool("zstd"), "-q", "-d", "-c", str(source)), receive_gradle(gradle))
 
 
 def view(answer: CompleteAnswer | Refused) -> dict[str, object]:

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import mac_baseline
 from answers import CompleteAnswer, Edit, Place, Refusal, Refused, ShapeError, judge, load_subject
+from machine import pipe
 
 KNOWN = Place("b/B.kt", 4)
 
@@ -77,8 +78,7 @@ class GradleHome(unittest.TestCase):
             for name in (*allowed, *private):
                 (source / name).parent.mkdir(parents=True, exist_ok=True)
                 _ = (source / name).write_text(name)
-            _ = mac_baseline.pack_gradle(source, mac_baseline.CONTRACT_PARTS, Path(temporary, "g.tar.zst"))
-            mac_baseline.unpack_gradle(Path(temporary, "g.tar.zst"), target)
+            pipe(mac_baseline.select_gradle(source, mac_baseline.CONTRACT_PARTS).write, mac_baseline.receive_gradle(target))
             self.assertEqual({path.relative_to(target).as_posix() for path in target.rglob("*") if path.is_file()}, set(allowed))
             for directory in (target, target.parent, target.parent.parent):
                 self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
