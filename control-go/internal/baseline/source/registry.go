@@ -137,7 +137,7 @@ func (r *registry) request(ctx context.Context, kind part, name string, offset i
 	case status == http.StatusNotFound:
 		err = absent(fmt.Sprintf("%s has no %s/%s", r.repository(), kind, name))
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		err = reject(accessDenied, "%s: HTTP status %d for %s/%s", r.repository(), status, kind, name)
+		err = r.denied("%s: HTTP status %d for %s/%s", r.repository(), status, kind, name)
 	case status == http.StatusRequestedRangeNotSatisfiable && offset > 0:
 		err = reject(digestMismatch, "%s ends at or before byte %d", name, offset)
 	default:
@@ -145,6 +145,23 @@ func (r *registry) request(ctx context.Context, kind part, name string, offset i
 	}
 	response.Body.Close()
 	return nil, err
+}
+
+// denied separates a wrong credential from none, because a private package then looks like a broken registry.
+func (r *registry) denied(format string, values ...any) error {
+	cause := fmt.Sprintf(format, values...)
+	if _, _, ok := r.access(); !ok {
+		cause += ". This command has no credential for " + r.reference.host
+	}
+	return reject(accessDenied, "%s", cause)
+}
+
+// access is the credential of this command for the registry.
+func (r *registry) access() (user, secret string, ok bool) {
+	if r.credential == nil {
+		return "", "", false
+	}
+	return r.credential(r.reference.host)
 }
 
 func (r *registry) repository() string { return r.reference.host + "/" + r.reference.name }
@@ -176,12 +193,10 @@ func (r *registry) authorize(ctx context.Context, challenges []string) (string, 
 	}
 	realm.RawQuery = query.Encode()
 	authorization := ""
-	if r.credential != nil {
-		if user, secret, ok := r.credential(r.reference.host); ok {
-			basic := http.Request{Header: http.Header{}}
-			basic.SetBasicAuth(user, secret)
-			authorization = basic.Header.Get("Authorization")
-		}
+	if user, secret, ok := r.access(); ok {
+		basic := http.Request{Header: http.Header{}}
+		basic.SetBasicAuth(user, secret)
+		authorization = basic.Header.Get("Authorization")
 	}
 	response, err := r.get(ctx, realm, http.Header{}, authorization)
 	if err != nil {
@@ -192,7 +207,7 @@ func (r *registry) authorize(ctx context.Context, challenges []string) (string, 
 	case transient(status):
 		return "", fmt.Errorf("HTTP status %d from the token service", status)
 	case status != http.StatusOK:
-		return "", reject(accessDenied, "the token service of %s: HTTP status %d", r.reference.host, status)
+		return "", r.denied("the token service of %s: HTTP status %d", r.reference.host, status)
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, maximumToken+1))
 	if err != nil {

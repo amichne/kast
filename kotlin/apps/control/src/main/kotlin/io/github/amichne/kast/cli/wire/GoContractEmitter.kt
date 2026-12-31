@@ -11,6 +11,9 @@ import kotlinx.serialization.descriptors.elementDescriptors
 
 internal data class GoVersion(val name: String, val value: Int)
 
+/** An environment variable that Go reads or sets, under the name that the configuration catalogue owns. */
+internal data class GoVariable(val name: String, val key: String)
+
 /** One JSON document. The process that writes it decides which fields a reader can rely on. */
 internal sealed interface GoContract {
     val root: SerialDescriptor
@@ -27,16 +30,25 @@ internal sealed interface GoContract {
 internal data class GoView(val suffix: String, val fields: Set<String>)
 
 /** The Go source that declares [contracts]. An unsupported shape stops the build that generates it. */
-internal fun emitGo(versions: List<GoVersion>, contracts: List<GoContract>): String {
+internal fun emitGo(
+    versions: List<GoVersion>,
+    contracts: List<GoContract>,
+    variables: List<GoVariable> = emptyList(),
+): String {
     // Two documents can hold one type. Its declarations are then equal, and a different one with its name collides.
     val sections =
         contracts.flatMap { contract -> contract.root.reachable().flatMap { it.declare(contract) } }.distinct()
-    val names = sections.map { it.name }
+    val names = sections.map { it.name } + versions.map { it.name } + variables.map { it.name }
     val roots = contracts.map { it.root.serialName }
     val collisions = repeated(names) + repeated(roots)
     check(collisions.isEmpty()) { "GO_NAME_COLLISION: $collisions" }
-    val constants = aligned(versions.map { listOf(it.name, "= ${it.value}") })
-    return listOf(HEADER, "const (\n$constants)\n").plus(sections.map { it.text }).joinToString("\n")
+    val constants =
+        listOf(
+            versions.map { listOf(it.name, "= ${it.value}") },
+            variables.map { listOf(it.name, "= \"${it.key}\"") },
+        )
+    val blocks = constants.filter { it.isNotEmpty() }.map { "const (\n${aligned(it)})\n" }
+    return listOf(HEADER).plus(blocks).plus(sections.map { it.text }).joinToString("\n")
 }
 
 private fun repeated(names: List<String>): Set<String> =

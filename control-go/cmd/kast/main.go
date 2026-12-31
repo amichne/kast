@@ -49,5 +49,6 @@ func main() {
 		Install:     install.Native,
 		Agent:       agent.Native,
 		Baseline:    baseline.Native,
+		Unset:       os.Unsetenv,
 	}))
 }

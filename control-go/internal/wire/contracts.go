@@ -12,6 +12,15 @@ const (
 	BaselineSchemaVersion              = 1
 )
 
+const (
+	VariableBaseline       = "KAST_BASELINE"
+	VariableBaselineMode   = "KAST_BASELINE_MODE"
+	VariableBaselineHost   = "KAST_BASELINE_HOST"
+	VariableBaselineUser   = "KAST_BASELINE_USER"
+	VariableBaselineToken  = "KAST_BASELINE_TOKEN"
+	VariableHostMaxHeapMib = "KAST_HOST_MAX_HEAP_MIB"
+)
+
 type PublicFrontendCatalogDocument struct {
 	SchemaVersion         int                       `json:"schemaVersion"`
 	InvocationProtocol    int                       `json:"invocationProtocol"`

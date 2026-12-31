@@ -22,13 +22,6 @@ import (
 // policyName is the file that a repository keeps at its Gradle root. The product reads it.
 const policyName = "kast-baseline.json"
 
-// The environment names the defaults of one machine. An option wins over them, and they win over the policy.
-const (
-	referenceVariable = "KAST_BASELINE"
-	modeVariable      = "KAST_BASELINE_MODE"
-	heapVariable      = "KAST_HOST_MAX_HEAP_MIB"
-)
-
 const (
 	usage     = "Run `kast baseline --help`."
 	reinstall = "Reinstall Kast, because its parts are from different builds."
@@ -113,10 +106,10 @@ func help(selected []action) string {
 		text.WriteString("  " + a.synopsis + "\n      " + a.summary + "\n")
 	}
 	text.WriteString("REF is REGISTRY/NAME@sha256:DIGEST, REGISTRY/NAME:TAG, or oci:DIRECTORY.\n")
-	text.WriteString("Without --from, REF is " + referenceVariable + " or the \"baseline\" of " + policyName + ".\n")
-	text.WriteString("auto starts cold when no baseline fits, required refuses, and off ignores it. " + modeVariable + " sets the default.\n")
+	text.WriteString("Without --from, REF is " + wire.VariableBaseline + " or the \"baseline\" of " + policyName + ".\n")
+	text.WriteString("auto starts cold when no baseline fits, required refuses, and off ignores it. " + wire.VariableBaselineMode + " sets the default.\n")
 	text.WriteString("A damaged baseline is always refused.\n")
-	text.WriteString("A private registry needs " + hostVariable + " and " + tokenVariable + ". Only that host receives the token.\n")
+	text.WriteString("A private registry needs " + wire.VariableBaselineHost + " and " + wire.VariableBaselineToken + ". Only that host receives the token.\n")
 	return text.String()
 }
 
@@ -199,10 +192,10 @@ func parse(a action, arguments []string) (parsed options, err error) {
 
 // request combines the options with the machine's defaults. The policy follows, once the product has read it.
 func (i *invocation) request(o options) (request, error) {
-	mode := wire.BaselineMode(first(o.mode, i.environment[modeVariable], string(wire.BaselineModeAuto)))
+	mode := wire.BaselineMode(first(o.mode, i.environment[wire.VariableBaselineMode], string(wire.BaselineModeAuto)))
 	switch mode {
 	case wire.BaselineModeAuto, wire.BaselineModeRequired, wire.BaselineModeOff:
-		return request{mode: mode, reference: first(o.from, i.environment[referenceVariable])}, nil
+		return request{mode: mode, reference: first(o.from, i.environment[wire.VariableBaseline])}, nil
 	default:
 		return request{}, reject(UsageRejected, usage, "the mode %q is not auto, required or off", mode)
 	}

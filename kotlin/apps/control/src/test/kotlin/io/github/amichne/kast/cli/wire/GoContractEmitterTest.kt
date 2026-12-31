@@ -112,21 +112,28 @@ class GoContractEmitterTest {
     }
 
     @Test
+    fun `an environment variable reaches Go as a constant`() {
+        val source = emitGo(VERSION, emptyList(), listOf(GoVariable("VariableMode", "KAST_MODE")))
+        assertTrue(source.endsWith("= 7\n)\n\nconst (\n\tVariableMode = \"KAST_MODE\"\n)\n"), source)
+    }
+
+    @Test
     fun `each contract that Go cannot hold stops the generator`() {
         rejects("OPEN_CONTRACT", Opaque.serializer().descriptor)
         rejects("OMITTED_FIELD", Entry.serializer().descriptor)
         val report = GoContract.JvmWrites(Report.serializer().descriptor, emptyList())
         rejects("GO_NAME_COLLISION", report, report)
+        rejects("GO_NAME_COLLISION", report, variables = listOf(GoVariable("Report", "KAST_REPORT")))
         rejects("UNKNOWN_FIELD", report.copy(views = listOf(GoView("Versions", setOf("version")))))
     }
 
     private fun rejects(code: String, descriptor: SerialDescriptor) =
         rejects(code, GoContract.JvmWrites(descriptor, emptyList()))
 
-    private fun rejects(code: String, vararg contracts: GoContract) {
+    private fun rejects(code: String, vararg contracts: GoContract, variables: List<GoVariable> = emptyList()) {
         val failure =
             assertThrows<IllegalStateException> {
-                val _ = emitGo(VERSION, contracts.toList())
+                val _ = emitGo(VERSION, contracts.toList(), variables)
             }
         assertTrue(failure.message.orEmpty().startsWith(code), failure.message)
     }

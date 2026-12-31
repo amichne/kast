@@ -12,6 +12,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 // Product runs one management command of the installed Kast as a child with additional variables.
@@ -26,49 +28,68 @@ const (
 	childGrace = 5 * time.Second
 )
 
-// The credential of one registry. A repository's policy can name any registry, so only the host that this machine's
-// environment names receives it.
-const (
-	hostVariable  = "KAST_BASELINE_HOST"
-	userVariable  = "KAST_BASELINE_USER"
-	tokenVariable = "KAST_BASELINE_TOKEN"
-)
+// registryVariables give a command its access to one registry. A repository's policy can name any registry, so only the
+// host that they name receives the token.
+var registryVariables = []string{wire.VariableBaselineHost, wire.VariableBaselineUser, wire.VariableBaselineToken}
 
-// WithoutCredential is the environment for a child. A build and the product need no registry.
-func WithoutCredential(environment []string) []string {
-	return slices.DeleteFunc(slices.Clone(environment), func(variable string) bool {
-		return strings.HasPrefix(variable, userVariable+"=") || strings.HasPrefix(variable, tokenVariable+"=")
+// Registry is the access that the environment of this command gives. It has no text form, so no message can show it.
+type Registry struct{ host, user, token string }
+
+// TakeRegistry moves the access out of an environment and returns the rest, which every child can inherit. A build, the
+// product and an agent need no registry.
+func TakeRegistry(environment []string) (Registry, []string) {
+	taken := map[string]string{}
+	rest := slices.DeleteFunc(slices.Clone(environment), func(variable string) bool {
+		name, value, _ := strings.Cut(variable, "=")
+		if !slices.Contains(registryVariables, name) {
+			return false
+		}
+		taken[name] = value
+		return true
 	})
+	return Registry{taken[wire.VariableBaselineHost], taken[wire.VariableBaselineUser], taken[wire.VariableBaselineToken]}, rest
 }
 
-// credentialOf admits the credential of this environment.
-func credentialOf(variables map[string]string) (func(host string) (user, secret string, ok bool), error) {
-	host, secret := variables[hostVariable], variables[tokenVariable]
-	if secret != "" && host == "" {
-		return nil, reject(UsageRejected, "Set "+hostVariable+" to the registry that the token is for, such as ghcr.io.",
-			"%s is set without %s", tokenVariable, hostVariable)
+// ForgetRegistry removes the access from this process, for each child that inherits the environment of the process.
+func ForgetRegistry(unset func(name string) error) error {
+	var failures []error
+	for _, name := range registryVariables {
+		failures = append(failures, unset(name))
+	}
+	return errors.Join(failures...)
+}
+
+func (Registry) String() string { return "registry access" }
+
+// GoString keeps the token out of %#v.
+func (r Registry) GoString() string { return r.String() }
+
+// credential admits the access.
+func (r Registry) credential() (func(host string) (user, secret string, ok bool), error) {
+	if r.token != "" && r.host == "" {
+		return nil, reject(UsageRejected, "Set "+wire.VariableBaselineHost+" to the registry that the token is for, such as ghcr.io.",
+			"%s is set without %s", wire.VariableBaselineToken, wire.VariableBaselineHost)
 	}
 	return func(asked string) (string, string, bool) {
-		if secret == "" || !strings.EqualFold(asked, host) {
+		if r.token == "" || !strings.EqualFold(asked, r.host) {
 			return "", "", false
 		}
-		return first(variables[userVariable], "token"), secret, true
+		return first(r.user, "token"), r.token, true
 	}, nil
 }
 
-// Native performs one invocation on this machine.
-func Native(ctx context.Context, product Product, executable, directory string, environment, arguments []string,
-	out, log io.Writer) error {
+// Native performs one invocation on this machine. The environment holds no registry access: TakeRegistry took it.
+func Native(ctx context.Context, product Product, registry Registry, executable, directory string,
+	environment, arguments []string, out, log io.Writer) error {
 	variables := make(map[string]string, len(environment))
 	for _, variable := range environment {
 		name, value, _ := strings.Cut(variable, "=")
 		variables[name] = value
 	}
-	credential, err := credentialOf(variables)
+	credential, err := registry.credential()
 	if err != nil {
 		return err
 	}
-	inherited := WithoutCredential(environment)
 	effects := Effects{
 		Ask: func(ctx context.Context, arguments ...string) ([]byte, error) {
 			return ask(ctx, product, log, arguments)
@@ -78,7 +99,7 @@ func Native(ctx context.Context, product Product, executable, directory string, 
 		},
 		Run: func(ctx context.Context, directory string, added []string, out io.Writer, command ...string) (int, error) {
 			child := exec.CommandContext(ctx, command[0], command[1:]...)
-			child.Dir, child.Env, child.Stdout, child.Stderr = directory, slices.Concat(inherited, added), out, log
+			child.Dir, child.Env, child.Stdout, child.Stderr = directory, slices.Concat(environment, added), out, log
 			child.Cancel = func() error { return child.Process.Signal(syscall.SIGTERM) }
 			child.WaitDelay = childGrace
 			err := child.Run()

@@ -56,8 +56,10 @@ type Process struct {
 	// Agent performs `kast agent` on one installation, which is empty when none was found.
 	Agent func(ctx context.Context, installation string, arguments []string, in io.Reader, out io.Writer) error
 	// Baseline performs `kast baseline` and `kast workspace prepare` with one installed product.
-	Baseline func(ctx context.Context, product baseline.Product, executable, directory string, environment []string,
-		arguments []string, out, log io.Writer) error
+	Baseline func(ctx context.Context, product baseline.Product, registry baseline.Registry, executable, directory string,
+		environment, arguments []string, out, log io.Writer) error
+	// Unset removes one variable from this process, so a child that inherits its environment cannot read it.
+	Unset func(name string) error
 }
 
 // Run executes one invocation and returns the process status. The coordinator serves public queries, a reset runs here,
@@ -67,6 +69,16 @@ func Run(process Process) int {
 	homebrew := install.OwnerOf(process.Executable) == install.HomebrewOwned
 	if parsed := parseInvocation(process.Arguments); homebrew && !homebrewServes(parsed) {
 		return startInstalled(process, parsed, environment)
+	}
+	// The Homebrew command hands its whole environment to the installed Control. From here on, only a baseline command
+	// receives the registry access. No later child of this process can read it.
+	registry, inherited := baseline.TakeRegistry(process.Environment)
+	process.Environment, environment = inherited, environmentMap(inherited)
+	if process.Unset != nil {
+		if err := baseline.ForgetRegistry(process.Unset); err != nil {
+			diagnose(process.Stderr, "the registry access could not leave this process: "+err.Error())
+			return runtimeStatus
+		}
 	}
 	// The Homebrew command has handed over by now, so exactly one process records a command.
 	recorded := parseInvocation(process.Arguments)
@@ -120,7 +132,7 @@ func Run(process Process) int {
 	}
 	parsed := parseInvocation(process.Arguments)
 	if parsed.entry == "management" && baseline.Claims(parsed.arguments) {
-		return runBaseline(catalog, installation, parsed, process)
+		return runBaseline(catalog, installation, parsed, process, registry)
 	}
 	if !catalog.servedByCoordinator(parsed) {
 		if process.Capture != nil && catalog.runsAsChild(parsed) && catalog.presented(process, parsed.arguments) {

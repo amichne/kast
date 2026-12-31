@@ -9,6 +9,7 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.path
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
+import io.github.amichne.kast.distribution.contract.configuration.ControlSetting
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.distribution.contract.configuration.KastConfigurationCatalogue
@@ -114,7 +115,10 @@ private class Explain : WorkspaceConfigNode("explain") {
     private val key by argument("key", help = "Any setting key, including one that `kast config show` omits.")
 
     override fun action() =
-        WorkspaceConfigAction.Explain(KastConfigurationCatalogue.parameter(key) ?: throw CliktError("UNKNOWN_KEY"))
+        WorkspaceConfigAction.Explain(
+            KastConfigurationCatalogue.parameter(key)
+                ?: throw CliktError(ControlSetting.of(key)?.advice ?: "UNKNOWN_KEY")
+        )
 }
 
 private abstract class EditNode(name: String) : WorkspaceConfigNode(name) {
@@ -125,7 +129,10 @@ private abstract class EditNode(name: String) : WorkspaceConfigNode(name) {
     override fun action(): WorkspaceConfigAction.Edit =
         edit(
             EditableWorkspaceSetting.of(key)
-                ?: throw CliktError("$key is not a saved workspace setting. Edit ${EditableWorkspaceSetting.keys}.")
+                ?: throw CliktError(
+                    ControlSetting.of(key)?.advice
+                        ?: "$key is not a saved workspace setting. Edit ${EditableWorkspaceSetting.keys}."
+                )
         )
 }
 

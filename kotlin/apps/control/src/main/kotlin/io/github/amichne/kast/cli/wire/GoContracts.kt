@@ -19,6 +19,8 @@ import io.github.amichne.kast.distribution.contract.baseline.OciIndex
 import io.github.amichne.kast.distribution.contract.baseline.OciLayout
 import io.github.amichne.kast.distribution.contract.baseline.OciManifest
 import io.github.amichne.kast.distribution.contract.baseline.RegistryToken
+import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
+import io.github.amichne.kast.distribution.contract.configuration.ControlSetting
 
 /**
  * Writes the Go types of each JSON file that Go and the JVM share. A changed Kotlin declaration then changes a Go type,
@@ -69,7 +71,12 @@ object GoContracts {
                     ),
                     GoContract.GoWrites(CommandRecord.serializer().descriptor, views = emptyList()),
                 ) + baselineContracts(),
+            variables =
+                ControlSetting.entries.map { GoVariable("Variable" + it.name.goWords(), it.key) } +
+                    ConfigurationParameter.HOST_MAX_HEAP_MIB.let { GoVariable("Variable" + it.name.goWords(), it.key) },
         )
+
+    private fun String.goWords() = split('_').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercase) }
 
     /** The journal holds the receipt, so the receipt needs no entry of its own. */
     private fun baselineContracts(): List<GoContract> =

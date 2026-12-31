@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,7 +17,7 @@ import (
 )
 
 func TestOnlyTheNamedRegistryReceivesTheToken(t *testing.T) {
-	credential, err := credentialOf(map[string]string{hostVariable: "ghcr.io", userVariable: "me", tokenVariable: "secret"})
+	credential, err := Registry{"ghcr.io", "me", "secret"}.credential()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,20 +30,42 @@ func TestOnlyTheNamedRegistryReceivesTheToken(t *testing.T) {
 		}
 	}
 	var usage *Rejection
-	if _, err := credentialOf(map[string]string{tokenVariable: "secret"}); !errors.As(err, &usage) || usage.Failure != UsageRejected {
+	if _, err := (Registry{token: "secret"}).credential(); !errors.As(err, &usage) || usage.Failure != UsageRejected ||
+		strings.Contains(usage.Error()+usage.Next, "secret") {
 		t.Errorf("a token without a host gives %v", err)
 	}
-	if credential, err := credentialOf(nil); err != nil {
+	if credential, err := (Registry{}).credential(); err != nil {
 		t.Error(err)
 	} else if _, _, ok := credential("ghcr.io"); ok {
 		t.Error("no token became a credential")
 	}
 }
 
-func TestNoChildReceivesTheToken(t *testing.T) {
-	got := WithoutCredential([]string{"A=1", userVariable + "=me", tokenVariable + "=secret", "KAST_BASELINE=x"})
-	if want := []string{"A=1", "KAST_BASELINE=x"}; !slices.Equal(got, want) {
-		t.Errorf("a child receives %v, want %v", got, want)
+func TestTheRegistryAccessLeavesTheEnvironmentAndNoMessageShowsIt(t *testing.T) {
+	environment := []string{"A=1", wire.VariableBaselineHost + "=ghcr.io", wire.VariableBaselineUser + "=me",
+		wire.VariableBaselineToken + "=a=b", wire.VariableBaseline + "=x", wire.VariableBaselineMode + "=auto",
+		wire.VariableBaselineToken + "_FILE=/f"}
+	registry, rest := TakeRegistry(environment)
+	if want := (Registry{"ghcr.io", "me", "a=b"}); registry != want {
+		t.Error("the access is not that of the environment")
+	}
+	if want := []string{"A=1", environment[4], environment[5], environment[6]}; !slices.Equal(rest, want) {
+		t.Errorf("a child receives %v, want %v", rest, want)
+	}
+	for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
+		if text := fmt.Sprintf(format, registry); text != "registry access" {
+			t.Errorf("%s shows %s", format, text)
+		}
+	}
+	for _, variable := range environment[1:4] {
+		name, value, _ := strings.Cut(variable, "=")
+		t.Setenv(name, value)
+	}
+	if err := ForgetRegistry(os.Unsetenv); err != nil {
+		t.Fatal(err)
+	}
+	if left, _ := TakeRegistry(os.Environ()); left != (Registry{}) {
+		t.Error("this process still holds the access")
 	}
 }
 

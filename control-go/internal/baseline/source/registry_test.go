@@ -217,6 +217,23 @@ func TestAnExpiredTokenIsRenewedAtTheSameByte(t *testing.T) {
 	}
 }
 
+// A private package without a credential otherwise looks like a registry that is broken.
+func TestADeniedReadSaysWhetherACredentialWasGiven(t *testing.T) {
+	const without = "This command has no credential for " + registryHost
+	for name, given := range map[string]bool{"no credential": false, "a credential": true} {
+		s := newSite(t)
+		s.index("latest", annotated(s.manifest("config", nil), linux, "/root/store"))
+		s.challenge("https://"+registryHost+"/token", "t0ken")
+		s.faults["/token"] = []fault{{status: 403}}
+		client := s.client()
+		client.Credential = func(string) (string, string, bool) { return "person", "s3cret", given }
+		_, err := client.Open(t.Context(), latest(t), here)
+		if failure := expect(t, err, accessDenied); strings.Contains(failure.Error(), without) == given {
+			t.Errorf("%s gives %v", name, failure)
+		}
+	}
+}
+
 func TestARefusedTokenIsAccessDenied(t *testing.T) {
 	const secret = "s3cret"
 	token := "https://" + registryHost + "/token"

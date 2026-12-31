@@ -43,8 +43,9 @@ var advice = map[wire.BaselineObservation]string{
 	wire.BaselineObservationNotConfigured: "Name a baseline with `--from`, or run `kast baseline init`.",
 	wire.BaselineObservationUnreachable:   "Check the network connection, then run the same command again.",
 	wire.BaselineObservationNotFound:      "Check the reference. A retention rule can also have removed it.",
-	wire.BaselineObservationAccessDenied:  "Sign in to the registry with an account that can read the package.",
-	wire.BaselineObservationLayoutAbsent:  "Publish a baseline for this platform.",
+	wire.BaselineObservationAccessDenied: "Set " + wire.VariableBaselineHost + " and " + wire.VariableBaselineToken +
+		" for this command to read a private package. Kast never gives them to a command that it starts, such as an agent hook.",
+	wire.BaselineObservationLayoutAbsent: "Publish a baseline for this platform.",
 	wire.BaselineObservationUnsupportedVersion: "Install a Kast build that reads this version, or publish the baseline " +
 		"again with this one.",
 	wire.BaselineObservationUnpinned: "Add `@sha256:` and the digest to the reference, or set \"trust\": \"registry\" in " +

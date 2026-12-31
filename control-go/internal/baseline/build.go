@@ -48,7 +48,7 @@ func (i *invocation) wrapper(ctx context.Context, workspace wire.BaselineWorkspa
 // reports no heap when this machine already sets one.
 func (i *invocation) settleWorkspace(ctx context.Context, workspace wire.BaselineWorkspace) error {
 	if heap := workspace.Settings.HostHeapMib; heap > 0 {
-		if err := i.kast(ctx, io.Discard, "config", "set", heapVariable, strconv.Itoa(heap),
+		if err := i.kast(ctx, io.Discard, "config", "set", wire.VariableHostMaxHeapMib, strconv.Itoa(heap),
 			"--workspace", workspace.Root); err != nil {
 			return err
 		}

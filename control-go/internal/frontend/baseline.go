@@ -14,7 +14,8 @@ import (
 
 // runBaseline performs a baseline command beside the signal wait. A signal stops its transfers and child processes.
 // This process waits for it, because a restore that began to commit ends in a state that the next run continues.
-func runBaseline(catalog *Catalog, installation string, parsed invocation, process Process) int {
+func runBaseline(catalog *Catalog, installation string, parsed invocation, process Process,
+	registry baseline.Registry) int {
 	javaHome, err := catalog.runtimeHome(installation)
 	if err != nil {
 		diagnose(process.Stderr, "the Kast runtime is unavailable. Reinstall Kast.")
@@ -24,15 +25,15 @@ func runBaseline(catalog *Catalog, installation string, parsed invocation, proce
 		command := catalog.jvmCommand(installation, javaHome, process.Executable,
 			invocation{entry: "management", arguments: arguments})
 		child := process
-		child.Environment = slices.Concat(baseline.WithoutCredential(process.Environment), variables)
+		child.Environment = slices.Concat(process.Environment, variables)
 		return process.Capture(ctx, command, child.jvmEnvironment(command), strings.NewReader(""), stdout, stderr)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	finished := make(chan error, 1)
 	go func() {
-		finished <- process.Baseline(ctx, product, process.Executable, process.Directory, process.Environment, parsed.arguments,
-			process.Stdout, process.Stderr)
+		finished <- process.Baseline(ctx, product, registry, process.Executable, process.Directory, process.Environment,
+			parsed.arguments, process.Stdout, process.Stderr)
 	}()
 	var interrupted os.Signal
 	for {

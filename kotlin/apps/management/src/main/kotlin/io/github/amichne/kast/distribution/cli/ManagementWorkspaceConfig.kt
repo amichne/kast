@@ -6,6 +6,7 @@ import io.github.amichne.kast.distribution.contract.configuration.ConfigurationI
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSources
+import io.github.amichne.kast.distribution.contract.configuration.ControlSetting
 import io.github.amichne.kast.distribution.contract.configuration.ResolvedKastConfiguration
 import io.github.amichne.kast.distribution.contract.configuration.SavedConfigurationDocument
 import io.github.amichne.kast.distribution.contract.shellArgument
@@ -193,7 +194,10 @@ private fun resolveSources(sources: ConfigurationSources): ResolvedKastConfigura
     when (val result = ResolvedKastConfiguration.resolve(sources)) {
         is Refinement.Refined -> result.value
         is Refinement.Rejected ->
-            throw ManagementRejected("workspace-config", "${result.failure.key}: ${result.failure.reason}")
+            throw ManagementRejected(
+                "workspace-config",
+                ControlSetting.of(result.failure.key)?.advice ?: "${result.failure.key}: ${result.failure.reason}",
+            )
     }
 
 /** The installation locks cover the read, replacement, and effective-value report. */

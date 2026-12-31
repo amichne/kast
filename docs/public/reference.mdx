@@ -180,7 +180,7 @@ A baseline holds files only. The machine needs Kast first: run `install.sh`, or 
   | `hostHeapMib` | The heap of the workspace Host. A setting on the machine wins. |
   | `retain` | How many verified baselines a publisher keeps. |
 
-  A private registry needs `KAST_BASELINE_HOST` and `KAST_BASELINE_TOKEN`, and accepts `KAST_BASELINE_USER`. Only the named host receives the token. A registry whose token service is on another host, such as registry.gitlab.com, is not supported. Produce a public baseline on a machine whose Gradle home never held private dependencies.
+  A private registry needs `KAST_BASELINE_HOST` and `KAST_BASELINE_TOKEN`, and accepts `KAST_BASELINE_USER`. Only the named host receives the token. Kast gives these three to no program that it starts, so a Kast command inside a build or an agent hook cannot read a private registry: `auto` starts without the baseline and says that it has no credential, and `required` refuses. All `KAST_BASELINE` names belong in the environment, and a saved setting with one of them is an error. A registry whose token service is on another host, such as registry.gitlab.com, is not supported. Produce a public baseline on a machine whose Gradle home never held private dependencies.
 </Accordion>
 
 ### Stop, remove, and reset
