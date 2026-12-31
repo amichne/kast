@@ -16,3 +16,11 @@ fun PsiElement.isBinaryDeclaration(): Boolean =
  */
 fun PsiElement.compilingModule(): Module? =
     if (isBinaryDeclaration()) null else ModuleUtilCore.findModuleForPsiElement(this)
+
+/** [compilingModule] and each other module that compiles the same source folder. */
+fun PsiElement.compilingModules(): Set<Module> =
+    when (val reader = compilingModule()) {
+        null -> emptySet()
+        else ->
+            containingFile?.virtualFile?.let { IntellijProjectSourceMembership.owners(project, it) }.orEmpty() + reader
+    }

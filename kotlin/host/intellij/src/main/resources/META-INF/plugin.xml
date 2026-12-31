@@ -23,5 +23,6 @@
     <postStartupActivity implementation="io.github.amichne.kast.runtime.hosted.HostedEndpointStartup"/>
     <useScopeEnlarger implementation="io.github.amichne.kast.relation.intellij.KotlinPackageUseScope"/>
     <useScopeEnlarger implementation="io.github.amichne.kast.relation.intellij.LibraryDirectoryUseScope"/>
+    <useScopeEnlarger implementation="io.github.amichne.kast.relation.intellij.SharedFolderUseScope"/>
   </extensions>
 </idea-plugin>

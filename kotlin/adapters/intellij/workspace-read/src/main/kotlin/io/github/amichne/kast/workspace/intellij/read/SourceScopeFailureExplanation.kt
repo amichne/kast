@@ -10,8 +10,7 @@ fun NamedGradleSourceScopeFailure.explanation(): String =
         NamedGradleSourceScopeFailure.PROJECT_UNAVAILABLE -> "the IntelliJ project is not open"
         NamedGradleSourceScopeFailure.INDEXING -> "IntelliJ builds its indexes"
         is NamedGradleSourceScopeFailure.ModelRejected ->
-            "the source folders of the Gradle model are not coherent: " +
-                cause.failures.joinToString { it::class.simpleName.orEmpty() }
+            "the source folders of the Gradle model are not coherent: " + cause.failures.joinToString { it.name }
         is NamedGradleSourceScopeFailure.ObservationFailed -> "the read of the Gradle model failed at ${stage.name}"
         is NamedGradleSourceScopeFailure.ModuleOwnership ->
             "module ${module.value} has no readable project in the Gradle model: ${cause.name}"

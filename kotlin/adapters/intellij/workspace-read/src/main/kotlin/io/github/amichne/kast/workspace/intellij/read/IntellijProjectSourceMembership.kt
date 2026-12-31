@@ -1,5 +1,6 @@
 package io.github.amichne.kast.workspace.intellij.read
 
+import com.intellij.openapi.module.Module
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.VirtualFile
@@ -35,4 +36,14 @@ object IntellijProjectSourceMembership {
     @RequiresReadLock
     fun isCompiledLibraryFileInContent(project: Project, file: VirtualFile): Boolean =
         isCompiledLibraryFile(project, file) && ProjectFileIndex.getInstance(project).getModuleForFile(file) != null
+
+    /** Each module that compiles [file]. There are several when Gradle projects share a source folder. */
+    @RequiresReadLock
+    fun owners(project: Project, file: VirtualFile): Set<Module> =
+        ProjectFileIndex.getInstance(project).getModulesForFile(file, false)
+
+    /** The one module of [owners] for which IntelliJ reads [file]. */
+    @RequiresReadLock
+    fun reader(project: Project, file: VirtualFile): Module? =
+        ProjectFileIndex.getInstance(project).getModuleForFile(file)
 }

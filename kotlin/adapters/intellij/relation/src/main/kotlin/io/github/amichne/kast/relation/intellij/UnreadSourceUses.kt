@@ -15,7 +15,9 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.KotlinCallSyntax
 import io.github.amichne.kast.workspace.intellij.read.UnreadSourceEvidence
+import io.github.amichne.kast.workspace.intellij.read.UnreadSourceSite
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
+import java.nio.file.Path
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasByExpansionShortNameIndex
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -38,12 +40,18 @@ internal class UnreadSourceUses(
         when (request.position) {
             is RelationReadPosition.Resume -> emptyList()
             RelationReadPosition.Start ->
-                if (unread.isEmpty) emptyList()
+                if (unread.isEmpty && !unread.hasSharedFolders) emptyList()
                 else
-                    when (val rows = UnreadRows.of(plan, observation)) {
-                        UnreadRows.None -> emptyList()
-                        is UnreadRows.Possible -> sites(request, rows.evidence)
-                    }
+                    occurrences(request, plan.ownNames()) +
+                        when (val rows = UnreadRows.of(plan, observation)) {
+                            UnreadRows.None -> emptyList()
+                            is UnreadRows.Possible ->
+                                sites(
+                                    request,
+                                    rows.evidence,
+                                    SharedFolderFacts(plan.subject, rows.names)::openNames,
+                                )
+                        }
         }
 
     /** Leaves the read open for each of [sites]. The search still gives the rows of the source that Kast can read. */
@@ -51,36 +59,54 @@ internal class UnreadSourceUses(
         if (sites.isNotEmpty()) collector.leaveOpen { unread(sites) }
     }
 
-    private fun sites(request: RelationRequest, evidence: UnreadSourceEvidence): List<RelationOccurrence> {
-        val workspace = request.subject.lease.workspaceRoot
-        return unread
-            .sites(
-                workspace = workspace,
+    private fun sites(
+        request: RelationRequest,
+        evidence: UnreadSourceEvidence,
+        openNames: (Path) -> Set<String>,
+    ): List<RelationOccurrence> {
+        val sites =
+            unread.sites(
+                workspace = request.subject.lease.workspaceRoot,
                 scope = request.searchScope,
                 constraints = request.searchConstraints,
                 evidence = evidence,
+                openNames = openNames,
             )
-            .mapNotNull { site ->
-                when (
-                    val file =
-                        SymbolDiscoveryFileIdentity.fromBoundary(workspace, site.file, site.file.toUri().toString())
-                ) {
-                    is Refinement.Rejected -> null
-                    is Refinement.Refined ->
-                        when (val occurrence = RelationOccurrence.fromBoundary(file.value, site.start, site.end)) {
-                            is Refinement.Rejected -> null
-                            is Refinement.Refined -> occurrence.value
-                        }
-                }
+        return occurrences(request, sites)
+    }
+
+    private fun occurrences(request: RelationRequest, sites: List<UnreadSourceSite>): List<RelationOccurrence> {
+        val workspace = request.subject.lease.workspaceRoot
+        return sites.mapNotNull { site ->
+            when (
+                val file = SymbolDiscoveryFileIdentity.fromBoundary(workspace, site.file, site.file.toUri().toString())
+            ) {
+                is Refinement.Rejected -> null
+                is Refinement.Refined ->
+                    when (val occurrence = RelationOccurrence.fromBoundary(file.value, site.start, site.end)) {
+                        is Refinement.Rejected -> null
+                        is Refinement.Refined -> occurrence.value
+                    }
             }
+        }
     }
 }
+
+/** The names in a shared folder from which the rows of a read come. The rows of other reads come from the uses. */
+private fun IntellijRelationPlan.ownNames(): List<UnreadSourceSite> =
+    when (this) {
+        is IntellijRelationPlan.Callees -> SharedDeclarationNames.inBody(subject)
+        is IntellijRelationPlan.Supers -> SharedDeclarationNames.inSupertypes(subject)
+        is IntellijRelationPlan.Definitions,
+        is IntellijRelationPlan.References -> emptyList()
+    }
 
 /** Whether another file can hold a row of a read, and what the text of such a file contains. */
 private sealed interface UnreadRows {
     data object None : UnreadRows
 
-    data class Possible(val evidence: UnreadSourceEvidence) : UnreadRows
+    /** [names] are those of the declarations that a row can name. */
+    data class Possible(val names: Set<String>, val evidence: UnreadSourceEvidence) : UnreadRows
 
     companion object {
         fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): UnreadRows =
@@ -92,35 +118,41 @@ private sealed interface UnreadRows {
                 is IntellijRelationPlan.References -> of(plan.subject) { uses(plan, observation) }
             }
 
-        private fun of(subject: PsiNamedElement, evidence: () -> UnreadSourceEvidence): UnreadRows =
+        private fun of(subject: PsiNamedElement, rows: () -> Possible): UnreadRows =
             when {
                 subject.isLocal() -> None
-                subject.isPrivate() -> Possible(UnreadSourceEvidence.OfPrivate(evidence()))
-                else -> Possible(evidence())
+                subject.isPrivate() -> rows().let { it.copy(evidence = UnreadSourceEvidence.OfPrivate(it.evidence)) }
+                else -> rows()
             }
 
         private fun definitions(
             plan: IntellijRelationPlan.Definitions,
             observation: IntellijReadObservation,
-        ): UnreadSourceEvidence =
-            UnreadSourceEvidence.Names(
+        ): Possible {
+            val names =
                 plan.names(observation) { declaration ->
                     if (declaration is KtClassOrObject || declaration is PsiClass)
                         declaration.namesWithSubtypes(observation)
                     else declaration.usedNames()
                 }
-            )
+            return Possible(names, UnreadSourceEvidence.Names(names))
+        }
 
         private fun uses(
             plan: IntellijRelationPlan.References,
             observation: IntellijReadObservation,
-        ): UnreadSourceEvidence =
-            UnreadSourceEvidence.NamesOrSyntax(
-                names = plan.names(observation) { it.usedNames() },
-                methods = plan.names(observation) { it.methodNames() },
-                kotlin = plan.kotlinCallSyntax(),
-                propertyByName = plan.subject.isPropertyByName(),
+        ): Possible {
+            val names = plan.names(observation) { it.usedNames() }
+            return Possible(
+                names,
+                UnreadSourceEvidence.NamesOrSyntax(
+                    names = names,
+                    methods = plan.names(observation) { it.methodNames() },
+                    kotlin = plan.kotlinCallSyntax(),
+                    propertyByName = plan.subject.isPropertyByName(),
+                ),
             )
+        }
     }
 }
 

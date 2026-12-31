@@ -64,7 +64,7 @@ class WorkspaceSearchScopeSourceRootPolicyTest {
     }
 
     @Test
-    fun `incomplete unknown and ambiguous model ownership fail closed`() {
+    fun `incomplete and unknown model ownership fail closed`() {
         val incomplete =
             WorkspaceSearchScopeModel.compile(
                 workspaceRoot(),
@@ -98,20 +98,6 @@ class WorkspaceSearchScopeSourceRootPolicyTest {
                 assertInstanceOf<WorkspaceSearchScopeModelCompilation.Rejected>(unknownKind).failures
         )
 
-        val ambiguous =
-            WorkspaceSearchScopeModel.compile(
-                workspaceRoot(),
-                ImportedWorkspaceModelState.COMPLETE,
-                listOf(
-                    boundary(gradleProjectPath = ":app"),
-                    boundary(ideaModuleName = "other", gradleProjectPath = ":other"),
-                ),
-            )
-        assertTrue(
-            WorkspaceSearchScopeModelFailure.AMBIGUOUS_SOURCE_ROOT_OWNER in
-                assertInstanceOf<WorkspaceSearchScopeModelCompilation.Rejected>(ambiguous).failures
-        )
-
         val incoherentKind =
             WorkspaceSearchScopeModel.compile(
                 workspaceRoot(),
@@ -125,6 +111,20 @@ class WorkspaceSearchScopeSourceRootPolicyTest {
             WorkspaceSearchScopeModelFailure.INCOHERENT_SOURCE_ROOT_KIND in
                 assertInstanceOf<WorkspaceSearchScopeModelCompilation.Rejected>(incoherentKind).failures
         )
+    }
+
+    @Test
+    fun `each project that compiles a source folder owns it`() {
+        val shared =
+            WorkspaceSearchScopeModel.compile(
+                workspaceRoot(),
+                ImportedWorkspaceModelState.COMPLETE,
+                listOf(boundary(), boundary(ideaModuleName = "other", gradleProjectPath = ":other")),
+            )
+        val roots = assertInstanceOf<WorkspaceSearchScopeModelCompilation.Compiled>(shared).model.sourceRoots
+        assertEquals(setOf("app.main", "other"), roots.map { it.module.value }.toSet())
+        assertEquals(2, roots.map { it.project }.distinct().size)
+        assertEquals(1, roots.map { it.sourceRoot }.distinct().size)
     }
 
     private fun workspaceRoot(): CanonicalWorkspaceRoot =

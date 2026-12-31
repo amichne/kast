@@ -143,9 +143,6 @@ internal class IntellijSearchScopeCompiler(
                 }
             return rejected(failure)
         }
-        if (request.scope is SymbolSearchScope.ExactFile && ownedRoots.size != 1) {
-            return rejected(IntellijSearchScopeFailure.TargetOwnershipAmbiguous)
-        }
 
         val policyRoots = ownedRoots.filter { root ->
             observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)

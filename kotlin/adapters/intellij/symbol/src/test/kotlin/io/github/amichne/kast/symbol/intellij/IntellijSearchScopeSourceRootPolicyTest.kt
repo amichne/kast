@@ -358,35 +358,6 @@ class IntellijSearchScopeSourceRootPolicyTest {
             ) {
                 queryInvocations += 1
             }
-        val ambiguousModel =
-            model(
-                boundary(sourceSetName = "main"),
-                boundary(sourceSetName = "shared"),
-            )
-        val ambiguousTarget =
-            adapter.execute(
-                request(ambiguousModel)
-                    .copy(
-                        scope =
-                            SymbolSearchScope.ExactFile(
-                                file =
-                                    CanonicalWorkspaceFilePath.fromCanonicalPath(
-                                            ambiguousModel.workspaceRoot,
-                                            Path.of("/workspace/app/src/main/kotlin/Ambiguous.kt"),
-                                        )
-                                        .refined(),
-                                sourceKinds = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                                generatedSources = SymbolGeneratedSourcePolicy.INCLUDE,
-                            )
-                    ),
-                compiled(ambiguousModel),
-                ALL_FILES,
-                { IntellijVirtualFilePath.Unavailable },
-                { IntellijLibraryMembership.NOT_LIBRARY },
-            ) {
-                queryInvocations += 1
-            }
-
         assertEquals(
             setOf(
                 IntellijSearchScopeFailure.ProjectModelRejected(
@@ -400,11 +371,45 @@ class IntellijSearchScopeSourceRootPolicyTest {
             setOf(IntellijSearchScopeFailure.TargetProvenanceUnknown),
             (unknownTarget as IntellijScopedQueryResult.Rejected).failures,
         )
-        assertEquals(
-            setOf(IntellijSearchScopeFailure.TargetOwnershipAmbiguous),
-            (ambiguousTarget as IntellijScopedQueryResult.Rejected).failures,
-        )
         assertEquals(0, queryInvocations)
+    }
+
+    @Test
+    fun `a file that two source sets compile is one readable target`() {
+        var queryInvocations = 0
+        val adapter = IntellijSearchScopeQueryAdapter()
+        val shared =
+            model(
+                boundary(sourceSetName = "main"),
+                boundary(sourceSetName = "shared"),
+            )
+        val read =
+            adapter.execute(
+                request =
+                    request(shared)
+                        .copy(
+                            scope =
+                                SymbolSearchScope.ExactFile(
+                                    file =
+                                        CanonicalWorkspaceFilePath.fromCanonicalPath(
+                                                shared.workspaceRoot,
+                                                Path.of("/workspace/app/src/main/kotlin/Shared.kt"),
+                                            )
+                                            .refined(),
+                                    sourceKinds = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                                    generatedSources = SymbolGeneratedSourcePolicy.INCLUDE,
+                                )
+                        ),
+                modelCompilation = compiled(shared),
+                baseScope = ALL_FILES,
+                nativePath = { IntellijVirtualFilePath.Unavailable },
+                libraryMembership = { IntellijLibraryMembership.NOT_LIBRARY },
+            ) {
+                queryInvocations += 1
+            }
+
+        assertTrue(read is IntellijScopedQueryResult.Completed)
+        assertEquals(1, queryInvocations)
     }
 
     private fun request(

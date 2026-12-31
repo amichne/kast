@@ -45,7 +45,6 @@ enum class WorkspaceSearchScopeModelFailure {
     SOURCE_ROOT_OUTSIDE_WORKSPACE,
     UNKNOWN_SOURCE_ROOT_KIND,
     UNKNOWN_SOURCE_ROOT_PROVENANCE,
-    AMBIGUOUS_SOURCE_ROOT_OWNER,
     INCOHERENT_SOURCE_ROOT_KIND,
     INCOHERENT_SOURCE_ROOT_PROVENANCE,
 }
@@ -141,9 +140,10 @@ private constructor(
          * Iterable<WorkspaceSourceRootBoundary> to WorkspaceSearchScopeModelCompilation.
          *
          * A compiled result establishes complete model admission, normalized workspace-contained roots, strong
-         * build/project/source-set identities, known production/test kind and provenance, and one coherent Gradle
-         * project owner per exact source root. [WorkspaceSearchScopeModelFailure] is the closed expected failure. Raw
-         * paths and names may be extracted only by the physical project-model adapter that calls this boundary.
+         * build/project/source-set identities, and one known production/test kind and provenance per exact source root.
+         * Several Gradle projects can own one root, because each can compile it. The closed expected failure is
+         * [WorkspaceSearchScopeModelFailure]. Raw paths and names may be extracted only by the physical project-model
+         * adapter that calls this boundary.
          */
         fun compile(
             workspaceRoot: CanonicalWorkspaceRoot,
@@ -167,9 +167,6 @@ private constructor(
                 }
             }
             roots.groupBy(ModelOwnedSourceRoot::sourceRoot).values.forEach { owners ->
-                if (owners.map(ModelOwnedSourceRoot::project).distinct().size > 1) {
-                    failures += WorkspaceSearchScopeModelFailure.AMBIGUOUS_SOURCE_ROOT_OWNER
-                }
                 if (owners.map(ModelOwnedSourceRoot::sourceKind).distinct().size > 1) {
                     failures += WorkspaceSearchScopeModelFailure.INCOHERENT_SOURCE_ROOT_KIND
                 }

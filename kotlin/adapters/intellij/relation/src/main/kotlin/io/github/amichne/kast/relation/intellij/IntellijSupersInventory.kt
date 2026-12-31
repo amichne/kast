@@ -112,7 +112,7 @@ internal fun KaSession.transitiveSuperclasses(subject: KaClassSymbol): List<KaCl
     return result.toList()
 }
 
-private fun KaSession.classSymbol(type: org.jetbrains.kotlin.analysis.api.types.KaType): KaClassSymbol? =
+internal fun KaSession.classSymbol(type: org.jetbrains.kotlin.analysis.api.types.KaType): KaClassSymbol? =
     (type as? KaClassType)?.symbol as? KaClassSymbol
 
 internal fun KaClassSymbol.isKotlinAny(): Boolean = classId?.asSingleFqName()?.asString() == "kotlin.Any"

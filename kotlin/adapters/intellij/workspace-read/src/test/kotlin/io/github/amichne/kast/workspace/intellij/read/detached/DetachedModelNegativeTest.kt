@@ -74,23 +74,11 @@ class DetachedModelNegativeTest {
     }
 
     @Test
-    fun `duplicate roots and cross module ownership ambiguity reject`() {
+    fun `duplicate roots of one module reject`() {
         val shared = detachedSourceRootBoundary("shared/src/main/kotlin")
         assertRejected(
             observationWithModule(detachedModuleBoundary(sourceRoots = listOf(shared, shared))),
             "duplicate source-root observation",
-        )
-        assertRejected(
-            DetachedModelObservation.Observed(
-                detachedModelBoundary(
-                    modules =
-                        listOf(
-                            detachedModuleBoundary(index = 0, sourceRoots = listOf(shared)),
-                            detachedModuleBoundary(index = 1, sourceRoots = listOf(shared)),
-                        )
-                )
-            ),
-            "one source root with two Gradle owners",
         )
         assertFailures(
             observationWithModule(
@@ -104,6 +92,16 @@ class DetachedModelNegativeTest {
             ),
             DetachedModelCaptureFailure.CONFLICTING_SOURCE_ROOT_KIND,
         )
+    }
+
+    @Test
+    fun `two modules can own one source root`() {
+        val shared = listOf(detachedSourceRootBoundary("shared/src/main/kotlin"))
+        val modules = listOf(0, 1).map { detachedModuleBoundary(index = it, sourceRoots = shared) }
+        val capture =
+            captureDetachedFixture(DetachedModelObservation.Observed(detachedModelBoundary(modules = modules)))
+        val model = assertInstanceOf(DetachedModelCapture.Captured::class.java, capture).model
+        assertEquals(listOf(1, 1), model.modules.map { it.sourceRoots.size })
     }
 
     @Test
