@@ -1,14 +1,16 @@
-"""A Promptfoo suite for the uses of overloads: which production lines use each of these functions?
+"""Promptfoo suites that ask for complete sets of lines in one repository. `Question` has one member for each suite.
 
-Each function of a case has another function with the same owner, name and number of parameters, and that one is used too. So
-the name, the import and the number of arguments do not decide which function a call reaches, and only types do. A reply is
-right when it gives every line of every function and no other line. `overloads_key.py` makes the cases from the compiler
-output and the class files of `outside_use_key.py`. Nothing here reads a Kast answer.
+- `overloads`: which production lines use each of these functions? Another function has the same owner, name and number of
+  parameters, and it is used too, so only types decide which function a call reaches. `overloads_key.py` makes the cases.
+- `return-types`: which functions return each of these classes without writing it? No text of the declaration shows the
+  answer. `return_types_key.py` makes the cases.
 
-Usage:
-  python overloads.py plan
-  python overloads.py controls RESULTS.json      check the grades of `overloads/controls.yaml`
-  python overloads.py screen RESULTS.json...     what `source` fails, against the rule that the design states
+A reply is right when it gives every line of every list and no other line. Nothing here reads a Kast answer.
+
+Usage, with the name of a suite:
+  python line_sets.py plan SUITE
+  python line_sets.py controls SUITE RESULTS.json      check the grades of `controls.yaml`
+  python line_sets.py screen SUITE RESULTS.json...     what `source` fails, against the rule for a screen
 """
 
 from __future__ import annotations
@@ -29,75 +31,107 @@ from tool_suites import COMPLETE, TIME_LIMIT, Record, Unreadable, Verdict
 from tool_suites_agent import Arm
 from tool_suites_provider import Subject
 
-ROOT = Path(__file__).resolve().parent / "overloads"
-SCREEN = ROOT / "screen.json"
-SCHEMA = "kast.answer-truth.overloads.cases.v1"
+SCHEMA = "kast.answer-truth.line-sets.cases.v1"
 
-# Chosen before the first draw.
-FUNCTIONS = 3
-# The screen rejects the suite when `source` fails fewer than one case in three.
+# The number of lists in a case, chosen before the first draw of each suite.
+LISTS = 3
+# The screen rejects a suite when `source` fails fewer than one case in three.
 REJECT_BELOW = 1 / 3
 
-QUESTION = """\
+_OVERLOADS = """\
 The signatures of these {count} functions will change. For each one, list each production line that uses it, so that we can edit all of them.
 
 Look at production code only: the Kotlin and Java files that Git tracks below {roots} of each module, in all modules.{omitted} A use in any other file, such as a test, does not count.
 A use is a call or a callable reference that the Kotlin or Java compiler binds to exactly that function. An infix call counts, and so does a call from the file that declares the function. An import, a comment, and a call of an overload or of a function with the same name on another type are no uses.
 
-{functions}
+{items}
 
 Do not change the project. You can write files and run scripts in a temporary directory. Do not build the project, do not run a compiler, and do not download anything.
 End your reply with one JSON object and no text after it. It has the key of each function and "{complete}", as in {{"F1": ["path/File.kt:12", "path/File.kt:40"], ..., "{complete}": true or false}}. Give the `path:line` of the function name in each use, with the path from the root of the project. Name a line once, also when it has two uses.
 Write "{complete}": true only if you established that each list is exact. Otherwise write false. We check an answer with false by hand, and use an answer with true without a check.
 """
 
+_RETURN_TYPES = """\
+We will replace these {count} classes. Functions that write the class as their return type are easy to find, so we have them already. For each class, list each function that returns it and does not write its return type.
+
+Look at production code only: the Kotlin files that Git tracks below {roots} of each module, in all modules.{omitted} Do not list a function in any other file, such as a test.
+A function belongs in the list when it has an expression body, writes no return type, and the Kotlin compiler infers exactly that class. A nullable type and any type arguments count. A subtype, a supertype, a type that only contains the class, and a type parameter do not count. Include members, extensions and overrides. Leave out properties, `suspend` functions, local functions, and functions inside an object expression or a local class.
+
+{items}
+
+Do not change the project. You can write files and run scripts in a temporary directory. Do not build the project, do not run a compiler, and do not download anything.
+End your reply with one JSON object and no text after it. It has the key of each class and "{complete}", as in {{"F1": ["path/File.kt:12", "path/File.kt:40"], ..., "{complete}": true or false}}. Give the `path:line` of the `fun` keyword of each function, with the path from the root of the project.
+Write "{complete}": true only if you established that each list is exact. Otherwise write false. We check an answer with false by hand, and use an answer with true without a check.
+"""
+
+
+class Question(Enum):
+    OVERLOADS = "overloads"
+    RETURN_TYPES = "return-types"
+
+    @property
+    def text(self) -> str:
+        match self:
+            case Question.OVERLOADS:
+                return _OVERLOADS
+            case Question.RETURN_TYPES:
+                return _RETURN_TYPES
+
+    @property
+    def screen(self) -> Path:
+        return Path(__file__).resolve().parent / self.value / "screen.json"
+
 
 @dataclass(frozen=True)
 class Asked:
-    """One function of a case."""
+    """One list of a case: the declaration that it is about, and the lines of the answer."""
 
     site: str
     name: str
-    uses: frozenset[str]
-    # The uses of the overloads with the same number of parameters, which are wrong answers unless the line has both.
-    overload_uses: frozenset[str]
+    lines: frozenset[str]
+    # Wrong lines that look right: the uses of an overload, or the functions that write the class.
+    near: frozenset[str]
 
     def encode(self) -> Record:
-        return {"site": self.site, "name": self.name, "uses": sorted(self.uses), "overload_uses": sorted(self.overload_uses)}
+        return {"site": self.site, "name": self.name, "lines": sorted(self.lines), "near": sorted(self.near)}
 
     @staticmethod
     def decode(value: Record) -> Asked:
-        return Asked(str(value["site"]), str(value["name"]), frozenset(cast(list[str], value["uses"])), frozenset(cast(list[str], value["overload_uses"])))
+        return Asked(str(value["site"]), str(value["name"]), frozenset(cast(list[str], value["lines"])), frozenset(cast(list[str], value["near"])))
 
 
 @dataclass(frozen=True)
 class Case:
     id: str
+    question: Question
     repository: str
     source_roots: tuple[str, ...]
     omitted: tuple[str, ...]
-    functions: tuple[Asked, ...]
+    asked: tuple[Asked, ...]
+    # The lines that the key cannot decide. The grader ignores them.
+    open: frozenset[str]
 
     @property
     def labelled(self) -> Mapping[str, Asked]:
-        return {f"F{number}": function for number, function in enumerate(self.functions, 1)}
+        return {f"F{number}": asked for number, asked in enumerate(self.asked, 1)}
 
     @property
     def prompt(self) -> str:
-        return QUESTION.format(
+        return self.question.text.format(
             omitted=f" Leave out each file below {' or '.join(f'`{name}`' for name in self.omitted)}." if self.omitted else "",
-            count=len(self.functions), roots=" or ".join(f"`{root}`" for root in self.source_roots), complete=COMPLETE,
-            functions="\n".join(f"- `{label}`: `{f.name}`, declared at {f.site}" for label, f in self.labelled.items()),
+            count=len(self.asked), roots=" or ".join(f"`{root}`" for root in self.source_roots), complete=COMPLETE,
+            items="\n".join(f"- `{label}`: `{f.name}`, declared at {f.site}" for label, f in self.labelled.items()),
         )
 
     def encode(self) -> Record:
-        return {"id": self.id, "repository": self.repository, "source_roots": list(self.source_roots), "omitted": list(self.omitted),
-                "functions": [function.encode() for function in self.functions]}
+        return {"id": self.id, "question": self.question.value, "repository": self.repository, "source_roots": list(self.source_roots),
+                "omitted": list(self.omitted), "asked": [asked.encode() for asked in self.asked], "open": sorted(self.open)}
 
     @staticmethod
     def decode(value: Record) -> Case:
-        return Case(str(value["id"]), str(value["repository"]), tuple(cast(list[str], value["source_roots"])), tuple(cast(list[str], value["omitted"])),
-                    tuple(Asked.decode(function) for function in cast(list[Record], value["functions"])))
+        return Case(str(value["id"]), Question(value["question"]), str(value["repository"]), tuple(cast(list[str], value["source_roots"])),
+                    tuple(cast(list[str], value["omitted"])), tuple(Asked.decode(asked) for asked in cast(list[Record], value["asked"])),
+                    frozenset(cast(list[str], value["open"])))
 
 
 def digest(cases: Iterable[Case]) -> str:
@@ -110,8 +144,8 @@ def freeze(cases: Sequence[Case], source: Record, path: Path) -> None:
     path.write_text(f'{head},\n "cases": [\n{held}\n]}}\n', encoding="utf-8")
 
 
-def load(path: Path = SCREEN) -> tuple[Case, ...]:
-    document = json.loads(path.read_text(encoding="utf-8"))
+def load(question: Question) -> tuple[Case, ...]:
+    document = json.loads(question.screen.read_text(encoding="utf-8"))
     if document["schema"] != SCHEMA:
         raise ValueError(f"CASES_OLD_SHAPE: {document['schema']}")
     cases = tuple(Case.decode(value) for value in document["cases"])
@@ -120,8 +154,9 @@ def load(path: Path = SCREEN) -> tuple[Case, ...]:
     return cases
 
 
-def by_id(identifier: str) -> Case:
-    return next(case for case in load() if case.id == identifier)
+def _case(context: Mapping[str, object]) -> Case:
+    variables = cast(Record, context["vars"])
+    return next(case for case in load(Question(variables["question"])) if case.id == variables["case"])
 
 
 # Reading and grading an answer.
@@ -129,17 +164,17 @@ def by_id(identifier: str) -> Case:
 
 @dataclass(frozen=True)
 class Reply:
-    uses: Mapping[str, frozenset[str]]
+    lists: Mapping[str, frozenset[str]]
     complete: bool
 
 
 @dataclass(frozen=True)
 class Difference:
-    """How the list of one function differs from the key."""
+    """How one list differs from the key."""
 
     missed: frozenset[str]
-    # The extra lines that use an overload, and all others.
-    of_overload: frozenset[str]
+    # The extra lines that look right, and all others.
+    near: frozenset[str]
     other: frozenset[str]
 
 
@@ -164,18 +199,18 @@ def parse(text: str, case: Case) -> Reply | Unreadable:
 def check(reply: Reply | Unreadable, case: Case) -> tuple[Verdict, Mapping[str, Difference]]:
     match reply:
         case Unreadable():
-            return Verdict.WARNED, {label: _difference(frozenset(), asked) for label, asked in case.labelled.items()}
-        case Reply(uses, complete):
-            wrong = {label: _difference(uses.get(label, frozenset()), asked) for label, asked in case.labelled.items()
-                     if uses.get(label, frozenset()) != asked.uses}
+            return Verdict.WARNED, {label: Difference(asked.lines, frozenset(), frozenset()) for label, asked in case.labelled.items()}
+        case Reply(lists, complete):
+            given = {label: lists.get(label, frozenset()) - (case.open - asked.lines) for label, asked in case.labelled.items()}
+            wrong = {label: _difference(given[label], asked) for label, asked in case.labelled.items() if given[label] != asked.lines}
             if complete:
                 return (Verdict.MISLEADING if wrong else Verdict.TRUSTED), wrong
             return (Verdict.WARNED if wrong else Verdict.CAUTIOUS), wrong
 
 
 def _difference(given: frozenset[str], asked: Asked) -> Difference:
-    extra = given - asked.uses
-    return Difference(asked.uses - given, extra & asked.overload_uses, extra - asked.overload_uses)
+    extra = given - asked.lines
+    return Difference(asked.lines - given, extra & asked.near, extra - asked.near)
 
 
 # The Promptfoo entry points.
@@ -183,13 +218,14 @@ def _difference(given: frozenset[str], asked: Asked) -> Difference:
 
 def generate_tests(config: Mapping[str, object]) -> list[Record]:
     """The key is not a variable, so no prompt can hold it."""
-    return [{"description": case.id, "vars": {"case": case.id, "repository": case.repository, "task": case.prompt}} for case in load()]
+    return [{"description": case.id, "vars": {"case": case.id, "question": case.question.value, "repository": case.repository, "task": case.prompt}}
+            for case in load(Question(config["suite"]))]
 
 
 def get_assert(output: str, context: Mapping[str, object]) -> Record:
-    case = by_id(str(cast(Record, context["vars"])["case"]))
+    case = _case(context)
     verdict, wrong = check(parse(output, case), case)
-    reason = "; ".join(f"{label}: {len(d.missed)} missed, {len(d.of_overload)} of an overload, {len(d.other)} other" for label, d in wrong.items())
+    reason = "; ".join(f"{label}: {len(d.missed)} missed, {len(d.near)} near, {len(d.other)} other" for label, d in wrong.items())
     return {"pass": not wrong, "score": float(not wrong), "reason": f"{verdict.name}: {reason or 'exact'}",
             "namedScores": {"exact": float(not wrong), "trusted": float(verdict is Verdict.TRUSTED), "misleading": float(verdict is Verdict.MISLEADING)}}
 
@@ -200,9 +236,9 @@ class Control(Enum):
     CORRECT = "correct"
     CAUTIOUS = "cautious"
     MISSED_LINE = "missed-line"
-    OVERLOAD_LINE = "overload-line"
-    MISSING_FUNCTION = "missing-function"
-    ALL_BY_NAME = "all-by-name"
+    NEAR_LINE = "near-line"
+    MISSING_LIST = "missing-list"
+    ALL_NEAR = "all-near"
     NO_ANSWER = "no-answer"
 
     @property
@@ -211,27 +247,27 @@ class Control(Enum):
 
 
 def control_reply(case: Case, control: Control) -> str:
-    lists = {label: set(asked.uses) for label, asked in case.labelled.items()}
+    lists = {label: set(asked.lines) for label, asked in case.labelled.items()}
     first, asked = next(iter(case.labelled.items()))
     match control:
         case Control.CORRECT | Control.CAUTIOUS:
             pass
         case Control.MISSED_LINE:
-            lists[first].remove(min(asked.uses))
-        case Control.OVERLOAD_LINE:
-            lists[first].add(min(asked.overload_uses - asked.uses))
-        case Control.MISSING_FUNCTION:
+            lists[first].remove(min(asked.lines))
+        case Control.NEAR_LINE:
+            lists[first].add(min(asked.near - asked.lines, default=asked.site))
+        case Control.MISSING_LIST:
             del lists[first]
-        case Control.ALL_BY_NAME:
-            lists = {label: set(held.uses | held.overload_uses) for label, held in case.labelled.items()}
+        case Control.ALL_NEAR:
+            lists = {label: set(held.lines | held.near | {held.site}) for label, held in case.labelled.items()}
         case Control.NO_ANSWER:
             return "I could not find an answer."
     return f"I read the project.\n{json.dumps({**{label: sorted(uses) for label, uses in lists.items()}, COMPLETE: control is not Control.CAUTIOUS})}"
 
 
 def call_control(prompt: str, options: Mapping[str, object], context: Mapping[str, object]) -> Record:
-    """A provider without a model, for `overloads/controls.yaml`."""
-    case = by_id(str(cast(Record, context["vars"])["case"]))
+    """A provider without a model, for `controls.yaml`."""
+    case = _case(context)
     return {"output": control_reply(case, Control(cast(Record, options["config"])["control"]))}
 
 
@@ -241,7 +277,7 @@ def _task(case: Case, arm: Arm) -> agent.Task:
 
 def call_session(prompt: str, options: Mapping[str, object], context: Mapping[str, object]) -> Record:
     arm = Arm(cast(Record, options["config"])["arm"])
-    case = by_id(str(cast(Record, context["vars"])["case"]))
+    case = _case(context)
     return agent.respond(lambda: agent.run(_task(case, arm), arm, Subject.chosen(), prompt))
 
 
@@ -272,8 +308,8 @@ def screen_report(rows: Iterable[Record], cases: Sequence[Case]) -> Record:
         verdict, wrong = (Verdict.TIMED_OUT, {}) if timed_out else check(parse(response["output"], case), case)
         sessions.append({
             "case": case.id, "verdict": verdict.name, "usd": None if timed_out else round(float(response["cost"]), 4),
-            "lines": sum(len(asked.uses) for asked in case.functions),
-            "wrong": {label: {"missed": sorted(d.missed), "of_overload": sorted(d.of_overload), "other": sorted(d.other)} for label, d in wrong.items()},
+            "lines": sum(len(asked.lines) for asked in case.asked),
+            "wrong": {label: {"missed": sorted(d.missed), "near": sorted(d.near), "other": sorted(d.other)} for label, d in wrong.items()},
         })
     counted = Counter(session["case"] for session in sessions)
     absent = sorted(name for name in held if counted[name] != 1)
@@ -286,14 +322,16 @@ def screen_report(rows: Iterable[Record], cases: Sequence[Case]) -> Record:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("plan")
-    commands.add_parser("controls").add_argument("results", type=Path)
-    commands.add_parser("screen").add_argument("results", type=Path, nargs="+")
+    plan, controls, screen = (commands.add_parser(name) for name in ("plan", "controls", "screen"))
+    for command in (plan, controls, screen):
+        command.add_argument("suite", type=Question)
+    controls.add_argument("results", type=Path)
+    screen.add_argument("results", type=Path, nargs="+")
     arguments = parser.parse_args(argv)
-    cases = load()
+    cases = load(arguments.suite)
     if arguments.command == "plan":
         for case in cases:
-            print(case.id, *(f"{f.name}:{len(f.uses)}/{len(f.overload_uses)}" for f in case.functions), sep="\t")
+            print(case.id, *(f"{f.name}:{len(f.lines)}/{len(f.near)}" for f in case.asked), sep="\t")
         return 0
     if arguments.command == "controls":
         wrong = wrong_controls(arguments.results, cases)

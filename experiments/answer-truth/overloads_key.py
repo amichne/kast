@@ -1,4 +1,4 @@
-"""Make the cases of `overloads.py` from the work directories of `outside_use_admit.py admit`. Nothing here reads a Kast answer.
+"""Make the cases of the suite `overloads` of `line_sets.py` from the work directories of `outside_use_admit.py admit`. Nothing here reads a Kast answer.
 
 `pool` reads the compiled class files of one checkout again and writes `overloads.json` to its work directory. `draw` reads
 these files. One seed decides the cases, and no function or overload of a case is in another one.
@@ -24,7 +24,7 @@ import batch_oracle
 import outside_use_key as keys
 from callsite_oracle import MethodId
 from outside_use import PROFILES, Profile
-from overloads import FUNCTIONS, SCREEN, Asked, Case, freeze
+from line_sets import LISTS, Asked, Case, Question, freeze
 from tool_suites import Record
 
 SEED = 20261231
@@ -121,10 +121,10 @@ def draw(held: Record, number: int) -> list[Case]:
     pooled = sorted(held["pooled"], key=lambda f: f["site"])
     generator.shuffle(pooled)
     first = list({f["group"]: f for f in reversed(pooled)}.values())[::-1]
-    if len(first) < number * FUNCTIONS:
-        raise TooFew(f"TOO_FEW_FUNCTIONS: {held['repository']} has {len(first)} groups of overloads")
-    return [Case(f"{held['repository']}-{at + 1:02d}", held["repository"], tuple(held["source_roots"]), tuple(held["omitted"]),
-                 tuple(Asked.decode(f) for f in first[at * FUNCTIONS : (at + 1) * FUNCTIONS])) for at in range(number)]
+    if len(first) < number * LISTS:
+        raise TooFew(f"TOO_FEW_LISTS: {held['repository']} has {len(first)} groups of overloads")
+    return [Case(f"{held['repository']}-{at + 1:02d}", Question.OVERLOADS, held["repository"], tuple(held["source_roots"]), tuple(held["omitted"]),
+                 tuple(Asked.decode(f) for f in first[at * LISTS : (at + 1) * LISTS]), frozenset()) for at in range(number)]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -153,8 +153,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except TooFew as error:
         print(error)
         return 1
-    freeze(cases, {"seed": SEED, "subjects": {name: {"revision": pools[name]["revision"], "cases": wanted[name]} for name in sorted(wanted)}}, SCREEN)
-    print(f"{len(cases)} cases in {SCREEN.name}")
+    freeze(cases, {"seed": SEED, "subjects": {name: {"revision": pools[name]["revision"], "cases": wanted[name]} for name in sorted(wanted)}}, Question.OVERLOADS.screen)
+    print(f"{len(cases)} cases in {Question.OVERLOADS.screen.name}")
     return 0
 
 

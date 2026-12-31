@@ -1,21 +1,24 @@
-"""Checks of the overload suite that need no model, no Kast and no checkout."""
+"""Checks of the suites of `line_sets.py` that need no model, no Kast and no checkout."""
 
 import json
 import unittest
 
 import answer_truth  # noqa: F401  First, because it adds the directory of `callsite_oracle`.
-import overloads as suite
+import line_sets as suite
 import overloads_key as keys
+import return_types_key as types
 from callsite_oracle import MethodId
-from overloads import Asked, Case, Control
+from line_sets import Asked, Case, Control, Question
 from overloads_key import LeftOut
+from return_types_key import Inferred, Other, Written
+from tool_suites_freeze import Header
 from tool_suites import Verdict
 
 A, B = "a/src/main/kotlin/A.kt", "b/src/main/kotlin/B.kt"
-CASE = Case("one", "repo", ("src/main/kotlin",), (), (
+CASE = Case("one", Question.OVERLOADS, "repo", ("src/main/kotlin",), (), (
     Asked(f"{A}:1", "put", frozenset({f"{B}:3", f"{B}:4"}), frozenset({f"{B}:4", f"{B}:9"})),
     Asked(f"{A}:7", "get", frozenset({f"{B}:5"}), frozenset({f"{B}:6"})),
-))
+), frozenset({f"{B}:70"}))
 
 
 def reply(first, second, complete=True):
@@ -29,6 +32,9 @@ class GradeTest(unittest.TestCase):
     def test_only_the_exact_lists_are_right(self):
         self.assertEqual((Verdict.TRUSTED, {}), self.graded(reply([f"./{B}:4", f"{B}:3"], [f"{B}:5"])))
         self.assertEqual(Verdict.CAUTIOUS, self.graded(reply([f"{B}:3", f"{B}:4"], [f"{B}:5"], False))[0])
+
+    def test_an_open_line_changes_nothing(self):
+        self.assertEqual((Verdict.TRUSTED, {}), self.graded(reply([f"{B}:3", f"{B}:4", f"{B}:70"], [f"{B}:5"])))
 
     def test_a_wrong_line_has_its_kind(self):
         verdict, wrong = self.graded(reply([f"{B}:3", f"{B}:9", f"{A}:2"], [f"{B}:5"]))
@@ -51,7 +57,7 @@ class GradeTest(unittest.TestCase):
 
 class ScreenTest(unittest.TestCase):
     def report(self, *texts):
-        cases = [Case(f"c{at}", "repo", CASE.source_roots, (), CASE.functions) for at in range(3)]
+        cases = [Case(f"c{at}", Question.OVERLOADS, "repo", CASE.source_roots, (), CASE.asked, frozenset()) for at in range(3)]
         rows = [{"vars": {"case": f"c{at}"}, "response": {"output": text, "cost": 0.5}} for at, text in enumerate(texts)]
         return suite.screen_report(rows, cases)
 
@@ -82,9 +88,36 @@ class SelectTest(unittest.TestCase):
         held = {"repository": "repo", "source_roots": ["src/main/kotlin"], "omitted": [], "pooled": pooled}
         cases = keys.draw(held, 2)
         self.assertEqual(cases, keys.draw(held, 2))
-        self.assertEqual(2 * suite.FUNCTIONS, len({int(f.site.rpartition(":")[2]) // 2 for case in cases for f in case.functions}))
+        self.assertEqual(2 * suite.LISTS, len({int(f.site.rpartition(":")[2]) // 2 for case in cases for f in case.asked}))
         with self.assertRaises(keys.TooFew):
             keys.draw(held, 3)
+
+
+class ReturnTypeTest(unittest.TestCase):
+    def returned(self, text, *compiled):
+        lines = ["class C {", *(f"    {line}" for line in text.split("\n")), "}"]
+        return types.returned(lines, Header("A.kt", 2, "make"), frozenset(compiled))
+
+    def test_only_an_expression_body_without_a_type_is_inferred(self):
+        for text, compiled, wanted in (
+            ("fun make(a: Int) = other(a)", ["La/B;"], Inferred("a/B")),
+            ("fun make(\n    a: Int,\n) =\n    other(a)", ["La/B;"], Inferred("a/B")),
+            ("fun <T : B> T.make() = this", ["T"], Inferred(None)),
+            ("fun make(): B = other()", ["La/B;"], Written("a/B")),
+            ("fun make() { other() }", ["V"], Other.LEFT_OUT),
+            ("private suspend fun make() = other()", ["Ljava/lang/Object;"], Other.LEFT_OUT),
+            ("fun make() = other()", [], Other.OPEN),
+            ("fun make() = other()", ["La/B;", "La/C;"], Other.OPEN),
+            ("fun <T> make(a: T) where T : B = a", ["T"], Other.OPEN),
+        ):
+            with self.subTest(text):
+                self.assertEqual(wanted, self.returned(text, *compiled))
+
+    def test_a_compiled_name_gives_the_name_in_the_source(self):
+        for method, name in {"make": "make", "make$core_main": "make", "make-a1B2c": "make", "make$default": None, "make$lambda$0": None,
+                             "access$make": None, "make$suspendImpl": None}.items():
+            with self.subTest(method):
+                self.assertEqual(name, types.source_name(method, {}))
 
 
 if __name__ == "__main__":

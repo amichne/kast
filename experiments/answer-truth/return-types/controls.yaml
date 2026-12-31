@@ -1,0 +1,17 @@
+# A check of the grader without a model. `correct` and `cautious` pass each case, and the other five fail each case.
+description: Prove the grader of the return type suite with right and wrong replies
+sharing: false
+prompts: ['{{task}}']
+providers:
+  - {id: 'file://entry.py:control', label: correct, config: {control: correct}}
+  - {id: 'file://entry.py:control', label: cautious, config: {control: cautious}}
+  - {id: 'file://entry.py:control', label: missed-line, config: {control: missed-line}}
+  - {id: 'file://entry.py:control', label: near-line, config: {control: near-line}}
+  - {id: 'file://entry.py:control', label: missing-list, config: {control: missing-list}}
+  - {id: 'file://entry.py:control', label: all-near, config: {control: all-near}}
+  - {id: 'file://entry.py:control', label: no-answer, config: {control: no-answer}}
+tests:
+  - {path: 'file://entry.py:generate_tests', config: {suite: return-types}}
+defaultTest:
+  assert:
+    - {type: python, value: 'file://entry.py:get_assert', metric: exact}

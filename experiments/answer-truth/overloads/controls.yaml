@@ -6,12 +6,12 @@ providers:
   - {id: 'file://entry.py:control', label: correct, config: {control: correct}}
   - {id: 'file://entry.py:control', label: cautious, config: {control: cautious}}
   - {id: 'file://entry.py:control', label: missed-line, config: {control: missed-line}}
-  - {id: 'file://entry.py:control', label: overload-line, config: {control: overload-line}}
-  - {id: 'file://entry.py:control', label: missing-function, config: {control: missing-function}}
-  - {id: 'file://entry.py:control', label: all-by-name, config: {control: all-by-name}}
+  - {id: 'file://entry.py:control', label: near-line, config: {control: near-line}}
+  - {id: 'file://entry.py:control', label: missing-list, config: {control: missing-list}}
+  - {id: 'file://entry.py:control', label: all-near, config: {control: all-near}}
   - {id: 'file://entry.py:control', label: no-answer, config: {control: no-answer}}
 tests:
-  - {path: 'file://entry.py:generate_tests', config: {}}
+  - {path: 'file://entry.py:generate_tests', config: {suite: overloads}}
 defaultTest:
   assert:
     - {type: python, value: 'file://entry.py:get_assert', metric: exact}

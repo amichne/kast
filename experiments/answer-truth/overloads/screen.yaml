@@ -5,7 +5,7 @@ prompts: ['{{task}}']
 providers:
   - {id: 'file://entry.py:session', label: source, config: {arm: source, timeout: 1600000}}
 tests:
-  - {path: 'file://entry.py:generate_tests', config: {}}
+  - {path: 'file://entry.py:generate_tests', config: {suite: overloads}}
 defaultTest:
   assert:
     - {type: python, value: 'file://entry.py:get_assert', metric: exact}
