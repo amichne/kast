@@ -77,6 +77,7 @@ Add `--include-project` when you control both machines and have a private cache.
 
   | Version | What a new workspace can reuse |
   | --- | --- |
+  | 4 | As version 3. The Host then compares every file of the checkout with the one that the import read, and imports the build when one differs. An export has this version when [`gradleModel`](/reference#start-a-new-machine-from-a-baseline) is `true` in `kast-baseline.json`. |
   | 3 | Index and model. At another path, Kast first matches the Gradle build files against `manifest.buildInputs`. |
   | 2 | Index everywhere compatible. Model only at `manifest.project.root`. This includes older prepared archives and exports without a build file digest. |
   | 1 | Index only. This is the default and the fallback when the Host has no complete supported model. |
@@ -91,11 +92,11 @@ Add `--include-project` when you control both machines and have a private cache.
 
   If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
 
-  A change to the Gradle import environment, Gradle JVM, build inputs or Gradle user properties can require another import. So can a change to the source of `buildSrc` or of an included build. Export again after changing another file that the build reads. Use the index alone for a build whose configuration depends on the checkout path.
+  A change to the Gradle import environment, Gradle JVM, build inputs or Gradle user properties can require another import. So can a change to the source of `buildSrc` or of an included build. Below version 4, export again after changing another file that the build reads. Use the index alone for a build whose configuration depends on the checkout path.
 
   If a project file declared in the ZIP is missing or fails its integrity check, `kast index import` rejects the archive and keeps the previous seed.
 
-  Prepared archives include absolute project paths and Gradle model data. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
+  Prepared archives include absolute project paths and Gradle model data. `kast index export` does not look for secrets in that data: an address of a repository can hold a password. [What the model holds](/reference#start-a-new-machine-from-a-baseline) has the list. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
 </Accordion>
 
 ## Publish an index from GitHub Actions

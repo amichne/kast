@@ -256,6 +256,28 @@ func TestProduceFindsAWrongReadinessFileBeforeTheBuild(t *testing.T) {
 	}
 }
 
+// The model names repository addresses, so only the policy of the repository puts it into a baseline.
+func TestProduceExportsTheGradleModelOnlyWhenThePolicyAsks(t *testing.T) {
+	for _, wanted := range []bool{false, true} {
+		f := newFixture(t)
+		f.product.workspace.Settings.GradleModel = wanted
+		var ran []string
+		ready(f, &ran)
+		run := f.effects.Run
+		f.effects.Run = func(ctx context.Context, directory string, variables []string, out io.Writer, command ...string) (int, error) {
+			if slices.Contains(command, "rev-parse") || slices.Contains(command, "get-url") {
+				fmt.Fprintln(out, "https://example.com/project")
+			}
+			return run(ctx, directory, variables, out, command...)
+		}
+		_ = f.produce(t.Context(), options{output: filepath.Join(t.TempDir(), "layout")})
+		position := slices.IndexFunc(ran, func(command string) bool { return strings.HasPrefix(command, "index export ") })
+		if position < 0 || strings.HasSuffix(ran[position], " --include-project") != wanted {
+			t.Errorf("with the setting %v, produce ran %q", wanted, ran)
+		}
+	}
+}
+
 func TestVerifyAcceptsOnlyCompleteEvidence(t *testing.T) {
 	good := wire.BaselineIndexing{SchemaVersion: 1, Scans: 2, Library: wire.BaselineScan{Providers: 1, Scanned: 9},
 		Jdk: wire.BaselineScan{Providers: 1, Scanned: 9}}

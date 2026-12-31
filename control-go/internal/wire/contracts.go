@@ -251,6 +251,7 @@ type BaselineSettings struct {
 	Generate    []string          `json:"generate"`
 	Readiness   BaselineReadiness `json:"readiness"`
 	HostHeapMib int               `json:"hostHeapMib"`
+	GradleModel bool              `json:"gradleModel"`
 }
 
 type BaselineTrust string
@@ -271,6 +272,7 @@ type BaselineAssessment struct {
 	Source        BaselineSource            `json:"source"`
 	BuildInputs   BaselineBuildInputs       `json:"buildInputs"`
 	GradleVersion string                    `json:"gradleVersion"`
+	GradleModel   bool                      `json:"gradleModel"`
 	Candidates    []BaselineCandidate       `json:"candidates"`
 }
 
@@ -502,6 +504,7 @@ type BaselinePlan struct {
 	Digest        *string              `json:"digest,omitempty"`
 	Source        *BaselineSource      `json:"source,omitempty"`
 	BuildInputs   *BaselineBuildInputs `json:"buildInputs,omitempty"`
+	GradleModel   *bool                `json:"gradleModel,omitempty"`
 	Candidates    []BaselineCandidate  `json:"candidates"`
 }
 
@@ -736,6 +739,7 @@ type BaselinePolicy struct {
 	Generate      *[]string          `json:"generate,omitempty"`
 	Readiness     *BaselineReadiness `json:"readiness,omitempty"`
 	HostHeapMib   *int               `json:"hostHeapMib,omitempty"`
+	GradleModel   *bool              `json:"gradleModel,omitempty"`
 	Retain        *int               `json:"retain,omitempty"`
 }
 

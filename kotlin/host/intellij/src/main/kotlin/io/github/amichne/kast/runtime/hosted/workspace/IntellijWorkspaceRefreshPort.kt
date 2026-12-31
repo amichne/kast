@@ -18,7 +18,7 @@ import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure as Publi
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
 import io.github.amichne.kast.runtime.hosted.ProjectDocumentPreparation
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
-import io.github.amichne.kast.runtime.hosted.lifecycle.buildLogicBeforeImport
+import io.github.amichne.kast.runtime.hosted.lifecycle.beforeImport
 import io.github.amichne.kast.runtime.hosted.lifecycle.prepareProjectJbr
 import io.github.amichne.kast.runtime.hosted.lifecycle.removeModulesLeftByACrash
 import io.github.amichne.kast.runtime.hosted.prepareProjectDocuments
@@ -159,7 +159,7 @@ internal class IntellijWorkspaceRefreshPort(
             WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD ->
                 AppExecutorUtil.getAppExecutorService().execute {
                     WorkspaceRefreshStartBoundary().run(::startFailure, complete, ::observeUnsettledStart) {
-                        val owned = OwnedModelImport(project, root, buildLogicBeforeImport(project, root))
+                        val owned = OwnedModelImport(project, root, beforeImport(project, root))
                         startLater(complete, existing = { observeExisting(complete, it) }) {
                             reloadModel(owned, complete, it)
                         }

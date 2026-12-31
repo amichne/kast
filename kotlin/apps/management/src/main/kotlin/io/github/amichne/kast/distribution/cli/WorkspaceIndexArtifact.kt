@@ -77,20 +77,25 @@ internal data class WorkspaceIndexManifest(
     @Required val kind: String = KIND,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val project: IndexProject? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val buildInputs: String? = null,
-    @Required val schemaVersion: Int = version(project, buildInputs),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val model: ArchivedModel? = null,
+    @Required val schemaVersion: Int = version(project, buildInputs, model),
 ) {
     companion object {
         const val KIND = "KAST_WORKSPACE_INDEX"
         const val SCHEMA_VERSION = 1
         const val PREPARED_VERSION = 2
         const val RELOCATABLE_VERSION = 3
+
+        /** The Host compares the checkout with the one of the import before it uses the model. */
+        const val COMPARED_VERSION = 4
         const val ENTRY = "kast-index.json"
 
-        fun version(project: IndexProject?, buildInputs: String?): Int =
+        fun version(project: IndexProject?, buildInputs: String?, model: ArchivedModel?): Int =
             when {
                 project == null -> SCHEMA_VERSION
                 buildInputs == null -> PREPARED_VERSION
-                else -> RELOCATABLE_VERSION
+                model == null -> RELOCATABLE_VERSION
+                else -> COMPARED_VERSION
             }
     }
 }
@@ -99,6 +104,7 @@ internal class AdmittedIndexManifest(
     val target: IndexTarget,
     val source: WorkspaceSeedSnapshotRecord,
     val layout: IndexProjectLayout?,
+    val model: IndexModel,
 )
 
 internal fun admitIndexManifest(
@@ -123,22 +129,28 @@ internal fun admitIndexManifest(
     else
         Refinement.Refined(
             AdmittedIndexManifest(
-                IndexTarget(manifest.storage, storeRoot.value, gradleHome.value),
-                WorkspaceSeedSnapshotRecord(
-                    manifest.donor,
-                    manifest.hostLifetime,
-                    manifest.project,
-                    buildInputs = manifest.buildInputs,
-                ),
-                layout,
+                target = IndexTarget(manifest.storage, storeRoot.value, gradleHome.value),
+                source =
+                    WorkspaceSeedSnapshotRecord(
+                        manifest.donor,
+                        manifest.hostLifetime,
+                        manifest.project,
+                        buildInputs = manifest.buildInputs,
+                    ),
+                layout = layout,
+                model = manifest.indexModel(),
             )
         )
 }
 
+/** A digest of the build files belongs to a model, and so does the record of its checkout, which needs both. */
+private fun WorkspaceIndexManifest.evidenceIsWhole(): Boolean =
+    if (buildInputs == null) model == null else project != null && runtimeDigest.matches(buildInputs)
+
 private fun WorkspaceIndexManifest.projectLayout(): Refinement<IndexProjectLayout?, IndexArtifactDefect> {
     val invalid = Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
-    if (schemaVersion != WorkspaceIndexManifest.version(project, buildInputs)) return invalid
-    if (buildInputs != null && (project == null || !runtimeDigest.matches(buildInputs))) return invalid
+    if (schemaVersion != WorkspaceIndexManifest.version(project, buildInputs, model) || !evidenceIsWhole())
+        return invalid
     if (project == null) return Refinement.Refined(null)
     if (!runtimeDigest.matches(project.sha256)) return invalid
     val root = absoluteNormalPath(project.root)
@@ -273,19 +285,21 @@ private fun exportStorage(
     val project =
         when (scope) {
             WorkspaceSeedScope.INDEX -> null
-            WorkspaceSeedScope.WORKSPACE -> IndexProjectLayout(container.workspace).select(system)
+            WorkspaceSeedScope.WORKSPACE -> IndexProjectLayout(container.workspace).select(system, ModelUse.ARCHIVE)
         }
     if (files.size + (project?.names?.size ?: 0) > MAXIMUM_PROFILE_FILES)
         return WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(ContainerFailure.CAPACITY_EXCEEDED))
+    val buildInputs = project?.let { buildInputDigest(container.workspace) }
     val manifest =
         WorkspaceIndexManifest(
-            IndexStorage.of(container.runtime),
-            store.root.toString(),
-            container.gradleHome.toString(),
-            container.id.text,
-            exit.hostLifetime,
+            storage = IndexStorage.of(container.runtime),
+            storeRoot = store.root.toString(),
+            gradleHome = container.gradleHome.toString(),
+            donor = container.id.text,
+            hostLifetime = exit.hostLifetime,
             project = project?.project,
-            buildInputs = project?.let { buildInputDigest(container.workspace)?.hex },
+            buildInputs = buildInputs?.hex,
+            model = buildInputs?.let { project.checkout?.archivedModel() },
         )
     return when (writeIndexArtifact(manifest, container, files, project, output)) {
         IndexArtifactWrite.WRITTEN -> WorkspaceIndexExport.Exported(manifest, output.toString())

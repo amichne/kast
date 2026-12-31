@@ -158,6 +158,6 @@ internal class ImportedBuildLogic(
             )
         }
 
-        private val TOOL_DIRECTORIES = setOf(".git", ".gradle", ".idea", ".kotlin")
+        val TOOL_DIRECTORIES = setOf(".git", ".gradle", ".idea", ".kotlin")
     }
 }

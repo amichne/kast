@@ -109,6 +109,7 @@ func (i *invocation) observe(ctx context.Context, r request, workspace wire.Base
 	plan := r.plan(verdict(assessment.Candidates), summary(assessment.Candidates), assessment.Candidates)
 	digest := artifact.Digest()
 	plan.Digest, plan.Source, plan.BuildInputs = &digest, &assessment.Source, &assessment.BuildInputs
+	plan.GradleModel = &assessment.GradleModel
 	return observation{plan, artifact, assessment.Source, assessment.GradleVersion}, nil
 }
 

@@ -187,12 +187,28 @@ class WorkspaceBaselineTest {
         }
     }
 
+    /** An older Kast cannot compare the checkout, so it must not read such a baseline. */
+    @Test
+    fun `only a baseline with a Gradle model has version 3`() {
+        val document = managementJson.encodeToString(MANIFEST)
+        assertTrue("\"schemaVersion\":2" in document && "gradleModel" !in document, document)
+        val model = MANIFEST.copy(gradleModel = true)
+        assertEquals(BaselineDefect.MANIFEST_INVALID, defect(managementJson.encodeToString(model)))
+        val third = model.copy(schemaVersion = WorkspaceBaselineManifest.version(gradleModel = true))
+        assertTrue("\"schemaVersion\":3" in managementJson.encodeToString(third))
+        assertEquals(null, defect(managementJson.encodeToString(third)))
+        assertEquals(
+            BaselineDefect.MANIFEST_INVALID,
+            defect(managementJson.encodeToString(third.copy(gradleModel = false))),
+        )
+    }
+
     @Test
     fun `a later version is unsupported and each damaged fact is invalid`() {
         val document = managementJson.encodeToString(MANIFEST)
         assertEquals(
             BaselineDefect.UNSUPPORTED_VERSION,
-            defect(document.replace("\"schemaVersion\":2", "\"schemaVersion\":3,\"later\":true")),
+            defect(document.replace("\"schemaVersion\":2", "\"schemaVersion\":4,\"later\":true")),
         )
         val damaged =
             mapOf(

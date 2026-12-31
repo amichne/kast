@@ -11,6 +11,8 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -29,9 +31,12 @@ internal data class BaselineProducer(val kastVersion: String, val kastRevision: 
 @Serializable internal data class BaselinePaths(val storeRoot: String, val gradleHome: String)
 
 /** The wire form of a baseline's config document. [admitBaseline] refines it before any use. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class WorkspaceBaselineManifest(
-    @Required val schemaVersion: Int = VERSION,
+    /** Whether the index holds the Gradle model of the producer's import. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gradleModel: Boolean = false,
+    @Required val schemaVersion: Int = version(gradleModel),
     @Required val kind: String = KIND,
     val producer: BaselineProducer,
     val source: BaselineSource,
@@ -47,6 +52,9 @@ internal data class WorkspaceBaselineManifest(
 
         /** Version 2 adds [BaselineComponentKind.GRADLE_JDKS] and the JDK of the producer. */
         const val VERSION = 2
+
+        /** The index holds a Gradle model. A Kast that cannot compare the checkout with it must not read it. */
+        const val MODEL_VERSION = 3
         const val OLDEST_VERSION = 1
         const val MAXIMUM_BYTES = 64L shl 10
 
@@ -54,6 +62,9 @@ internal data class WorkspaceBaselineManifest(
          * The index archive that this build writes and reads. A change of its entries or tables needs another value.
          */
         const val INDEX_FORMAT = 1
+
+        /** A baseline without a model stays readable for each Kast that reads version 2. */
+        fun version(gradleModel: Boolean): Int = if (gradleModel) MODEL_VERSION else VERSION
     }
 }
 
@@ -79,7 +90,8 @@ internal fun admitBaseline(document: String): Refinement<AdmittedBaseline, Basel
         val version = versionJson.decodeFromString<BaselineVersion>(document)
         when {
             version.kind != WorkspaceBaselineManifest.KIND -> Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
-            version.schemaVersion !in WorkspaceBaselineManifest.OLDEST_VERSION..WorkspaceBaselineManifest.VERSION ->
+            version.schemaVersion !in
+                WorkspaceBaselineManifest.OLDEST_VERSION..WorkspaceBaselineManifest.MODEL_VERSION ->
                 Refinement.Rejected(BaselineDefect.UNSUPPORTED_VERSION)
             else -> refineBaseline(managementJson.decodeFromString<WorkspaceBaselineManifest>(document))
         }
@@ -107,10 +119,11 @@ private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<Admi
     else Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
 }
 
-/** Version 1 has neither of the parts that version 2 adds. */
+/** Version 1 has neither of the parts that version 2 adds, and only version 3 has a model. */
 private fun WorkspaceBaselineManifest.keepsItsVersion(): Boolean {
     val first = schemaVersion == WorkspaceBaselineManifest.OLDEST_VERSION
-    return producer.javaVersion.isBlank() == first &&
+    return gradleModel == (schemaVersion == WorkspaceBaselineManifest.MODEL_VERSION) &&
+        producer.javaVersion.isBlank() == first &&
         !(first && blobs.any { it.kind == BaselineComponentKind.GRADLE_JDKS })
 }
 

@@ -88,7 +88,7 @@ internal class BuildLogicWalk(private val isOutput: (Path) -> Boolean) {
     }
 
     /** Another checkout of the repository below this one, which has its own model. A submodule belongs to this one. */
-    private fun isLinkedWorktree(directory: Path): Boolean {
+    fun isLinkedWorktree(directory: Path): Boolean {
         val pointer = directory.resolve(".git")
         return Files.isRegularFile(pointer, NOFOLLOW_LINKS) &&
             LINKED_WORKTREE.containsMatchIn(Files.readString(pointer).trim())

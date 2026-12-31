@@ -55,6 +55,17 @@ Change a build script, a version catalog, `gradle.properties` or `local.properti
 
 A checkout that takes the model of another one is imported again when one of these files differs.
 
+A model from a [baseline](/reference#start-a-new-machine-from-a-baseline) has a stricter rule for its first use. Every file of the checkout must be the same, except Kotlin and Java source and build output, because a build script can read any of them. The comparison does not see:
+
+- what a script reads from Git, such as the branch or the commit
+- the `baseline` field and the format of `kast-baseline.json`
+- the content of `node_modules`, `.gradle`, `.idea` and `.kotlin`. An installed `node_modules` counts by its presence, and its lock file counts
+- a file outside the checkout, and a file in build output that is not a source directory of the model
+- a newer version behind a dynamic version or a snapshot
+- the network, the clock and the machine, apart from the environment variables and the JDK that Kast gives to Gradle
+
+After this first use, the rule above applies to the checkout and to each worktree that takes the model from it.
+
 A reference from `kast find` stays usable. The next command that uses it finds the same declaration in the new import. If your build writes one of these files itself during each import, Kast imports it again for each command, so each command takes longer.
 
 It can miss a change in these places:
