@@ -245,6 +245,20 @@ Each session gets a context of 272,000 tokens, because a larger request has anot
 
 A test that does not pass is no proof that there is no difference.
 
+### Repeat: the plan
+
+Written on 31 December 2026, after block `pairs` of the first run and before the repeat starts. In that block, 21 of 21 `kast` answers were
+trusted and 12 of 21 `source` answers were: 7 `source` answers were wrong, and no pair had a wrong `kast` answer. The measures above describe trusted
+answers and make no claim on them. Because the hypothesis comes from that block, only a new run can test it.
+
+**Hypothesis:** with the same settings, `kast` gives more trusted answers than `source`.
+
+- **Test:** exact McNemar test on the 21 pairs, p < 0.05, one-sided: `kast` trusted and `source` not, against the reverse.
+- **Sessions:** block `pairs` only, 42 sessions with seed `20261232`, in a new results directory. Arms, cases, model, effort, Kast 0.0.6463, harness and
+  rules stay those of the first run. `kast-before` does not run, because the hypothesis does not name it.
+- **Limit:** $40 of recorded cost. The estimate from the first run is $23.
+- **Also reported, with no claim:** the sign test on session time, the ratio of total costs, and the two runs together.
+
 ## Screen on Sonnet, 29 December 2026
 
 This is a screen: one session for each arm on 13 of the 32 cases, at low effort. It decides which suites to run. It is no result to quote,
