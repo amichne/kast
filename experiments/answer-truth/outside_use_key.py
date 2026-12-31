@@ -14,7 +14,7 @@ import os
 import re
 import subprocess
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -121,6 +121,7 @@ class ClassFiles:
     # The production lines that call each function, and the modules that hold it as a method handle.
     calls: Mapping[str, frozenset[str]]
     handles: Mapping[str, frozenset[str]]
+    java_handles: frozenset[str]  # The functions that a Java file refers to, such as `Lib::target`.
     # The functions that a type in another module overrides.
     overridden_outside: frozenset[str]
     # The number of Java methods with each name.
@@ -246,7 +247,7 @@ def read_class_files(checkout: Path, profile: Profile, files: Files, functions: 
                                 lambda package, name, root: index.find(package, name, root), lambda owner: class_source_map(class_file[owner]))
     program = closure_oracle.Program(types, module_of, frozenset(types), {})
     calls = _calls(compiled, declared)
-    return ClassFiles(declared, calls, _handles(program, declared), _overridden_outside(program, declared), java_names)
+    return ClassFiles(declared, calls, _handles(program, declared), _java_handles(program, declared), _overridden_outside(program, declared), java_names)
 
 
 def is_bridge(caller: MethodId, target: MethodId) -> bool:
@@ -272,16 +273,26 @@ def _calls(methods: Iterable[JvmMethod], declared: Mapping[MethodId, str]) -> di
     return {function: frozenset(sites) for function, sites in found.items()}
 
 
+def _java_handles(program: closure_oracle.Program, declared: Mapping[MethodId, str]) -> frozenset[str]:
+    return frozenset(function for name, function in _held(program, declared) if (program.types[name].source or "").endswith(".java"))
+
+
 def _handles(program: closure_oracle.Program, declared: Mapping[MethodId, str]) -> dict[str, frozenset[str]]:
     found: dict[str, set[str]] = defaultdict(set)
+    for name, function in _held(program, declared):
+        found[function].add(program.module[name])
+    return {function: frozenset(modules) for function, modules in found.items()}
+
+
+def _held(program: closure_oracle.Program, declared: Mapping[MethodId, str]) -> Iterator[tuple[str, str]]:
+    """Each type that holds a method handle of a function, with the function."""
     for name, read in program.types.items():
         for target in map(_method_id, read.handles):
             for owner in (target.owner, *program.above(target.owner)):
                 held = MethodId(owner, target.name, target.descriptor)
                 if held in declared:
-                    found[declared[held]].add(program.module[name])
+                    yield name, declared[held]
                     break
-    return {function: frozenset(modules) for function, modules in found.items()}
 
 
 def _overridden_outside(program: closure_oracle.Program, declared: Mapping[MethodId, str]) -> frozenset[str]:
@@ -316,6 +327,7 @@ class LeftOut(Enum):
     MULTIPLATFORM_PART = "an expect or actual function has more than one declaration"
     LAMBDA_IMPLEMENTS_IT = "a lambda implements the function of a fun interface without its name"
     NO_CLASS_FILE = "no method in the class files belongs to it"
+    JAVA_REFERENCE = "a Java file refers to it, and the class files do not give the line"
     OVERRIDDEN_OUTSIDE = "another module overrides it, which is no use but stops the change"
     NOT_IN_GRAPH = "the build does not know its module"
     UNSEEN_NAME = "its name occurs in production code that the build does not compile"
@@ -449,6 +461,8 @@ def make_key(profile: Profile, files: Files, probes: Sequence[oracle.Compiled], 
                 reason = LeftOut.UNSEEN_NAME
             elif probe.id not in located:
                 reason = LeftOut.NO_CLASS_FILE
+            elif probe.id in class_files.java_handles:
+                reason = LeftOut.JAVA_REFERENCE
             elif probe.id in class_files.overridden_outside:
                 reason = LeftOut.OVERRIDDEN_OUTSIDE
         if reason is not None:
