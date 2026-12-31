@@ -72,28 +72,50 @@ class Edit:
 
 
 @dataclass(frozen=True)
+class Question:
+    """The uses of one declaration, and one use that a person found in the sources."""
+
+    name: str
+    target: Place
+    known_use: Place
+
+
+@dataclass(frozen=True)
 class Subject:
+    """The clock stops at the answer to [main]. [second] reads code that a restore can miss while [main] stays complete.
+
+    [baseline] is the published baseline of [revision], with its digest.
+    """
+
     name: str
     repository: str
     revision: str
-    target: Place
-    target_name: str
-    known_use: Place
+    baseline: str
+    main: Question
+    second: Question
     edit: Edit
+
+
+def load_question(root: Mapping[str, object], key: str) -> Question:
+    question = as_object(member(root, key, "subject"), key)
+    known = as_object(member(question, "knownUse", key), "knownUse")
+    return Question(
+        name=text(question, "name", key),
+        target=Place(text(question, "file", key), count(question, "line", key)),
+        known_use=Place(text(known, "file", "knownUse"), count(known, "line", "knownUse")),
+    )
 
 
 def load_subject(path: Path) -> Subject:
     root = as_object(json.loads(path.read_text()), path.name)
-    target = as_object(member(root, "target", path.name), "target")
-    known = as_object(member(root, "knownUse", path.name), "knownUse")
     edit = as_object(member(root, "edit", path.name), "edit")
     return Subject(
         name=path.stem,
         repository=text(root, "repository", path.name),
         revision=text(root, "revision", path.name),
-        target=Place(text(target, "file", "target"), count(target, "line", "target")),
-        target_name=text(target, "name", "target"),
-        known_use=Place(text(known, "file", "knownUse"), count(known, "line", "knownUse")),
+        baseline=text(root, "baseline", path.name),
+        main=load_question(root, "main"),
+        second=load_question(root, "second"),
         edit=Edit(text(edit, "old", "edit"), text(edit, "new", "edit"), text(edit, "append", "edit")),
     )
 

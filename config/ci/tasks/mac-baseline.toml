@@ -5,28 +5,10 @@
 description = "[network] Clone the subject at its pinned revision and start the clock; --subject NAME"
 run = "python3 experiments/mac-baseline/mac_baseline.py open"
 
-["mac-baseline:produce"]
-description = "[network] Prepare the subject from nothing and export a baseline; --subject NAME --output DIR"
-run = "python3 experiments/mac-baseline/mac_baseline.py produce"
-
 ["mac-baseline:answer"]
-description = "[network] Answer with one arm, then edit, stop and open a sibling; --subject NAME --arm ARM --baseline DIR --foreign DIR"
+description = "[network] Answer from nothing or from the published baseline, then edit, stop and open a sibling; --subject NAME --arm ARM"
 run = "python3 experiments/mac-baseline/mac_baseline.py answer"
-
-["mac-baseline:reject"]
-description = "[network] Require that imports for another home or platform are refused; --baseline DIR --foreign DIR"
-run = "python3 experiments/mac-baseline/mac_baseline.py reject"
 
 ["mac-baseline:report"]
 description = "Compare the evidence of all jobs below one directory"
 run = "python3 experiments/mac-baseline/mac_baseline.py report"
-
-["mac-baseline:linux-home"]
-extends = "fixed"
-description = "On a hosted Linux runner, make /Users/Shared writable, so that Linux and Mac paths are equal"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-[[ ${GITHUB_ACTIONS:-} == true ]] || { echo "HOSTED_RUNNER_REQUIRED: this makes a directory in the root" >&2; exit 1; }
-sudo install -d -m 1777 /Users/Shared
-'''

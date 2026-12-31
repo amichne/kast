@@ -1,0 +1,146 @@
+{
+  "answer": {
+    "callableReferences": 0,
+    "digest": "fb84cf88ddb76f0ae090faa4282cad7256091c0d14ab197774d365369cd3c3b0",
+    "imports": 15,
+    "labels": 0,
+    "links": 21,
+    "type": "COMPLETE",
+    "uses": 548
+  },
+  "answer after edit": {
+    "callableReferences": 0,
+    "digest": "25e358f6796ba484e35456f7f634b5bd8e1a5bf78197966cf0b0e49f6b95bde9",
+    "imports": 15,
+    "labels": 0,
+    "links": 21,
+    "type": "COMPLETE",
+    "uses": 548
+  },
+  "answer after stop": {
+    "callableReferences": 0,
+    "digest": "fb84cf88ddb76f0ae090faa4282cad7256091c0d14ab197774d365369cd3c3b0",
+    "imports": 15,
+    "labels": 0,
+    "links": 21,
+    "type": "COMPLETE",
+    "uses": 548
+  },
+  "answer in sibling": {
+    "callableReferences": 0,
+    "digest": "fb84cf88ddb76f0ae090faa4282cad7256091c0d14ab197774d365369cd3c3b0",
+    "imports": 15,
+    "labels": 0,
+    "links": 21,
+    "type": "COMPLETE",
+    "uses": 548
+  },
+  "arm": "model",
+  "bytes": {
+    "gradle.tar.zst": 417385258,
+    "project.zip": 122347506
+  },
+  "checkout": "/Users/Shared/consumer/work/kotlinpoet-checkout",
+  "checks": {
+    "an edit replaces exactly the known use": true,
+    "first answer is complete": true,
+    "the answer after a stop is equal": true,
+    "the answer in a sibling worktree is equal": true
+  },
+  "firstAnswerSeconds": 75.4,
+  "freeDiskBytesAfter": 42434699264,
+  "host": {
+    "outcomes": [
+      "kast_gradle_model_relocation outcome=RELOCATED inputs=12",
+      "kast_gradle_model_relocation tracker=SYNCHRONIZED",
+      "kast_managed_import_reuse outcome=CURRENT"
+    ],
+    "queued": {
+      "jdk": 53,
+      "library": 0,
+      "module": 392,
+      "other": 0,
+      "scans": 282
+    },
+    "seed": {
+      "result": {
+        "affinity": "SAME_BUILD_INPUTS",
+        "donor": "ba7f6d4862129e73dc70eeae086fd8efea317055964fde4b7c6da44cf271fc41",
+        "transfer": {
+          "type": "CLONED"
+        },
+        "type": "SNAPSHOT_SEEDED"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "import": {
+    "donor": "ba7f6d4862129e73dc70eeae086fd8efea317055964fde4b7c6da44cf271fc41",
+    "type": "INSTALLED"
+  },
+  "kast": {
+    "commit": "d1b2a2601dcadb6753424cae0ba7628f006e7005",
+    "version": "0.0.6487"
+  },
+  "kind": "answer",
+  "largestKib": {
+    "fsnotifier": 3296,
+    "idea": 1383344,
+    "java": 464688,
+    "kast-management": 12128,
+    "sh": 3888,
+    "tar": 3408
+  },
+  "machine": {
+    "architecture": "arm64",
+    "cpus": 3,
+    "freeDiskBytes": 46216462336,
+    "macos": "15.8.3",
+    "memoryBytes": 7516192768,
+    "release": "24.6.0",
+    "runnerImage": "20261215.0602.1",
+    "system": "Darwin"
+  },
+  "network": "ARTIFACT_HOSTS_BLOCKED",
+  "peakResidentKib": 2758112,
+  "peakSwapMib": 0.0,
+  "phases": {
+    "answer": 12.4,
+    "answer after edit": 4.2,
+    "answer after stop": 21.9,
+    "answer in sibling": 22.9,
+    "before": 8.9,
+    "extract": 2.2,
+    "import": 4.9,
+    "install": 28.4,
+    "prepare": 18.0
+  },
+  "sibling host": {
+    "outcomes": [
+      "kast_gradle_model_relocation outcome=RELOCATED inputs=12",
+      "kast_gradle_model_relocation tracker=SYNCHRONIZED",
+      "kast_managed_import_reuse outcome=CURRENT"
+    ],
+    "queued": {
+      "jdk": 0,
+      "library": 0,
+      "module": 392,
+      "other": 0,
+      "scans": 282
+    },
+    "seed": {
+      "result": {
+        "affinity": "SAME_BUILD_INPUTS",
+        "donor": "8affdadf4b391fb543a666547c3e82ffc8b17d8d277043396451c47470895345",
+        "transfer": {
+          "type": "CLONED"
+        },
+        "type": "SNAPSHOT_SEEDED"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "subject": "kotlinpoet",
+  "transforms after": 488,
+  "transforms restored": 488
+}

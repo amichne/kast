@@ -1,0 +1,145 @@
+{
+  "answer": {
+    "callableReferences": 0,
+    "digest": "3fd90ebc280da05fdafdb49f0aabfb47b1119274c5f21f1fb84a0372cc52249f",
+    "imports": 23,
+    "labels": 0,
+    "links": 0,
+    "type": "COMPLETE",
+    "uses": 44
+  },
+  "answer after edit": {
+    "callableReferences": 0,
+    "digest": "e0cad111e3bac990e77d8c2630ae83d58d4ed9ffcccf7bb30b516e688b4a3abb",
+    "imports": 23,
+    "labels": 0,
+    "links": 0,
+    "type": "COMPLETE",
+    "uses": 44
+  },
+  "answer after stop": {
+    "callableReferences": 0,
+    "digest": "3fd90ebc280da05fdafdb49f0aabfb47b1119274c5f21f1fb84a0372cc52249f",
+    "imports": 23,
+    "labels": 0,
+    "links": 0,
+    "type": "COMPLETE",
+    "uses": 44
+  },
+  "answer in sibling": {
+    "callableReferences": 0,
+    "digest": "3fd90ebc280da05fdafdb49f0aabfb47b1119274c5f21f1fb84a0372cc52249f",
+    "imports": 23,
+    "labels": 0,
+    "links": 0,
+    "type": "COMPLETE",
+    "uses": 44
+  },
+  "arm": "index",
+  "bytes": {
+    "gradle.tar.zst": 1797784717,
+    "index.zip": 442609170
+  },
+  "checkout": "/Users/Shared/consumer/work/kast-checkout",
+  "checks": {
+    "an edit replaces exactly the known use": true,
+    "first answer is complete": true,
+    "the answer after a stop is equal": true,
+    "the answer in a sibling worktree is equal": true
+  },
+  "firstAnswerSeconds": 529.4,
+  "freeDiskBytesAfter": 33964335104,
+  "host": {
+    "outcomes": [
+      "kast_managed_import_reuse outcome=NO_IMPORTED_MODEL"
+    ],
+    "queued": {
+      "jdk": 0,
+      "library": 0,
+      "module": 6814,
+      "other": 0,
+      "scans": 2453
+    },
+    "seed": {
+      "result": {
+        "affinity": "COMPATIBLE",
+        "donor": "b16848634edca8b3939017d4cde645b12b6590fe4e7a8a6e2fde9b2724974fb4",
+        "transfer": {
+          "type": "CLONED"
+        },
+        "type": "SNAPSHOT_SEEDED"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "import": {
+    "donor": "b16848634edca8b3939017d4cde645b12b6590fe4e7a8a6e2fde9b2724974fb4",
+    "type": "INSTALLED"
+  },
+  "kast": {
+    "commit": "d1b2a2601dcadb6753424cae0ba7628f006e7005",
+    "version": "0.0.6487"
+  },
+  "kind": "answer",
+  "largestKib": {
+    "fsnotifier": 3472,
+    "gradle-daemon": 2046928,
+    "idea": 1807696,
+    "java": 1789952,
+    "kast-management": 12112,
+    "sh": 3936,
+    "tar": 5808
+  },
+  "machine": {
+    "architecture": "arm64",
+    "cpus": 3,
+    "freeDiskBytes": 43506434048,
+    "macos": "15.8.3",
+    "memoryBytes": 7516192768,
+    "release": "24.6.0",
+    "runnerImage": "20261215.0602.1",
+    "system": "Darwin"
+  },
+  "network": "ARTIFACT_HOSTS_BLOCKED",
+  "peakResidentKib": 3702016,
+  "peakSwapMib": 0.0,
+  "phases": {
+    "answer": 32.9,
+    "answer after edit": 3.3,
+    "answer after stop": 26.8,
+    "answer in sibling": 43.2,
+    "before": 205.7,
+    "extract": 10.5,
+    "import": 10.0,
+    "install": 30.2,
+    "prepare": 239.9
+  },
+  "sibling host": {
+    "outcomes": [
+      "kast_gradle_model_relocation outcome=RELOCATED inputs=61",
+      "kast_gradle_model_relocation tracker=SYNCHRONIZED",
+      "kast_managed_import_reuse outcome=CURRENT"
+    ],
+    "queued": {
+      "jdk": 53,
+      "library": 0,
+      "module": 12634,
+      "other": 0,
+      "scans": 3266
+    },
+    "seed": {
+      "result": {
+        "affinity": "SAME_BUILD_INPUTS",
+        "donor": "3cd5a88f558ba6c6b72bb7fbdd7c9eebf97943016f9b36c2f8cf9168169d22c4",
+        "transfer": {
+          "type": "CLONED"
+        },
+        "type": "SNAPSHOT_SEEDED"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "subject": "kast",
+  "transforms after": 1461,
+  "transforms restored": 1461
+}
