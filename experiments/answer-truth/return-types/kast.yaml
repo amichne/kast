@@ -1,0 +1,11 @@
+# PAID, and it needs an approval. The same cases as `screen.yaml`, with Kast. Kast already runs when a session starts.
+description: Run the return type cases with Kast
+sharing: false
+prompts: ['{{task}}']
+providers:
+  - {id: 'file://entry.py:session', label: kast, config: {arm: kast, timeout: 1600000}}
+tests:
+  - {path: 'file://entry.py:generate_tests', config: {suite: return-types}}
+defaultTest:
+  assert:
+    - {type: python, value: 'file://entry.py:get_assert', metric: exact}

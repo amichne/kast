@@ -68,6 +68,17 @@ class ScreenTest(unittest.TestCase):
         self.assertEqual(("INCOMPLETE", ["c2"]), (lambda r: (r["decision"], r["absent"]))(self.report(right, wrong)))
 
 
+class PairsTest(unittest.TestCase):
+    def test_each_case_is_compared_with_itself(self):
+        source = {f"overloads/{n}": suite.Session(Verdict.TRUSTED, 1.0, 10.0, 0) for n in range(6)} | {"return-types/a": suite.Session(Verdict.MISLEADING, 1.0, 10.0, 0)}
+        kast = {name: suite.Session(Verdict.TRUSTED, 0.5, 20.0, 2) for name in source}
+        report = suite.pairs_report(source, kast)["all"]
+        self.assertEqual(([6, 7], 7, 0.5, 7, 0.0156), (report["trusted"], report["used_kast"], report["usd"]["median_ratio"], report["usd"]["kast_lower"], report["usd"]["p"]))
+        self.assertEqual(0, report["seconds"]["kast_lower"])
+        with self.assertRaises(ValueError):
+            suite.pairs_report(source, {})
+
+
 class SelectTest(unittest.TestCase):
     def select(self, second="(J)V", twin_uses=3, own_uses=3, called=B):
         one, two = f"{A}:1:put", f"{A}:5:put"

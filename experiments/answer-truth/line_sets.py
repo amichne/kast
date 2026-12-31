@@ -11,6 +11,7 @@ Usage, with the name of a suite:
   python line_sets.py plan SUITE
   python line_sets.py controls SUITE RESULTS.json      check the grades of `controls.yaml`
   python line_sets.py screen SUITE RESULTS.json...     what `source` fails, against the rule for a screen
+  python line_sets.py pairs SOURCE.json... --kast KAST.json...     cost, time and grade of each case in both arms
 """
 
 from __future__ import annotations
@@ -18,6 +19,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import statistics
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -319,6 +322,50 @@ def screen_report(rows: Iterable[Record], cases: Sequence[Case]) -> Record:
             "usd": round(sum(s["usd"] or 0.0 for s in sessions), 4), "absent": absent, "broken": broken, "sessions": sorted(sessions, key=lambda s: s["case"])}
 
 
+@dataclass(frozen=True)
+class Session:
+    verdict: Verdict
+    usd: float
+    seconds: float
+    kast_calls: int
+
+
+def sessions(paths: Iterable[Path]) -> dict[str, Session]:
+    """The one session of each case, by suite and case. A session that the harness or the time limit ended is an error."""
+    found: dict[str, Session] = {}
+    for row in (row for path in paths for row in _rows(path)):
+        case, response = _case(row), row.get("response") or {}
+        name, metadata = f"{case.question.value}/{case.id}", response.get("metadata") or {}
+        if response.get("error") or "output" not in response or metadata.get("end") == TIME_LIMIT or name in found:
+            raise ValueError(f"NOT_ONE_SESSION: {name}")
+        found[name] = Session(check(parse(response["output"], case), case)[0], float(response["cost"]), float(metadata["seconds"]), int(metadata["kast_calls"]))
+    return found
+
+
+def sign_test(lower: int, higher: int) -> float:
+    """The exact two-sided probability of a split that is at least this uneven."""
+    many, all_ = max(lower, higher), lower + higher
+    return min(1.0, 2 * sum(math.comb(all_, k) for k in range(many, all_ + 1)) / 2**all_)
+
+
+def pairs_report(source: Mapping[str, Session], kast: Mapping[str, Session]) -> Record:
+    if source.keys() != kast.keys():
+        raise ValueError(f"NOT_PAIRED: {sorted(source.keys() ^ kast.keys())}")
+    report: Record = {}
+    for name, prefix in (("all", ""), *((question.value, f"{question.value}/") for question in Question)):
+        held = [(source[case], kast[case]) for case in sorted(source) if case.startswith(prefix)]
+        measures = {"usd": [(a.usd, b.usd) for a, b in held], "seconds": [(a.seconds, b.seconds) for a, b in held]}
+        report[name] = {"cases": len(held), "trusted": [sum(s.verdict is Verdict.TRUSTED for s in arm) for arm in zip(*held, strict=True)],
+                        "used_kast": sum(b.kast_calls > 0 for _, b in held)}
+        for measure, values in measures.items():
+            lower, higher = sum(b < a for a, b in values), sum(b > a for a, b in values)
+            report[name][measure] = {"source": round(sum(a for a, _ in values), 4), "kast": round(sum(b for _, b in values), 4),
+                                     "median_ratio": round(statistics.median(b / a for a, b in values), 3), "kast_lower": lower, "p": round(sign_test(lower, higher), 4)}
+    report["cases"] = {case: {arm: [s.verdict.name, round(s.usd, 4), s.seconds, s.kast_calls] for arm, s in (("source", source[case]), ("kast", kast[case]))}
+                       for case in sorted(source)}
+    return report
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -327,7 +374,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         command.add_argument("suite", type=Question)
     controls.add_argument("results", type=Path)
     screen.add_argument("results", type=Path, nargs="+")
+    pairs = commands.add_parser("pairs")
+    pairs.add_argument("source", type=Path, nargs="+")
+    pairs.add_argument("--kast", type=Path, nargs="+", required=True)
     arguments = parser.parse_args(argv)
+    if arguments.command == "pairs":
+        print(json.dumps(pairs_report(sessions(arguments.source), sessions(arguments.kast)), indent=1))
+        return 0
     cases = load(arguments.suite)
     if arguments.command == "plan":
         for case in cases:
