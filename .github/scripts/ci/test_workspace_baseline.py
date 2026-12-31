@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -193,6 +194,26 @@ class SelectionTest(unittest.TestCase):
             [(item.user, item.name) for item in chosen.layouts], [("root", "root"), ("ubuntu", "home-ubuntu")]
         )
 
+    def test_a_home_selects_the_machine_that_produces_and_verifies_it(self) -> None:
+        chosen = publication.select({**INPUTS, "BASELINE_HOMES": '["/root", "/Users/Shared/kast"]'}, FACTS)
+        self.assertEqual(
+            [(item.name, item.runner) for item in chosen.layouts],
+            [("root", "ubuntu-24.04"), ("Users-Shared-kast", "macos-15")],
+        )
+        for job in ("produce", "verify"):
+            self.assertEqual(WORKFLOW["jobs"][job]["runs-on"], "${{ matrix.layout.runner }}")
+
+    def test_the_matrix_has_each_field_that_the_jobs_read(self) -> None:
+        """GitHub gives an empty text for a field that the matrix lacks."""
+        read = set(re.findall(r"matrix\.layout\.(\w+)", json.dumps(WORKFLOW)))
+        given = json.loads(publication.rows(publication.selected({"BASELINE_HOMES": '["/Users/Shared/kast"]'})))
+        self.assertEqual((read, given[0]["runner"]), (set(given[0]), "macos-15"))
+
+    def test_a_mac_home_belongs_to_no_user_and_has_no_ubuntu_packages(self) -> None:
+        for home in ("/Users/dana", "/Users/Shared", "/Users/Shared/../dana", "/Users/Shared/a/b"):
+            self.rejected("homes", BASELINE_HOMES=json.dumps([home]))
+        self.rejected("packages", BASELINE_HOMES='["/Users/Shared/kast"]', BASELINE_PACKAGES="openjdk-17-jdk-headless")
+
     def test_an_unfit_input_is_named(self) -> None:
         for homes in ("", "[]", '"/root"', "[1]", '["/home/../etc"]', '["/home/a b"]', '["/root","/root"]'):
             self.rejected("homes", BASELINE_HOMES=homes)
@@ -244,6 +265,7 @@ class SelectionTest(unittest.TestCase):
 
 ROOT_STORE = "/root/.local/share/kast-workspaces"
 UBUNTU_STORE = "/home/ubuntu/.local/share/kast-workspaces"
+MAC_STORE = "/Users/Shared/kast/.local/share/kast-workspaces"
 
 
 class LayoutTest(unittest.TestCase):
@@ -252,7 +274,9 @@ class LayoutTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
 
-    def layout(self, name: str, revision: str, store: str, layer: bytes = b"layer") -> Path:
+    def layout(
+        self, name: str, revision: str, store: str, layer: bytes = b"layer", platform: str = "linux-x86_64"
+    ) -> Path:
         blobs = self.root / "in" / name / "blobs/sha256"
         blobs.mkdir(parents=True)
 
@@ -263,7 +287,7 @@ class LayoutTest(unittest.TestCase):
         config = put(json.dumps({"source": {"revision": revision}, "store": store}).encode())
         manifest = put(json.dumps({"config": {"digest": config}, "layers": [{"digest": put(layer)}]}).encode())
         annotations = {
-            publication.ANNOTATION + "platform": "linux-x86_64",
+            publication.ANNOTATION + "platform": platform,
             publication.ANNOTATION + "store-root": store,
         }
         entry = {"mediaType": publication.MANIFEST, "digest": manifest, "size": 1, "annotations": annotations}
@@ -307,6 +331,13 @@ class LayoutTest(unittest.TestCase):
         index["manifests"] += json.loads((ubuntu / "index.json").read_text())["manifests"]
         (root / "index.json").write_text(json.dumps(index))
         self.refused(Failure.LAYOUT_INVALID, [root], "hidden", "/root")
+
+    def test_a_mac_home_takes_only_a_layout_of_a_mac(self) -> None:
+        root = self.layout("root", NEW, ROOT_STORE)
+        mac = self.layout("mac", NEW, MAC_STORE, platform="macos-aarch64")
+        self.merge([root, mac], "out", "/root", "/Users/Shared/kast")
+        linux = self.layout("linux", NEW, MAC_STORE)
+        self.refused(Failure.LAYOUT_INVALID, [root, linux], "wrong", "/root", "/Users/Shared/kast")
 
     def test_a_layout_holds_only_its_own_regular_files(self) -> None:
         def link(path: Path) -> None:
@@ -784,6 +815,67 @@ class QuestionTest(unittest.TestCase):
         self.assertIs(self.ask(404, 404, 404), Absent.ABSENT)
         with self.assertRaises(Rejection):
             self.ask(404, 500, 200)
+
+
+class MacTest(unittest.TestCase):
+    def test_a_command_gets_no_variable_of_the_runner(self) -> None:
+        """The environment of a runner holds its tokens. A container hides them on Linux, and nothing does on a Mac."""
+        with tempfile.TemporaryDirectory() as directory:
+            tools, home = Path(directory, "tools"), Path(directory, "home")
+            home.mkdir()
+            tools.mkdir()
+            for name, answer in (("brew", directory), ("getconf", "/tmp")):
+                (tools / name).write_text(f"#!/bin/sh\necho {answer}\n")
+                (tools / name).chmod(0o755)
+            script = 'set -euo pipefail; source=/x passed=(KEPT); source "$1"; run /usr/bin/env'
+            result = subprocess.run(
+                ["bash", "-c", script, "test", ROOT / "config/workspace-baseline/mac.sh"],
+                env={
+                    "PATH": f"{tools}:/usr/bin:/bin",
+                    "HOME": "/runner",
+                    "BASELINE_HOME": str(home),
+                    "GH_TOKEN": "secret",
+                    "ACTIONS_RUNTIME_TOKEN": "secret",
+                    "JAVA_HOME": "/runner/java",
+                    "CI": "true",
+                    "KEPT": "value",
+                },
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        seen = dict(line.split("=", 1) for line in result.stdout.splitlines())
+        # Bash itself sets the last four.
+        names = {"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "KEPT"} | {"PWD", "SHLVL", "_", "OLDPWD"}
+        self.assertLessEqual(set(seen), names)
+        self.assertEqual((seen["HOME"], seen["KEPT"]), (str(home), "value"))
+
+    def test_a_release_ends_each_process_of_the_build_and_no_older_one(self) -> None:
+        """A program that the build left behind could change the layout after its check."""
+        with tempfile.TemporaryDirectory() as directory:
+            # The real list holds the other programs of the person who runs this test.
+            listed = Path(directory, "listed")
+            tool = Path(directory, "ps")
+            tool.write_text(f'#!/bin/sh\ncat "{listed}"\n')
+            tool.chmod(0o755)
+            script = """
+                set -euo pipefail; source=/x; source "$1"
+                sleep 60 & old=$!; sleep 60 & build=$!; sleep 60 & system=$!
+                echo "$old /bin/sleep" > "$2"
+                older=" $old "
+                echo "$build /tmp/a program" >> "$2"
+                echo "$system /usr/libexec/agent" >> "$2"
+                release
+                for pid in "$old" "$build" "$system"; do kill "$pid" 2>/dev/null && echo alive || echo ended; done
+            """
+            result = subprocess.run(
+                ["bash", "-c", script, "test", ROOT / "config/workspace-baseline/mac.sh", listed],
+                env={"PATH": f"{directory}:{os.environ['PATH']}", "BASELINE_HOME": "/Users/Shared/kast"},
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        self.assertEqual(result.stdout.split(), ["alive", "ended", "alive"])
 
 
 class WorkflowTest(unittest.TestCase):
