@@ -138,14 +138,22 @@ if [[ -f $output/baseline/image ]]; then
   curl -fsSL --retry 3 https://github.com/regclient/regclient/releases/download/v0.12.1/regctl-linux-amd64 -o "$tool/regctl"
   echo "8dce4cda2c628b0eda89665f7dbaf7fbbeeef0a9cd4b248a31d310ecad447fe6  $tool/regctl" | sha256sum -c -
   chmod 700 "$tool/regctl"
-  # regctl streams newly compressed layers in 1 MiB requests by default.
-  # Use a bounded 64 MiB buffer without changing the developer's registry configuration.
-  export PATH="$tool:$PATH" REGCTL_CONFIG="$tool/config.json"
-  regctl registry set ghcr.io --blob-chunk 67108864 --skip-check
-  cloud_seed_push "$image" seed_delta_push "$output" "$image" "$revision"
-  # Inspect the published descriptors. Account for registry bytes separately
-  # from the full size that an empty machine must download.
-  regctl manifest get "$(seed_baseline)" --format raw-body > "$tool/base"
+  export PATH="$tool:$PATH"
+  # Import only metadata into a temporary OCI layout. The registry already
+  # holds the retained layers. Stage new blobs once, with known sizes and
+  # digests, so image copy can skip existing blobs and retry independently.
+  layout=ocidir://$tool/image
+  base=$(seed_baseline)
+  regctl manifest get "$base" --format raw-body > "$tool/base"
+  echo "${base##*@sha256:}  $tool/base" | sha256sum -c -
+  digest=$(jq -er .config.digest "$tool/base")
+  regctl blob get "$base" "$digest" | regctl blob put "$layout" --digest "$digest"
+  media=$(jq -er .mediaType "$tool/base")
+  regctl manifest put "$layout:base" --content-type "$media" < "$tool/base"
+  seed_delta_assemble "$output" "$layout" "$revision"
+  cloud_seed_push "$image" regctl image copy "$layout:update" "$image"
+
+  # Check the descriptors before allowing verification and promotion.
   regctl manifest get "$image" --format raw-body > "$tool/published"
   for i in "${!seed_parts[@]}"; do
     [[ -f $output/baseline/${seed_parts[i]}.reuse ]] || continue

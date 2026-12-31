@@ -63,13 +63,15 @@ seed_delta_build() (
     --transform='s,^seed,opt/kast-cloud-seed,' -cf delta/index.tar seed
 )
 
-seed_delta_push() (
-  local context=$1 image=$2 revision=$3 base part i
+seed_delta_assemble() (
+  local context=$1 layout=$2 expected_revision=$3 part i target_build
+  local base
   base=$(seed_baseline)
   cd "$context" || return 1
-  [[ $(<baseline/image) == "$base" && $(jq -er .sourceRevision seed/manifest.json) == "$revision" ]] || return 1
-  local -a args=(image mod "$base" --create "$image" --label "org.opencontainers.image.revision=$revision"
-    --label "io.github.amichne.kast.seed.kast-commit=$(jq -er .kastCommit seed/manifest.json)")
+  [[ $(<baseline/image) == "$base" && $(jq -er .sourceRevision seed/manifest.json) == "$expected_revision" ]] || return 1
+  target_build=$(jq -er .kastCommit seed/manifest.json)
+  local -a args=(image mod "$layout:base" --create "$layout:update"
+    --label "org.opencontainers.image.revision=$expected_revision" --label "io.github.amichne.kast.seed.kast-commit=$target_build")
   for i in "${!seed_parts[@]}"; do
     part=${seed_parts[i]}
     [[ -f baseline/$part.reuse ]] && continue

@@ -848,9 +848,10 @@ echo zip > seed/kast-index.zip
 echo '{"sourceRevision":"rev","kastCommit":"build"}' > seed/manifest.json
 seed_delta_build "$PWD"
 regctl() { printf '%s\\n' "$@" > invocation; }
-seed_delta_push "$PWD" ghcr.io/amichne/kast-cloud-seed:rev rev
+seed_delta_assemble "$PWD" ocidir:///temporary/layout rev
 """)
         args = (self.root / "invocation").read_text().splitlines()
+        self.assertEqual(args[:5], ["image", "mod", "ocidir:///temporary/layout:base", "--create", "ocidir:///temporary/layout:update"])
         removed = [args[i + 1] for i, arg in enumerate(args) if arg == "--layer-rm-index"]
         added = [args[i + 1] for i, arg in enumerate(args) if arg == "--layer-add"]
         self.assertEqual(removed, ["1", "3", "4"])
