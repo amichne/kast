@@ -175,6 +175,16 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: mise run composed:coordinator --target "$TARGET"
 
+      - name: Retain the installable directory for the baseline experiment
+        if: always() && inputs.linux_only
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kast-local-product
+          path: /tmp/kast-ci-*/inputs/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
       - name: Retain assembly receipt beside its exact product bytes
         if: inputs.release_target == '' && !inputs.linux_only
         env:
