@@ -22,6 +22,15 @@ internal sealed interface IntellijRelationSubjectLookup {
     data class Rejected(val reason: IntellijRelationSubjectFailure) : IntellijRelationSubjectLookup
 }
 
+/** Asks the next admission only about a subject that every earlier one found. */
+internal inline fun IntellijRelationSubjectLookup.andThen(
+    admit: (IntellijRelationSubjectLookup.Found) -> IntellijRelationSubjectLookup
+): IntellijRelationSubjectLookup =
+    when (this) {
+        is IntellijRelationSubjectLookup.Found -> admit(this)
+        is IntellijRelationSubjectLookup.Rejected -> this
+    }
+
 internal sealed interface IntellijRelationDeclarationProjection {
     data class Projected(
         val declaration: PsiNamedElement,

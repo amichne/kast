@@ -17,13 +17,15 @@ import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.combinedDeclaredMemberScope
 import org.jetbrains.kotlin.analysis.api.javaInterop.asKaType
+import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSyntheticJavaPropertySymbol
 import org.jetbrains.kotlin.name.Name
 
 /**
- * How the compiler identifies one Java declaration. Two members have no symbol that the Analysis API finds from their
- * source: a record component, and a member that the body of an enum constant declares.
+ * How the compiler identifies one Java declaration. Three members have no symbol that the Analysis API finds from their
+ * source: a record component, a member that the body of an enum constant declares, and a [kotlinForm] method.
  */
 sealed interface JavaMemberIdentity {
     /** The declaration has its own compiler symbol, or it is no Java member. */
@@ -41,14 +43,19 @@ sealed interface JavaMemberIdentity {
 
 /**
  * The one identity of [declaration] for each read of it. A record component is a property, as Kotlin reads it. A member
- * of a constant's body has the name `<enum>.<constant>.<member>`, as a member of a Kotlin enum entry has.
+ * of a constant's body has the name `<enum>.<constant>.<member>`, as a member of a Kotlin enum entry has. A method with
+ * another Kotlin form keeps its Java name.
  */
 fun KaSession.javaMemberIdentity(declaration: PsiNamedElement): JavaMemberIdentity =
     when (declaration) {
         is PsiRecordComponent -> componentIdentity(declaration)
         is PsiMethod ->
             when (val constant = declaration.bodiedConstant()) {
-                null -> JavaMemberIdentity.OfSymbol
+                null ->
+                    when (val form = kotlinForm(declaration)) {
+                        null -> JavaMemberIdentity.OfSymbol
+                        else -> kotlinFormIdentity(form, declaration)
+                    }
                 else -> bodyMethodIdentity(constant, declaration)
             }
         is PsiField ->
@@ -61,6 +68,24 @@ fun KaSession.javaMemberIdentity(declaration: PsiNamedElement): JavaMemberIdenti
 
 /** The enum constant whose body declares this member, or null for each other member. */
 fun PsiMember.bodiedConstant(): PsiEnumConstant? = (containingClass as? PsiEnumConstantInitializer)?.enumConstant
+
+/**
+ * The function that the compiler makes of a Java method to which Kotlin gives another form, or null for each other
+ * method. `Collection.size()` is the property `size`, `Map.keySet()` is `keys`, and `CharSequence.charAt` is `get`. The
+ * Analysis API gives no symbol for a Java method that overrides such a member, but the scope of the class holds it.
+ *
+ * A compiled method has none here. The key of a library function also finds its uses, and Kotlin uses this one under
+ * another name.
+ */
+fun KaSession.kotlinForm(method: PsiMethod): KaNamedFunctionSymbol? =
+    if (method.isConstructor || method.isBinaryDeclaration() || method.callableSymbol != null) null
+    else
+        method.containingClass
+            ?.namedClassSymbol
+            ?.combinedDeclaredMemberScope
+            ?.callables
+            ?.mapNotNull { (it as? KaSyntheticJavaPropertySymbol)?.javaGetterSymbol ?: it as? KaNamedFunctionSymbol }
+            ?.firstOrNull { it.psi == method }
 
 /** The accessor of a record component, which the compiler knows whether the record writes it or not. */
 fun KaSession.recordAccessor(component: PsiRecordComponent): KaNamedFunctionSymbol? =
@@ -79,21 +104,28 @@ private fun KaSession.componentIdentity(component: PsiRecordComponent): JavaMemb
 
 private fun KaSession.bodyMethodIdentity(constant: PsiEnumConstant, method: PsiMethod): JavaMemberIdentity {
     val owner = constant.qualifiedName() ?: return JavaMemberIdentity.Unavailable
-    val identity = "$owner.${method.name}"
     val parameters = method.parameterList.parameters.map { typeName(it.type, method) }
     if (null in parameters) return JavaMemberIdentity.Unavailable
-    return proven(
+    return function("$owner.${method.name}", parameters.filterNotNull(), method)
+}
+
+private fun kotlinFormIdentity(form: KaNamedFunctionSymbol, method: PsiMethod): JavaMemberIdentity {
+    val owner = method.containingClass?.qualifiedName ?: return JavaMemberIdentity.Unavailable
+    return function("$owner.${method.name}", form.valueParameters.map { it.returnType.toString() }, method)
+}
+
+private fun function(identity: String, parameters: List<String>, method: PsiMethod): JavaMemberIdentity =
+    proven(
         CompilerSymbolKind.FUNCTION,
         identity,
         CanonicalCompilerSignature.function(
             rawQualifiedIdentity = identity,
             rawReceiverType = null,
             rawContextReceiverTypes = emptyList(),
-            rawValueParameterTypes = parameters.filterNotNull(),
+            rawValueParameterTypes = parameters,
             rawTypeParameterCount = method.typeParameters.size,
         ),
     )
-}
 
 private fun KaSession.bodyFieldIdentity(constant: PsiEnumConstant, field: PsiField): JavaMemberIdentity {
     val owner = constant.qualifiedName() ?: return JavaMemberIdentity.Unavailable
