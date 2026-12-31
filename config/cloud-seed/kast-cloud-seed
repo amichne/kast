@@ -180,6 +180,9 @@ produce() {
   fi
 
   local packing=$SECONDS
+  # The first workspace recreates kast-read-only from caches/modules-2.
+  # A restored Gradle home can already have both copies by the time we export.
+  rm -rf "$gradle_home/kast-read-only"
   # Files that only describe one Gradle process or duplicate build outputs do not travel.
   rm -rf "$gradle_home/daemon" "$gradle_home/caches/build-cache-1" "$gradle_home/.tmp"
   find "$gradle_home" -name '*.lock' -type f -delete

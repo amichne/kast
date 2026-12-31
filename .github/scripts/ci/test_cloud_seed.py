@@ -682,7 +682,7 @@ cp "$HOME/container" "$HOME/.local/share/kast-workspaces/containers/fixture/cont
         self.command("kast", """
 case "$1 $2" in
   "config show" | "workspace wait") ;;
-  "index export") cat "$HOME/export" ;;
+  "index export") touch "$6"; cat "$HOME/export" ;;
   "query --workspace") cat "$HOME/answer" ;;
   *) exit 91 ;;
 esac
@@ -699,6 +699,30 @@ esac
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("PUBLIC_INDEX_REQUIRED", result.stderr)
         self.assertFalse((self.root / "output/seed/manifest.json").exists())
+
+    def test_the_image_contains_only_one_copy_of_gradle_dependencies(self) -> None:
+        self.installed_checkout()
+        self.command("git", """
+case "$1" in
+  config) exit 0 ;;
+  -C) echo "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ;;
+  *) exit 91 ;;
+esac
+""")
+        self.command("gradlew", """
+for parent in caches kast-read-only; do
+  dir="$GRADLE_USER_HOME/$parent/modules-2/files-2.1"
+  mkdir -p "$dir"
+  echo artifact > "$dir/sample.jar"
+done
+""")
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        layers = self.root / "output/layers"
+        self.assertEqual(len(list(layers.rglob("sample.jar"))), 1)
+        self.assertTrue(list((layers / "modules").rglob("sample.jar")))
+        self.assertFalse(list(layers.rglob("kast-read-only")))
 
     def test_the_combined_transform_budget_blocks_publication(self) -> None:
         self.installed_checkout()
