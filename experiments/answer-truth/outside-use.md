@@ -30,7 +30,8 @@ Six cases in a stratum are few, so the true rate of wrong answers in `shared-wid
 
 ## Admitted repositories
 
-These are the results of 30 December 2026, with Kast 0.0.6379. A count gives the functions with a use outside their module, and those without. The
+These are the results of 30 December 2026 with Kast 0.0.6379, and of 31 December with Kast 0.0.6455 (`main` at `6a779440`) for
+waltid-identity and Corda. A count gives the functions with a use outside their module, and those without. The
 scarcest stratum decides the cases of a repository, because each one gives the same number to each stratum.
 
 | Repository | Result | Cases in each stratum | `shared-wide` | `shared-narrow` | `unique-wide` | `unique-narrow` | The two sources of the key differ |
@@ -43,12 +44,12 @@ scarcest stratum decides the cases of a repository, because each one gives the s
 | linea | `ADMITTED` | 3 | 79 / 71 | 36 / 134 | 76 / 84 | 20 / 134 | 6 of 1,022 |
 | ksmt | `ADMITTED` | 2 | 61 / 273 | 7 / 160 | 233 / 467 | 4 / 390 | 5 of 1,852 |
 | 2p-kt (`tuprolog`) | `ADMITTED` | 2 | 104 / 255 | 4 / 55 | 75 / 99 | 17 / 74 | 7 of 1,016 |
-| waltid-identity (`waltid`) | `KAST_NOT_READY` | 7 | 130 / 388 | 32 / 142 | 329 / 511 | 35 / 363 | 19 of 3,053 |
-| Corda | `KAST_NOT_READY` | 6 | 228 / 604 | 13 / 165 | 239 / 437 | 27 / 168 | 20 of 2,691 |
+| waltid-identity (`waltid`) | `ADMITTED` | 7 | 130 / 388 | 32 / 142 | 329 / 511 | 35 / 363 | 19 of 3,053 |
+| Corda | `ADMITTED` | 6 | 228 / 604 | 13 / 165 | 239 / 437 | 27 / 168 | 20 of 2,691 |
 | Exposed | `TOO_FEW_FUNCTIONS` | 0 | 150 / 472 | 0 / 242 | 43 / 95 | 0 / 10 | 6 of 1,403 |
 
-- **waltid-identity and Corda:** Kast 0.0.6379 refuses a build in which two projects share a source folder. The repair
-  ([#2048](https://github.com/amichne/kast/issues/2048)) is in `main`. Their keys are complete, so they need only an admission with a newer Kast.
+- **waltid-identity and Corda:** two projects share a source folder there, and Kast before 0.0.6455 refuses such a build
+  ([#2048](https://github.com/amichne/kast/issues/2048)).
 - **Exposed:** no narrow function has a use outside its module, so it has no case in two strata.
 
 These repositories have no profile, because each gave no key:
@@ -65,11 +66,11 @@ These repositories have no profile, because each gave no key:
 A case has 18 functions without a use and 2 with one. A plan of 8 of 20 would leave 1 case in `unique-narrow` for http4k and none for ktor, because
 few functions with a unique name and a narrow scope have a use in the production code of another module.
 
-| Cases in each stratum | Admitted | With waltid-identity and Corda |
-| --- | ---: | ---: |
-| In the pool | 30 | 43 |
-| In the screen | 6 | 6 |
-| Left for the comparison | 24 | 37 |
+| Cases | In each stratum |
+| --- | ---: |
+| In the pool | 43 |
+| In the screen | 6 |
+| Left for the comparison | 37 |
 
 The number that the comparison needs follows from how often `source` gives a wrong answer. For 80% power on trusted answers, if Kast corrects
 each wrong answer and adds none:
@@ -78,7 +79,7 @@ each wrong answer and adds none:
 | --- | ---: | ---: | ---: | ---: |
 | Cases needed in each stratum | 17 | 26 | 35 | 53 |
 
-- **`shared-wide`** failed 1 in 3, so it needs 26 cases. The 24 cases that are left are not sufficient. With waltid-identity and Corda there are 37.
+- **`shared-wide`** failed 1 in 3, so it needs 26 cases, and 37 are left. They are also sufficient for 1 in 4.
 - **`shared-narrow`** failed 0 of 6. No number of cases in this pool can show more trusted answers there, so a comparison can test only its cost.
 
 ## Arms and strata
@@ -148,11 +149,15 @@ Write `outside-use/profiles/NAME.json`:
 | `TOO_FEW_FUNCTIONS` | A stratum has no complete case. The result names it |
 | `KAST_NOT_READY` | Kast cannot open the project |
 
-Leave `org.gradle.java.home` out of the Gradle user home. Kast then selects a JDK that fits the Gradle version of each repository.
+Leave `org.gradle.java.home` out of the Gradle user home when the Gradle version of the repository runs on the Java 25 of Kast.
 `org.gradle.java.installations.paths` there must name the toolchains of the profile. A machine with little memory needs one open repository at a time.
 
-Two builds need more:
+Four builds need more:
 
+- **Corda** has Gradle 7.6.4, which does not run on Java 25. Without `org.gradle.java.home`, Kast gives `NO_COMPATIBLE_LOCAL_JDK` when it does not
+  find a JDK 17 by itself, such as one of a version manager. Set the property to the JDK of the profile.
+- **waltid-identity** can need more than the 17 minutes that Kast gives a preparation. One run stopped there, after an import of 10 minutes.
+  The admission had `KAST_WORKSPACE_PREPARATION_WAIT=2400000`, which is 40 minutes.
 - **linea** installs `go-corset` below the Go directory of the user and then calls it by name, so `PATH` must have that directory. Kast opens it only
   with `org.gradle.tooling.parallel=false` in the Gradle user home ([#2071](https://github.com/amichne/kast/issues/2071)).
 - **lets-plot** downloads the Kotlin/Native compiler. Behind a proxy, `gradle.properties` in the Gradle user home must have the proxy settings,
