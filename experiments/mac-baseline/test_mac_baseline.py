@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -80,6 +82,39 @@ class GradleHome(unittest.TestCase):
             self.assertEqual({path.relative_to(target).as_posix() for path in target.rglob("*") if path.is_file()}, set(allowed))
             for directory in (target, target.parent, target.parent.parent):
                 self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+
+
+class Report(unittest.TestCase):
+    """The report passes only when every arm of every subject proved every check."""
+
+    def evidence(self, directory: Path) -> None:
+        answered = {"type": "COMPLETE", "digest": "d", "uses": 1}
+        for subject in ("kast", "kotlinpoet"):
+            for arm in mac_baseline.Arm:
+                self.write(directory, f"answer-{subject}-{arm}", {
+                    "kind": "answer", "subject": subject, "arm": arm, "answer": answered,
+                    "checks": {check: True for check in mac_baseline.AnswerCheck}})
+        self.write(directory, "reject", {"kind": "reject", "checks": {check: True for check in mac_baseline.RejectCheck}})
+
+    def write(self, directory: Path, name: str, content: dict[str, object]) -> None:
+        _ = (directory / f"{name}.json").write_text(json.dumps(content))
+
+    def verdict(self, directory: Path) -> bool:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return mac_baseline.report(directory)
+
+    def test_a_check_that_never_ran_is_a_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            self.evidence(directory)
+            self.assertTrue(self.verdict(directory))
+            for name, missing in (("answer-kast-model", mac_baseline.AnswerCheck.SIBLING), ("reject", mac_baseline.RejectCheck.ADMITTED)):
+                with self.subTest(name=name):
+                    self.evidence(directory)
+                    stopped = json.loads((directory / f"{name}.json").read_text())
+                    del stopped["checks"][missing]
+                    self.write(directory, name, stopped)
+                    self.assertFalse(self.verdict(directory))
 
 
 if __name__ == "__main__":

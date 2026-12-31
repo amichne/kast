@@ -80,6 +80,29 @@ class Arm(StrEnum):
                 assert_never(self)
 
 
+class AnswerCheck(StrEnum):
+    """What each answer job must show. An absent check is a failure, because a job can stop between two of them."""
+
+    FIRST = "first answer is complete"
+    EDIT = "an edit replaces exactly the known use"
+    STOP = "the answer after a stop is equal"
+    SIBLING = "the answer in a sibling worktree is equal"
+
+
+class RejectCheck(StrEnum):
+    """What the refusal job must show."""
+
+    OTHER_HOME = "another home names both paths"
+    OTHER_PLATFORM = "a Linux index names only the storage"
+    NO_SUCCESS = "every import fails"
+    NO_SEED = "no import writes a seed"
+    ADMITTED = "the same archive is admitted at the equal home"
+
+
+def unproved(required: type[AnswerCheck] | type[RejectCheck], checks: Mapping[str, object]) -> list[str]:
+    return [check.value for check in required if checks.get(check.value) is not True]
+
+
 @dataclass(frozen=True)
 class Settings:
     home: Path
@@ -125,6 +148,10 @@ class Kast:
 
     def run(self, checkout: Path, *arguments: str) -> str:
         return run((self.executable, *arguments), checkout, self.environment)
+
+    def identity(self, build: str) -> dict[str, str]:
+        """The product that gave a result: `install` proved the commit, and the command names its version."""
+        return {"commit": build, "version": self.run(REPOSITORY, "--version").strip()}
 
     def prepare(self, checkout: Path) -> None:
         """Import and index the checkout, so that the phases separate this work from the query."""
@@ -274,6 +301,7 @@ def produce(settings: Settings, subject: Subject, output: Path) -> bool:
             with clock.phase("install"):
                 kast = install(settings.home, settings.build)
                 private_directory(settings.gradle)
+            document["kast"] = kast.identity(settings.build)
             with clock.phase("prepare"):
                 kast.prepare(settings.checkout)
             with clock.phase("answer"):
@@ -346,13 +374,14 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | 
         "kind": "answer", "subject": subject.name, "arm": arm.value, "machine": describe(settings.home),
         "checkout": str(settings.checkout),
     }
-    checks: dict[str, bool] = {}
+    checks: dict[AnswerCheck, bool] = {}
     memory = MemorySampler(settings.home)
     try:
         with memory:
             with clock.phase("install"):
                 kast = install(settings.home, settings.build)
                 private_directory(settings.gradle)
+            document["kast"] = kast.identity(settings.build)
             if arm.restored is not None:
                 if baseline is None:
                     raise ExperimentError("USAGE: this arm needs --baseline")
@@ -365,7 +394,7 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | 
             document["answer"] = view(first)
             document["host"] = host_facts(settings, settings.checkout)
             document["transforms after"] = transforms(settings.gradle)
-            checks["first answer is complete"] = isinstance(first, CompleteAnswer)
+            checks[AnswerCheck.FIRST] = isinstance(first, CompleteAnswer)
             if isinstance(first, CompleteAnswer):
                 lifecycle(settings, subject, kast, first, clock, checks, document)
     finally:
@@ -373,11 +402,11 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | 
         document["checks"] = checks
         write_evidence(settings, f"answer-{subject.name}-{arm.value}", document)
         keep_logs(settings)
-    return all(checks.values()) and len(checks) > 1
+    return not unproved(AnswerCheck, checks)
 
 
 def lifecycle(settings: Settings, subject: Subject, kast: Kast, first: CompleteAnswer, clock: Clock,
-              checks: dict[str, bool], document: dict[str, object]) -> None:
+              checks: dict[AnswerCheck, bool], document: dict[str, object]) -> None:
     """After the clock: a source edit changes the answer, and a stop, a sibling and a lost network do not."""
     edited = settings.checkout / subject.known_use.file
     original = edited.read_text()
@@ -387,7 +416,7 @@ def lifecycle(settings: Settings, subject: Subject, kast: Kast, first: CompleteA
     with clock.phase("answer after edit"):
         second = kast.ask(settings.checkout, subject, added)
     document["answer after edit"] = view(second)
-    checks["an edit replaces exactly the known use"] = (
+    checks[AnswerCheck.EDIT] = (
         isinstance(second, CompleteAnswer) and first.difference(second) == ([subject.known_use], [added])
     )
     _ = edited.write_text(original)
@@ -397,14 +426,14 @@ def lifecycle(settings: Settings, subject: Subject, kast: Kast, first: CompleteA
     with clock.phase("answer after stop"):
         resumed = kast.ask(settings.checkout, subject, subject.known_use)
     document["answer after stop"] = view(resumed)
-    checks["the answer after a stop is equal"] = resumed == first
+    checks[AnswerCheck.STOP] = resumed == first
     sibling = settings.checkout.with_name(f"{settings.checkout.name}-sibling")
     _ = run((tool("git"), "worktree", "add", "--quiet", "--detach", str(sibling), subject.revision), settings.checkout)
     with clock.phase("answer in sibling"):
         beside = kast.ask(sibling, subject, subject.known_use)
     document["answer in sibling"] = view(beside)
     document["sibling host"] = host_facts(settings, sibling)
-    checks["the answer in a sibling worktree is equal"] = beside == first
+    checks[AnswerCheck.SIBLING] = beside == first
 
 
 def import_types(kast: Kast, checkout: Path, archive: Path) -> dict[str, object]:
@@ -436,20 +465,22 @@ def reject(settings: Settings, baseline: Path, foreign: Path) -> bool:
     observed["damaged archive"] = import_types(kast, checkout, damaged)
     damaged.unlink()
     checks = {
-        "another home names both paths": observed["other home"]["mismatches"] == ["GRADLE_HOME", "STORE_ROOT"],
-        "a Linux index names only the storage": observed["other platform"]["mismatches"] == ["STORAGE"],
-        "every import fails": all(entry["status"] != 0 for entry in observed.values()),
-        "no import writes a seed": all(entry["seeds"] == 0 for entry in observed.values()),
+        RejectCheck.OTHER_HOME: observed["other home"]["mismatches"] == ["GRADLE_HOME", "STORE_ROOT"],
+        RejectCheck.OTHER_PLATFORM: observed["other platform"]["mismatches"] == ["STORAGE"],
+        RejectCheck.NO_SUCCESS: all(entry["status"] != 0 for entry in observed.values()),
+        RejectCheck.NO_SEED: all(entry["seeds"] == 0 for entry in observed.values()),
     }
     accepted = import_types(kast, checkout, baseline / "index.zip")
-    checks["the same archive is admitted at the equal home"] = accepted["status"] == 0 and accepted["seeds"] == 1
+    checks[RejectCheck.ADMITTED] = accepted["status"] == 0 and accepted["seeds"] == 1
     # An observation without an expectation: Kast resolves a linked home to the real one.
     link = settings.home.with_name(f"{settings.home.name}-link")
     link.symlink_to(settings.home)
     observed["home through a link"] = import_types(Kast(kast.executable, link), checkout, baseline / "index.zip")
-    write_evidence(settings, "reject", {"kind": "reject", "machine": describe(settings.home), "observed": observed,
-                                        "accepted": accepted, "checks": checks})
-    return all(checks.values())
+    write_evidence(settings, "reject", {
+        "kind": "reject", "machine": describe(settings.home), "kast": kast.identity(settings.build),
+        "observed": observed, "accepted": accepted, "checks": checks,
+    })
+    return not unproved(RejectCheck, checks)
 
 
 def report(directory: Path) -> bool:
@@ -473,11 +504,11 @@ def report(directory: Path) -> bool:
             answer = as_object(entry.get("answer", {}), "answer")
             equal = answer.get("digest") is not None and answer.get("digest") == digests.get(subject)
             checks = as_object(entry.get("checks", {}), "checks")
-            failed = [name for name, good in checks.items() if good is not True]
+            failed = unproved(AnswerCheck, checks)
             scans = as_object(as_object(entry.get("host", {}), "host").get("queued", {}), "queued")
             resident = entry.get("peakResidentKib", 0)
             gib = resident / 1048576 if isinstance(resident, int) else 0.0
-            passed = passed and equal and bool(checks) and not failed
+            passed = passed and equal and not failed
             print(f"| {subject} | {arm} | {entry.get('firstAnswerSeconds', 'none')} | {answer.get('uses', answer.get('type', 'none'))} "
                   f"| {'yes' if equal else 'NO'} | {scans.get('library', '?')} / {scans.get('jdk', '?')} | {gib:.1f} | {', '.join(failed) or 'none'} |")
     print()
@@ -490,9 +521,10 @@ def report(directory: Path) -> bool:
         passed = False
         print("- Rejected imports: NO EVIDENCE")
     for checks in rejections:
-        for name, good in checks.items():
-            passed = passed and good is True
-            print(f"- {'passed' if good is True else 'FAILED'}: {name}")
+        failed = unproved(RejectCheck, checks)
+        passed = passed and not failed
+        for check in RejectCheck:
+            print(f"- {'FAILED' if check in failed else 'passed'}: {check}")
     return passed
 
 

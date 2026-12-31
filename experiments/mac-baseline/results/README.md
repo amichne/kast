@@ -8,7 +8,7 @@ mise run mac-baseline:report experiments/mac-baseline/results/52986629870
 
 ## Run 52986629870, 2026-12-31
 
-[The run](https://github.com/amichne/kast/actions/runs/52986629870) used the Kast build of a01b349599e95c07e9c862d3ace14433570b2052 on standard hosted `macos-15` runners with 3 processors and 7 GB of memory. Each row is **one trial on one runner**, so the times are observations and no comparison. Runners differ: the same refresh of all files took 1.9 seconds on one and 19.8 seconds on another.
+[The run](https://github.com/amichne/kast/actions/runs/52986629870) used the Kast build of a01b349599e95c07e9c862d3ace14433570b2052 on standard hosted `macos-15` runners with 3 processors and 7 GB of memory. The evidence files of this run do not name the build. Later runs record its commit and `kast --version`. Each row is **one trial on one runner**, so the times are observations and no comparison. Runners differ: the same refresh of all files took 1.9 seconds on one and 19.8 seconds on another.
 
 The clock starts when the pinned checkout is complete. It stops at the first complete answer. It contains the download of the baseline, the installation of Kast, the restore, the preparation and the query. The restored jobs downloaded the Mac baseline and the Linux baseline together, so their download was larger than a user needs.
 
