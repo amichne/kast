@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/amichne/kast",
-  "revision": "a01b349599e95c07e9c862d3ace14433570b2052",
+  "revision": "ac5aadc142ed90260b9083a5ad9570f136226f8b",
   "target": {
     "name": "KastDirectToolSession",
     "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt",

@@ -6,11 +6,22 @@ Each directory holds the evidence files of one workflow run and has its number. 
 mise run mac-baseline:report experiments/mac-baseline/results/52986629870
 ```
 
+## Run 52995153443, 2026-12-31
+
+[The run](https://github.com/amichne/kast/actions/runs/52995153443) used the published Kast build 0.0.6487 of d1b2a2601dcadb6753424cae0ba7628f006e7005, the first one that gives its JDK copy fixed file times. The subjects are the same as in run 52986629870. A newer run stopped it after two consumer jobs.
+
+| Kast, one trial each | JDK files queued before the fix | JDK files queued with the fix |
+| --- | --- | --- |
+| `model` | 26,258 | 53 |
+| `project` | 26,258 | 53 |
+
+The remaining 53 files belong to the runtime and not to the JDK copy. Both answers are complete and equal to the earlier ones. The times to the first answer, 253.1 and 296.9 seconds, contain more than 150 seconds before the installation, most of it the download of two baselines. They say nothing about the effect of the fix on the time.
+
 ## Run 52986629870, 2026-12-31
 
 [The run](https://github.com/amichne/kast/actions/runs/52986629870) used the Kast build of a01b349599e95c07e9c862d3ace14433570b2052 on standard hosted `macos-15` runners with 3 processors and 7 GB of memory. The evidence files of this run do not name the build. Later runs record its commit and `kast --version`. Each row is **one trial on one runner**, so the times are observations and no comparison. Runners differ: the same refresh of all files took 1.9 seconds on one and 19.8 seconds on another.
 
-The clock starts when the pinned checkout is complete. It stops at the first complete answer. It contains the download of the baseline, the installation of Kast, the restore, the preparation and the query. The restored jobs downloaded the Mac baseline and the Linux baseline together, so their download was larger than a user needs.
+The clock starts when the pinned checkout is complete. It stops at the first complete answer. It contains the download of the baseline, the installation of Kast, the restore, the preparation and the query. The restored jobs of both runs downloaded the Mac baseline and the Linux baseline together, so their download was larger than a user needs.
 
 | Subject | Arm | Gradle files restored | First answer | Preparation | Uses |
 | --- | --- | --- | --- | --- | --- |

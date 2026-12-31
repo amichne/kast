@@ -107,8 +107,14 @@ jobs:
       - if: matrix.arm != 'cold'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: baseline-${{ matrix.subject }}-*
-          path: build/mac-baseline
+          name: baseline-${{ matrix.subject }}-macOS
+          path: build/mac-baseline/baseline-${{ matrix.subject }}-macOS
+      # Only this arm reads the Linux files. In another arm their download would only add to the measured time.
+      - if: matrix.arm == 'linux-gradle'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: baseline-${{ matrix.subject }}-Linux
+          path: build/mac-baseline/baseline-${{ matrix.subject }}-Linux
       - if: matrix.arm != 'cold'
         run: mise run mac-baseline:answer --subject "$SUBJECT" --arm "$ARM" --baseline "build/mac-baseline/baseline-$SUBJECT-macOS" --foreign "build/mac-baseline/baseline-$SUBJECT-Linux"
       - if: matrix.arm == 'cold'
