@@ -46,6 +46,9 @@ func describePlan(plan wire.BaselinePlan) string {
 	if plan.BuildInputs != nil {
 		fmt.Fprintf(&text, "Build: %s\n", buildInputText[*plan.BuildInputs])
 	}
+	if plan.GradleModel != nil && *plan.GradleModel {
+		text.WriteString("Gradle model: included; the first start skips the import only for the files that it read\n")
+	}
 	for _, candidate := range plan.Candidates {
 		state := "fits"
 		if !fits(candidate) {

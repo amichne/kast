@@ -19,7 +19,8 @@ internal fun BaselineInstallation.compose(document: String): WorkspaceBaselineMa
             GradleWrapper.Undeclared -> throw ManagementRejected("baseline", "GRADLE_WRAPPER_REQUIRED")
         }
     val inputs = buildInputDigest(root) ?: throw ManagementRejected("baseline", "BUILD_INPUTS_UNAVAILABLE")
-    requirePortableIndex(production, declared)
+    val gradleModel = baselinePolicy(root).gradleModel
+    requirePortableIndex(production, declared, gradleModel)
     val manifest =
         WorkspaceBaselineManifest(
             producer =
@@ -36,6 +37,7 @@ internal fun BaselineInstallation.compose(document: String): WorkspaceBaselineMa
             gradle = BaselineGradle(declared.version, declared.url),
             buildInputs = inputs.hex,
             blobs = production.blobs,
+            gradleModel = gradleModel,
         )
     // The producer applies the consumer's admission, so it never publishes a manifest that every consumer refuses.
     return when (val admitted = admitBaseline(managementJson.encodeToString(manifest))) {
@@ -44,11 +46,12 @@ internal fun BaselineInstallation.compose(document: String): WorkspaceBaselineMa
     }
 }
 
-/** The index must be of this machine, hold no private Gradle model, and name only archives that the baseline has. */
+/** The index must be of this machine, hold a model only by policy, and name only archives that the baseline has. */
 @Suppress("ThrowsCount")
 private fun BaselineInstallation.requirePortableIndex(
     production: BaselineProduction,
     gradle: GradleWrapper.Declared,
+    gradleModel: Boolean,
 ) {
     val index =
         when (val read = readIndexLibraries(root.resolve(production.index))) {
@@ -56,7 +59,11 @@ private fun BaselineInstallation.requirePortableIndex(
             is Refinement.Refined -> read.value
         }
     if (index.manifest.target != target) throw ManagementRejected("baseline-index", "OTHER_MACHINE")
-    if (index.manifest.source.project != null) throw ManagementRejected("baseline-index", "HOLDS_A_GRADLE_MODEL")
+    when (val model = publishedModel(index.manifest.model, asked = gradleModel)) {
+        is Refinement.Rejected ->
+            throw ManagementRejected("baseline-index", "${model.failure.name}: ${model.failure.advice}")
+        is Refinement.Refined -> Unit
+    }
     when (val coverage = libraryCoverage(index.stamps, production.blobs.map { it.kind }, gradle)) {
         LibraryCoverage.Complete -> Unit
         LibraryCoverage.Unrecorded -> throw ManagementRejected("baseline-index", "ARCHIVES_NOT_RECORDED")

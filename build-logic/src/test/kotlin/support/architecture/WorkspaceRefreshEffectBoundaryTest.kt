@@ -49,17 +49,20 @@ class WorkspaceRefreshEffectBoundaryTest {
     }
 
     @Test
-    fun `only the build logic walk visits the workspace, and only by its one tree walk`() {
+    fun `only the walks of model inputs visit the workspace, and only by their one tree walk`() {
         val files = "java/nio/file/Files"
         val tree = JvmMember.of(files, "walkFileTree",
             "(Ljava/nio/file/Path;Ljava/util/Set;ILjava/nio/file/FileVisitor;)Ljava/nio/file/Path;")
         val stream = JvmMember.of(files, "walk",
             "(Ljava/nio/file/Path;[Ljava/nio/file/FileVisitOption;)Ljava/util/stream/Stream;")
-        val walk = JvmMember.of("io/github/amichne/kast/runtime/hosted/workspace/BuildLogicWalk", "walk", "()V")
-        val logic = JvmMember.of("io/github/amichne/kast/runtime/hosted/workspace/ImportedBuildLogic", "walk", "()V")
-        assertInstanceOf<ArchitectureAdmission.Accepted>(admitTraversal(ModuleId.RUNTIME_HOSTED, walk, tree))
-        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, walk, stream))
-        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, logic, tree))
+        fun caller(name: String) =
+            JvmMember.of("io/github/amichne/kast/runtime/hosted/workspace/$name", "walk", "()V")
+        for (walk in listOf(caller("BuildLogicWalk"), caller("CheckoutWalk"))) {
+            assertInstanceOf<ArchitectureAdmission.Accepted>(admitTraversal(ModuleId.RUNTIME_HOSTED, walk, tree))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, walk, stream))
+        }
+        for (reader in listOf(caller("ImportedBuildLogic"), caller("ImportedCheckout")))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, reader, tree))
     }
 
     @Test

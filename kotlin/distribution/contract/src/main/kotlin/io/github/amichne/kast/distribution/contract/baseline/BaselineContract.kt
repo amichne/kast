@@ -119,6 +119,8 @@ data class BaselineAssessment(
     val source: BaselineSource,
     val buildInputs: BaselineBuildInputs,
     val gradleVersion: String,
+    /** Whether the index holds the Gradle model of the producer's import. */
+    val gradleModel: Boolean,
     val candidates: List<BaselineCandidate>,
 )
 
@@ -212,6 +214,7 @@ data class BaselinePlan(
     val digest: String? = null,
     val source: BaselineSource? = null,
     val buildInputs: BaselineBuildInputs? = null,
+    val gradleModel: Boolean? = null,
     val candidates: List<BaselineCandidate>,
 )
 

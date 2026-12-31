@@ -75,7 +75,11 @@ func (i *invocation) produce(ctx context.Context, o options) error {
 	}
 	defer os.RemoveAll(private)
 	index := filepath.Join(private, "index.zip")
-	if err := i.kast(ctx, i.effects.Log, "index", "export", "--workspace", workspace.Root, "--output", index); err != nil {
+	export := []string{"index", "export", "--workspace", workspace.Root, "--output", index}
+	if workspace.Settings.GradleModel {
+		export = append(export, "--include-project")
+	}
+	if err := i.kast(ctx, i.effects.Log, export...); err != nil {
 		return err
 	}
 	// A daemon can still write to the Gradle home. One that does not stop is found by the pack, which reads twice.

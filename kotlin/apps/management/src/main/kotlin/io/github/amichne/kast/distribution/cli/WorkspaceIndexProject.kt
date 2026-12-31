@@ -1,7 +1,8 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
+import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -14,8 +15,6 @@ import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
 import org.xml.sax.helpers.DefaultHandler
@@ -175,7 +174,7 @@ internal class IndexProjectLayout(private val root: Path) {
     }
 
     /** Never infer a complete model from project.dat alone. IntelliJ can report CURRENT with zero loaded modules. */
-    fun select(system: Path): IndexProjectFiles? {
+    fun select(system: Path, use: ModelUse = ModelUse.THIS_MACHINE): IndexProjectFiles? {
         if (!regular(system, modules)) return null
         val moduleFiles = moduleFiles(system.resolve(modules)) ?: return null
         val names = (required + moduleFiles).toMutableSet()
@@ -190,9 +189,15 @@ internal class IndexProjectLayout(private val root: Path) {
                 gradle to setOf("GradleSettings"),
                 misc to setOf("ExternalStorageConfigurationManager", "ProjectRootManager"),
             )) {
-            filtered[file] = projectComponents(system.resolve(file), components) ?: return null
+            filtered[file] = projectComponents(system.resolve(file), components, use) ?: return null
         }
-        return IndexProjectFiles(root, system, names, filtered)
+        return IndexProjectFiles(
+            root = root,
+            system = system,
+            names = names,
+            filtered = filtered,
+            checkout = importedCheckout(filtered.getValue(workspace)),
+        )
     }
 
     private fun regular(system: Path, name: String): Boolean {
@@ -253,6 +258,8 @@ internal class IndexProjectFiles(
     private val system: Path,
     val names: Set<String>,
     private val filtered: Map<String, ByteArray>,
+    /** The checkout of the import, when the Host recorded it. */
+    val checkout: CheckoutEvidence?,
 ) {
     val project = IndexProject(root.toString(), digest())
 
@@ -280,19 +287,7 @@ internal class IndexProjectFiles(
     }
 }
 
-@Serializable private data class ProjectProperties(val keyToString: SavedGradleImport)
-
-private val ideaProperties = Json { ignoreUnknownKeys = true }
-
-/** Retain only what the Host saved about its import. IDEA also saves arbitrary plugin preferences in this component. */
-private fun importProperty(properties: String): String? =
-    try {
-        containerJson.encodeToString(ideaProperties.decodeFromString<ProjectProperties>(properties))
-    } catch (_: SerializationException) {
-        null
-    }
-
-private fun projectComponents(path: Path, names: Set<String>): ByteArray? {
+private fun projectComponents(path: Path, names: Set<String>, use: ModelUse): ByteArray? {
     val source = projectXml(path) ?: return null
     val document = source.ownerDocument
     val project = document.createElement("project")
@@ -302,7 +297,7 @@ private fun projectComponents(path: Path, names: Set<String>): ByteArray? {
         val name = component.getAttribute("name")
         if (component.tagName != "component" || name !in names) continue
         if (!found.add(name)) return null
-        val selected = component.projectComponent(name) ?: return null
+        val selected = component.projectComponent(name, use) ?: return null
         project.appendChild(selected)
     }
     if (found != names) return null
@@ -313,11 +308,11 @@ private fun projectComponents(path: Path, names: Set<String>): ByteArray? {
 
 private fun Element.children() = (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
 
-private fun Element.projectComponent(name: String): Element? {
+private fun Element.projectComponent(name: String, use: ModelUse): Element? {
     val selected = ownerDocument.createElement("component")
     selected.setAttribute("name", name)
     when (name) {
-        "PropertiesComponent" -> selected.textContent = importProperty(textContent) ?: return null
+        "PropertiesComponent" -> selected.textContent = importProperty(textContent, use) ?: return null
         "ExternalSystemProjectTracker" -> selected.textContent = textContent
         "ExternalStorageConfigurationManager" -> {
             if (getAttribute("enabled") != "true") return null
@@ -378,17 +373,24 @@ private fun Element.gradleLink(): Element? {
     return link
 }
 
-private fun projectXml(path: Path, tag: String = "project"): Element? {
-    if (Files.size(path) > MAX_PROJECT_XML_BYTES) return null
+private fun importedCheckout(workspace: ByteArray): CheckoutEvidence? =
+    projectXml(workspace.inputStream(), "project")
+        ?.children()
+        ?.singleOrNull { it.getAttribute("name") == "PropertiesComponent" }
+        ?.let { importedCheckoutOf(it.textContent) }
+
+private fun projectXml(path: Path, tag: String = "project"): Element? =
+    if (Files.size(path) > MAX_PROJECT_XML_BYTES) null
+    else Files.newInputStream(path, NOFOLLOW_LINKS).use { projectXml(it, tag) }
+
+private fun projectXml(source: InputStream, tag: String): Element? {
     val factory = DocumentBuilderFactory.newDefaultInstance()
     factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
     factory.isExpandEntityReferences = false
     factory.setAttribute("jdk.xml.maxElementDepth", "128")
     val builder = factory.newDocumentBuilder().apply { setErrorHandler(DefaultHandler()) }
     return try {
-        Files.newInputStream(path, NOFOLLOW_LINKS)
-            .use { builder.parse(it).documentElement }
-            .takeIf { it.tagName == tag }
+        builder.parse(source).documentElement.takeIf { it.tagName == tag }
     } catch (_: SAXException) {
         null
     }

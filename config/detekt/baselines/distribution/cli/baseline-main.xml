@@ -100,7 +100,6 @@
     <ID>NamedArguments:WorkspaceCreationAdmission.kt:GradleHome( workspace.gradleHome.toString(), requested.toString(), source, source.location(installation, workspace.workspace, environment), workspace.workspace.toString(), )</ID>
     <ID>NamedArguments:WorkspaceIndexArchive.kt:extractEntry(zip, staging, entry, manifest.layout)</ID>
     <ID>NamedArguments:WorkspaceIndexArchive.kt:runRecordsTool( container.runtime, container.home, DETACH_TOOL, listOf(copy.toString(), container.workspace.toString()), )</ID>
-    <ID>NamedArguments:WorkspaceIndexArtifact.kt:WorkspaceIndexManifest( IndexStorage.of(container.runtime), store.root.toString(), container.gradleHome.toString(), container.id.text, exit.hostLifetime, project = project?.project, buildInputs = project?.let { buildInputDigest(container.workspace)?.hex }, )</ID>
     <ID>NamedArguments:WorkspaceIndexArtifact.kt:WorkspaceSeedSnapshotRecord( manifest.donor, manifest.hostLifetime, manifest.project, buildInputs = manifest.buildInputs, )</ID>
     <ID>NamedArguments:WorkspaceIndexCommand.kt:Create(null, workspace.toString(), gradle, false)</ID>
     <ID>NamedArguments:WorkspaceIndexCommand.kt:IndexExportCommand$IndexExport( output, selectedWorkspace(), json, if (includeProject) WorkspaceSeedScope.WORKSPACE else WorkspaceSeedScope.INDEX, )</ID>
