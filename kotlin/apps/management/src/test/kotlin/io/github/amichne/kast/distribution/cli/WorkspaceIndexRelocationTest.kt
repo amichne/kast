@@ -49,6 +49,20 @@ class WorkspaceIndexRelocationTest {
     }
 
     @Test
+    fun `the libraries that the import wrote travel beside the model`(@TempDir temporary: Path) {
+        val library = extractedLibrary("lib-commonMain.klib")
+        val archive =
+            PreparedBuild(temporary, checkout = CheckoutEvidence.Known(portableCheckout("a", listOf(library))))
+        val system = archive.open().state.resolve("system")
+        val record = readContainerRecord<GradleModelRelocationRecord>(GradleModelRelocationRecord.path(system))
+        val move = (record as Refinement.Refined).value
+        assertEquals(1, move.files.count { it.endsWith("/.idea/kast-libraries/lib-commonMain.klib") })
+        val same = archive.reopen().state.resolve("system/kast-projects")
+        val copies = Files.walk(same).use { paths -> paths.filter { it.endsWith("lib-commonMain.klib") }.toList() }
+        assertEquals(listOf("library"), copies.map(Files::readString))
+    }
+
+    @Test
     fun `another build receives the portable index alone`(@TempDir temporary: Path) {
         val archive = PreparedBuild(temporary)
         assertOnlyIndex(archive.open("rootProject.name = \"other\""))

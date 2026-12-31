@@ -120,6 +120,23 @@ class ManagedGradleModelRelocationTest {
     }
 
     @Test
+    fun `a library that the import wrote moves without a change of its content`() {
+        seed(compressed = false)
+        val library = "kast-projects/a/.idea/kast-libraries/lib-commonMain.klib"
+        write(library, donor)
+        record(files = listOf(cache, model, module, identity, library))
+        assertTrue(relocateSeededGradleModel(system, canonical) is GradleModelRelocation.Relocated)
+        assertEquals(donor, Files.readString(system.resolve(library)))
+        val elsewhere = "kast-projects/a/.idea/lib-commonMain.klib"
+        write(elsewhere, donor)
+        record(files = listOf(cache, model, module, identity, elsewhere))
+        assertEquals(
+            GradleModelRelocation.Rejected(GradleModelRelocationFailure.INVALID_RECORD),
+            relocateSeededGradleModel(system, canonical),
+        )
+    }
+
+    @Test
     fun `each rejection deletes the seeded files and consumes the record`() {
         val cases: List<Pair<GradleModelRelocationFailure, () -> Unit>> =
             listOf(

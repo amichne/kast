@@ -7,6 +7,9 @@ import com.intellij.openapi.externalSystem.service.remote.ExternalSystemProgress
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.JDOMUtil
 import io.github.amichne.kast.distribution.contract.gradle.GradleModelRelocationRecord
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibraryFile
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibraryFileAdmission
 import io.github.amichne.kast.runtime.hosted.isWithin
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -110,6 +113,11 @@ private fun parseRelocationRecord(text: String): GradleModelRelocationRecord? =
         null
     }
 
+/** A library that the donor's import wrote. It holds no path, so it moves as it is. */
+private fun Path.isKeptLibrary(): Boolean =
+    parent.fileName.toString() == ImportedLibrary.KEPT_DIRECTORY &&
+        ImportedLibraryFile.parse(fileName.toString()) is ImportedLibraryFileAdmission.Admitted
+
 /** The listed files, resolved under the system directory, when the record names this root and only project files. */
 private fun admittedFiles(
     storage: GradleModelRelocationFiles,
@@ -120,7 +128,7 @@ private fun admittedFiles(
     if (!roots || record.files.isEmpty() || record.files.toSet().size != record.files.size) return null
     return record.files.map { name ->
         val projectFile = name.endsWith(".xml") || name.endsWith("/$PROJECT_DATA")
-        storage.projectFile(name)?.takeIf { projectFile } ?: return null
+        storage.projectFile(name)?.takeIf { projectFile || it.isKeptLibrary() } ?: return null
     }
 }
 
@@ -150,7 +158,7 @@ private fun moveFiles(
     files: List<Path>,
     relocation: GradleRootRelocation,
 ): GradleModelRelocationFailure? {
-    for (file in files) {
+    for (file in files.filterNot(Path::isKeptLibrary)) {
         val bytes = storage.read(file) ?: return GradleModelRelocationFailure.UNREADABLE_MODEL
         val moved =
             if (!file.endsWith(PROJECT_DATA)) relocation.xmlText(bytes.decodeToString()).toByteArray()

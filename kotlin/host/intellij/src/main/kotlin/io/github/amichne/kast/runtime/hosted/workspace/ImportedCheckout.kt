@@ -55,7 +55,7 @@ internal class ImportedCheckout(
     val privateContent: PrivateModelContent = PrivateModelContent.NONE,
 ) {
     /** A build script can read a file above the Gradle root also. */
-    private val top =
+    val top: Path =
         generateSequence(root) { it.parent }.firstOrNull { Files.exists(it.resolve(".git"), NOFOLLOW_LINKS) } ?: root
     private val place = top.relativize(root).toString()
 

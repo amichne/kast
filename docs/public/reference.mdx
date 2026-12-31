@@ -190,6 +190,7 @@ A baseline holds files only. The machine needs Kast first: run `install.sh`, or 
   - the address of each repository that the build or an init script declares
   - absolute paths and compiler arguments
   - the names, groups, versions and descriptions of projects, and the names and descriptions of tasks
+  - for a multiplatform project, the compiled declarations that its dependencies share between platforms
   - settings that a plugin such as `idea-ext` gives to the IDE
   - a checksum of each Gradle file, including `gradle.properties` in the Gradle home, and a digest of the environment variables that Kast gives to Gradle. A short secret can be guessed from such a value
 
@@ -198,6 +199,8 @@ A baseline holds files only. The machine needs Kast first: run `install.sh`, or 
   Update Kast on every machine before you add this field, because an older Kast refuses a policy file with a field that it does not know.
 
   A machine uses the model only when its checkout has the same files as the one that the import read, compared by content. Kast compares the directories and files of the Git checkout. Kotlin and Java source counts only by its directories, and build output does not count. The `baseline` field of each `kast-baseline.json` does not count either, so you can add the digest after `produce` made the baseline. When a file differs or cannot be compared, the machine keeps the index and runs the import. [When the build changes](/answers#when-the-build-changes) names what the comparison does not see. `produce` stops with `IMPORTED_CHECKOUT_UNKNOWN` for a checkout that no machine can compare: a link or an included build leads out of it, a file changed during the import, or it has more than 512 MiB or 200,000 files.
+
+  The import of a Kotlin Multiplatform project also writes library files into the checkout, below `.kotlin/metadata/kotlinTransformedMetadataLibraries`. The baseline holds a copy of those at the Gradle root. A machine that uses the model writes each absent one into its checkout, as the import would. It replaces no file and follows no link: another file under the same name leads to an import. A library that is absent outside the checkout, such as the Kotlin/Native libraries below `~/.konan`, also leads to an import.
 
   `verify` fails when IntelliJ indexes a library file or a JDK file on the new machine, or in a second worktree beside it. It counts one kind of library file apart and does not fail for it: a library whose files are all in the checkout. The import of a Kotlin Multiplatform build writes such libraries below `.kotlin` in each checkout. Their index is bound to that path, so a baseline does not hold them. `verify` prints how many of these files IntelliJ indexed.
 

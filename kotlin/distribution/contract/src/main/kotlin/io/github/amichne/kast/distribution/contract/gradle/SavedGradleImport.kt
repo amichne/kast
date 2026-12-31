@@ -32,12 +32,14 @@ data class SavedGradleImport(
 /**
  * The checkout that an import read. [digest] covers every file that a build script can read, and only the directories
  * of Kotlin and Java source. [generatedSources] are the source roots in build output that held source after the import.
+ * The Host that uses the model writes [libraries] into its own checkout.
  */
 @Serializable
 data class ImportedCheckoutRecord(
     val digest: String,
     val generatedSources: List<String>,
     val privateContent: PrivateModelContent,
+    val libraries: List<ImportedLibrary>,
 )
 
 /** What a model holds that must not leave the machine, as far as Kast can recognize it. */

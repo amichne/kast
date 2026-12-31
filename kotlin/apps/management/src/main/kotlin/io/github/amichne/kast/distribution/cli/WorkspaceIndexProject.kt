@@ -1,15 +1,12 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.security.DigestOutputStream
-import java.security.MessageDigest
-import java.util.HexFormat
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
@@ -43,6 +40,7 @@ internal class IndexProjectLayout(private val root: Path) {
     private val tracker = "$cache/cache-state.xml"
     private val gradle = "$idea/gradle.xml"
     private val misc = "$idea/misc.xml"
+    private val keptLibraries = KeptLibraries("$idea/${ImportedLibrary.KEPT_DIRECTORY}/")
     private val modelCache = "$cache/project-model-cache/cache.data"
     private val required =
         setOf(
@@ -58,7 +56,8 @@ internal class IndexProjectLayout(private val root: Path) {
     fun accepts(name: String): Boolean =
         name in required ||
             name == libraries ||
-            (name.startsWith(modulePrefix) && name.endsWith(".xml") && '/' !in name.removePrefix(modulePrefix))
+            (name.startsWith(modulePrefix) && name.endsWith(".xml") && '/' !in name.removePrefix(modulePrefix)) ||
+            keptLibraries.accepts(name)
 
     /**
      * A valid archive can arrive before its dependencies. Opening a model with missing libraries makes IntelliJ discard
@@ -191,12 +190,15 @@ internal class IndexProjectLayout(private val root: Path) {
             )) {
             filtered[file] = projectComponents(system.resolve(file), components, use) ?: return null
         }
+        val checkout = importedCheckout(filtered.getValue(workspace))
+        val kept = keptLibraries.names(checkout)
+        if (!kept.all { regular(system, it) }) return null
         return IndexProjectFiles(
             root = root,
             system = system,
-            names = names,
+            names = names + kept,
             filtered = filtered,
-            checkout = importedCheckout(filtered.getValue(workspace)),
+            checkout = checkout,
         )
     }
 
@@ -250,40 +252,6 @@ internal class IndexProjectLayout(private val root: Path) {
             }
         }
         return true
-    }
-}
-
-internal class IndexProjectFiles(
-    val root: Path,
-    private val system: Path,
-    val names: Set<String>,
-    private val filtered: Map<String, ByteArray>,
-    /** The checkout of the import, when the Host recorded it. */
-    val checkout: CheckoutEvidence?,
-) {
-    val project = IndexProject(root.toString(), digest())
-
-    fun write(name: String, output: OutputStream) {
-        val replacement = filtered[name]
-        if (replacement != null) output.write(replacement)
-        else Files.newInputStream(system.resolve(name), NOFOLLOW_LINKS).use { it.copyTo(output) }
-    }
-
-    private fun digest(): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        DigestOutputStream(OutputStream.nullOutputStream(), digest).use { output ->
-            for (name in names.sorted()) {
-                val size = filtered[name]?.size?.toLong() ?: Files.size(system.resolve(name))
-                output.write("$name\u0000$size\u0000".toByteArray())
-                write(name, output)
-            }
-        }
-        return HexFormat.of().formatHex(digest.digest())
-    }
-
-    fun projected(): Boolean = filtered.all { (name, expected) ->
-        val path = system.resolve(name)
-        Files.size(path) == expected.size.toLong() && Files.readAllBytes(path).contentEquals(expected)
     }
 }
 

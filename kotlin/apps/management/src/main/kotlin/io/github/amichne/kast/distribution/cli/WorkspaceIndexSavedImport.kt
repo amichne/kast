@@ -1,6 +1,8 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibraryFile
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibraryFileAdmission
 import io.github.amichne.kast.distribution.contract.gradle.PrivateModelContent
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
@@ -43,6 +45,20 @@ internal fun importedCheckoutOf(properties: String): CheckoutEvidence? =
     } catch (_: SerializationException) {
         CheckoutEvidence.Unknown
     }
+
+/** The libraries that an import wrote into its checkout. The Host keeps a copy of each below [directory]. */
+internal class KeptLibraries(private val directory: String) {
+    fun accepts(name: String): Boolean =
+        name.startsWith(directory) &&
+            ImportedLibraryFile.parse(name.removePrefix(directory)) is ImportedLibraryFileAdmission.Admitted
+
+    fun names(checkout: CheckoutEvidence?): List<String> =
+        when (checkout) {
+            null,
+            CheckoutEvidence.Unknown -> emptyList()
+            is CheckoutEvidence.Known -> checkout.imported.libraries.map { directory + it.file.name }
+        }
+}
 
 /** What an index archive holds besides its index. */
 internal sealed interface IndexModel {
