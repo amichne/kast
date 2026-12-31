@@ -71,6 +71,7 @@ Each agent owns its plugin configuration and cached resources.
 
 After a change here or in the local catalog, run `mise run ci:host-model`.
 CI fails when [xchg cannot model this tree](../.github/scripts/ci/README.md#keep-the-agent-tools-in-the-host-model), such as a skill with two invocation policies, or when it reports a new finding.
+It also fails when xchg does not read `agent-tools` as the only local plugin `kast`. After you add, move or rename a plugin, update `TREES` in `host_model.py`.
 
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for skill wording and hook command cases.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema parity.
