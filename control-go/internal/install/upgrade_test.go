@@ -414,6 +414,41 @@ func TestAnUpgradeClonesOnlyTheRuntimeFilesItsStoredRuntimeHolds(t *testing.T) {
 	}
 }
 
+func TestARuntimeFileHasTheSameTimeOnEveryMachine(t *testing.T) {
+	a := newActivation(t)
+	a.installed()
+	a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
+	a.clone = func(source, destination string, _ int64) error {
+		data, err := os.ReadFile(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return os.WriteFile(destination, data, 0o600)
+	}
+	if err := a.upgrade("--channel", "preview"); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.clones) == 0 {
+		t.Fatal("the second runtime cloned nothing")
+	}
+	// The first runtime comes from the archive, and the second one partly from the first.
+	for _, root := range []string{a.runtimeRoot(tag), a.runtimeRoot(nextTag)} {
+		var manifest runtimeManifest
+		if err := json.Unmarshal([]byte(a.read(filepath.Join(root, runtimeManifestName))), &manifest); err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range manifest.Files {
+			info, err := os.Lstat(filepath.Join(root, entry.Path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !entry.link() && !info.ModTime().Equal(time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)) {
+				t.Errorf("%s has the time %v", entry.Path, info.ModTime())
+			}
+		}
+	}
+}
+
 func TestAFailedRetirementLeavesTheInstalledBuildInPlace(t *testing.T) {
 	for name, retire := range map[string]func([]string, []string) (childEnd, error){
 		"status":   func([]string, []string) (childEnd, error) { return childEnd{status: 1}, nil },
