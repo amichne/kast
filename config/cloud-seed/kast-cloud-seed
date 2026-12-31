@@ -115,6 +115,21 @@ await_catalogued() {
   fail "BUILD_NOT_CATALOGUED: the preview catalog did not list $build within 10 minutes" 4
 }
 
+installed_build() {
+  local receipt=${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json
+  [[ -e $receipt ]] && [[ $(jq -r .product.sourceRevision "$receipt") == "$1" ]]
+}
+
+# The preview catalog lists fewer builds than the registry keeps seeds, so a seed can outlive its build.
+# Without that build its index cannot be used. This is a safe miss only while nothing is written.
+require_published() {
+  local build=$1 listed
+  listed=$(curl -fsSL --proto '=https' --retry 3 "$preview_catalog" | jq -er --arg build "$build" '
+    .builds | if type == "array" then any(.[]; .mainRevision == $build) | tostring else error("no builds") end') \
+    || fail "BUILD_CATALOG_UNREACHABLE: cannot read $preview_catalog" 3
+  [[ $listed == true ]] || fail "SEED_BUILD_UNPUBLISHED: $image needs Kast $build, which is no longer published" 3
+}
+
 # The producer starts in a new container. The only reusable Gradle home is
 # the one selected by the pinned cold manifest, never a previous output.
 produce() {
@@ -562,6 +577,7 @@ restore() {
   if [[ $selection == all && ( -L $seed_dir || ( -e $seed_dir && -n $(ls -A "$seed_dir") ) ) ]]; then
     fail "SEED_TARGET_EXISTS: $seed_dir must be empty"
   fi
+  if [[ $purpose == restore ]] && ! installed_build "$seed_build"; then require_published "$seed_build"; fi
   local parent=${CLOUD_SEED_TEMP:-${TMPDIR:-/tmp}}
   mkdir -p "$parent"
   temp=$(mktemp -d "$parent/kast-cloud-seed.XXXXXX")
@@ -574,8 +590,7 @@ restore() {
     || fail "SEED_INCOMPLETE: use a fresh store after an interrupted restore ($marker)"
   local installer=$SECONDS
   (
-    if [[ -e ${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json ]] \
-      && [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$seed_build" ]]; then
+    if installed_build "$seed_build"; then
       echo "kast-cloud-seed: Kast $seed_build is already installed"
     else
       bash "$repository/install.sh" --commit "$seed_build" --replace-existing
