@@ -18,8 +18,7 @@ description = "[github] Name the newest developer build and the commit to seed; 
 run = '''
 #!/usr/bin/env bash
 # A seed's subject is the commit of the newest developer build, so a session installs the build that
-# made the index. A branch push seeds its own head with that build. An existing seed is not produced
-# again, but the workflow still verifies and promotes it.
+# made the index. A branch push seeds its own head with that build. One job selects for both layouts.
 set -euo pipefail
 source config/cloud-seed/settings.sh
 repository=${GITHUB_REPOSITORY:-amichne/kast}
@@ -28,13 +27,30 @@ tag=$(gh release list --repo "$repository" --limit 30 --json tagName \
 [[ -n $tag ]] || { echo "NO_DEVELOPER_BUILD: $repository has no developer release" >&2; exit 1; }
 build=$(gh release download "$tag" --repo "$repository" --pattern build-record.json --output - | jq -er .sourceRevision)
 if [[ ${GITHUB_EVENT_NAME:-} == push ]]; then revision=${GITHUB_SHA:?MISSING_ENV: GITHUB_SHA}; else revision=$build; fi
-skip=false
-if docker manifest inspect "$CLOUD_SEED_REPOSITORY:$revision$CLOUD_SEED_SUFFIX" >/dev/null 2>&1; then skip=true; fi
-echo "cloud-seed:select build=$tag ($build) revision=$revision skip=$skip"
+echo "cloud-seed:select build=$tag ($build) revision=$revision"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then
-  printf 'build=%s\nrevision=%s\nskip=%s\n' "$build" "$revision" "$skip" >> "$GITHUB_OUTPUT"
+  printf 'build=%s\nrevision=%s\n' "$build" "$revision" >> "$GITHUB_OUTPUT"
 fi
 '''
+
+["cloud-seed:published"]
+extends = "fixed"
+description = "[container] [github] Report whether HEAD already has a seed for this layout; on GitHub Actions, write it as a step output"
+run = '''
+#!/usr/bin/env bash
+# An existing seed is not produced again, but the workflow still verifies and promotes it.
+set -euo pipefail
+source config/cloud-seed/settings.sh
+skip=false
+if docker manifest inspect "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)$CLOUD_SEED_SUFFIX" >/dev/null 2>&1; then skip=true; fi
+echo "cloud-seed:published skip=$skip" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then echo "skip=$skip" >> "$GITHUB_OUTPUT"; fi
+'''
+
+["cloud-seed:digest"]
+extends = "fixed"
+description = "[github] Name the pushed seed of HEAD for this layout by digest, for verification and promotion"
+run = "config/cloud-seed/publish digest"
 
 ["cloud-seed:produce"]
 extends = "fixed"
@@ -193,30 +209,10 @@ cloud_seed_exec verify "$CLOUD_SEED_SESSION_CHECKOUT"
 
 ["cloud-seed:promote"]
 extends = "fixed"
-description = "[container] [github] Point ghcr.io/amichne/kast-cloud-seed:latest at the verified seed image of HEAD"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-# Copy the seed's manifest bytes to latest. docker buildx imagetools would wrap them in a manifest list.
-source config/cloud-seed/settings.sh
-repository=${CLOUD_SEED_REPOSITORY#*/}
-revision=$(git rev-parse HEAD)$CLOUD_SEED_SUFFIX
-types='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
-token=$(curl -fsSL -u "${GITHUB_ACTOR:?MISSING_ENV: GITHUB_ACTOR}:${GH_TOKEN:?MISSING_ENV: GH_TOKEN}" \
-  "https://ghcr.io/token?scope=repository:$repository:pull,push" | jq -er .token)
-work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
-registry() { curl -fsSL -H "Authorization: Bearer $token" "$@"; }
-digest() { registry -I -H "Accept: $types" "https://ghcr.io/v2/$repository/manifests/$1" \
-  | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" { print $2 }'; }
-registry -H "Accept: $types" -o "$work/manifest.json" "https://ghcr.io/v2/$repository/manifests/$revision"
-registry -X PUT -H "Content-Type: $(jq -er .mediaType "$work/manifest.json")" \
-  --data-binary "@$work/manifest.json" "https://ghcr.io/v2/$repository/manifests/latest$CLOUD_SEED_SUFFIX" > /dev/null
-seed=$(digest "$revision"); latest=$(digest "latest$CLOUD_SEED_SUFFIX")
-[[ -n $seed && $latest == "$seed" ]] || { echo "LATEST_MISMATCH: latest is ${latest:-absent}; the seed of $revision is ${seed:-absent}" >&2; exit 1; }
-echo "cloud-seed:promote latest=$latest ($revision)"
-if [[ -n ${GITHUB_OUTPUT:-} ]]; then
-  source config/cloud-seed/layers.sh
-  echo "keep=^($root_pin|$ubuntu_pin)$" >> "$GITHUB_OUTPUT"
-fi
-'''
+description = "[github] Point latest and latest-ubuntu at the verified CLOUD_SEED_ROOT_DIGEST and CLOUD_SEED_UBUNTU_DIGEST of HEAD, never back to an older commit"
+run = "config/cloud-seed/publish promote"
+
+["cloud-seed:prune"]
+extends = "fixed"
+description = "[github] Delete the seeds that no pin, latest tag, recent main commit or grace period keeps"
+run = "config/cloud-seed/publish prune"
