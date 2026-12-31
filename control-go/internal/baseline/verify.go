@@ -21,7 +21,8 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 	if err := unused(openStore(workspace.StoreRoot), workspace); err != nil {
 		return err
 	}
-	r := request{mode: wire.BaselineModeRequired, reference: first(o.from, i.environment[referenceVariable])}
+	r := request{mode: wire.BaselineModeRequired, reference: first(o.from, i.environment[referenceVariable])}.
+		under(workspace.Settings)
 	if _, _, err := i.restore(ctx, r, workspace); err != nil {
 		return err
 	}

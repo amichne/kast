@@ -130,7 +130,35 @@ private fun containerRecovery(reason: ContainerFailure): String? =
         ContainerFailure.RUNTIME_UNAVAILABLE -> "kast upgrade --repair"
         ContainerFailure.INVALID_GRADLE_HOME -> MISSING_GRADLE_HOME_RECOVERY
         ContainerFailure.BASELINE_INCOMPLETE -> "kast workspace prepare"
-        else -> null
+        ContainerFailure.INVALID_NAME,
+        ContainerFailure.INVALID_ID,
+        ContainerFailure.INVALID_WORKSPACE,
+        ContainerFailure.UNSUPPORTED_PLATFORM,
+        ContainerFailure.NOT_FOUND,
+        ContainerFailure.AMBIGUOUS_WORKSPACE,
+        ContainerFailure.NAME_EXISTS,
+        ContainerFailure.WORKSPACE_EXISTS,
+        ContainerFailure.INVALID_RECORD,
+        ContainerFailure.FOREIGN_STATE,
+        ContainerFailure.FILESYSTEM_UNAVAILABLE,
+        ContainerFailure.FENCE_REJECTED,
+        ContainerFailure.BUSY,
+        ContainerFailure.LEASE_CLOSED,
+        ContainerFailure.PREPARATION_WAIT_EXPIRED,
+        ContainerFailure.INVALID_CONFIGURATION,
+        ContainerFailure.CONFIGURATION_CONFLICT,
+        ContainerFailure.CAPACITY_EXCEEDED,
+        ContainerFailure.STOPPED,
+        ContainerFailure.RUNTIME_MISMATCH,
+        ContainerFailure.INVALID_ARCHIVE,
+        ContainerFailure.DIGEST_MISMATCH,
+        ContainerFailure.DOWNLOAD_FAILED,
+        ContainerFailure.PREPARATION_FAILED,
+        ContainerFailure.SHUTDOWN_FAILED,
+        ContainerFailure.PROFILE_LOCK_UNPROVEN,
+        ContainerFailure.EDIT_UNFINISHED,
+        ContainerFailure.CANCELLED_INTERRUPT,
+        ContainerFailure.CANCELLED_TERMINATE -> null
     }
 
 internal fun managedPreparationRejected(failure: DaemonOperationFailure): CliExit.BoundaryRejected =

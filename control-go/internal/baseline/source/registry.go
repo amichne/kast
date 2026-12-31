@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -136,7 +135,7 @@ func (r *registry) request(ctx context.Context, kind part, name string, offset i
 	case transient(status):
 		err = fmt.Errorf("HTTP status %d", status)
 	case status == http.StatusNotFound:
-		err = reject(notFound, "%s has no %s/%s", r.repository(), kind, name)
+		err = absent(fmt.Sprintf("%s has no %s/%s", r.repository(), kind, name))
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		err = reject(accessDenied, "%s: HTTP status %d for %s/%s", r.repository(), status, kind, name)
 	case status == http.StatusRequestedRangeNotSatisfiable && offset > 0:
@@ -149,6 +148,11 @@ func (r *registry) request(ctx context.Context, kind part, name string, offset i
 }
 
 func (r *registry) repository() string { return r.reference.host + "/" + r.reference.name }
+
+// absent is one 404 answer. ghcr.io gives it at times for content that it has, so one such answer proves nothing.
+type absent string
+
+func (a absent) Error() string { return string(a) }
 
 func transient(status int) bool {
 	return status == http.StatusTooManyRequests || status == http.StatusRequestTimeout || status >= 500
@@ -220,17 +224,11 @@ func bearer(challenges []string) map[string]string {
 	return fields
 }
 
-// trusted reports whether a token service may receive the credential of a registry host: over HTTPS, on the same host
-// or on a parent domain. ghcr.io names https://ghcr.io/token, and registry.gitlab.com names https://gitlab.com/jwt/auth.
-// The owner of a parent domain already decides where the registry's name points, so the parent gains no new power.
-// A sibling, such as auth.docker.io for registry-1.docker.io, has no such power over the registry, so it is rejected.
+// trusted reports whether a token service may receive the credential of a registry host: only over HTTPS and only on
+// that host, as ghcr.io does with https://ghcr.io/token. The person who set the credential named one host, so a parent
+// domain is not enough: registry.gitlab.com names https://gitlab.com/jwt/auth, and that registry is not supported.
 func trusted(realm *url.URL, host string) bool {
-	if realm.Scheme != "https" || realm.User != nil {
-		return false
-	}
-	name, _, _ := strings.Cut(host, ":")
-	return realm.Host == host ||
-		(strings.Contains(realm.Host, ".") && strings.HasSuffix(name, "."+realm.Host) && net.ParseIP(name) == nil)
+	return realm.Scheme == "https" && realm.User == nil && realm.Host == host
 }
 
 // get follows redirects itself. http.Client would keep the Authorization header for a subdomain or another port, and

@@ -116,6 +116,17 @@ func TestVerifyBuildsOfflineBeforeAnyOtherStep(t *testing.T) {
 	}
 }
 
+func TestVerifyTakesTheReferenceOfThePolicy(t *testing.T) {
+	f := newFixture(t)
+	f.product.workspace.Settings.Baseline = f.reference
+	var ran []string
+	ready(f, &ran)
+	if err := f.verify(t.Context(), options{}); err != nil {
+		t.Fatal(err)
+	}
+	f.requireFiles(t, wholeFiles)
+}
+
 func TestAWorkspaceWithoutTheRestoredIndexIsNamed(t *testing.T) {
 	f := newFixture(t)
 	var ran []string

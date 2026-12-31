@@ -135,13 +135,25 @@ func TestABlobWithOtherBytesIsAlwaysAMismatch(t *testing.T) {
 	}
 }
 
+// ghcr.io answers some reads of content that it has with 404.
+func TestAFalse404LosesNothing(t *testing.T) {
+	s, client, _ := served(t)
+	for page := range s.pages {
+		s.faults[page] = slices.Repeat([]fault{{status: 404}}, attempts-1)
+	}
+	raw, err := fetch(t.Context(), open(t, client, latest(t)), digestOf(jars))
+	if err != nil || !bytes.Equal(raw, jars) {
+		t.Fatalf("%d bytes, %v", len(raw), err)
+	}
+}
+
 func TestAStatusIsOneObservation(t *testing.T) {
 	for status, want := range map[int]struct {
 		observation wire.BaselineObservation
 		requests    int
 	}{
 		500: {unreachable, attempts}, 503: {unreachable, attempts}, 429: {unreachable, attempts}, 408: {unreachable, attempts},
-		404: {notFound, 1}, 403: {accessDenied, 1}, 401: {accessDenied, 1}, 400: {unreachable, 1}, 206: {unreachable, 1}, 304: {unreachable, 1},
+		404: {notFound, attempts}, 403: {accessDenied, 1}, 401: {accessDenied, 1}, 400: {unreachable, 1}, 206: {unreachable, 1}, 304: {unreachable, 1},
 	} {
 		s := newSite(t)
 		s.faults["manifests/latest"] = slices.Repeat([]fault{{status: status}}, attempts+1)
@@ -256,13 +268,13 @@ func TestARefusedTokenIsAccessDenied(t *testing.T) {
 	}
 }
 
-func TestATokenServiceIsOnTheRegistryOrItsParent(t *testing.T) {
+func TestATokenServiceIsOnTheRegistryItself(t *testing.T) {
 	for _, test := range []struct {
 		realm, host string
 		want        bool
 	}{
 		{"https://ghcr.io/token", "ghcr.io", true},
-		{"https://gitlab.com/jwt/auth", "registry.gitlab.com", true},
+		{"https://gitlab.com/jwt/auth", "registry.gitlab.com", false},
 		{"https://localhost:5000/token", "localhost:5000", true},
 		{"https://localhost:5001/token", "localhost:5000", false},
 		{"https://example.com:8443/token", "registry.example.com", false},

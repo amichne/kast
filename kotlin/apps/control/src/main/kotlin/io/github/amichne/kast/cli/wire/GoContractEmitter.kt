@@ -68,8 +68,7 @@ private fun SerialDescriptor.shortName(): String = serialName.removeSuffix("?").
 private fun SerialDescriptor.reachable(): List<SerialDescriptor> {
     val found = linkedMapOf<String, SerialDescriptor>()
     fun visit(descriptor: SerialDescriptor) {
-        val named =
-            descriptor.isInline || descriptor.kind == StructureKind.CLASS || descriptor.kind == SerialKind.ENUM
+        val named = descriptor.isInline || descriptor.kind == StructureKind.CLASS || descriptor.kind == SerialKind.ENUM
         val container = descriptor.kind == StructureKind.LIST || descriptor.kind == StructureKind.MAP
         val first = named && found.putIfAbsent(descriptor.serialName.removeSuffix("?"), descriptor) == null
         val holder = first && descriptor.kind != SerialKind.ENUM

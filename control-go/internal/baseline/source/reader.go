@@ -41,6 +41,9 @@ func (p *patience) spend(ctx context.Context, what string, err error, advanced b
 		if errors.Is(err, errShort) {
 			return reject(digestMismatch, "%s: %v", what, err)
 		}
+		if missing, last := errors.AsType[absent](err); last {
+			return reject(notFound, "%s", string(missing))
+		}
 		return reject(unreachable, "%s: %.300v", what, err)
 	}
 	p.pause(retryDelay)

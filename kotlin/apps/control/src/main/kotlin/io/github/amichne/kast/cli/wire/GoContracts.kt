@@ -10,8 +10,8 @@ import io.github.amichne.kast.distribution.contract.baseline.BaselineAssessment
 import io.github.amichne.kast.distribution.contract.baseline.BaselineImport
 import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
 import io.github.amichne.kast.distribution.contract.baseline.BaselineJournal
-import io.github.amichne.kast.distribution.contract.baseline.BaselinePreparation
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
+import io.github.amichne.kast.distribution.contract.baseline.BaselinePreparation
 import io.github.amichne.kast.distribution.contract.baseline.BaselineProduced
 import io.github.amichne.kast.distribution.contract.baseline.BaselineProduction
 import io.github.amichne.kast.distribution.contract.baseline.BaselineWorkspace
@@ -73,9 +73,15 @@ object GoContracts {
 
     /** The journal holds the receipt, so the receipt needs no entry of its own. */
     private fun baselineContracts(): List<GoContract> =
-        listOf(BaselineWorkspace.serializer(), BaselineAssessment.serializer(), BaselineImport.serializer(), BaselineIndexing.serializer()).map {
-            GoContract.JvmWrites(it.descriptor, views = emptyList())
-        } +
+        listOf(
+                BaselineWorkspace.serializer(),
+                BaselineAssessment.serializer(),
+                BaselineImport.serializer(),
+                BaselineIndexing.serializer(),
+            )
+            .map {
+                GoContract.JvmWrites(it.descriptor, views = emptyList())
+            } +
             listOf(
                     BaselineProduction.serializer(),
                     BaselineProduced.serializer(),
