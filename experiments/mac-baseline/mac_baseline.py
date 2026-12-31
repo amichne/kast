@@ -29,7 +29,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import assert_never
 
-from answers import CompleteAnswer, Place, Refused, ShapeError, Subject, as_list, as_object, judge, load_subject, member, text
+from answers import CompleteAnswer, Place, Question, Refused, ShapeError, Subject, as_list, as_object, judge, load_subject, member, text
 from machine import Clock, ExperimentError, MemorySampler, attempt, describe, pipe, run, tool
 
 HERE = Path(__file__).resolve().parent
@@ -87,6 +87,8 @@ class AnswerCheck(StrEnum):
     EDIT = "an edit replaces exactly the known use"
     STOP = "the answer after a stop is equal"
     SIBLING = "the answer in a sibling worktree is equal"
+    SECOND = "a second question has a complete answer"
+    SECOND_SIBLING = "the second answer in a sibling worktree is equal"
 
 
 class RejectCheck(StrEnum):
@@ -163,10 +165,10 @@ class Kast:
         _ = self.run(checkout, "config", "show", "--workspace", str(checkout), "--json")
         _ = self.run(checkout, "workspace", "wait", "--workspace", str(checkout), "--wait", "indefinite")
 
-    def ask(self, checkout: Path, subject: Subject, known: Place) -> CompleteAnswer | Refused:
+    def ask(self, checkout: Path, question: Question, known: Place) -> CompleteAnswer | Refused:
         done = attempt(
-            (self.executable, "uses", "--name", subject.target_name, "--file", subject.target.file,
-             "--line", str(subject.target.line), "--json"), checkout, self.environment,
+            (self.executable, "uses", "--name", question.name, "--file", question.target.file,
+             "--line", str(question.target.line), "--json"), checkout, self.environment,
         )
         if done.status != 0:
             print(done.stderr[-3000:], file=sys.stderr)
@@ -327,7 +329,7 @@ def produce(settings: Settings, subject: Subject, output: Path) -> bool:
             with clock.phase("prepare"):
                 kast.prepare(settings.checkout)
             with clock.phase("answer"):
-                answer = kast.ask(settings.checkout, subject, subject.known_use)
+                answer = kast.ask(settings.checkout, subject.main, subject.main.known_use)
             document["answer"] = view(answer)
             document["host"] = host_facts(settings, settings.checkout)
             with clock.phase("export"):
@@ -411,7 +413,7 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | 
             with clock.phase("prepare"):
                 kast.prepare(settings.checkout)
             with clock.phase("answer"):
-                first = kast.ask(settings.checkout, subject, subject.known_use)
+                first = kast.ask(settings.checkout, subject.main, subject.main.known_use)
             document["firstAnswerSeconds"] = round(time.time() - started, 1)
             document["answer"] = view(first)
             document["host"] = host_facts(settings, settings.checkout)
@@ -429,33 +431,41 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | 
 
 def lifecycle(settings: Settings, subject: Subject, kast: Kast, first: CompleteAnswer, clock: Clock,
               checks: dict[AnswerCheck, bool], document: dict[str, object]) -> None:
-    """After the clock: a source edit changes the answer, and a stop, a sibling and a lost network do not."""
-    edited = settings.checkout / subject.known_use.file
+    """After the clock: a second question, then an edit that changes the answer, a stop, a sibling and a lost network."""
+    with clock.phase("second answer"):
+        further = kast.ask(settings.checkout, subject.second, subject.second.known_use)
+    document["second answer"] = view(further)
+    checks[AnswerCheck.SECOND] = isinstance(further, CompleteAnswer)
+    edited = settings.checkout / subject.main.known_use.file
     original = edited.read_text()
     changed = subject.edit.apply(original)
-    added = Place(subject.known_use.file, changed.count("\n"))
+    added = Place(subject.main.known_use.file, changed.count("\n"))
     _ = edited.write_text(changed)
     with clock.phase("answer after edit"):
-        second = kast.ask(settings.checkout, subject, added)
+        second = kast.ask(settings.checkout, subject.main, added)
     document["answer after edit"] = view(second)
     checks[AnswerCheck.EDIT] = (
-        isinstance(second, CompleteAnswer) and first.difference(second) == ([subject.known_use], [added])
+        isinstance(second, CompleteAnswer) and first.difference(second) == ([subject.main.known_use], [added])
     )
     _ = edited.write_text(original)
     if "network" not in document:
         document["network"] = block_hosts()
     _ = kast.run(settings.checkout, "stop", "--workspace", str(settings.checkout))
     with clock.phase("answer after stop"):
-        resumed = kast.ask(settings.checkout, subject, subject.known_use)
+        resumed = kast.ask(settings.checkout, subject.main, subject.main.known_use)
     document["answer after stop"] = view(resumed)
     checks[AnswerCheck.STOP] = resumed == first
     sibling = settings.checkout.with_name(f"{settings.checkout.name}-sibling")
     _ = run((tool("git"), "worktree", "add", "--quiet", "--detach", str(sibling), subject.revision), settings.checkout)
     with clock.phase("answer in sibling"):
-        beside = kast.ask(sibling, subject, subject.known_use)
+        beside = kast.ask(sibling, subject.main, subject.main.known_use)
     document["answer in sibling"] = view(beside)
     document["sibling host"] = host_facts(settings, sibling)
     checks[AnswerCheck.SIBLING] = beside == first
+    with clock.phase("second answer in sibling"):
+        further_beside = kast.ask(sibling, subject.second, subject.second.known_use)
+    document["second answer in sibling"] = view(further_beside)
+    checks[AnswerCheck.SECOND_SIBLING] = isinstance(further_beside, CompleteAnswer) and further_beside == further
 
 
 def import_types(kast: Kast, checkout: Path, archive: Path) -> dict[str, object]:
@@ -505,14 +515,17 @@ def reject(settings: Settings, baseline: Path, foreign: Path) -> bool:
     return not unproved(RejectCheck, checks)
 
 
+def answer_digests(entry: Mapping[str, object]) -> tuple[object, ...]:
+    """The answers to both questions. `None` stands for an answer that is not complete or that a job never asked for."""
+    return tuple(as_object(entry.get(key, {}), key).get("digest") for key in ("answer", "second answer"))
+
+
 def report(directory: Path) -> bool:
     """Compare each restored answer with the cold answer of the same subject. A missing job is a failure."""
     documents = [as_object(json.loads(path.read_text()), path.name) for path in sorted(directory.glob("**/*.json"))
                  if path.name.startswith(("answer-", "produce-", "reject"))]
     answers = [entry for entry in documents if entry.get("kind") == "answer"]
-    digests: dict[str, object] = {
-        str(entry["subject"]): as_object(entry.get("answer", {}), "answer").get("digest") for entry in answers if entry["arm"] == Arm.COLD
-    }
+    digests = {str(entry["subject"]): answer_digests(entry) for entry in answers if entry["arm"] == Arm.COLD}
     passed = True
     print("| Subject | Arm | First answer (s) | Uses | Equal to cold | Queued library / JDK | Peak RSS (GiB) | Failed checks |")
     print("|---|---|---|---|---|---|---|---|")
@@ -524,7 +537,8 @@ def report(directory: Path) -> bool:
                 print(f"| {subject} | {arm} | NO EVIDENCE | | | | | |")
                 continue
             answer = as_object(entry.get("answer", {}), "answer")
-            equal = answer.get("digest") is not None and answer.get("digest") == digests.get(subject)
+            observed = answer_digests(entry)
+            equal = observed[0] is not None and observed == digests.get(subject)
             checks = as_object(entry.get("checks", {}), "checks")
             failed = unproved(AnswerCheck, checks)
             scans = as_object(as_object(entry.get("host", {}), "host").get("queued", {}), "queued")

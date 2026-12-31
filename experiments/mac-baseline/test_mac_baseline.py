@@ -92,7 +92,7 @@ class Report(unittest.TestCase):
         for subject in ("kast", "kotlinpoet"):
             for arm in mac_baseline.Arm:
                 self.write(directory, f"answer-{subject}-{arm}", {
-                    "kind": "answer", "subject": subject, "arm": arm, "answer": answered,
+                    "kind": "answer", "subject": subject, "arm": arm, "answer": answered, "second answer": answered,
                     "checks": {check: True for check in mac_baseline.AnswerCheck}})
         self.write(directory, "reject", {"kind": "reject", "checks": {check: True for check in mac_baseline.RejectCheck}})
 
@@ -114,6 +114,17 @@ class Report(unittest.TestCase):
                     stopped = json.loads((directory / f"{name}.json").read_text())
                     del stopped["checks"][missing]
                     self.write(directory, name, stopped)
+                    self.assertFalse(self.verdict(directory))
+
+    def test_a_second_answer_that_differs_from_the_cold_one_is_a_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            for second in ({"type": "PARTIAL", "detail": ""}, {"type": "COMPLETE", "digest": "other", "uses": 1}):
+                with self.subTest(second=second):
+                    self.evidence(directory)
+                    changed = json.loads((directory / "answer-kotlinpoet-model.json").read_text())
+                    changed["second answer"] = second
+                    self.write(directory, "answer-kotlinpoet-model", changed)
                     self.assertFalse(self.verdict(directory))
 
 
