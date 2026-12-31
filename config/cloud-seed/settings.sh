@@ -43,6 +43,18 @@ cloud_seed_push() {
   return 1
 }
 
+# Print the exact bytes of a manifest. ghcr.io sometimes does not know a manifest that it has, also just after the push
+# that created it, so a failed read is an answer only after it repeats.
+cloud_seed_manifest() {
+  local delay
+  for delay in 1 2 4 ''; do
+    regctl manifest get "$1" --format raw-body && return 0
+    [[ -n $delay ]] || return 1
+    echo "READ_RETRY: the registry did not show $1; trying again in $delay seconds" >&2
+    sleep "$delay"
+  done
+}
+
 # Pin the verified tools image independently of the two Gradle manifests.
 # A release can change the toolchain before a matching image is published.
 cloud_seed_container_base() {

@@ -988,20 +988,25 @@ class PushRetryTest(unittest.TestCase):
         sleep.chmod(0o755)
 
     def push_failing(self, failures: int) -> subprocess.CompletedProcess[str]:
-        count = self.root / "push-count"
-        docker = self.bin / "docker"
-        docker.write_text(
+        return self.failing("docker", "cloud_seed_push", failures, "unknown blob")
+
+    def failing(self, tool: str, function: str, failures: int, reason: str) -> subprocess.CompletedProcess[str]:
+        """The command fails this many times. After that it succeeds and prints one document."""
+        count = self.root / "count"
+        command = self.bin / tool
+        command.write_text(
             f"""#!/usr/bin/env bash
-echo "docker $*" >> "{self.calls}"
+echo "{tool} $*" >> "{self.calls}"
 n=$(( $(cat "{count}" 2>/dev/null || echo 0) + 1 ))
 echo "$n" > "{count}"
-(( n > {failures} )) || {{ echo "unknown blob" >&2; exit 1; }}
+(( n > {failures} )) || {{ echo "{reason}" >&2; exit 1; }}
+printf 'document'
 """
         )
-        docker.chmod(0o755)
+        command.chmod(0o755)
         settings = SCRIPT.parent / "settings.sh"
         return subprocess.run(
-            ["bash", "-c", 'set -euo pipefail; source "$1"; cloud_seed_push "$2"', "push", settings, "seed:abc"],
+            ["bash", "-c", f'set -euo pipefail; source "$1"; {function} "$2"', "seed", settings, "seed:abc"],
             env={"GITHUB_REPOSITORY": "amichne/kast", "PATH": f"{self.bin}:{os.environ['PATH']}"},
             text=True,
             capture_output=True,
@@ -1022,3 +1027,16 @@ echo "$n" > "{count}"
         self.assertEqual(result.returncode, 1)
         self.assertIn("PUSH_FAILED", result.stderr)
         self.assertEqual(self.calls.read_text().splitlines().count("docker push seed:abc"), 3)
+
+    def test_a_false_absent_manifest_is_read_again(self) -> None:
+        result = self.failing("regctl", "cloud_seed_manifest", 3, "MANIFEST_UNKNOWN")
+        self.assertEqual((result.returncode, result.stdout), (0, "document"), result.stderr)
+        self.assertEqual(
+            [call for call in self.calls.read_text().splitlines() if call.startswith("sleep")],
+            ["sleep 1", "sleep 2", "sleep 4"],
+        )
+
+    def test_an_absent_manifest_fails_after_four_reads(self) -> None:
+        result = self.failing("regctl", "cloud_seed_manifest", 4, "MANIFEST_UNKNOWN")
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertEqual(self.calls.read_text().count("regctl manifest get seed:abc --format raw-body"), 4)
