@@ -1,0 +1,57 @@
+== The two stores
+records A=72792 B=103894; ids in both=72791, same file=10, other file=72781
+  id 12012
+    A jrt://SCRATCH/shards/env/a/jdk!/jdk.hotspot.agent/sun/jvm/hotspot/debugger/posix/elf/ELFFile.class
+    B jar://SCRATCH/shards/env/a/kotlin-compiler-embeddable-2.5.0.jar!/org/jetbrains/kotlin/io/ZipFileSystemInPlaceAccessor.class
+  id 37012
+    A jar://SCRATCH/layers/kast/.local/share/kast-workspaces/runtimes/a4533b9886a0821d6aa1a298fb0b8ffbf4beba9604ea82672fb2e81ad4885ffd/host/plugins/Kotlin/kotlinc/lib/kotlin-compiler.jar!/org/jetbrains/kotlin/codegen/inline/ReifiedTypeInliner$WhenMappings.class
+    B jar://SCRATCH/shards/env/a/kotlin-compiler-embeddable-2.5.0.jar!/org/jetbrains/kotlin/fir/resolve/dfa/cfg/QualifiedAccessNode.class
+  id 62012
+    A jar://SCRATCH/layers/kast/.local/share/kast-workspaces/runtimes/a4533b9886a0821d6aa1a298fb0b8ffbf4beba9604ea82672fb2e81ad4885ffd/host/plugins/Kotlin/kotlinc/lib/kotlin-reflect.jar!/kotlin/reflect/jvm/internal/calls/CallerImpl$FieldGetter$BoundInstance.class
+    B jar://SCRATCH/shards/env/a/kotlin-compiler-embeddable-2.5.0.jar!/org/jetbrains/kotlin/library/abi/impl/AbiRendererImpl$RenderedDeclarationContainerKind$printNestedDeclarationsInProperOrder$1.class
+file names in both=35951, with another name id=35940
+roots A=58 B=76
+roots in both: same id=1, other id=55
+children of jar://SCRATCH/layers/kast/.local/share/kast-workspaces/runtimes/a4533b9886a0821d6aa1a298fb0b8ffbf4beba9604ea82672fb2e81ad4885ffd/host/lib/util-8.jar!
+    A [7868:kotlin, 72776:META-INF]
+    B [6948:kotlin, 103881:META-INF]
+children of jar://SCRATCH/layers/kast/.local/share/kast-workspaces/runtimes/a4533b9886a0821d6aa1a298fb0b8ffbf4beba9604ea82672fb2e81ad4885ffd/host/plugins/Kotlin/kotlinc/lib/allopen-compiler-plugin.jar!
+    A [63325:META-INF, 63326:org]
+    B [80977:META-INF, 80978:org]
+== whole-index: the JDK store with these files from the library store: index
+Number of scanned files: 83383; number of files for indexing: 82967
+errors: 4, index rebuilds: 2
+      2 Rebuild requested for index Stubs
+   class lookups: equal 3
+   class name searches: equal 56169
+   file values: equal 238979
+   inheritor searches: equal 3
+   method name searches: equal 3
+   java.util.AbstractMap: Q	java.util.AbstractMap	1	[java.util.AbstractMap@java.base!/java/util/AbstractMap.class methods=[AbstractMap, clear, clone, containsKey, containsValue, entrySet, eq, equals, get, hashCode, isEmpty, keySet, put, putAll, remove, siz
+   java.lang.String: Q	java.lang.String	1	[java.lang.String@java.base!/java/lang/String.class methods=[String, bytesCompatible, charAt, chars, checkBoundsBeginEnd, checkBoundsOffCount, checkIndex, checkOffset, codePointAt, codePointBefore, codePointCo
+   com.google.common.collect.ForwardingObject: Q	com.google.common.collect.ForwardingObject	1	[com.google.common.collect.ForwardingObject@guava-33.7.1-jre.jar!/com/google/common/collect/ForwardingObject.class methods=[ForwardingObject, delegate, toString]]
+== stub-index: the JDK store with these files from the library store: index/stubs
+Number of scanned files: 83383; number of files for indexing: 82735
+errors: 4, index rebuilds: 2
+      2 Rebuild requested for index Stubs
+   class lookups: equal 3
+   class name searches: equal 56169
+   file values: equal 238979
+   inheritor searches: equal 3
+   method name searches: equal 3
+   java.util.AbstractMap: Q	java.util.AbstractMap	1	[java.util.AbstractMap@java.base!/java/util/AbstractMap.class methods=[AbstractMap, clear, clone, containsKey, containsValue, entrySet, eq, equals, get, hashCode, isEmpty, keySet, put, putAll, remove, siz
+   java.lang.String: Q	java.lang.String	1	[java.lang.String@java.base!/java/lang/String.class methods=[String, bytesCompatible, charAt, chars, checkBoundsBeginEnd, checkBoundsOffCount, checkIndex, checkOffset, codePointAt, codePointBefore, codePointCo
+   com.google.common.collect.ForwardingObject: Q	com.google.common.collect.ForwardingObject	1	[com.google.common.collect.ForwardingObject@guava-33.7.1-jre.jar!/com/google/common/collect/ForwardingObject.class methods=[ForwardingObject, delegate, toString]]
+
+real	4m5.189s
+user	6m50.398s
+sys	0m22.883s
+
+real	4m8.442s
+user	6m55.251s
+sys	0m23.123s
+
+vfs creation stamp lines in idea.log
+  whole-index: 29 x 1798736798077 -> 1798736765381
+  stub-index: 1 x 1798736798077 -> 1798736765381
+ready ms wall / CPU: cold 75345/141390, whole-index 75126/137330, stub-index 58256/135670

@@ -1,0 +1,14 @@
+<idea-plugin>
+  <id>shardlab</id>
+  <name>Index shard experiment</name>
+  <vendor>experiment</vendor>
+  <version>1</version>
+  <idea-version since-build="263"/>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.java</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="shardlab" implementation="shardlab.LabStarter"/>
+    <projectIndexingActivityHistoryListener implementation="shardlab.LabStarter$Activity"/>
+    <fileBasedIndexInfrastructureExtension implementation="shardlab.ShardExtension"/>
+  </extensions>
+</idea-plugin>
