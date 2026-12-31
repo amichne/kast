@@ -124,6 +124,8 @@ produce() {
   cp -a "$source" "$checkout"
   git config --global --add safe.directory "$checkout"
   await_catalogued "$build"
+  # shellcheck source=config/cloud-seed/layers.sh
+  source "$here/layers.sh"
   local bootstrap=$SECONDS status=0
   local -a model=()
   if [[ -n ${CLOUD_SEED_BASELINE:-} ]]; then
@@ -131,7 +133,7 @@ produce() {
     DEV_CHECKOUT=$checkout "$here/kast-cloud-seed" restore-baseline "${model[@]}" || status=$?
     # Only preflight refusals precede every write. Never reuse a partial extraction.
     case $status in
-      0) ;;
+      0) seed_snapshot "$gradle_home" "$output" ;;
       3) echo "BASELINE_UNAVAILABLE: preparing from scratch" >&2 ;;
       *) exit "$status" ;;
     esac
@@ -191,11 +193,20 @@ produce() {
   layer() { # name, then paths under the Gradle home
     local name=$1
     shift
-    local part
+    local part current
+    local destination=$output/layers/$name
+    if [[ -f $output/baseline/$name && $# -gt 0 ]]; then
+      current=$(seed_fingerprint "$gradle_home" "$@")
+      if [[ $current == "$(<"$output/baseline/$name")" ]]; then
+        # Keep unchanged bytes inside the disposable container, off the host mount.
+        destination=$store/reused/$name
+        touch "$output/baseline/$name.reuse"
+      fi
+    fi
     for part in "$@"; do
       [[ -e $gradle_home/$part ]] || continue
-      mkdir -p "$output/layers/$name$(dirname "$gradle_home/$part")"
-      mv "$gradle_home/$part" "$output/layers/$name$gradle_home/$part"
+      mkdir -p "$destination$(dirname "$gradle_home/$part")"
+      mv "$gradle_home/$part" "$destination$gradle_home/$part"
     done
   }
   layer distribution wrapper
@@ -204,8 +215,10 @@ produce() {
   mapfile -t transforms < <(cd "$gradle_home" && find caches -mindepth 2 -maxdepth 2 -name transforms)
   layer transforms "${transforms[@]}"
   local transform_bytes=0
-  if [[ -d $output/layers/transforms ]]; then
-    transform_bytes=$(du -sb "$output/layers/transforms" | cut -f1)
+  local transform_dir=$output/layers/transforms
+  if [[ -f $output/baseline/transforms.reuse ]]; then transform_dir=$store/reused/transforms; fi
+  if [[ -d $transform_dir ]]; then
+    transform_bytes=$(du -sb "$transform_dir" | cut -f1)
   fi
   echo "kast-cloud-seed transforms bytes=$transform_bytes"
   if (( transform_bytes > 2684354560 )); then

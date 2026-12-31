@@ -15,6 +15,7 @@ on:
       - config/ci/tasks/cloud-seed.toml
       - config/cloud-seed/Dockerfile
       - config/cloud-seed/settings.sh
+      - config/cloud-seed/layers.sh
       - config/cloud-seed/kast-cloud-seed
       - config/cloud-session/environment
       - config/cloud-session/kast-cloud-tools
@@ -84,7 +85,7 @@ jobs:
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ runner.temp }}/producer-model.zip
-          key: kast-model-v1-${{ matrix.user }}-${{ hashFiles('config/ci/tasks/cloud-seed.toml', 'mise.lock', '**/*.gradle*', '**/gradle.properties', 'gradle/**', 'build-logic/**', 'buildSrc/**') }}
+          key: kast-model-v1-${{ matrix.user }}-${{ hashFiles('config/cloud-seed/layers.sh', 'mise.lock', '**/*.gradle*', '**/gradle.properties', 'gradle/**', 'build-logic/**', 'buildSrc/**') }}
 
       - name: Prepare the commit in a fresh Ubuntu container
         if: steps.build.outputs.skip != 'true'
@@ -117,6 +118,8 @@ jobs:
 
       - name: Push the seed image
         if: steps.build.outputs.skip != 'true'
+        env:
+          CLOUD_SEED_OUTPUT: ${{ runner.temp }}/cloud-seed
         run: mise run cloud-seed:push
 
   verify:
@@ -172,6 +175,7 @@ jobs:
           install: false
 
       - name: Point latest at this seed
+        id: promote
         env:
           GH_TOKEN: ${{ github.token }}
         run: mise run cloud-seed:promote
@@ -183,3 +187,4 @@ jobs:
           package-name: kast-cloud-seed
           package-type: container
           min-versions-to-keep: 20
+          ignore-versions: ${{ steps.promote.outputs.keep }}

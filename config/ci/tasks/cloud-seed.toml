@@ -61,13 +61,8 @@ if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
   ) &
   cleanup=$!
 fi
-# Every generation restores the same verified cold build (2971d9059).
-# A workspace cache can replace the index but never the Gradle layers.
-case "$CLOUD_SEED_USER" in
-  root) baseline=sha256:ef396074626544b0bc55bc4327f04b107dde50278fffffba7df620b75532f0db ;;
-  ubuntu) baseline=sha256:2db9382747a76e06387f89716a72a90ac520666048b258f53b822c5895416e3c ;;
-esac
-baseline=$CLOUD_SEED_REPOSITORY@$baseline
+source config/cloud-seed/layers.sh
+baseline=$(seed_baseline)
 model=
 if [[ -n ${CLOUD_SEED_WORKSPACE:-} ]]; then model=/tmp/producer-model.zip; fi
 if [[ ${CLOUD_SEED_COLD:-0} == 1 ]]; then baseline=; model=; fi
@@ -110,6 +105,11 @@ revision=$(git rev-parse HEAD)
 if [[ -n $(find "$output" ! -user "$(id -u)" -print -quit) ]]; then
   sudo chown -R "$(id -u):$(id -g)" "$output"
 fi
+if [[ -f $output/baseline/image ]]; then
+  source config/cloud-seed/layers.sh
+  seed_delta_build "$output"
+  exit 0
+fi
 docker build --file config/cloud-seed/Dockerfile --provenance=false --sbom=false \
   --build-arg "REVISION=$revision" \
   --build-arg "KAST_COMMIT=$(jq -r .kastCommit "$manifest")" \
@@ -128,7 +128,21 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 source config/cloud-seed/settings.sh
-cloud_seed_push "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)$CLOUD_SEED_SUFFIX"
+output=${CLOUD_SEED_OUTPUT:-$PWD/build/cloud-seed}
+revision=$(git rev-parse HEAD)
+image=$CLOUD_SEED_REPOSITORY:$revision$CLOUD_SEED_SUFFIX
+if [[ -f $output/baseline/image ]]; then
+  source config/cloud-seed/layers.sh
+  tool=$(mktemp -d)
+  trap 'rm -rf "$tool"' EXIT
+  curl -fsSL --retry 3 https://github.com/regclient/regclient/releases/download/v0.12.1/regctl-linux-amd64 -o "$tool/regctl"
+  echo "8dce4cda2c628b0eda89665f7dbaf7fbbeeef0a9cd4b248a31d310ecad447fe6  $tool/regctl" | sha256sum -c -
+  chmod 700 "$tool/regctl"
+  export PATH="$tool:$PATH"
+  cloud_seed_push "$image" seed_delta_push "$output" "$image" "$revision"
+else
+  cloud_seed_push "$image"
+fi
 '''
 
 ["cloud-seed:verify"]
@@ -172,4 +186,8 @@ registry -X PUT -H "Content-Type: $(jq -er .mediaType "$work/manifest.json")" \
 seed=$(digest "$revision"); latest=$(digest "latest$CLOUD_SEED_SUFFIX")
 [[ -n $seed && $latest == "$seed" ]] || { echo "LATEST_MISMATCH: latest is ${latest:-absent}; the seed of $revision is ${seed:-absent}" >&2; exit 1; }
 echo "cloud-seed:promote latest=$latest ($revision)"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+  source config/cloud-seed/layers.sh
+  echo "keep=^($root_pin|$ubuntu_pin)$" >> "$GITHUB_OUTPUT"
+fi
 '''

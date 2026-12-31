@@ -31,8 +31,10 @@ CLOUD_SEED_REPOSITORY=ghcr.io/amichne/kast-cloud-seed
 # the layers that the registry lacks, so a failed push is tried again: 3 attempts, 30 seconds apart.
 cloud_seed_push() {
   local image=$1 attempt
+  shift
+  if (( $# == 0 )); then set -- docker push "$image"; fi
   for attempt in 1 2 3; do
-    docker push "$image" && return 0
+    "$@" && return 0
     ((attempt < 3)) || break
     echo "PUSH_RETRY: pushing $image failed on attempt $attempt of 3; trying again in 30 seconds" >&2
     sleep 30
