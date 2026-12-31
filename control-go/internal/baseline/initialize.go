@@ -26,6 +26,10 @@ func (i *invocation) initialize(ctx context.Context, o options) error {
 		if err != nil {
 			return reject(UsageRejected, usage, "%v", err)
 		}
+		if reference.Mutable() {
+			return reject(BaselineRefused, advice[wire.BaselineObservationUnpinned],
+				"%s: a directory in the policy needs a digest", wire.BaselineObservationUnpinned)
+		}
 		policy.Baseline = &o.from
 		if !reference.Pinned() {
 			trust := wire.BaselineTrustRegistry
