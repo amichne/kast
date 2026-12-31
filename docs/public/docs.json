@@ -84,6 +84,7 @@
             "pages": [
               "updates",
               "workspace-settings",
+              "baselines",
               "reuse-index"
             ]
           }

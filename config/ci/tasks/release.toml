@@ -70,3 +70,68 @@ run = "python3 packaging/internal/verification/stable_upgrade_check.py"
 extends = "fixed"
 description = "Record a documentation-only result in the GitHub step summary"
 run = "echo 'DOCS_VALIDATED — exact source validated; developer product pointer unchanged.' >> \"$GITHUB_STEP_SUMMARY\""
+
+# Workspace baseline tasks for .github/workflows/workspace-baseline.yml. config/workspace-baseline/README.md describes it.
+#
+# The workflow runs in the repository of a caller. It checks out this repository at the revision of the workflow, and the
+# caller's repository beneath it. A task takes each setting from the environment, and `select` admits the settings.
+
+["baseline:select"]
+extends = "fixed"
+description = "Admit the inputs of the workflow; on GitHub Actions, write the image, the layouts and the permission to publish as step outputs"
+run = "python3 -I config/workspace-baseline/publication.py select"
+
+["baseline:produce"]
+extends = "fixed"
+description = "[container] [network] Prepare BASELINE_SOURCE in a clean container, write its layout to BASELINE_OUTPUT, and scan it for a planted secret"
+run = 'config/workspace-baseline/container produce "${BASELINE_OUTPUT:?MISSING_ENV: BASELINE_OUTPUT}"'
+
+["baseline:push"]
+extends = "fixed"
+description = "[github] Join the layouts below BASELINE_LAYOUTS and push them by digest, without a tag"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+python3 -I config/workspace-baseline/publication.py admit before
+layout=$(mktemp -d "$BASELINE_LAYOUTS.XXXXXX")
+digest=$(python3 -I config/workspace-baseline/publication.py merge "$BASELINE_LAYOUTS" "$layout" | tee /dev/stderr | sed -n 's/^digest=//p')
+source config/workspace-baseline/regctl.sh
+for attempt in 1 2 3; do
+  "$regctl" image copy "ocidir://$layout:baseline" "$BASELINE_IMAGE@$digest" && break
+  (( attempt < 3 )) || { echo "PUSH_FAILED: the registry did not accept $digest in 3 attempts" >&2; exit 1; }
+  sleep 30
+done
+# The first push creates the package, so its visibility is known only now.
+python3 -I config/workspace-baseline/publication.py admit after
+'''
+
+["baseline:pull"]
+extends = "fixed"
+description = "[github] Copy BASELINE_IMAGE at BASELINE_DIGEST to the layout BASELINE_LAYOUT"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+source config/workspace-baseline/regctl.sh
+for attempt in 1 2 3; do
+  "$regctl" image copy "$BASELINE_IMAGE@$BASELINE_DIGEST" "ocidir://$BASELINE_LAYOUT:baseline" && break
+  (( attempt < 3 )) || { echo "PULL_FAILED: the registry did not send $BASELINE_DIGEST in 3 attempts" >&2; exit 1; }
+  sleep 10
+done
+# regctl writes for its own user. The consumer in the container has another one.
+chmod -R a+rX "$BASELINE_LAYOUT"
+'''
+
+["baseline:verify"]
+extends = "fixed"
+description = "[container] [network] Restore BASELINE_LAYOUT in a clean container without a network, build, query, and resume"
+run = 'config/workspace-baseline/container verify "${BASELINE_LAYOUT:?MISSING_ENV: BASELINE_LAYOUT}"'
+
+["baseline:promote"]
+extends = "fixed"
+description = "[github] Tag the verified BASELINE_DIGEST, never back to an older commit"
+run = "python3 -I config/workspace-baseline/publication.py promote"
+
+["baseline:prune"]
+extends = "fixed"
+description = "[github] Delete the baselines that no pin, tag, retained verification or recent creation keeps"
+run = "python3 -I config/workspace-baseline/publication.py prune"

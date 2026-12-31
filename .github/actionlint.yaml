@@ -1,3 +1,8 @@
 self-hosted-runner:
   labels:
     - kast-main
+paths:
+  .github/workflows/workspace-baseline.yml:
+    ignore:
+      # actionlint 1.7 does not know these properties of the job context. GitHub sets them in a called workflow.
+      - 'property "workflow_(repository|sha|file_path)" is not defined in object type'

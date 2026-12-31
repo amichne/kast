@@ -139,6 +139,44 @@ func TestVerifyBuildsOfflineBeforeAnyOtherStep(t *testing.T) {
 	}
 }
 
+func TestVerifyOpensTheGradleRootOfTheSecondWorktree(t *testing.T) {
+	for nested, top := range map[string]string{"": "", "builds/app/": "../.."} {
+		f := newFixture(t)
+		var ran []string
+		ready(f, &ran)
+		run := f.effects.Run
+		f.effects.Run = func(ctx context.Context, directory string, variables []string, out io.Writer, command ...string) (int, error) {
+			if slices.Contains(command, "--show-prefix") {
+				fmt.Fprintln(out, nested)
+			}
+			return run(ctx, directory, variables, out, command...)
+		}
+		root := f.product.workspace.Root
+		if nested != "" {
+			root = filepath.Join(root, nested)
+			if err := os.MkdirAll(root, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			f.product.workspace.Root = root
+		}
+		if err := f.verify(t.Context(), options{from: f.reference}); err != nil {
+			t.Fatal(err)
+		}
+		var checkout, stopped string
+		for _, command := range ran {
+			if rest, ok := strings.CutPrefix(command, "git worktree add --detach "); ok {
+				checkout = strings.TrimSuffix(rest, " HEAD")
+			}
+			if rest, ok := strings.CutPrefix(command, "stop --workspace "); ok {
+				stopped = rest
+			}
+		}
+		if stopped != filepath.Join(checkout, nested) || filepath.Base(checkout) != filepath.Base(filepath.Join(root, top)) {
+			t.Errorf("with the prefix %q, the worktree is %q and its workspace %q", nested, checkout, stopped)
+		}
+	}
+}
+
 func TestVerifyTakesTheReferenceOfThePolicy(t *testing.T) {
 	f := newFixture(t)
 	f.product.workspace.Settings.Baseline = f.reference

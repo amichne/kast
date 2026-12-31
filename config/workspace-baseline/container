@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Run Kast's baseline commands in the clean container of packaging/workspace-tools.Dockerfile, as a consumer.
+#
+#   container produce OUTPUT   Prepare BASELINE_SOURCE, and write its OCI layout to the new directory OUTPUT.
+#   container verify LAYOUT    Restore BASELINE_DIGEST from LAYOUT without a network, at another checkout path.
+#
+# A runner image has Java releases, a warm Gradle home and a CI variable that a consumer lacks. They could hide a missing
+# part of a baseline or change the build model. The container has none of them.
+#
+#   BASELINE_SOURCE     Git checkout of the repository.
+#   BASELINE_DIRECTORY  Gradle root in the checkout; default the checkout.
+#   BASELINE_HOME       Home directory of the consumer; default /root.
+#   BASELINE_USER       Its user; default root.
+#   BASELINE_PACKAGES   Ubuntu packages that the build needs.
+#   KAST_BUILD          Release X.Y.Z, or a commit of a preview build.
+#   KAST_PRODUCT        Directory of an unpublished product, in place of KAST_BUILD.
+#   BASELINE_REFERENCE  Registry reference with a digest. If set, verify also plans it with Kast's own registry client.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+source=$(cd "${BASELINE_SOURCE:?MISSING_ENV: BASELINE_SOURCE}" && pwd -P)
+home=${BASELINE_HOME:-/root}
+user=${BASELINE_USER:-root}
+
+# start CHECKOUT [DOCKER_OPTION...] runs the tools image of the consumer and copies the source to CHECKOUT.
+start() {
+  local checkout=$1 root image=()
+  shift
+  root=$(cd "$here/../.." && pwd -P)
+  if [[ -n ${KAST_PRODUCT:-} ]]; then
+    image=(--build-context "product=$(cd "$KAST_PRODUCT" && pwd -P)")
+  else
+    image=(--build-arg "KAST_BUILD=${KAST_BUILD:?MISSING_ENV: KAST_BUILD}")
+  fi
+  image+=(--build-arg "KAST_USER=$user" --build-arg "KAST_HOME=$home" --build-arg "KAST_PACKAGES=${BASELINE_PACKAGES:-}")
+  for attempt in 1 2 3; do
+    docker build --quiet --platform linux/amd64 --file "$root/packaging/workspace-tools.Dockerfile" --tag kast-tools \
+      "${image[@]}" "$root" && break
+    (( attempt < 3 )) || { echo "TOOLS_IMAGE_FAILED: no Kast container after 3 attempts" >&2; exit 1; }
+    sleep 30
+  done
+  container=$(docker run --detach --init --user root --volume "$source:/mnt/source:ro" "$@" kast-tools sleep infinity)
+  trap 'docker rm --force --volumes "$container" >/dev/null' EXIT
+  # shellcheck disable=SC2016 # The container expands these.
+  docker exec "$container" bash -euo pipefail -c '
+    mkdir -p "$(dirname "$1")"
+    cp -a /mnt/source "$1"
+    chown -R "$2:" "$1"' start "$checkout" "$user"
+}
+
+# run COMMAND... executes as the consumer, with only the variables that the tools image sets.
+run() {
+  docker exec --user "$user" --workdir "$home" "${variables[@]}" "$container" "$@"
+}
+
+produce() {
+  local output=$1 checkout secret
+  [[ ! -e $output ]] || { echo "OUTPUT_EXISTS: $output" >&2; exit 1; }
+  mkdir -p "$output"
+  output=$(cd "$output" && pwd -P)
+  python3 -I "$here/publication.py" policy "$source/${BASELINE_DIRECTORY:-.}"
+  checkout=/var/tmp/kast-baseline/$(basename "$source")
+  start "$checkout" --volume "$output:/out"
+  docker exec "$container" chown "$user:" /out
+  # Put one harmless secret in each place where a developer or a build tool keeps one. No layer may hold it.
+  secret=kast-planted-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+  # shellcheck disable=SC2016 # The container expands these.
+  run bash -euo pipefail -c '
+    umask 077
+    gradle=$HOME/.local/share/kast-workspaces/shared/gradle
+    mkdir -p "$gradle/init.d" "$gradle/enterprise" "$HOME/.gradle/init.d" "$HOME/.m2" "$HOME/.ssh" "$HOME/.docker" \
+      "$HOME/.config/gh" "$HOME/.claude" "$HOME/.codex"
+    for properties in "$gradle" "$HOME/.gradle"; do
+      echo "kastPlantedPassword=$1" >> "$properties/gradle.properties"
+      echo "// $1" > "$properties/init.d/planted.gradle"
+    done
+    echo "$1" | tee "$gradle/planted.txt" "$gradle/enterprise/keys.properties" "$HOME/.ssh/id_planted" \
+      "$HOME/.docker/planted.json" "$HOME/.config/gh/planted.yml" "$HOME/.claude/planted.json" "$HOME/.codex/planted.json" \
+      > "$HOME/.git-credentials"
+    echo "<settings><!-- $1 --></settings>" > "$HOME/.m2/settings.xml"
+    git -C "$2" config kast.planted "$1"' planted "$secret" "$checkout"
+  variables=(--env "ORG_GRADLE_PROJECT_kastPlantedToken=$secret")
+  run kast baseline produce --workspace "$checkout/${BASELINE_DIRECTORY:-.}" --output /out/layout --json
+  # Kast writes for its own user. The caller of this script has another one.
+  docker exec "$container" chmod -R a+rX /out/layout
+  # No process of the build can change the layout after the check.
+  docker rm --force --volumes "$container" >/dev/null
+  trap - EXIT
+  python3 -I "$here/publication.py" scan "$output/layout" "$secret"
+}
+
+verify() {
+  local layout checkout workspace reference answer
+  layout=$(cd "$1" && pwd -P)
+  # The producer used another path, so this also proves that the checkout path does not matter.
+  checkout=/home/user/$(basename "$source")
+  workspace=$checkout/${BASELINE_DIRECTORY:-.}
+  reference=oci:/mnt/layout${BASELINE_DIGEST:+@$BASELINE_DIGEST}
+  start "$checkout" --volume "$layout:/mnt/layout:ro"
+  if [[ -n ${BASELINE_REFERENCE:-} ]]; then
+    # docker reads the value of a variable that has no value here, so the token is in no command line.
+    variables=(--env KAST_BASELINE_HOST --env KAST_BASELINE_USER --env KAST_BASELINE_TOKEN)
+    answer=$(run kast baseline plan --workspace "$workspace" --from "$BASELINE_REFERENCE" --baseline required --json)
+    python3 -I -c '
+import json, sys
+plan = json.load(sys.stdin)
+print("baseline:verify plan", plan["decision"], plan["observation"], plan.get("digest"))
+sys.exit(0 if (plan["decision"], plan.get("digest")) == ("RESTORE", sys.argv[1]) else "PLAN_REFUSED: " + plan["detail"])
+' "$BASELINE_DIGEST" <<< "$answer"
+    variables=()
+  fi
+  docker network disconnect bridge "$container"
+  if run curl --silent --connect-timeout 5 --output /dev/null https://github.com; then
+    echo "NETWORK_PRESENT: the container still reaches the network" >&2
+    exit 1
+  fi
+  run kast baseline verify --workspace "$workspace" --from "$reference"
+  # A resume reads only its receipt, and keeps the work of a developer.
+  # shellcheck disable=SC2016 # The container expands these.
+  run bash -euo pipefail -c 'cd "$1"
+    echo work > kast-untracked.txt
+    # The first path can be a link or a submodule, so take the first regular file.
+    file=$(git -c core.quotePath=false ls-files -s | awk -F "\t" "/^100644 / && !file { file = \$2 } END { print file }")
+    echo >> "$file"
+    { git status --porcelain; git diff; cat kast-untracked.txt; } > /tmp/before' resume "$checkout"
+  answer=$(run kast workspace prepare --workspace "$workspace" --from "$reference" --baseline required --json)
+  python3 -I -c '
+import json, sys
+result = json.load(sys.stdin)
+print("baseline:verify resume", result["plan"]["decision"], result["index"])
+sys.exit(0 if result["plan"]["decision"] == "REUSE" else "RESUME_REPEATED: " + result["plan"]["detail"])
+' <<< "$answer"
+  # shellcheck disable=SC2016
+  run bash -euo pipefail -c 'cd "$1"; { git status --porcelain; git diff; cat kast-untracked.txt; } | cmp - /tmp/before' resume "$checkout"
+}
+
+variables=()
+case ${1:-} in
+  produce | verify)
+    (( $# == 2 )) || { echo "USAGE: container produce OUTPUT | verify LAYOUT" >&2; exit 2; }
+    began=$SECONDS
+    "$1" "$2"
+    echo "baseline:$1 home=$home seconds=$((SECONDS - began))"
+    ;;
+  *) echo "USAGE: container produce OUTPUT | verify LAYOUT" >&2; exit 2 ;;
+esac

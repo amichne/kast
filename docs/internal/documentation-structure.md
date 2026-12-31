@@ -61,6 +61,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/callbacks`](../public/callbacks.mdx) | Write and check a declared effect set. |
 | Guides → Manage Kast | [`/updates`](../public/updates.mdx) | Upgrade, repair, stop or remove Kast. |
 | | [`/workspace-settings`](../public/workspace-settings.mdx) | Inspect and change settings for a project root. |
+| | [`/baselines`](../public/baselines.mdx) | Prepare the Gradle files and the index in CI, and restore them in new checkouts. |
 | | [`/reuse-index`](../public/reuse-index.mdx) | Transfer a compatible index and optionally a Gradle model. |
 | Reference and help | [`/reference`](../public/reference.mdx) | Look up commands, options and exit statuses. |
 | | [`/stability`](../public/stability.mdx) | Check the 1.x compatibility policy and how Kast announces a break. |

@@ -21,6 +21,7 @@ DOCUMENTATION_PATHS = frozenset(
     {
         "docs/public/agents.mdx",
         "docs/public/answers.mdx",
+        "docs/public/baselines.mdx",
         "docs/public/callbacks.mdx",
         "docs/public/callers.mdx",
         "docs/public/diagnostics.mdx",
