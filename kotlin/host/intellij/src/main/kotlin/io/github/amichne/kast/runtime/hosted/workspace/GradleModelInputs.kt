@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted.workspace
 
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.util.io.toNioPathOrNull
 import com.intellij.openapi.vfs.newvfs.RefreshQueue
@@ -17,10 +18,14 @@ import org.jetbrains.plugins.gradle.settings.GradleSettings
 
 /**
  * The files that the imported Gradle model depends on, as system-independent VFS paths. [files] need not exist: Gradle
- * reads each one as soon as somebody creates it. Build scripts have free names, so [isBuildScript] knows them by the
- * ending.
+ * reads each one as soon as somebody creates it. Build scripts have free names, so [isBuildCode] knows them by the
+ * ending, and the source of build logic is every file in its place. [directories] can get new files that are inputs.
  */
-internal class GradleModelInputs(val paths: List<Path>, private val isBuildScript: (String) -> Boolean = { false }) {
+internal class GradleModelInputs(
+    val paths: List<Path>,
+    val directories: Set<Path> = emptySet(),
+    private val isBuildCode: (String) -> Boolean = { false },
+) {
     private val byFile = paths.associateBy { FileUtil.toSystemIndependentName(it.normalize().toString()) }
 
     val files: Set<String>
@@ -32,10 +37,13 @@ internal class GradleModelInputs(val paths: List<Path>, private val isBuildScrip
         }
 
     /** The IDE reports a created, moved or deleted directory once and does not name the files in it. */
-    fun affectedBy(path: String): Boolean = path in filesAndParents || isBuildScript(path)
+    fun affectedBy(path: String): Boolean = path in filesAndParents || isBuildCode(path)
 
     /** The refresh of the workspace does not cover these files, such as `gradle.properties` in the Gradle home. */
-    fun outside(root: CanonicalWorkspaceRoot): List<Path> = byFile.filterKeys { !it.isWithin(root) }.values.toList()
+    fun outside(root: CanonicalWorkspaceRoot): List<Path> =
+        (byFile.values + directories).filterNot {
+            FileUtil.toSystemIndependentName(it.normalize().toString()).isWithin(root)
+        }
 
     companion object {
         fun of(project: Project, root: CanonicalWorkspaceRoot): GradleModelInputs {
@@ -45,18 +53,33 @@ internal class GradleModelInputs(val paths: List<Path>, private val isBuildScrip
             val build =
                 GradleSettings.getInstance(project).getLinkedProjectSettings(root.value)
                     ?: return GradleModelInputs(emptyList())
-            // The collector of the build scripts lists each module directory on the disk; [isBuildScript] needs none.
+            // The collector of the build scripts lists each module directory on the disk; [isBuildCode] needs none.
             val platform =
                 GradleAutoReloadSettingsCollector.EP_NAME.extensionList
                     .filterNot { it is GradleAutoImportAware.GradleScriptCollector }
                     .flatMap { it.collectSettingsFiles(project, build) }
             val scripts = GradleAutoImportAware()
-            return GradleModelInputs(platform + conventionalGradleInputs(build, gradleHome(project))) { path ->
-                path.isWithin(root) && scripts.getAffectedExternalProjectPath(path, project)?.isWithin(root) == true
+            val home = gradleHome(project)
+            // Null before the first import, which finds a change of build logic itself when it ends.
+            val logic by lazy { ImportedBuildLogic.of(project, root, home) }
+            return GradleModelInputs(
+                paths = platform + conventionalGradleInputs(build, home) + project.watchedBuildSettings.files,
+                directories = project.watchedBuildSettings.directories,
+            ) { path ->
+                (path.isWithin(root) &&
+                    scripts.getAffectedExternalProjectPath(path, project)?.isWithin(root) == true) ||
+                    logic?.holds(path) == true
             }
         }
     }
 }
+
+private val WATCHED_BUILD_SETTINGS = Key.create<BuildLogicSettings>("kast.gradle.build-settings")
+
+/** The build logic outside the source roots that the last import or comparison found. A refresh looks at each path. */
+internal var Project.watchedBuildSettings: BuildLogicSettings
+    get() = getUserData(WATCHED_BUILD_SETTINGS) ?: BuildLogicSettings()
+    set(settings) = putUserData(WATCHED_BUILD_SETTINGS, settings)
 
 /**
  * Gives the platform the inputs that it does not list itself, so that it saves their checksums with the imported model.
@@ -78,7 +101,7 @@ internal fun conventionalGradleInputs(build: GradleProjectSettings, gradleHome: 
         CONVENTIONAL_INPUTS.map(directory::resolve)
     } + listOf(gradleHome.resolve(INIT_SCRIPT_KTS))
 
-private val CONVENTIONAL_INPUTS =
+internal val CONVENTIONAL_INPUTS =
     listOf(
         "gradle.properties",
         "local.properties",
@@ -92,7 +115,7 @@ private val CONVENTIONAL_INPUTS =
  * Compares these inputs with the disk. Runs off the EDT and outside a read action. The watcher does not report the ones
  * outside the workspace, and an unchanged or absent file costs one look at the disk.
  */
-internal fun refreshModelInputs(files: List<Path>) {
+internal fun refreshModelInputs(files: Collection<Path>) {
     if (files.isNotEmpty())
         RefreshQueue.getInstance().refreshPaths(async = false, recursive = false, finishRunnable = null, paths = files)
 }

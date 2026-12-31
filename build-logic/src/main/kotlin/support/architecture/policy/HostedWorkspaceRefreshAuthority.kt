@@ -63,6 +63,11 @@ internal object HostedWorkspaceRefreshAuthority {
         "(Lio/github/amichne/kast/protocol/contract/DeclaredEffectSetGlob;)Lio/github/amichne/kast/protocol/contract/CallbackEffectGlobExpansion;")
     private val effectSetWalk = JvmMember.of("java/nio/file/Files", "walk",
         "(Ljava/nio/file/Path;I[Ljava/nio/file/FileVisitOption;)Ljava/util/stream/Stream;")
+
+    /** Finds and hashes the build scripts and the source of build logic, whose change makes a saved model stale. */
+    val buildLogicOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/BuildLogicWalk")
+    private val buildLogicWalk = JvmMember.of("java/nio/file/Files", "walkFileTree",
+        "(Ljava/nio/file/Path;Ljava/util/Set;ILjava/nio/file/FileVisitor;)Ljava/nio/file/Path;")
     private val bundleTargets = setOf(dirtyTree,
         JvmMember.of("com/intellij/openapi/vfs/LocalFileSystem", "refreshFiles",
             "(Ljava/lang/Iterable;ZZLjava/lang/Runnable;)V"),
@@ -87,6 +92,7 @@ internal object HostedWorkspaceRefreshAuthority {
                     }
             // Loads persisted VFS children of the imported refresh scope so the refresh lists those directories again.
             // Or walks one declared effect set glob's literal base, depth-bounded, never the whole repository.
+            // Or finds the source of build logic and the build scripts, which can lie in any workspace directory.
             ForbiddenEffect.REPOSITORY_TRAVERSAL ->
                 when (effect.caller.owner) {
                     UnreadSourceFilesAuthority.owner -> UnreadSourceFilesAuthority.retainsTraversal(effect)
@@ -95,7 +101,8 @@ internal object HostedWorkspaceRefreshAuthority {
                         effect.module == ModuleId.RUNTIME_HOSTED &&
                             ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
                                 (effect.caller == knownEntries && effect.target == visitEntries) ||
-                                (effect.caller == effectSetExpand && effect.target == effectSetWalk))
+                                (effect.caller == effectSetExpand && effect.target == effectSetWalk) ||
+                                (effect.caller.owner == buildLogicOwner && effect.target == buildLogicWalk))
                 }
             ForbiddenEffect.PHYSICAL_SOURCE_READ ->
                 effect.caller.owner != UnreadableLibrariesAuthority.owner ||

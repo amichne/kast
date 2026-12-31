@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
@@ -51,6 +52,28 @@ class WorkspaceIndexProjectTest {
                 </component></module>""",
         )
         assertNotNull(layout.select(system))
+    }
+
+    @Test
+    fun `a model moves with all that the Host saved about its import`(@TempDir temporary: Path) {
+        val state = temporary.toRealPath()
+        val root = Files.createDirectory(state.resolve("donor"))
+        val files = projectFixture(state, root)
+        val workspace = files.keys.single { it.endsWith("/workspace.xml") }.removePrefix("system/")
+        val saved = """"${SavedGradleImport.IDENTITY}":"identity""""
+        val logic = ""","${SavedGradleImport.BUILD_LOGIC}":"digest""""
+        fun moved(properties: String): String {
+            Files.writeString(
+                state.resolve("system").resolve(workspace),
+                """<project><component name="PropertiesComponent">
+                    {"keyToString":{$properties}}</component></project>""",
+            )
+            val selected = checkNotNull(IndexProjectLayout(root).select(state.resolve("system")))
+            return java.io.ByteArrayOutputStream().also { selected.write(workspace, it) }.toString()
+        }
+        assertTrue("""{"keyToString":{$saved$logic}}""" in moved("""$saved$logic,"password":"private-value""""))
+        // A model from before the digest moves too. The Host then imports.
+        assertTrue("""{"keyToString":{$saved}}""" in moved(saved))
     }
 
     @Test

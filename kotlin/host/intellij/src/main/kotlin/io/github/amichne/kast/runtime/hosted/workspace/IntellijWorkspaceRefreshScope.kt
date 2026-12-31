@@ -31,6 +31,7 @@ internal data class WorkspaceRefreshPlanKey(
     val vfsStructure: Long,
     val linkedModules: Set<String>?,
     val lastImport: Long?,
+    val buildSettings: BuildLogicSettings = BuildLogicSettings(),
 )
 
 /** One planned refresh: its sessions, its libraries, and the bounded counts the Host log records. */
@@ -126,6 +127,7 @@ private fun planKey(project: Project, root: CanonicalWorkspaceRoot): WorkspaceRe
                     .getExternalProjectData(project, IntellijWorkspaceRefreshPort.GRADLE, root.value)
                     ?.lastImportTimestamp
             },
+        buildSettings = project.watchedBuildSettings,
     )
 
 private fun resolveSessions(
@@ -173,7 +175,10 @@ private fun workspaceRefreshInputs(
     return WorkspaceRefreshInputs(
         sourceRoots = sourceRoots,
         libraryRoots = libraryRoots,
-        modelDirectories = linked?.modules.orEmpty().map(FileUtil::toSystemIndependentName),
+        modelDirectories =
+            (linked?.modules.orEmpty() + modelInputs.directories.map(Path::toString)).map(
+                FileUtil::toSystemIndependentName
+            ),
         modelFiles = modelInputs.files,
     )
 }

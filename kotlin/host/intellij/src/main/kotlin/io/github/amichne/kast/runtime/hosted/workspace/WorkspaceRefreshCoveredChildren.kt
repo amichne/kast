@@ -70,6 +70,7 @@ private fun recordedEntries(libraries: LibraryFiles): CoveredChildrenLoad =
  * ignores, such as `.git` or `node_modules`, is outside every project, so the walk does not load it: such a tree can
  * hold hundreds of thousands of files. Runs on the EDT before the session's refresh starts.
  */
+@IgnorableReturnValue
 internal fun loadCoveredChildren(session: RefreshSessionRoots): CoveredChildrenLoad {
     val records = ManagingFS.getInstance()
     val directories = session.roots.filter { it.isInLocalFileSystem && it.isDirectory }

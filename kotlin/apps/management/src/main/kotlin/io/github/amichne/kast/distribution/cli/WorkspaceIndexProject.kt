@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.nio.file.Files
@@ -12,7 +13,6 @@ import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -280,13 +280,11 @@ internal class IndexProjectFiles(
     }
 }
 
-@Serializable private data class ProjectProperties(val keyToString: ImportProperty)
-
-@Serializable private data class ImportProperty(@SerialName("kast.managed.gradle.import.v1") val identity: String)
+@Serializable private data class ProjectProperties(val keyToString: SavedGradleImport)
 
 private val ideaProperties = Json { ignoreUnknownKeys = true }
 
-/** Retain the managed import identity alone. IDEA also saves arbitrary plugin preferences in this component. */
+/** Retain only what the Host saved about its import. IDEA also saves arbitrary plugin preferences in this component. */
 private fun importProperty(properties: String): String? =
     try {
         containerJson.encodeToString(ideaProperties.decodeFromString<ProjectProperties>(properties))

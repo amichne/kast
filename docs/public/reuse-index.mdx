@@ -91,7 +91,7 @@ Add `--include-project` when you control both machines and have a private cache.
 
   If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
 
-  A change to the Gradle import environment, Gradle JVM, build inputs or Gradle user properties can require another import. Export again after changing custom build logic or other inputs outside the digest and Gradle’s tracked settings. Use the index alone for a build whose configuration depends on the checkout path.
+  A change to the Gradle import environment, Gradle JVM, build inputs or Gradle user properties can require another import. So can a change to the source of `buildSrc` or of an included build. Export again after changing another file that the build reads. Use the index alone for a build whose configuration depends on the checkout path.
 
   If a project file declared in the ZIP is missing or fails its integrity check, `kast index import` rejects the archive and keeps the previous seed.
 

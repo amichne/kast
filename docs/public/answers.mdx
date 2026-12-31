@@ -46,16 +46,23 @@ The Gradle build that Kast imported decides which source is in scope.
 
 ### When the build changes
 
-Change a build script, a version catalog, `gradle.properties` or `local.properties`, and Kast imports the build again before it answers.
+Change a build script, a version catalog, `gradle.properties` or `local.properties`, and Kast imports the build again before it answers. The same applies to:
+
+- the main source and resources of `buildSrc` and of each included build, also when that build supplies only libraries
+- each file in the `gradle` directory of the workspace
+- each `.gradle` and `.gradle.kts` file below the workspace, which `apply(from = …)` can read
+- each script in the `init.d` directory of the Gradle home
+
+A checkout that takes the model of another one is imported again when one of these files differs.
 
 A reference from `kast find` stays usable. The next command that uses it finds the same declaration in the new import. If your build writes one of these files itself during each import, Kast imports it again for each command, so each command takes longer.
 
 It can miss a change in these places:
 
-- another file that a build script reads
-- a script that `apply(from = …)` reads from outside the project directories
-- a script in `init.d`
-- the source of `buildSrc` or of an included build
+- another file that a build script or a plugin reads
+- a script that `apply(from = …)` reads from outside the workspace, through a linked directory, or from a directory that the build excludes from the IDE
+- a change to one of these files that you make and undo while one import runs
+- the source of an included build outside the workspace, while the Host runs. The next Host finds the change
 
 If such a change adds or removes modules, source directories or dependencies, change a build script too. Change more than a comment, because Kast can leave comments out of the comparison.
 
