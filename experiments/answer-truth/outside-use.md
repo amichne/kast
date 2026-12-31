@@ -31,7 +31,9 @@ The report compares these results with [the design](outside-use/design.json), wh
 | That gain is larger in a wide scope | `NO_HEADROOM` | The same |
 
 - **The control moved the other way.** For a unique name a text search is already an answer, so Kast adds cost, about $0.02 for each session.
-  The agent ran no Kast command in 27 of these 52 sessions. In the `shared` strata it ran none in 1 of 52.
+  The text of the skill causes about 60% of it: it adds 3,347 tokens to the prompt of each session, and a session pays for them also when it does
+  not use Kast. This share is an estimate from the recorded tokens and prices. The agent ran no Kast command in 24 of these 52 sessions, and it
+  ran one in each of the 52 sessions of the `shared` strata.
 - **Kast was slower.** The median session took 68 seconds with Kast and 55 without it in `shared-wide`, and 49 and 44 in `shared-narrow`.
 - **The three wrong answers of `source`** are two in usvm and one in 2p-kt. Each names a call of another function or overload as a use.
 - **The one wrong answer of `kast`** is in waltid-identity. Kast gave the complete list of 61 uses of `createAccessTokenRequest`, with no use in
