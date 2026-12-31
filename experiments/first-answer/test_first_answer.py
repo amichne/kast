@@ -24,7 +24,7 @@ import first_answer
 import oracle
 import trial
 from answer import (
-    Category, Context, Evidence, Judgement, Key, LibraryCalls, LibraryFunction, NoLibraryCalls, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, encode_key, judge, position,
+    KEY_KIND, Category, Context, Evidence, Judgement, Key, LibraryCalls, LibraryFunction, NoLibraryCalls, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, encode_key, judge, position,
 )
 from decoding import ContractError
 
@@ -353,15 +353,19 @@ class KeyTest(unittest.TestCase):
 
     def test_a_key_with_an_unknown_form_of_library_calls_is_refused(self) -> None:
         body = load_subject("kast").key_path(Revision.BASE).read_text()
-        for wrong in ('{"type": "OTHER"}', '{"type": "NONE", "name": "f"}', '{"type": "CALLS", "package": "p", "name": "f", "sites": []}'):
-            with self.subTest(wrong), self.assertRaises(ContractError):
+        cases = {
+            '{"type": "OTHER"}': "'OTHER' is not NONE or CALLS", '{"type": "NONE", "name": "f"}': "unknown \\['name'\\]",
+            '{"type": "CALLS", "package": "p", "name": "f", "sites": []}': "one or more rows",
+        }
+        for wrong, reason in cases.items():
+            with self.subTest(wrong), self.assertRaisesRegex(ContractError, reason):
                 decode_key(body.replace('{"type": "NONE"}', wrong), "key")
 
     def test_a_key_with_repeated_rows_or_without_its_known_use_is_refused(self) -> None:
-        body: Document = {"kind": "kast.first-answer.key.v1", "revision": "base", "origin": {"compiler": 1, "text": 0, "reviewed": 0}, "knownUse": KEPT.encode(), "knownGaps": [], "sites": [KEPT.encode()] * 2, "libraryCalls": {"type": "NONE"}}
-        with self.assertRaises(ContractError):
+        body: Document = {"kind": KEY_KIND, "revision": "base", "origin": {"compiler": 1, "text": 0, "reviewed": 0}, "knownUse": KEPT.encode(), "knownGaps": [], "sites": [KEPT.encode()] * 2, "libraryCalls": {"type": "NONE"}}
+        with self.assertRaisesRegex(ContractError, "sorted and different"):
             decode_key(json.dumps(body), "key")
-        with self.assertRaises(ContractError):
+        with self.assertRaisesRegex(ContractError, "the known use"):
             decode_key(json.dumps({**body, "sites": [REMOVED.encode()]}), "key")
 
 
