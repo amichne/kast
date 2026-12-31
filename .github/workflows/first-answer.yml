@@ -150,7 +150,8 @@ jobs:
   report:
     name: Report
     needs: [plan, trial, key]
-    if: always() && needs.plan.result == 'success'
+    # A failed trial still gets a report, which then fails. A cancelled run gets none, so it does not show as failed.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
