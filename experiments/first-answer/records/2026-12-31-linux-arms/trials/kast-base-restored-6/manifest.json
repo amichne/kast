@@ -1,0 +1,343 @@
+{
+  "kind": "kast.first-answer.manifest.v1",
+  "harness": {
+    "commit": "44bccbb44ba0b336f5893422f36695eceb8d3ee3",
+    "changed": false
+  },
+  "designDigest": "sha256:12450cf08b98b201f5417fbd1ded72dd9b5fd3ffbc9549501caf5bb59c54000c",
+  "platform": "linux-x64",
+  "arm": "restored",
+  "block": 6,
+  "subject": {
+    "id": "kast",
+    "repository": "https://github.com/amichne/kast",
+    "commit": "ac5aadc142ed90260b9083a5ad9570f136226f8b",
+    "revision": "base",
+    "tree": "b1f130c84cdf1e6d37061e866a66893c56a0ece9",
+    "sourceDigest": "sha256:81c890265a9c798b96283c7056be14fcaaf8c8b15f6a0cabbd2cafdd4d3d3bbd",
+    "keySha256": "sha256:d7962420d042786bb306fc3c76453afac35550786c555e54ee3a6aadd31aba00"
+  },
+  "requestedBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+  "machine": {
+    "system": "Linux",
+    "architecture": "x86_64",
+    "processor": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cores": 4,
+    "release": "7.0.0-1020-azure",
+    "ramBytes": 16759279616,
+    "diskBytes": 154894188544,
+    "freeBytes": 90249842688
+  },
+  "toolchain": {
+    "java": [
+      "openjdk version \"25.0.5.1\" 2026-11-17 LTS",
+      "OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)",
+      "OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)"
+    ],
+    "required": {
+      "uv": "uv 0.12.9 (x86_64-unknown-linux-gnu)"
+    },
+    "gradleDistribution": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip",
+    "wrapperJarSha256": "sha256:621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8",
+    "gradlePropertiesSha256": "sha256:20b114aa915bd1aef0099f23a04ae285bc0f4dfb8ed46b10756dfc7e4dffde84",
+    "environment": {
+      "CI": "true",
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_RUN_ID": "53032890093",
+      "HOMEBREW_NO_AUTO_UPDATE": "1",
+      "ImageOS": "ubuntu24",
+      "ImageVersion": "20261129.29.1",
+      "JAVA_HOME": "/home/runner/.local/share/mise/installs/java/temurin-25.0.5.1+2.0.LTS",
+      "KAST_WORKSPACE_PREPARATION_WAIT": "indefinite",
+      "LANG": "C.UTF-8"
+    },
+    "setWithoutValue": []
+  },
+  "paths": {
+    "home": "/home/runner",
+    "checkout": "/home/runner/work/_temp/first-answer/checkout"
+  },
+  "emptyBefore": [
+    ".gradle",
+    ".m2",
+    ".konan",
+    ".local/bin/kast",
+    ".local/share/kast",
+    ".local/share/kast-workspaces",
+    ".local/share/JetBrains",
+    ".cache/JetBrains",
+    "Library/Application Support/JetBrains",
+    "Library/Caches/JetBrains"
+  ],
+  "outcome": {
+    "type": "JUDGED",
+    "verdict": "MATCHED",
+    "detail": []
+  },
+  "commands": [
+    {
+      "name": "install",
+      "argv": [
+        "bash",
+        "/home/runner/work/kast/kast/install.sh",
+        "--commit",
+        "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+        "--replace-existing"
+      ],
+      "exit": 0,
+      "start_ns": 87709841719,
+      "end_ns": 115393451078
+    },
+    {
+      "name": "restore",
+      "argv": [
+        "kast",
+        "workspace",
+        "prepare",
+        "--from",
+        "ghcr.io/amichne/kast-baseline-benchmark@sha256:a79acf26fdff09b95ae1a3083bb42d55e5d5c1b15bef03d195f72517b8ff5bb0",
+        "--baseline",
+        "required"
+      ],
+      "exit": 0,
+      "start_ns": 115393694699,
+      "end_ns": 332974276029
+    },
+    {
+      "name": "answer",
+      "argv": [
+        "kast",
+        "uses",
+        "--name",
+        "KastDirectToolSession",
+        "--file",
+        "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt",
+        "--line",
+        "27",
+        "--json"
+      ],
+      "exit": 0,
+      "start_ns": 332974501337,
+      "end_ns": 353019066409
+    }
+  ],
+  "clock": {
+    "startNs": 87709841719,
+    "stopNs": 353019066409
+  },
+  "resources": {
+    "peak_used_bytes": 7446290432,
+    "disk_bytes": 8984322048,
+    "received_bytes": 3029444523,
+    "type": "MEASURED"
+  },
+  "host": {
+    "type": "HOST_LOG",
+    "jvm": "25.0.5.1+1-b635.102 (OpenJDK 64-Bit Server VM)",
+    "gradleHome": {
+      "path": "/home/runner/.local/share/kast-workspaces/shared/gradle",
+      "sharedDependencies": true,
+      "javaHome": "/home/runner/.local/share/kast-workspaces/shared/jdks/3494849e63b90fe44da44ccf6616d15c43bc7ec39476ae7d1612568ac79826f5"
+    },
+    "spans": [
+      {
+        "name": "gradle-import",
+        "start_ms": 7924,
+        "millis": 127969
+      },
+      {
+        "name": "indexing",
+        "start_ms": 147802,
+        "millis": 20566
+      },
+      {
+        "name": "gradle-import",
+        "start_ms": 170979,
+        "millis": 8353
+      }
+    ],
+    "filesQueuedForIndexing": 6814
+  },
+  "baseline": {
+    "receipt": {
+      "schemaVersion": 1,
+      "id": "894d90909d5432eb37faf68b301777c0",
+      "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:a79acf26fdff09b95ae1a3083bb42d55e5d5c1b15bef03d195f72517b8ff5bb0",
+      "digest": "sha256:a79acf26fdff09b95ae1a3083bb42d55e5d5c1b15bef03d195f72517b8ff5bb0",
+      "source": {
+        "repository": "https://github.com/amichne/kast",
+        "revision": "ac5aadc142ed90260b9083a5ad9570f136226f8b"
+      },
+      "machine": "linux-x86_64 263.8311.190 sha256:30eac75e89954ac893a984cd68160cece40fdab7e591934663e4daa1d51531b9 /home/runner/.local/share/kast-workspaces /home/runner/.local/share/kast-workspaces/shared/gradle https://services.gradle.org/distributions/gradle-9.9.4-bin.zip",
+      "donor": "576dd0ce942f77e9ecd2787404c13149c1cd5174686c486b5f2412376f49b09a",
+      "restored": [
+        {
+          "blob": {
+            "kind": "WORKSPACE_INDEX",
+            "digest": "sha256:8ac08c2d549bae20cffdf0076d34bb24d08dbafc5eab78b34554fac751b6b32c",
+            "bytes": 446113133,
+            "expandedBytes": 932325370,
+            "entries": 986,
+            "content": "8ac08c2d549bae20cffdf0076d34bb24d08dbafc5eab78b34554fac751b6b32c"
+          },
+          "target": ""
+        },
+        {
+          "blob": {
+            "kind": "GRADLE_DISTRIBUTION",
+            "digest": "sha256:4ae9e319331f45c2b327acb1a4563a11108b409349b2d8a09109f40c20f3f2f2",
+            "bytes": 137970757,
+            "expandedBytes": 152115160,
+            "entries": 731,
+            "content": "d9a9f26ac1c03be87de3809fa0fae1eb3db1baa453c4f99782b39991eedf7a6a"
+          },
+          "target": "/home/runner/.local/share/kast-workspaces/shared/gradle/wrapper/dists"
+        },
+        {
+          "blob": {
+            "kind": "GRADLE_MODULES",
+            "digest": "sha256:cb1774c6802e48ea14749a9768a34da1d84736dd5a2b24ebb4c15d891830d477",
+            "bytes": 1197828937,
+            "expandedBytes": 1565795719,
+            "entries": 9245,
+            "content": "5fa5db25a8d4b6ae35d569b5638b93da2041d496bb7135517bc2eb3d72544ea1"
+          },
+          "target": "/home/runner/.local/share/kast-workspaces/shared/gradle/caches/modules-2"
+        },
+        {
+          "blob": {
+            "kind": "GRADLE_GENERATED_JARS",
+            "digest": "sha256:b27d712a56142419946ebf2caca6d398e951bda6f69f104efe26add4f2cd0272",
+            "bytes": 45542319,
+            "expandedBytes": 181991349,
+            "entries": 3,
+            "content": "6da4e5183e1ff6a485a6f3d5fa02654d535514b8c3cbbab647b70815a125af53"
+          },
+          "target": "/home/runner/.local/share/kast-workspaces/shared/gradle/caches/9.9.4/generated-gradle-jars"
+        },
+        {
+          "blob": {
+            "kind": "GRADLE_TRANSFORMS",
+            "digest": "sha256:b06de82ab9b952a2ef43ac679fb3d88985e30bd3c0107daf739f812554eaf076",
+            "bytes": 538319999,
+            "expandedBytes": 2075229770,
+            "entries": 9613,
+            "content": "8b200be791658181b63acc7ba6957815d10167e645bd5dd6c951315c0dac0f75"
+          },
+          "target": "/home/runner/.local/share/kast-workspaces/shared/gradle/caches/9.9.4/transforms"
+        }
+      ],
+      "rejected": []
+    },
+    "workspaceSeed": {
+      "result": {
+        "type": "SNAPSHOT_SEEDED",
+        "donor": "576dd0ce942f77e9ecd2787404c13149c1cd5174686c486b5f2412376f49b09a",
+        "transfer": {
+          "type": "COPIED",
+          "cause": "REFLINK_REFUSED"
+        },
+        "affinity": "COMPATIBLE"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "rateLimited": false,
+  "repeat": {
+    "name": "repeat",
+    "argv": [
+      "kast",
+      "uses",
+      "--name",
+      "KastDirectToolSession",
+      "--file",
+      "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt",
+      "--line",
+      "27",
+      "--json"
+    ],
+    "exit": 0,
+    "start_ns": 353021496952,
+    "end_ns": 353588270264
+  },
+  "audit": [
+    {
+      "argv": [
+        "kast",
+        "query",
+        "--name",
+        "KastDirectToolSession",
+        "--kind",
+        "class",
+        "--in",
+        "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt",
+        "--relation",
+        "references",
+        "--output",
+        "occurrences",
+        "--retain",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:8c9de0b1-9023-4a5b-ac34-9f68df66399d",
+        "--cursor",
+        "15",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:8c9de0b1-9023-4a5b-ac34-9f68df66399d",
+        "--cursor",
+        "41",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:8c9de0b1-9023-4a5b-ac34-9f68df66399d",
+        "--cursor",
+        "61",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    }
+  ],
+  "kast": {
+    "version": "0.0.6554",
+    "commit": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+    "runtimeSha256": "bb5d8e03f7678657a4791d6825199cc46869a8d028513f257fcd7cf88185be2b",
+    "ideBuild": "263.8311.190",
+    "command": {
+      "path": "/home/runner/.local/bin/kast",
+      "sha256": "sha256:ac5c79e3d578d2e10544c34d8f1b093521acfbc58c98ecc1bfd3b21f6653a5a2"
+    }
+  }
+}

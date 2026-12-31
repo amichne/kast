@@ -5,12 +5,13 @@ GitHub removes the artifacts of a run after 90 days. This directory keeps the me
 | Record | What it measures | Kast build | Harness | Run |
 | --- | --- | --- | --- | --- |
 | [`2026-12-31-linux-cold`](2026-12-31-linux-cold/report.md) | Six cold trials of each project and revision, on Linux | `d1b2a260` | `196ec5dd` | [52998563832](https://github.com/amichne/kast/actions/runs/52998563832) |
+| [`2026-12-31-linux-arms`](2026-12-31-linux-arms/report.md) | Six trials each of a cold start, the Gradle files only, and the full baseline, on Linux | `b9a7ec60` | `44bccbb4` | [53032890093](https://github.com/amichne/kast/actions/runs/53032890093) |
 
 Each record has these files:
 
 - `report.md` is the unchanged report of the run.
 - `trials/` has the unchanged `manifest.json` of each trial, and the results of the controls and the builds where they ran.
-- `host-logs/` has the Host log of the first cold trial of each project, compressed with `gzip`.
+- `host-logs/` has the Host log of the first trial of each project on `base`, for the arms that the record adds, compressed with `gzip`.
 
 The run also has the replies of Kast to each question. They are too large to keep here. The answer of each `MATCHED` trial equals the key in [`subjects/`](../subjects/).
 
