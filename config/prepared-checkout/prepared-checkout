@@ -41,6 +41,7 @@ class Outcome(enum.Enum):
     MATCHED = "the callers equal the expected callers"
     MISMATCHED = "the callers differ from the expected callers"
     QUERY_INCOMPLETE = "Kast did not return one complete answer"
+    QUERY_TRUNCATED = "the reply holds only a part of the rows of a complete answer"
     QUERY_REJECTED = "Kast exited with an error"
     KAST_MISSING = "no kast on PATH"
     DESTINATION_EXISTS = "materialize needs a new destination"
@@ -83,15 +84,25 @@ def materialize(destination: Path) -> dict:
     return {"type": "MATERIALIZED", "destination": str(destination), "commits": commits}
 
 
-def observed(document: dict) -> list[Caller] | None:
+def observed(document: dict) -> list[Caller] | Outcome:
     body = document.get("document", {})
     if document.get("type") != "COMPLETE" or body.get("status") != "COMPLETE":
-        return None
+        return Outcome.QUERY_INCOMPLETE
     summary = body.get("original_evidence_summary", {})
     if summary.get("failure_count") != 0 or summary.get("omission_count") != 0:
-        return None
+        return Outcome.QUERY_INCOMPLETE
+    if body.get("coverage", {}).get("exhaustive") is not True:
+        return Outcome.QUERY_INCOMPLETE
+    # The fields above describe the whole answer, so they have the same values on each page of it.
+    # Only the row counts show that this reply holds every row.
+    items = body.get("items", [])
+    invocation = body.get("invocation", {})
+    if invocation.get("stop", {}).get("type") != "COMPLETED" or body.get("evidence_window", {}).get("type") != "FINAL":
+        return Outcome.QUERY_INCOMPLETE
+    if "next_cursor" in body or "row_window" in body or invocation.get("accumulated_row_count") != len(items):
+        return Outcome.QUERY_TRUNCATED
     callers = set()
-    for item in body.get("items", []):
+    for item in items:
         for connection in item.get("connections", []):
             source = connection["source"]
             callers.add(Caller(source["file"], source["qualified_identity"]))
@@ -112,8 +123,8 @@ def check(workspace: Path, tree: str) -> dict:
         return {"type": Outcome.QUERY_REJECTED.name, **report, "stdout": run.stdout[-2000:],
                 "stderr": run.stderr[-2000:]}
     got = observed(json.loads(run.stdout))
-    if got is None:
-        return {"type": Outcome.QUERY_INCOMPLETE.name, **report, "document": run.stdout[-2000:]}
+    if isinstance(got, Outcome):
+        return {"type": got.name, **report, "document": run.stdout[-2000:]}
     outcome = Outcome.MATCHED if got == want else Outcome.MISMATCHED
     return {"type": outcome.name, **report, "observed": [vars(caller) for caller in got]}
 
