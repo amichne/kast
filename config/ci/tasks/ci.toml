@@ -21,6 +21,11 @@ extends = "fixed"
 description = "[network] Reject a stale generated file whose generator needs no Gradle; ci:source checks the others"
 run = "python3 .github/scripts/ci/generated.py --ci"
 
+["ci:host-model"]
+extends = "fixed"
+description = "[network] Require agent-tools and its marketplace catalog to stay in the pinned xchg host model"
+run = "python3 .github/scripts/ci/host_model.py"
+
 ["ci:scope"]
 description = "Select the checks that a change requires"
 run = "python3 .github/scripts/ci/validation_scope.py --affected"
@@ -126,7 +131,7 @@ run = "python3 .github/scripts/ci/rollout.py"
 tags = ["local"]
 extends = "fixed"
 description = "Every pull-request check that runs without macOS, a container, or CI artifacts"
-run = [{ task = "ci:generated" }, { task = "ci:decisions" }, { task = "docs:all" }, { task = "composed:lint" }, { task = "composed:tests" }, { task = "ci:source" }]
+run = [{ task = "ci:generated" }, { task = "ci:host-model" }, { task = "ci:decisions" }, { task = "docs:all" }, { task = "composed:lint" }, { task = "composed:tests" }, { task = "ci:source" }]
 
 ["ci:pr-full"]
 tags = ["local"]

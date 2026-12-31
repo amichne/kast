@@ -330,8 +330,11 @@ registry_get() { # path, accept header, optional transfer limits
 # Returns 4 for a complete response with other bytes, and 1 when the registry sent no complete response.
 registry_document() { # path, accept header, optional digest
   local -a status
+  local delay
   [[ $# -eq 2 || $3 =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
-  registry_get "$1" "$2" --max-filesize 4194304 | python3 -I -c '
+  # ghcr.io sometimes answers 404 for a document that it has. An HTTP error (22) sends no byte, so ask again.
+  for delay in 1 2 4 ''; do
+    registry_get "$1" "$2" --max-filesize 4194304 | python3 -I -c '
 import hashlib, sys
 raw = sys.stdin.buffer.read(4194305)
 if not raw:
@@ -341,7 +344,10 @@ if len(raw) > 4194304 or (sys.argv[1] and "sha256:" + hashlib.sha256(raw).hexdig
     sys.exit(4)
 sys.stdout.buffer.write(raw)
 ' "${3:-}"
-  status=("${PIPESTATUS[@]}")
+    status=("${PIPESTATUS[@]}")
+    [[ ${status[0]} == 22 && -n $delay ]] || break
+    sleep "$delay"
+  done
   # curl reports 23 when Python stops reading, and 63 for a document above the size limit.
   case ${status[0]} in
     # A complete but empty answer is also not what a digest names.
@@ -539,8 +545,16 @@ restore_index() {
   # shellcheck disable=SC2064
   trap "rm -rf -- $(printf '%q' "$temp")" EXIT
   # A single transfer, also bounded on curl versions that ignore --max-filesize for chunked data.
-  if ! registry_get "blobs/$digest" '*/*' --retry 0 --max-filesize "$size" | head -c "$((size + 1))" > "$temp/layer" \
-      || [[ $(wc -c < "$temp/layer") -ne $size ]]; then
+  # Only an HTTP error (22), which sends no byte, is asked again: ghcr.io sometimes answers 404 for a layer that it has.
+  local delay transfer
+  for delay in 1 2 4 ''; do
+    transfer=0
+    registry_get "blobs/$digest" '*/*' --retry 0 --max-filesize "$size" | head -c "$((size + 1))" > "$temp/layer" \
+      || transfer=${PIPESTATUS[0]}
+    [[ $transfer == 22 && -n $delay ]] || break
+    sleep "$delay"
+  done
+  if [[ $transfer != 0 || $(wc -c < "$temp/layer") -ne $size ]]; then
     fail "SEED_INDEX_DOWNLOAD: expected $size bytes"
   fi
   [[ $(sha256sum < "$temp/layer" | cut -d' ' -f1) == "${digest#sha256:}" ]] || fail "SEED_DIGEST_MISMATCH: layer $digest"

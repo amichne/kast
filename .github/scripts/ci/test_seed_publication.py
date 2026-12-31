@@ -43,6 +43,14 @@ if [[ -n $write ]]; then
   exit
 fi
 if [[ ${REGISTRY_STATUS:-} ]]; then echo -n "$REGISTRY_STATUS"; exit; fi
+# Each reference is first unknown FALSE_404 times, although the registry has it.
+misses=$REGISTRY/../misses-${url##*/}
+echo >> "$misses"
+if (( $(wc -l < "$misses") <= ${FALSE_404:-0} )); then
+  [[ -n $code ]] || exit 22
+  echo -n 404
+  exit
+fi
 if [[ -f $file ]]; then cp "$file" "$output"; [[ -z $code ]] || echo -n 200; exit; fi
 [[ -n $code ]] || exit 22
 echo -n 404
@@ -72,7 +80,7 @@ class PublicationTest(unittest.TestCase):
         self.checkout.mkdir()
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        for name, body in (("curl", CURL), ("gh", GH)):
+        for name, body in (("curl", CURL), ("gh", GH), ("sleep", "#!/bin/sh\n")):
             (self.bin / name).write_text(body)
             (self.bin / name).chmod(0o755)
         self.git("init", "-q", "-b", "main")
@@ -131,6 +139,15 @@ class PublicationTest(unittest.TestCase):
         result, digests = self.promote(self.commits[1])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual({tag: self.holds(tag) for tag in LAYOUTS}, digests)
+
+    def test_a_false_404_neither_moves_a_tag_backwards_nor_stops_a_promotion(self) -> None:
+        _, newest = self.promote(self.commits[2])
+        for mark in self.root.glob("misses-*"):
+            mark.unlink()
+        result, _ = self.promote(self.commits[1], FALSE_404="2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PROMOTION_SUPERSEDED", result.stdout)
+        self.assertEqual({tag: self.holds(tag) for tag in LAYOUTS}, newest)
 
     def test_a_late_run_of_an_older_commit_changes_no_tag(self) -> None:
         _, newest = self.promote(self.commits[2])

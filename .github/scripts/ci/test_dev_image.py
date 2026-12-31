@@ -1,7 +1,9 @@
 """Check the committed image context, provider wiring and promotion gate."""
 
 import fnmatch
+import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -17,7 +19,38 @@ IMAGE = ROOT / "config/cloud-session/image"
 WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/dev-image.yml").read_text())
 
 
+DOCKER = r"""#!/usr/bin/env bash
+set -eu
+echo "$3" >> "$HOME/calls"
+if (( $(grep -cFx "$3" "$HOME/calls") <= FALSE_404 )); then echo "ERROR: not found" >&2; exit 1; fi
+if [[ $3 == inspect ]]; then printf manifest; fi
+"""
+
+
 class DevelopmentImageTest(unittest.TestCase):
+    def promote(self, false_answers: int) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name, body in (("docker", DOCKER), ("sleep", "#!/bin/sh\n")):
+                (root / name).write_text(body)
+                (root / name).chmod(0o755)
+            image = "ghcr.io/amichne/kast-dev@sha256:" + hashlib.sha256(b"manifest").hexdigest()
+            result = subprocess.run(
+                [IMAGE, "promote"], cwd=ROOT, text=True, capture_output=True, check=False,
+                env={"HOME": temporary, "PATH": f"{root}:{os.environ['PATH']}", "DEV_IMAGE": image, "FALSE_404": str(false_answers)},
+            )
+            return result, (root / "calls").read_text().split()
+
+    def test_a_false_404_does_not_stop_a_promotion(self) -> None:
+        result, calls = self.promote(2)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, ["create"] * 3 + ["inspect"] * 3)
+
+    def test_an_image_that_stays_absent_is_not_promoted(self) -> None:
+        result, calls = self.promote(99)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, ["create"] * 4)
+
     def test_invalidation_and_context(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

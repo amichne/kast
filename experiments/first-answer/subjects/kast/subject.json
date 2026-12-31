@@ -21,7 +21,7 @@
   ],
   "compiledControl": {
     "type": "COMPILED",
-    "launch": ["{runtime}/host/jbr/bin/java", "-cp", "{checkout}/kotlin/apps/control/build/install/kast/lib/*", "io.github.amichne.kast.cli.KastControlMain"],
+    "launch": ["{java}", "-cp", "{checkout}/kotlin/apps/control/build/install/kast/lib/*", "io.github.amichne.kast.cli.KastControlMain"],
     "recipe": "agent-tools/skills/kast/scripts/kast-recipe"
   }
 }

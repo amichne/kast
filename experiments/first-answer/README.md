@@ -1,7 +1,7 @@
 # First answer
 
 This harness measures the time from a fresh checkout to the first correct, complete Kast answer.
-It asks one question on [Kast](https://github.com/amichne/kast) and one on [KotlinPoet](https://github.com/square/kotlinpoet), each at a pinned commit.
+It asks one question on [Kast](https://github.com/amichne/kast) and one on [KotlinPoet](https://github.com/square/kotlinpoet), each at a pinned commit, on Linux x86-64 and on a Mac with an ARM64 processor.
 A trial has a time only when its answer equals a key that the Kotlin compiler made. [`subjects/`](subjects/) holds the questions and the keys.
 
 ```shell
@@ -18,15 +18,15 @@ A trial needs a machine or a `HOME` without Kast, a Gradle home or a workspace s
 | --- | --- |
 | Runner allocation, the checkout, the check of the empty stores | No |
 | The programs that the build of the subject needs on `PATH`: a JDK, and `uv` for Kast | No |
-| The phases of the arm in [`design.json`](design.json), such as the installation of Kast | Yes |
+| The phases of the arm in [`design.json`](design.json), such as the installation of Kast. On a Mac, Homebrew installs the command first | Yes |
 | The first `kast uses`, which waits for the Gradle import and the index | Yes |
 | The audit query, the controls, the build checks, the logs | No |
 
 The clock stops when the first `kast uses` ends. Another verdict than `MATCHED` makes the trial a failure without a time, and the harness never tries again.
 Outside the clock, it repeats a question only when Kast says that it is indexing, and the record has the number of such refusals.
 
-`install` and `answer` follow each other, so their times add up. The Gradle import and the indexing come from the Host log. They are inside `answer` and can overlap.
-Memory, disk and network values are for the whole machine. Linux gives them; on another system the manifest says `NOT_MEASURED`.
+The phases of the arm and `answer` follow each other, so their times add up. The report has the sum of the phases as `Before the question`. The Gradle import and the indexing come from the Host log. They are inside `answer` and can overlap.
+Memory, disk and network values are for the whole machine. On a Mac the manifest says `NOT_MEASURED`.
 
 ## Verdicts
 
@@ -79,7 +79,7 @@ The workflow compiles both subjects again and fails when a key differs.
 
 `report` gives each time, the median and the range. It is a full result only when each planned trial is `MATCHED` and none of these problems exists:
 
-- The trials differ in design, harness, Kast build, runner image, number of cores, sources or key, or their memory differs by more than 5%. The report then gives each time and no median.
+- The trials differ in design, harness or Kast build, or those of one platform in runner image, `kast` command, number of cores or by more than 5% in memory, or those of one subject and revision in sources or key. The report then gives each time and no median.
 - A trial is absent, or it comes from a second attempt of the run.
 - The Host did not start from the index that the arm names in `startsFrom`. The verdict is `WRONG_START`, so a restore that fell back to a cold start has no time.
 - A control, a build check or the check of the keys failed or has no result.
@@ -87,21 +87,28 @@ The workflow compiles both subjects again and fails when a key differs.
 For each trial, the report also shows the processor, the kernel, the memory, the receipt of the restore, and whether a server slowed a download with HTTP 429.
 A push runs one trial of each row. Its report says that it is not the measurement.
 
+[`records/`](records/README.md) keeps the measurements that an issue or a decision uses.
+
 ## Compare arms
 
 The rule was written before the first comparison, and `comparison` in [`design.json`](design.json) holds its values.
-An arm is `FASTER` only when, for each subject and revision, each of its times is below each time of the control arm. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
+Each platform has its own result. An arm is `FASTER` on it only when, for each subject and revision, each of its times is below each time of the control arm. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
 
+- The two arms of a row must share at least one kind of machine, which is a processor of one cloud. A hosted runner can come from two clouds, and nobody can select it. Without a shared kind, the difference can be the one between the machines.
 - With 6 trials of each arm, chance alone gives this in one row in 1 of 924 cases.
 - A trial that is not valid, or that met HTTP 429, makes the result `NOT_SHOWN`. Do not replace that trial. Run all trials of all arms again, and keep the first run.
 - Do not add trials to a result that is `NOT_SHOWN`.
 
 ## Add an arm
 
-An arm is one entry in `design.json`: its phases are commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
+An arm is one entry in `design.json`: `phases` has, for each platform, the commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
+An arm has no trials on a platform that `phases` does not name, and the control arm must have trials on each platform of another arm.
 `startsFrom` is the result that Kast must record for the index of the workspace, such as `SNAPSHOT_SEEDED` for a restored one.
 The harness has no knowledge of a baseline. If a phase restores one, `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
+
+A platform is one kind of hosted runner. `home` is the `HOME` of its trials, or `RUNNER` for the one of the machine. A Mac baseline is bound to the path of its home, so each arm on a Mac uses the same fixed path.
+The workflow runs the Mac rows only when the repository variable `KAST_MACOS_CHECKS` is `true`. A report names each platform that its run did not include.
 
 ## Limits
 
