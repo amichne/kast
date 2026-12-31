@@ -1,0 +1,86 @@
+# First answer
+
+This harness measures the time from a fresh checkout to the first correct, complete Kast answer.
+It asks one question on [Kast](https://github.com/amichne/kast) and one on [KotlinPoet](https://github.com/square/kotlinpoet), each at a pinned commit.
+A trial has a time only when its answer equals a key that the Kotlin compiler made. [`subjects/`](subjects/) holds the questions and the keys.
+
+```shell
+gh workflow run first-answer.yml                      # every trial of design.json, on GitHub runners
+gh workflow run first-answer.yml -f trials=1          # one trial of each row
+python3 experiments/first-answer/first_answer.py --help
+```
+
+A trial needs a machine or a `HOME` without Kast, a Gradle home or a workspace store. It stops with `STORE_NOT_EMPTY` before the clock starts if one exists.
+
+## The clock
+
+| Part | In the time |
+| --- | --- |
+| Runner allocation, the checkout, the check of the empty stores | No |
+| The phases of the arm in [`design.json`](design.json), such as the installation of Kast | Yes |
+| The first `kast uses`, which waits for the Gradle import and the index | Yes |
+| The audit query, the controls, the build checks, the logs | No |
+
+The clock stops when the first `kast uses` ends. Another verdict than `MATCHED` makes the trial a failure without a time, and the harness never tries again.
+
+`install` and `answer` follow each other, so their times add up. The Gradle import and the indexing come from the Host log. They are inside `answer` and can overlap.
+Memory, disk and network values are for the whole machine. Linux gives them; on another system the manifest says `NOT_MEASURED`.
+
+## Verdicts
+
+An exit code of 0, `COMPLETE` and `exhaustive: true` do not prove that every row arrived: `kast query` puts them on each page.
+After the clock stops, the harness asks the same question with `kast query`, follows every page and checks these facts in this order.
+
+| Verdict | Meaning |
+| --- | --- |
+| `REJECTED` | Kast refused the question, or the saved result was gone |
+| `UNREADABLE` | A reply has a shape that the harness does not know |
+| `PARTIAL` | Kast says that rows can be absent |
+| `TRUNCATED` | Kast has more rows than the replies hold |
+| `WRONG_SCOPE` | The search did not cover all production and test sources, or it had another target |
+| `WRONG_ROOT` | Another checkout gave the answer |
+| `MOVED_DURING_READ` | The sources or the content of the Host changed between two pages |
+| `STALE` | The rows are the correct rows of the other revision |
+| `KNOWN_USE_MISSING` | The reviewed use outside the file of the target is absent |
+| `MISMATCH` | The rows differ from the key; the manifest lists each difference |
+| `MATCHED` | Each row equals the key, in file, line, column and category |
+
+`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each.
+The tests do the same on recorded replies, and also remove one row consistently from both questions.
+
+## The two revisions
+
+`base` is the pinned commit. `edit` adds `source-only.patch`, which removes one use and adds another.
+**The number of rows stays the same**, so a comparison of counts would accept the stale answer.
+
+## The answer keys
+
+[`oracle.py`](oracle.py) makes a key without Kast. It marks the target class with `@Deprecated` and compiles. kotlinc and javac then report each use, with its line.
+Import lines and documentation links come from the source text. The compiler cannot report a few rows; `reviewed` in `subject.json` gives each one with its reason.
+The workflow compiles both subjects again and fails when a key differs.
+
+`knownGaps` lists the rows that Kast omits because of a reported defect. An answer can have such a row or not. Remove the entry when the defect is corrected.
+
+## Records of a trial
+
+| File | Content |
+| --- | --- |
+| `manifest.json` | Commits, builds, JDK, wrapper, machine, paths, empty stores, commands, clock, stages, resources and outcome |
+| `answer.json` | The rows with their counts, scope and verdict, without tokens that differ between equal answers |
+| `evidence.json` | The unchanged replies; `first_answer.py judge` judges them again |
+| `builds.json` | The build checks and the answer of the Control that the build made |
+| `commands/`, `host-log/` | Output of each command, and the Host log |
+
+`report` refuses trials that differ in design, Kast build or runner image. It gives each time, the median and the range, and it claims no gain.
+
+## Add an arm
+
+An arm is one entry in `design.json`: its phases are commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
+The harness has no knowledge of a baseline. If a phase restores one, the manifest keeps the receipt with the decision for each component.
+A change of `design.json` changes its digest, so new trials cannot join old ones.
+
+## Limits
+
+- The recorded controls come from Kast 0.0.6470. Their workspace path is replaced with `/workspace`.
+- KotlinPoet generates Kotlin source only inside its KSP tests. The build check runs those tests; the timed question excludes generated sources, as `kast uses` does by default.
+- One question for each repository does not measure other queries.

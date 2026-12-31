@@ -1,0 +1,15 @@
+{
+  "kind": "kast.first-answer.design.v1",
+  "trials": 6,
+  "revisions": ["base", "edit"],
+  "arms": {
+    "cold": {
+      "purpose": "Nothing is prepared. The machine has the JDKs and tools of the runner image, and no Kast, Gradle home or workspace store.",
+      "phases": [
+        {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]}
+      ]
+    }
+  },
+  "emptyBefore": [".gradle", ".m2", ".konan", ".local/bin/kast", ".local/share/kast", ".local/share/kast-workspaces", ".local/share/JetBrains", ".cache/JetBrains"],
+  "phaseLimitSeconds": 2400
+}
