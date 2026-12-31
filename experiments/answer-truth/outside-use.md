@@ -8,8 +8,25 @@ A new repository needs one data file and no new code.
 The question needs a proof of absence, so one missed use makes the answer wrong. A use is a call or a callable reference in production
 code that the compiler binds to exactly that function. Tests do not count, and the question says so.
 
-**State: ready for the screen. No agent session has run.** The screen and the comparison cost money, and each needs its own approval.
+**State: the screen has run, and the comparison has not.** The comparison costs money and needs its own approval.
 [The screen](outside-use/screen.json) has 6 cases in each stratum: one from each of http4k, keel, ktor, lets-plot, linea and usvm.
+
+## What the screen shows
+
+`source` alone answers most cases. It gives a wrong answer only where a shared name meets a wide scope:
+
+| Stratum | Trusted answers from `source` |
+| --- | ---: |
+| `shared-wide` | 4 of 6 |
+| `shared-narrow` | 6 of 6 |
+| `unique-wide` | 6 of 6 |
+| `unique-narrow` | 6 of 6 |
+
+Both wrong answers name a call of another overload: `formUrlEncodeTo` in ktor and `persistentHashMapOf` in usvm. A question can name one overload
+of several, and text search does not separate them.
+
+These are 24 sessions of 30 December 2026 with Claude Sonnet at low effort, for $5.15, on `main` at `fc1c8bac`. Kast did not take part.
+Six cases in a stratum are few, so the true rate of wrong answers in `shared-wide` can be much lower or higher than one in three.
 
 ## Admitted repositories
 
@@ -30,8 +47,8 @@ scarcest stratum decides the cases of a repository, because each one gives the s
 | Corda | `KAST_NOT_READY` | 6 | 228 / 604 | 13 / 165 | 239 / 437 | 27 / 168 | 20 of 2,691 |
 | Exposed | `TOO_FEW_FUNCTIONS` | 0 | 150 / 472 | 0 / 242 | 43 / 95 | 0 / 10 | 6 of 1,403 |
 
-- **waltid-identity and Corda:** Kast refuses a build in which two projects share a source folder ([#2048](https://github.com/amichne/kast/issues/2048)).
-  Their keys are complete, so they need only a Kast that opens them.
+- **waltid-identity and Corda:** Kast 0.0.6379 refuses a build in which two projects share a source folder. The repair
+  ([#2048](https://github.com/amichne/kast/issues/2048)) is in `main`. Their keys are complete, so they need only an admission with a newer Kast.
 - **Exposed:** no narrow function has a use outside its module, so it has no case in two strata.
 
 These repositories have no profile, because each gave no key:
@@ -54,13 +71,15 @@ few functions with a unique name and a narrow scope have a use in the production
 | In the screen | 6 | 6 |
 | Left for the comparison | 24 | 37 |
 
-The number that the comparison needs follows from the `shared` cases that `source` does not answer in the screen. For 80% power on trusted answers:
+The number that the comparison needs follows from how often `source` gives a wrong answer. For 80% power on trusted answers, if Kast corrects
+each wrong answer and adds none:
 
-| `source` fails, of 12 cases | 11 | 10 | 9 | 8 | 6 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Cases needed in each stratum | 13 | 15 | 17 | 21 | 33 |
+| `source` fails | 1 in 2 | 1 in 3 | 1 in 4 | 1 in 6 |
+| --- | ---: | ---: | ---: | ---: |
+| Cases needed in each stratum | 17 | 26 | 35 | 53 |
 
-The 24 cases are thus sufficient if `source` fails 8 or more of the 12. At 6 of 12, waltid-identity and Corda are necessary also.
+- **`shared-wide`** failed 1 in 3, so it needs 26 cases. The 24 cases that are left are not sufficient. With waltid-identity and Corda there are 37.
+- **`shared-narrow`** failed 0 of 6. No number of cases in this pool can show more trusted answers there, so a comparison can test only its cost.
 
 ## Arms and strata
 
