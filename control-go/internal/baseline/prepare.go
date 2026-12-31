@@ -1,0 +1,181 @@
+package baseline
+
+import (
+	"context"
+	"errors"
+	"slices"
+
+	"github.com/amichne/kast/frontend/internal/wire"
+)
+
+// settled is the baseline part of a preparation. A cold start has no receipt.
+type settled struct {
+	plan    wire.BaselinePlan
+	receipt *wire.BaselineReceipt
+}
+
+// restore finishes an interrupted commit, then reuses, restores or refuses. The lock covers the plan, so another
+// restore cannot change what the plan saw.
+func (i *invocation) restore(ctx context.Context, r request, workspace wire.BaselineWorkspace) (settled, error) {
+	s := openStore(workspace.StoreRoot)
+	release, err := s.lock(ctx, i.effects.Log)
+	if err != nil {
+		return settled{}, err
+	}
+	defer release()
+	if err := i.finish(ctx, s, r, workspace); err != nil {
+		return settled{}, err
+	}
+	if reused, found, err := reuse(s, r, workspace); found || err != nil {
+		return reused, err
+	}
+	seen, err := i.observe(ctx, r, workspace)
+	if err != nil || seen.plan.Decision != wire.BaselineDecisionRestore {
+		return settled{plan: seen.plan}, errors.Join(err, refused(seen.plan))
+	}
+	i.report(seen.plan)
+	receipt, err := i.transfer(ctx, s, seen, workspace)
+	if err != nil {
+		failure, ok := observed(err)
+		if !ok {
+			return settled{plan: seen.plan}, err
+		}
+		plan := r.plan(failure.observation, failure.detail, seen.plan.Candidates)
+		return settled{plan: plan}, refused(plan)
+	}
+	plan := r.resumed(receipt)
+	return settled{plan, &receipt}, refused(plan)
+}
+
+func (i *invocation) transfer(ctx context.Context, s store, seen observation, workspace wire.BaselineWorkspace) (
+	receipt wire.BaselineReceipt, err error) {
+	journal, err := i.stage(ctx, s, seen, workspace)
+	if err != nil {
+		return receipt, err
+	}
+	if err := syncFiles(s.directory); err != nil {
+		return receipt, unwritable(err)
+	}
+	if err := s.write(journalName, journal); err != nil {
+		return receipt, err
+	}
+	return i.commit(ctx, s, journal, workspace.Root)
+}
+
+// finish completes the commit of an earlier process, in every mode, and then deletes what other transfers left.
+func (i *invocation) finish(ctx context.Context, s store, r request, workspace wire.BaselineWorkspace) error {
+	journal, found, err := s.journal()
+	if err != nil {
+		return err
+	}
+	if found {
+		i.log("finishing the interrupted restore of %s", journal.Receipt.Reference)
+		_, err := i.commit(ctx, s, journal, workspace.Root)
+		var rejected *spoiled
+		if errors.As(err, &rejected) {
+			if r.mode != wire.BaselineModeOff {
+				return refused(r.plan(rejected.observation, rejected.detail, nil))
+			}
+			i.log("the interrupted restore was removed: %v", rejected)
+		} else if err != nil {
+			return err
+		}
+	}
+	return s.sweep()
+}
+
+// reuse answers from the receipt alone, so a resume needs no network. A receipt applies to the same reference on the
+// same machine, while everything that it restored is still there.
+func reuse(s store, r request, workspace wire.BaselineWorkspace) (settled, bool, error) {
+	if r.mode == wire.BaselineModeOff || r.reference == "" {
+		return settled{}, false, nil
+	}
+	receipt, found, err := s.receipt()
+	if err != nil || !found || receipt.Reference != r.reference || receipt.Machine != workspace.Machine {
+		return settled{}, false, err
+	}
+	if receipt.Donor != "" && !workspace.Prepared && !workspace.Seedable {
+		return settled{}, false, nil
+	}
+	for _, restored := range receipt.Restored {
+		if restored.Target == "" {
+			continue
+		}
+		if present, err := exists(restored.Target); !present || err != nil {
+			return settled{}, false, err
+		}
+	}
+	plan := r.resumed(receipt)
+	return settled{plan, &receipt}, true, refused(plan)
+}
+
+// resumed is the plan of a machine that holds this receipt. A partial restore satisfies only `auto`.
+func (r request) resumed(receipt wire.BaselineReceipt) wire.BaselinePlan {
+	var candidates []wire.BaselineCandidate
+	for _, restored := range receipt.Restored {
+		candidates = append(candidates, wire.NewBaselineCandidate(restored.Blob, []wire.BaselineComponentKind{},
+			[]wire.BaselineRejection{}))
+	}
+	candidates = slices.Concat(candidates, receipt.Rejected)
+	observed := wire.BaselineObservationAlreadyRestored
+	if len(receipt.Rejected) > 0 && r.mode == wire.BaselineModeRequired {
+		observed = wire.BaselineObservationPartlyCompatible
+	}
+	plan := r.plan(observed, summary(candidates), candidates)
+	plan.Digest, plan.Source, plan.TransferBytes = &receipt.Digest, &receipt.Source, 0
+	return plan
+}
+
+// prepare makes a workspace ready: restore, generated sources, then the wait for a settled Host.
+func (i *invocation) prepare(ctx context.Context, r request) (wire.BaselinePreparation, error) {
+	var none wire.BaselinePreparation
+	before, err := i.describe(ctx)
+	if err != nil {
+		return none, err
+	}
+	r = r.under(before.Settings)
+	baseline, err := i.restore(ctx, r, before)
+	if err != nil {
+		return none, err
+	}
+	i.report(baseline.plan)
+	// A policy's generated sources are never in a baseline, and the first import needs them.
+	if !before.Prepared {
+		if err := i.gradle(ctx, before, before.Settings.Generate); err != nil {
+			return none, err
+		}
+	}
+	if err := i.settleWorkspace(ctx, before); err != nil {
+		return none, err
+	}
+	after, err := i.describe(ctx)
+	if err != nil {
+		return none, err
+	}
+	use := indexUse(baseline.receipt, before, after)
+	result := wire.NewBaselinePreparation(wire.BaselineSchemaVersion, baseline.plan, use,
+		wire.BaselinePreparationGradleHome(after.GradleHome))
+	if use == wire.BaselineIndexUseNotUsed {
+		detail := "the workspace of " + after.Root + " did not start from the restored index"
+		if r.mode == wire.BaselineModeRequired {
+			return result, reject(IndexNotUsed, "Run `kast reset` for a new store, then run the same command again.", "%s", detail)
+		}
+		i.log("%s", detail)
+	}
+	return result, nil
+}
+
+// indexUse reads the workspace's own record. The first workspace after a restore must have the imported donor. A later
+// one can start from the more recent index of an earlier workspace.
+func indexUse(receipt *wire.BaselineReceipt, before, after wire.BaselineWorkspace) wire.BaselineIndexUse {
+	switch {
+	case receipt == nil || receipt.Donor == "":
+		return wire.BaselineIndexUseNotRestored
+	case after.SeededFrom == "":
+		return wire.BaselineIndexUseNotUsed
+	case after.SeededFrom == receipt.Donor || before.Prepared || before.Seedable:
+		return wire.BaselineIndexUseUsed
+	default:
+		return wire.BaselineIndexUseNotUsed
+	}
+}

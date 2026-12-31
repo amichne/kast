@@ -1,0 +1,273 @@
+package baseline
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/amichne/kast/frontend/internal/baseline/archive"
+	"github.com/amichne/kast/frontend/internal/baseline/source"
+	"github.com/amichne/kast/frontend/internal/wire"
+)
+
+// buildAttempts and buildPause bound the repetition of a producer's build. A repository server that limits requests
+// answers again after a pause, and Gradle keeps what it already downloaded.
+const (
+	buildAttempts = 3
+	buildPause    = 30 * time.Second
+)
+
+// produce prepares the checkout, saves its index, packs its Gradle home and writes one local layout.
+func (i *invocation) produce(ctx context.Context, o options) error {
+	if o.output == "" {
+		return reject(UsageRejected, usage, "--output names the new directory")
+	}
+	output := o.output
+	if !filepath.IsAbs(output) {
+		output = filepath.Join(i.caller, output)
+	}
+	if found, err := exists(output); found || err != nil {
+		return reject(OutputUnfit, "Name a directory that does not exist.", "%s exists already", output)
+	}
+	workspace, err := i.describe(ctx)
+	if err != nil {
+		return err
+	}
+	revision, err := i.sourceOf(ctx, workspace.Root)
+	if err != nil {
+		return err
+	}
+	tasks := append(append([]string{}, workspace.Settings.Prepare...), workspace.Settings.Generate...)
+	if len(workspace.Settings.Prepare) == 0 {
+		i.log("%s names no \"prepare\" task, so the baseline holds only what the IDE import resolves; "+
+			"an offline Gradle build can need more", policyName)
+	}
+	if err := i.repeated(ctx, func() error { return i.gradle(ctx, workspace, tasks) }); err != nil {
+		return err
+	}
+	if err := i.settleWorkspace(ctx, workspace); err != nil {
+		return err
+	}
+	if err := i.ready(ctx, workspace); err != nil {
+		return err
+	}
+	// The files stay on the file system of the output, because the layout takes them by rename.
+	private, err := os.MkdirTemp(filepath.Dir(output), ".kast-baseline-")
+	if err != nil {
+		return unwritable(err)
+	}
+	defer os.RemoveAll(private)
+	index := filepath.Join(private, "index.zip")
+	if err := i.kast(ctx, workspace, "index", "export", "--workspace", workspace.Root, "--output", index); err != nil {
+		return err
+	}
+	// A daemon can still write to the Gradle home. One that does not stop is found by the pack, which reads twice.
+	if err := i.wrapper(ctx, workspace, "--stop"); err != nil {
+		return err
+	}
+	blobs, layers, err := i.pack(ctx, workspace, private, index)
+	if err != nil {
+		return err
+	}
+	if after, err := i.sourceOf(ctx, workspace.Root); err != nil {
+		return err
+	} else if after != revision {
+		return reject(SourceUnfit, retryAdvice, "the checkout moved from %s to %s", revision.Revision, after.Revision)
+	}
+	config, err := i.compose(ctx, workspace, revision, blobs, index)
+	if err != nil {
+		return err
+	}
+	digest, err := source.WriteLayout(output, source.Variant{Platform: workspace.Platform, StoreRoot: workspace.StoreRoot},
+		config, layers)
+	if err != nil {
+		return reject(OutputUnfit, "Correct the cause, then run the same command again.", "%v", err)
+	}
+	var total int64
+	for _, blob := range blobs {
+		total += blob.Bytes
+	}
+	if i.json {
+		production := wire.NewBaselineProduced(wire.BaselineSchemaVersion, wire.BaselineProducedReference("oci:"+output),
+			wire.BaselineProducedDigest(digest), revision, blobs)
+		return i.document(production)
+	}
+	fmt.Fprintf(i.out, "Baseline: oci:%s\nDigest: %s\nSource: %s at %s\n", output, digest, revision.Repository, revision.Revision)
+	for _, blob := range blobs {
+		fmt.Fprintf(i.out, "  %-22s %10s, %s on disk\n", blob.Kind, size(blob.Bytes), size(blob.ExpandedBytes))
+	}
+	_, err = fmt.Fprintf(i.out, "Transfer: %s\n", size(total))
+	return err
+}
+
+func (i *invocation) repeated(ctx context.Context, build func() error) error {
+	for attempt := 1; ; attempt++ {
+		err := build()
+		var failed *Rejection
+		if !errors.As(err, &failed) || failed.Failure != BuildFailed || attempt == buildAttempts {
+			return err
+		}
+		i.log("attempt %d of %d failed; trying again in %s", attempt, buildAttempts, buildPause)
+		i.effects.Pause(ctx, buildPause)
+	}
+}
+
+// ready asks for the policy's declaration. Its answer must be complete.
+func (i *invocation) ready(ctx context.Context, workspace wire.BaselineWorkspace) error {
+	wanted := workspace.Settings.Readiness
+	if wanted.Name == "" {
+		return nil
+	}
+	var answer bytes.Buffer
+	status, err := i.effects.Run(ctx, workspace.Root, nil, &answer,
+		i.executable, "uses", "--name", wanted.Name, "--file", wanted.File)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil || status != 0 {
+		_, _ = i.effects.Log.Write(answer.Bytes())
+		return reject(EvidenceMissing, "Correct \"readiness\" in "+policyName+", or the cause above.",
+			"`kast uses --name %s --file %s` gave no complete answer", wanted.Name, wanted.File)
+	}
+	return nil
+}
+
+// sourceOf names the commit that a baseline is made from. A changed tracked file would make that claim false.
+func (i *invocation) sourceOf(ctx context.Context, root string) (found wire.BaselineSource, err error) {
+	git := func(arguments ...string) (string, error) {
+		var answer bytes.Buffer
+		status, err := i.effects.Run(ctx, root, nil, &answer, append([]string{"git"}, arguments...)...)
+		if err == nil && status != 0 {
+			err = fmt.Errorf("git %s ended with status %d", arguments[0], status)
+		}
+		return strings.TrimSpace(answer.String()), err
+	}
+	const next = "Produce a baseline from a clean Git checkout with a remote."
+	revision, err := git("rev-parse", "HEAD")
+	if err != nil {
+		return found, reject(SourceUnfit, next, "%v", err)
+	}
+	changed, err := git("status", "--porcelain", "--untracked-files=no")
+	if err != nil || changed != "" {
+		return found, reject(SourceUnfit, next, "the checkout has changed files: %.300s", changed)
+	}
+	remote, err := git("remote", "get-url", "origin")
+	if err != nil {
+		return found, reject(SourceUnfit, next, "the checkout has no remote named origin")
+	}
+	return wire.NewBaselineSource(wire.BaselineSourceRepository(withoutCredential(remote)),
+		wire.BaselineSourceRevision(revision)), nil
+}
+
+// withoutCredential keeps an address that people can open. A remote can carry a token in its user part.
+func withoutCredential(remote string) string {
+	address, err := url.Parse(remote)
+	if err != nil || address.Host == "" {
+		// The short SSH form, such as git@host:owner/name, holds no secret.
+		_, rest, found := strings.Cut(remote, "@")
+		if found {
+			return rest
+		}
+		return remote
+	}
+	address.User, address.RawQuery, address.Fragment = nil, "", ""
+	return address.String()
+}
+
+// pack writes one file for each component that the Gradle home has. The product refuses the index when it needs a
+// component that is absent.
+func (i *invocation) pack(ctx context.Context, workspace wire.BaselineWorkspace, private, index string) (
+	blobs []wire.BaselineBlob, layers []source.LayoutBlob, err error) {
+	packed := make([]*wire.BaselineBlob, len(gradleComponents))
+	var transfers []func(context.Context) error
+	for position, kind := range gradleComponents {
+		selected, err := selection(kind, workspace.GradleVersion)
+		if err != nil {
+			return nil, nil, reject(SourceUnfit, "Add a Gradle wrapper that names a release.", "%v", err)
+		}
+		transfers = append(transfers, func(ctx context.Context) error {
+			started := time.Now()
+			blob, err := packComponent(ctx, workspace.GradleHome, filepath.Join(private, string(kind)), kind, selected)
+			var absent *archive.Rejection
+			if errors.As(err, &absent) && absent.Failure == archive.ComponentAbsent {
+				return nil
+			}
+			if err == nil {
+				packed[position] = &blob
+				i.log("%s: %s in %.1f s", kind, size(blob.Bytes), time.Since(started).Seconds())
+			}
+			return err
+		})
+	}
+	if err := together(ctx, transfers); err != nil {
+		var unfit *archive.Rejection
+		if errors.As(err, &unfit) && unfit.Failure != archive.Interrupted {
+			return nil, nil, reject(SourceUnfit, retryAdvice, "%v", unfit)
+		}
+		return nil, nil, err
+	}
+	for position, kind := range gradleComponents {
+		if packed[position] != nil {
+			blobs = append(blobs, *packed[position])
+			layers = append(layers, source.LayoutBlob{MediaType: mediaGradle, Path: filepath.Join(private, string(kind))})
+		}
+	}
+	found, err := indexSummary(index)
+	if err != nil {
+		return nil, nil, unwritable(err)
+	}
+	info, err := os.Stat(index)
+	if err != nil {
+		return nil, nil, unwritable(err)
+	}
+	// The content of the index is the digest of its file.
+	blobs = append(blobs, wire.NewBaselineBlob(wire.BaselineComponentKindWorkspaceIndex,
+		wire.BaselineBlobDigest("sha256:"+found.Content), info.Size(), found.ExpandedBytes, found.Entries,
+		wire.BaselineBlobContent(found.Content)))
+	return blobs, append(layers, source.LayoutBlob{MediaType: mediaIndex, Path: index}), nil
+}
+
+func packComponent(ctx context.Context, home, path string, kind wire.BaselineComponentKind, selected archive.Selection) (
+	blob wire.BaselineBlob, err error) {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return blob, unwritable(err)
+	}
+	hash := sha256.New()
+	found, err := archive.Pack(ctx, io.MultiWriter(file, hash), home, selected)
+	length, measured := file.Seek(0, io.SeekCurrent)
+	if closed := errors.Join(measured, file.Close()); err == nil && closed != nil {
+		err = unwritable(closed)
+	}
+	if err != nil {
+		return blob, err
+	}
+	return wire.NewBaselineBlob(kind, wire.BaselineBlobDigest("sha256:"+hex.EncodeToString(hash.Sum(nil))), length,
+		found.ExpandedBytes, found.Entries, wire.BaselineBlobContent(found.Content)), nil
+}
+
+// compose returns the manifest, which only the product writes.
+func (i *invocation) compose(ctx context.Context, workspace wire.BaselineWorkspace, revision wire.BaselineSource,
+	blobs []wire.BaselineBlob, index string) ([]byte, error) {
+	production, err := json.Marshal(wire.NewBaselineProduction(wire.BaselineSchemaVersion, revision, blobs,
+		wire.BaselineProductionIndex(index)))
+	if err != nil {
+		return nil, unwritable(err)
+	}
+	var manifest jsontext.Value
+	if err := i.askAbout(ctx, production, &manifest, "compose", workspace.Root); err != nil {
+		return nil, err
+	}
+	return manifest, nil
+}

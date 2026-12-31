@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/amichne/kast/frontend/internal/agent"
+	"github.com/amichne/kast/frontend/internal/baseline"
 	"github.com/amichne/kast/frontend/internal/install"
 	"github.com/amichne/kast/frontend/internal/reset"
 	"github.com/amichne/kast/frontend/internal/terminal"
@@ -54,6 +55,9 @@ type Process struct {
 	Install func(ctx context.Context, home, platform string, arguments []string, out, log io.Writer) error
 	// Agent performs `kast agent` on one installation, which is empty when none was found.
 	Agent func(ctx context.Context, installation string, arguments []string, in io.Reader, out io.Writer) error
+	// Baseline performs `kast baseline` and `kast workspace prepare` with one installed product.
+	Baseline func(ctx context.Context, product baseline.Product, executable, directory string, environment []string,
+		arguments []string, out, log io.Writer) error
 }
 
 // Run executes one invocation and returns the process status. The coordinator serves public queries, a reset runs here,
@@ -115,6 +119,9 @@ func Run(process Process) int {
 		return failure.Status()
 	}
 	parsed := parseInvocation(process.Arguments)
+	if parsed.entry == "management" && baseline.Claims(parsed.arguments) {
+		return runBaseline(catalog, installation, parsed, process)
+	}
 	if !catalog.servedByCoordinator(parsed) {
 		if process.Capture != nil && catalog.runsAsChild(parsed) && catalog.presented(process, parsed.arguments) {
 			return runChild(catalog, installation, parsed, process, environment)
