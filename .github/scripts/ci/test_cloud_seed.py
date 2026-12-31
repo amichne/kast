@@ -102,6 +102,9 @@ case "$url" in
   *) exit 91 ;;
 esac
 echo "$name" >> "$HOME/requests"
+# Each document is first unknown as often as false-404 says, although the registry has it.
+if [[ -f $HOME/false-404 && $name != token ]] \
+  && (( $(grep -cFx "$name" "$HOME/requests") <= $(< "$HOME/false-404") )); then exit 22; fi
 if [[ " $* " == *" --output "* ]]; then
   while [[ $1 != --output ]]; do shift; done
   cp "$HOME/registry/$name" "$2"
@@ -324,6 +327,20 @@ esac
         layer = self.layer()
         self.assertIn("SEED_INTEGRITY", self.restore(layer, bad_config=True).stderr)
         self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_a_false_404_does_not_lose_a_seed(self) -> None:
+        self.command("sleep", 'echo "$1" >> "$HOME/waits"')
+        (self.home / "false-404").write_text("2")
+        result = self.restore(self.layer(), platform_list=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / "waits").read_text().split(), ["1", "2"] * 4)  # list, manifest, config, layer
+
+    def test_a_seed_that_stays_absent_is_a_miss(self) -> None:
+        self.command("sleep", 'echo "$1" >> "$HOME/waits"')
+        (self.home / "false-404").write_text("99")
+        result = self.restore(self.layer(), "restore")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual((self.home / "waits").read_text().split(), ["1", "2", "4"])
 
     def test_paths_are_checked_before_downloading(self) -> None:
         self.labels["io.github.amichne.kast.seed.store"] = "/different"
