@@ -59,7 +59,7 @@ jobs:
       - name: Install the task runner
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: uv
+          install_args: uv node
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -71,6 +71,10 @@ jobs:
 
       - name: Test CI decisions
         run: mise run ci:decisions
+
+      # Here and not in a selected job, so no scope can omit it.
+      - name: Reject stale generated files
+        run: mise run ci:generated
 
       - name: Select checks
         id: scope

@@ -56,8 +56,18 @@ A file that the generator writes without an attribute fails as `WROTE_UNATTRIBUT
 An attributed file that it does not write fails as `NOT_WRITTEN`.
 An output with different bytes fails as `STALE`.
 
-The artifacts are `installer`, `query-projections`, `glossary`, `verification-graph`, `platform-lines`, `declared-effect-schemas`, `go-contracts`, `checkout-skill`, and `overview-figures`.
+The artifacts are `installer`, `query-projections`, `glossary`, `verification-graph`, `platform-lines`, `declared-effect-schemas`, `go-contracts`, `checkout-skill`, `recipe-rejections`, and `overview-figures`.
 Recorded evidence that no generator reproduces carries `generator=recorded`, as in `config/kotlin-semantic-coverage/.gitattributes`.
+
+CI rejects a stale generated file. Each artifact in `generated.py` names its check:
+
+- `Proof`: `mise run ci:generated` proves the artifact in the `Select validation scope` job.
+  Every CI run requires that job, so no scope omits the proof.
+  These artifacts are `installer`, `query-projections`, `glossary`, `platform-lines`, `checkout-skill`, `recipe-rejections`, and `overview-figures`.
+- `GateTask`: the generator needs Gradle, so a Gradle task of the source job compares the outputs.
+  `:verifyVerificationGraph` checks `verification-graph`, `:cli:check` checks `declared-effect-schemas`, and `:frontendTest` checks `go-contracts`.
+  A test requires each source of these artifacts to select its task or the complete gate.
+
 To add a generator, add its artifact to `generated.py`, then run `mise run generated <artifact>` with no attributes.
 Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.
 
@@ -81,7 +91,7 @@ The CI task descriptions identify host and artifact requirements. Publication ta
 | `mise run fast` | Cheap checks before Gradle, on an uncommitted tree |
 | `mise run module :distribution:cli` | One module's quality guards and unit tests |
 | `mise run affected` | The source obligations of this branch's change against `origin/main` |
-| `mise run ci:pr` | Decisions, documentation, and complete source obligations, in that order |
+| `mise run ci:pr` | Generated files, decisions, documentation, and complete source obligations, in that order |
 | `mise run ci:pr-full` | `ci:pr`, the portable container suites, and the macOS reset adapters |
 
 Brackets in the task list name what a task needs beyond the pinned toolchain.

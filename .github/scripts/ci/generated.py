@@ -53,10 +53,27 @@ class Artifact(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class Proof:
+    """`mise run ci:generated` proves the artifact in the scope job, which every CI run requires."""
+
+
+@dataclass(frozen=True, slots=True)
+class GateTask:
+    """The generator needs Gradle, so this task of the source job compares the outputs instead."""
+
+    task: str
+
+
+CiCheck = Proof | GateTask
+
+
+@dataclass(frozen=True, slots=True)
 class Generator:
     sources: tuple[str, ...]
     prepare: tuple[tuple[str, ...], ...]
     write: tuple[tuple[str, ...], ...]
+    # Required, so a new artifact cannot be added without a decision on what rejects a stale copy in CI.
+    ci: CiCheck
 
 
 DOCS_PYTHON = ("uv", "run", "--locked", "--project", "docs/internal/tooling", "python")
@@ -71,17 +88,17 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.INSTALLER:
             return Generator(("packaging/internal/bootstrap/bootstrap.sh.in",), (), (
                 ("uv", "run", "--locked", "--project", "packaging", "python",
-                 "packaging/internal/bootstrap/generate_bootstrap.py"),))
+                 "packaging/internal/bootstrap/generate_bootstrap.py"),), Proof())
         case Artifact.QUERY_PROJECTIONS:
             return Generator(
                 ("kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json",
                  "kotlin/apps/control/src/main/resources/query-delivery.schema.json"),
-                (), (("python3", "packaging/internal/query/generate-public-query.py"),))
+                (), (("python3", "packaging/internal/query/generate-public-query.py"),), Proof())
         case Artifact.GLOSSARY:
             return Generator(("docs/glossary.json",), (), (
                 (*DOCS_PYTHON, "docs/internal/tooling/check_glossary.py", "docs/glossary.json",
                  "--render", "docs/GLOSSARY.md"),
-            ))
+            ), Proof())
         case Artifact.VERIFICATION_GRAPH:
             projects = parse_projects((ROOT / "gradle/projects.tsv").read_text())
             return Generator(("settings.gradle.kts", "build.gradle.kts", "gradle/projects.tsv", "gradle/libs.versions.toml",
@@ -89,34 +106,41 @@ def generator(artifact: Artifact) -> Generator:
                                  ("./gradlew", "--console=plain", "generateVerificationGraph"),
                                  ("python3", ".github/scripts/ci/verification_plan.py",
                                   "--write-generated", "build/reports/ci/verification-graph.json"),
-                             ))
+                             ), GateTask(":verifyVerificationGraph"))
         case Artifact.PLATFORM_LINES:
             return Generator(("packaging/internal/composition/composition_platform.py",), (),
-                             (("python3", "packaging/internal/composition/generate_platform_lines.py"),))
+                             (("python3", "packaging/internal/composition/generate_platform_lines.py"),), Proof())
         case Artifact.DECLARED_EFFECT_SCHEMAS:
             # The published schemas are generated from the serializers that admit declared effect sets and manifests.
             return Generator(
                 ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetDocuments.kt",
                  "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/effects/DeclaredEffectSetSchemas.kt"),
-                (), (("./gradlew", "--console=plain", ":cli:generateDeclaredEffectSetSchemas"),))
+                (), (("./gradlew", "--console=plain", ":cli:generateDeclaredEffectSetSchemas"),),
+                GateTask(":cli:check"))
         case Artifact.GO_CONTRACTS:
             # The Go types of each JSON file that Go and the JVM share.
             return Generator(
                 ("kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/wire/",
                  "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt",
                  "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/InstallationManifest.kt"),
-                (), (("./gradlew", "--console=plain", ":cli:writeGoContracts"),))
+                (), (("./gradlew", "--console=plain", ":cli:writeGoContracts"),), GateTask(":frontendTest"))
         case Artifact.CHECKOUT_SKILL:
             # The checkout copy of the shipped skill, which agents find under `.agents/skills`.
-            return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),))
+            return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),),
+                             Proof())
         case Artifact.RECIPE_REJECTIONS:
             # The shell function that prints each kast-recipe rejection, from the schema that defines them.
             return Generator(("packaging/internal/recipe/",), (),
-                             (("python3", "packaging/internal/recipe/generate_recipe_rejections.py"),))
+                             (("python3", "packaging/internal/recipe/generate_recipe_rejections.py"),), Proof())
         case Artifact.OVERVIEW_FIGURES:
             # The SVG figures of the overview page, with code highlighted by the pinned Pierre themes.
             return Generator(("docs/internal/tooling/figures/",), (npm_install("docs/internal/tooling/figures"),),
-                             (("node", "docs/internal/tooling/figures/render.mjs"),))
+                             (("node", "docs/internal/tooling/figures/render.mjs"),), Proof())
+
+
+def ci_proofs() -> tuple[Artifact, ...]:
+    """The artifacts that the scope job proves. A Gradle task of the source job checks each other one."""
+    return tuple(artifact for artifact in Artifact if isinstance(generator(artifact).ci, Proof))
 
 
 class Executor(Protocol):
@@ -444,12 +468,17 @@ def run_writes(root: Path, selected: Sequence[Artifact], executor: Executor) -> 
 
 def main(arguments: Sequence[str] | None = None, root: Path = ROOT, executor: Executor = execute) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    _ = parser.add_argument("--write", action="store_true", help="run the generators in place instead of proving them")
+    mode = parser.add_mutually_exclusive_group()
+    _ = mode.add_argument("--write", action="store_true", help="run the generators in place instead of proving them")
+    _ = mode.add_argument("--ci", action="store_true",
+                          help="prove every artifact whose generator needs no Gradle; the source job checks the others")
     _ = parser.add_argument("artifacts", nargs="*", choices=[artifact.value for artifact in Artifact],
                             metavar="ARTIFACT", help=f"any of: {', '.join(artifact.value for artifact in Artifact)}; default all")
     args = parser.parse_args(arguments)
     names: list[str] = args.artifacts
-    selected = tuple(Artifact(name) for name in names) or tuple(Artifact)
+    if args.ci and names:
+        parser.error("--ci selects the artifacts itself")
+    selected = ci_proofs() if args.ci else tuple(Artifact(name) for name in names) or tuple(Artifact)
     if shutil.which("git") is None:
         print(f"generated: {REJECTED} git is not on PATH", flush=True)
         return 1
