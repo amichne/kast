@@ -1,0 +1,37 @@
+name: Baseline experiment
+on:
+  push:
+    branches: [feature/baseline-rehearsal-6603]
+    paths: [.github/workflows/baseline-experiment.yml]
+permissions: {}
+jobs:
+  kotlinpoet-index:
+    permissions: {contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 299e1a09619929d0176aee7e7ebc9f229e4a80d6
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      # The spaces make each call its own concurrency group.
+      homes: '["/home/runner"]'
+      experiment_repository: square/kotlinpoet
+      experiment_ref: 0f21f81084abc86c406e915137b070936e2e7516
+      experiment_find: escapeIfNecessary
+      experiment_tag: kotlinpoet-0f21f8108-linux-kast-299e1a096-rehearsal-index
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": false, "prepare": [":kotlinpoet:compileKotlinJvm", ":interop:ksp:test-processor:compileKotlin"],
+         "readiness": {"name": "FileSpec", "file": "@FILESPEC@"}}
+  kotlinpoet-model:
+    permissions: {contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 299e1a09619929d0176aee7e7ebc9f229e4a80d6
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      # The spaces make each call its own concurrency group.
+      homes: '["/home/runner" ]'
+      experiment_repository: square/kotlinpoet
+      experiment_ref: 0f21f81084abc86c406e915137b070936e2e7516
+      experiment_find: escapeIfNecessary
+      experiment_tag: kotlinpoet-0f21f8108-linux-kast-299e1a096-rehearsal-model
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": true, "prepare": [":kotlinpoet:compileKotlinJvm", ":interop:ksp:test-processor:compileKotlin"],
+         "readiness": {"name": "FileSpec", "file": "@FILESPEC@"}}

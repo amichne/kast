@@ -50,6 +50,38 @@ produce() {
   python3 -I "$here/publication.py" scan "$output/layout" "$secret"
 }
 
+evidence() {
+  mkdir -p "$EVIDENCE"
+  # shellcheck disable=SC2016
+  run bash -c 'cd "$HOME" && find . -type d -path "*state/log" 2>/dev/null | tar -czf - -T - 2>/dev/null' \
+    > "$EVIDENCE/$1.tgz" || true
+}
+
+now() { python3 -c 'import time; print(time.time())'; }
+
+answer() {
+  local place=$1 began
+  began=$(now)
+  # shellcheck disable=SC2016
+  run bash -c 'cd "$1" && exec kast find "$2"' find "$2" "$EVIDENCE_FIND" > "$EVIDENCE/find-$place.json" || echo "FIND_FAILED $place"
+  python3 -c 'import sys; print("evidence: find", sys.argv[1], round(float(sys.argv[3]) - float(sys.argv[2]), 2), "s")' "$place" "$began" "$(now)"
+  head -c 3000 "$EVIDENCE/find-$place.json"; echo
+}
+
+second() {
+  local other
+  other=$home/second-checkout
+  answer restored "$workspace"
+  run kast stop --workspace "$workspace"
+  run git -C "$checkout" worktree add --detach "$other" HEAD
+  [[ ! -e $checkout/kast-baseline.json ]] || run cp "$checkout/kast-baseline.json" "$other/"
+  echo "evidence: second worktree starts $(date -u +%FT%T)"
+  run kast workspace prepare --workspace "$other" --from "$reference" --baseline required --json
+  echo "evidence: second worktree is ready $(date -u +%FT%T)"
+  answer second "$other"
+  evidence second
+}
+
 verify() {
   local layout checkout workspace reference answer request
   layout=$(cd "$1" && pwd -P)
@@ -77,7 +109,10 @@ sys.exit(0 if (plan["decision"], plan.get("digest")) == ("RESTORE", sys.argv[1])
     echo "NETWORK_PRESENT: the consumer still reaches the network" >&2
     exit 1
   fi
-  run kast baseline verify --workspace "$workspace" --from "$reference"
+  status=0
+  run kast baseline verify --workspace "$workspace" --from "$reference" || status=$?
+  evidence verified
+  (( status == 0 )) || exit "$status"
   # A resume reads only its receipt, and keeps the work of a developer.
   # shellcheck disable=SC2016 # The consumer expands these.
   run bash -euo pipefail -c 'cd "$1"
@@ -95,6 +130,8 @@ sys.exit(0 if result["plan"]["decision"] == "REUSE" else "RESUME_REPEATED: " + r
 ' <<< "$answer"
   # shellcheck disable=SC2016
   run bash -euo pipefail -c 'cd "$1"; { git status --porcelain; git diff; cat kast-untracked.txt; } | cmp - /tmp/before' resume "$checkout"
+  evidence resumed
+  [[ -z ${EVIDENCE_FIND:-} ]] || second || echo "EVIDENCE_INCOMPLETE"
 }
 
 case ${1:-} in
