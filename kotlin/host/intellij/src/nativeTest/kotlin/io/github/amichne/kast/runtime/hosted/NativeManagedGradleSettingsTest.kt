@@ -10,7 +10,7 @@ import io.github.amichne.kast.runtime.hosted.lifecycle.GradleHomeFiles
 import io.github.amichne.kast.runtime.hosted.lifecycle.GradleLibraryRefresh
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.compareGradleSettings
-import io.github.amichne.kast.runtime.hosted.lifecycle.refreshRecreatedJars
+import io.github.amichne.kast.runtime.hosted.lifecycle.refreshRecreatedLibraries
 import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -31,9 +31,9 @@ class NativeManagedGradleSettingsTest : NativeSmartModeFixtureTest() {
         Files.createDirectories(jar.parent)
         Files.createFile(jar)
         assertNull(local.findFileByNioFile(jar))
-        assertEquals(GradleLibraryRefresh.REFRESHED, refreshRecreatedJars(sequenceOf(jar)))
+        assertEquals(GradleLibraryRefresh.REFRESHED, refreshRecreatedLibraries(sequenceOf(jar)))
         assertNotNull(local.findFileByNioFile(jar))
-        assertEquals(GradleLibraryRefresh.UNCHANGED, refreshRecreatedJars(sequenceOf(jar)))
+        assertEquals(GradleLibraryRefresh.UNCHANGED, refreshRecreatedLibraries(sequenceOf(jar)))
     }
 
     fun testUnchangedGradleUserPropertiesKeepTheImportedModel() = runBlocking {

@@ -36,6 +36,9 @@ class ManagedGradleLibraryReuseTest {
     private val cache: Path
         get() = directory.resolve("caches")
 
+    private val checkout: Path
+        get() = directory.resolve("checkout")
+
     @Test
     fun `library paths are checked on the file system of the Gradle cache`() {
         FileSystems.newFileSystem(directory.resolve("files.zip"), mapOf("create" to "true")).use { fileSystem ->
@@ -43,9 +46,15 @@ class ManagedGradleLibraryReuseTest {
             val jar = cacheRoot.resolve("lib.jar")
             val _ = dependency(jar)
 
-            assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, cachedGradleLibraryReuse(project, cacheRoot))
+            assertEquals(
+                ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE,
+                libraryReuse(project, cacheRoot, cacheRoot.resolveSibling("checkout")),
+            )
             Files.createFile(jar)
-            assertEquals(ManagedImportReuse.CURRENT, cachedGradleLibraryReuse(project, cacheRoot))
+            assertEquals(
+                ManagedImportReuse.CURRENT,
+                libraryReuse(project, cacheRoot, cacheRoot.resolveSibling("checkout")),
+            )
         }
     }
 
@@ -57,10 +66,10 @@ class ManagedGradleLibraryReuseTest {
         Files.createDirectories(second.parent)
         Files.createFile(first)
         val _ = dependency(first)
-        assertEquals(ManagedImportReuse.CURRENT, cachedGradleLibraryReuse(project, cache))
+        assertEquals(ManagedImportReuse.CURRENT, libraryReuse(project, cache, checkout))
 
         Files.move(first, second)
-        assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, cachedGradleLibraryReuse(project, cache))
+        assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, libraryReuse(project, cache, checkout))
     }
 
     @Test
@@ -70,7 +79,25 @@ class ManagedGradleLibraryReuseTest {
         val source = Files.createFile(jar.resolveSibling("lib-sources.jar"))
         dependency(jar, LibraryLevel.MODULE).addPath(LibraryPathType.SOURCE, source.toString())
 
-        assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, cachedGradleLibraryReuse(project, cache))
+        assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, libraryReuse(project, cache, checkout))
+    }
+
+    @Test
+    fun `a multiplatform library that the import wrote into another checkout requires an import`() {
+        val metadata = checkout.resolve(".kotlin/metadata/kotlinTransformedMetadataLibraries")
+        val klib = metadata.resolve("org.jetbrains.kotlin-kotlin-stdlib-2.4.10-commonMain-pEpArg.klib")
+        val _ = dependency(klib)
+        assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, libraryReuse(project, cache, checkout))
+
+        Files.createDirectories(metadata)
+        Files.createFile(klib)
+        assertEquals(ManagedImportReuse.CURRENT, libraryReuse(project, cache, checkout))
+    }
+
+    @Test
+    fun `an evicted klib of the Gradle cache requires an import`() {
+        val _ = dependency(cache.resolve("modules-2/files-2.1/example/lib-js/1/hash/lib-js.klib"))
+        assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, libraryReuse(project, cache, checkout))
     }
 
     @Test
@@ -81,10 +108,10 @@ class ManagedGradleLibraryReuseTest {
             addPath(LibraryPathType.SOURCE, jar.resolveSibling("lib-sources.jar").toString())
             addPath(LibraryPathType.DOC, jar.resolveSibling("lib-javadoc.jar").toString())
         }
-        val _ = dependency(directory.resolve("build/libs/output.jar"))
+        val _ = dependency(checkout.resolve("build/libs/output.jar"))
         val _ = dependency(directory.resolve("caches-other/output.jar"))
 
-        assertEquals(ManagedImportReuse.CURRENT, cachedGradleLibraryReuse(project, cache))
+        assertEquals(ManagedImportReuse.CURRENT, libraryReuse(project, cache, checkout))
     }
 
     @Test
@@ -119,6 +146,9 @@ class ManagedGradleLibraryReuseTest {
             openedAfterImport(failure, { error("No model to refresh") }) { error("No model to admit") },
         )
     }
+
+    private fun libraryReuse(structure: DataNode<ProjectData>, cache: Path, checkout: Path) =
+        importedLibraryReuse(structure, ImportedLibraryPlaces(cache = cache, checkout = checkout))
 
     private fun dependency(jar: Path, level: LibraryLevel = LibraryLevel.PROJECT): LibraryData {
         val library = LibraryData(gradle, jar.fileName.toString())

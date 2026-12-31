@@ -231,23 +231,44 @@ private suspend fun compareGradleInputs(
         )
     if (settings != ManagedImportReuse.CURRENT) return settings
     return withContext(Dispatchers.IO) {
-        cachedGradleLibraryReuse(structure, gradleHome.home.resolve("caches"))
+        importedLibraryReuse(structure, ImportedLibraryPlaces.of(root, gradleHome.home))
     }
 }
 
-private fun gradleLibraryJars(structure: DataNode<ProjectData>, cache: Path): Sequence<Path> =
-    ExternalSystemApiUtil.findAllRecursively(structure, ProjectKeys.LIBRARY_DEPENDENCY)
-        .asSequence()
-        .flatMap { it.data.target.getPaths(LibraryPathType.BINARY) }
-        .filter { it.endsWith(".jar", ignoreCase = true) }
-        .distinct()
-        .map { cache.fileSystem.getPath(it).normalize() }
-        .filter { it.startsWith(cache) }
+/** Where an import puts the binary files of the libraries that its model names. */
+internal class ImportedLibraryPlaces(private val cache: Path, private val checkout: Path) {
+    /**
+     * Gradle resolves each JAR and klib into [cache]. The Kotlin plugin also extracts the common source sets of a
+     * multiplatform library into klibs below [checkout], so a model that came from another checkout names files that
+     * only an import writes. A JAR below [checkout] is a project output, which an import does not write.
+     */
+    fun libraries(structure: DataNode<ProjectData>): Sequence<Path> =
+        ExternalSystemApiUtil.findAllRecursively(structure, ProjectKeys.LIBRARY_DEPENDENCY)
+            .asSequence()
+            .flatMap { it.data.target.getPaths(LibraryPathType.BINARY) }
+            .distinct()
+            .filter { it.endsWith(JAR, ignoreCase = true) || it.endsWith(KLIB, ignoreCase = true) }
+            .map { cache.fileSystem.getPath(it).normalize() }
+            .filter { it.startsWith(cache) || (it.startsWith(checkout) && it.toString().endsWith(KLIB, true)) }
 
-/** Gradle can recreate evicted binary JARs at import. The settings tracker does not watch these files. */
-internal fun cachedGradleLibraryReuse(structure: DataNode<ProjectData>, cache: Path): ManagedImportReuse =
-    if (gradleLibraryJars(structure, cache).all { Files.isRegularFile(it) && Files.isReadable(it) })
-        ManagedImportReuse.CURRENT
+    companion object {
+        private const val JAR = ".jar"
+        private const val KLIB = ".klib"
+
+        fun of(root: CanonicalWorkspaceRoot, gradleHome: Path) =
+            ImportedLibraryPlaces(
+                cache = gradleHome.resolve("caches"),
+                checkout = gradleHome.fileSystem.getPath(root.value),
+            )
+    }
+}
+
+/** An import can recreate each of these files. The settings tracker does not watch them. */
+internal fun importedLibraryReuse(
+    structure: DataNode<ProjectData>,
+    places: ImportedLibraryPlaces,
+): ManagedImportReuse =
+    if (places.libraries(structure).all { Files.isRegularFile(it) && Files.isReadable(it) }) ManagedImportReuse.CURRENT
     else ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE
 
 internal enum class GradleLibraryRefresh {
@@ -262,16 +283,16 @@ internal suspend fun refreshManagedGradleLibraries(
 ): GradleLibraryRefresh {
     if (project.isDisposed || !TrustedProjects.isProjectTrusted(project)) return GradleLibraryRefresh.UNCHANGED
     val imported = managedImport(project, root) as? ManagedImport.Saved ?: return GradleLibraryRefresh.UNCHANGED
-    val cache = readAction { gradleHome(project).resolve("caches") }
-    return withContext(Dispatchers.IO) { refreshRecreatedJars(gradleLibraryJars(imported.structure, cache)) }
+    val places = ImportedLibraryPlaces.of(root, readAction { gradleHome(project) })
+    return withContext(Dispatchers.IO) { refreshRecreatedLibraries(places.libraries(imported.structure)) }
 }
 
-internal fun refreshRecreatedJars(jars: Sequence<Path>): GradleLibraryRefresh {
+internal fun refreshRecreatedLibraries(libraries: Sequence<Path>): GradleLibraryRefresh {
     val local = LocalFileSystem.getInstance()
-    val recreated = jars.filter { local.findFileByNioFile(it) == null && Files.isRegularFile(it) }.toList()
+    val recreated = libraries.filter { local.findFileByNioFile(it) == null && Files.isRegularFile(it) }.toList()
     if (recreated.isEmpty()) return GradleLibraryRefresh.UNCHANGED
     local.refreshNioFiles(recreated)
-    Logger.getInstance(IdeLifecycleNative::class.java).info("kast_gradle_library_refresh jars=${recreated.size}")
+    Logger.getInstance(IdeLifecycleNative::class.java).info("kast_gradle_library_refresh files=${recreated.size}")
     return GradleLibraryRefresh.REFRESHED
 }
 
