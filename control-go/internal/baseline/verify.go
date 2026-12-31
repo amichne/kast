@@ -36,20 +36,28 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 	if err := i.proven(ctx, r, workspace); err != nil {
 		return err
 	}
+	// The Gradle root can be a directory of the checkout. This prints its path there, and nothing for the top.
+	prefix, err := i.git(ctx, workspace.Root, "rev-parse", "--show-prefix")
+	if err != nil {
+		return err
+	}
 	parent, err := os.MkdirTemp("", "kast-baseline-verify-")
 	if err != nil {
 		return unwritable(err)
 	}
 	defer os.RemoveAll(parent)
-	sibling := filepath.Join(parent, filepath.Base(workspace.Root))
-	if err := i.git(ctx, workspace.Root, "worktree", "add", "--detach", sibling, "HEAD"); err != nil {
+	// Gradle names a build after its directory when the build gives no name, so the checkout keeps its name.
+	nested := filepath.FromSlash(strings.TrimSuffix(strings.TrimSuffix(prefix, "\n"), "/"))
+	checkout := filepath.Join(parent, filepath.Base(strings.TrimSuffix(workspace.Root, nested)))
+	sibling := filepath.Join(checkout, nested)
+	if _, err := i.git(ctx, workspace.Root, "worktree", "add", "--detach", checkout, "HEAD"); err != nil {
 		return err
 	}
 	defer func() {
 		// The caller's context can be over. The worktree is this command's own.
 		ctx := context.WithoutCancel(ctx)
 		_ = i.kast(ctx, i.effects.Log, "stop", "--workspace", sibling)
-		_ = i.git(ctx, workspace.Root, "worktree", "remove", "--force", sibling)
+		_, _ = i.git(ctx, workspace.Root, "worktree", "remove", "--force", checkout)
 	}()
 	// One Host at a time, and a stopped Host is what gives its index to a new workspace.
 	if err := i.kast(ctx, i.effects.Log, "stop", "--workspace", workspace.Root); err != nil {
@@ -128,12 +136,12 @@ func unproven(indexing wire.BaselineIndexing) string {
 	}
 }
 
-func (i *invocation) git(ctx context.Context, directory string, arguments ...string) error {
+func (i *invocation) git(ctx context.Context, directory string, arguments ...string) (string, error) {
 	var said bytes.Buffer
 	status, err := i.effects.Run(ctx, directory, nil, &said, append([]string{"git"}, arguments...)...)
 	if err != nil || status != 0 {
-		return reject(SourceUnfit, "Verify in a Git checkout.", "git %s ended with status %d: %s", arguments[0], status,
+		return "", reject(SourceUnfit, "Verify in a Git checkout.", "git %s ended with status %d: %s", arguments[0], status,
 			strings.TrimSpace(said.String()))
 	}
-	return nil
+	return said.String(), nil
 }
