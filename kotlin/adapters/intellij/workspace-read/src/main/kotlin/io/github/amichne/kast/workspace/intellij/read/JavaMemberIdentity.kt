@@ -73,9 +73,12 @@ fun PsiMember.bodiedConstant(): PsiEnumConstant? = (containingClass as? PsiEnumC
  * The function that the compiler makes of a Java method to which Kotlin gives another form, or null for each other
  * method. `Collection.size()` is the property `size`, `Map.keySet()` is `keys`, and `CharSequence.charAt` is `get`. The
  * Analysis API gives no symbol for a Java method that overrides such a member, but the scope of the class holds it.
+ *
+ * A compiled method has none here. The key of a library function also finds its uses, and Kotlin uses this one under
+ * another name.
  */
 fun KaSession.kotlinForm(method: PsiMethod): KaNamedFunctionSymbol? =
-    if (method.isConstructor || method.callableSymbol != null) null
+    if (method.isConstructor || method.isBinaryDeclaration() || method.callableSymbol != null) null
     else
         method.containingClass
             ?.namedClassSymbol
