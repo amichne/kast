@@ -50,8 +50,7 @@ if [[ -e $output ]]; then
   exit 1
 fi
 mkdir -p "$output"
-# Docker needs space for a second copy during the image build. Reclaim it
-# while the container prepares the first copy, then join before building.
+# Reclaim space for replacement archives or a full cold build during preparation.
 cleanup=
 if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
   (
@@ -101,8 +100,8 @@ revision=$(git rev-parse HEAD)
 [[ $(jq -er .home "$manifest") == "$CLOUD_SEED_HOME" ]] || {
   echo "SEED_LAYOUT_MISMATCH: expected $CLOUD_SEED_HOME" >&2; exit 1
 }
-# produce wrote the context as the selected container user. COPY gives every
-# file to root in the image whoever owns it here, so this user takes ownership to send the context.
+# The runner must be able to read the container user's files and normalize
+# directory timestamps. Both publication paths assign archive ownership to root.
 if [[ -n $(find "$output" ! -user "$(id -u)" -print -quit) ]]; then
   sudo chown -R "$(id -u):$(id -g)" "$output"
 fi
@@ -150,8 +149,11 @@ if [[ -f $output/baseline/image ]]; then
   regctl blob get "$base" "$digest" | regctl blob put "$layout" --digest "$digest"
   media=$(jq -er .mediaType "$tool/base")
   regctl manifest put "$layout:base" --content-type "$media" < "$tool/base"
+  start=$SECONDS
   seed_delta_assemble "$output" "$layout" "$revision"
+  assembled=$SECONDS
   cloud_seed_push "$image" regctl image copy "$layout:update" "$image"
+  echo "cloud-seed:push assembleSeconds=$((assembled - start)) copySeconds=$((SECONDS - assembled))"
 
   # Check the descriptors before allowing verification and promotion.
   regctl manifest get "$image" --format raw-body > "$tool/published"
