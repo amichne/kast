@@ -1,6 +1,6 @@
 {
   "kind": "kast.first-answer.design.v1",
-  "trials": 6,
+  "trials": 8,
   "revisions": ["base", "edit"],
   "platforms": {
     "linux-x64": {
@@ -20,6 +20,7 @@
     "cold": {
       "purpose": "Nothing is prepared. The machine has the JDKs and tools of the runner image, and no Kast, Gradle home or workspace store.",
       "startsFrom": "NO_ELIGIBLE_DONOR",
+      "baselines": {},
       "phases": {
         "linux-x64": [
           {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]}
@@ -29,9 +30,58 @@
           {"name": "install", "command": ["kast", "install", "--commit", "{build}"]}
         ]
       }
+    },
+    "dependencies": {
+      "purpose": "As `restored`, but the baseline has only the Gradle files (without_index.py), so Kast makes the index.",
+      "startsFrom": "NO_ELIGIBLE_DONOR",
+      "baselines": {
+        "linux-x64": {
+          "kastBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+          "references": {
+            "kast": "ghcr.io/amichne/kast-baseline-benchmark@sha256:52bd7f70442dbe174b5a92071383ab560e97075bd282bf30896795105cd9b9c1",
+            "kotlinpoet": "ghcr.io/amichne/kast-baseline-benchmark@sha256:0f9253aa76eeb09e06a0a7d6c9effd69942cebdc8ed577b224c8e9fd5381ed44"
+          }
+        }
+      },
+      "phases": {
+        "linux-x64": [
+          {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]},
+          {"name": "restore", "command": ["kast", "workspace", "prepare", "--from", "{baseline}", "--baseline", "required"]}
+        ]
+      }
+    },
+    "restored": {
+      "purpose": "The same empty machine restores a published baseline of the subject, and then waits until the workspace is ready.",
+      "startsFrom": "SNAPSHOT_SEEDED",
+      "baselines": {
+        "linux-x64": {
+          "kastBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+          "references": {
+            "kast": "ghcr.io/amichne/kast-baseline-benchmark@sha256:a79acf26fdff09b95ae1a3083bb42d55e5d5c1b15bef03d195f72517b8ff5bb0",
+            "kotlinpoet": "ghcr.io/amichne/kast-baseline-benchmark@sha256:0176b5a7ee44ebfaf768a2ffc5c26fb81be2d997bdbaf361524735ce8d2bc5e5"
+          }
+        },
+        "macos-arm64": {
+          "kastBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+          "references": {
+            "kotlinpoet": "ghcr.io/amichne/kast-baseline-benchmark@sha256:0176b5a7ee44ebfaf768a2ffc5c26fb81be2d997bdbaf361524735ce8d2bc5e5"
+          }
+        }
+      },
+      "phases": {
+        "linux-x64": [
+          {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]},
+          {"name": "restore", "command": ["kast", "workspace", "prepare", "--from", "{baseline}", "--baseline", "required"]}
+        ],
+        "macos-arm64": [
+          {"name": "install-command", "command": ["brew", "install", "amichne/tap/kast"]},
+          {"name": "install", "command": ["kast", "install", "--commit", "{build}"]},
+          {"name": "restore", "command": ["kast", "workspace", "prepare", "--from", "{baseline}", "--baseline", "required"]}
+        ]
+      }
     }
   },
-  "comparison": {"control": "cold", "trials": 6, "sharedMachineKinds": 1},
+  "comparison": {"control": "cold", "candidate": "restored", "oneFalseClaimIn": 40},
   "emptyBefore": [
     ".gradle", ".m2", ".konan", ".local/bin/kast", ".local/share/kast", ".local/share/kast-workspaces", ".local/share/JetBrains", ".cache/JetBrains",
     "Library/Application Support/JetBrains", "Library/Caches/JetBrains"

@@ -1,0 +1,706 @@
+{
+  "kind": "kast.first-answer.manifest.v1",
+  "harness": {
+    "commit": "44bccbb44ba0b336f5893422f36695eceb8d3ee3",
+    "changed": false
+  },
+  "designDigest": "sha256:12450cf08b98b201f5417fbd1ded72dd9b5fd3ffbc9549501caf5bb59c54000c",
+  "platform": "linux-x64",
+  "arm": "cold",
+  "block": 1,
+  "subject": {
+    "id": "kotlinpoet",
+    "repository": "https://github.com/square/kotlinpoet",
+    "commit": "0f21f81084abc86c406e915137b070936e2e7516",
+    "revision": "base",
+    "tree": "cbec183d5250a6e1cd0c658439340810ade1c0aa",
+    "sourceDigest": "sha256:472e17e6b2541e8cf51ea7449fb6ad305139ce84686283205af02d3e6cd3afd9",
+    "keySha256": "sha256:2ea04a91b3bf12e1e2f4eb34165e6a64eadaf59ac67e523b4afd98c30be74e09"
+  },
+  "requestedBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+  "machine": {
+    "system": "Linux",
+    "architecture": "x86_64",
+    "processor": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "cores": 4,
+    "release": "7.0.0-1020-azure",
+    "ramBytes": 16759275520,
+    "diskBytes": 154894188544,
+    "freeBytes": 90699628544
+  },
+  "toolchain": {
+    "java": [
+      "openjdk version \"17.0.21.1\" 2026-11-17",
+      "OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)",
+      "OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)"
+    ],
+    "required": {},
+    "gradleDistribution": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip",
+    "wrapperJarSha256": "sha256:621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8",
+    "gradlePropertiesSha256": "sha256:db0c20fc62dc3b146dbac75aa78be89d2e4e3cc151da48f6b0cbc46ea3535c74",
+    "environment": {
+      "CI": "true",
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_RUN_ID": "53032890093",
+      "HOMEBREW_NO_AUTO_UPDATE": "1",
+      "ImageOS": "ubuntu24",
+      "ImageVersion": "20261129.29.1",
+      "JAVA_HOME": "/usr/lib/jvm/temurin-17-jdk-amd64",
+      "KAST_WORKSPACE_PREPARATION_WAIT": "indefinite",
+      "LANG": "C.UTF-8"
+    },
+    "setWithoutValue": []
+  },
+  "paths": {
+    "home": "/home/runner",
+    "checkout": "/home/runner/work/_temp/first-answer/checkout"
+  },
+  "emptyBefore": [
+    ".gradle",
+    ".m2",
+    ".konan",
+    ".local/bin/kast",
+    ".local/share/kast",
+    ".local/share/kast-workspaces",
+    ".local/share/JetBrains",
+    ".cache/JetBrains",
+    "Library/Application Support/JetBrains",
+    "Library/Caches/JetBrains"
+  ],
+  "outcome": {
+    "type": "JUDGED",
+    "verdict": "MATCHED",
+    "detail": []
+  },
+  "commands": [
+    {
+      "name": "install",
+      "argv": [
+        "bash",
+        "/home/runner/work/kast/kast/install.sh",
+        "--commit",
+        "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+        "--replace-existing"
+      ],
+      "exit": 0,
+      "start_ns": 35667058023,
+      "end_ns": 66503710272
+    },
+    {
+      "name": "answer",
+      "argv": [
+        "kast",
+        "uses",
+        "--name",
+        "ClassName",
+        "--file",
+        "kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt",
+        "--line",
+        "30",
+        "--json"
+      ],
+      "exit": 0,
+      "start_ns": 66503927643,
+      "end_ns": 207189206843
+    }
+  ],
+  "clock": {
+    "startNs": 35667058023,
+    "stopNs": 207189206843
+  },
+  "resources": {
+    "peak_used_bytes": 5148954624,
+    "disk_bytes": 4005883904,
+    "received_bytes": 1041094926,
+    "type": "MEASURED"
+  },
+  "host": {
+    "type": "HOST_LOG",
+    "jvm": "25.0.5.1+1-b635.102 (OpenJDK 64-Bit Server VM)",
+    "gradleHome": {
+      "path": "/home/runner/.local/share/kast-workspaces/shared/gradle",
+      "sharedDependencies": true,
+      "javaHome": "/home/runner/.local/share/kast-workspaces/shared/jdks/3494849e63b90fe44da44ccf6616d15c43bc7ec39476ae7d1612568ac79826f5"
+    },
+    "spans": [
+      {
+        "name": "indexing",
+        "start_ms": 9196,
+        "millis": 18097
+      },
+      {
+        "name": "gradle-import",
+        "start_ms": 6694,
+        "millis": 70641
+      },
+      {
+        "name": "indexing",
+        "start_ms": 82137,
+        "millis": 37715
+      },
+      {
+        "name": "gradle-import",
+        "start_ms": 120450,
+        "millis": 1934
+      }
+    ],
+    "filesQueuedForIndexing": 108720
+  },
+  "baseline": {
+    "receipt": "ABSENT",
+    "workspaceSeed": {
+      "result": {
+        "type": "NO_ELIGIBLE_DONOR"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "rateLimited": false,
+  "repeat": {
+    "name": "repeat",
+    "argv": [
+      "kast",
+      "uses",
+      "--name",
+      "ClassName",
+      "--file",
+      "kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt",
+      "--line",
+      "30",
+      "--json"
+    ],
+    "exit": 0,
+    "start_ns": 207191072159,
+    "end_ns": 209111235453
+  },
+  "audit": [
+    {
+      "argv": [
+        "kast",
+        "query",
+        "--name",
+        "ClassName",
+        "--kind",
+        "class",
+        "--in",
+        "kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt",
+        "--relation",
+        "references",
+        "--output",
+        "occurrences",
+        "--retain",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "16",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "39",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "63",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "88",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "114",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "139",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "162",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "187",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "213",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "239",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "264",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "284",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "300",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "317",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "341",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "361",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "377",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "393",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "409",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "425",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "440",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "456",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "472",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "488",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "504",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "520",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "536",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "552",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:4b9158a0-71ca-4ce7-970f-29735636bf4c",
+        "--cursor",
+        "568",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "query",
+        "--library",
+        "kotlin.collections",
+        "--name",
+        "joinToString",
+        "--relation",
+        "references",
+        "--output",
+        "occurrences",
+        "--retain",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    },
+    {
+      "argv": [
+        "kast",
+        "result",
+        "read",
+        "--ref",
+        "result:v1:31fb0177-aac1-42d8-8cb2-0a5870378878",
+        "--cursor",
+        "13",
+        "--output",
+        "occurrences",
+        "--json"
+      ],
+      "exit": 0,
+      "refusedWhileIndexing": 0
+    }
+  ],
+  "kast": {
+    "version": "0.0.6554",
+    "commit": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+    "runtimeSha256": "bb5d8e03f7678657a4791d6825199cc46869a8d028513f257fcd7cf88185be2b",
+    "ideBuild": "263.8311.190",
+    "command": {
+      "path": "/home/runner/.local/bin/kast",
+      "sha256": "sha256:ac5c79e3d578d2e10544c34d8f1b093521acfbc58c98ecc1bfd3b21f6653a5a2"
+    }
+  }
+}

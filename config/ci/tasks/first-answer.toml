@@ -3,6 +3,7 @@
 #   FIRST_ANSWER_BUILD     main commit whose published Kast build every trial installs.
 #   FIRST_ANSWER_TRIALS    trials of each row; default design.json.
 #   FIRST_ANSWER_PLATFORMS only these platforms of design.json, separated by spaces; default each one.
+#   FIRST_ANSWER_SUBJECTS  only these subjects, separated by spaces; default each one.
 #   FIRST_ANSWER_SUBJECT   kast or kotlinpoet.
 #   FIRST_ANSWER_REVISION  base or edit.
 #   FIRST_ANSWER_ARM       an arm of design.json.
@@ -25,8 +26,8 @@ if [[ -z $build ]]; then
   [[ -n $tag ]] || { echo "NO_DEVELOPER_BUILD: $repository has no developer release" >&2; exit 1; }
   build=$(gh release download "$tag" --repo "$repository" --pattern build-record.json --output - | jq -er .sourceRevision)
 fi
-trials=$(python3 experiments/first-answer/first_answer.py matrix ${FIRST_ANSWER_TRIALS:+--trials "$FIRST_ANSWER_TRIALS"} \
-  ${FIRST_ANSWER_PLATFORMS:+--platforms $FIRST_ANSWER_PLATFORMS})
+trials=$(python3 experiments/first-answer/first_answer.py matrix --build "$build" ${FIRST_ANSWER_TRIALS:+--trials "$FIRST_ANSWER_TRIALS"} \
+  ${FIRST_ANSWER_PLATFORMS:+--platforms $FIRST_ANSWER_PLATFORMS} ${FIRST_ANSWER_SUBJECTS:+--subjects $FIRST_ANSWER_SUBJECTS})
 echo "first-answer:plan build=$build trials=$(jq length <<< "$trials")"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then printf 'build=%s\ntrials=%s\n' "$build" "$trials" >> "$GITHUB_OUTPUT"; fi
 '''
@@ -89,7 +90,8 @@ set -euo pipefail
 work=${FIRST_ANSWER_WORK:?MISSING_ENV}
 status=0
 python3 experiments/first-answer/first_answer.py report --out "$work/report.md" --keys "${FIRST_ANSWER_KEYS:?MISSING_ENV}" \
-  ${FIRST_ANSWER_TRIALS:+--trials "$FIRST_ANSWER_TRIALS"} ${FIRST_ANSWER_PLATFORMS:+--platforms $FIRST_ANSWER_PLATFORMS} -- "$work"/trials/* || status=$?
+  ${FIRST_ANSWER_TRIALS:+--trials "$FIRST_ANSWER_TRIALS"} ${FIRST_ANSWER_PLATFORMS:+--platforms $FIRST_ANSWER_PLATFORMS} \
+  ${FIRST_ANSWER_SUBJECTS:+--subjects $FIRST_ANSWER_SUBJECTS} -- "$work"/trials/* || status=$?
 if [[ -f $work/report.md ]]; then cat "$work/report.md" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"; fi
 exit "$status"
 '''

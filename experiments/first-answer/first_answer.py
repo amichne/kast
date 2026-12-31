@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure the time from a fresh checkout to the first correct, complete Kast answer.
 
-  first_answer.py matrix [--trials N]
+  first_answer.py matrix --build COMMIT [--trials N]
       Print the trials of design.json as a GitHub Actions matrix.
   first_answer.py trial --subject ID --revision base|edit --arm ARM --block N --build COMMIT --checkout DIR --out DIR
       Run one trial. Needs a machine or HOME without Kast, a Gradle home or a workspace store.
@@ -12,8 +12,8 @@
   first_answer.py judge --subject ID --revision base|edit --checkout DIR --root DIR --evidence FILE
       Judge a saved evidence.json again. --root is the checkout path of the trial, and --checkout holds the same sources.
   first_answer.py report --out FILE --keys RESULT [--trials N] TRIAL...
-      Combine trial directories. Reports each time, the median and the range. It claims no gain. RESULT is the result
-      of the check that compiles the subjects again: success, failure, cancelled, skipped or not-run.
+      Combine trial directories. Reports each time, the median and the range, and tests the claim of
+      design.json. RESULT is the result of the check that compiles the subjects again: success, failure, cancelled, skipped or not-run.
 
 README.md explains each verdict and the clock.
 """
@@ -24,8 +24,9 @@ import argparse
 import json
 import statistics
 import sys
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import product
 from pathlib import Path
 
 from subjects import HarnessError, Revision, load_subject, reader, subject_ids
@@ -34,6 +35,7 @@ import trial
 from answer import Verdict, decode_evidence, judge
 from decoding import ContractError, as_list, as_object, decode, field, natural, positive, text
 from host import MeasurementError
+from rank_test import Group, judge_claim
 
 GIB = 1 << 30
 # Runners with one label come from more than one cloud, and their kernels keep a little more or less memory for themselves.
@@ -95,6 +97,11 @@ class Trial:
     @property
     def valid(self) -> bool:
         return self.outcome == Verdict.MATCHED.name
+
+    @property
+    def after_phases(self) -> float:
+        """The time from the end of the phases of the arm. For a cold trial, this is a start with the tools installed."""
+        return total(self.phases, "answer")
 
 
 CHECKS = ("controls", "builds")
@@ -235,48 +242,70 @@ def memory_differences(name: str, found: Iterable[Trial]) -> list[str]:
     return [f"- {name}: the trials differ in the memory: {sizes[0]:.1f} to {sizes[-1]:.1f} GiB"]
 
 
-def planned(design: trial.Design, trials: int, platforms: Collection[str]) -> list[tuple[Cell, int]]:
+@dataclass(frozen=True, slots=True)
+class Selection:
+    """The rows of one run. A comparison is inside one platform and one subject, so each can have its own run."""
+
+    platforms: Collection[str]
+    subjects: Collection[str]
+
+    def includes(self, cell: Cell) -> bool:
+        return cell.platform in self.platforms and cell.subject in self.subjects
+
+
+def planned(design: trial.Design, trials: int, chosen: Selection, build: str) -> list[tuple[Cell, int]]:
     """Every trial that a full result has, in the order of the matrix."""
-    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design) if cell.platform in platforms]
+    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design, build) if chosen.includes(cell)]
 
 
-def planned_cells(design: trial.Design) -> list[Cell]:
+def planned_cells(design: trial.Design, build: str) -> list[Cell]:
+    """An arm that restores the baselines of another Kast build has no rows."""
     return [
         Cell(platform.name, subject, revision.value, name)
         for platform in design.platforms for subject in subject_ids() for revision in design.revisions
-        for name, arm in design.arms.items() if platform.name in arm.phases
+        for name, arm in design.arms.items() if arm.runs(platform.name, subject, build)
     ]
 
 
-def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, platforms: Collection[str], full: bool) -> list[str]:
-    """The rule of design.json, which was there before the first comparison. Each platform has its own result."""
+def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, chosen: Selection, build: str, full: bool) -> list[str]:
+    """The rule of design.json, which is there before the first trial that it judges. Each platform and subject has its own result.
+
+    The candidate competes with two times of the same control trials: the whole time, and the time after the installation.
+    """
     rule = design.comparison
-    lines: list[str] = []
+    limit = design.claim_limit(len(subject_ids()))
+    controls: tuple[tuple[str, Callable[[Trial], float]], ...] = (
+        (f"`{rule.control}`", lambda item: item.seconds), (f"`{rule.control}` with the tools installed", lambda item: item.after_phases),
+    )
     rows: dict[tuple[str, str], list[Cell]] = {}
-    for cell in planned_cells(design):
-        if cell.arm != rule.control and cell.platform in platforms:
-            rows.setdefault((cell.arm, cell.platform), []).append(cell)
-    for (arm, platform), found in rows.items():
-        slower: list[str] = []
+    for cell in planned_cells(design, build):
+        if cell.arm == rule.candidate and chosen.includes(cell):
+            rows.setdefault((cell.platform, cell.subject), []).append(cell)
+    lines: list[str] = []
+    for ((platform, subject), found), (against, control_seconds) in product(rows.items(), controls):
+        problems: list[str] = [] if full else ["the result is not full"]
+        times: dict[str, list[Group]] = {}
         for cell in found:
             candidate = [item for item in cells.get(cell, ()) if item.valid]
             control = [item for item in cells.get(replace(cell, arm=rule.control), ()) if item.valid]
-            name = f"{cell.subject} {cell.revision}"
-            if min(len(candidate), len(control)) < rule.trials:
-                slower.append(f"{name} has fewer than {rule.trials} valid trials of each arm")
-            elif any(item.rate_limited for item in (*candidate, *control)):
-                slower.append(f"{name} has a trial that a server slowed with HTTP 429")
-            elif max(item.seconds for item in candidate) >= min(item.seconds for item in control):
-                slower.append(f"{name} has a time of `{arm}` that is not below each time of `{rule.control}`")
-            elif len({item.machine_kind for item in candidate} & {item.machine_kind for item in control}) < rule.shared_machine_kinds:
-                slower.append(f"{name} has no processor of one cloud that ran both arms, so the machines can be the cause")
-        if not full:
-            slower.append("the result is not full")
-        lines.append(f"- `{arm}` against `{rule.control}` on {platform}: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
-    return lines or [f"There is no arm to compare with `{rule.control}`."]
+            if {len(candidate), len(control)} != {design.trials}:
+                problems.append(f"{cell.revision} does not have {design.trials} valid trials of each arm")
+                continue
+            if any(item.rate_limited for item in (*candidate, *control)):
+                problems.append(f"{cell.revision} has a trial that a server slowed with HTTP 429")
+            times[cell.revision] = [
+                Group([item.seconds for item in candidate if item.machine_kind == kind], [control_seconds(item) for item in control if item.machine_kind == kind])
+                for kind in sorted({item.machine_kind for item in (*candidate, *control)})
+            ]
+        finding = judge_claim(times, limit)
+        problems += finding.objections
+        verdict = f"**NOT_SHOWN**: {'; '.join(problems)}" if problems else "**FASTER**"
+        medians = ", ".join(f"{name} {low:.0f} s against {high:.0f} s" for name, (low, high) in finding.medians.items()) or "none"
+        lines.append(f"- {subject} on {platform}, `{rule.candidate}` against {against}: {verdict}. Medians: {medians}. p = {float(finding.chance):.2g}, limit {float(limit):.2g}.")
+    return lines or [f"This run has no trials of `{rule.candidate}` to compare with `{rule.control}`."]
 
 
-def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int, platforms: Collection[str]) -> tuple[str, bool]:
+def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int, chosen: Selection) -> tuple[str, bool]:
     """The text of the report, and whether nothing is absent and nothing failed."""
     if not trials:
         raise HarnessError(f"NO_TRIALS: no directory has a manifest; without one: {list(unread)}")
@@ -302,7 +331,9 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         )
     for question in sorted({(item.cell.subject, item.cell.revision) for item in trials}):
         mixed += differences(" ".join(question), [item.sources for item in trials if (item.cell.subject, item.cell.revision) == question])
-    expected = planned(design, wanted, platforms)
+    # Trials of two builds are a problem above, and then no build gives a full result.
+    build = min(item.conditions["Kast build"] for item in trials)
+    expected = planned(design, wanted, chosen, build)
     equipment = {
         name: sorted({f"{item.equipment['machine']}, image `{item.equipment['runner image']}`" for item in trials if item.cell.platform == name})
         for name in {item.cell.platform for item in trials}
@@ -341,7 +372,7 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         problems.append(f"- The check of the answer keys: `{keys}`")
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
     lines += ["## Problems", "", *(problems or ["None. Each planned trial is valid, and the controls, the builds and the answer keys passed."])]
-    lines += ["", "## Comparison", "", *compare(cells, design, platforms, not problems)]
+    lines += ["", "## Comparison", "", *compare(cells, design, chosen, build, not problems)]
     lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 9]
     lines += [
         f"| {cell} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
@@ -350,21 +381,30 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     ]
     if wanted < design.trials:
         lines += ["", f"**This run shows that the harness works. It is not the measurement:** it has {wanted} of the {design.trials} trials of each row."]
-    if absent := [platform.name for platform in design.platforms if platform.name not in platforms]:
+    known_rows = [*(platform.name for platform in design.platforms), *subject_ids()]
+    if absent := [name for name in known_rows if name not in {*chosen.platforms, *chosen.subjects}]:
         lines += ["", f"This run did not include {', '.join(absent)}."]
+    for arm, platform, baselines in (
+        (name, platform, found) for name, arm in design.arms.items() for platform, found in arm.baselines.items() if platform in chosen.platforms
+    ):
+        if baselines.build == build:
+            lines += ["", f"`{arm}` on {platform} restores baselines that Kast build `{baselines.build}` made: "
+                      + ", ".join(f"{subject} `{reference}`" for subject, reference in sorted(baselines.references.items())) + "."]
+        else:
+            lines += ["", f"This run did not include `{arm}` on {platform}, because Kast build `{baselines.build}` made its baselines."]
     if problems:
         lines += ["", "**This is not a full result.**"]
     return "\n".join(lines) + "\n", not problems
 
 
-def selected(design: trial.Design, names: Sequence[str]) -> Collection[str]:
+def selected(design: trial.Design, platforms: Sequence[str], subjects: Sequence[str]) -> Selection:
     known_names = [platform.name for platform in design.platforms]
-    if unknown := sorted(set(names) - set(known_names)):
+    if unknown := sorted(set(platforms) - set(known_names)):
         raise HarnessError(f"UNKNOWN_PLATFORM: {unknown}; design.json has {known_names}")
-    return names or known_names
+    return Selection(platforms or known_names, subjects or subject_ids())
 
 
-def matrix(trials: int, platforms: Collection[str]) -> str:
+def matrix(trials: int, chosen: Selection, build: str) -> str:
     design = trial.load_design()
     by_name = {platform.name: platform for platform in design.platforms}
     rows: list[Mapping[str, object]] = [
@@ -372,7 +412,7 @@ def matrix(trials: int, platforms: Collection[str]) -> str:
             "platform": cell.platform, "runner": by_name[cell.platform].runner, "home": by_name[cell.platform].home,
             "subject": cell.subject, "revision": cell.revision, "arm": cell.arm, "block": block,
         }
-        for cell, block in planned(design, trials, platforms)
+        for cell, block in planned(design, trials, chosen, build)
     ]
     return json.dumps(rows)
 
@@ -381,8 +421,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     modes = parser.add_subparsers(dest="mode", required=True)
     rows = modes.add_parser("matrix")
+    rows.add_argument("--build", required=True, help="the Kast commit of the trials")
     rows.add_argument("--trials", type=int, help="trials of each row; default design.json")
     rows.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
+    rows.add_argument("--subjects", nargs="*", choices=subject_ids(), default=[], help="only these subjects; default each one")
     for name in ("trial", "controls", "builds", "judge"):
         mode = modes.add_parser(name)
         mode.add_argument("--subject", choices=subject_ids(), required=True)
@@ -402,6 +444,7 @@ def main() -> int:
     combined.add_argument("--keys", choices=("success", "failure", "cancelled", "skipped", "not-run"), required=True)
     combined.add_argument("--trials", type=int, help="valid trials that each row needs; default design.json")
     combined.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
+    combined.add_argument("--subjects", nargs="*", choices=subject_ids(), default=[], help="only these subjects; default each one")
     combined.add_argument("directories", type=Path, nargs="+")
     arguments = parser.parse_args()
     try:
@@ -415,14 +458,14 @@ def dispatch(arguments: argparse.Namespace) -> int:
     match arguments.mode:
         case "matrix":
             design = trial.load_design()
-            print(matrix(arguments.trials or design.trials, selected(design, arguments.platforms)))
+            print(matrix(arguments.trials or design.trials, selected(design, arguments.platforms, arguments.subjects), arguments.build))
             return 0
         case "report":
             present = [path for path in arguments.directories if (path / "manifest.json").is_file()]
             unread = [path.name for path in arguments.directories if path not in present]
             design = trial.load_design()
-            wanted, platforms = arguments.trials or design.trials, selected(design, arguments.platforms)
-            body, full = report([read_trial(path) for path in present], unread, arguments.keys, wanted, platforms)
+            wanted, chosen = arguments.trials or design.trials, selected(design, arguments.platforms, arguments.subjects)
+            body, full = report([read_trial(path) for path in present], unread, arguments.keys, wanted, chosen)
             arguments.out.write_text(body)
             print(body)
             return 0 if full else 1

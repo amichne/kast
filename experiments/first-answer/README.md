@@ -5,7 +5,7 @@ It asks one question on [Kast](https://github.com/amichne/kast) and one on [Kotl
 A trial has a time only when its answer equals a key that the Kotlin compiler made. [`subjects/`](subjects/) holds the questions and the keys.
 
 ```shell
-gh workflow run first-answer.yml                      # every trial of design.json, on GitHub runners
+gh workflow run first-answer.yml                      # every Linux trial of design.json, on GitHub runners
 gh workflow run first-answer.yml -f trials=1          # one trial of each row
 python3 experiments/first-answer/first_answer.py --help
 ```
@@ -51,7 +51,7 @@ The answer about the target can match while a restore has lost a library, becaus
 each call of `kotlin.collections.joinToString`, in the common and the JVM source sets. Common code reads the Kotlin library from files that Gradle writes into the checkout.
 When these files are absent, the answer about `ClassName` stays complete with all of its rows, and only the second question fails. Its verdicts are the same, and the detail names the function.
 
-`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each. For KotlinPoet it also takes the libraries of common code away. `builds` compiles the subject.
+`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each. For KotlinPoet it also damages the libraries of common code. Kast writes absent ones again, so their absence would prove nothing. `builds` compiles the subject.
 For Kast it then asks the Control that this build made, through the `kast uses` script of the same checkout, and requires `MATCHED`.
 The tests do the same on recorded replies, and also remove one row consistently from both questions.
 
@@ -89,31 +89,53 @@ The workflow compiles both subjects again and fails when a key differs.
 - The Host did not start from the index that the arm names in `startsFrom`. The verdict is `WRONG_START`, so a restore that fell back to a cold start has no time.
 - A control, a build check or the check of the keys failed or has no result.
 
-For each trial, the report also shows the processor, the kernel, the memory, the receipt of the restore, and whether a server slowed a download with HTTP 429.
-A push runs one trial of each row. Its report says that it is not the measurement.
+For each trial, the report also shows the processor, the kernel, the memory, the receipt of the restore, and whether a command or a log shows that a server slowed a download with HTTP 429.
+A pull request that changes the harness runs one trial of each row on Linux. Its report says that it is not the measurement.
 
 [`records/`](records/README.md) keeps the measurements that an issue or a decision uses.
 
 ## Compare arms
 
-The rule was written before the first comparison, and `comparison` in [`design.json`](design.json) holds its values.
-Each platform has its own result. An arm is `FASTER` on it only when, for each subject and revision, each of its times is below each time of the control arm. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
+`comparison` in [`design.json`](design.json) names the claim: the arm `candidate` is faster than the arm `control`. A change of the claim or its numbers is committed before the first trial that it judges.
+Each platform and each subject has its own result. The report tests the claim two times. The first control is the whole time of the control arm. The second is the time of the same trials after the installation of Kast, which is a start with only the tools installed. The candidate keeps its whole time, with the installation.
 
-- The two arms of a row must share at least one kind of machine, which is a processor of one cloud. A hosted runner can come from two clouds, and nobody can select it. Without a shared kind, the difference can be the one between the machines.
-- With 6 trials of each arm, chance alone gives this in one row in 1 of 924 cases.
-- A trial that is not valid, or that met HTTP 429, makes the result `NOT_SHOWN`. Do not replace that trial. Run all trials of all arms again, and keep the first run.
-- Do not add trials to a result that is `NOT_SHOWN`.
+The result is `FASTER` only when all of these are true. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
+
+- The median of the candidate is lower for each revision.
+- For each revision, the candidate is lower in more than half of the pairs of trials that ran on machines of one kind. A median alone can be lower because more trials of one arm ran on a fast processor.
+- Chance alone gives an order like this one too rarely to explain it. `rank_test.py` compares the trials of one revision only on machines of one kind, which is a processor of one cloud, and gives the exact probability `p`. Nobody can select the processor of a hosted runner, and two of them can differ by 40 %.
+- Each planned trial is valid, both arms have exactly the number of trials of the design, and no command or log of these trials shows HTTP 429. Kast tries its own downloads again without a message, so such a delay stays in the time.
+
+The report prints the limit of `p`. All claims together may be wrong by chance in one of `oneFalseClaimIn` measurements, and each platform and subject has an equal part of it. So the limit is 1 of 160, also when a run selects only one platform or subject.
+
+The number of trials comes from `power.py`, which simulates this rule with the variation of the [measured trials](records/README.md): about 6 % inside one processor type on Linux and 19 % on a Mac. With 8 trials for each revision and arm, the test finds each of these effects in about 97 of 100 measurements:
+
+- on Linux, a restored start that takes 20 % less time than one with the tools installed
+- on a Mac, one that takes 30 % less time
+
+A smaller effect can stay hidden. With 6 trials, the test would find the Linux effect in about 75 of 100 measurements, because the trials divide over several processors.
+
+- Do not replace a trial that is not valid. Run all trials of all arms again, and keep the first run.
+- Do not add trials to a result that is `NOT_SHOWN`. A run with more trials than the design gives no `FASTER`.
+- The report gives the times of another arm, and makes no claim about it.
+
+The records of 2026-12-31 used an earlier rule, which their reports state: each time of an arm had to be below each time of the control.
 
 ## Add an arm
 
 An arm is one entry in `design.json`: `phases` has, for each platform, the commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
 An arm has no trials on a platform that `phases` does not name, and the control arm must have trials on each platform of another arm.
 `startsFrom` is the result that Kast must record for the index of the workspace, such as `SNAPSHOT_SEEDED` for a restored one.
-The harness has no knowledge of a baseline. If a phase restores one, `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
+
+If a phase restores a baseline, it names it as `{baseline}`. `baselines` then has, for that platform, a pinned reference for each subject that the arm runs, and `kastBuild`, the build that made them.
+Kast uses a restored index only with the same build. So the arm has trials only in a run of that build, together with the control arm. The report of another run names the arm that it left out.
+The harness does not read a baseline. `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
 
+`without_index.py` makes a baseline that restores only the Gradle files, because Kast has no option to restore some components. An arm that uses it starts from `NO_ELIGIBLE_DONOR`. Its difference from the full baseline is the value of the index.
+
 A platform is one kind of hosted runner. `home` is the `HOME` of its trials, or `RUNNER` for the one of the machine. A Mac baseline is bound to the path of its home, so each arm on a Mac uses the same fixed path.
-The workflow runs the Mac rows only when the repository variable `KAST_MACOS_CHECKS` is `true`. A report names each platform that its run did not include.
+The workflow runs the Mac rows only when a request selects `macos-arm64`, or `every` while the repository variable `KAST_MACOS_CHECKS` is `true`. The arms are compared inside one platform and one subject, so each of them can have its own run. A report names each platform and subject that its run did not include.
 
 ## Limits
 
