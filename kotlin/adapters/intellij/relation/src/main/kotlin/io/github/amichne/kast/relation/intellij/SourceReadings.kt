@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
+import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
@@ -113,7 +114,8 @@ internal class SourceReadings(private val project: Project, file: VirtualFile) {
 
     /**
      * Whether one of [views] has a declaration with [name] that the other one does not have, and that a use of [target]
-     * can bind to. Two versions of a library declare the same function when its name and its parameters are equal.
+     * can bind to. Two versions of a library declare the same function when its name and its parameters, with their
+     * defaults, are equal.
      */
     fun hasOwnRival(views: Views, name: String, target: PsiElement?): Boolean =
         views.hasRival(name, target?.memberOwner()) { true }
@@ -335,6 +337,11 @@ private fun KtClassOrObject.builtInSupers(): Collection<PsiNamedElement> {
     return found
 }
 
+/** What a call can give for this parameter: its type, and whether the call can leave it out or repeat it. */
+private fun KtParameter.accepted(): String =
+    listOfNotNull("vararg".takeIf { isVarArg }, typeReference?.text, "default".takeIf { hasDefaultValue() })
+        .joinToString(" ")
+
 /** [types] are the parameters of a function or the type of an alias. */
 private data class DeclaredSignature(val name: String?, val receiver: String?, val types: List<String?>)
 
@@ -344,7 +351,7 @@ private fun PsiNamedElement.signature(): DeclaredSignature =
             DeclaredSignature(
                 fqName?.asString(),
                 receiverTypeReference?.text,
-                valueParameters.map { it.typeReference?.text },
+                valueParameters.map { it.accepted() },
             )
         is KtTypeAlias -> DeclaredSignature(fqName?.asString(), null, listOf(getTypeReference()?.text))
         is KtNamedDeclaration -> DeclaredSignature(fqName?.asString(), null, emptyList())
