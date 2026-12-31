@@ -112,7 +112,9 @@ It changed because GitHub Actions, which starts the Codex Cloud sessions, stoppe
 48 Luna sessions in Codex Cloud gave no answer that day.
 
 The run records these settings before its first session: seed `20261231`; arm `kast` on the developer release 0.0.6463 of `c8b0f2357`;
-arm `kast-before` on 0.0.6305; the harness of `9451396`, which lets a sandboxed session run `kast find`, `kast uses` and `kast recipe`.
+arm `kast-before` on 0.0.6305; the harness of `9451396`, which lets a sandboxed session run `kast find`, `kast uses` and `kast recipe`, with one repair before the
+first session: the query that warms the Host accepts exit 10. Kast 0.0.6305 answers it as partial on http4k, and the harness stopped there.
+`run.json` records the commit of the run.
 
 The question has two parts:
 
