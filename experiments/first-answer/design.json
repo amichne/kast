@@ -30,6 +30,44 @@
           {"name": "install", "command": ["kast", "install", "--commit", "{build}"]}
         ]
       }
+    },
+    "dependencies": {
+      "purpose": "As `restored`, but the baseline has only the Gradle files (without_index.py), so Kast makes the index.",
+      "startsFrom": "NO_ELIGIBLE_DONOR",
+      "baselines": {
+        "linux-x64": {
+          "kastBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+          "references": {
+            "kast": "ghcr.io/amichne/kast-baseline-benchmark@sha256:52bd7f70442dbe174b5a92071383ab560e97075bd282bf30896795105cd9b9c1",
+            "kotlinpoet": "ghcr.io/amichne/kast-baseline-benchmark@sha256:0f9253aa76eeb09e06a0a7d6c9effd69942cebdc8ed577b224c8e9fd5381ed44"
+          }
+        }
+      },
+      "phases": {
+        "linux-x64": [
+          {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]},
+          {"name": "restore", "command": ["kast", "workspace", "prepare", "--from", "{baseline}", "--baseline", "required"]}
+        ]
+      }
+    },
+    "restored": {
+      "purpose": "The same empty machine restores a published baseline of the subject, and then waits until the workspace is ready.",
+      "startsFrom": "SNAPSHOT_SEEDED",
+      "baselines": {
+        "linux-x64": {
+          "kastBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
+          "references": {
+            "kast": "ghcr.io/amichne/kast-baseline-benchmark@sha256:a79acf26fdff09b95ae1a3083bb42d55e5d5c1b15bef03d195f72517b8ff5bb0",
+            "kotlinpoet": "ghcr.io/amichne/kast-baseline-benchmark@sha256:0176b5a7ee44ebfaf768a2ffc5c26fb81be2d997bdbaf361524735ce8d2bc5e5"
+          }
+        }
+      },
+      "phases": {
+        "linux-x64": [
+          {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]},
+          {"name": "restore", "command": ["kast", "workspace", "prepare", "--from", "{baseline}", "--baseline", "required"]}
+        ]
+      }
     }
   },
   "comparison": {"control": "cold", "trials": 6, "sharedMachineKinds": 1},
