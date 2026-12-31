@@ -44,6 +44,25 @@ was void or repeated. [The table of the sessions](outside-use/comparison.tsv) an
 **Do not repeat this comparison to show more trusted answers.** At 3 wrong answers in 26 cases, a stratum needs at least 68 cases even if Kast
 corrects each one and adds none, and the pool has 11 left. A harder question, or an agent that fails more often, can show it.
 
+### Each repository
+
+**In each of the ten repositories, Kast lowers the cost for shared names and raises it for unique names.** The two costs are `source` and `kast`, with the change of the sum:
+
+| Repository | Cases | Trusted, `source` | Trusted, `kast` | Cost, shared names | Kast cheaper | Cost, unique names | Kast cheaper |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| http4k | 16 | 16 | 16 | $2.54, $1.61 (-37%) | 8 of 8 | $0.81, $0.87 (+7%) | 2 of 8 |
+| Corda | 12 | 12 | 12 | $1.74, $1.21 (-30%) | 5 of 6 | $0.50, $0.75 (+51%) | 0 of 6 |
+| ktor | 12 | 12 | 12 | $2.01, $1.46 (-27%) | 5 of 6 | $0.42, $0.58 (+40%) | 0 of 6 |
+| usvm | 12 | 10 | 12 | $1.88, $1.54 (-18%) | 5 of 6 | $0.47, $0.67 (+42%) | 0 of 6 |
+| waltid-identity | 12 | 12 | 11 | $1.69, $1.52 (-10%) | 4 of 6 | $0.52, $0.68 (+31%) | 1 of 6 |
+| 2p-kt | 8 | 7 | 8 | $1.47, $1.05 (-28%) | 4 of 4 | $0.37, $0.45 (+23%) | 1 of 4 |
+| keel | 8 | 8 | 8 | $0.84, $0.68 (-19%) | 3 of 4 | $0.27, $0.36 (+35%) | 1 of 4 |
+| ksmt | 8 | 8 | 8 | $0.83, $0.65 (-22%) | 3 of 4 | $0.34, $0.44 (+30%) | 1 of 4 |
+| lets-plot | 8 | 8 | 8 | $0.87, $0.83 (-4%) | 2 of 4 | $0.37, $0.43 (+16%) | 0 of 4 |
+| linea | 8 | 8 | 8 | $1.23, $0.78 (-36%) | 4 of 4 | $0.31, $0.39 (+27%) | 0 of 4 |
+
+A repository has 4 to 8 cases in each half of the table, so its own percentage is rough.
+
 ## What the screen showed
 
 [The screen](outside-use/screen.json) has 6 cases in each stratum: one from each of http4k, keel, ktor, lets-plot, linea and usvm.
