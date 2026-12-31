@@ -219,6 +219,8 @@ with:
 
 The workflow then also prepares and verifies on GitHub-hosted Macs. In a private repository, GitHub charges more for a minute on a Mac than for one on Linux. A hosted Mac has only 7 GB of memory, and `hostHeapMib` also applies there.
 
+A Mac home is proven for a build of the size of KotlinPoet, whose verification takes about 5 minutes there. The verification of a much larger build has not passed on a hosted Mac yet. One home that fails stops the promotion of all homes, so leave the Mac out of `homes` for such a build.
+
 On your Mac, install Kast with Homebrew, make the directory for your user only, and give it to each Kast command as `HOME`:
 
 ```shell
