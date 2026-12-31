@@ -49,11 +49,14 @@ require() {
 elapsed() { echo $((SECONDS - $1)); }
 
 # IntelliJ writes one JSON document per scan. Each lists, per provider, the files it queued for
-# indexing. Prints "<library> <jdk> <module> <other>" summed over every scan of the workspace.
+# indexing. Prints "<library> <jdk> <module> <other>" summed over every scan of the workspace, then the
+# number of library entries that the scans list. A scan lists a library also when it queues none of its
+# files, so zero entries mean that nothing was observed, not that nothing was queued.
 queued_by_class() {
   python3 -I - "$1" <<'EOF'
 import json, pathlib, sys
 counts = {"library": 0, "jdk": 0, "module": 0, "other": 0}
+libraries = 0
 for path in pathlib.Path(sys.argv[1]).rglob("diagnostic-*.json"):
     history = json.loads(path.read_text()).get("projectIndexingActivityHistory", {})
     for entry in history.get("scanningStatistics") or []:
@@ -61,7 +64,8 @@ for path in pathlib.Path(sys.argv[1]).rglob("diagnostic-*.json"):
         kind = ("library" if name.startswith("Library ") else "jdk" if name.startswith("JDK ")
                 else "module" if name.startswith("Module ") else "other")
         counts[kind] += entry.get("numberOfFilesForIndexing", 0)
-print(counts["library"], counts["jdk"], counts["module"], counts["other"])
+        libraries += kind == "library"
+print(counts["library"], counts["jdk"], counts["module"], counts["other"], libraries)
 EOF
 }
 
@@ -111,6 +115,21 @@ await_catalogued() {
   fail "BUILD_NOT_CATALOGUED: the preview catalog did not list $build within 10 minutes" 4
 }
 
+installed_build() {
+  local receipt=${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json
+  [[ -e $receipt ]] && [[ $(jq -r .product.sourceRevision "$receipt") == "$1" ]]
+}
+
+# The preview catalog lists fewer builds than the registry keeps seeds, so a seed can outlive its build.
+# Without that build its index cannot be used. This is a safe miss only while nothing is written.
+require_published() {
+  local build=$1 listed
+  listed=$(curl -fsSL --proto '=https' --retry 3 "$preview_catalog" | jq -er --arg build "$build" '
+    .builds | if type == "array" then any(.[]; .mainRevision == $build) | tostring else error("no builds") end') \
+    || fail "BUILD_CATALOG_UNREACHABLE: cannot read $preview_catalog" 3
+  [[ $listed == true ]] || fail "SEED_BUILD_UNPUBLISHED: $image needs Kast $build, which is no longer published" 3
+}
+
 # The producer starts in a new container. The only reusable Gradle home is
 # the one selected by the pinned cold manifest, never a previous output.
 produce() {
@@ -149,6 +168,9 @@ produce() {
   # skips Gradle import. Storing the CLI task graph resolves compiler JARs.
   local runtime resolving=$SECONDS
   runtime=$(jq -er .runtimeRoot <<<"$installed")
+  # Kast admits its shared Gradle home only as a private directory. Without a baseline, Gradle runs
+  # here before Kast does and would create that directory with the umask of this shell.
+  (umask 077; mkdir -p "$gradle_home")
   (cd "$checkout" && JAVA_HOME="$runtime/host/jbr" GRADLE_USER_HOME="$gradle_home" \
     ./gradlew --no-daemon --configuration-cache --dry-run :cli:installDist)
 
@@ -157,7 +179,7 @@ produce() {
   local prepared=$SECONDS
   prepare "$checkout"
   prepared=$(elapsed "$prepared")
-  read -r library jdk module other < <(queued_by_class "$(workspace_container "$checkout")/state/log/indexing-diagnostic")
+  read -r library jdk module other _ < <(queued_by_class "$(workspace_container "$checkout")/state/log/indexing-diagnostic")
 
   mkdir -p "$output/seed"
   local exported exporting=$SECONDS
@@ -305,15 +327,41 @@ registry_get() { # path, accept header, optional transfer limits
 
 # Verify referenced manifests and image labels before treating them as instructions for a download.
 # Hash the original bytes, including any trailing newline that shell command substitution strips.
+# Returns 4 for a complete response with other bytes, and 1 when the registry sent no complete response.
 registry_document() { # path, accept header, optional digest
+  local -a status
+  local delay
   [[ $# -eq 2 || $3 =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
-  registry_get "$1" "$2" --max-filesize 4194304 | python3 -I -c '
+  # ghcr.io sometimes answers 404 for a document that it has. An HTTP error (22) sends no byte, so ask again.
+  for delay in 1 2 4 ''; do
+    registry_get "$1" "$2" --max-filesize 4194304 | python3 -I -c '
 import hashlib, sys
 raw = sys.stdin.buffer.read(4194305)
+if not raw:
+    sys.exit(1)
 if len(raw) > 4194304 or (sys.argv[1] and "sha256:" + hashlib.sha256(raw).hexdigest() != sys.argv[1]):
-    sys.exit("Invalid registry document size or digest")
+    print("Invalid registry document size or digest", file=sys.stderr)
+    sys.exit(4)
 sys.stdout.buffer.write(raw)
 ' "${3:-}"
+    status=("${PIPESTATUS[@]}")
+    [[ ${status[0]} == 22 && -n $delay ]] || break
+    sleep "$delay"
+  done
+  # curl reports 23 when Python stops reading, and 63 for a document above the size limit.
+  case ${status[0]} in
+    # A complete but empty answer is also not what a digest names.
+    0) if (( status[1] == 1 )) && [[ -n ${3:-} ]]; then return 4; fi; return "${status[1]}" ;;
+    23) return "${status[1]}" ;;
+    63) return 4 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Exit 3 permits cold preparation, so it is only for a seed that is absent. Changed bytes must stop setup.
+registry_failure() { # status of registry_document, what it read
+  (( $1 != 4 )) || fail "SEED_INTEGRITY: the registry sent other bytes than the digest names: $2"
+  fail "SEED_UNREACHABLE: no $2" 3
 }
 
 image_types='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
@@ -345,7 +393,7 @@ seed_open() {
   token=$(curl -fsSL --proto '=https' --max-filesize 65536 --retry 3 "https://$registry/token?scope=repository:$name:pull" | jq -er .token) \
     || fail "SEED_UNREACHABLE: no pull token for $image" 3
   manifest=$(registry_document "manifests/$tag" "$image_types,$list_types" "${expected[@]}") \
-    || fail "SEED_UNREACHABLE: no manifest for $image" 3
+    || registry_failure $? "manifest for $image"
   case $(manifest_kind "$manifest") in
     image) ;;
     list)
@@ -355,7 +403,7 @@ seed_open() {
         | if length == 1 then .[0] else error("not exactly one linux/amd64 seed") end' <<<"$manifest") \
         || fail "SEED_PLATFORM_MISSING: $image does not list exactly one linux/amd64 seed" 3
       manifest=$(registry_document "manifests/$platform" "$image_types" "$platform") \
-        || fail "SEED_UNREACHABLE: no manifest $platform for $image" 3
+        || registry_failure $? "manifest $platform for $image"
       [[ $(manifest_kind "$manifest") == image ]] \
         || fail "SEED_MANIFEST_UNSUPPORTED: $image resolves $platform to a $(manifest_kind "$manifest") manifest"
       ;;
@@ -363,7 +411,7 @@ seed_open() {
   esac
   local config_digest config labels seed_home seed_store seed_gradle
   config_digest=$(jq -er .config.digest <<<"$manifest") || fail "SEED_MANIFEST_UNSUPPORTED: $image names no config"
-  config=$(registry_document "blobs/$config_digest" '*/*' "$config_digest") || fail "SEED_UNREACHABLE: no valid config $config_digest for $image" 3
+  config=$(registry_document "blobs/$config_digest" '*/*' "$config_digest") || registry_failure $? "config $config_digest for $image"
   if ! jq -e '.os == "linux" and .architecture == "amd64"' <<<"$config" >/dev/null; then
     fail "SEED_PLATFORM_MISSING: $image requires a linux/amd64 seed" 3
   fi
@@ -497,8 +545,16 @@ restore_index() {
   # shellcheck disable=SC2064
   trap "rm -rf -- $(printf '%q' "$temp")" EXIT
   # A single transfer, also bounded on curl versions that ignore --max-filesize for chunked data.
-  if ! registry_get "blobs/$digest" '*/*' --retry 0 --max-filesize "$size" | head -c "$((size + 1))" > "$temp/layer" \
-      || [[ $(wc -c < "$temp/layer") -ne $size ]]; then
+  # Only an HTTP error (22), which sends no byte, is asked again: ghcr.io sometimes answers 404 for a layer that it has.
+  local delay transfer
+  for delay in 1 2 4 ''; do
+    transfer=0
+    registry_get "blobs/$digest" '*/*' --retry 0 --max-filesize "$size" | head -c "$((size + 1))" > "$temp/layer" \
+      || transfer=${PIPESTATUS[0]}
+    [[ $transfer == 22 && -n $delay ]] || break
+    sleep "$delay"
+  done
+  if [[ $transfer != 0 || $(wc -c < "$temp/layer") -ne $size ]]; then
     fail "SEED_INDEX_DOWNLOAD: expected $size bytes"
   fi
   [[ $(sha256sum < "$temp/layer" | cut -d' ' -f1) == "${digest#sha256:}" ]] || fail "SEED_DIGEST_MISMATCH: layer $digest"
@@ -535,6 +591,7 @@ restore() {
   if [[ $selection == all && ( -L $seed_dir || ( -e $seed_dir && -n $(ls -A "$seed_dir") ) ) ]]; then
     fail "SEED_TARGET_EXISTS: $seed_dir must be empty"
   fi
+  if [[ $purpose == restore ]] && ! installed_build "$seed_build"; then require_published "$seed_build"; fi
   local parent=${CLOUD_SEED_TEMP:-${TMPDIR:-/tmp}}
   mkdir -p "$parent"
   temp=$(mktemp -d "$parent/kast-cloud-seed.XXXXXX")
@@ -547,8 +604,7 @@ restore() {
     || fail "SEED_INCOMPLETE: use a fresh store after an interrupted restore ($marker)"
   local installer=$SECONDS
   (
-    if [[ -e ${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json ]] \
-      && [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$seed_build" ]]; then
+    if installed_build "$seed_build"; then
       echo "kast-cloud-seed: Kast $seed_build is already installed"
     else
       bash "$repository/install.sh" --commit "$seed_build" --replace-existing
@@ -593,8 +649,9 @@ verify() {
   echo "seed record: $(cat "$container/state/workspace-seed.json")"
   [[ $(jq -r .result.type "$container/state/workspace-seed.json") == SNAPSHOT_SEEDED ]] \
     || fail "SEED_NOT_APPLIED: the workspace did not start from the restored index"
-  read -r library jdk module other < <(queued_by_class "$container/state/log/indexing-diagnostic")
+  read -r library jdk module other scanned < <(queued_by_class "$container/state/log/indexing-diagnostic")
   echo "kast-cloud-seed verify seconds=$(elapsed "$start") queued library=$library jdk=$jdk module=$module other=$other"
+  ((scanned > 0)) || fail "SCAN_EVIDENCE_MISSING: no scan of $checkout lists a library, so the queue counts prove nothing"
   ((library == 0 && jdk == 0)) || fail "SEED_NOT_REUSED: library or JDK files were indexed again"
 }
 

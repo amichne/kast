@@ -98,9 +98,13 @@ case "$url" in
   */token\?*) name=token ;;
   */manifests/latest) name=manifest ;;
   */manifests/sha256:* | */blobs/*) name=${url##*/} ;;
+  */developer-latest/builds.json) name=builds ;;
   *) exit 91 ;;
 esac
 echo "$name" >> "$HOME/requests"
+# Each document is first unknown as often as false-404 says, although the registry has it.
+if [[ -f $HOME/false-404 && $name != token ]] \
+  && (( $(grep -cFx "$name" "$HOME/requests") <= $(< "$HOME/false-404") )); then exit 22; fi
 if [[ " $* " == *" --output "* ]]; then
   while [[ $1 != --output ]]; do shift; done
   cp "$HOME/registry/$name" "$2"
@@ -131,13 +135,18 @@ cp "$6" "$HOME/imported"
         script.write_text("#!/bin/bash\nset -eu\n" + body)
         script.chmod(0o700)
 
-    def verify(self, answer: str) -> subprocess.CompletedProcess[str]:
+    def verify(self, answer: str, providers: tuple[str, ...] = ("Library 'fixture'",)) -> subprocess.CompletedProcess[str]:
         self.properties.write_text("systemProp.javax.net.ssl.trustStore=/fixture/cacerts\n")
         container = self.store / "containers/fixture"
         state = container / "state"
         state.mkdir(parents=True, exist_ok=True)
         (container / "container.json").write_text(json.dumps(asdict(Container(str(self.checkout)))))
         (state / "workspace-seed.json").write_text(json.dumps(asdict(WorkspaceSeed(SeedResult()))))
+        diagnostics = state / "log/indexing-diagnostic/fixture"
+        diagnostics.mkdir(parents=True, exist_ok=True)
+        scans = [{"providerName": name, "numberOfFilesForIndexing": 0} for name in providers]
+        history = {"projectIndexingActivityHistory": {"scanningStatistics": scans}}
+        (diagnostics / "diagnostic-1.json").write_text(json.dumps(history))
         (self.home / "answer").write_text(answer)
         calls = self.home / "calls"
         calls.write_text("")
@@ -191,6 +200,23 @@ esac
                 scope[field] = previous
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("KAST_QUERY_INCOMPLETE", result.stderr)
+
+    def test_a_scan_that_lists_no_library_is_not_evidence_of_reuse(self) -> None:
+        answer = complete_answer()
+        answer["document"]["live"]["root"] = str(self.checkout)
+        for providers in ((), ("Module 'fixture'",), ("Renamed provider",)):
+            with self.subTest(providers=providers):
+                result = self.verify(json.dumps(answer), providers)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("SCAN_EVIDENCE_MISSING", result.stderr)
+
+    def test_changed_bytes_never_permit_cold_preparation(self) -> None:
+        """Exit 3 tells setup that no seed exists. Other bytes than the digest names are not an absent seed."""
+        for fault in ({"pinned": True, "changed": True}, {"bad_config": True}):
+            with self.subTest(fault=fault):
+                result = self.restore(self.layer(), **fault)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("SEED_INTEGRITY", result.stderr)
 
     def blob(self, data: bytes, kind: str) -> Descriptor:
         digest = "sha256:" + hashlib.sha256(data).hexdigest()
@@ -299,8 +325,22 @@ esac
 
     def test_image_labels_must_match_the_advertised_config_digest(self) -> None:
         layer = self.layer()
-        self.assertIn("SEED_UNREACHABLE", self.restore(layer, bad_config=True).stderr)
+        self.assertIn("SEED_INTEGRITY", self.restore(layer, bad_config=True).stderr)
         self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_a_false_404_does_not_lose_a_seed(self) -> None:
+        self.command("sleep", 'echo "$1" >> "$HOME/waits"')
+        (self.home / "false-404").write_text("2")
+        result = self.restore(self.layer(), platform_list=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / "waits").read_text().split(), ["1", "2"] * 4)  # list, manifest, config, layer
+
+    def test_a_seed_that_stays_absent_is_a_miss(self) -> None:
+        self.command("sleep", 'echo "$1" >> "$HOME/waits"')
+        (self.home / "false-404").write_text("99")
+        result = self.restore(self.layer(), "restore")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual((self.home / "waits").read_text().split(), ["1", "2", "4"])
 
     def test_paths_are_checked_before_downloading(self) -> None:
         self.labels["io.github.amichne.kast.seed.store"] = "/different"
@@ -533,6 +573,28 @@ exit 1""")
         self.assertEqual(result.returncode, 3)
         self.assertIn("SEED_UNREACHABLE", result.stderr)
 
+    def test_a_seed_whose_build_is_not_published_allows_cold_start_before_any_write(self) -> None:
+        shutil.rmtree(self.gradle)
+        catalogs = (
+            (json.dumps({"builds": [{"mainRevision": "b" * 40}]}), "SEED_BUILD_UNPUBLISHED"),
+            ("not a catalog", "BUILD_CATALOG_UNREACHABLE"),
+            (None, "BUILD_CATALOG_UNREACHABLE"),
+        )
+        for catalog, reason in catalogs:
+            with self.subTest(reason=reason, catalog=catalog):
+                (self.files / "builds").unlink(missing_ok=True)
+                if catalog is not None:
+                    (self.files / "builds").write_text(catalog)
+                layer = self.layer()
+                config = self.blob(json.dumps(asdict(self.image)).encode(), "config.v1+json")
+                (self.files / "manifest").write_text(json.dumps(asdict(Manifest(config, [layer] * 5))))
+                result = self.run_restore(checkout=self.checkout)
+                self.assertEqual(result.returncode, 3, result.stderr)
+                self.assertIn(reason, result.stderr)
+                self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+                self.assertFalse(self.gradle.exists())
+                self.assertFalse((self.home / ".local/share/kast-cloud-seed.incomplete").exists())
+
     def test_full_restore_checks_the_image_platform(self) -> None:
         self.image.architecture = "arm64"
         result = self.restore(self.layer(), "restore")
@@ -723,6 +785,18 @@ done
         self.assertEqual(len(list(layers.rglob("sample.jar"))), 1)
         self.assertTrue(list((layers / "modules").rglob("sample.jar")))
         self.assertFalse(list(layers.rglob("kast-read-only")))
+
+    def test_a_cold_producer_creates_the_shared_gradle_home_as_a_private_directory(self) -> None:
+        """Kast rejects a shared Gradle home that Gradle created with the umask of the shell."""
+        self.installed_checkout()
+        self.command("gradlew", """
+stat -c '%a' "$(dirname "$GRADLE_USER_HOME")" "$GRADLE_USER_HOME" > "$HOME/modes"
+exit 7
+""")
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertEqual((self.home / "modes").read_text().split(), ["700", "700"])
 
     def test_the_combined_transform_budget_blocks_publication(self) -> None:
         self.installed_checkout()

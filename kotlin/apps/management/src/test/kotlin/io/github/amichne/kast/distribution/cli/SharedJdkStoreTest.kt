@@ -3,6 +3,7 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFilePermissions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -29,6 +30,20 @@ class SharedJdkStoreTest {
         )
         val changed = containerRuntimeFixture(store, "third build", jbr = JBR + ("lib/modules" to "changed"))
         assertNotEquals(home, shared.javaHome(changed))
+    }
+
+    @Test
+    fun `two machines publish the same JBR with the same file times`(@TempDir temporary: Path) {
+        val times =
+            listOf("producer" to 1_000L, "consumer" to 2_000L).map { (machine, unpacked) ->
+                val store = jdkStore(Files.createDirectory(temporary.resolve(machine)))
+                val runtime = containerRuntimeFixture(store, jbr = JBR)
+                val source = runtime.root.resolve("${store.platform.host}/jbr/lib/modules")
+                Files.setLastModifiedTime(source, FileTime.fromMillis(unpacked))
+                val home = requireNotNull(SharedJdkStore(store).javaHome(runtime))
+                listOf("bin/java", "lib/modules").map { Files.getLastModifiedTime(home.resolve(it)) }
+            }
+        assertEquals(times.first(), times.last())
     }
 
     @Test

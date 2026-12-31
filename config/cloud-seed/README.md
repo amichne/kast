@@ -18,7 +18,7 @@ The IntelliJ index records absolute library and JDK paths. Gradle artifact trans
 
 [`settings.sh`](settings.sh) selects the tag from the home. Restore checks the platform, format, home, store and Gradle paths before fetching layers. The installed Kast importer checks the index against the runtime. The Gradle layers go directly under the user's matching private store. The manifest goes under `~/.local/share/kast-cloud-seed` for the Ubuntu user and `/opt/kast-cloud-seed` for root. No index bytes are rewritten.
 
-Setup with `DEV_SEED=auto` reports cold preparation when the registry is unavailable or a layout fails preflight. Set `DEV_SEED=required` to require a seed or `DEV_SEED=off` to start cold. A failed extraction, installation or import leaves `kast-cloud-seed.incomplete` in the user's data directory. Start with a fresh store after inspecting the failure. Setup refuses to reuse partial state.
+Setup with `DEV_SEED=auto` reports cold preparation when the registry is unavailable or a layout fails preflight. Set `DEV_SEED=required` to require a seed or `DEV_SEED=off` to start cold. The registry keeps more seeds than the preview catalog keeps Kast builds. A seed whose build is no longer published thus fails preflight as `SEED_BUILD_UNPUBLISHED`, before anything is written. Bytes that do not match their digest always stop setup, because a changed seed is not an absent seed. A failed extraction, installation or import leaves `kast-cloud-seed.incomplete` in the user's data directory. Start with a fresh store after inspecting the failure. Setup refuses to reuse partial state.
 
 The checkout path is not part of the seed. A session indexes the files of its fresh clone again in any case, and the index for other workspaces holds no project storage. `settings.sh` derives the session's checkout, `/home/user/<repository name>`, from the repository. `produce` prepares the checkout at another path on purpose, so each verification also proves that the seed does not depend on the checkout path.
 
@@ -58,8 +58,13 @@ After the first wait at a new path, check the recipient container's `state/log/i
 
 1. `mise run cloud-seed:produce` prepares the commit in a fresh Ubuntu container, resolves the CLI build inputs and writes the image context.
 2. `mise run cloud-seed:build` and `mise run cloud-seed:push` publish the revision tag for that layout.
-3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would. Verification fails if IntelliJ queues any library or JDK files during the scan.
+3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would. Verification fails if IntelliJ queues any library or JDK files during the scan, or if no scan lists a library.
 4. `mise run cloud-seed:promote` updates both verified tags only after both layouts pass.
+5. `mise run cloud-seed:prune` deletes the seeds that nothing refers to.
+
+Production names each seed by digest. Verification restores that digest, and promotion copies the same manifest to the verified tag. Promotion checks both layouts before it changes a tag. When a verified tag already holds a later commit of `main`, the older run changes neither tag. Runs on `main` wait for each other, so no run stops between the two tags. If the registry rejects the second tag, the job fails and the tags hold different commits until the job passes again.
+
+[`retention.py`](retention.py) keeps a seed for a stated reason: a pin in [`layers.sh`](layers.sh) of `main` or of any other branch, a verified tag, one of the ten newest seeded commits of `main`, or an age below seven days. An unknown tag also keeps its seed. When the registry does not list a pin of `main`, the task fails and deletes nothing.
 
 A push to another branch that changes the seed runs steps 1 to 3 for that branch's head.
 
@@ -83,7 +88,7 @@ With a baseline, `cloud-seed:build` stages replacement tar files. It normalizes 
 
 On Linux x86-64, `cloud-seed:push` uses a checksum-pinned regctl binary and the Docker registry login. It references the unchanged compressed blobs directly, removes replaced descriptors and appends new layers with the index last. It checks the resulting manifest and reports changed and total compressed bytes. An empty machine can pull the complete image directly. Restoring requires no patch chain. A changed module cache replaces that entire layer.
 
-A cold build uses Docker for all five layers. Keep both pinned manifests when pruning registry versions. Only pin cold builds, since a derived image can order the independent Gradle layers differently.
+A cold build uses Docker for all five layers. Only pin cold builds, since a derived image can order the independent Gradle layers differently.
 
 ### Bound transform growth
 

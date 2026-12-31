@@ -8,7 +8,7 @@ The script replays the commits on the latest `origin/main` in a dedicated detach
 Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
 `ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
 The script first runs `mise run generated`, which proves in under a minute that every generated file is current and correctly attributed.
-It then runs the selected `Source feedback` checks. These include `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `composed:tests`, `ci:portable` and `ci:source --affected`.
+It then runs the selected `Source feedback` checks. These include `ci:host-model`, `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `composed:tests`, `ci:portable` and `ci:source --affected`.
 Every source selection includes composition lint and tests. These check the assembly command, runtime archive and managed launch before the installed product jobs on `main`.
 If `main` moves during these checks, the script replays the commits again and reruns the checks, up to three attempts.
 
@@ -73,6 +73,13 @@ Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.
 
 The `.githooks/pre-push` hook rejects a direct push to `main` before the ruleset does. Pushes to other branches run no local checks.
 
+### Keep the agent tools in the host model
+
+`mise run ci:host-model` runs [`host_model.py`](host_model.py) in the `Select validation scope` job, so no scope omits it.
+It runs `xchg check` on each host tree in `TREES`: today the Codex catalog `.agents/plugins/marketplace.json` with `agent-tools/`.
+It fails when the tree is `NOT_NORMAL` or `REJECTED`, and when the findings differ from the exact list in `TREES`.
+[`config/ci/xchg.json`](../../../config/ci/xchg.json) pins the commit of [xchg](https://github.com/amichne/xchg). To move it, change the commit and run the task.
+
 ## Land a pull request
 
 Open a pull request against `main`. Check `Source feedback` and `Pull request checks` on the revision you intend to merge.
@@ -91,7 +98,7 @@ The CI task descriptions identify host and artifact requirements. Publication ta
 | `mise run fast` | Cheap checks before Gradle, on an uncommitted tree |
 | `mise run module :distribution:cli` | One module's quality guards and unit tests |
 | `mise run affected` | The source obligations of this branch's change against `origin/main` |
-| `mise run ci:pr` | Generated files, decisions, documentation, and complete source obligations, in that order |
+| `mise run ci:pr` | Generated files, host model, decisions, documentation, and complete source obligations, in that order |
 | `mise run ci:pr-full` | `ci:pr`, the portable container suites, and the macOS reset adapters |
 
 Brackets in the task list name what a task needs beyond the pinned toolchain.
@@ -463,6 +470,7 @@ Rolling installation selects a qualified developer build through its release tra
 They cover the bytecode call-site oracle and the planning numbers; no model runs.
 `siteMigrationTest` runs the unit tests of the site-migration study in the same way.
 `hostWorkTest` checks the [Host work measurement](../../../experiments/host-work/README.md) and its kept records; it starts no Host.
+`macBaselineTest` checks how the [Mac baseline experiment](../../../experiments/mac-baseline/README.md) judges an answer and which paths it packs; it starts no Host.
 
 ## Source obligations and qualification
 
