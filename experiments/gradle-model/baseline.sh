@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# baseline.sh produce|consume URL REVISION NAME QUERY POLICY LAYOUTS [ARM]: the real commands on two machines
+# baseline.sh produce|consume|verify URL REVISION NAME QUERY POLICY LAYOUTS [ARM]: the real commands on two machines
 set -uo pipefail
 umask 077 # Kast refuses a store that other users can read
 action=$1 url=$2 revision=$3 name=$4 query=$5 policy=$6 layouts=$7 arm=${8:-}
@@ -39,6 +39,10 @@ if [ "$action" = produce ]; then
 fi
 digest=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"])' "$layouts/index.json") || exit 1
 policy "$arm" "ghcr.io/example/trial@$digest"; cat kast-baseline.json
+if [ "$action" = verify ]; then # it needs a machine that restored nothing
+  kast baseline verify --from "oci:$layouts" > "$out/verify.txt" 2>&1; echo "verify exit $?" | tee -a "$out/verify.txt"
+  tail -40 "$out/verify.txt"; logs verify; grep -ah "kast_managed_import" "$out/verify.log"; exit 0
+fi
 began=$(begin)
 kast workspace prepare --from "oci:$layouts" --baseline required --json > "$out/prepare.json" 2> "$out/prepare.err"; code=$?
 prepared=$(since "$began")
@@ -58,5 +62,3 @@ libraries=$(grep -oh 'kast_managed_import_checkout.*' "$out/consume.log" | tr '\
 } | tee "$out/table.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 find . -name '*.klib' -path '*/.kotlin/metadata/*' -printf '%P %s %T@\n' | sort | tee "$out/klibs.txt"
 git status --short | head
-kast stop > /dev/null 2>&1; pkill -f GradleDaemon
-kast baseline verify --from "oci:$layouts" > "$out/verify.txt" 2>&1; echo "verify exit $?" | tee -a "$out/verify.txt"; tail -40 "$out/verify.txt"

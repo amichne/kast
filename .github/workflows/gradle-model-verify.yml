@@ -1,0 +1,59 @@
+name: Gradle model verify
+on:
+  push:
+    branches: [claude/gradle-model-trial]
+    paths: [.github/workflows/gradle-model-verify.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  LAYOUT_RUN: '53052472835'
+  PRODUCT_RUN: '53049440082'
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [model, index]
+        round: [1]
+        project:
+          - name: kotlinpoet
+            url: https://github.com/square/kotlinpoet
+            revision: 0f21f81084abc86c406e915137b070936e2e7516
+            query: escapeIfNecessary
+            policy: '{"schemaVersion":1,"prepare":[":kotlinpoet:compileKotlinJvm",":interop:ksp:test-processor:compileKotlin"],"readiness":{"name":"FileSpec","file":"@FILESPEC@"}}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          curl -LsSf https://github.com/astral-sh/uv/releases/download/0.12.9/uv-x86_64-unknown-linux-gnu.tar.gz | sudo tar -xz --strip-components=1 -C /usr/local/bin
+          gh run download "$PRODUCT_RUN" --repo "$GITHUB_REPOSITORY" --name kast-local-product --dir "$RUNNER_TEMP/product"
+          record=$(find "$RUNNER_TEMP/product" -name build-record.json | head -1)
+          bash install.sh --local-artifact "$(dirname "$record")" --json
+          rm -rf "$RUNNER_TEMP/product"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: layout-${{ matrix.project.name }}-${{ matrix.arm }}
+          path: ${{ runner.temp }}/layout
+          run-id: ${{ env.LAYOUT_RUN }}
+          github-token: ${{ github.token }}
+      - env:
+          URL: ${{ matrix.project.url }}
+          REVISION: ${{ matrix.project.revision }}
+          NAME: ${{ matrix.project.name }}
+          QUERY: ${{ matrix.project.query }}
+          POLICY: ${{ matrix.project.policy }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/gradle-model/baseline.sh verify "$URL" "$REVISION" "$NAME" "$QUERY" "$POLICY" "$RUNNER_TEMP/layout" "$ARM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evidence-verify-${{ matrix.project.name }}-${{ matrix.arm }}-${{ matrix.round }}
+          path: evidence
