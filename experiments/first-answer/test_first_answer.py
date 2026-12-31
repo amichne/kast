@@ -21,9 +21,10 @@ from unittest import mock
 from subjects import HERE, HarnessError, Revision, Subject, load_subject, reader, source_digest, subject_ids
 
 import first_answer
+import oracle
 import trial
 from answer import (
-    Category, Context, Evidence, Judgement, Key, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, judge, position,
+    KEY_KIND, Category, Context, Evidence, Judgement, Key, LibraryCalls, LibraryFunction, NoLibraryCalls, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, encode_key, judge, position,
 )
 from decoding import ContractError
 
@@ -35,9 +36,9 @@ KEPT = Site(CALLERS + "Kept.kt", 5, 25, Category.USE)
 REMOVED = Site(CALLERS + "Removed.kt", 5, 28, Category.USE)
 ADDED = Site(CALLERS + "Added.kt", 5, 26, Category.USE)
 IMPORTS = {Site(CALLERS + name, 3, 40, Category.IMPORT) for name in ("Kept.kt", "Removed.kt")}
-MAIN = Key("main", KEPT, frozenset({KEPT, REMOVED, *IMPORTS}))
+MAIN = Key("main", KEPT, frozenset({KEPT, REMOVED, *IMPORTS}), NoLibraryCalls())
 # The same number of rows as MAIN, so a comparison of counts would accept one for the other.
-MOVED = Key("moved", KEPT, frozenset({KEPT, ADDED, *IMPORTS}))
+MOVED = Key("moved", KEPT, frozenset({KEPT, ADDED, *IMPORTS}), NoLibraryCalls())
 Document = dict[str, object]
 
 
@@ -222,7 +223,7 @@ class AnswerTest(unittest.TestCase):
         self.rejects(Verdict.REJECTED, evidence)
 
     def test_an_extra_row_is_a_mismatch(self) -> None:
-        result = self.rejects(Verdict.MISMATCH, self.evidence, Key("main", KEPT, MAIN.sites - {REMOVED}))
+        result = self.rejects(Verdict.MISMATCH, self.evidence, replace(MAIN, sites=MAIN.sites - {REMOVED}))
         self.assertEqual((f"extra: {' '.join(map(str, REMOVED.encode()))}",), result.detail)
 
     def test_two_questions_that_disagree_are_a_mismatch(self) -> None:
@@ -241,6 +242,68 @@ class AnswerTest(unittest.TestCase):
             cast(list[Document], body["uses"])[0]["context"] = "NEW_CONTEXT"
         self.rejects(Verdict.UNREADABLE, replace(self.evidence, uses=changed(self.evidence.uses, unknown)))
         self.rejects(Verdict.UNREADABLE, replace(self.evidence, uses=Reply(0, "not json")))
+
+
+FUNCTION = LibraryFunction("kotlin.collections", "joinToString")
+
+
+class LibraryTest(unittest.TestCase):
+    """The recorded pages also serve as the answer about a library function: only the identity and the file of the target differ."""
+
+    def setUp(self) -> None:
+        evidence = recorded("ledger-main")
+
+        def owned_by_library(body: Document) -> None:
+            for index, row in enumerate(cast(list[Document], child(body, "document")["items"])):
+                target = child(row, "occurrence", "target")
+                # Each imported form of the library has its own file.
+                target["qualified_identity"], target["file"] = "kotlin.collections.joinToString", f"jar:///stdlib-{index}.klib!/x.knm"
+        self.evidence = replace(evidence, library=change_pages(evidence, owned_by_library).pages)
+        self.key = replace(MAIN, library=LibraryCalls(FUNCTION, MAIN.sites))
+
+    def test_the_rows_of_every_form_of_the_library_together_match(self) -> None:
+        result = judged(self.evidence, self.key)
+        self.assertIs(Verdict.MATCHED, result.verdict, result.detail)
+        self.assertEqual(self.evidence, decode_evidence(encode_evidence(self.evidence), "evidence"))
+
+    def test_a_complete_answer_about_the_target_fails_when_a_call_of_the_library_is_absent(self) -> None:
+        lost = Site("common/Util.kt", 304, 60, Category.USE)
+        result = judged(self.evidence, replace(self.key, library=LibraryCalls(FUNCTION, MAIN.sites | {lost})))
+        self.assertIs(Verdict.MISMATCH, result.verdict)
+        self.assertEqual(("kotlin.collections.joinToString: absent: common/Util.kt 304 60 USE",), result.detail)
+
+    def test_a_library_question_without_an_answer_or_for_another_place_fails(self) -> None:
+        def elsewhere(body: Document) -> None:
+            child(body, "document", "live")["root"] = "/workspace/sibling"
+        first = self.evidence.library[0]
+        cases = (
+            (Verdict.TRUNCATED, ()), (Verdict.TRUNCATED, (first,)), (Verdict.PARTIAL, (Reply(10, "{}"),)), (Verdict.UNREADABLE, (Reply(0, "{}"),)),
+            (Verdict.WRONG_SCOPE, self.evidence.pages), (Verdict.WRONG_ROOT, tuple(changed(page, elsewhere) for page in self.evidence.library)),
+        )
+        for verdict, library in cases:
+            with self.subTest(verdict.name):
+                result = judged(replace(self.evidence, library=library), self.key)
+                self.assertIs(verdict, result.verdict, result.detail)
+                self.assertTrue(all(row.startswith("kotlin.collections.joinToString: ") for row in result.detail))
+
+    def test_the_line_of_a_call_comes_from_the_line_table_of_its_method(self) -> None:
+        listing = "\n".join([
+            'Compiled from "Util.kt"', "public final class UtilKt {", "  static java.lang.String one(java.util.List);", "    Code:",
+            "       5: invokestatic  #9   // Method kotlin/collections/CollectionsKt.joinToString$default:(Ljava/lang/Iterable;)Ljava/lang/String;",
+            "      12: invokestatic  #9   // Method kotlin/collections/CollectionsKt.joinToString:(Ljava/lang/Iterable;)Ljava/lang/String;",
+            "      15: invokestatic  #8   // Method kotlin/sequences/SequencesKt.joinToString:(Lkotlin/sequences/Sequence;)Ljava/lang/String;",
+            "    LineNumberTable:", "      line 304: 0", "      line 306: 12", "", "  static int two();", "    Code:", "       0: iconst_0",
+            "    LineNumberTable:", "      line 1: 0", "}",
+        ])
+        self.assertEqual({("Util.kt", 304): 1, ("Util.kt", 306): 1}, dict(oracle.bytecode_calls(listing, FUNCTION)))
+
+    def test_the_keys_of_the_multiplatform_subject_have_calls_from_common_code(self) -> None:
+        for revision in Revision:
+            library = load_subject("kotlinpoet").key(revision).library
+            assert isinstance(library, LibraryCalls)
+            self.assertEqual(load_subject("kotlinpoet").library, library.function)
+            self.assertTrue(any("/commonMain/" in site.file for site in library.sites))
+            self.assertTrue(any("/jvmMain/" in site.file for site in library.sites))
 
 
 class RowTest(unittest.TestCase):
@@ -267,11 +330,42 @@ class KeyTest(unittest.TestCase):
             self.assertNotIn(edit.known_use, base.sites)
             self.assertNotIn(base.known_use, edit.sites)
 
+    def test_a_key_has_the_same_text_after_it_is_read_and_written_again(self) -> None:
+        for subject in map(load_subject, subject_ids()):
+            for revision in Revision:
+                text = subject.key_path(revision).read_text()
+                with self.subTest(f"{subject.id} {revision}"):
+                    self.assertEqual(text, encode_key(subject.key(revision), json.loads(text)["origin"]))
+
+    def test_each_form_of_a_key_has_its_written_shape(self) -> None:
+        start = (
+            '{\n  "kind": "kast.first-answer.key.v2",\n  "revision": "r",\n  "origin": {"compiler": 1, "text": 2, "reviewed": 3},\n'
+            '  "knownUse": ["A.kt", 1, 2, "USE"],\n  "knownGaps": [],\n  "sites": [\n    ["A.kt", 1, 2, "USE"]\n  ],\n'
+        )
+        site = Site("A.kt", 1, 2, Category.USE)
+        key = Key("r", site, frozenset({site}), NoLibraryCalls())
+        self.assertEqual(start + '  "libraryCalls": {"type": "NONE"}\n}\n', encode_key(key, {"compiler": 1, "text": 2, "reviewed": 3}))
+        calls = replace(key, library=LibraryCalls(LibraryFunction("p", "f"), frozenset({site})))
+        self.assertEqual(
+            start + '  "libraryCalls": {\n    "type": "CALLS",\n    "package": "p",\n    "name": "f",\n    "sites": [\n      ["A.kt", 1, 2, "USE"]\n    ]\n  }\n}\n',
+            encode_key(calls, {"compiler": 1, "text": 2, "reviewed": 3}),
+        )
+
+    def test_a_key_with_an_unknown_form_of_library_calls_is_refused(self) -> None:
+        body = load_subject("kast").key_path(Revision.BASE).read_text()
+        cases = {
+            '{"type": "OTHER"}': "'OTHER' is not NONE or CALLS", '{"type": "NONE", "name": "f"}': "unknown \\['name'\\]",
+            '{"type": "CALLS", "package": "p", "name": "f", "sites": []}': "one or more rows",
+        }
+        for wrong, reason in cases.items():
+            with self.subTest(wrong), self.assertRaisesRegex(ContractError, reason):
+                decode_key(body.replace('{"type": "NONE"}', wrong), "key")
+
     def test_a_key_with_repeated_rows_or_without_its_known_use_is_refused(self) -> None:
-        body: Document = {"kind": "kast.first-answer.key.v1", "revision": "base", "origin": {}, "knownUse": KEPT.encode(), "knownGaps": [], "sites": [KEPT.encode()] * 2}
-        with self.assertRaises(ContractError):
+        body: Document = {"kind": KEY_KIND, "revision": "base", "origin": {"compiler": 1, "text": 0, "reviewed": 0}, "knownUse": KEPT.encode(), "knownGaps": [], "sites": [KEPT.encode()] * 2, "libraryCalls": {"type": "NONE"}}
+        with self.assertRaisesRegex(ContractError, "sorted and different"):
             decode_key(json.dumps(body), "key")
-        with self.assertRaises(ContractError):
+        with self.assertRaisesRegex(ContractError, "the known use"):
             decode_key(json.dumps({**body, "sites": [REMOVED.encode()]}), "key")
 
 

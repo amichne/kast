@@ -11,12 +11,12 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum, unique
-from typing import assert_never
+from typing import Literal, TypedDict, assert_never, cast
 
 from decoding import ContractError, as_list, as_object, closed_object, decode, field, natural, positive, text
 
-KEY_KIND = "kast.first-answer.key.v1"
-EVIDENCE_KIND = "kast.first-answer.evidence.v1"
+KEY_KIND: Literal["kast.first-answer.key.v2"] = "kast.first-answer.key.v2"
+EVIDENCE_KIND: Literal["kast.first-answer.evidence.v2"] = "kast.first-answer.evidence.v2"
 COMPLETE_EXIT = 0
 PARTIAL_EXIT = 10
 
@@ -73,6 +73,9 @@ class Verdict(StrEnum):
     MATCHED = "every row equals the answer key"
 
 
+type SiteRow = tuple[str, int, int, str]
+
+
 @dataclass(frozen=True, slots=True, order=True)
 class Site:
     """The first character of the target's name at one place. Line and column count from 1; a column is one UTF-16 unit."""
@@ -82,8 +85,8 @@ class Site:
     column: int
     category: Category
 
-    def encode(self) -> list[object]:
-        return [self.file, self.line, self.column, self.category.value]
+    def encode(self) -> SiteRow:
+        return self.file, self.line, self.column, self.category.value
 
     @staticmethod
     def decode(value: object, location: str) -> Site:
@@ -108,6 +111,33 @@ class Target:
     file: str
     line: int
 
+    def owns(self, identity: str, file: str) -> bool:
+        return (identity, file) == (self.qualified_identity, self.file)
+
+
+@dataclass(frozen=True, slots=True)
+class LibraryFunction:
+    """A function that the subject calls and does not declare. Each imported form of the library has its own file."""
+
+    package: str
+    name: str
+
+    def owns(self, identity: str, file: str) -> bool:
+        return identity == f"{self.package}.{self.name}"
+
+
+@dataclass(frozen=True, slots=True)
+class LibraryCalls:
+    """Every call of one library function in the subject. A library that a restore lost takes the rows of its source sets."""
+
+    function: LibraryFunction
+    sites: frozenset[Site]
+
+
+@dataclass(frozen=True, slots=True)
+class NoLibraryCalls:
+    """The subject has one platform, so each of its source sets reads the same library files."""
+
 
 @dataclass(frozen=True, slots=True)
 class Key:
@@ -116,6 +146,7 @@ class Key:
     revision: str
     known_use: Site
     sites: frozenset[Site]
+    library: LibraryCalls | NoLibraryCalls
     # Rows of `sites` that Kast omits because of a reported defect. An answer may have them or not.
     known_gaps: frozenset[Site] = frozenset()
 
@@ -136,10 +167,14 @@ class Reply:
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
-    """The timed `kast uses` reply, and every page of the `kast query` that asks the same question after the clock stops."""
+    """The timed `kast uses` reply, and every page of the `kast query` that asks the same question after the clock stops.
+
+    `library` holds every page of the question about a library function. It is empty when the key has no such question.
+    """
 
     uses: Reply
     pages: tuple[Reply, ...]
+    library: tuple[Reply, ...]
     sources_before: str
     sources_after: str
 
@@ -310,7 +345,7 @@ def read_row(value: object, read: Callable[[str], str], location: str) -> Row:
     return Row(Site(file, line, column, category(context, usage)), context)
 
 
-def read_page(reply: Reply, target: Target, read: Callable[[str], str], location: str) -> Page | Judgement:
+def read_page(reply: Reply, target: Target | LibraryFunction, read: Callable[[str], str], location: str) -> Page | Judgement:
     refused = refusal(reply, location)
     if refused is not None:
         return refused
@@ -330,7 +365,7 @@ def read_page(reply: Reply, target: Target, read: Callable[[str], str], location
     for index, item in enumerate(items):
         found = as_object(field(as_object(field(as_object(item, location), "occurrence", location), location), "target", location), location)
         identity = text(found, "qualified_identity", f"{location}.items[{index}]")
-        if (identity, text(found, "file", location)) != (target.qualified_identity, target.file):
+        if not target.owns(identity, text(found, "file", location)):
             return Judgement(Verdict.WRONG_SCOPE, (f"{location}: a row belongs to {identity}",))
     # An answer that fits in one reply has no row window.
     window: Mapping[str, object] = (
@@ -386,7 +421,7 @@ def accumulated(body: Mapping[str, object], location: str) -> int:
     return natural(as_object(field(body, "invocation", location), location), "accumulated_row_count", location)
 
 
-def read_audit(replies: Sequence[Reply], target: Target, read: Callable[[str], str]) -> Audit | Judgement:
+def read_audit(replies: Sequence[Reply], target: Target | LibraryFunction, read: Callable[[str], str]) -> Audit | Judgement:
     pages: list[Page] = []
     for index, reply in enumerate(replies):
         page = read_page(reply, target, read, f"page {index + 1}")
@@ -433,6 +468,50 @@ def without(observed: Counter[Site], gaps: frozenset[Site]) -> Counter[Site]:
     return observed - Counter(gaps)
 
 
+def misplaced(audit: Audit, root: str, evidence: Evidence, sites: tuple[Site, ...]) -> Judgement | None:
+    """The verdict when the pages answer for another scope, another checkout or more than one moment."""
+    scope = scope_problem(audit)
+    if scope is not None:
+        return Judgement(Verdict.WRONG_SCOPE, (scope,), sites)
+    roots = {page.root for page in audit.pages}
+    if roots != {root}:
+        return Judgement(Verdict.WRONG_ROOT, (f"the answer names {sorted(roots)}, the checkout is {root}",), sites)
+    moments = {page.moment for page in audit.pages}
+    if len(moments) != 1 or evidence.sources_before != evidence.sources_after:
+        return Judgement(Verdict.MOVED_DURING_READ, tuple(sorted(map(str, moments))), sites)
+    return None
+
+
+def differences(required: Counter[Site], answered: Counter[Site]) -> tuple[str, ...]:
+    absent, extra = sorted((required - answered).elements()), sorted((answered - required).elements())
+    return (
+        *(f"absent: {' '.join(map(str, site.encode()))}" for site in absent),
+        *(f"extra: {' '.join(map(str, site.encode()))}" for site in extra),
+    )
+
+
+def judge_library(evidence: Evidence, root: str, key: Key, read: Callable[[str], str]) -> Judgement:
+    """The first problem of the question about a library function. Its rows are never rows of the target."""
+    match key.library:
+        case NoLibraryCalls():
+            return Judgement(Verdict.MATCHED)
+        case LibraryCalls(function, required):
+            name = f"{function.package}.{function.name}"
+        case _:
+            assert_never(key.library)
+    try:
+        audit = read_audit(evidence.library, function, read)
+    except ContractError as error:
+        return Judgement(Verdict.UNREADABLE, (f"{name}: {error}",))
+    if isinstance(audit, Judgement):
+        return Judgement(audit.verdict, tuple(f"{name}: {row}" for row in audit.detail))
+    placed = misplaced(audit, root, evidence, ())
+    if placed is not None:
+        return Judgement(placed.verdict, tuple(f"{name}: {row}" for row in placed.detail))
+    different = differences(Counter(required), Counter(row.site for row in audit.rows))
+    return Judgement(Verdict.MISMATCH if different else Verdict.MATCHED, tuple(f"{name}: {row}" for row in different))
+
+
 def judge(
     evidence: Evidence, target: Target, root: str, key: Key, other_keys: Sequence[Key], read: Callable[[str], str]
 ) -> Judgement:
@@ -448,15 +527,9 @@ def judge(
         return audit
     rows = [row.site for row in audit.rows]
     sites = tuple(sorted(rows))
-    scope = scope_problem(audit)
-    if scope is not None:
-        return Judgement(Verdict.WRONG_SCOPE, (scope,), sites)
-    roots = {page.root for page in audit.pages}
-    if roots != {root}:
-        return Judgement(Verdict.WRONG_ROOT, (f"the answer names {sorted(roots)}, the checkout is {root}",), sites)
-    moments = {page.moment for page in audit.pages}
-    if len(moments) != 1 or evidence.sources_before != evidence.sources_after:
-        return Judgement(Verdict.MOVED_DURING_READ, tuple(sorted(map(str, moments))), sites)
+    placed = misplaced(audit, root, evidence, sites)
+    if placed is not None:
+        return placed
     observed = Counter(rows)
     for other in other_keys:
         if other.sites != key.sites and without(observed, other.known_gaps) == other.required:
@@ -466,39 +539,148 @@ def judge(
     split = disagreement(uses, audit)
     if split is not None:
         return Judgement(Verdict.MISMATCH, (split,), sites)
-    required = key.required
-    answered = without(observed, key.known_gaps)
-    if answered != required:
-        absent, extra = sorted((required - answered).elements()), sorted((answered - required).elements())
-        return Judgement(
-            Verdict.MISMATCH,
-            (*(f"absent: {' '.join(map(str, site.encode()))}" for site in absent), *(f"extra: {' '.join(map(str, site.encode()))}" for site in extra)),
-            sites,
-        )
-    return Judgement(Verdict.MATCHED, (), sites)
+    different = differences(key.required, without(observed, key.known_gaps))
+    if different:
+        return Judgement(Verdict.MISMATCH, different, sites)
+    library = judge_library(evidence, root, key, read)
+    return Judgement(library.verdict, library.detail, sites)
+
+
+def decode_sites(value: object, location: str) -> frozenset[Site]:
+    rows = [Site.decode(item, f"{location}[{index}]") for index, item in enumerate(as_list(value, location))]
+    if not rows or rows != sorted(set(rows)):
+        raise ContractError(f"{location}: one or more rows are required, sorted and different")
+    return frozenset(rows)
+
+
+def library_function(fields: Mapping[str, object], location: str) -> LibraryFunction:
+    return LibraryFunction(text(fields, "package", location), text(fields, "name", location))
+
+
+def decode_library(value: object, location: str) -> LibraryCalls | NoLibraryCalls:
+    kind = text(as_object(value, location), "type", location)
+    match kind:
+        case "NONE":
+            closed_object(value, frozenset({"type"}), location)
+            return NoLibraryCalls()
+        case "CALLS":
+            fields = closed_object(value, frozenset({"type", "package", "name", "sites"}), location)
+            return LibraryCalls(library_function(fields, location), decode_sites(fields["sites"], f"{location}.sites"))
+        case _:
+            raise ContractError(f"{location}.type: {kind!r} is not NONE or CALLS")
+
+
+class OriginDocument(TypedDict):
+    """How many rows of a key each source gave."""
+
+    compiler: int
+    text: int
+    reviewed: int
+
+
+class NoLibraryCallsDocument(TypedDict):
+    type: Literal["NONE"]
+
+
+class LibraryCallsDocument(TypedDict):
+    type: Literal["CALLS"]
+    package: str
+    name: str
+    sites: Sequence[SiteRow]
+
+
+class KeyDocument(TypedDict):
+    """The file `key-REVISION.json`. `decode_key` reads it."""
+
+    kind: Literal["kast.first-answer.key.v2"]
+    revision: str
+    origin: OriginDocument
+    knownUse: SiteRow
+    knownGaps: Sequence[SiteRow]
+    sites: Sequence[SiteRow]
+    libraryCalls: NoLibraryCallsDocument | LibraryCallsDocument
+
+
+class ReplyDocument(TypedDict):
+    exit: int
+    stdout: str
+
+
+class EvidenceDocument(TypedDict):
+    """The file `evidence.json`. `decode_evidence` reads it."""
+
+    kind: Literal["kast.first-answer.evidence.v2"]
+    sourcesBefore: str
+    sourcesAfter: str
+    uses: ReplyDocument
+    pages: Sequence[ReplyDocument]
+    library: Sequence[ReplyDocument]
+
+
+def rows_of(sites: Iterable[Site]) -> Sequence[SiteRow]:
+    return [site.encode() for site in sorted(sites)]
+
+
+def library_document(library: LibraryCalls | NoLibraryCalls) -> NoLibraryCallsDocument | LibraryCallsDocument:
+    match library:
+        case NoLibraryCalls():
+            return {"type": "NONE"}
+        case LibraryCalls(function, sites):
+            return {"type": "CALLS", "package": function.package, "name": function.name, "sites": rows_of(sites)}
+        case _:
+            assert_never(library)
+
+
+def encode_key(key: Key, origin: OriginDocument) -> str:
+    document: KeyDocument = {
+        "kind": KEY_KIND, "revision": key.revision, "origin": origin, "knownUse": key.known_use.encode(), "knownGaps": rows_of(key.known_gaps),
+        "sites": rows_of(key.sites), "libraryCalls": library_document(key.library),
+    }
+    return layout(document) + "\n"
+
+
+def layout(value: object, indent: str = "") -> str:
+    """JSON in which each list or object of plain values has one line, so that a change of one site changes one line."""
+    deeper = f"{indent}  "
+    if isinstance(value, dict):
+        fields = as_object(cast(object, value), "layout")
+        opened, inner, closed, members = "{", [f"{json.dumps(name)}: {layout(item, deeper)}" for name, item in fields.items()], "}", list(fields.values())
+    elif isinstance(value, (list, tuple)):
+        members = list(cast(Sequence[object], value))
+        opened, inner, closed = "[", [layout(item, deeper) for item in members], "]"
+    else:
+        return json.dumps(value)
+    if not any(isinstance(item, (dict, list, tuple)) for item in members):
+        return json.dumps(value)
+    return f"{opened}\n{deeper}" + f",\n{deeper}".join(inner) + f"\n{indent}{closed}"
 
 
 def decode_key(body: str, location: str) -> Key:
-    root = closed_object(decode(body, location), frozenset({"kind", "revision", "origin", "knownUse", "knownGaps", "sites"}), location)
+    root = closed_object(
+        decode(body, location), frozenset({"kind", "revision", "origin", "knownUse", "knownGaps", "sites", "libraryCalls"}), location
+    )
     if text(root, "kind", location) != KEY_KIND:
         raise ContractError(f"{location}.kind: {KEY_KIND} is required")
-    rows = [Site.decode(value, f"{location}.sites[{index}]") for index, value in enumerate(as_list(root["sites"], location))]
-    if rows != sorted(set(rows)):
-        raise ContractError(f"{location}.sites: the rows must be sorted and different")
+    origin = closed_object(root["origin"], frozenset({"compiler", "text", "reviewed"}), f"{location}.origin")
+    for source in origin:
+        natural(origin, source, f"{location}.origin")
+    sites = decode_sites(root["sites"], f"{location}.sites")
+    library = decode_library(root["libraryCalls"], f"{location}.libraryCalls")
     gaps = frozenset(Site.decode(value, f"{location}.knownGaps") for value in as_list(root["knownGaps"], location))
-    return Key(text(root, "revision", location), Site.decode(root["knownUse"], f"{location}.knownUse"), frozenset(rows), gaps)
+    return Key(text(root, "revision", location), Site.decode(root["knownUse"], f"{location}.knownUse"), sites, library, gaps)
 
 
 def encode_evidence(evidence: Evidence) -> str:
-    def reply(value: Reply) -> dict[str, object]:
+    def reply(value: Reply) -> ReplyDocument:
         return {"exit": value.exit, "stdout": value.stdout}
 
-    body = {
+    body: EvidenceDocument = {
         "kind": EVIDENCE_KIND,
         "sourcesBefore": evidence.sources_before,
         "sourcesAfter": evidence.sources_after,
         "uses": reply(evidence.uses),
         "pages": [reply(page) for page in evidence.pages],
+        "library": [reply(page) for page in evidence.library],
     }
     return json.dumps(body, indent=1) + "\n"
 
@@ -515,9 +697,13 @@ def decode_evidence(body: str, location: str) -> Evidence:
             raise ContractError(f"{where}.exit: an integer is required")
         return Reply(code, stdout)
 
-    keys = frozenset({"kind", "sourcesBefore", "sourcesAfter", "uses", "pages"})
+    keys = frozenset({"kind", "sourcesBefore", "sourcesAfter", "uses", "pages", "library"})
     root = closed_object(decode(body, location), keys, location)
     if text(root, "kind", location) != EVIDENCE_KIND:
         raise ContractError(f"{location}.kind: {EVIDENCE_KIND} is required")
-    pages = [reply(value, f"{location}.pages[{index}]") for index, value in enumerate(as_list(root["pages"], location))]
-    return Evidence(reply(root["uses"], f"{location}.uses"), tuple(pages), text(root, "sourcesBefore", location), text(root, "sourcesAfter", location))
+    pages, library = (
+        tuple(reply(value, f"{location}.{name}[{index}]") for index, value in enumerate(as_list(root[name], location))) for name in ("pages", "library")
+    )
+    return Evidence(
+        reply(root["uses"], f"{location}.uses"), pages, library, text(root, "sourcesBefore", location), text(root, "sourcesAfter", location)
+    )
