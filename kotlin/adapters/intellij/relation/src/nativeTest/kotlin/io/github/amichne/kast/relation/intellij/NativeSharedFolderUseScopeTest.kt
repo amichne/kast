@@ -122,6 +122,9 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "stampedCall"))
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "inferredCall"))
         assertTrue(fixture.isComplete(RelationMeaning.Callees, "paidCall"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "worthCall"))
+        assertFalse(fixture.isComplete(RelationMeaning.References, "worthOf"))
+        assertTrue(fixture.isComplete(RelationMeaning.Callees, "onlyWorthCall"))
         assertTrue(fixture.isComplete(RelationMeaning.Supers, "Money"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "OtherSuper"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherSuper"))
@@ -281,6 +284,11 @@ private val SHARED =
     fun inferredCall(): Any = inferred("")
     fun paid(value: Any): Int = 1
     fun paidCall(): Int = paid("")
+    fun worthOf(value: Any): Int = 1
+    fun worthOf(value: Amount): Int = 2
+    fun worthCall(): Int = worthOf("")
+    fun onlyWorthOf(value: Amount?): Int = 1
+    fun onlyWorthCall(): Int = onlyWorthOf(null)
     fun pick(value: Any): Int = 1
     fun unnamedPackageCall(): Int = pick("")
     data class Coin(val worth: Int)
@@ -319,6 +327,7 @@ private fun ownOverload(name: String): String =
     fun stamped(value: Stamp): Int = 2
     fun inferred(value: String) = Text$name()
     fun paid(value: Money): Int = 2
+    typealias Amount = ${if (name == "First") "String" else "Int"}
     typealias Named = twin.Above$name
     """
         .trimIndent()

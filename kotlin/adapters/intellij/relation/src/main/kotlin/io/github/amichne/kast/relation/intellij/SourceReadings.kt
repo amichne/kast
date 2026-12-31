@@ -13,26 +13,19 @@ import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.PsiShortNamesCache
-import com.intellij.psi.util.InheritanceUtil
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceMembership
 import org.jetbrains.kotlin.asJava.elements.KtLightElement
-import org.jetbrains.kotlin.asJava.toLightClass
-import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.stubindex.KotlinClassShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinFunctionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinPropertyShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasShortNameIndex
 import org.jetbrains.kotlin.lexer.KtTokens
-import org.jetbrains.kotlin.name.FqNameUnsafe
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtDeclaration
-import org.jetbrains.kotlin.psi.KtElement
-import org.jetbrains.kotlin.psi.KtNamedDeclaration
-import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtUserType
@@ -80,9 +73,14 @@ internal class SourceReadings(private val project: Project, file: VirtualFile) {
 
     /**
      * Whether a name in the file can be another declaration for another module than [used], which it is for the reader:
-     * the other module does not have the declaration, or it adds one that can take its place.
+     * the other module does not have the declaration, or it adds one that can take its place, or another overload that
+     * both have accepts other types there.
      */
-    fun canDiffer(used: UsedName): Boolean = others.any { other ->
+    fun canDiffer(used: UsedName): Boolean =
+        declarationCanDiffer(used) ||
+            used.names.any { name -> hasVaryingOverload(name, used.owner) { it.isInReachOf(used.file) } }
+
+    private fun declarationCanDiffer(used: UsedName): Boolean = others.any { other ->
         when {
             reader == null -> true
             used.target == null ->
@@ -119,7 +117,38 @@ internal class SourceReadings(private val project: Project, file: VirtualFile) {
      * defaults, are equal.
      */
     fun hasOwnRival(views: Views, name: String, target: PsiElement?): Boolean =
-        views.hasRival(name, target?.memberOwner()) { true }
+        views.hasRival(name, target?.memberOwner()) { true } || hasVaryingOverload(name, target?.memberOwner()) { true }
+
+    /**
+     * Whether there are several declarations to choose from, and one in a shared folder accepts other types for a
+     * module.
+     */
+    private fun hasVaryingOverload(
+        name: String,
+        owner: PsiNamedElement?,
+        isInReach: (PsiNamedElement) -> Boolean,
+    ): Boolean {
+        val overloads = reader?.let { declared(name, it) }.orEmpty().filter { isInReach(it) && it.rivals(owner) }
+        return overloads.size > 1 && overloads.any { it is KtCallableDeclaration && acceptsOtherTypes(it) }
+    }
+
+    /**
+     * Whether a type that decides which calls [declaration] accepts can be another one for a module that compiles it.
+     */
+    private fun acceptsOtherTypes(declaration: KtCallableDeclaration): Boolean {
+        val source = declaration.containingKtFile
+        val readings = source.virtualFile?.takeUnless { source.isCompiled }?.let { SourceReadings(project, it) }
+        return readings != null &&
+            readings.others.isNotEmpty() &&
+            NamedInFile.of(source).let { file ->
+                declaration
+                    .deciding()
+                    .flatMap { it.writtenTypes() }
+                    .any { type ->
+                        readings.declarationCanDiffer(UsedName(type.referencedName, type.declared(), file))
+                    }
+            }
+    }
 
     private fun Views.differ(used: UsedName): Boolean =
         used.names.any { name -> hasRival(name, used.owner) { it.isInReachOf(used.file) } }
@@ -287,147 +316,3 @@ private val IMPORTED_BY_DEFAULT =
         "kotlin.sequences",
         "kotlin.text",
     )
-
-/** The name of this class for the JVM: `kotlin.collections.List` and `java.util.List` are one class there. */
-private fun PsiNamedElement.className(): String? =
-    when (this) {
-        is KtClassOrObject -> fqName?.asString()
-        is PsiClass -> qualifiedName
-        else -> null
-    }?.jvmName()
-
-private fun String.jvmName(): String =
-    JavaToKotlinClassMap.mapKotlinToJava(FqNameUnsafe(this))?.asSingleFqName()?.asString() ?: this
-
-/** The class above each other one. A built-in class does not name it. */
-private const val ANY = "java.lang.Object"
-
-/** The names of this class and of each class above it. */
-private fun PsiNamedElement.hierarchy(): Set<String> =
-    withClassesAbove().mapNotNullTo(hashSetOf(ANY)) { it.className() }
-
-/** The names of [hierarchy], and each method there with one of the names in [members]. */
-private fun PsiNamedElement.declaredAbove(members: Set<String>): Set<String> =
-    hierarchy() +
-        withClassesAbove().flatMap { above ->
-            members
-                .flatMap { name -> above.javaView()?.findMethodsByName(name, false).orEmpty().toList() }
-                .map { "${above.className()}.${it.signature()}" }
-        }
-
-private fun PsiNamedElement.withClassesAbove(): Collection<PsiNamedElement> {
-    val java = javaView()
-    val above =
-        if (java == null && this is KtClassOrObject) builtInSupers()
-        else java?.let(InheritanceUtil::getSuperClasses).orEmpty()
-    return above + this
-}
-
-private fun PsiNamedElement.javaView(): PsiClass? = if (this is KtClassOrObject) toLightClass() else this as? PsiClass
-
-/** The classes above a built-in class of Kotlin, which has no view for Java. One file declares each of them. */
-private fun KtClassOrObject.builtInSupers(): Collection<PsiNamedElement> {
-    val declared =
-        containingKtFile.declarations.filterIsInstance<KtClassOrObject>().associateBy { it.fqName?.asString() }
-    val found = linkedSetOf<KtClassOrObject>()
-    val open = ArrayDeque(listOf(this))
-    while (open.isNotEmpty()) {
-        val names = open.removeFirst().superTypeListEntries.mapNotNull { it.typeReference?.text?.substringBefore('<') }
-        names.mapNotNull(declared::get).filter(found::add).forEach(open::add)
-    }
-    return found
-}
-
-/**
- * What decides if a use can bind to a declaration, and what the use then is. [types] are the parameters of a function
- * or the type of an alias. [header] has the rest that a caller sees: the names and the defaults of the parameters, the
- * type parameters, the result and the modifiers. Two files can write different classes with one name, so [meant] has
- * the classes behind the types.
- */
-private data class DeclaredSignature(
-    val name: String?,
-    val receiver: String? = null,
-    val types: List<String?> = emptyList(),
-    val header: List<String?> = emptyList(),
-    val meant: List<String> = emptyList(),
-)
-
-private fun PsiNamedElement.signature(): DeclaredSignature =
-    when (this) {
-        is KtCallableDeclaration ->
-            DeclaredSignature(
-                name = fqName?.asString(),
-                receiver = receiverTypeReference?.text,
-                types = valueParameters.map { it.typeReference?.text },
-                header =
-                    valueParameters.map { "${it.name} ${it.isVarArg} ${it.hasDefaultValue()}" } +
-                        typeParameterList?.text +
-                        typeConstraintList?.text +
-                        typeReference?.text +
-                        CALL_MODIFIERS.filter(::hasModifier).joinToString(" ") { it.value },
-                meant =
-                    (listOf(receiverTypeReference) +
-                            valueParameters.map { it.typeReference } +
-                            typeParameterList +
-                            typeConstraintList +
-                            typeReference)
-                        .flatMap { it.meantClasses(emptySet()) } + listOfNotNull(inferredIn()),
-            )
-        is KtTypeAlias ->
-            DeclaredSignature(
-                fqName?.asString(),
-                types = listOf(getTypeReference()?.text),
-                meant = getTypeReference().meantClasses(setOf(this)),
-            )
-        is KtNamedDeclaration -> DeclaredSignature(fqName?.asString())
-        is PsiClass -> DeclaredSignature(qualifiedName)
-        is PsiMethod ->
-            DeclaredSignature(
-                name = "${containingClass?.qualifiedName}.$name",
-                types = parameterList.parameters.map { it.type.canonicalText },
-                header =
-                    listOf(typeParameterList?.text, returnType?.canonicalText) +
-                        JAVA_MODIFIERS.filter(::hasModifierProperty),
-            )
-        is PsiMember -> DeclaredSignature("${containingClass?.qualifiedName}.$name")
-        else -> DeclaredSignature(name)
-    }
-
-/**
- * The whole name of each class that this part of a declaration in source writes, with each alias replaced by what it
- * stands for. A name that has no declaration is equal in its own file only. Compiled code writes the whole names.
- */
-private fun KtElement?.meantClasses(open: Set<KtTypeAlias>): List<String> =
-    if (this == null || containingKtFile.isCompiled) emptyList()
-    else
-        PsiTreeUtil.collectElementsOfType(this, KtUserType::class.java)
-            .filter { it.parent !is KtUserType }
-            .flatMap { it.meantBy(open) }
-
-private fun KtUserType.meantBy(open: Set<KtTypeAlias>): List<String> =
-    when (val meant = referenceExpression?.mainReference?.resolve()?.source()) {
-        null -> listOf("$text in ${containingKtFile.virtualFilePath}")
-        in open -> emptyList()
-        is KtTypeAlias ->
-            if (meant.containingKtFile.isCompiled) listOfNotNull(meant.getTypeReference()?.text)
-            else meant.getTypeReference().meantClasses(open + meant)
-        else -> listOfNotNull(meant.className())
-    }
-
-/** The file of a declaration in source that leaves its result to the compiler: no other file proves an equal result. */
-private fun KtCallableDeclaration.inferredIn(): String? =
-    containingKtFile.virtualFilePath.takeIf {
-        !containingKtFile.isCompiled && typeReference == null && !(this is KtNamedFunction && hasBlockBody())
-    }
-
-/** The modifiers that decide which code can call a declaration, and in which form. */
-private val CALL_MODIFIERS =
-    listOf(
-        KtTokens.PRIVATE_KEYWORD,
-        KtTokens.PROTECTED_KEYWORD,
-        KtTokens.INTERNAL_KEYWORD,
-        KtTokens.OPERATOR_KEYWORD,
-        KtTokens.INFIX_KEYWORD,
-    )
-
-private val JAVA_MODIFIERS = listOf(PsiModifier.PUBLIC, PsiModifier.PROTECTED, PsiModifier.PRIVATE, PsiModifier.STATIC)
