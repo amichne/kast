@@ -51,7 +51,7 @@ The answer about the target can match while a restore has lost a library, becaus
 each call of `kotlin.collections.joinToString`, in the common and the JVM source sets. Common code reads the Kotlin library from files that Gradle writes into the checkout.
 When these files are absent, the answer about `ClassName` stays complete with all of its rows, and only the second question fails. Its verdicts are the same, and the detail names the function.
 
-`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each. For KotlinPoet it also takes the libraries of common code away. `builds` compiles the subject.
+`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each. For KotlinPoet it also damages the libraries of common code. Kast writes absent ones again, so their absence would prove nothing. `builds` compiles the subject.
 For Kast it then asks the Control that this build made, through the `kast uses` script of the same checkout, and requires `MATCHED`.
 The tests do the same on recorded replies, and also remove one row consistently from both questions.
 

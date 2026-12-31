@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import threading
 import time
+import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
@@ -739,7 +740,7 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path
         rows.append(Control("a Groovy use that Kast cannot read", Verdict.PARTIAL, judge_live(subject, revision, checkout, partial)))
     finally:
         shutil.rmtree(groovy.parent)
-    rows += lost_library(subject, revision, checkout, whole)
+    rows += damaged_library(subject, revision, checkout, whole)
     body = {
         "kind": CHECK_KIND, "passed": all(item.passed for item in rows),
         "controls": [
@@ -756,10 +757,11 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path
 COMMON_LIBRARIES = ".kotlin/metadata"
 
 
-def lost_library(subject: Subject, revision: Revision, checkout: Path, whole: Evidence) -> tuple[Control, ...]:
-    """Take the libraries of the common source sets away, as a restore of a Gradle model can do, and ask again.
+def damaged_library(subject: Subject, revision: Revision, checkout: Path, whole: Evidence) -> tuple[Control, ...]:
+    """Put an empty archive in the place of each library of the common source sets, and ask again.
 
-    The answer about the target stays complete, because no use of the target needs such a library.
+    An absent file would not do: Kast then runs the Gradle import again, which writes the file. The answer about the
+    target stays complete, because no use of the target needs such a library.
     """
     match subject.library:
         case NoLibraryCalls():
@@ -769,18 +771,23 @@ def lost_library(subject: Subject, revision: Revision, checkout: Path, whole: Ev
         case _:
             assert_never(subject.library)
     kept, taken = checkout / COMMON_LIBRARIES, checkout.with_name(f"{checkout.name}-common-libraries")
-    if not kept.is_dir():
-        raise HarnessError(f"NO_COMMON_LIBRARIES: {kept} does not exist after the import")
+    libraries = [path.relative_to(kept) for path in kept.rglob("*.klib")]
+    if not libraries:
+        raise HarnessError(f"NO_COMMON_LIBRARIES: {kept} has no library after the import")
+    ask(["kast", "stop", "--workspace", str(checkout)], checkout)
     kept.rename(taken)
     try:
-        ask(["kast", "stop", "--workspace", str(checkout)], checkout)
-        lost = replies(library_audit(["kast"], subject, checkout))
+        for library in libraries:
+            (kept / library).parent.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(kept / library, "w"):
+                pass
+        unread = replies(library_audit(["kast"], subject, checkout))
     finally:
         if kept.exists():
             shutil.rmtree(kept)
         taken.rename(kept)
     # The target question keeps its complete answer, so only the library question can give this verdict.
-    return (Control("a lost library of the common source sets", Verdict.PARTIAL, judge_live(subject, revision, checkout, replace(whole, library=lost))),)
+    return (Control("damaged libraries of the common source sets", Verdict.PARTIAL, judge_live(subject, revision, checkout, replace(whole, library=unread))),)
 
 
 def unread_directory(target: Target) -> str:
