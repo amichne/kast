@@ -842,7 +842,9 @@ def prune(
     foreign = [version.digest for version in found if version not in ours]
     spared = reach(foreign, named)
     if unanswered:
-        print(f"NOTHING_DELETED: the registry does not show {len(unanswered)} versions, and each can need another one")
+        # A version that stays absent stops each later run too, so the owner must see which one to delete.
+        shown = ", ".join(unanswered[:5])
+        print(f"::warning::NOTHING_DELETED: the registry does not show {len(unanswered)} versions: {shown}")
         return Pruned(0, 0, len(foreign))
     # A manifest goes only after each index that names it, so no index stays without its manifests.
     results = {

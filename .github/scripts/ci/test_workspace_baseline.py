@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import gzip
 import hashlib
 import importlib.util
@@ -652,7 +653,9 @@ class RetentionTest(unittest.TestCase):
         self.add("2" * 40, 80, tag("2"))
         document = self.store.documents.pop(theirs)
         everything = {version.digest for version in self.versions}
-        self.assertEqual(self.prune()[1], everything)
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(self.prune()[1], everything)
+        self.assertRegex(shown.getvalue(), f"::warning::NOTHING_DELETED: .*{theirs}")
         self.store.documents[theirs] = document
         self.assertLessEqual(self.complete(theirs), self.prune()[1])
 
