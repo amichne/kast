@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -112,7 +113,11 @@ func (l local) refusal(name string, err error) error {
 	case errors.Is(err, fs.ErrPermission):
 		observation = accessDenied
 	}
-	return reject(observation, "%s in %s: %v", name, l.reference.directory, err)
+	var path *fs.PathError
+	if errors.As(err, &path) {
+		err = path.Err
+	}
+	return reject(observation, "%s: %v", filepath.Join(l.reference.directory, name), err)
 }
 
 func blobName(digest string) string { return blobDirectory + strings.TrimPrefix(digest, digestPrefix) }
