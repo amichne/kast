@@ -17,6 +17,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -60,11 +61,17 @@ internal sealed interface ManagedImport {
     /** An earlier import kept only its included builds; the root build stopped during configuration. */
     data object RootBuildMissing : ManagedImport
 
-    data class Saved(val identity: ManagedImportIdentity, val structure: DataNode<ProjectData>) : ManagedImport
+    data class Saved(
+        val identity: ManagedImportIdentity,
+        val structure: DataNode<ProjectData>,
+        val libraries: TransformedLibraryFiles,
+    ) : ManagedImport
 }
 
 internal fun managedImport(project: Project, root: CanonicalWorkspaceRoot): ManagedImport {
     val host = ManagedHeadlessHost.current() ?: return ManagedImport.Absent
+    val checkout = host.environment.system.fileSystem.getPath(root.value)
+    val store = host.projectStore(checkout) ?: return ManagedImport.Absent
     val model =
         ProjectDataManager.getInstance()
             .getExternalProjectData(project, IntellijWorkspaceRefreshPort.GRADLE, root.value)
@@ -88,6 +95,7 @@ internal fun managedImport(project: Project, root: CanonicalWorkspaceRoot): Mana
             gradleJavaHome = host.environment.gradleJavaHome.toString(),
         ),
         structure,
+        TransformedLibraryFiles(checkout, store.resolve(".idea").resolve(ImportedLibrary.KEPT_DIRECTORY)),
     )
 }
 
@@ -101,7 +109,10 @@ internal fun recordManagedGradleImport(
     val import = managedImport(project, root) as? ManagedImport.Saved ?: return ImportedBuildLogicEvidence.UNKNOWN
     val gradleHome = gradleHome(project)
     val logic = ImportedBuildLogic.of(import.structure, root, gradleHome)
-    recordImportedCheckout(project, ImportedCheckout.of(import.structure, root, gradleHome), before)
+    val checkout = ImportedCheckout.of(import.structure, root, gradleHome)
+    recordImportedCheckout(project, checkout, before) {
+        import.libraries.keep(ImportedLibraryPlaces.of(root, gradleHome).libraries(import.structure))
+    }
     return recordImportedBuildLogic(project, logic, before.buildLogic).also {
         // The identity follows them: with it, an earlier digest would describe the new model.
         val saved = PropertiesComponent.getInstance(project)
@@ -137,23 +148,58 @@ internal suspend fun managedGradleImportReuse(
             if (readAction { ModuleManager.getInstance(project).modules.isEmpty() })
                 return ManagedImportReuse.NO_IMPORTED_MODEL
     }
-    val inputs =
-        compareGradleInputs(
-            project = project,
-            root = root,
-            gradleHome = gradleHome,
-            savedChecksums = checksums.checksums,
-            structure = imported.structure,
+    val reuse =
+        savedModelReuse(
+            inputs = {
+                compareGradleInputs(
+                    project = project,
+                    root = root,
+                    gradleHome = gradleHome,
+                    savedChecksums = checksums.checksums,
+                    structure = imported.structure,
+                )
+            },
+            jdk = { moduleJdkReuse(project, root) },
+            sources = { sourceRootReuse(project, root) },
+            libraries = { libraryReuse(project, imported, ImportedLibraryPlaces.of(root, gradleHome.home)) },
         )
-    if (inputs != ManagedImportReuse.CURRENT) return inputs
-    val jdk = moduleJdkReuse(project, root)
-    val reuse = if (jdk == ManagedImportReuse.CURRENT) sourceRootReuse(project, root) else jdk
     when (checksums) {
         is GradleInputEvidence.Tracked -> Unit
         is GradleInputEvidence.Relocated ->
             if (reuse == ManagedImportReuse.CURRENT) RelocatedGradleModels.announceSynchronized(project, root)
     }
     return reuse
+}
+
+private suspend fun libraryReuse(
+    project: Project,
+    imported: ManagedImport.Saved,
+    places: ImportedLibraryPlaces,
+): ManagedImportReuse =
+    withContext(Dispatchers.IO) {
+        modelLibraryReuse(
+            project = project,
+            structure = imported.structure,
+            places = places,
+            files = imported.libraries,
+        )
+    }
+
+/**
+ * The first reason against a saved model. The [libraries] are last, because their comparison can write into the
+ * checkout, and only a model that fits in all else may do that.
+ */
+internal suspend fun savedModelReuse(
+    inputs: suspend () -> ManagedImportReuse,
+    jdk: suspend () -> ManagedImportReuse,
+    sources: suspend () -> ManagedImportReuse,
+    libraries: suspend () -> ManagedImportReuse,
+): ManagedImportReuse {
+    for (comparison in listOf(inputs, jdk, sources)) {
+        val reuse = comparison()
+        if (reuse != ManagedImportReuse.CURRENT) return reuse
+    }
+    return libraries()
 }
 
 /** Where the checksums of the saved model's Gradle inputs come from. */
@@ -212,9 +258,7 @@ private suspend fun compareGradleInputs(
         val logic = buildLogicReuse(project, ImportedBuildLogic.of(structure, root, gradleHome.home))
         if (logic != ManagedImportReuse.CURRENT) return@withContext logic
         val checkout = ImportedCheckout.of(structure, root, gradleHome.home)
-        val origin = originReuse(project, checkout, asked = BaselinePolicyFile(checkout.root).asksForPortableModel())
-        if (origin != ManagedImportReuse.CURRENT) return@withContext origin
-        importedLibraryReuse(structure, ImportedLibraryPlaces.of(root, gradleHome.home))
+        originReuse(project, checkout, asked = BaselinePolicyFile(checkout.root).asksForPortableModel())
     }
 }
 

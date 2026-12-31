@@ -69,6 +69,14 @@ internal object HostedWorkspaceRefreshAuthority {
 
     /** Finds and hashes what a build script can read, so that the model of an archive fits only the same files. */
     val checkoutOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/CheckoutWalk")
+
+    /**
+     * Copies the klibs that an import extracted below `.kotlin/metadata` of the checkout into the Host's private
+     * storage, and writes those of a trusted model back, each only when it is absent.
+     */
+    val transformedLibraryOwner =
+        JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/TransformedLibraryFiles")
+
     private val modelInputOwners = setOf(buildLogicOwner, checkoutOwner)
     private val modelInputWalk = JvmMember.of("java/nio/file/Files", "walkFileTree",
         "(Ljava/nio/file/Path;Ljava/util/Set;ILjava/nio/file/FileVisitor;)Ljava/nio/file/Path;")

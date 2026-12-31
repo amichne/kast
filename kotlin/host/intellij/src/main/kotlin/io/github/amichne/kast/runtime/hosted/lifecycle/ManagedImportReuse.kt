@@ -30,6 +30,9 @@ internal enum class ManagedImportReuse {
 
     /** The model comes from an archive, and its import left source in a build output that has none here. */
     GENERATED_SOURCES_ABSENT,
+
+    /** The model comes from an archive, and the libraries that its import wrote cannot get their place here. */
+    ARCHIVED_LIBRARIES_UNFIT,
     CACHED_LIBRARY_UNAVAILABLE,
 
     /**

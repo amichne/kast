@@ -56,8 +56,15 @@ class ImportedCheckoutTest {
             )
 
         fun archived(): CheckoutEvidence =
-            checkout().let {
-                CheckoutEvidence.Known(ImportedCheckoutRecord(it.found().digest, it.generated(), it.privateContent))
+            checkout().let { checkout ->
+                CheckoutEvidence.Known(
+                    ImportedCheckoutRecord(
+                        digest = checkout.found().digest,
+                        generatedSources = checkout.generated(),
+                        privateContent = checkout.privateContent,
+                        libraries = emptyList(),
+                    )
+                )
             }
 
         private fun structure(build: Path, repository: String, settings: String): DataNode<ProjectData> {

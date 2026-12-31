@@ -96,7 +96,7 @@ Add `--include-project` when you control both machines and have a private cache.
 
   If a project file declared in the ZIP is missing or fails its integrity check, `kast index import` rejects the archive and keeps the previous seed.
 
-  Prepared archives include absolute project paths and Gradle model data. `kast index export` does not look for secrets in that data: an address of a repository can hold a password. [What the model holds](/reference#start-a-new-machine-from-a-baseline) has the list. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
+  Prepared archives include absolute project paths and Gradle model data. `kast index export` does not look for secrets in that data: an address of a repository can hold a password. [What the model holds](/reference#start-a-new-machine-from-a-baseline) has the list. When `gradleModel` is `true`, the archive of a multiplatform project also holds the declarations that its dependencies share between platforms, so treat it like those dependencies. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
 </Accordion>
 
 ## Publish an index from GitHub Actions

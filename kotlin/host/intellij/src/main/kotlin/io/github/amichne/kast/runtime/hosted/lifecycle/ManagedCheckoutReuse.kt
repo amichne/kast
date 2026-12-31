@@ -2,9 +2,12 @@ package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.externalSystem.model.DataNode
+import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
 import io.github.amichne.kast.distribution.contract.gradle.ImportedCheckoutRecord
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.workspace.BaselinePolicyFile
@@ -40,14 +43,19 @@ internal fun beforeImport(project: Project, root: CanonicalWorkspaceRoot): Befor
     )
 }
 
-/** Records the checkout that an import read, for a model that leaves this machine. */
-internal fun recordImportedCheckout(project: Project, checkout: ImportedCheckout, before: BeforeImport) {
+/** Records the checkout that an import read, for a model that leaves this machine, and [keeps] what it wrote there. */
+internal fun recordImportedCheckout(
+    project: Project,
+    checkout: ImportedCheckout,
+    before: BeforeImport,
+    keeps: () -> Refinement<List<ImportedLibrary>, CheckoutFailure>,
+) {
     val saved = PropertiesComponent.getInstance(project)
     val evidence =
         when (val seen = before.checkout) {
             CheckoutBeforeImport.NotAsked -> null
             is CheckoutBeforeImport.Observed ->
-                when (val imported = imported(checkout, seen.reading)) {
+                when (val imported = imported(checkout, seen.reading, keeps)) {
                     is Refinement.Refined -> CheckoutEvidence.Known(imported.value)
                     is Refinement.Rejected -> {
                         observe("import=UNKNOWN failure=${imported.failure}")
@@ -61,6 +69,7 @@ internal fun recordImportedCheckout(project: Project, checkout: ImportedCheckout
 private fun imported(
     checkout: ImportedCheckout,
     before: Refinement<CheckoutReading, CheckoutFailure>,
+    keeps: () -> Refinement<List<ImportedLibrary>, CheckoutFailure>,
 ): Refinement<ImportedCheckoutRecord, CheckoutFailure> {
     val found =
         when (before) {
@@ -77,9 +86,19 @@ private fun imported(
             is Refinement.Refined -> sources.value
             is Refinement.Rejected -> return sources
         }
-    return if (checkout.unchanged(found, after))
-        Refinement.Refined(ImportedCheckoutRecord(after.digest, generated, checkout.privateContent))
-    else Refinement.Rejected(CheckoutFailure.CHANGED_DURING_READ)
+    if (!checkout.unchanged(found, after)) return Refinement.Rejected(CheckoutFailure.CHANGED_DURING_READ)
+    return when (val libraries = keeps()) {
+        is Refinement.Refined ->
+            Refinement.Refined(
+                ImportedCheckoutRecord(
+                    digest = after.digest,
+                    generatedSources = generated,
+                    privateContent = checkout.privateContent,
+                    libraries = libraries.value,
+                )
+            )
+        is Refinement.Rejected -> libraries
+    }
 }
 
 /** Whether the model comes from an archive, and for which checkout. */
@@ -134,6 +153,36 @@ internal fun archivedModelReuse(archived: CheckoutEvidence, checkout: ImportedCh
                     }
             }
         }
+    }
+
+/**
+ * Whether this machine has the libraries of the model. For an archived model this writes those of its import into the
+ * checkout, so [savedModelReuse] asks it last.
+ */
+internal fun modelLibraryReuse(
+    project: Project,
+    structure: DataNode<ProjectData>,
+    places: ImportedLibraryPlaces,
+    files: TransformedLibraryFiles,
+): ManagedImportReuse =
+    when (val origin = modelOrigin(project)) {
+        ModelOrigin.Local -> importedLibraryReuse(structure, places)
+        is ModelOrigin.Archive ->
+            when (val checkout = origin.checkout) {
+                CheckoutEvidence.Unknown -> ManagedImportReuse.ARCHIVED_CHECKOUT_UNKNOWN
+                is CheckoutEvidence.Known ->
+                    when (val restored = files.restore(checkout.imported.libraries, places.model(structure))) {
+                        is Refinement.Refined -> {
+                            val refresh = refreshRecreatedLibraries(restored.value.asSequence())
+                            observe("libraries=RESTORED files=${restored.value.size} refresh=$refresh")
+                            ManagedImportReuse.CURRENT
+                        }
+                        is Refinement.Rejected -> {
+                            observe("libraries=UNFIT failure=${restored.failure}")
+                            ManagedImportReuse.ARCHIVED_LIBRARIES_UNFIT
+                        }
+                    }
+            }
     }
 
 /** After one comparison the model belongs to this checkout, and only the usual inputs decide about it. */
