@@ -25,6 +25,11 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 	if err := i.proven(ctx, r, workspace); err != nil {
 		return err
 	}
+	if len(workspace.Settings.Prepare) == 0 {
+		i.log("%s names no \"prepare\" task, so no offline build is proven", policyName)
+	} else if err := i.gradle(ctx, workspace, append([]string{"--offline"}, workspace.Settings.Prepare...)); err != nil {
+		return err
+	}
 	parent, err := os.MkdirTemp("", "kast-baseline-verify-")
 	if err != nil {
 		return unwritable(err)

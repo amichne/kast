@@ -7,6 +7,7 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/amichne/kast/frontend/internal/baseline/source"
 	"github.com/amichne/kast/frontend/internal/wire"
@@ -72,7 +73,8 @@ func (i *invocation) observe(ctx context.Context, r request, workspace wire.Base
 	if workspace.Settings.Trust != wire.BaselineTrustRegistry && !reference.Pinned() {
 		return only(wire.BaselineObservationUnpinned, "the reference is a tag, and the policy requires a digest")
 	}
-	client := source.Client{Transport: i.effects.Transport, Credential: i.effects.Credential}
+	client := source.Client{Transport: i.effects.Transport, Credential: i.effects.Credential,
+		Pause: func(duration time.Duration) { i.effects.Pause(ctx, duration) }}
 	artifact, err := client.Open(ctx, reference, source.Variant{Platform: workspace.Platform, StoreRoot: workspace.StoreRoot})
 	if err != nil {
 		if spoiled, ok := observed(err); ok {

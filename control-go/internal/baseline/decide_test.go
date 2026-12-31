@@ -28,6 +28,8 @@ func TestEachObservationHasOneDecisionInEachMode(t *testing.T) {
 		wire.BaselineObservationUnpinned:           {refuse, refuse},
 		wire.BaselineObservationDigestMismatch:     {refuse, refuse},
 		wire.BaselineObservationManifestInvalid:    {refuse, refuse},
+		wire.BaselineObservationIndexRejected:      {refuse, refuse},
+		wire.BaselineObservationStorageUnavailable: {refuse, refuse},
 		"A_LATER_OBSERVATION":                      {refuse, refuse},
 	}
 	for observation, want := range table {

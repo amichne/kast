@@ -93,7 +93,7 @@ var actions = []action{
 		"Prepare this checkout and write its baseline to a local OCI layout. Nothing is published.",
 		[]string{"--output", "--json"}, (*invocation).produce},
 	{"verify", "kast baseline verify [--from REF]",
-		"Restore on a machine without a Kast workspace, and require that no library or JDK file is indexed again.",
+		"Restore on a machine without a Kast workspace, build offline, and require that no library file is indexed again.",
 		[]string{"--from"}, (*invocation).verify},
 }
 

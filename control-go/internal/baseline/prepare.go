@@ -18,13 +18,20 @@ type settled struct {
 // restore cannot change what the plan saw.
 func (i *invocation) restore(ctx context.Context, r request, workspace wire.BaselineWorkspace) (settled, error) {
 	s := openStore(workspace.StoreRoot)
-	release, err := s.lock(ctx, i.effects.Log)
+	release, waited, err := s.lock(ctx, i.effects.Log)
 	if err != nil {
 		return settled{}, err
 	}
 	defer release()
-	if err := i.finish(ctx, s, r, workspace); err != nil {
+	finished, err := i.finish(ctx, s, r, workspace)
+	if err != nil {
 		return settled{}, err
+	}
+	if waited || finished {
+		// The index store changed after the caller's description of the machine.
+		if workspace, err = i.describe(ctx); err != nil {
+			return settled{}, err
+		}
 	}
 	if reused, found, err := reuse(s, r, workspace); found || err != nil {
 		return reused, err
@@ -63,25 +70,31 @@ func (i *invocation) transfer(ctx context.Context, s store, seen observation, wo
 }
 
 // finish completes the commit of an earlier process, in every mode, and then deletes what other transfers left.
-func (i *invocation) finish(ctx context.Context, s store, r request, workspace wire.BaselineWorkspace) error {
-	journal, found, err := s.journal()
+func (i *invocation) finish(ctx context.Context, s store, r request, workspace wire.BaselineWorkspace) (
+	finished bool, err error) {
+	journal, finished, err := s.journal()
+	if err != nil || !finished {
+		return false, errors.Join(err, s.sweep())
+	}
+	complete, err := whole(journal)
 	if err != nil {
-		return err
+		return true, err
 	}
-	if found {
-		i.log("finishing the interrupted restore of %s", journal.Receipt.Reference)
-		_, err := i.commit(ctx, s, journal, workspace.Root)
-		var rejected *spoiled
-		if errors.As(err, &rejected) {
-			if r.mode != wire.BaselineModeOff {
-				return refused(r.plan(rejected.observation, rejected.detail, nil))
-			}
-			i.log("the interrupted restore was removed: %v", rejected)
-		} else if err != nil {
-			return err
+	if !complete {
+		i.log("the files of an interrupted restore are gone; starting again")
+		return true, errors.Join(s.settle(journal.Staging), s.sweep())
+	}
+	i.log("finishing the interrupted restore of %s", journal.Receipt.Reference)
+	_, err = i.commit(ctx, s, journal, workspace.Root)
+	var rejected *spoiled
+	if errors.As(err, &rejected) {
+		if r.mode != wire.BaselineModeOff {
+			return true, refused(r.plan(rejected.observation, rejected.detail, nil))
 		}
+		i.log("the interrupted restore was removed: %v", rejected)
+		err = nil
 	}
-	return s.sweep()
+	return true, errors.Join(err, s.sweep())
 }
 
 // reuse answers from the receipt alone, so a resume needs no network. A receipt applies to the same reference on the

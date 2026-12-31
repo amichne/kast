@@ -125,6 +125,30 @@ func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJ
 	return receipt, s.settle(journal.Staging)
 }
 
+// whole reports that the index is staged, and that each other component is staged or at its target. Someone can have
+// deleted them since.
+func whole(journal wire.BaselineJournal) (bool, error) {
+	for _, index := range journal.Index {
+		if staged, err := exists(index.From); err != nil || !staged {
+			return false, err
+		}
+	}
+	for _, move := range journal.Moves {
+		staged, err := exists(move.From)
+		if err != nil {
+			return false, unwritable(err)
+		}
+		placed, err := exists(move.To)
+		if err != nil {
+			return false, unwritable(err)
+		}
+		if !staged && !placed {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 const absentPath = "an absent path"
 
 // place completes one move. A staged component that is absent was moved by an earlier process.

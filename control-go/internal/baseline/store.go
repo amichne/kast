@@ -36,23 +36,24 @@ func openStore(root string) store {
 	return store{filepath.Join(root, filepath.FromSlash(stateDirectory))}
 }
 
-// lock waits for another restore, because its result can be what this one wants.
-func (s store) lock(ctx context.Context, log io.Writer) (release func(), err error) {
+// lock waits for another restore, because its result can be what this one wants. After a wait, facts about the machine
+// that the caller learned before can be old.
+func (s store) lock(ctx context.Context, log io.Writer) (release func(), waited bool, err error) {
 	if err := os.MkdirAll(s.directory, 0o700); err != nil {
-		return nil, unwritable(err)
+		return nil, waited, unwritable(err)
 	}
 	file, err := os.OpenFile(filepath.Join(s.directory, lockName), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
-		return nil, unwritable(err)
+		return nil, waited, unwritable(err)
 	}
-	for waited := false; ; waited = true {
+	for ; ; waited = true {
 		err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 		if err == nil {
-			return func() { file.Close() }, nil
+			return func() { file.Close() }, waited, nil
 		}
 		if !errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EINTR) {
 			file.Close()
-			return nil, unwritable(err)
+			return nil, waited, unwritable(err)
 		}
 		if !waited {
 			fmt.Fprintln(log, "kast: another baseline restore is running; waiting for it")
@@ -60,7 +61,7 @@ func (s store) lock(ctx context.Context, log io.Writer) (release func(), err err
 		select {
 		case <-ctx.Done():
 			file.Close()
-			return nil, ctx.Err()
+			return nil, waited, ctx.Err()
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
