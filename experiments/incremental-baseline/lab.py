@@ -185,16 +185,24 @@ class Ran:
 class Machine:
     name: str
     evidence: Path
-    offline: bool = False
 
     @property
     def home(self) -> Path:
         return Path(setting("LAB")) / "machines" / self.name / "upper"
 
+    def __enter__(self) -> Machine:
+        _ = subprocess.run([str(HERE / "machine"), "start", self.name, setting("LAB_LAYERS")], check=True)
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        _ = subprocess.run([str(HERE / "machine"), "stop", self.name], check=True)
+        # The files of a machine take gigabytes. Its evidence is in another directory.
+        shutil.rmtree(self.home.parent, ignore_errors=True)
+
     def run(self, step: str, *command: str, allow_failure: bool = False) -> Ran:
         self.evidence.mkdir(parents=True, exist_ok=True)
         log = self.evidence / f"{self.name}-{step}.log"
-        argv = [str(HERE / "machine"), *(["--offline"] if self.offline else []), self.name, setting("LAB_LAYERS"), *command]
+        argv = [str(HERE / "machine"), "run", self.name, *command]
         started = time.monotonic()
         with log.open("wb") as errors:
             done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=errors, check=False)
@@ -205,9 +213,6 @@ class Machine:
             print("\n".join(log.read_text(errors="replace").splitlines()[-40:]), file=sys.stderr)
             raise LabError(f"COMMAND_FAILED: {' '.join(command[:3])}, see {log}")
         return ran
-
-    def delete(self) -> None:
-        shutil.rmtree(self.home.parent, ignore_errors=True)
 
 
 def check_out(subject: Subject, name: str, scenario: Scenario, directory: Path) -> Path:
@@ -304,6 +309,25 @@ def summary(layout: Layout) -> dict[str, object]:
     return {"buildInputs": layout.manifest["buildInputs"], "blobs": [asdict(blob) for blob in layout.blobs.values()]}
 
 
+def consume(machine: Machine, subject: Subject, checkout: Path, base: Layout, output: Path) -> dict[str, object]:
+    """Restore the base baseline in a checkout with the change, ask, and produce again on the same machine."""
+    source = ("--workspace", str(checkout), "--from", f"oci:{base.directory}", "--json")
+    plan = machine.run("plan", "kast", "baseline", "plan", *source, allow_failure=True)
+    prepared = machine.run("prepare", "kast", "workspace", "prepare", *source)
+    observed: dict[str, object] = {
+        "plan": plan.document(),
+        "prepareSeconds": prepared.seconds,
+        "index": prepared.document()["index"],
+        "queued": queued(machine),
+        "host": host_log(machine),
+        "added": fetched(machine, base),
+        "answer": ask(machine, subject, checkout),
+    }
+    again, seconds = produce(machine, checkout, output)
+    observed["producer"] = {"seconds": seconds, **summary(again), "difference": [asdict(row) for row in compare(base, again)]}
+    return observed
+
+
 def trial(name: str, scenario_name: str, base: Layout, out: Path) -> dict[str, object]:
     subject = SUBJECTS[name]
     scenario = subject.scenarios[scenario_name] if scenario_name != "base" else BASE
@@ -312,29 +336,14 @@ def trial(name: str, scenario_name: str, base: Layout, out: Path) -> dict[str, o
     layouts = out / "layouts"
     layouts.mkdir(parents=True, exist_ok=True)
 
-    consumer = Machine(f"{label}-warm", out)
     warm = check_out(subject, name, scenario, lab / "checkouts" / f"{label}-warm")
-    reference = f"oci:{base.directory}"
-    plan = consumer.run("plan", "kast", "baseline", "plan", "--workspace", str(warm), "--from", reference, "--json", allow_failure=True)
-    prepared = consumer.run("prepare", "kast", "workspace", "prepare", "--workspace", str(warm), "--from", reference, "--json")
-    observed: dict[str, object] = {
-        "plan": plan.document(),
-        "prepareSeconds": prepared.seconds,
-        "index": prepared.document()["index"],
-        "queued": queued(consumer),
-        "host": host_log(consumer),
-        "added": fetched(consumer, base),
-    }
-    observed["answer"] = ask(consumer, subject, warm)
-    again, seconds = produce(consumer, warm, layouts / "warm")
-    observed["producer"] = {"seconds": seconds, **summary(again), "difference": [asdict(row) for row in compare(base, again)]}
-    consumer.delete()
-
-    control = Machine(f"{label}-cold", out)
+    with Machine(f"{label}-warm", out) as consumer:
+        observed = consume(consumer, subject, warm, base, layouts / "warm")
     cold = check_out(subject, name, scenario, lab / "checkouts" / f"{label}-cold")
-    fresh, seconds = produce(control, cold, layouts / "cold")
-    reference_answer = ask(control, subject, cold)
-    control.delete()
+    with Machine(f"{label}-cold", out) as control:
+        fresh, seconds = produce(control, cold, layouts / "cold")
+        reference_answer = ask(control, subject, cold)
+    again = Layout.open(layouts / "warm")
     result: dict[str, object] = {
         "subject": name,
         "scenario": scenario_name,
@@ -427,10 +436,9 @@ def main() -> int:
             chosen = BASE if options.scenario == "base" else subject.scenarios[cast(str, options.scenario)]
             label = f"{name}-{options.scenario}-{out.name}"
             checkout = check_out(subject, name, chosen, Path(setting("LAB")) / "checkouts" / label)
-            machine = Machine(label, out)
-            layout, seconds = produce(machine, checkout, out / "layout")
+            with Machine(label, out) as machine:
+                layout, seconds = produce(machine, checkout, out / "layout")
             _ = (out / "produced.json").write_text(json.dumps({"seconds": seconds, **summary(layout)}, indent=1))
-            machine.delete()
         case "trial":
             out = cast(Path, options.out).resolve()
             result = trial(cast(str, options.subject), cast(str, options.scenario), Layout.open(cast(Path, options.base).resolve()), out)

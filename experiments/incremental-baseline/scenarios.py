@@ -102,7 +102,7 @@ KOTLINPOET = Subject(
     commit="0f21f81084abc86c406e915137b070936e2e7516",
     policy="""{"schemaVersion": 1,
  "prepare": [":kotlinpoet:compileKotlinJvm", ":interop:ksp:test-processor:compileKotlin"],
- "readiness": {"name": "FileSpec", "file": "kotlinpoet/src/commonMain/kotlin/com/squareup/kotlinpoet/FileSpec.kt"}}
+ "readiness": {"name": "FileSpec", "file": "kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/FileSpec.kt"}}
 """,
     question=Question("ClassName", "kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 30),
     scenarios={

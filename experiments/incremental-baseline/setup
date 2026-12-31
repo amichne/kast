@@ -14,7 +14,9 @@ product=$(cd "$(dirname "${record:?PRODUCT_MISSING: no build-record.json below $
 shift
 mkdir -p "$LAB"/{layers/empty,checkouts,sources}
 if [[ ! -d $LAB/layers/kast ]]; then
-  "$here/machine" install "$LAB/layers/empty" bash -c 'cd "$1" && ./install.sh --local-artifact "$2" && kast --version' install "$root" "$product"
+  "$here/machine" start install "$LAB/layers/empty"
+  "$here/machine" run install bash -c 'cd "$1" && ./install.sh --local-artifact "$2" && kast --version' install "$root" "$product"
+  "$here/machine" stop install
   mv "$LAB/machines/install/upper" "$LAB/layers/kast"
   rm -rf "$LAB/machines/install"
 fi

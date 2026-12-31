@@ -125,22 +125,26 @@ def rows(machine: Machine, checkout: Path) -> tuple[str, dict[str, int], float]:
 
 
 def produce(out: Path) -> None:
-    machine = Machine("model-producer", out)
     checkout = check_out(Path(setting("LAB")) / "checkouts/model-producer", unchanged)
-    generate(machine, checkout)
-    for archive, options in ((Archive.MODEL, ["--include-project"]), (Archive.INDEX, [])):
-        _ = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
-        _ = machine.run(
-            f"export-{archive}", "kast", "index", "export", "--workspace", str(checkout), "--output", str(out / archive), "--json", *options
-        )
-    machine.delete()
+    with Machine("model-producer", out) as machine:
+        generate(machine, checkout)
+        for archive, options in ((Archive.MODEL, ["--include-project"]), (Archive.INDEX, [])):
+            _ = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
+            _ = machine.run(
+                f"export-{archive}", "kast", "index", "export", "--workspace", str(checkout), "--output", str(out / archive), "--json",
+                *options,
+            )  # fmt: skip
 
 
 def trial(name: str, out: Path) -> dict[str, object]:
-    case = CASES[name]
-    machine = Machine(f"model-{name}", out)
     # A deeper path than the producer's shows that neither the name nor the depth of the checkout matters.
-    checkout = check_out(Path(setting("LAB")) / "checkouts/other/depth" / f"model-{name}", case.edit)
+    checkout = check_out(Path(setting("LAB")) / "checkouts/other/depth" / f"model-{name}", CASES[name].edit)
+    with Machine(f"model-{name}", out) as machine:
+        return observe(machine, name, checkout, out)
+
+
+def observe(machine: Machine, name: str, checkout: Path, out: Path) -> dict[str, object]:
+    case = CASES[name]
     if case.archive is not Archive.NONE:
         _ = machine.run("import", "kast", "index", "import", "--workspace", str(checkout), "--input", str(out / case.archive), "--json")
     if case.generate:
@@ -148,16 +152,13 @@ def trial(name: str, out: Path) -> dict[str, object]:
     waited = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
     state, found, asked = rows(machine, checkout)
     host = host_log(machine)
-    result: dict[str, object] = {
-        "case": name, "waitSeconds": waited.seconds, "askSeconds": asked, "state": state, "found": found,
+    # A complete answer without an expected row is the only unsafe result. A partial answer or a refusal is safe.
+    verdict = "NOT_COMPLETE" if state != "COMPLETE" else "CORRECT" if found == dict(case.expected) else "WRONG"
+    return {
+        "case": name, "verdict": verdict, "waitSeconds": waited.seconds, "askSeconds": asked, "state": state, "found": found,
         "expected": dict(case.expected), "queued": queued(machine), "host": host,
-        # A complete answer without an expected row is the only unsafe result. A partial answer or a refusal is safe.
-        "verdict": "CORRECT" if found == dict(case.expected) and state == "COMPLETE"
-        else "WRONG" if state == "COMPLETE" else "NOT_COMPLETE",
         "importAsPredicted": (host.get("gradleImports", 0) > 0) == case.imports,
     }  # fmt: skip
-    machine.delete()
-    return result
 
 
 def main() -> int:
