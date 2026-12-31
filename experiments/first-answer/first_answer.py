@@ -66,6 +66,8 @@ class Trial:
     # The index that the Host started from, and what the restore says about each component.
     seed: str
     receipt: str
+    # The digest of the `kast` command.
+    command: str | None
     # The runtime of the installed Kast. A trial that failed before the installation has none.
     runtime: str | None
     attempt: str
@@ -184,6 +186,7 @@ def read_trial(directory: Path) -> Trial:
         },
         seed=seed,
         receipt=receipt if isinstance(receipt, str) else json.dumps(receipt, sort_keys=True),
+        command=text(as_object(field(as_object(root["kast"], where), "command", where), where), "sha256", where) if "kast" in root else None,
         runtime=text(as_object(root["kast"], where), "runtimeSha256", where) if "kast" in root else None,
         attempt=str(settings.get("GITHUB_RUN_ATTEMPT", "1")),
         checks=frozenset(checks),
@@ -288,9 +291,12 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     for name in sorted({item.cell.platform for item in trials}):
         mixed += differences(f"all trials on {name}", [item.equipment for item in trials if item.cell.platform == name])
         mixed += memory_differences(f"all trials on {name}", [item for item in trials if item.cell.platform == name])
-        # A build has another runtime for each platform.
+        # A build has another runtime and command for each platform.
         mixed += differences(
-            f"all valid trials on {name}", [{"Kast runtime": str(item.runtime)} for item in trials if item.valid and item.cell.platform == name]
+            f"all valid trials on {name}", [
+                {"Kast runtime": str(item.runtime), "Kast command": str(item.command)}
+                for item in trials if item.valid and item.cell.platform == name
+            ]
         )
     for question in sorted({(item.cell.subject, item.cell.revision) for item in trials}):
         mixed += differences(" ".join(question), [item.sources for item in trials if (item.cell.subject, item.cell.revision) == question])

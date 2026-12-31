@@ -420,7 +420,16 @@ def installed() -> dict[str, object]:
     # The Host reports its IDE build in one product file, whose place differs between Linux and macOS.
     products = sorted((installation.store / "runtimes" / installation.runtime).rglob("product-info.json"))
     ide = as_object(decode(products[0].read_text(), "product-info.json"), "product-info.json").get("buildNumber") if products else "ABSENT"
-    return {"version": installation.version, "commit": installation.commit, "runtimeSha256": installation.runtime, "ideBuild": ide}
+    return {"version": installation.version, "commit": installation.commit, "runtimeSha256": installation.runtime, "ideBuild": ide, "command": command()}
+
+
+def command() -> dict[str, str]:
+    """The `kast` that the trial ran. On a Mac it comes from a Homebrew formula, which can change without a new Kast build."""
+    found = shutil.which("kast", path=environment()["PATH"])
+    if found is None:
+        raise HarnessError("MISSING_TOOL: the arm installed no `kast` on PATH")
+    program = Path(found).resolve()
+    return {"path": str(program), "sha256": file_digest(program)}
 
 
 def harness() -> dict[str, object]:

@@ -315,7 +315,7 @@ class ReportTest(unittest.TestCase):
         end = seconds * 10**9
         manifest: Document = {
             "kind": trial.MANIFEST_KIND, "harness": {"commit": "h", "changed": False}, "designDigest": trial.load_design().digest,
-            "platform": platform, "arm": "cold", "block": block, "requestedBuild": "b", "kast": {"commit": "b", "runtimeSha256": "r"},
+            "platform": platform, "arm": "cold", "block": block, "requestedBuild": "b", "kast": {"commit": "b", "runtimeSha256": "r", "command": {"path": "p", "sha256": "k"}},
             "subject": {"id": subject, "revision": revision, "commit": "c", "tree": "t", "keySha256": "k"},
             "machine": MACHINE,
             "toolchain": {"environment": {"ImageVersion": "1"}},
@@ -384,7 +384,7 @@ class ReportTest(unittest.TestCase):
         self.assertIn("No manifest: `lost`", body)
 
     def test_an_answer_of_another_build_is_not_valid(self) -> None:
-        other = self.directory(change={"kast": {"commit": "x", "runtimeSha256": "r"}})
+        other = self.directory(change={"kast": {"commit": "x", "runtimeSha256": "r", "command": {"path": "p", "sha256": "k"}}})
         self.not_full("kast base cold, block 1: `WRONG_BUILD`", [*self.full()[1:], other])
 
     def test_trials_under_different_conditions_are_not_combined_and_keep_their_times(self) -> None:
@@ -394,8 +394,9 @@ class ReportTest(unittest.TestCase):
             "harness": {"harness": {"commit": "h", "changed": True}},
             "machine": {"machine": {**MACHINE, "cores": 16}},
             "memory": {"machine": {**MACHINE, "ramBytes": 33_520_640_000}},
-            "Kast build": {"requestedBuild": "x", "kast": {"commit": "x", "runtimeSha256": "r"}},
-            "Kast runtime": {"kast": {"commit": "b", "runtimeSha256": "x"}},
+            "Kast build": {"requestedBuild": "x", "kast": {"commit": "x", "runtimeSha256": "r", "command": {"path": "p", "sha256": "k"}}},
+            "Kast command": {"kast": {"commit": "b", "runtimeSha256": "r", "command": {"path": "p", "sha256": "x"}}},
+            "Kast runtime": {"kast": {"commit": "b", "runtimeSha256": "x", "command": {"path": "p", "sha256": "k"}}},
             "key": {"subject": subject},
         }
         for name, change in cases.items():
@@ -424,7 +425,7 @@ class ReportTest(unittest.TestCase):
         self.assertIn("| linux-x64 kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P | K | 15.6 |", body)
 
     def test_two_platforms_have_their_own_machine_and_their_own_times(self) -> None:
-        mac: Document = {"toolchain": {"environment": {"ImageVersion": "20"}}, "machine": {**MACHINE, "system": "Darwin", "cores": 3, "ramBytes": 7 << 30}, "kast": {"commit": "b", "runtimeSha256": "mac"}}
+        mac: Document = {"toolchain": {"environment": {"ImageVersion": "20"}}, "machine": {**MACHINE, "system": "Darwin", "cores": 3, "ramBytes": 7 << 30}, "kast": {"commit": "b", "runtimeSha256": "mac", "command": {"path": "p", "sha256": "k"}}}
         directories = self.full()
         for path in directories:
             if path.name.startswith("macos"):
@@ -567,8 +568,16 @@ class ClockTest(unittest.TestCase):
         build: Document = {"version": "1", "sourceRevision": "c", "targets": [{"runtime": {"sha256": "r"}}]}
         (delivered / "build-record.json").write_text(json.dumps(build))
         (delivered / "ide-host.json").write_text(json.dumps({"requiredHostedContract": {}}))
+        program = self.root / "cellar/1.0/kast"
+        program.parent.mkdir(parents=True)
+        program.write_text("k")
+        program.chmod(0o755)
+        (self.root / "home/.local/bin").mkdir(parents=True)
+        (self.root / "home/.local/bin/kast").symlink_to(program)
         with only_these_settings(HOME=str(self.root / "home"), PATH="/usr/bin:/bin"):
-            self.assertEqual({"version": "1", "commit": "c", "runtimeSha256": "r", "ideBuild": "ABSENT"}, trial.installed())
+            found = trial.installed()
+        self.assertEqual({"path": str(program.resolve()), "sha256": trial.file_digest(program)}, found.pop("command"))
+        self.assertEqual({"version": "1", "commit": "c", "runtimeSha256": "r", "ideBuild": "ABSENT"}, found)
 
     def test_a_network_card_that_has_two_interfaces_is_counted_once(self) -> None:
         (self.root / "net/eth0").mkdir(parents=True)
