@@ -18,7 +18,7 @@ seed=
 case ${CLOUD_SESSION_CASE:-latest} in
   latest) ;;
   matching|earlier)
-    # A release can lag HEAD, and only the last ten images survive. Choose by ancestry, not tag order.
+    # A release can lag HEAD, and only recent commits of main keep a seed. Choose by ancestry, not tag order.
     repository=${CLOUD_SEED_REPOSITORY#*/}
     token=$(curl -fsSL --retry 3 "https://ghcr.io/token?scope=repository:$repository:pull" | jq -er .token)
     tags=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" "https://ghcr.io/v2/$repository/tags/list" \

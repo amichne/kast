@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Publication of seeds that another runner verified. The workflow passes digests between its jobs, so the
+# bytes that it verified are the bytes that it promotes, also when a tag moves between two jobs.
+#
+#   publish digest    Print <layout>=<digest> for the seed of HEAD.
+#   publish promote   Point both verified tags at CLOUD_SEED_ROOT_DIGEST and CLOUD_SEED_UBUNTU_DIGEST.
+#   publish prune     Delete the seeds that retention.py does not keep. Run it at the head of main.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=config/cloud-seed/settings.sh
+source "$here/settings.sh"
+repository=${CLOUD_SEED_REPOSITORY#*/}
+types='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+
+fail() { echo "$1" >&2; exit 1; }
+
+sign_in() { # registry scope
+  token=$(curl -fsSL --retry 3 -u "${GITHUB_ACTOR:?MISSING_ENV: GITHUB_ACTOR}:${GH_TOKEN:?MISSING_ENV: GH_TOKEN}" \
+    "https://ghcr.io/token?scope=repository:$repository:$1" | jq -er .token)
+}
+
+# Reads a manifest into a file and sets status to 200 or 404. Any other answer is a failure, not an absent tag.
+manifest() { # reference, file
+  status=$(curl -sSL --retry 3 -o "$2" -w '%{http_code}' -H "Authorization: Bearer $token" -H "Accept: $types" \
+    "https://ghcr.io/v2/$repository/manifests/$1")
+  [[ $status == 200 || $status == 404 ]] || fail "REGISTRY_FAILED: status $status for $1"
+}
+
+digest_of() { echo "sha256:$(sha256sum "$1" | cut -d' ' -f1)"; }
+
+# The commit that a manifest's seed prepared, from the config blob that the manifest names by digest.
+revision_of() { # manifest file
+  local config
+  config=$(jq -er .config.digest "$1")
+  curl -fsSL --retry 3 -o "$work/config.json" -H "Authorization: Bearer $token" \
+    "https://ghcr.io/v2/$repository/blobs/$config"
+  [[ $(digest_of "$work/config.json") == "$config" ]] || fail "CONFIG_MISMATCH: $config"
+  jq -er '.config.Labels["org.opencontainers.image.revision"]' "$work/config.json"
+}
+
+name_digest() {
+  sign_in pull
+  local tag
+  tag=$(git rev-parse HEAD)$CLOUD_SEED_SUFFIX
+  manifest "$tag" "$work/manifest.json"
+  [[ $status == 200 ]] || fail "SEED_MISSING: no seed with tag $tag"
+  echo "$CLOUD_SEED_USER=$(digest_of "$work/manifest.json")" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+}
+
+promote() {
+  sign_in pull,push
+  local head tag digest current
+  head=$(git rev-parse HEAD)
+  local -A digests=([latest]=${CLOUD_SEED_ROOT_DIGEST:-} [latest-ubuntu]=${CLOUD_SEED_UBUNTU_DIGEST:-})
+  # Check both layouts before the first change, so a rejected layout leaves both tags alone.
+  for tag in latest latest-ubuntu; do
+    digest=${digests[$tag]}
+    [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail "DIGEST_MISSING: no verified digest for $tag"
+    manifest "$digest" "$work/$tag.json"
+    [[ $status == 200 && $(digest_of "$work/$tag.json") == "$digest" ]] || fail "SEED_MISSING: $digest for $tag"
+    [[ $(revision_of "$work/$tag.json") == "$head" ]] || fail "SEED_REVISION_MISMATCH: $digest does not hold $head"
+    manifest "$tag" "$work/current.json"
+    if [[ $status == 200 ]]; then
+      current=$(revision_of "$work/current.json")
+      # A run that waited can finish after the run of a newer commit.
+      if [[ $current != "$head" ]] && git merge-base --is-ancestor "$head" "$current" 2>/dev/null; then
+        echo "PROMOTION_SUPERSEDED: $tag already holds $current, which follows $head"
+        return 0
+      fi
+    fi
+  done
+  for tag in latest latest-ubuntu; do
+    # Send the manifest bytes. docker buildx imagetools would wrap them in a manifest list.
+    curl -fsSL --retry 3 -X PUT -H "Authorization: Bearer $token" \
+      -H "Content-Type: $(jq -er .mediaType "$work/$tag.json")" \
+      --data-binary "@$work/$tag.json" "https://ghcr.io/v2/$repository/manifests/$tag" > /dev/null
+    manifest "$tag" "$work/current.json"
+    [[ $status == 200 && $(digest_of "$work/current.json") == "${digests[$tag]}" ]] || fail "LATEST_MISMATCH: $tag"
+    echo "cloud-seed:promote $tag=${digests[$tag]} ($head)"
+  done
+}
+
+prune() {
+  # shellcheck source=config/cloud-seed/layers.sh
+  source "$here/layers.sh"
+  local versions=users/${repository%%/*}/packages/container/${repository#*/}/versions page=1 id
+  : > "$work/versions.jsonl"
+  while :; do
+    gh api "$versions?per_page=100&page=$page" > "$work/page.json"
+    jq -c '.[]' "$work/page.json" >> "$work/versions.jsonl"
+    (( $(jq length "$work/page.json") == 100 )) || break
+    page=$((page + 1))
+  done
+  git rev-list --first-parent --max-count=1000 HEAD > "$work/main"
+  python3 -I "$here/retention.py" --versions "$work/versions.jsonl" --main "$work/main" \
+    --pin "$root_pin" --pin "$ubuntu_pin" > "$work/delete"
+  while read -r id; do
+    gh api --method DELETE "$versions/$id" > /dev/null
+  done < "$work/delete"
+  echo "cloud-seed:prune deleted=$(wc -l < "$work/delete") of $(wc -l < "$work/versions.jsonl")" \
+    | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
+case ${1:-} in
+  digest) name_digest ;;
+  promote) promote ;;
+  prune) prune ;;
+  *) echo "USAGE: publish digest | promote | prune" >&2; exit 2 ;;
+esac

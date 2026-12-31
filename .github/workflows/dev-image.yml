@@ -3,6 +3,8 @@ name: Development image
 on:
   workflow_dispatch:
   push:
+    # A dependency update must not run with write access to the package.
+    branches-ignore: ['dependabot/**']
     paths:
       - .github/workflows/dev-image.yml
       - .github/tools/mintlify/install.sh
