@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class ConfigurationFailure {
     UNKNOWN_KEY,
+    ENVIRONMENT_ONLY,
     DUPLICATE_ASSIGNMENT,
     UNSUPPORTED_SOURCE,
     TEST_ONLY_INPUT,
@@ -213,8 +214,10 @@ private constructor(
                 for ((rawKey, rawValue) in inputs) {
                     val parameter = KastConfigurationCatalogue.parameter(rawKey)
                     if (parameter == null) {
-                        if (source.ignoresUnknown(rawKey)) continue
-                        return rejected(rawKey, ConfigurationFailure.UNKNOWN_KEY)
+                        when (val undeclared = source.undeclared(rawKey)) {
+                            UndeclaredAssignment.Ignored -> continue
+                            is UndeclaredAssignment.Refused -> return rejected(rawKey, undeclared.reason)
+                        }
                     }
                     if (!seen.add(parameter)) return rejected(rawKey, ConfigurationFailure.DUPLICATE_ASSIGNMENT)
                     if (parameter.mutability == ConfigurationMutability.TEST_ONLY)
@@ -347,17 +350,6 @@ private constructor(
         }
     }
 }
-
-/** Names outside the catalogue that have no effect at this source. Every other unknown name is rejected. */
-private fun ConfigurationSource.ignoresUnknown(key: String): Boolean =
-    when (this) {
-        ConfigurationSource.PROCESS_ENVIRONMENT -> !key.startsWith("KAST_")
-        ConfigurationSource.SAVED_INSTALLATION -> UpgradedSavedSetting.entries.any { it.key == key }
-        ConfigurationSource.COMMAND_LINE,
-        ConfigurationSource.SAVED_WORKSPACE,
-        ConfigurationSource.DEFAULT,
-        ConfigurationSource.JVM_PROPERTY -> false
-    }
 
 private fun ConfigurationValue.boundaryValue(): String =
     when (this) {

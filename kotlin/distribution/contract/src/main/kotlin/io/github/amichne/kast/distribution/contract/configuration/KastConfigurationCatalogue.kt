@@ -526,9 +526,7 @@ enum class ConfigurationParameter(
 
 object KastConfigurationCatalogue {
     val declarations: List<ConfigurationDeclaration> =
-        (ConfigurationParameter.entries.map { it.declaration() } + DerivedConfigurationDeclarations.all).sortedBy {
-            it.key
-        }
+        (ConfigurationParameter.entries.map { it.declaration() } + undeliveredDeclarations).sortedBy { it.key }
 
     fun parameter(key: String): ConfigurationParameter? = ConfigurationParameter.entries.singleOrNull { it.key == key }
 }

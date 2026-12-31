@@ -221,6 +221,21 @@ class WorkspaceConfigCommandTest {
     }
 
     @Test
+    fun `a baseline setting is not saved, and each refusal names the policy file`() {
+        val (workspace, overlay) = installedWorkspace("project")
+        fun refused(vararg command: String) {
+            val (code, output) =
+                managementChild(temporary, listOf("config", *command, "--workspace", workspace.toString()))
+            assertTrue(code != 0 && "kast-baseline.json" in output, "$code: $output")
+        }
+        refused("set", "KAST_BASELINE", "ghcr.io/example/baseline:main")
+        refused("explain", "KAST_BASELINE_TOKEN")
+        Files.createDirectories(overlay.parent)
+        Files.writeString(overlay, "KAST_BASELINE_MODE=required\n")
+        refused("show")
+    }
+
+    @Test
     fun `a setting the command cannot edit names where it can be set`() {
         val (workspace, _) = installedWorkspace("project")
         val (code, output) =
@@ -303,7 +318,8 @@ private fun managementChild(temporary: Path, args: List<String>): Pair<Int, Stri
             .start()
     try {
         assertTrue(process.waitFor(20, TimeUnit.SECONDS), Files.readString(stderr))
-        return process.exitValue() to Files.readString(stdout)
+        val status = process.exitValue()
+        return status to Files.readString(if (status == 0) stdout else stderr)
     } finally {
         if (process.isAlive) process.destroyForcibly().waitFor()
     }

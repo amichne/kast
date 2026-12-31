@@ -137,6 +137,27 @@ private fun savedDependencyMatch(
     }
 }
 
+/** The workspace whose saved index [container] started from, or null when it started without one. */
+internal fun seedDonor(container: AdmittedContainer): String? =
+    when (
+        val read = containerFiles {
+            readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json"))
+        }
+    ) {
+        is Refinement.Rejected -> null
+        is Refinement.Refined ->
+            when (val result = read.value.result) {
+                is WorkspaceSeedResult.Seeded -> result.donor
+                is WorkspaceSeedResult.SnapshotSeeded -> result.donor
+                WorkspaceSeedResult.NotRequested,
+                WorkspaceSeedResult.NoEligibleDonor,
+                WorkspaceSeedResult.DonorsBusy,
+                is WorkspaceSeedResult.CloneFailed,
+                is WorkspaceSeedResult.SelectionRejected,
+                is WorkspaceSeedResult.CleanupRejected -> null
+            }
+    }
+
 private fun workspaceSeedStatus(container: AdmittedContainer): Observation<WorkspaceSeedRecord> =
     when (
         val read = containerFiles {

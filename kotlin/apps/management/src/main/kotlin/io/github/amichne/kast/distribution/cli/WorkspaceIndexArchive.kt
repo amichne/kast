@@ -193,13 +193,13 @@ internal sealed interface IndexExtraction {
     data class Store(val failure: ContainerFailure) : IndexExtraction
 }
 
-private sealed interface ArtifactEntry {
+internal sealed interface ArtifactEntry {
     data class Next(val entry: ZipEntry) : ArtifactEntry
 
     data object End : ArtifactEntry
 }
 
-private fun nextEntry(zip: ZipInputStream): Refinement<ArtifactEntry, IndexArtifactDefect> =
+internal fun nextEntry(zip: ZipInputStream): Refinement<ArtifactEntry, IndexArtifactDefect> =
     try {
         Refinement.Refined(zip.nextEntry?.let(ArtifactEntry::Next) ?: ArtifactEntry.End)
     } catch (_: IllegalArgumentException) {

@@ -1,6 +1,6 @@
 // Command kast is the Kast Control executable: public queries go to the persistent coordinator, a reset, an
-// installation and an agent connection run in this process, and every other entry replaces this process with the
-// installation's JVM.
+// installation, an agent connection and a baseline run in this process, and every other entry replaces this process with
+// the installation's JVM.
 package main
 
 import (
@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/amichne/kast/frontend/internal/agent"
+	"github.com/amichne/kast/frontend/internal/baseline"
 	"github.com/amichne/kast/frontend/internal/frontend"
 	"github.com/amichne/kast/frontend/internal/install"
 	"github.com/amichne/kast/frontend/internal/reset"
@@ -47,5 +48,7 @@ func main() {
 		Activate:    install.NativeActivate,
 		Install:     install.Native,
 		Agent:       agent.Native,
+		Baseline:    baseline.Native,
+		Unset:       os.Unsetenv,
 	}))
 }

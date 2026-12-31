@@ -87,6 +87,14 @@ internal class WorkspaceSeedSnapshots(
             }
         }
 
+    /** True when some slot of [base] holds a complete snapshot, so an import would replace it or stand beside it. */
+    fun occupied(base: String): Boolean = slots.of(base).any { readSnapshot(root.resolve(it)) != null }
+
+    /** True when the shared slot already holds the index that [source] describes. */
+    fun holds(base: String, source: WorkspaceSeedSnapshotRecord): Boolean =
+        readSnapshot(root.resolve(base))?.let { it.donor == source.donor && it.hostLifetime == source.hostLifetime } ==
+            true
+
     /** Read the recipient's checkout once, before comparing both stopped workspaces and saved snapshots. */
     fun ranked(staged: StagedContainerCreation, recipient: WorkspaceSeedIdentity): List<RankedSnapshotSlot> {
         val ranked = containerFiles {
@@ -226,11 +234,14 @@ internal class WorkspaceSeedSnapshots(
     fun <F> install(
         key: String,
         source: WorkspaceSeedSnapshotRecord,
+        existing: ExistingSnapshot = ExistingSnapshot.REPLACE,
         libraries: (Path) -> LibraryRoots? = { null },
         fill: (Path) -> Refinement<Unit, F>,
     ): WorkspaceSeedSnapshotInstall<F> {
         val installed = containerFiles {
             withSnapshotLock(key) {
+                if (existing == ExistingSnapshot.KEEP && readSnapshot(root.resolve(key)) != null)
+                    return@withSnapshotLock Refinement.Refined(WorkspaceSeedSnapshotInstall.Occupied)
                 discardLeftovers(key)
                 val staging = root.resolve(".staging-$key-${UUID.randomUUID()}")
                 val system = Files.createDirectories(staging.resolve("system"), privateMode)
@@ -365,17 +376,6 @@ internal sealed interface WorkspaceSeedSnapshotOutcome {
     data class CopyLimit(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
 
     @Serializable @SerialName("CAPTURE_FAILED") data object CaptureFailed : WorkspaceSeedSnapshotOutcome
-}
-
-internal sealed interface WorkspaceSeedSnapshotInstall<out F> {
-    data object Installed : WorkspaceSeedSnapshotInstall<Nothing>
-
-    /** A capture or a seed holds the snapshot; nothing was written. */
-    data object Busy : WorkspaceSeedSnapshotInstall<Nothing>
-
-    data class FillRejected<F>(val failure: F) : WorkspaceSeedSnapshotInstall<F>
-
-    data class StoreRejected(val failure: ContainerFailure) : WorkspaceSeedSnapshotInstall<Nothing>
 }
 
 @Serializable

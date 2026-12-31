@@ -119,6 +119,7 @@ internal fun executeIndexImport(root: Path, command: ManagementCommand.IndexImpo
             is WorkspaceIndexImport.Mismatched,
             is WorkspaceIndexImport.NotFound,
             WorkspaceIndexImport.Busy,
+            WorkspaceIndexImport.Occupied,
             is WorkspaceIndexImport.Defective,
             is WorkspaceIndexImport.StoreRejected ->
                 System.err.println("kast: index import: ${indexImportFailure(outcome)}")
@@ -128,15 +129,16 @@ internal fun executeIndexImport(root: Path, command: ManagementCommand.IndexImpo
         is WorkspaceIndexImport.Mismatched,
         is WorkspaceIndexImport.NotFound,
         WorkspaceIndexImport.Busy,
+        WorkspaceIndexImport.Occupied,
         is WorkspaceIndexImport.Defective -> exitProcess(1)
         is WorkspaceIndexImport.StoreRejected -> exitProcess(outcome.failure.exit)
     }
 }
 
 /** The installed product and the workspace store beside it, which every index path is relative to. */
-private class IndexStore(val product: InstalledProductRuntime, val store: ContainerStore)
+internal class IndexStore(val product: InstalledProductRuntime, val store: ContainerStore)
 
-private fun selectIndexStore(root: Path): Refinement<IndexStore, ContainerFailure> =
+internal fun selectIndexStore(root: Path): Refinement<IndexStore, ContainerFailure> =
     when (val product = InstalledProductRuntime.admit(selectedInstallation(root).version.path)) {
         is Refinement.Rejected -> product
         is Refinement.Refined ->
@@ -152,7 +154,7 @@ private fun selectIndexStore(root: Path): Refinement<IndexStore, ContainerFailur
             }
     }
 
-private fun indexWorkspaceRoot(workspace: IndexWorkspace): Refinement<CanonicalRoot, ContainerFailure> {
+internal fun indexWorkspaceRoot(workspace: IndexWorkspace): Refinement<CanonicalRoot, ContainerFailure> {
     val directory =
         when (workspace) {
             IndexWorkspace.Current -> Path.of("").toAbsolutePath()
@@ -176,7 +178,7 @@ private fun Refinement<CanonicalRoot, ContainerFailure>.flatMapWorkspace(
  * The Gradle home a workspace prepared after the import would record: the same configuration and admission that
  * workspace creation uses. A workspace that already exists keeps its recorded Gradle home.
  */
-private fun importGradleHome(
+internal fun importGradleHome(
     selected: IndexStore,
     root: Refinement<CanonicalRoot, ContainerFailure>,
     environment: Map<String, String>,
@@ -270,6 +272,7 @@ internal fun indexImportFailure(outcome: WorkspaceIndexImport): String =
         is WorkspaceIndexImport.NotFound ->
             "NOT_FOUND; no file exists at ${outcome.input}; pass the path that kast index export wrote"
         WorkspaceIndexImport.Busy -> "BUSY; another workspace is seeding from the snapshot; retry"
+        WorkspaceIndexImport.Occupied -> "OCCUPIED; this machine has a saved index, and it stays"
         is WorkspaceIndexImport.Defective -> "DEFECTIVE (${outcome.defect}); nothing was installed"
         is WorkspaceIndexImport.StoreRejected -> "${outcome.failure.name}; nothing was installed"
     }

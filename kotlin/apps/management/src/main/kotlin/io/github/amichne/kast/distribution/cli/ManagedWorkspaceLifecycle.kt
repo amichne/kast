@@ -256,6 +256,7 @@ internal fun workspaceStopFailure(failure: ContainerFailure, scope: WorkspaceSco
             ContainerFailure.PREPARATION_WAIT_EXPIRED,
             ContainerFailure.INVALID_CONFIGURATION,
             ContainerFailure.CONFIGURATION_CONFLICT,
+            ContainerFailure.BASELINE_INCOMPLETE,
             ContainerFailure.CAPACITY_EXCEEDED,
             ContainerFailure.STOPPED,
             ContainerFailure.RUNTIME_UNAVAILABLE,

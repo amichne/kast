@@ -73,6 +73,11 @@ internal class ContainerStore(
         runtime: AdmittedContainerRuntime,
         publish: (StagedContainerCreation) -> Refinement<T, ContainerFailure>,
     ): Refinement<T, ContainerFailure> = containerFiles {
+        val baseline =
+            when (val settled = settledBaseline(root)) {
+                is Refinement.Rejected -> return@containerFiles settled
+                is Refinement.Refined -> settled.value
+            }
         when (val private = privateContainerDirectory(containers)) {
             is Refinement.Rejected -> return@containerFiles private
             is Refinement.Refined -> Unit
@@ -85,7 +90,7 @@ internal class ContainerStore(
         try {
             val staged =
                 withGradleHome(creation, staging, dependencyCacheSeed) {
-                    stageCreation(creation, runtime, staging)
+                    stageCreation(creation, runtime, staging, baseline)
                 }
             when (staged) {
                 is Refinement.Rejected -> staged
@@ -107,6 +112,7 @@ internal class ContainerStore(
         creation: AdmittedContainerCreation,
         runtime: AdmittedContainerRuntime,
         staging: Path,
+        baseline: SettledBaseline,
     ): Refinement<StagedContainerCreation, ContainerFailure> {
         for (child in listOf("state/home/.gradle", "state/system", "state/log", "state/tmp", "config")) Files
             .createDirectories(staging.resolve(child), PosixFilePermissions.asFileAttribute(containerDirectoryMode))
@@ -136,7 +142,8 @@ internal class ContainerStore(
             StandardOpenOption.CREATE_NEW,
         )
         writeContainerRecord(staging.resolve("container.json"), admitted.record())
-        val complete = StagedContainerCreation(creation, admitted, staging)
+        val complete =
+            StagedContainerCreation(creation = creation, container = admitted, staging = staging, baseline = baseline)
         return when (val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone)) {
             is Refinement.Rejected -> seeded
             is Refinement.Refined -> Refinement.Refined(complete)
@@ -148,6 +155,13 @@ internal class ContainerStore(
             when (val available = admitAvailableCreation(staged.creation)) {
                 is Refinement.Rejected -> return@containerFiles available
                 is Refinement.Refined -> Unit
+            }
+            // A restore that committed since the seed was chosen would leave this workspace without its index.
+            when (val current = settledBaseline(root)) {
+                is Refinement.Rejected -> return@containerFiles current
+                is Refinement.Refined ->
+                    if (current.value != staged.baseline)
+                        return@containerFiles Refinement.Rejected(ContainerFailure.BUSY)
             }
             // Only this rename publishes trust to routing; partial staging cannot be selected.
             Files.move(staged.staging, staged.creation.directory, StandardCopyOption.ATOMIC_MOVE)

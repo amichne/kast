@@ -20,6 +20,10 @@ fun main(arguments: Array<String>) {
         executeInternalInstall(arguments.toList())
         return
     }
+    if (arguments.firstOrNull() == "--internal-baseline") {
+        executeInternalBaseline(arguments.toList(), System.getenv())
+        return
+    }
     when (val parsed = parseManagementCommand(arguments.toList())) {
         is ManagementParsing.Selected ->
             try {
@@ -114,6 +118,7 @@ private class AgentVerbCommand(private val agentVerb: AgentVerb) : ManagementNod
 private enum class ControlCommand(val command: String, val summary: String) {
     AGENT("agent", "Install, remove or refresh the Kast plugin in coding agents. See kast agent --help."),
     RECIPE("recipe", "Run any agent command above, or the advanced recipe collect."),
+    BASELINE("baseline", "Plan, produce or verify a prepared Gradle home and index. See kast baseline --help."),
     UPGRADE("upgrade", "Install the latest verified release on the selected channel."),
     UNINSTALL("uninstall", "Remove this installation."),
     RESET("reset", "Return a damaged installation to nothing installed, without a record, a runtime or a JVM."),
