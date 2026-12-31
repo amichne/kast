@@ -95,6 +95,9 @@ def check_out(directory: Path, edit: Edit) -> Path:
     if directory.exists():
         raise LabError(f"CHECKOUT_EXISTS: {directory}")
     shutil.copytree(HERE / "fixture", directory)
+    # The wrapper of this repository, so that no second copy of its JAR exists.
+    wrapper = "gradle/wrapper/gradle-wrapper.jar"
+    shutil.copy2(HERE.parents[1] / wrapper, directory / wrapper)
     edit(directory)
     git = ("git", "-C", str(directory), "-c", "user.name=lab", "-c", "user.email=lab@example.invalid", "-c", "core.hooksPath=/dev/null")
     for command in (("init", "--quiet"), ("add", "--all"), ("commit", "--quiet", "--message", "fixture")):

@@ -5,6 +5,8 @@
 
 Each commit of the first-parent line is one push to the default branch. For each rule, a push needs a new baseline when
 the digest of the files that the rule selects is not the digest of a baseline that retention still holds.
+`runs` is the number of productions when one run takes --minutes and a push during a run waits, so that only the newest
+waiting push gets a run. A GitHub concurrency group works in this way.
 The replay reads Git only. It does not prove that a rule is complete; the trials with a change do that.
 """
 
@@ -59,15 +61,39 @@ def git(repository: Path, *arguments: str) -> str:
 class Replay:
     """The baselines that one rule makes, with the newest `RETAINED` of them still in the registry."""
 
-    def __init__(self, rule: Rule) -> None:
+    def __init__(self, rule: Rule, seconds: int) -> None:
         self.rule = rule
+        self.seconds = seconds
+        self.free = 0
+        self.waiting: str | None = None
+        self.runs = 0
+        self.last = ""
         self.held: deque[str] = deque(maxlen=RETAINED)
         self.known: set[str] = set()
         self.produced = 0
 
-    def push(self, tree: list[str]) -> None:
+    def drain(self, now: int) -> None:
+        """Start the waiting push when the run before it has ended at `now`."""
+        if self.waiting is not None and now >= self.free:
+            waiting, self.waiting = self.waiting, None
+            if waiting != self.last:
+                self.start(waiting, self.free)
+
+    def start(self, key: str, at: int) -> None:
+        self.runs += 1
+        self.last = key
+        self.free = at + self.seconds
+
+    def push(self, tree: list[str], now: int) -> None:
         selected = [line for line in tree if self.rule(PurePosixPath(line.split("\t", 1)[1]))]
         key = hashlib.sha256("\n".join(selected).encode()).hexdigest()
+        self.drain(now)
+        if key == self.last:
+            self.waiting = None
+        elif now >= self.free:
+            self.start(key, now)
+        else:
+            self.waiting = key
         if key not in self.held:
             self.produced += 1
             self.known.add(key)
@@ -80,9 +106,10 @@ def main() -> int:
     _ = parser.add_argument("--ref", default="origin/main")
     _ = parser.add_argument("--since", required=True)
     _ = parser.add_argument("--builds", nargs="*", default=[])
+    _ = parser.add_argument("--minutes", type=int, default=20)
     options = parser.parse_args()
     repository, builds = cast(Path, options.repository), tuple(cast(list[str], options.builds))
-    commits = git(repository, "log", "--first-parent", "--reverse", "--format=%H", f"--since={options.since}", cast(str, options.ref)).split()
+    commits = git(repository, "log", "--first-parent", "--reverse", "--format=%H %ct", f"--since={options.since}", cast(str, options.ref)).splitlines()
     everything = build_files(builds)
     rules: dict[str, Rule] = {
         "each push": lambda _: True,
@@ -90,13 +117,15 @@ def main() -> int:
         "all build files": everything,
         "all build files without build tests": scripts_only(everything, builds),
     }
-    replays = {name: Replay(rule) for name, rule in rules.items()}
-    for commit in commits:
+    replays = {name: Replay(rule, cast(int, options.minutes) * 60) for name, rule in rules.items()}
+    for line in commits:
+        commit, time = line.split()
         tree = git(repository, "ls-tree", "-r", commit).splitlines()
         for each in replays.values():
-            each.push(tree)
+            each.push(tree, int(time))
     for name, each in replays.items():
-        print(json.dumps({"rule": name, "pushes": len(commits), "baselines": each.produced, "distinct": len(each.known)}))
+        each.drain(each.free)
+        print(json.dumps({"rule": name, "pushes": len(commits), "baselines": each.produced, "distinct": len(each.known), "runs": each.runs}))
     return 0
 
 

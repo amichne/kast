@@ -3,12 +3,14 @@
     lab.py produce --subject S --scenario N --out DIR [--from LAYOUT] [--machine NAME]
     lab.py trial   --subject S --scenario N --base LAYOUT --out DIR
     lab.py chain   --subject S --base LAYOUT --out DIR
+    lab.py present --subject S --base LAYOUT --other LAYOUT --out DIR
     lab.py compare BASE OTHER
     lab.py report  DIR...
 
 `base` is the scenario without a change. `trial` does three things with one change, each with its own observations:
 a consumer restores the base baseline, the same machine produces again, and a machine without a baseline does both.
 `chain` repeats a production that starts from the baseline before it, and shows how the baseline grows.
+`present` restores one baseline, then asks what another one would transfer to the same machine.
 
 Settings, required:
     LAB           directory for machines and checkouts, on a file system that supports overlayfs
@@ -392,6 +394,7 @@ def chain(name: str, base: Layout, out: Path) -> dict[str, object]:
     label = f"{name}-chain"
     # One path for each generation, as a workflow has. The index would else keep the sources of each earlier path.
     checkout = lab / "checkouts" / label
+    (out / "layouts").mkdir(parents=True, exist_ok=True)
     generations: list[dict[str, object]] = []
     before = base
     for number, _ in enumerate(subject.chain, 1):
@@ -415,6 +418,29 @@ def chain(name: str, base: Layout, out: Path) -> dict[str, object]:
         answer = ask(control, subject, checkout)
     cold = {"seconds": seconds, "answer": answer, **summary(fresh)}
     return {"subject": name, "base": summary(base), "generations": generations, "cold": cold}
+
+
+def present(name: str, base: Layout, other: Layout, out: Path) -> dict[str, object]:
+    """What a machine that holds `base` takes from `other`, in the same checkout and in a second one."""
+    subject = SUBJECTS[name]
+    lab = Path(setting("LAB"))
+    first, second = (check_out(subject, name, BASE, lab / "checkouts" / f"{name}-present-{number}") for number in ("1", "2"))
+    with Machine(f"{name}-present", out) as machine:
+
+        def prepare(step: str, checkout: Path, layout: Layout) -> dict[str, object]:
+            source = ("--workspace", str(checkout), "--from", f"oci:{layout.directory}", "--json")
+            plan = machine.run(f"{step}-plan", "kast", "baseline", "plan", *source, allow_failure=True).document()
+            ran = machine.run(step, "kast", "workspace", "prepare", *source, allow_failure=True)
+            return {
+                "step": step, "plan": plan, "status": ran.status, "seconds": ran.seconds, "outcome": ran.document(),
+                "queued": queued(machine),
+            }  # fmt: skip
+
+        steps = [
+            prepare("restore", first, base), prepare("again", first, base),
+            prepare("other", first, other), prepare("second-checkout", second, other),
+        ]  # fmt: skip
+        return {"subject": name, "steps": steps, "answer": ask(machine, subject, second)}
 
 
 def judge(scenario: Scenario, base: Layout, result: Mapping[str, object]) -> list[str]:
@@ -474,13 +500,15 @@ def published(side: Mapping[str, object]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("produce", "trial", "chain"):
+    for command in ("produce", "trial", "chain", "present"):
         options = commands.add_parser(command)
         _ = options.add_argument("--subject", choices=sorted(SUBJECTS), required=True)
         _ = options.add_argument("--scenario", default="base")
         _ = options.add_argument("--out", type=Path, required=True)
         if command != "produce":
             _ = options.add_argument("--base", type=Path, required=True)
+        if command == "present":
+            _ = options.add_argument("--other", type=Path, required=True)
     comparison = commands.add_parser("compare")
     _ = comparison.add_argument("base", type=Path)
     _ = comparison.add_argument("other", type=Path)
@@ -505,6 +533,10 @@ def main() -> int:
             out = cast(Path, options.out).resolve()
             grown = chain(cast(str, options.subject), Layout.open(cast(Path, options.base).resolve()), out)
             _ = (out / "chain.json").write_text(json.dumps(grown, indent=1))
+        case "present":
+            out = cast(Path, options.out).resolve()
+            base, other = (Layout.open(cast(Path, path).resolve()) for path in (options.base, options.other))
+            _ = (out / "present.json").write_text(json.dumps(present(cast(str, options.subject), base, other, out), indent=1))
         case "compare":
             for row in compare(Layout.open(cast(Path, options.base)), Layout.open(cast(Path, options.other))):
                 print(json.dumps(asdict(row)))
