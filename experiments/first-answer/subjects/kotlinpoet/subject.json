@@ -27,6 +27,7 @@
     ":kotlinpoet:compileKotlinJvm", ":kotlinpoet:compileTestKotlinJvm", ":kotlinpoet:compileJvmTestJava",
     ":interop:kotlin-metadata:compileTestKotlin", ":interop:ksp:compileKotlin", ":interop:ksp:test-processor:compileTestKotlin"
   ],
+  "requires": [],
   "builds": [
     {"name": "jvm-target", "command": ["./gradlew", ":kotlinpoet:compileKotlinJvm"], "produces": "kotlinpoet/build/classes/kotlin/jvm/main/com/squareup/kotlinpoet/ClassName.class"},
     {"name": "ksp-generated-service", "command": ["./gradlew", ":interop:ksp:test-processor:compileKotlin"], "produces": "interop/ksp/test-processor/build/generated/ksp/main/resources/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider"},

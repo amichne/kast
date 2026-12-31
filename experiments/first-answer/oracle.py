@@ -24,7 +24,7 @@ import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from subjects import HERE, HarnessError, Revision, Subject, check_out, load_subject, reader, subject_ids
+from subjects import HERE, HarnessError, Revision, Subject, check_out, load_subject, reader, require_tools, subject_ids
 
 from answer import KEY_KIND, Category, Site, decode_key
 from decoding import ContractError
@@ -112,6 +112,7 @@ def text_sites(subject: Subject, checkout: Path, read: Callable[[str], str]) -> 
 
 def make_key(subject: Subject, revision: Revision, work: Path) -> str:
     checkout = work / f"oracle-{subject.id}-{revision.value}"
+    require_tools(subject)
     check_out(subject, revision, checkout)
     read = reader(checkout)
     # Read the text before the marks change it. `reader` keeps the first content of each file.

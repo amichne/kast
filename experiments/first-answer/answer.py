@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum, unique
 from typing import assert_never
@@ -63,7 +63,7 @@ class Verdict(StrEnum):
     REJECTED = "Kast refused the question"
     UNREADABLE = "a reply does not have the shape that this harness knows"
     PARTIAL = "Kast says that its answer can lack rows"
-    TRUNCATED = "Kast has more rows than the saved replies hold"
+    TRUNCATED = "Kast has more rows or evidence than the saved replies hold"
     WRONG_SCOPE = "the answer covers another question"
     WRONG_ROOT = "the answer comes from another checkout"
     MOVED_DURING_READ = "the sources or the Host's content changed between two replies"
@@ -188,6 +188,9 @@ class Page:
     end: int
     total: int
     final: bool
+    # The entries of supporting evidence that the page holds in full, and the number that the answer has.
+    evidence: tuple[int, int]
+    evidence_total: int
     root: str
     moment: Moment
     scopes: tuple[Mapping[str, object], ...]
@@ -331,13 +334,8 @@ def read_page(reply: Reply, target: Target, read: Callable[[str], str], location
         else {"type": "FINAL", "start": 0, "end": len(items), "total": accumulated(body, location)}
     )
     start, end = natural(window, "start", location), natural(window, "end", location)
-    evidence = as_object(field(body, "evidence_window", location), location)
-    final = (
-        text(window, "type", location) == "FINAL"
-        and "next_cursor" not in body
-        and text(evidence, "type", location) == "FINAL"
-        and not body.get("deferred_evidence")
-    )
+    final = text(window, "type", location) == "FINAL" and "next_cursor" not in body
+    first, following, evidence_total = evidence_window(body, location)
     if end - start != len(items):
         return Judgement(Verdict.TRUNCATED, (f"{location}: rows {start} to {end}, but the page holds {len(items)}",))
     live = as_object(field(body, "live", location), location)
@@ -347,11 +345,33 @@ def read_page(reply: Reply, target: Target, read: Callable[[str], str], location
         end,
         natural(window, "total", location),
         final,
+        (first, following),
+        evidence_total,
         text(live, "root", location),
         Moment(text(live, "host", location), natural(live, "epoch", location), text(live, "content_view", location)),
         tuple(as_object(field(as_object(value, location), "effective_domain", location), location) for value in observations),
         tuple(read_row(item, read, f"{location}.items[{index}]") for index, item in enumerate(items)),
     )
+
+
+def evidence_window(body: Mapping[str, object], location: str) -> tuple[int, int, int]:
+    """The first entry, the end and the total. A page that defers the detail of an entry holds no entry in full."""
+    window = as_object(field(body, "evidence_window", location), location)
+    start, end = natural(window, "start", location), natural(window, "end", location)
+    return start, start if body.get("deferred_evidence") else end, natural(window, "total", location)
+
+
+def presented(windows: Iterable[tuple[int, int]]) -> int:
+    """How many entries of evidence the pages hold without a gap, from the first one.
+
+    Rows and evidence share the size limit of a page, so the last page of rows can hold only a part of the evidence.
+    """
+    position = 0
+    for start, end in sorted(windows):
+        if start > position:
+            return position
+        position = max(position, end)
+    return position
 
 
 def accumulated(body: Mapping[str, object], location: str) -> int:
@@ -373,6 +393,9 @@ def read_audit(replies: Sequence[Reply], target: Target, read: Callable[[str], s
     last = pages[-1]
     if not last.final or last.end != last.total or any(page.total != last.total for page in pages):
         return Judgement(Verdict.TRUNCATED, (f"the pages end at row {last.end} of {last.total}, final: {last.final}",))
+    held = presented(page.evidence for page in pages)
+    if any(page.evidence_total != held for page in pages):
+        return Judgement(Verdict.TRUNCATED, (f"the pages hold {held} of {last.evidence_total} entries of evidence",))
     return Audit(tuple(pages))
 
 

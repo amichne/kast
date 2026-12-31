@@ -20,10 +20,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from subjects import HERE, HarnessError, Revision, Subject, check_out, reader, run, source_digest
+from subjects import HERE, HarnessError, Revision, Subject, check_out, reader, require_tools, run, source_digest
 
-from answer import Evidence, Judgement, Reply, Target, Verdict, encode_evidence, judge
-from decoding import ContractError, as_list, as_object, closed_object, decode, positive, text
+from answer import Evidence, Judgement, Reply, Target, Verdict, encode_evidence, evidence_window, judge, presented
+from decoding import ContractError, as_list, as_object, closed_object, decode, natural, positive, text
 from host import MeasurementError, read_installation, this_machine
 
 REPOSITORY = HERE.parents[1]
@@ -178,14 +178,26 @@ def ask(command: Sequence[str], cwd: Path) -> Reply:
     return Reply(done.returncode, done.stdout)
 
 
-def next_page(reply: Reply) -> tuple[str, int] | None:
-    """The retained result and the cursor of the next page. A reply without both has no next page to read."""
+def next_page(replies: Sequence[Reply]) -> tuple[str, ...] | None:
+    """The arguments that read the next page: first every row, then the evidence that no page of rows had space for."""
     try:
-        body = as_object(as_object(decode(reply.stdout, "page"), "page").get("document"), "page")
-        cursor = body.get("next_cursor")
-        if not isinstance(cursor, int):
+        bodies = [as_object(as_object(decode(reply.stdout, "page"), "page").get("document"), "page") for reply in replies]
+        last = bodies[-1]
+        windows = [evidence_window(body, "page") for body in bodies]
+        held = presented((start, end) for start, end, _ in windows)
+        if isinstance(cursor := last.get("next_cursor"), int):
+            position = ("--cursor", str(cursor))
+        elif held < windows[-1][2]:
+            # An answer that fits in one reply has no row window.
+            rows = (
+                natural(as_object(last["row_window"], "page"), "total", "page")
+                if "row_window" in last
+                else len(as_list(last.get("items"), "page"))
+            )
+            position = ("--cursor", str(rows), "--evidence-cursor", str(held))
+        else:
             return None
-        return text(as_object(body.get("retention"), "page"), "reference", "page"), cursor
+        return "--ref", text(as_object(last.get("retention"), "page"), "reference", "page"), *position
     except ContractError:
         return None
 
@@ -196,9 +208,11 @@ def audit(kast: Sequence[str], target: Target, checkout: Path, scope: Sequence[s
         *kast, "query", "--name", target.name, "--kind", "class", "--in", target.file, "--relation", "references", *scope,
         "--output", "occurrences", "--retain", "--json",
     ], checkout)]
-    while len(pages) < PAGE_LIMIT and (following := next_page(pages[-1])) is not None:
-        reference, cursor = following
-        pages.append(ask([*kast, "result", "read", "--ref", reference, "--cursor", str(cursor), "--output", "occurrences", "--json"], checkout))
+    asked: tuple[str, ...] = ()
+    # The same request twice means that the last page did not advance; the judge then finds what is absent.
+    while len(pages) < PAGE_LIMIT and (following := next_page(pages)) is not None and following != asked:
+        asked = following
+        pages.append(ask([*kast, "result", "read", *following, "--output", "occurrences", "--json"], checkout))
     return tuple(pages)
 
 
@@ -210,7 +224,7 @@ def judge_live(subject: Subject, revision: Revision, checkout: Path, evidence: E
 def host_logs(checkout: Path) -> Path | None:
     """The log directory of the Host that owns `checkout`."""
     for container in sorted((home() / ".local/share/kast-workspaces/containers").glob("*/container.json")):
-        if as_object(decode(container.read_text(), "container.json"), "container.json").get("root") == str(checkout):
+        if as_object(decode(container.read_text(), "container.json"), "container.json").get("workspace") == str(checkout):
             logs = container.parent / "state/log"
             return logs if logs.is_dir() else None
     return None
@@ -252,13 +266,14 @@ def file_digest(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "ABSENT"
 
 
-def toolchain(checkout: Path) -> dict[str, object]:
+def toolchain(subject: Subject, checkout: Path) -> dict[str, object]:
     properties = (checkout / "gradle/wrapper/gradle-wrapper.properties").read_text()
     distribution = re.search(r"^distributionUrl=(.*)$", properties, re.MULTILINE)
     java = subprocess.run(["java", "-version"], capture_output=True, text=True, check=False) if shutil.which("java") else None
     versions = [line for line in java.stderr.splitlines() if not line.startswith("Picked up")] if java else ["ABSENT"]
     return {
         "java": versions,
+        "required": {tool: run([tool, "--version"], checkout, "MISSING_TOOL").strip() for tool in subject.requires},
         "gradleDistribution": distribution[1].replace("\\", "") if distribution else "ABSENT",
         "wrapperJarSha256": file_digest(checkout / "gradle/wrapper/gradle-wrapper.jar"),
         "gradlePropertiesSha256": file_digest(checkout / "gradle.properties"),
@@ -280,13 +295,18 @@ def installed() -> dict[str, object]:
     return {"version": installation.version, "commit": installation.commit, "runtimeSha256": installation.runtime, "ideBuild": ide}
 
 
-def baseline() -> dict[str, object]:
-    """The receipt of a restored baseline, which names each component and each reason for a rejection.
+def baseline(checkout: Path) -> dict[str, object]:
+    """What a restored baseline says about each component, and what the workspace says about its index.
 
-    #2080 owns its contract, so the manifest keeps the document unread.
+    The contracts of #2080 and of the Host own these documents, so the manifest keeps them unread. A receipt alone does
+    not prove that the Host used the index: the workspace record names the snapshot that it started from.
     """
-    receipt = home() / ".local/share/kast-workspaces/shared/baselines/receipt.json"
-    return {"type": "RESTORED", "receipt": decode(receipt.read_text(), "receipt.json")} if receipt.is_file() else {"type": "NONE"}
+    logs = host_logs(checkout)
+    documents = {
+        "receipt": home() / ".local/share/kast-workspaces/shared/baselines/receipt.json",
+        "workspaceSeed": (logs.parent if logs else checkout / "no-host") / "workspace-seed.json",
+    }
+    return {name: decode(path.read_text(), path.name) if path.is_file() else "ABSENT" for name, path in documents.items()}
 
 
 def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build: str, checkout: Path, out: Path) -> dict[str, object]:
@@ -298,6 +318,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     occupied = [name for name in design.empty_before if (home() / name).exists()]
     if occupied:
         raise HarnessError(f"STORE_NOT_EMPTY: {occupied} exist in {home()}; a trial needs a new machine or HOME")
+    require_tools(subject)
     out.mkdir(parents=True)
     check_out(subject, revision, checkout)
     before = source_digest(checkout)
@@ -308,7 +329,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
             "tree": run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip(), "sourceDigest": before,
             "keySha256": file_digest(subject.key_path(revision)),
         },
-        "requestedBuild": build, "machine": machine(checkout), "toolchain": toolchain(checkout),
+        "requestedBuild": build, "machine": machine(checkout), "toolchain": toolchain(subject, checkout),
         "paths": {"home": str(home()), "checkout": str(checkout)}, "emptyBefore": list(design.empty_before),
     }
     fill = {"{repository}": str(REPOSITORY), "{build}": build}
@@ -332,7 +353,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         Measured(sampler.peak, free - shutil.disk_usage(checkout).free, Sampler.received() - received) if linux else NotMeasured(platform.system())
     )
     clock = {"startNs": commands[0].start_ns, "stopNs": commands[-1].end_ns}
-    record |= {"commands": [asdict(item) for item in commands], "clock": clock, "resources": asdict(resources), "baseline": baseline()}
+    record |= {"commands": [asdict(item) for item in commands], "clock": clock, "resources": asdict(resources), "baseline": baseline(checkout)}
 
     answered = commands[-1].name == "answer"
     if answered:

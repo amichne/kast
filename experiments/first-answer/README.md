@@ -17,6 +17,7 @@ A trial needs a machine or a `HOME` without Kast, a Gradle home or a workspace s
 | Part | In the time |
 | --- | --- |
 | Runner allocation, the checkout, the check of the empty stores | No |
+| The programs that the build of the subject needs on `PATH`: a JDK, and `uv` for Kast | No |
 | The phases of the arm in [`design.json`](design.json), such as the installation of Kast | Yes |
 | The first `kast uses`, which waits for the Gradle import and the index | Yes |
 | The audit query, the controls, the build checks, the logs | No |
@@ -29,14 +30,14 @@ Memory, disk and network values are for the whole machine. Linux gives them; on 
 ## Verdicts
 
 An exit code of 0, `COMPLETE` and `exhaustive: true` do not prove that every row arrived: `kast query` puts them on each page.
-After the clock stops, the harness asks the same question with `kast query`, follows every page and checks these facts in this order.
+After the clock stops, the harness asks the same question with `kast query`, follows every page of rows and of supporting evidence, and checks these facts in this order.
 
 | Verdict | Meaning |
 | --- | --- |
 | `REJECTED` | Kast refused the question, or the saved result was gone |
 | `UNREADABLE` | A reply has a shape that the harness does not know |
 | `PARTIAL` | Kast says that rows can be absent |
-| `TRUNCATED` | Kast has more rows than the replies hold |
+| `TRUNCATED` | Kast has more rows or more supporting evidence than the replies hold |
 | `WRONG_SCOPE` | The search did not cover all production and test sources, or it had another target |
 | `WRONG_ROOT` | Another checkout gave the answer |
 | `MOVED_DURING_READ` | The sources or the content of the Host changed between two pages |
@@ -76,7 +77,7 @@ The workflow compiles both subjects again and fails when a key differs.
 ## Add an arm
 
 An arm is one entry in `design.json`: its phases are commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
-The harness has no knowledge of a baseline. If a phase restores one, the manifest keeps the receipt with the decision for each component.
+The harness has no knowledge of a baseline. If a phase restores one, `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
 
 ## Limits

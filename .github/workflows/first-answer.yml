@@ -85,10 +85,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version
-      - name: Install the task runner
+      # A Kast checkout needs these programs before Gradle can read its build. KotlinPoet uses the JDK of the image.
+      - name: Install the task runner and the programs that the subject requires
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install: false
+          install: ${{ matrix.trial.subject == 'kast' }}
+          install_args: java uv
       - name: Measure the first answer
         env:
           FIRST_ANSWER_WORK: ${{ runner.temp }}/first-answer
@@ -132,10 +134,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version
-      - name: Install the task runner and the JDK of the Kast build
+      - name: Install the task runner and the programs of the Kast build
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: java
+          install_args: java uv
       - name: Compile again and compare the key
         env:
           FIRST_ANSWER_WORK: ${{ runner.temp }}/first-answer

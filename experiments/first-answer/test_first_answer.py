@@ -7,12 +7,14 @@ Each negative case changes one fact of the real answer, or of the question. The 
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import cast
+from unittest import mock
 
 from subjects import HERE, HarnessError, Revision, load_subject, reader, subject_ids
 
@@ -110,6 +112,28 @@ class AnswerTest(unittest.TestCase):
             document = child(body, "document")
             del document["row_window"], document["next_cursor"]
         self.rejects(Verdict.TRUNCATED, replace(self.evidence, pages=(changed(self.evidence.pages[0], no_window),)))
+
+    def test_a_last_page_without_space_for_all_evidence_needs_a_page_with_the_rest(self) -> None:
+        pages = [json.loads(page.stdout) for page in self.evidence.pages]
+        total = child(pages[0], "document", "evidence_window")["total"]
+        self.assertIsInstance(total, int)
+        for page in pages:
+            child(page, "document")["evidence_window"] = {"type": "MORE", "start": 0, "end": 1, "total": total}
+        rest = json.loads(json.dumps(pages[-1]))
+        body = child(rest, "document")
+        rows = child(body, "row_window")["total"]
+        body |= {
+            "items": [], "row_window": {"type": "FINAL", "start": rows, "end": rows, "total": rows},
+            "evidence_window": {"type": "FINAL", "start": 1, "end": total, "total": total},
+        }
+        cut = tuple(Reply(0, json.dumps(page)) for page in pages)
+        self.assertEqual(("--cursor", str(rows), "--evidence-cursor", "1"), (trial.next_page(cut) or ())[2:])
+        self.rejects(Verdict.TRUNCATED, replace(self.evidence, pages=cut))
+        whole = (*cut, Reply(0, json.dumps(rest)))
+        self.assertIsNone(trial.next_page(whole))
+        self.assertIs(Verdict.MATCHED, judged(replace(self.evidence, pages=whole)).verdict)
+        body["deferred_evidence"] = [{}]
+        self.rejects(Verdict.TRUNCATED, replace(self.evidence, pages=(*cut, Reply(0, json.dumps(rest)))))
 
     def test_a_uses_reply_that_loses_a_row_but_keeps_its_total_is_truncated(self) -> None:
         def lose(body: Document) -> None:
@@ -233,6 +257,18 @@ class HostLogTest(unittest.TestCase):
         spans, queued = trial.host_spans(log)
         self.assertEqual((trial.Span("gradle-import", 4500, 59000), trial.Span("indexing", 71400, 21600)), spans)
         self.assertEqual(7, queued)
+
+    def test_the_records_of_a_host_come_from_the_container_of_its_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.dict(os.environ, {"HOME": scratch}):
+            store = Path(scratch) / ".local/share/kast-workspaces/containers"
+            for name in ("one", "two"):
+                (store / name / "state/log").mkdir(parents=True)
+                # The fields of a container that Kast 0.0.6470 made.
+                (store / name / "container.json").write_text(json.dumps({"id": name, "workspace": f"/work/{name}", "schemaVersion": 2}))
+            (store / "two/state/workspace-seed.json").write_text('{"type": "SNAPSHOT_SEEDED"}')
+            self.assertEqual(store / "two/state/log", trial.host_logs(Path("/work/two")))
+            self.assertIsNone(trial.host_logs(Path("/work/three")))
+            self.assertEqual({"receipt": "ABSENT", "workspaceSeed": {"type": "SNAPSHOT_SEEDED"}}, trial.baseline(Path("/work/two")))
 
 
 class ReportTest(unittest.TestCase):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -60,6 +61,8 @@ class Subject:
     reviewed: tuple[Reviewed, ...]
     known_gaps: tuple[Reviewed, ...]
     oracle_tasks: tuple[str, ...]
+    # Programs that the build of the subject needs on PATH before Gradle can read it.
+    requires: tuple[str, ...]
     builds: tuple[Build, ...]
     # How to start the CLI that `builds` compiles. Empty when the subject is not Kast.
     compiled_control: tuple[str, ...]
@@ -99,7 +102,7 @@ def load_subject(identity: str) -> Subject:
     if not path.is_file():
         raise HarnessError(f"UNKNOWN_SUBJECT: {identity}; the subjects are {subject_ids()}")
     where = f"{identity}/subject.json"
-    names = {"kind", "repository", "commit", "target", "knownUse", "reviewed", "knownGaps", "oracleTasks", "builds", "compiledControl"}
+    names = {"kind", "repository", "commit", "target", "knownUse", "reviewed", "knownGaps", "oracleTasks", "requires", "builds", "compiledControl"}
     root = closed_object(decode(path.read_text(), where), frozenset(names), where)
     if text(root, "kind", where) != SUBJECT_KIND:
         raise ContractError(f"{where}.kind: {SUBJECT_KIND} is required")
@@ -121,6 +124,7 @@ def load_subject(identity: str) -> Subject:
         reviewed=reviewed(root["reviewed"], f"{where}.reviewed"),
         known_gaps=reviewed(root["knownGaps"], f"{where}.knownGaps"),
         oracle_tasks=strings(root["oracleTasks"], f"{where}.oracleTasks"),
+        requires=strings(root["requires"], f"{where}.requires"),
         builds=tuple(builds),
         compiled_control=strings(root["compiledControl"], f"{where}.compiledControl"),
     )
@@ -136,6 +140,12 @@ def run(command: Sequence[str], cwd: Path, reason: str, extra: Mapping[str, str]
         tail = (done.stdout[-1500:] + "\n" + done.stderr[-1500:]).strip()
         raise HarnessError(f"{reason}: `{' '.join(command[:4])}` ended with exit code {done.returncode}\n{tail}")
     return done.stdout
+
+
+def require_tools(subject: Subject) -> None:
+    missing = [tool for tool in subject.requires if shutil.which(tool) is None]
+    if missing:
+        raise HarnessError(f"MISSING_TOOL: the build of {subject.id} needs {missing} on PATH; install the versions of its mise.toml")
 
 
 def check_out(subject: Subject, revision: Revision, destination: Path) -> None:

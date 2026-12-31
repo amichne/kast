@@ -15,6 +15,7 @@
   "reviewed": [],
   "knownGaps": [],
   "oracleTasks": [":cli:compileKotlin", ":cli:compileTestKotlin"],
+  "requires": ["uv"],
   "builds": [
     {"name": "control-distribution", "command": ["./gradlew", ":cli:installDist"], "produces": "kotlin/apps/control/build/install/kast/lib"}
   ],
