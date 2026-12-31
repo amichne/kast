@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.wire
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.JsonElement
@@ -73,6 +74,44 @@ class GoContractEmitterTest {
     }
 
     @Test
+    fun `two documents share one closed set and one class`() {
+        val shared =
+            emitGo(
+                VERSION,
+                listOf(
+                    GoContract.JvmWrites(Offer.serializer().descriptor, emptyList()),
+                    GoContract.JvmWrites(Answer.serializer().descriptor, emptyList()),
+                ),
+            )
+        assertEquals(
+            """
+            type Offer struct {
+            	Items []Item `json:"items"`
+            }
+
+            type Item struct {
+            	Fit Fit `json:"fit"`
+            }
+
+            type Fit string
+
+            const (
+            	FitWhole     Fit = "WHOLE"
+            	FitNotAtAll  Fit = "NOT_AT_ALL"
+            	FitDigestPin Fit = "digest-pin"
+            )
+
+            type Answer struct {
+            	Item Item `json:"item"`
+            }
+
+            """
+                .trimIndent(),
+            shared.substringAfter("= 7\n)\n\n"),
+        )
+    }
+
+    @Test
     fun `each contract that Go cannot hold stops the generator`() {
         rejects("OPEN_CONTRACT", Opaque.serializer().descriptor)
         rejects("OMITTED_FIELD", Entry.serializer().descriptor)
@@ -121,3 +160,16 @@ private data class Entry(
 )
 
 @Serializable private data class Opaque(val body: JsonElement)
+
+@Serializable
+private enum class Fit {
+    WHOLE,
+    NOT_AT_ALL,
+    @SerialName("digest-pin") DIGEST_PIN,
+}
+
+@Serializable private data class Item(val fit: Fit)
+
+@Serializable private data class Offer(val items: List<Item>)
+
+@Serializable private data class Answer(val item: Item)

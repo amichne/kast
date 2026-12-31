@@ -5,6 +5,20 @@ import io.github.amichne.kast.cli.publicshell.PublicFrontendCatalogDocument
 import io.github.amichne.kast.coordinator.PublicInvocationProtocol
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.baseline.BASELINE_SCHEMA_VERSION
+import io.github.amichne.kast.distribution.contract.baseline.BaselineAssessment
+import io.github.amichne.kast.distribution.contract.baseline.BaselineImport
+import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
+import io.github.amichne.kast.distribution.contract.baseline.BaselineJournal
+import io.github.amichne.kast.distribution.contract.baseline.BaselinePreparation
+import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
+import io.github.amichne.kast.distribution.contract.baseline.BaselineProduced
+import io.github.amichne.kast.distribution.contract.baseline.BaselineProduction
+import io.github.amichne.kast.distribution.contract.baseline.BaselineWorkspace
+import io.github.amichne.kast.distribution.contract.baseline.OciIndex
+import io.github.amichne.kast.distribution.contract.baseline.OciLayout
+import io.github.amichne.kast.distribution.contract.baseline.OciManifest
+import io.github.amichne.kast.distribution.contract.baseline.RegistryToken
 
 /**
  * Writes the Go types of each JSON file that Go and the JVM share. A changed Kotlin declaration then changes a Go type,
@@ -18,6 +32,7 @@ object GoContracts {
                     GoVersion("PublicFrontendCatalogSchemaVersion", FRONTEND_CATALOG_SCHEMA_VERSION),
                     GoVersion("PublicInvocationProtocolVersion", PublicInvocationProtocol.version),
                     GoVersion("InstallationManifestSchemaVersion", INSTALLATION_MANIFEST_SCHEMA_VERSION),
+                    GoVersion("BaselineSchemaVersion", BASELINE_SCHEMA_VERSION),
                 ),
             contracts =
                 listOf(
@@ -53,8 +68,26 @@ object GoContracts {
                             ),
                     ),
                     GoContract.GoWrites(CommandRecord.serializer().descriptor, views = emptyList()),
-                ),
+                ) + baselineContracts(),
         )
+
+    /** The journal holds the receipt, so the receipt needs no entry of its own. */
+    private fun baselineContracts(): List<GoContract> =
+        listOf(BaselineWorkspace.serializer(), BaselineAssessment.serializer(), BaselineImport.serializer(), BaselineIndexing.serializer()).map {
+            GoContract.JvmWrites(it.descriptor, views = emptyList())
+        } +
+            listOf(
+                    BaselineProduction.serializer(),
+                    BaselineProduced.serializer(),
+                    BaselinePreparation.serializer(),
+                    BaselineJournal.serializer(),
+                    BaselinePolicy.serializer(),
+                    OciManifest.serializer(),
+                    OciIndex.serializer(),
+                    OciLayout.serializer(),
+                    RegistryToken.serializer(),
+                )
+                .map { GoContract.GoWrites(it.descriptor, views = emptyList()) }
 
     @JvmStatic
     fun main(arguments: Array<String>) {

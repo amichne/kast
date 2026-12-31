@@ -5,6 +5,7 @@ package io.github.amichne.kast.cli.wire
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementDescriptors
 
@@ -27,13 +28,19 @@ internal data class GoView(val suffix: String, val fields: Set<String>)
 
 /** The Go source that declares [contracts]. An unsupported shape stops the build that generates it. */
 internal fun emitGo(versions: List<GoVersion>, contracts: List<GoContract>): String {
-    val sections = contracts.flatMap { contract -> contract.root.reachable().flatMap { it.declare(contract) } }
+    // Two documents can hold one type. Its declarations are then equal, and a different one with its name collides.
+    val sections =
+        contracts.flatMap { contract -> contract.root.reachable().flatMap { it.declare(contract) } }.distinct()
     val names = sections.map { it.name }
-    val collisions = names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+    val roots = contracts.map { it.root.serialName }
+    val collisions = repeated(names) + repeated(roots)
     check(collisions.isEmpty()) { "GO_NAME_COLLISION: $collisions" }
     val constants = aligned(versions.map { listOf(it.name, "= ${it.value}") })
     return listOf(HEADER, "const (\n$constants)\n").plus(sections.map { it.text }).joinToString("\n")
 }
+
+private fun repeated(names: List<String>): Set<String> =
+    names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
 
 private const val HEADER =
     "// Code generated from the Kotlin serializers by GoContracts.kt. DO NOT EDIT.\n" +
@@ -61,17 +68,19 @@ private fun SerialDescriptor.shortName(): String = serialName.removeSuffix("?").
 private fun SerialDescriptor.reachable(): List<SerialDescriptor> {
     val found = linkedMapOf<String, SerialDescriptor>()
     fun visit(descriptor: SerialDescriptor) {
-        val named = descriptor.isInline || descriptor.kind == StructureKind.CLASS
+        val named =
+            descriptor.isInline || descriptor.kind == StructureKind.CLASS || descriptor.kind == SerialKind.ENUM
         val container = descriptor.kind == StructureKind.LIST || descriptor.kind == StructureKind.MAP
         val first = named && found.putIfAbsent(descriptor.serialName.removeSuffix("?"), descriptor) == null
-        if (first || container) descriptor.elementDescriptors.forEach(::visit)
+        val holder = first && descriptor.kind != SerialKind.ENUM
+        if (holder || container) descriptor.elementDescriptors.forEach(::visit)
     }
     visit(this)
     return found.values.toList()
 }
 
 private fun SerialDescriptor.goType(): String =
-    if (isInline || kind == StructureKind.CLASS) shortName()
+    if (isInline || kind == StructureKind.CLASS || kind == SerialKind.ENUM) shortName()
     else
         when (kind) {
             StructureKind.LIST -> "[]" + getElementDescriptor(0).goType()
@@ -85,11 +94,24 @@ private fun SerialDescriptor.goType(): String =
 
 private fun SerialDescriptor.declare(contract: GoContract): List<GoDeclaration> =
     if (isInline) listOf(GoDeclaration(shortName(), "type ${shortName()} ${getElementDescriptor(0).goType()}\n"))
+    else if (kind == SerialKind.ENUM) listOf(declareEnum())
     else
         when (contract) {
             is GoContract.JvmWrites -> declareRead()
             is GoContract.GoWrites -> declareWritten()
         } + if (serialName == contract.root.serialName) contract.views.map(::declareView) else emptyList()
+
+/** Go has no closed set, so each value is a typed constant. A Go reader still rejects a value that it does not name. */
+private fun SerialDescriptor.declareEnum(): GoDeclaration {
+    val name = shortName()
+    val rows =
+        (0 until elementsCount).map { index ->
+            val value = getElementName(index)
+            val words = value.split('_', '-').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercase) }
+            listOf(name + words, name, "= \"$value\"")
+        }
+    return GoDeclaration(name, "type $name string\n\nconst (\n${aligned(rows)})\n")
+}
 
 private fun SerialDescriptor.declareRead(): List<GoDeclaration> {
     val fields = fields()

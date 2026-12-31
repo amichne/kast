@@ -20,6 +20,10 @@ fun main(arguments: Array<String>) {
         executeInternalInstall(arguments.toList())
         return
     }
+    if (arguments.firstOrNull() == "--internal-baseline") {
+        executeInternalBaseline(arguments.toList())
+        return
+    }
     when (val parsed = parseManagementCommand(arguments.toList())) {
         is ManagementParsing.Selected ->
             try {

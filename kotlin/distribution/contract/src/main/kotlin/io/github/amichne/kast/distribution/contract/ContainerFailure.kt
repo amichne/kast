@@ -38,6 +38,8 @@ enum class ContainerFailure(val exit: Int = 1) : WorkspaceAdmissionFailure {
     PROFILE_LOCK_UNPROVEN,
     /** The Host keeps running, because an edit of its workspace has no end. `kast edit restore` ends it. */
     EDIT_UNFINISHED,
+    /** A baseline restore was interrupted. `kast workspace prepare` finishes it. */
+    BASELINE_INCOMPLETE,
     CANCELLED_INTERRUPT(SIGINT_EXIT),
     CANCELLED_TERMINATE(SIGTERM_EXIT),
 }

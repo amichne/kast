@@ -9,6 +9,7 @@ const (
 	PublicFrontendCatalogSchemaVersion = 2
 	PublicInvocationProtocolVersion    = 1
 	InstallationManifestSchemaVersion  = 3
+	BaselineSchemaVersion              = 1
 )
 
 type PublicFrontendCatalogDocument struct {
@@ -215,5 +216,635 @@ func NewCommandRecord(
 		Directory:      string(directory),
 		Arguments:      arguments,
 		Status:         status,
+	}
+}
+
+type BaselineWorkspace struct {
+	SchemaVersion int              `json:"schemaVersion"`
+	Root          string           `json:"root"`
+	Platform      string           `json:"platform"`
+	StoreRoot     string           `json:"storeRoot"`
+	GradleHome    string           `json:"gradleHome"`
+	GradleVersion string           `json:"gradleVersion"`
+	JavaHome      string           `json:"javaHome"`
+	Machine       string           `json:"machine"`
+	Prepared      bool             `json:"prepared"`
+	SeededFrom    string           `json:"seededFrom"`
+	Seedable      bool             `json:"seedable"`
+	Settings      BaselineSettings `json:"settings"`
+}
+
+type BaselineSettings struct {
+	Baseline    string            `json:"baseline"`
+	Trust       BaselineTrust     `json:"trust"`
+	Prepare     []string          `json:"prepare"`
+	Generate    []string          `json:"generate"`
+	Readiness   BaselineReadiness `json:"readiness"`
+	HostHeapMib int               `json:"hostHeapMib"`
+}
+
+type BaselineTrust string
+
+const (
+	BaselineTrustDigestPin BaselineTrust = "digest-pin"
+	BaselineTrustRegistry  BaselineTrust = "registry"
+)
+
+type BaselineReadiness struct {
+	Name string `json:"name"`
+	File string `json:"file"`
+}
+
+type BaselineAssessment struct {
+	SchemaVersion int                       `json:"schemaVersion"`
+	Outcome       BaselineAssessmentOutcome `json:"outcome"`
+	Source        BaselineSource            `json:"source"`
+	BuildInputs   BaselineBuildInputs       `json:"buildInputs"`
+	GradleVersion string                    `json:"gradleVersion"`
+	Candidates    []BaselineCandidate       `json:"candidates"`
+}
+
+type BaselineAssessmentOutcome string
+
+const (
+	BaselineAssessmentOutcomeAssessed           BaselineAssessmentOutcome = "ASSESSED"
+	BaselineAssessmentOutcomeUnsupportedVersion BaselineAssessmentOutcome = "UNSUPPORTED_VERSION"
+	BaselineAssessmentOutcomeManifestInvalid    BaselineAssessmentOutcome = "MANIFEST_INVALID"
+)
+
+type BaselineSource struct {
+	Repository string `json:"repository"`
+	Revision   string `json:"revision"`
+}
+
+type BaselineBuildInputs string
+
+const (
+	BaselineBuildInputsCurrent BaselineBuildInputs = "CURRENT"
+	BaselineBuildInputsChanged BaselineBuildInputs = "CHANGED"
+	BaselineBuildInputsUnknown BaselineBuildInputs = "UNKNOWN"
+)
+
+type BaselineCandidate struct {
+	Blob       BaselineBlob            `json:"blob"`
+	Requires   []BaselineComponentKind `json:"requires"`
+	Rejections []BaselineRejection     `json:"rejections"`
+}
+
+type BaselineBlob struct {
+	Kind          BaselineComponentKind `json:"kind"`
+	Digest        string                `json:"digest"`
+	Bytes         int64                 `json:"bytes"`
+	ExpandedBytes int64                 `json:"expandedBytes"`
+	Entries       int64                 `json:"entries"`
+	Content       string                `json:"content"`
+}
+
+type BaselineComponentKind string
+
+const (
+	BaselineComponentKindGradleDistribution  BaselineComponentKind = "GRADLE_DISTRIBUTION"
+	BaselineComponentKindGradleModules       BaselineComponentKind = "GRADLE_MODULES"
+	BaselineComponentKindGradleGeneratedJars BaselineComponentKind = "GRADLE_GENERATED_JARS"
+	BaselineComponentKindGradleTransforms    BaselineComponentKind = "GRADLE_TRANSFORMS"
+	BaselineComponentKindWorkspaceIndex      BaselineComponentKind = "WORKSPACE_INDEX"
+)
+
+type BaselineRejection struct {
+	Reason   BaselineMismatch `json:"reason"`
+	Baseline string           `json:"baseline"`
+	Local    string           `json:"local"`
+}
+
+type BaselineMismatch string
+
+const (
+	BaselineMismatchPlatform           BaselineMismatch = "PLATFORM"
+	BaselineMismatchIdeDistribution    BaselineMismatch = "IDE_DISTRIBUTION"
+	BaselineMismatchIndexFormat        BaselineMismatch = "INDEX_FORMAT"
+	BaselineMismatchStoreRoot          BaselineMismatch = "STORE_ROOT"
+	BaselineMismatchGradleHome         BaselineMismatch = "GRADLE_HOME"
+	BaselineMismatchGradleDistribution BaselineMismatch = "GRADLE_DISTRIBUTION"
+	BaselineMismatchGradleVersion      BaselineMismatch = "GRADLE_VERSION"
+	BaselineMismatchTargetOccupied     BaselineMismatch = "TARGET_OCCUPIED"
+	BaselineMismatchWorkspaceExists    BaselineMismatch = "WORKSPACE_EXISTS"
+	BaselineMismatchSnapshotOccupied   BaselineMismatch = "SNAPSHOT_OCCUPIED"
+	BaselineMismatchRequirementUnmet   BaselineMismatch = "REQUIREMENT_UNMET"
+)
+
+type BaselineImport struct {
+	SchemaVersion int                   `json:"schemaVersion"`
+	Outcome       BaselineImportOutcome `json:"outcome"`
+	Donor         string                `json:"donor"`
+	Detail        string                `json:"detail"`
+}
+
+type BaselineImportOutcome string
+
+const (
+	BaselineImportOutcomeInstalled BaselineImportOutcome = "INSTALLED"
+	BaselineImportOutcomeBusy      BaselineImportOutcome = "BUSY"
+	BaselineImportOutcomeDisplaced BaselineImportOutcome = "DISPLACED"
+	BaselineImportOutcomeRejected  BaselineImportOutcome = "REJECTED"
+)
+
+type BaselineIndexing struct {
+	SchemaVersion int          `json:"schemaVersion"`
+	Scans         int          `json:"scans"`
+	Unread        int          `json:"unread"`
+	Library       BaselineScan `json:"library"`
+	Jdk           BaselineScan `json:"jdk"`
+	Queued        []string     `json:"queued"`
+}
+
+type BaselineScan struct {
+	Providers int   `json:"providers"`
+	Scanned   int64 `json:"scanned"`
+	Queued    int64 `json:"queued"`
+}
+
+type BaselineProduction struct {
+	SchemaVersion int            `json:"schemaVersion"`
+	Source        BaselineSource `json:"source"`
+	Blobs         []BaselineBlob `json:"blobs"`
+	Index         string         `json:"index"`
+}
+
+type BaselineProductionIndex string
+
+// NewBaselineProduction takes each field that a reader requires.
+func NewBaselineProduction(
+	schemaVersion int,
+	source BaselineSource,
+	blobs []BaselineBlob,
+	index BaselineProductionIndex,
+) BaselineProduction {
+	return BaselineProduction{
+		SchemaVersion: schemaVersion,
+		Source:        source,
+		Blobs:         blobs,
+		Index:         string(index),
+	}
+}
+
+type BaselineSourceRepository string
+
+type BaselineSourceRevision string
+
+// NewBaselineSource takes each field that a reader requires.
+func NewBaselineSource(
+	repository BaselineSourceRepository,
+	revision BaselineSourceRevision,
+) BaselineSource {
+	return BaselineSource{
+		Repository: string(repository),
+		Revision:   string(revision),
+	}
+}
+
+type BaselineBlobDigest string
+
+type BaselineBlobContent string
+
+// NewBaselineBlob takes each field that a reader requires.
+func NewBaselineBlob(
+	kind BaselineComponentKind,
+	digest BaselineBlobDigest,
+	bytes int64,
+	expandedBytes int64,
+	entries int64,
+	content BaselineBlobContent,
+) BaselineBlob {
+	return BaselineBlob{
+		Kind:          kind,
+		Digest:        string(digest),
+		Bytes:         bytes,
+		ExpandedBytes: expandedBytes,
+		Entries:       entries,
+		Content:       string(content),
+	}
+}
+
+type BaselineProduced struct {
+	SchemaVersion int            `json:"schemaVersion"`
+	Reference     string         `json:"reference"`
+	Digest        string         `json:"digest"`
+	Source        BaselineSource `json:"source"`
+	Blobs         []BaselineBlob `json:"blobs"`
+}
+
+type BaselineProducedReference string
+
+type BaselineProducedDigest string
+
+// NewBaselineProduced takes each field that a reader requires.
+func NewBaselineProduced(
+	schemaVersion int,
+	reference BaselineProducedReference,
+	digest BaselineProducedDigest,
+	source BaselineSource,
+	blobs []BaselineBlob,
+) BaselineProduced {
+	return BaselineProduced{
+		SchemaVersion: schemaVersion,
+		Reference:     string(reference),
+		Digest:        string(digest),
+		Source:        source,
+		Blobs:         blobs,
+	}
+}
+
+type BaselinePreparation struct {
+	SchemaVersion int              `json:"schemaVersion"`
+	Plan          BaselinePlan     `json:"plan"`
+	Index         BaselineIndexUse `json:"index"`
+	GradleHome    string           `json:"gradleHome"`
+}
+
+type BaselinePreparationGradleHome string
+
+// NewBaselinePreparation takes each field that a reader requires.
+func NewBaselinePreparation(
+	schemaVersion int,
+	plan BaselinePlan,
+	index BaselineIndexUse,
+	gradleHome BaselinePreparationGradleHome,
+) BaselinePreparation {
+	return BaselinePreparation{
+		SchemaVersion: schemaVersion,
+		Plan:          plan,
+		Index:         index,
+		GradleHome:    string(gradleHome),
+	}
+}
+
+type BaselinePlan struct {
+	SchemaVersion int                  `json:"schemaVersion"`
+	Mode          BaselineMode         `json:"mode"`
+	Reference     string               `json:"reference"`
+	Decision      BaselineDecision     `json:"decision"`
+	Observation   BaselineObservation  `json:"observation"`
+	Detail        string               `json:"detail"`
+	TransferBytes int64                `json:"transferBytes"`
+	Digest        *string              `json:"digest,omitempty"`
+	Source        *BaselineSource      `json:"source,omitempty"`
+	BuildInputs   *BaselineBuildInputs `json:"buildInputs,omitempty"`
+	Candidates    []BaselineCandidate  `json:"candidates"`
+}
+
+type BaselinePlanReference string
+
+type BaselinePlanDetail string
+
+// NewBaselinePlan takes each field that a reader requires.
+func NewBaselinePlan(
+	schemaVersion int,
+	mode BaselineMode,
+	reference BaselinePlanReference,
+	decision BaselineDecision,
+	observation BaselineObservation,
+	detail BaselinePlanDetail,
+	transferBytes int64,
+	candidates []BaselineCandidate,
+) BaselinePlan {
+	return BaselinePlan{
+		SchemaVersion: schemaVersion,
+		Mode:          mode,
+		Reference:     string(reference),
+		Decision:      decision,
+		Observation:   observation,
+		Detail:        string(detail),
+		TransferBytes: transferBytes,
+		Candidates:    candidates,
+	}
+}
+
+type BaselineMode string
+
+const (
+	BaselineModeAuto     BaselineMode = "auto"
+	BaselineModeRequired BaselineMode = "required"
+	BaselineModeOff      BaselineMode = "off"
+)
+
+type BaselineDecision string
+
+const (
+	BaselineDecisionRestore BaselineDecision = "RESTORE"
+	BaselineDecisionReuse   BaselineDecision = "REUSE"
+	BaselineDecisionCold    BaselineDecision = "COLD"
+	BaselineDecisionRefuse  BaselineDecision = "REFUSE"
+)
+
+type BaselineObservation string
+
+const (
+	BaselineObservationCompatible         BaselineObservation = "COMPATIBLE"
+	BaselineObservationPartlyCompatible   BaselineObservation = "PARTLY_COMPATIBLE"
+	BaselineObservationIncompatible       BaselineObservation = "INCOMPATIBLE"
+	BaselineObservationAlreadyRestored    BaselineObservation = "ALREADY_RESTORED"
+	BaselineObservationDisabled           BaselineObservation = "DISABLED"
+	BaselineObservationNotConfigured      BaselineObservation = "NOT_CONFIGURED"
+	BaselineObservationUnreachable        BaselineObservation = "UNREACHABLE"
+	BaselineObservationNotFound           BaselineObservation = "NOT_FOUND"
+	BaselineObservationAccessDenied       BaselineObservation = "ACCESS_DENIED"
+	BaselineObservationLayoutAbsent       BaselineObservation = "LAYOUT_ABSENT"
+	BaselineObservationUnsupportedVersion BaselineObservation = "UNSUPPORTED_VERSION"
+	BaselineObservationUnpinned           BaselineObservation = "UNPINNED"
+	BaselineObservationDigestMismatch     BaselineObservation = "DIGEST_MISMATCH"
+	BaselineObservationManifestInvalid    BaselineObservation = "MANIFEST_INVALID"
+	BaselineObservationIndexRejected      BaselineObservation = "INDEX_REJECTED"
+	BaselineObservationStorageUnavailable BaselineObservation = "STORAGE_UNAVAILABLE"
+)
+
+// NewBaselineCandidate takes each field that a reader requires.
+func NewBaselineCandidate(
+	blob BaselineBlob,
+	requires []BaselineComponentKind,
+	rejections []BaselineRejection,
+) BaselineCandidate {
+	return BaselineCandidate{
+		Blob:       blob,
+		Requires:   requires,
+		Rejections: rejections,
+	}
+}
+
+type BaselineRejectionBaseline string
+
+type BaselineRejectionLocal string
+
+// NewBaselineRejection takes each field that a reader requires.
+func NewBaselineRejection(
+	reason BaselineMismatch,
+	baseline BaselineRejectionBaseline,
+	local BaselineRejectionLocal,
+) BaselineRejection {
+	return BaselineRejection{
+		Reason:   reason,
+		Baseline: string(baseline),
+		Local:    string(local),
+	}
+}
+
+type BaselineIndexUse string
+
+const (
+	BaselineIndexUseUsed        BaselineIndexUse = "USED"
+	BaselineIndexUseNotUsed     BaselineIndexUse = "NOT_USED"
+	BaselineIndexUseNotRestored BaselineIndexUse = "NOT_RESTORED"
+)
+
+type BaselineJournal struct {
+	SchemaVersion int             `json:"schemaVersion"`
+	Staging       string          `json:"staging"`
+	Index         []BaselineMove  `json:"index"`
+	Moves         []BaselineMove  `json:"moves"`
+	Receipt       BaselineReceipt `json:"receipt"`
+}
+
+type BaselineJournalStaging string
+
+// NewBaselineJournal takes each field that a reader requires.
+func NewBaselineJournal(
+	schemaVersion int,
+	staging BaselineJournalStaging,
+	index []BaselineMove,
+	moves []BaselineMove,
+	receipt BaselineReceipt,
+) BaselineJournal {
+	return BaselineJournal{
+		SchemaVersion: schemaVersion,
+		Staging:       string(staging),
+		Index:         index,
+		Moves:         moves,
+		Receipt:       receipt,
+	}
+}
+
+type BaselineMove struct {
+	Candidate BaselineCandidate `json:"candidate"`
+	From      string            `json:"from"`
+	To        string            `json:"to"`
+}
+
+type BaselineMoveFrom string
+
+type BaselineMoveTo string
+
+// NewBaselineMove takes each field that a reader requires.
+func NewBaselineMove(
+	candidate BaselineCandidate,
+	from BaselineMoveFrom,
+	to BaselineMoveTo,
+) BaselineMove {
+	return BaselineMove{
+		Candidate: candidate,
+		From:      string(from),
+		To:        string(to),
+	}
+}
+
+type BaselineReceipt struct {
+	SchemaVersion int                 `json:"schemaVersion"`
+	Id            string              `json:"id"`
+	Reference     string              `json:"reference"`
+	Digest        string              `json:"digest"`
+	Source        BaselineSource      `json:"source"`
+	Machine       string              `json:"machine"`
+	Donor         string              `json:"donor"`
+	Restored      []BaselineRestored  `json:"restored"`
+	Rejected      []BaselineCandidate `json:"rejected"`
+}
+
+type BaselineReceiptId string
+
+type BaselineReceiptReference string
+
+type BaselineReceiptDigest string
+
+type BaselineReceiptMachine string
+
+type BaselineReceiptDonor string
+
+// NewBaselineReceipt takes each field that a reader requires.
+func NewBaselineReceipt(
+	schemaVersion int,
+	id BaselineReceiptId,
+	reference BaselineReceiptReference,
+	digest BaselineReceiptDigest,
+	source BaselineSource,
+	machine BaselineReceiptMachine,
+	donor BaselineReceiptDonor,
+	restored []BaselineRestored,
+	rejected []BaselineCandidate,
+) BaselineReceipt {
+	return BaselineReceipt{
+		SchemaVersion: schemaVersion,
+		Id:            string(id),
+		Reference:     string(reference),
+		Digest:        string(digest),
+		Source:        source,
+		Machine:       string(machine),
+		Donor:         string(donor),
+		Restored:      restored,
+		Rejected:      rejected,
+	}
+}
+
+type BaselineRestored struct {
+	Blob   BaselineBlob `json:"blob"`
+	Target string       `json:"target"`
+}
+
+type BaselineRestoredTarget string
+
+// NewBaselineRestored takes each field that a reader requires.
+func NewBaselineRestored(
+	blob BaselineBlob,
+	target BaselineRestoredTarget,
+) BaselineRestored {
+	return BaselineRestored{
+		Blob:   blob,
+		Target: string(target),
+	}
+}
+
+type BaselinePolicy struct {
+	SchemaVersion int                `json:"schemaVersion"`
+	Baseline      *string            `json:"baseline,omitempty"`
+	Trust         *BaselineTrust     `json:"trust,omitempty"`
+	Prepare       *[]string          `json:"prepare,omitempty"`
+	Generate      *[]string          `json:"generate,omitempty"`
+	Readiness     *BaselineReadiness `json:"readiness,omitempty"`
+	HostHeapMib   *int               `json:"hostHeapMib,omitempty"`
+	Retain        *int               `json:"retain,omitempty"`
+}
+
+// NewBaselinePolicy takes each field that a reader requires.
+func NewBaselinePolicy(
+	schemaVersion int,
+) BaselinePolicy {
+	return BaselinePolicy{
+		SchemaVersion: schemaVersion,
+	}
+}
+
+type BaselineReadinessName string
+
+type BaselineReadinessFile string
+
+// NewBaselineReadiness takes each field that a reader requires.
+func NewBaselineReadiness(
+	name BaselineReadinessName,
+	file BaselineReadinessFile,
+) BaselineReadiness {
+	return BaselineReadiness{
+		Name: string(name),
+		File: string(file),
+	}
+}
+
+type OciManifest struct {
+	SchemaVersion int             `json:"schemaVersion"`
+	MediaType     string          `json:"mediaType"`
+	ArtifactType  string          `json:"artifactType"`
+	Config        OciDescriptor   `json:"config"`
+	Layers        []OciDescriptor `json:"layers"`
+}
+
+type OciManifestMediaType string
+
+type OciManifestArtifactType string
+
+// NewOciManifest takes each field that a reader requires.
+func NewOciManifest(
+	schemaVersion int,
+	mediaType OciManifestMediaType,
+	artifactType OciManifestArtifactType,
+	config OciDescriptor,
+	layers []OciDescriptor,
+) OciManifest {
+	return OciManifest{
+		SchemaVersion: schemaVersion,
+		MediaType:     string(mediaType),
+		ArtifactType:  string(artifactType),
+		Config:        config,
+		Layers:        layers,
+	}
+}
+
+type OciDescriptor struct {
+	MediaType   string             `json:"mediaType"`
+	Digest      string             `json:"digest"`
+	Size        int64              `json:"size"`
+	Annotations *map[string]string `json:"annotations,omitempty"`
+}
+
+type OciDescriptorMediaType string
+
+type OciDescriptorDigest string
+
+// NewOciDescriptor takes each field that a reader requires.
+func NewOciDescriptor(
+	mediaType OciDescriptorMediaType,
+	digest OciDescriptorDigest,
+	size int64,
+) OciDescriptor {
+	return OciDescriptor{
+		MediaType: string(mediaType),
+		Digest:    string(digest),
+		Size:      size,
+	}
+}
+
+type OciIndex struct {
+	SchemaVersion int             `json:"schemaVersion"`
+	MediaType     string          `json:"mediaType"`
+	Manifests     []OciDescriptor `json:"manifests"`
+}
+
+type OciIndexMediaType string
+
+// NewOciIndex takes each field that a reader requires.
+func NewOciIndex(
+	schemaVersion int,
+	mediaType OciIndexMediaType,
+	manifests []OciDescriptor,
+) OciIndex {
+	return OciIndex{
+		SchemaVersion: schemaVersion,
+		MediaType:     string(mediaType),
+		Manifests:     manifests,
+	}
+}
+
+type OciLayout struct {
+	ImageLayoutVersion string `json:"imageLayoutVersion"`
+}
+
+type OciLayoutImageLayoutVersion string
+
+// NewOciLayout takes each field that a reader requires.
+func NewOciLayout(
+	imageLayoutVersion OciLayoutImageLayoutVersion,
+) OciLayout {
+	return OciLayout{
+		ImageLayoutVersion: string(imageLayoutVersion),
+	}
+}
+
+type RegistryToken struct {
+	Token string `json:"token"`
+}
+
+type RegistryTokenToken string
+
+// NewRegistryToken takes each field that a reader requires.
+func NewRegistryToken(
+	token RegistryTokenToken,
+) RegistryToken {
+	return RegistryToken{
+		Token: string(token),
 	}
 }

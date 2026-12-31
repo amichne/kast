@@ -240,6 +240,45 @@ internal fun readIndexManifest(zip: ZipInputStream): Refinement<AdmittedIndexMan
     return admitIndexManifest(manifest)
 }
 
+/** What an index archive records about its machine and the Gradle home archives that it read. */
+internal class IndexLibraries(val manifest: AdmittedIndexManifest, val stamps: ArtifactLibraryStamps)
+
+/** Reads the two tables of an index archive and skips its storage. */
+internal fun readIndexLibraries(archive: Path): Refinement<IndexLibraries, IndexArtifactDefect> {
+    val stream =
+        try {
+            ZipInputStream(Files.newInputStream(archive).buffered())
+        } catch (_: IOException) {
+            return Refinement.Rejected(IndexArtifactDefect.UNREADABLE)
+        }
+    return stream.use { zip ->
+        when (val manifest = readIndexManifest(zip)) {
+            is Refinement.Rejected -> manifest
+            is Refinement.Refined ->
+                when (val stamps = findLibraryStamps(zip)) {
+                    is Refinement.Rejected -> stamps
+                    is Refinement.Refined -> Refinement.Refined(IndexLibraries(manifest.value, stamps.value))
+                }
+        }
+    }
+}
+
+private fun findLibraryStamps(zip: ZipInputStream): Refinement<ArtifactLibraryStamps, IndexArtifactDefect> {
+    while (true) {
+        val next =
+            when (val read = nextEntry(zip)) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        when (next) {
+            ArtifactEntry.End -> return Refinement.Refined(ArtifactLibraryStamps.Absent)
+            is ArtifactEntry.Next ->
+                if (next.entry.name == GradleLibraryStamps.ENTRY)
+                    return readStampEntry(zip, ArtifactLibraryStamps.Absent)
+        }
+    }
+}
+
 /** Writes each admitted entry beneath the private `system` directory of a staged snapshot. */
 internal fun extractIndexStorage(
     zip: ZipInputStream,

@@ -27,6 +27,9 @@ internal sealed interface WorkspaceIndexImport {
     /** A capture or a seed held the snapshot; nothing was written. */
     @Serializable @SerialName("BUSY") data object Busy : WorkspaceIndexImport
 
+    /** The caller keeps a saved index, and this machine has one; nothing was written. */
+    @Serializable @SerialName("OCCUPIED") data object Occupied : WorkspaceIndexImport
+
     @Serializable @SerialName("DEFECTIVE") data class Defective(val defect: IndexArtifactDefect) : WorkspaceIndexImport
 
     @Serializable
@@ -43,6 +46,7 @@ internal fun importWorkspaceIndex(
     runtime: AdmittedContainerRuntime,
     gradleHome: Path,
     input: Path,
+    existing: ExistingSnapshot = ExistingSnapshot.REPLACE,
 ): WorkspaceIndexImport {
     val stream =
         try {
@@ -61,7 +65,8 @@ internal fun importWorkspaceIndex(
         val local = IndexTarget(IndexStorage.of(runtime), store.root, gradleHome)
         when (val decision = decideIndexImport(manifest.target, local)) {
             is IndexImportDecision.Rejected -> WorkspaceIndexImport.Mismatched(decision.mismatches)
-            is IndexImportDecision.Accepted -> installIndex(store, runtime, gradleHome, decision.key, manifest, zip)
+            is IndexImportDecision.Accepted -> 
+                installIndex(store, runtime, gradleHome, decision.key, manifest, zip, existing)
         }
     }
 }
@@ -73,12 +78,14 @@ private fun installIndex(
     key: String,
     manifest: AdmittedIndexManifest,
     zip: ZipInputStream,
+    existing: ExistingSnapshot,
 ): WorkspaceIndexImport =
     when (
         val installed =
             WorkspaceSeedSnapshots(store).install(
                 key,
                 manifest.source,
+                existing,
                 libraries = { manifest.layout?.libraryRoots(it, manifest.target.gradleHome) },
             ) { system ->
                 when (val extracted = extractIndexStorage(zip, system, manifest)) {
@@ -92,6 +99,7 @@ private fun installIndex(
     ) {
         WorkspaceSeedSnapshotInstall.Installed -> WorkspaceIndexImport.Installed(manifest.source.donor)
         WorkspaceSeedSnapshotInstall.Busy -> WorkspaceIndexImport.Busy
+        WorkspaceSeedSnapshotInstall.Occupied -> WorkspaceIndexImport.Occupied
         is WorkspaceSeedSnapshotInstall.StoreRejected -> WorkspaceIndexImport.StoreRejected(installed.failure)
         is WorkspaceSeedSnapshotInstall.FillRejected ->
             when (val failure = installed.failure) {

@@ -294,7 +294,7 @@ private fun exportStorage(
     }
 }
 
-private fun absoluteNormalPath(text: String): Refinement<Path, IndexArtifactDefect> =
+internal fun absoluteNormalPath(text: String): Refinement<Path, IndexArtifactDefect> =
     try {
         val path = Path.of(text)
         if (path.isAbsolute && path.normalize() == path) Refinement.Refined(path)

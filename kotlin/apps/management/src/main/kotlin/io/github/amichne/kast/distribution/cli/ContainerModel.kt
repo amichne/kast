@@ -77,6 +77,8 @@ internal constructor(
     val creation: AdmittedContainerCreation,
     val container: AdmittedContainer,
     val staging: Path,
+    /** The baseline when the seed was chosen. */
+    val baseline: SettledBaseline,
 )
 
 /** Durable ownership and exact trust survive missing or retired runtime bytes. */
