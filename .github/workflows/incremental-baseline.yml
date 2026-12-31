@@ -66,6 +66,7 @@ jobs:
 
   model:
     name: Model export
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -132,7 +133,7 @@ jobs:
       fail-fast: false
       max-parallel: 7
       matrix:
-        trial: [kotlinpoet chain, kast chain]
+        trial: [kotlinpoet multiplatform]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -164,10 +165,14 @@ jobs:
           SCENARIO: ${{ steps.names.outputs.scenario }}
         run: |
           export LAB_JDK=$JAVA_HOME_21_X64
-          if [[ $SCENARIO == chain ]]; then command=(chain); else command=(trial --scenario "$SCENARIO"); fi
-          sudo -E env "PATH=$PATH" experiments/incremental-baseline/run lab.py "${command[@]}" --subject "$SUBJECT" --base "$RUNNER_TEMP/base/layout" --out "$LAB/out"
+          case $SCENARIO in
+            chain) command=(lab.py chain --subject "$SUBJECT") ;;
+            multiplatform) command=(model.py multiplatform) ;;
+            *) command=(lab.py trial --subject "$SUBJECT" --scenario "$SCENARIO") ;;
+          esac
+          sudo -E env "PATH=$PATH" experiments/incremental-baseline/run "${command[@]}" --base "$RUNNER_TEMP/base/layout" --out "$LAB/out"
       - if: always()
-        run: sudo rm -rf "$LAB/out/layouts" && sudo chmod -R a+rX "$LAB/out"
+        run: sudo rm -rf "$LAB/out/layouts" "$LAB/out/gradle-home" "$LAB"/out/*.zip && sudo chmod -R a+rX "$LAB/out"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

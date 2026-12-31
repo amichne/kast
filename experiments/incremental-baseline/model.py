@@ -2,6 +2,8 @@
 
     model.py produce --out DIR           open the fixture, then export its model and its index
     model.py trial --case CASE --out DIR restore one export in another checkout with one change, and judge the answer
+    model.py multiplatform --base LAYOUT --out DIR
+                                         move the model of KotlinPoet to another checkout, and compare with an import
 
 Each case asks for every use of `Target`. The expected rows come from the sources of that checkout, not from Kast.
 Settings are those of lab.py. LAB_LAYERS must also hold the Gradle files that the fixture needs.
@@ -10,6 +12,7 @@ Settings are those of lab.py. LAB_LAYERS must also hold the Gradle files that th
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import shutil
@@ -21,8 +24,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from lab import GRADLE, HERE, LabError, Machine, host_log, queued, setting
-from scenarios import Edit, append, both, replace, write
+from lab import BASE, GRADLE, HERE, LabError, Machine, ask, check_out, host_log, queued, setting
+from scenarios import SUBJECTS, Edit, Question, append, both, replace, write
 
 RESTORED = "gradle-home"
 TARGET = "app/src/main/kotlin/demo/Target.kt"
@@ -91,7 +94,7 @@ CASES: Mapping[str, Case] = {
 }  # fmt: skip
 
 
-def check_out(directory: Path, edit: Edit) -> Path:
+def fixture(directory: Path, edit: Edit) -> Path:
     if directory.exists():
         raise LabError(f"CHECKOUT_EXISTS: {directory}")
     shutil.copytree(HERE / "fixture", directory)
@@ -129,7 +132,7 @@ def rows(machine: Machine, checkout: Path) -> tuple[str, dict[str, int], float]:
 
 
 def produce(out: Path) -> None:
-    checkout = check_out(Path(setting("LAB")) / "checkouts/model-producer", unchanged)
+    checkout = fixture(Path(setting("LAB")) / "checkouts/model-producer", unchanged)
     with Machine("model-producer", out) as machine:
         generate(machine, checkout)
         for archive, options in ((Archive.MODEL, ["--include-project"]), (Archive.INDEX, [])):
@@ -138,20 +141,24 @@ def produce(out: Path) -> None:
                 f"export-{archive}", "kast", "index", "export", "--workspace", str(checkout), "--output", str(out / archive), "--json",
                 *options,
             )  # fmt: skip
-        # A model names the JARs of its Gradle home. Without one of them Kast uses the index alone, so a trial restores them.
-        for part in ("wrapper/dists", "caches/modules-2", "caches/*/transforms", "caches/*/generated-gradle-jars"):
-            for made in (machine.home / GRADLE).glob(part):
-                inside = made.relative_to(machine.home)
-                # Kast refuses a store whose directories other users can read, and an upper layer sets their mode.
-                for parent in reversed(inside.parents):
-                    (out / RESTORED / parent).mkdir(parents=True, exist_ok=True)
-                    shutil.copystat(machine.home / parent, out / RESTORED / parent)
-                _ = shutil.copytree(made, out / RESTORED / inside, symlinks=True, ignore=shutil.ignore_patterns("*.lock"))
+        keep_gradle_files(machine, out)
+
+
+def keep_gradle_files(machine: Machine, out: Path) -> None:
+    """A model names the JARs of its Gradle home. Without one of them Kast uses the index alone, so a trial restores them."""
+    for part in ("wrapper/dists", "caches/modules-2", "caches/*/transforms", "caches/*/generated-gradle-jars"):
+        for made in (machine.home / GRADLE).glob(part):
+            inside = made.relative_to(machine.home)
+            # Kast refuses a store whose directories other users can read, and an upper layer sets their mode.
+            for parent in reversed(inside.parents):
+                (out / RESTORED / parent).mkdir(parents=True, exist_ok=True)
+                shutil.copystat(machine.home / parent, out / RESTORED / parent)
+            _ = shutil.copytree(made, out / RESTORED / inside, symlinks=True, ignore=shutil.ignore_patterns("*.lock"))
 
 
 def trial(name: str, out: Path) -> dict[str, object]:
     # A deeper path than the producer's shows that neither the name nor the depth of the checkout matters.
-    checkout = check_out(Path(setting("LAB")) / "checkouts/other/depth" / f"model-{name}", CASES[name].edit)
+    checkout = fixture(Path(setting("LAB")) / "checkouts/other/depth" / f"model-{name}", CASES[name].edit)
     with Machine(f"model-{name}", out, (out / RESTORED,)) as machine:
         return observe(machine, name, checkout, out)
 
@@ -174,15 +181,55 @@ def observe(machine: Machine, name: str, checkout: Path, out: Path) -> dict[str,
     }  # fmt: skip
 
 
+# Each use of this function in commonMain is in a lambda of the standard library. Its receiver has a type only when Kotlin
+# can read the standard library of commonMain, which the Kotlin plugin writes below .kotlin/ in the checkout.
+COMMON = Question("appendCodePoint", "kotlinpoet/src/commonMain/kotlin/com/squareup/kotlinpoet/CodePoint.kt", 34)
+
+
+def multiplatform(base: Path, out: Path) -> dict[str, object]:
+    subject = SUBJECTS["kotlinpoet"]
+    lab = Path(setting("LAB"))
+    donor, moved, control = (check_out(subject, "kotlinpoet", BASE, lab / "checkouts" / f"mpp-{name}") for name in ("donor", "moved", "control"))
+    with Machine("mpp-donor", out) as machine:
+        _ = machine.run("prepare", "kast", "workspace", "prepare", "--workspace", str(donor), "--from", f"oci:{base}", "--json")
+        _ = machine.run(
+            "export", "kast", "index", "export", "--workspace", str(donor), "--output", str(out / Archive.MODEL), "--json", "--include-project"
+        )
+        keep_gradle_files(machine, out)
+
+    def observed(name: str, checkout: Path, archive: Archive) -> dict[str, object]:
+        with Machine(f"mpp-{name}", out, (out / RESTORED,)) as machine:
+            if archive is not Archive.NONE:
+                _ = machine.run("import", "kast", "index", "import", "--workspace", str(checkout), "--input", str(out / archive), "--json")
+            waited = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
+            answers = {
+                question.name: ask(machine, dataclasses.replace(subject, question=question), checkout) for question in (subject.question, COMMON)
+            }
+            klibs = len(list((checkout / ".kotlin").rglob("*.klib")))
+            return {
+                "waitSeconds": waited.seconds, "answers": answers, "queued": queued(machine), "host": host_log(machine), "klibs": klibs,
+            }  # fmt: skip
+
+    return {"moved": observed("moved", moved, Archive.MODEL), "control": observed("control", control, Archive.NONE)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    _ = parser.add_argument("command", choices=("produce", "trial"))
+    _ = parser.add_argument("command", choices=("produce", "trial", "multiplatform"))
     _ = parser.add_argument("--case", choices=sorted(CASES))
+    _ = parser.add_argument("--base", type=Path)
     _ = parser.add_argument("--out", type=Path, required=True)
     options = parser.parse_args()
     out = cast(Path, options.out).resolve()
     if options.command == "produce":
         produce(out)
+        return 0
+    if options.command == "multiplatform":
+        if options.base is None:
+            parser.error("--base is required")
+        found = multiplatform(cast(Path, options.base).resolve(), out)
+        _ = (out / "multiplatform.json").write_text(json.dumps(found, indent=1))
+        print(json.dumps(found))
         return 0
     if options.case is None:
         parser.error("--case is required")

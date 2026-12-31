@@ -204,7 +204,7 @@ class Machine:
         _ = subprocess.run([str(HERE / "machine"), "start", self.name, layers], check=True)
         return self
 
-    def __exit__(self, *_: object) -> None:
+    def __exit__(self, *failure: object) -> None:
         _ = subprocess.run([str(HERE / "machine"), "stop", self.name], check=True)
         # The files of a machine take gigabytes. Its evidence is in another directory.
         shutil.rmtree(self.home.parent, ignore_errors=True)
@@ -307,11 +307,12 @@ def ask(machine: Machine, subject: Subject, checkout: Path) -> dict[str, object]
     """The answer to the subject's question, without values that differ between two equal answers."""
     question = subject.question
     ran = machine.run(
-        "ask", "bash", "-c", 'cd "$1" && shift && exec "$@"', "ask", str(checkout),
-        "kast", "uses", "--name", question.name, "--file", question.file, "--line", str(question.line), "--json",
+        f"ask-{question.name}", "bash", "-c", 'cd "$1" && shift && exec "$@"', "ask", str(checkout),
+        "kast", "uses", "--name", question.name, "--file", question.file, "--line", str(question.line), "--json", allow_failure=True,
     )  # fmt: skip
-    _ = (machine.evidence / f"{machine.name}-answer.json").write_text(ran.stdout)
     document = ran.document()
+    if "uses" not in document:
+        return {"seconds": ran.seconds, "rows": 0, "state": "REFUSED", "digest": json.dumps(document)[:300]}
     return {"seconds": ran.seconds, **normal(document)}
 
 
