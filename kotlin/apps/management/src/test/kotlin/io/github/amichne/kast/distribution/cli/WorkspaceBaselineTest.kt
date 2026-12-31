@@ -72,7 +72,7 @@ class WorkspaceBaselineTest {
     }
 
     @Test
-    fun `another Gradle version rejects every component and another URL only what needs the distribution`() {
+    fun `another Gradle version rejects all but the JDKs and another URL only what needs the distribution`() {
         for (gradle in listOf(GradleWrapper.of(URL.replace("9.9.4", "9.10")), GradleWrapper.Undeclared)) {
             assertEquals(
                 mapOf(
@@ -109,6 +109,13 @@ class WorkspaceBaselineTest {
                 BaselineComponentKind.WORKSPACE_INDEX to setOf(BaselineMismatch.REQUIREMENT_UNMET),
             ),
             rejected(target(occupied = setOf(modules))),
+        )
+        assertEquals(
+            mapOf(
+                BaselineComponentKind.GRADLE_JDKS to setOf(BaselineMismatch.TARGET_OCCUPIED),
+                BaselineComponentKind.WORKSPACE_INDEX to setOf(BaselineMismatch.REQUIREMENT_UNMET),
+            ),
+            rejected(target(occupied = setOf(Path.of("$STORE/shared/gradle/jdks")))),
         )
     }
 
@@ -164,11 +171,28 @@ class WorkspaceBaselineTest {
     }
 
     @Test
+    fun `a published manifest of version 1 is valid and holds nothing of version 2`() {
+        val published = checkNotNull(javaClass.getResource("/management/workspace-baseline-v1.json")).readText()
+        assertEquals(null, defect(published))
+        val first = managementJson.decodeFromString<WorkspaceBaselineManifest>(published)
+        val jdks = MANIFEST.blobs.single { it.kind == BaselineComponentKind.GRADLE_JDKS }
+        val mixed =
+            listOf(
+                first.copy(blobs = first.blobs + jdks),
+                first.copy(producer = MANIFEST.producer),
+                first.copy(schemaVersion = WorkspaceBaselineManifest.VERSION),
+            )
+        for (manifest in mixed) {
+            assertEquals(BaselineDefect.MANIFEST_INVALID, defect(managementJson.encodeToString(manifest)))
+        }
+    }
+
+    @Test
     fun `a later version is unsupported and each damaged fact is invalid`() {
         val document = managementJson.encodeToString(MANIFEST)
         assertEquals(
             BaselineDefect.UNSUPPORTED_VERSION,
-            defect(document.replace("\"schemaVersion\":1", "\"schemaVersion\":2,\"later\":true")),
+            defect(document.replace("\"schemaVersion\":2", "\"schemaVersion\":3,\"later\":true")),
         )
         val damaged =
             mapOf(
@@ -296,7 +320,7 @@ class WorkspaceBaselineTest {
         val TARGET = IndexTarget(STORAGE, Path.of(STORE), Path.of("$STORE/shared/gradle"))
         val MANIFEST =
             WorkspaceBaselineManifest(
-                producer = BaselineProducer("1.2.3", "e".repeat(40)),
+                producer = BaselineProducer("1.2.3", "e".repeat(40), javaVersion = "25.0.5"),
                 source = BaselineSource("https://github.com/example/project", "f".repeat(40)),
                 storage = STORAGE,
                 indexFormat = WorkspaceBaselineManifest.INDEX_FORMAT,

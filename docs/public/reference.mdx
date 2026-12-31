@@ -145,7 +145,7 @@ You can also <a id="install-from-a-github-marketplace" href="/agents#install-fro
 
 ### Start a new machine from a baseline
 
-A baseline is one versioned artifact with the Gradle distribution, the dependencies, the outputs of Gradle's artifact transforms and the index of one repository. Kast compares it with the machine before it downloads a file, and reports a reason for each part that does not fit.
+A baseline is one versioned artifact with the Gradle distribution, the dependencies, the JDKs that Gradle downloaded for the build, the outputs of Gradle's artifact transforms and the index of one repository. Kast compares it with the machine before it downloads a file, and reports a reason for each part that does not fit.
 
 ```shell
 kast baseline init                          # write kast-baseline.json and show what Kast detected
@@ -166,7 +166,11 @@ A baseline holds files only. The machine needs Kast first: run `install.sh`, or 
   | `required` | Refuse | Refuse | Refuse |
   | `off` | Do not read it | Do not read it | Do not read it |
 
-  The Gradle distribution and the dependencies fit any Gradle home on the same operating system and processor. The transform outputs and the index hold absolute paths, so they also need the same home directory and `GRADLE_USER_HOME` setting as the producer. The checkout can have another path.
+  The Gradle distribution, the dependencies and the JDKs of the build fit any Gradle home on the same operating system and processor. The transform outputs and the index hold absolute paths, so they also need the same home directory and `GRADLE_USER_HOME` setting as the producer. The checkout can have another path.
+
+  A build can ask for its own JDK, such as `kotlin { jvmToolchain(21) }`. The baseline holds each JDK that Gradle downloaded into its home, so the build works offline. A producer with an old Gradle home also adds the JDKs of earlier builds, and one JDK can add about 150 MiB to the transfer. It does not hold a JDK that Gradle found elsewhere on the producer, such as below `/usr/lib/jvm`. Produce on a machine without that JDK, and let the build name a [toolchain download repository](https://docs.gradle.org/current/userguide/toolchains.html#sub:download_repositories). When the baseline holds JDKs, `jdks` in the Gradle home of the new machine must not exist before the restore. Otherwise `auto` keeps the existing JDKs and restores neither the JDKs nor the index, and `required` refuses.
+
+  An older Kast does not use a baseline that a newer version made, and gives the reason `UNSUPPORTED_VERSION`. A new Kast reads the baselines of the older version.
 
   `kast-baseline.json` at the Gradle root holds what every user of the repository shares. Each field is optional except `schemaVersion`, which is `1`.
 

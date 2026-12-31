@@ -1,6 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.baseline.BASELINE_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.baseline.BaselineBlob
 import io.github.amichne.kast.distribution.contract.baseline.BaselineBuildInputs
 import io.github.amichne.kast.distribution.contract.baseline.BaselineCandidate
@@ -17,8 +16,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** The Kast build that made a baseline. It is provenance, and never decides whether a component fits. */
-@Serializable internal data class BaselineProducer(val kastVersion: String, val kastRevision: String)
+/**
+ * The Kast build that made a baseline, and the JDK of its Host. It is provenance, and never decides whether a component
+ * fits. A manifest of version 1 has no [javaVersion].
+ */
+@Serializable
+internal data class BaselineProducer(val kastVersion: String, val kastRevision: String, val javaVersion: String = "")
 
 /** The Gradle that the producer's wrapper names. */
 @Serializable internal data class BaselineGradle(val version: String, val distributionUrl: String)
@@ -28,7 +31,7 @@ import kotlinx.serialization.json.Json
 /** The wire form of a baseline's config document. [admitBaseline] refines it before any use. */
 @Serializable
 internal data class WorkspaceBaselineManifest(
-    @Required val schemaVersion: Int = BASELINE_SCHEMA_VERSION,
+    @Required val schemaVersion: Int = VERSION,
     @Required val kind: String = KIND,
     val producer: BaselineProducer,
     val source: BaselineSource,
@@ -41,6 +44,10 @@ internal data class WorkspaceBaselineManifest(
 ) {
     companion object {
         const val KIND = "KAST_WORKSPACE_BASELINE"
+
+        /** Version 2 adds [BaselineComponentKind.GRADLE_JDKS] and the JDK of the producer. */
+        const val VERSION = 2
+        const val OLDEST_VERSION = 1
         const val MAXIMUM_BYTES = 64L shl 10
 
         /**
@@ -72,7 +79,8 @@ internal fun admitBaseline(document: String): Refinement<AdmittedBaseline, Basel
         val version = versionJson.decodeFromString<BaselineVersion>(document)
         when {
             version.kind != WorkspaceBaselineManifest.KIND -> Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
-            version.schemaVersion != BASELINE_SCHEMA_VERSION -> Refinement.Rejected(BaselineDefect.UNSUPPORTED_VERSION)
+            version.schemaVersion !in WorkspaceBaselineManifest.OLDEST_VERSION..WorkspaceBaselineManifest.VERSION ->
+                Refinement.Rejected(BaselineDefect.UNSUPPORTED_VERSION)
             else -> refineBaseline(managementJson.decodeFromString<WorkspaceBaselineManifest>(document))
         }
     } catch (_: SerializationException) {
@@ -87,10 +95,9 @@ private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<Admi
         runtimeDigest.matches(manifest.storage.distributionSha256) &&
             manifest.storage.platformBuild.isNotBlank() &&
             runtimeDigest.matches(manifest.buildInputs) &&
+            manifest.keepsItsVersion() &&
             manifest.texts().none { text -> text.any(Char::isISOControl) } &&
-            manifest.blobs.isNotEmpty() &&
-            manifest.blobs.distinctBy { it.kind }.size == manifest.blobs.size &&
-            manifest.blobs.all(::admittedBlob)
+            admittedBlobs(manifest.blobs)
     val absolute = storeRoot is Refinement.Refined && gradleHome is Refinement.Refined
     val declared = gradle is GradleWrapper.Declared && gradle.version == manifest.gradle.version
     return if (valid && absolute && declared)
@@ -100,11 +107,19 @@ private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<Admi
     else Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
 }
 
+/** Version 1 has neither of the parts that version 2 adds. */
+private fun WorkspaceBaselineManifest.keepsItsVersion(): Boolean {
+    val first = schemaVersion == WorkspaceBaselineManifest.OLDEST_VERSION
+    return producer.javaVersion.isBlank() == first &&
+        !(first && blobs.any { it.kind == BaselineComponentKind.GRADLE_JDKS })
+}
+
 /** What Kast shows from a manifest. A control character there could forge a line of a plan. */
 private fun WorkspaceBaselineManifest.texts(): List<String> =
     listOf(
         producer.kastVersion,
         producer.kastRevision,
+        producer.javaVersion,
         source.repository,
         source.revision,
         storage.platformBuild,
@@ -115,6 +130,9 @@ private fun WorkspaceBaselineManifest.texts(): List<String> =
     )
 
 private val blobDigest = Regex("sha256:[0-9a-f]{64}")
+
+private fun admittedBlobs(blobs: List<BaselineBlob>): Boolean =
+    blobs.isNotEmpty() && blobs.distinctBy { it.kind }.size == blobs.size && blobs.all(::admittedBlob)
 
 private fun admittedBlob(blob: BaselineBlob): Boolean =
     blobDigest.matches(blob.digest) &&
@@ -184,13 +202,15 @@ private fun requirements(kind: BaselineComponentKind): List<BaselineComponentKin
     when (kind) {
         BaselineComponentKind.GRADLE_DISTRIBUTION,
         BaselineComponentKind.GRADLE_MODULES,
-        BaselineComponentKind.GRADLE_GENERATED_JARS -> emptyList()
+        BaselineComponentKind.GRADLE_GENERATED_JARS,
+        BaselineComponentKind.GRADLE_JDKS -> emptyList()
         BaselineComponentKind.GRADLE_TRANSFORMS -> listOf(BaselineComponentKind.GRADLE_MODULES)
         BaselineComponentKind.WORKSPACE_INDEX ->
             listOf(
                 BaselineComponentKind.GRADLE_DISTRIBUTION,
                 BaselineComponentKind.GRADLE_MODULES,
                 BaselineComponentKind.GRADLE_GENERATED_JARS,
+                BaselineComponentKind.GRADLE_JDKS,
                 BaselineComponentKind.GRADLE_TRANSFORMS,
             )
     }
@@ -207,6 +227,7 @@ private fun componentMismatches(
             platform + distributionMismatch(baseline.gradle, target.gradle) + occupied(kind, baseline, target)
         BaselineComponentKind.GRADLE_MODULES,
         BaselineComponentKind.GRADLE_GENERATED_JARS -> platform + version + occupied(kind, baseline, target)
+        BaselineComponentKind.GRADLE_JDKS -> platform + occupied(kind, baseline, target)
         BaselineComponentKind.GRADLE_TRANSFORMS ->
             platform +
                 version +
@@ -245,6 +266,7 @@ internal object GradleHomeLayout {
             BaselineComponentKind.GRADLE_DISTRIBUTION -> "wrapper/dists"
             BaselineComponentKind.GRADLE_MODULES -> "caches/modules-2"
             BaselineComponentKind.GRADLE_GENERATED_JARS -> "caches/${gradle.version}/generated-gradle-jars"
+            BaselineComponentKind.GRADLE_JDKS -> "jdks"
             BaselineComponentKind.GRADLE_TRANSFORMS -> "caches/${gradle.version}/transforms"
             BaselineComponentKind.WORKSPACE_INDEX -> null
         }

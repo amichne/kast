@@ -22,7 +22,13 @@ internal fun BaselineInstallation.compose(document: String): WorkspaceBaselineMa
     requirePortableIndex(production, declared)
     val manifest =
         WorkspaceBaselineManifest(
-            producer = BaselineProducer(product.record.version, product.record.sourceRevision),
+            producer =
+                BaselineProducer(
+                    kastVersion = product.record.version,
+                    kastRevision = product.record.sourceRevision,
+                    // The Control runs on the JDK of the installed runtime, which is also the JDK of each Host.
+                    javaVersion = Runtime.version().toString(),
+                ),
             source = production.source,
             storage = target.storage,
             indexFormat = WorkspaceBaselineManifest.INDEX_FORMAT,

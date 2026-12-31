@@ -26,6 +26,7 @@ const (
 	Modules
 	Transforms
 	GeneratedJars
+	Jdks
 )
 
 // Selection is one component at one Gradle version. Only Select makes a usable one.
@@ -49,6 +50,8 @@ func Select(component Component, gradleVersion string) (Selection, error) {
 		return Selection{component, "caches/" + gradleVersion + "/transforms", gradleVersion}, nil
 	case GeneratedJars:
 		return Selection{component, "caches/" + gradleVersion + "/generated-gradle-jars", gradleVersion}, nil
+	case Jdks:
+		return Selection{component, "jdks", gradleVersion}, nil
 	default:
 		return Selection{}, reject(SelectionInvalid, "", "component %d does not exist", component)
 	}
@@ -136,9 +139,34 @@ func (s Selection) foreign(name string) string {
 		if match := distributionName.FindStringSubmatch(first); match == nil || match[1] != s.version {
 			return "it is not the Gradle distribution of the wrapper"
 		}
-	case Transforms, GeneratedJars:
+	case Transforms, GeneratedJars, Jdks:
 	}
 	return ""
+}
+
+// Gradle marks a JDK that it unpacked. Since 8.9 it writes jdkMarker beside the content of the download. Before, it wrote
+// olderJdkMarker into the one directory of the download. An older release can write its marker before the
+// JDK is complete, but it then uses that JDK itself. Gradle ignores a JDK without a marker, and beside the JDKs it keeps
+// downloads and locks.
+const jdkMarker, olderJdkMarker = ".ready", "provisioned.ok"
+
+// marksJdk gives the JDK that a file of this name marks, or nothing.
+func (s Selection) marksJdk(name string) string {
+	directory, file := path.Split(name)
+	directory = path.Clean(directory)
+	switch {
+	case file == jdkMarker && s.isJdk(directory):
+		return directory
+	case file == olderJdkMarker && s.isJdk(path.Dir(directory)):
+		return path.Dir(directory)
+	default:
+		return ""
+	}
+}
+
+// isJdk tells whether the name is the place of one JDK, directly beneath the root of the component.
+func (s Selection) isJdk(name string) bool {
+	return s.component == Jdks && path.Dir(name) == s.root
 }
 
 // private gives the reason why a file of an unpacked distribution must stay on its machine, or nothing. A released

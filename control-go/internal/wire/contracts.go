@@ -316,6 +316,7 @@ const (
 	BaselineComponentKindGradleDistribution  BaselineComponentKind = "GRADLE_DISTRIBUTION"
 	BaselineComponentKindGradleModules       BaselineComponentKind = "GRADLE_MODULES"
 	BaselineComponentKindGradleGeneratedJars BaselineComponentKind = "GRADLE_GENERATED_JARS"
+	BaselineComponentKindGradleJdks          BaselineComponentKind = "GRADLE_JDKS"
 	BaselineComponentKindGradleTransforms    BaselineComponentKind = "GRADLE_TRANSFORMS"
 	BaselineComponentKindWorkspaceIndex      BaselineComponentKind = "WORKSPACE_INDEX"
 )

@@ -130,6 +130,11 @@ func (p *packer) child(name string, mode fs.FileMode) error {
 	if p.selection.foreign(name) != "" {
 		return nil
 	}
+	if p.selection.isJdk(name) {
+		if complete, err := p.completeJdk(name, mode); err != nil || !complete {
+			return err
+		}
+	}
 	if !safePath(name) {
 		return reject(UnsafePath, name, "an archive cannot carry this name")
 	}
@@ -153,6 +158,33 @@ func (p *packer) child(name string, mode fs.FileMode) error {
 	default:
 		return reject(ForbiddenType, name, "it is %v", mode)
 	}
+}
+
+// completeJdk looks for the marker of Gradle where marksJdk accepts it.
+func (p *packer) completeJdk(name string, mode fs.FileMode) (bool, error) {
+	if mode != fs.ModeDir {
+		return false, nil
+	}
+	_, children, err := p.list(name)
+	if err != nil {
+		return false, reject(SourceUnreadable, name, "%v", err)
+	}
+	markers := []string{name + "/" + jdkMarker}
+	for _, child := range children {
+		if child.IsDir() {
+			markers = append(markers, name+"/"+child.Name()+"/"+olderJdkMarker)
+		}
+	}
+	for _, marker := range markers {
+		info, err := p.component.Lstat(p.selection.relative(marker))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return false, reject(SourceUnreadable, marker, "%v", err)
+		}
+		if err == nil && info.Mode().IsRegular() {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (p *packer) file(name string) error {
