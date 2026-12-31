@@ -7,8 +7,17 @@ revision=$(git rev-parse HEAD)
 inputs=(mise.toml mise.lock .python-version .github/tools/mintlify/{install.sh,package.json,package-lock.json}
         config/cloud-session/{Dockerfile,environment,kast-cloud-tools,access})
 fingerprint=$({ echo "$CLOUD_SEED_BASE"; git ls-tree -r "$revision" -- "${inputs[@]}"; } | sha256sum | cut -d' ' -f1)
+# ghcr.io sometimes does not know content that it has. Each of these operations is safe to repeat.
+imagetools() {
+  local delay
+  for delay in 1 2 4; do
+    docker buildx imagetools "$@" && return
+    sleep "$delay"
+  done
+  docker buildx imagetools "$@"
+}
 digest_of() {
-  docker buildx imagetools inspect "$1" --raw | sha256sum | cut -d' ' -f1
+  imagetools inspect "$1" --raw | sha256sum | cut -d' ' -f1
 }
 case ${1:-} in
   key) echo "$fingerprint" ;;
@@ -26,7 +35,7 @@ case ${1:-} in
     manifest=$(mktemp)
     previous=$(mktemp)
     trap 'rm -f "$manifest" "$previous"' EXIT
-    docker buildx imagetools inspect "$repository:$revision" --raw > "$manifest"
+    imagetools inspect "$repository:$revision" --raw > "$manifest"
     digest=sha256:$(sha256sum "$manifest" | cut -d' ' -f1)
     jq -er '"image compressedLayerBytes=\([.layers[].size] | add)"' "$manifest"
     if docker buildx imagetools inspect "$repository:latest" --raw > "$previous" && jq -e '.layers' "$previous" >/dev/null; then
@@ -40,7 +49,7 @@ case ${1:-} in
     ;;
   promote)
     [[ ${DEV_IMAGE:?} =~ ^ghcr\.io/amichne/kast-dev@sha256:[a-f0-9]{64}$ ]]
-    docker buildx imagetools create --prefer-index=false --tag "$repository:latest" "$DEV_IMAGE"
+    imagetools create --prefer-index=false --tag "$repository:latest" "$DEV_IMAGE"
     digest=sha256:$(digest_of "$repository:latest")
     [[ $DEV_IMAGE == "$repository@$digest" ]]
     ;;
