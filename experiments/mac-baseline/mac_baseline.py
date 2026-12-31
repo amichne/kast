@@ -527,7 +527,7 @@ def report(directory: Path) -> bool:
     answers = [entry for entry in documents if entry.get("kind") == "answer"]
     digests = {str(entry["subject"]): answer_digests(entry) for entry in answers if entry["arm"] == Arm.COLD}
     passed = True
-    print("| Subject | Arm | First answer (s) | Uses | Equal to cold | Queued library / JDK | Peak RSS (GiB) | Failed checks |")
+    print("| Subject | Arm | First answer (s) | Uses | Equal to cold | Queued library / JDK | Peak RSS (GiB) | Checks not proved |")
     print("|---|---|---|---|---|---|---|---|")
     for subject in sorted(path.stem for path in (HERE / "subjects").glob("*.json")):
         for arm in Arm:

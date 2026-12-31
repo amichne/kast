@@ -1,0 +1,111 @@
+{
+  "answer": {
+    "callableReferences": 0,
+    "digest": "3fd90ebc280da05fdafdb49f0aabfb47b1119274c5f21f1fb84a0372cc52249f",
+    "imports": 23,
+    "labels": 0,
+    "links": 0,
+    "type": "COMPLETE",
+    "uses": 44
+  },
+  "bytes": {
+    "derived.tar.zst": 59447450,
+    "gradle.tar.zst": 1798205885,
+    "index.zip": 446425684,
+    "project.zip": 448438127
+  },
+  "derivedParts": [
+    "caches/jars-9",
+    "caches/9.9.4/kotlin-dsl"
+  ],
+  "export index.zip": {
+    "donor": "b16848634edca8b3939017d4cde645b12b6590fe4e7a8a6e2fde9b2724974fb4",
+    "gradleHome": "/Users/Shared/kast-baseline/.local/share/kast-workspaces/shared/gradle",
+    "hostLifetime": "a9557afa-00a0-4004-84dc-2254de47bbc2",
+    "kind": "KAST_WORKSPACE_INDEX",
+    "schemaVersion": 1,
+    "storage": {
+      "distributionSha256": "30eac75e89954ac893a984cd68160cece40fdab7e591934663e4daa1d51531b9",
+      "platform": "linux-x86_64",
+      "platformBuild": "263.8311.190"
+    },
+    "storeRoot": "/Users/Shared/kast-baseline/.local/share/kast-workspaces"
+  },
+  "export project.zip": {
+    "buildInputs": "be456480ddd4424667f4f26b38a6636ba3810c5c58a9a892d1a75cf9f3a0e8fc",
+    "donor": "b16848634edca8b3939017d4cde645b12b6590fe4e7a8a6e2fde9b2724974fb4",
+    "gradleHome": "/Users/Shared/kast-baseline/.local/share/kast-workspaces/shared/gradle",
+    "hostLifetime": "a9557afa-00a0-4004-84dc-2254de47bbc2",
+    "kind": "KAST_WORKSPACE_INDEX",
+    "project": {
+      "root": "/Users/Shared/producer/kast",
+      "sha256": "bc0310e464fc4f3c19b2196a246d78ec4ed5466aa3e096cfc709aae1e5fe768d"
+    },
+    "schemaVersion": 3,
+    "storage": {
+      "distributionSha256": "30eac75e89954ac893a984cd68160cece40fdab7e591934663e4daa1d51531b9",
+      "platform": "linux-x86_64",
+      "platformBuild": "263.8311.190"
+    },
+    "storeRoot": "/Users/Shared/kast-baseline/.local/share/kast-workspaces"
+  },
+  "freeDiskBytesAfter": 79134830592,
+  "gradleParts": [
+    "wrapper/dists",
+    "caches/modules-2",
+    "caches/9.9.4/transforms",
+    "caches/9.9.4/generated-gradle-jars"
+  ],
+  "host": {
+    "outcomes": [
+      "kast_managed_import_reuse outcome=NO_IMPORTED_MODEL"
+    ],
+    "queued": {
+      "jdk": 26209,
+      "library": 560768,
+      "module": 6814,
+      "other": 8,
+      "scans": 2392
+    },
+    "seed": {
+      "result": {
+        "type": "NO_ELIGIBLE_DONOR"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "kast": {
+    "commit": "d1b2a2601dcadb6753424cae0ba7628f006e7005",
+    "version": "0.0.6487"
+  },
+  "kind": "produce",
+  "largestKib": {
+    "fsnotifier": 1384,
+    "gradle-daemon": 3421400,
+    "idea": 3646776,
+    "java": 2230860,
+    "kast": 10556,
+    "sh": 2660,
+    "tar": 4624
+  },
+  "machine": {
+    "architecture": "x86_64",
+    "cpus": 4,
+    "freeDiskBytes": 89940189184,
+    "macos": "",
+    "memoryBytes": 16759283712,
+    "release": "7.0.0-1020-azure",
+    "runnerImage": "20261129.29.1",
+    "system": "Linux"
+  },
+  "peakResidentKib": 9246856,
+  "peakSwapMib": 0.0,
+  "phases": {
+    "answer": 13.6,
+    "export": 62.5,
+    "install": 23.8,
+    "pack": 9.6,
+    "prepare": 320.7
+  },
+  "subject": "kast"
+}

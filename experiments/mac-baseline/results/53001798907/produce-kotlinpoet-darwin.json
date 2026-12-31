@@ -1,0 +1,111 @@
+{
+  "answer": {
+    "callableReferences": 0,
+    "digest": "fb84cf88ddb76f0ae090faa4282cad7256091c0d14ab197774d365369cd3c3b0",
+    "imports": 15,
+    "labels": 0,
+    "links": 21,
+    "type": "COMPLETE",
+    "uses": 548
+  },
+  "bytes": {
+    "derived.tar.zst": 57286434,
+    "gradle.tar.zst": 417385258,
+    "index.zip": 122165905,
+    "project.zip": 122347506
+  },
+  "derivedParts": [
+    "caches/jars-9",
+    "caches/9.9.4/kotlin-dsl"
+  ],
+  "export index.zip": {
+    "donor": "ba7f6d4862129e73dc70eeae086fd8efea317055964fde4b7c6da44cf271fc41",
+    "gradleHome": "/Users/Shared/kast-baseline/.local/share/kast-workspaces/shared/gradle",
+    "hostLifetime": "e32b9876-a63f-453b-a563-bda103b63cb1",
+    "kind": "KAST_WORKSPACE_INDEX",
+    "schemaVersion": 1,
+    "storage": {
+      "distributionSha256": "00e2be25fcaa535671a610a2bc28bf10664b5004033c2ff65660a126f4143bc8",
+      "platform": "macos-aarch64",
+      "platformBuild": "263.8311.190"
+    },
+    "storeRoot": "/Users/Shared/kast-baseline/.local/share/kast-workspaces"
+  },
+  "export project.zip": {
+    "buildInputs": "1225b29ad11081d96d32380bfe19d083ccaaf531cd44e199b846253053189a68",
+    "donor": "ba7f6d4862129e73dc70eeae086fd8efea317055964fde4b7c6da44cf271fc41",
+    "gradleHome": "/Users/Shared/kast-baseline/.local/share/kast-workspaces/shared/gradle",
+    "hostLifetime": "e32b9876-a63f-453b-a563-bda103b63cb1",
+    "kind": "KAST_WORKSPACE_INDEX",
+    "project": {
+      "root": "/Users/Shared/producer/kotlinpoet",
+      "sha256": "89ee6bdbfcb3978edd3a3983dead8f8751fd2043eedbb2d3e9eed795f11f06e6"
+    },
+    "schemaVersion": 3,
+    "storage": {
+      "distributionSha256": "00e2be25fcaa535671a610a2bc28bf10664b5004033c2ff65660a126f4143bc8",
+      "platform": "macos-aarch64",
+      "platformBuild": "263.8311.190"
+    },
+    "storeRoot": "/Users/Shared/kast-baseline/.local/share/kast-workspaces"
+  },
+  "freeDiskBytesAfter": 42285072384,
+  "gradleParts": [
+    "wrapper/dists",
+    "caches/modules-2",
+    "caches/9.9.4/transforms",
+    "caches/9.9.4/generated-gradle-jars"
+  ],
+  "host": {
+    "outcomes": [
+      "kast_managed_import_reuse outcome=NO_IMPORTED_MODEL"
+    ],
+    "queued": {
+      "jdk": 26311,
+      "library": 82307,
+      "module": 196,
+      "other": 8,
+      "scans": 226
+    },
+    "seed": {
+      "result": {
+        "type": "NO_ELIGIBLE_DONOR"
+      },
+      "schemaVersion": 1
+    }
+  },
+  "kast": {
+    "commit": "d1b2a2601dcadb6753424cae0ba7628f006e7005",
+    "version": "0.0.6487"
+  },
+  "kind": "produce",
+  "largestKib": {
+    "fsnotifier": 3136,
+    "gradle-daemon": 1187568,
+    "idea": 2504944,
+    "java": 357840,
+    "kast-management": 12064,
+    "sh": 3632,
+    "tar": 3632
+  },
+  "machine": {
+    "architecture": "arm64",
+    "cpus": 3,
+    "freeDiskBytes": 46971473920,
+    "macos": "15.8.3",
+    "memoryBytes": 7516192768,
+    "release": "24.6.0",
+    "runnerImage": "20261215.0602.1",
+    "system": "Darwin"
+  },
+  "peakResidentKib": 3669744,
+  "peakSwapMib": 0.0,
+  "phases": {
+    "answer": 19.7,
+    "export": 29.7,
+    "install": 24.9,
+    "pack": 3.4,
+    "prepare": 112.5
+  },
+  "subject": "kotlinpoet"
+}

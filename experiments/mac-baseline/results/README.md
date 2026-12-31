@@ -24,6 +24,33 @@ Both first answers are complete and equal to the cold answer of run 52986629870.
 
 These are single observations, and no trial on this Mac started from nothing, so they show no gain. Only `index` imports the Gradle build and restores a complete KotlinPoet workspace. The import writes the 263 library files into the checkout. The `model` trial has the limit of [issue 2110](https://github.com/amichne/kast/issues/2110). The network was open, so no trial shows an offline restore. The recorded swap belongs to the whole computer.
 
+## Run 53001798907, 2026-12-31
+
+[The run](https://github.com/amichne/kast/actions/runs/53001798907) used the published Kast build 0.0.6487 of d1b2a2601dcadb6753424cae0ba7628f006e7005. Kast is pinned at ac5aadc142ed, the revision of the [first-answer harness](../../first-answer/README.md), so its times do not compare with run 52986629870. All jobs passed. This was before the second question, so `mac-baseline:report` now names its two checks as not proved for this run and the older ones.
+
+One trial for each row, on standard hosted `macos-15` runners. The clock and its content are those of run 52986629870.
+
+| Subject | Arm | First answer | Before the installation | Preparation | Library / JDK files queued again |
+| --- | --- | --- | --- | --- | --- |
+| Kast | `cold` | 815.6 s | 0.2 s | 728.2 s | |
+| Kast | `index` | 529.4 s | 205.7 s | 239.9 s | 0 / 0 |
+| Kast | `model` | 298.4 s | 191.6 s | 42.0 s | 0 / 0 |
+| Kast | `project` | 219.7 s | 104.2 s | 45.3 s | 0 / 53 |
+| Kast | `linux-gradle` | 429.5 s | 60.7 s | 257.3 s | 0 / 0 |
+| KotlinPoet | `cold` | 144.2 s | 0.1 s | 100.7 s | |
+| KotlinPoet | `index` | 132.7 s | 9.9 s | 67.1 s | 263 / 0 |
+| KotlinPoet | `model` | 75.4 s | 8.9 s | 18.0 s | 0 / 53 |
+| KotlinPoet | `project` | 84.6 s | 9.5 s | 21.7 s | 0 / 53 |
+| KotlinPoet | `linux-gradle` | 231.9 s | 100.3 s | 66.7 s | 263 / 0 |
+
+What the run shows:
+
+- Every answer is complete. The first answers and the answers after a stop and in a sibling worktree are equal to the cold answer of the subject.
+- The time before the installation is mostly the download. For the same Kast baseline it was between 104 and 206 seconds, so one trial for each arm cannot show a gain.
+- KotlinPoet's `index` arm, the only complete restore from one Mac, was 11.5 seconds faster than `cold`. The difference is smaller than the differences between runners.
+- 5 of the 16 workspaces of the restored arms queued the 53 files of `jdkAnnotations.jar` again. [Pull request 2112](https://github.com/amichne/kast/pull/2112) gives the installed files one time. This build does not have it.
+- A Gradle home from Linux costs a second indexing after the first stop: 247,039 library files for Kast and 82,307 for KotlinPoet. The answer after the stop then took 228.9 and 126.8 seconds, and at most 28.4 seconds in the other arms. The likely cause is the time of the files: in the two KotlinPoet archives, all 150 dependency archives have equal sizes and different times. An index and its Gradle files must come from the same producer.
+
 ## Run 52995153443, 2026-12-31
 
 [The run](https://github.com/amichne/kast/actions/runs/52995153443) used the published Kast build 0.0.6487 of d1b2a2601dcadb6753424cae0ba7628f006e7005, the first one that gives its JDK copy fixed file times. The subjects are the same as in run 52986629870. A newer run stopped it after two consumer jobs.
