@@ -12,7 +12,11 @@ import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.util.UUID
 
 /** Application bookkeeping only. Native work is always performed after leaving this monitor. */
-internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256) {
+internal class IdeLifecycleState(
+    val host: UUID,
+    private val capacity: Int = 256,
+    private val nanoTime: () -> Long = System::nanoTime,
+) {
     private data class ProjectEntry(
         val host: UUID,
         val project: UUID,
@@ -25,10 +29,8 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
             get() = IdeProjectTarget(host.toString(), project.toString(), root.value)
     }
 
-    private data class Entry(val command: IdeLifecycleCommand, var result: IdeLifecycleResult)
-
     private val projects = linkedMapOf<UUID, ProjectEntry>()
-    private val operations = linkedMapOf<LifecycleRequest, Entry>()
+    private val operations = linkedMapOf<LifecycleRequest, LifecycleOperation>()
     private var shutdown = false
 
     @Synchronized
@@ -81,7 +83,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
                     target(entry.command) == retired.target &&
                     entry.command !is IdeLifecycleCommand.Close
             )
-                entry.result = blocked(IdeLifecycleFailure.DISPOSED)
+                entry.settle(blocked(IdeLifecycleFailure.DISPOSED), nanoTime())
         }
     }
 
@@ -93,13 +95,13 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
         authority: ProjectCloseAuthority = ProjectCloseAuthority.ManagedCleanup,
     ): LifecycleSubmission {
         if (shutdown) return existing(IdeLifecycleFailure.SHUTDOWN)
-        operations[id]?.let {
+        operations[id]?.let { retained ->
             return LifecycleSubmission.Existing(
-                if (sameLifecycleOperation(it.command, command)) it.result
+                if (sameLifecycleOperation(retained.command, command)) retained.read(nanoTime())
                 else blocked(IdeLifecycleFailure.REQUEST_CONFLICT)
             )
         }
-        if (operations.size >= capacity) return existing(IdeLifecycleFailure.CAPACITY)
+        if (!operations.reclaimHistory(capacity, nanoTime())) return existing(IdeLifecycleFailure.CAPACITY)
         target(command)?.let { target ->
             prepareTarget(command, target, id, client, authority)?.let {
                 return it
@@ -110,7 +112,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
                 return it
             }
         val pending = IdeLifecycleResult.Pending(id.value, initialStage(command), host.toString())
-        operations[id] = Entry(command, pending)
+        operations[id] = LifecycleOperation.running(command, pending)
         return LifecycleSubmission.Start(pending)
     }
 
@@ -131,7 +133,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
         if (command is IdeLifecycleCommand.Release) {
             entry.users.remove(client)
             val result = IdeLifecycleResult.Released(target)
-            operations[id] = Entry(command, result)
+            operations[id] = LifecycleOperation.answered(command, result, nanoTime())
             return LifecycleSubmission.Existing(result)
         }
         if (command !is IdeLifecycleCommand.Close) entry.users.add(client)
@@ -180,7 +182,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
                     it.result is IdeLifecycleResult.Pending
             } ?: return null
         val pending = (joined.result as IdeLifecycleResult.Pending).copy(requestId = id.value)
-        operations[id] = Entry(command, pending)
+        operations[id] = LifecycleOperation.running(command, pending)
         return LifecycleSubmission.Existing(pending)
     }
 
@@ -199,7 +201,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
     fun complete(id: LifecycleRequest, result: IdeLifecycleResult) {
         val entry = operations[id] ?: return
         if (entry.result !is IdeLifecycleResult.Pending) return
-        entry.result = result
+        entry.settle(result, nanoTime())
         val command = entry.command
         if (command is IdeLifecycleCommand.Open) completeOpen(command, entry, result)
         if (command is IdeLifecycleCommand.Close) {
@@ -209,7 +211,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
         }
     }
 
-    private fun completeOpen(command: IdeLifecycleCommand.Open, entry: Entry, result: IdeLifecycleResult) {
+    private fun completeOpen(command: IdeLifecycleCommand.Open, entry: LifecycleOperation, result: IdeLifecycleResult) {
 
         operations.values
             .filter {
@@ -217,7 +219,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
                     (it.command as? IdeLifecycleCommand.Open)?.root == command.root
             }
             .forEach { joined ->
-                if (joined.result is IdeLifecycleResult.Pending) joined.result = result
+                joined.settle(result, nanoTime())
                 if (result is IdeLifecycleResult.Opened) {
                     val open = joined.command as IdeLifecycleCommand.Open
                     projects.values
@@ -235,21 +237,19 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
         val open = entry.command as? IdeLifecycleCommand.Open
         operations.forEach { (request, operation) ->
             val joinedOpen = open != null && (operation.command as? IdeLifecycleCommand.Open)?.root == open.root
-            if (operation.result is IdeLifecycleResult.Pending && (request == id || joinedOpen)) {
-                operation.result = (operation.result as IdeLifecycleResult.Pending).copy(stage = stage)
-            }
+            if (request == id || joinedOpen) operation.advance(stage)
         }
     }
 
     @Synchronized
     fun status(id: LifecycleRequest): IdeLifecycleResult =
-        operations[id]?.result ?: blocked(IdeLifecycleFailure.UNKNOWN_OPERATION)
+        operations[id]?.read(nanoTime()) ?: blocked(IdeLifecycleFailure.UNKNOWN_OPERATION)
 
     @Synchronized
     fun shutdown() {
         shutdown = true
         operations.values.forEach {
-            if (it.result is IdeLifecycleResult.Pending) it.result = blocked(IdeLifecycleFailure.SHUTDOWN)
+            it.settle(blocked(IdeLifecycleFailure.SHUTDOWN), nanoTime())
         }
     }
 
