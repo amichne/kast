@@ -36,6 +36,8 @@ from decoding import ContractError, as_list, as_object, decode, field, natural, 
 from host import MeasurementError
 
 GIB = 1 << 30
+# Runners with one label come from more than one cloud, and their kernels keep a little more or less memory for themselves.
+SAME_MEMORY = 0.05
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +67,9 @@ class Trial:
     checks: frozenset[str]
     failed_checks: tuple[str, ...]
     processor: str
+    # The kernel names the cloud of a hosted runner.
+    kernel: str
+    ram_gib: float
     outcome: str
     detail: tuple[str, ...]
     seconds: float
@@ -159,8 +164,7 @@ def read_trial(directory: Path) -> Trial:
             "Kast build": text(root, "requestedBuild", where),
             "harness": text(harness, "commit", where) + (" with local changes" if field(harness, "changed", where) is True else ""),
             "runner image": str(settings.get("ImageVersion", "none")),
-            "machine": f"{text(machine, 'system', where)} {text(machine, 'architecture', where)}, {positive(machine, 'cores', where)} cores, "
-                       f"{round(positive(machine, 'ramBytes', where) / GIB)} GiB",
+            "machine": f"{text(machine, 'system', where)} {text(machine, 'architecture', where)}, {positive(machine, 'cores', where)} cores",
         },
         sources={
             "commit": text(subject, "commit", where), "tree": text(subject, "tree", where), "key": text(subject, "keySha256", where),
@@ -172,6 +176,8 @@ def read_trial(directory: Path) -> Trial:
         checks=frozenset(checks),
         failed_checks=tuple(name for name, passed in checks.items() if not passed),
         processor=text(machine, "processor", where),
+        kernel=text(machine, "release", where),
+        ram_gib=positive(machine, "ramBytes", where) / GIB,
         outcome=outcome,
         detail=detail,
         seconds=(natural(clock, "stopNs", where) - natural(clock, "startNs", where)) / 1e9,
@@ -204,6 +210,13 @@ def differences(name: str, found: Iterable[Mapping[str, str]]) -> list[str]:
         f"- {name}: the trials differ in the {key}: {', '.join(f'`{value}`' for value in values)}"
         for key in (rows[0] if rows else ()) if len(values := sorted({row[key] for row in rows})) != 1
     ]
+
+
+def memory_differences(name: str, found: Iterable[Trial]) -> list[str]:
+    sizes = sorted(item.ram_gib for item in found)
+    if not sizes or sizes[-1] - sizes[0] <= SAME_MEMORY * sizes[-1]:
+        return []
+    return [f"- {name}: the trials differ in the memory: {sizes[0]:.1f} to {sizes[-1]:.1f} GiB"]
 
 
 def planned(design: trial.Design, trials: int) -> list[tuple[Cell, int]]:
@@ -253,6 +266,7 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     if len(places) != len(set(places)):
         raise HarnessError("DUPLICATE_TRIAL: two directories have the same subject, revision, arm and block")
     mixed = differences("all trials", [item.conditions for item in trials])
+    mixed += memory_differences("all trials", trials)
     mixed += differences("all valid trials", [{"Kast runtime": str(item.runtime)} for item in trials if item.valid])
     for cell, found in cells.items():
         mixed += differences(f"{cell.subject} {cell.revision} {cell.arm}", [item.sources for item in found])
@@ -291,10 +305,10 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
     lines += ["## Problems", "", *(problems or ["None. Each planned trial is valid, and the controls, the builds and the answer keys passed."])]
     lines += ["", "## Comparison", "", *compare(cells, design, not problems)]
-    lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 9]
     lines += [
         f"| {cell.subject} {cell.revision} {cell.arm} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
-        f"| {item.receipt[:600].replace('|', ' ')} | {'yes' if item.rate_limited else 'no'} | {item.processor} |"
+        f"| {item.receipt[:600].replace('|', ' ')} | {'yes' if item.rate_limited else 'no'} | {item.processor} | {item.kernel} | {item.ram_gib:.1f} |"
         for cell, found in sorted(cells.items(), key=lambda entry: (entry[0].subject, entry[0].revision, entry[0].arm)) for item in found
     ]
     if wanted < design.trials:

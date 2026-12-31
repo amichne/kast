@@ -130,11 +130,16 @@ class Sampler:
     @staticmethod
     def received() -> int:
         rows = [line.split(":", 1) for line in Path("/proc/net/dev").read_text().splitlines()[2:]]
-        return sum(int(values.split()[0]) for name, values in rows if name.strip() != "lo")
+        return received_bytes({name.strip(): int(values.split()[0]) for name, values in rows}, Path("/sys/class/net"))
 
     def watch(self) -> None:
         while not self.stopped.wait(SAMPLE_SECONDS):
             self.peak = max(self.peak, self.used_memory())
+
+
+def received_bytes(counters: Mapping[str, int], interfaces: Path) -> int:
+    """An Azure runner shows one network card twice: as `eth0`, and as a faster interface that has `eth0` as its master."""
+    return sum(count for name, count in counters.items() if name != "lo" and not (interfaces / name / "master").exists())
 
 
 def load_design() -> Design:

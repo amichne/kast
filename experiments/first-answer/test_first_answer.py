@@ -46,6 +46,9 @@ def only_these_settings(**values: str) -> AbstractContextManager[object]:
     return mock.patch.dict(os.environ, {"PATH": os.environ["PATH"], **values}, clear=True)
 
 
+MACHINE: Document = {"system": "Linux", "architecture": "x86_64", "processor": "P", "cores": 4, "ramBytes": 16_760_320_000, "release": "K"}
+
+
 def recorded(name: str) -> Evidence:
     return decode_evidence((HERE / "controls" / f"{name}.json").read_text(), name)
 
@@ -314,7 +317,7 @@ class ReportTest(unittest.TestCase):
             "kind": trial.MANIFEST_KIND, "harness": {"commit": "h", "changed": False}, "designDigest": trial.load_design().digest,
             "arm": "cold", "block": block, "requestedBuild": "b", "kast": {"commit": "b", "runtimeSha256": "r"},
             "subject": {"id": subject, "revision": revision, "commit": "c", "tree": "t", "keySha256": "k"},
-            "machine": {"system": "Linux", "architecture": "x86_64", "processor": "P", "cores": 4, "ramBytes": 16_760_320_000},
+            "machine": MACHINE,
             "toolchain": {"environment": {"ImageVersion": "1"}},
             "clock": {"startNs": 0, "stopNs": end}, "commands": [{"name": "answer", "start_ns": 0, "end_ns": end}],
             "resources": {"type": "NOT_MEASURED", "platform": "Darwin"}, "host": {"type": "NO_HOST_LOG"}, "rateLimited": False,
@@ -386,11 +389,11 @@ class ReportTest(unittest.TestCase):
 
     def test_trials_under_different_conditions_are_not_combined_and_keep_their_times(self) -> None:
         subject: Document = {"id": "kast", "revision": "base", "commit": "c", "tree": "t", "keySha256": "other"}
-        machine: Document = {"system": "Linux", "architecture": "x86_64", "processor": "P", "cores": 16, "ramBytes": 16_760_320_000}
         cases: dict[str, Document] = {
             "runner image": {"toolchain": {"environment": {"ImageVersion": "2"}}},
             "harness": {"harness": {"commit": "h", "changed": True}},
-            "machine": {"machine": machine},
+            "machine": {"machine": {**MACHINE, "cores": 16}},
+            "memory": {"machine": {**MACHINE, "ramBytes": 33_520_640_000}},
             "Kast build": {"requestedBuild": "x", "kast": {"commit": "x", "runtimeSha256": "r"}},
             "Kast runtime": {"kast": {"commit": "b", "runtimeSha256": "x"}},
             "key": {"subject": subject},
@@ -399,6 +402,13 @@ class ReportTest(unittest.TestCase):
             with self.subTest(name):
                 body = self.not_full(f"the trials differ in the {name}", [*self.full(), self.directory(2, 77, change=change)])
                 self.assertIn("| kast | base | cold | 2 of 2 | not combined | 100, 77 |", body)
+
+    def test_runners_of_two_clouds_with_nearly_equal_memory_are_combined(self) -> None:
+        # The two sizes come from run 52993417768, where one label gave a runner of Azure and one of AWS.
+        other: Document = {"machine": {**MACHINE, "ramBytes": 16_464_277_504, "release": "7.0.0-1018-aws"}}
+        body, full = self.report([*self.full()[1:], self.directory(change=other)])
+        self.assertTrue(full, body)
+        self.assertIn("| P | 7.0.0-1018-aws | 15.3 |", body)
 
     def test_a_trial_that_started_from_another_index_than_its_arm_is_not_valid(self) -> None:
         receipt: Document = {"rejected": [{"component": "WORKSPACE_INDEX", "reason": "MACHINE_DIFFERENT"}]}
@@ -411,7 +421,7 @@ class ReportTest(unittest.TestCase):
         again: Document = {"toolchain": {"environment": {"ImageVersion": "1", "GITHUB_RUN_ATTEMPT": "2"}}}
         self.not_full("from attempt 2 of the run", [*self.full()[1:], self.directory(change=again)])
         body, _ = self.report([*self.full()[1:], self.directory(change={"rateLimited": True})])
-        self.assertIn("| kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P |", body)
+        self.assertIn("| kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P | K | 15.6 |", body)
 
     def test_an_arm_is_faster_only_when_each_time_is_below_each_time_of_the_control_in_every_row(self) -> None:
         design = trial.load_design()
@@ -494,6 +504,12 @@ class ClockTest(unittest.TestCase):
         (delivered / "ide-host.json").write_text(json.dumps({"requiredHostedContract": {}}))
         with only_these_settings(HOME=str(self.root / "home"), PATH="/usr/bin:/bin"):
             self.assertEqual({"version": "1", "commit": "c", "runtimeSha256": "r", "ideBuild": "ABSENT"}, trial.installed())
+
+    def test_a_network_card_that_has_two_interfaces_is_counted_once(self) -> None:
+        (self.root / "net/eth0").mkdir(parents=True)
+        (self.root / "net/enP1s1").mkdir()
+        (self.root / "net/enP1s1/master").symlink_to(self.root / "net/eth0")
+        self.assertEqual(100, trial.received_bytes({"lo": 7, "eth0": 100, "enP1s1": 100}, self.root / "net"))
 
     def test_a_phase_that_exceeds_its_limit_fails_the_trial(self) -> None:
         record = self.run_trial("sleep 5", limit=1)
