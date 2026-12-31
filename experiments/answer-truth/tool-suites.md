@@ -369,6 +369,26 @@ question of a smaller model. A result here describes Haiku only, because a gain 
 - **Limit:** $20 of recorded cost.
 - **Also reported, with no claim:** the sign test on session time, the ratio of total costs, and each answer that is not trusted.
 
+### The Haiku run, stopped at 30 of 42 sessions
+
+The run started on 31 December 2026 at 19:16 UTC with the harness of `1f8c656`, and was stopped at 20:50 UTC on request, after 15 of its 21 pairs. A
+container restart at 19:50 UTC stopped one session before it wrote a result; that session ran again. [The table](tool-suites/haiku-2026-12-31.tsv) has
+each finished session. **The planned test needs all 21 pairs, so it is not decided.** The numbers below describe the 15 pairs that ran, with no claim.
+
+| | `kast` | `source` |
+| --- | ---: | ---: |
+| Trusted answers | 9 | 1 |
+| Not trusted | 3 cautious, 2 misleading, 1 warned | 1 cautious, 3 misleading, 10 warned |
+| Total session time | 44.0 min | 33.7 min |
+| Cost | $1.75 | $1.91 |
+
+- **Pairs:** 8 for `kast` and none against.
+- **Why two `kast` answers were wrong:** in `library-uses-sequences` and `library-uses-to-list`, `kast recipe collect --library` returned one row for each
+  imported version of the standard library, as [the recipe](../../agent-tools/skills/kast/recipes.md) says. The agent took the uses of one row, so it
+  missed every use in `connect/ksp-generator`, which imports another version. In 63 Sonnet sessions this did not happen.
+- **Cautious `kast` answers:** in `library-uses-first`, `type-facts-core-lens-specs` and `type-facts-core-routing` the list was exact, but the agent did
+  not call it complete.
+
 ### Opus: the plan
 
 Written on 31 December 2026, after the medium-effort result and before this run starts. Three Sonnet runs found more trusted answers with Kast. A stronger
