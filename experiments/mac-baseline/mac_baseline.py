@@ -396,6 +396,7 @@ def lifecycle(settings: Settings, subject: Subject, kast: Kast, first: CompleteA
     _ = kast.run(settings.checkout, "stop", "--workspace", str(settings.checkout))
     with clock.phase("answer after stop"):
         resumed = kast.ask(settings.checkout, subject, subject.known_use)
+    document["answer after stop"] = view(resumed)
     checks["the answer after a stop is equal"] = resumed == first
     sibling = settings.checkout.with_name(f"{settings.checkout.name}-sibling")
     _ = run((tool("git"), "worktree", "add", "--quiet", "--detach", str(sibling), subject.revision), settings.checkout)

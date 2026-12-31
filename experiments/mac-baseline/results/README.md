@@ -1,0 +1,39 @@
+# Results
+
+Each directory holds the evidence files of one workflow run and has its number. This command prints the comparison again:
+
+```sh
+mise run mac-baseline:report experiments/mac-baseline/results/52986629870
+```
+
+## Run 52986629870, 2026-12-31
+
+[The run](https://github.com/amichne/kast/actions/runs/52986629870) used the Kast build of a01b349599e95c07e9c862d3ace14433570b2052 on standard hosted `macos-15` runners with 3 processors and 7 GB of memory. Each row is **one trial on one runner**, so the times are observations and no comparison. Runners differ: the same refresh of all files took 1.9 seconds on one and 19.8 seconds on another.
+
+The clock starts when the pinned checkout is complete. It stops at the first complete answer. It contains the download of the baseline, the installation of Kast, the restore, the preparation and the query. The restored jobs downloaded the Mac baseline and the Linux baseline together, so their download was larger than a user needs.
+
+| Subject | Arm | Gradle files restored | First answer | Preparation | Uses |
+| --- | --- | --- | --- | --- | --- |
+| Kast | `cold` | No | 745.7 s | 672.3 s | 44 |
+| Kast | `index` | Yes | 416.4 s | 262.5 s | 44 |
+| Kast | `model` | Yes | 178.7 s | 66.1 s | 44 |
+| Kast | `project` | Yes | 235.9 s | 41.1 s | 44 |
+| Kast | `linux-gradle` | Yes, from Linux | 416.8 s | 246.4 s | 44 |
+| KotlinPoet | `cold` | No | 208.7 s | 147.0 s | 548 |
+| KotlinPoet | `index` | Yes | 149.9 s | 71.0 s | 548 |
+| KotlinPoet | `model` | Yes | 121.4 s | 40.1 s | 548 |
+| KotlinPoet | `project` | Yes | 152.2 s | 44.5 s | 548 |
+| KotlinPoet | `linux-gradle` | Yes, from Linux | 181.6 s | 70.4 s | 548 |
+
+What the run shows:
+
+- Every first answer is complete and equal to the cold answer of its subject.
+- Imports for another home, from Linux and with a damaged byte failed and wrote no seed.
+- The artifact hosts were blocked before the restored workspaces were opened, so the contract's Gradle paths are sufficient for both subjects. The parts that only `project` restores are not necessary.
+- A Gradle home from Linux gave correct first answers on a Mac at the same absolute path.
+
+What failed or stays open:
+
+- In Kast's `linux-gradle` job, the first query after a stop ended with `DEADLINE_EXCEEDED`. [Issue 2101](https://github.com/amichne/kast/issues/2101) has the cause, which does not depend on the baseline. The job is red for this reason.
+- The `model` and `project` jobs indexed 20,686 to 26,258 JDK files again. The build precedes [the fix](https://github.com/amichne/kast/pull/2098).
+- The job "Compare with the cold answers" is green, although a check failed. Its step had no `pipefail`. The workflow now sets it.

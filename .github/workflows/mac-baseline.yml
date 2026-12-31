@@ -11,6 +11,7 @@ on:
       - config/ci/tasks/mac-baseline.toml
       - experiments/mac-baseline/**
       - '!experiments/mac-baseline/*.md'
+      - '!experiments/mac-baseline/results/**'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  MAC_BASELINE_BUILD: a01b349599e95c07e9c862d3ace14433570b2052
+  MAC_BASELINE_BUILD: d1b2a2601dcadb6753424cae0ba7628f006e7005
   # Linux creates this path too, so a Linux index differs from a Mac index only in its platform.
   MAC_BASELINE_HOME: /Users/Shared/kast-baseline
   MAC_BASELINE_BLOCK: hosts
@@ -173,4 +174,6 @@ jobs:
         with:
           pattern: evidence-*
           path: build/mac-baseline/evidence
-      - run: mise run mac-baseline:report build/mac-baseline/evidence | tee -a "$GITHUB_STEP_SUMMARY"
+      # An explicit bash sets pipefail, so tee cannot hide a failed check.
+      - shell: bash
+        run: mise run mac-baseline:report build/mac-baseline/evidence | tee -a "$GITHUB_STEP_SUMMARY"

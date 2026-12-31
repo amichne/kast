@@ -70,7 +70,7 @@ def pipe(first: Sequence[str], second: Sequence[str]) -> None:
 class Clock:
     """Seconds of each named phase, in the order in which they ran."""
 
-    phases: dict[str, float] = field(default_factory=dict)
+    phases: dict[str, float] = field(default_factory=lambda: dict[str, float]())
 
     @contextmanager
     def phase(self, name: str) -> Iterator[None]:
