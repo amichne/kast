@@ -92,6 +92,7 @@ A push runs one trial of each row. Its report says that it is not the measuremen
 The rule was written before the first comparison, and `comparison` in [`design.json`](design.json) holds its values.
 An arm is `FASTER` only when, for each platform, subject and revision that has the arm, each of its times is below each time of the control arm. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
 
+- The two arms of a row must share at least one kind of machine, which is a processor of one cloud. A hosted runner can come from two clouds, and nobody can select it. Without a shared kind, the difference can be the one between the machines.
 - With 6 trials of each arm, chance alone gives this in one row in 1 of 924 cases.
 - A trial that is not valid, or that met HTTP 429, makes the result `NOT_SHOWN`. Do not replace that trial. Run all trials of all arms again, and keep the first run.
 - Do not add trials to a result that is `NOT_SHOWN`.

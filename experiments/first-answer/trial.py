@@ -77,10 +77,15 @@ class Arm:
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
-    """An arm is faster than `control` only when each of its times is below each time of the control, in every row."""
+    """An arm is faster than `control` only when each of its times is below each time of the control, in every row.
+
+    The two arms of a row must also share this number of kinds of machine. Hosted runners come from several clouds and
+    processors, so without a shared kind the difference can be the one between the machines.
+    """
 
     control: str
     trials: int
+    shared_machine_kinds: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,8 +184,8 @@ def load_design() -> Design:
                 raise ContractError(f"{where}.arms.{name}.phases: {target!r} is not a platform")
             phases[target] = decode_phases(items, f"{where}.arms.{name}.phases.{target}")
         arms[name] = Arm(phases, text(arm, "startsFrom", f"{where}.arms.{name}"))
-    rule = closed_object(root["comparison"], frozenset({"control", "trials"}), f"{where}.comparison")
-    comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where))
+    rule = closed_object(root["comparison"], frozenset({"control", "trials", "sharedMachineKinds"}), f"{where}.comparison")
+    comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where), positive(rule, "sharedMachineKinds", where))
     if comparison.control not in arms:
         raise ContractError(f"{where}.comparison.control: {comparison.control!r} is not an arm")
     for name, arm in arms.items():

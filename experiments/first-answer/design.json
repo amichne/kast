@@ -31,7 +31,7 @@
       }
     }
   },
-  "comparison": {"control": "cold", "trials": 6},
+  "comparison": {"control": "cold", "trials": 6, "sharedMachineKinds": 1},
   "emptyBefore": [
     ".gradle", ".m2", ".konan", ".local/bin/kast", ".local/share/kast", ".local/share/kast-workspaces", ".local/share/JetBrains", ".cache/JetBrains",
     "Library/Application Support/JetBrains", "Library/Caches/JetBrains"

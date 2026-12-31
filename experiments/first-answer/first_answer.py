@@ -86,6 +86,11 @@ class Trial:
     peak_gib: float | None
 
     @property
+    def machine_kind(self) -> tuple[str, str]:
+        """The processor and the cloud, which is the last part of a kernel name such as `7.0.0-1018-aws`."""
+        return self.processor, self.kernel.rpartition("-")[2]
+
+    @property
     def valid(self) -> bool:
         return self.outcome == Verdict.MATCHED.name
 
@@ -258,6 +263,8 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: b
                 slower.append(f"{name} has a trial that a server slowed with HTTP 429")
             elif max(item.seconds for item in candidate) >= min(item.seconds for item in control):
                 slower.append(f"{name} has a time of `{arm}` that is not below each time of `{rule.control}`")
+            elif len({item.machine_kind for item in candidate} & {item.machine_kind for item in control}) < rule.shared_machine_kinds:
+                slower.append(f"{name} has no processor of one cloud that ran both arms, so the machines can be the cause")
         if not full:
             slower.append("the result is not full")
         lines.append(f"- `{arm}` against `{rule.control}`: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))

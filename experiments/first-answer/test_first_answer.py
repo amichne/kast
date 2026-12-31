@@ -438,7 +438,7 @@ class ReportTest(unittest.TestCase):
     def test_an_arm_is_faster_only_when_each_time_is_below_each_time_of_the_control_in_every_row(self) -> None:
         design = trial.load_design()
         cold = design.arms["cold"]
-        design = replace(design, trials=2, arms={"cold": cold, "warm": trial.Arm({"linux-x64": ()}, cold.starts_from)}, comparison=trial.Comparison("cold", 2))
+        design = replace(design, trials=2, arms={"cold": cold, "warm": trial.Arm({"linux-x64": ()}, cold.starts_from)}, comparison=trial.Comparison("cold", 2, 1))
         times = {"cold": (100, 90), "warm": (80, 70)}
 
         def verdict(change: Callable[[Path], None] = lambda _: None) -> str:
@@ -465,11 +465,22 @@ class ReportTest(unittest.TestCase):
             manifest = directory / "manifest.json"
             manifest.write_text(manifest.read_text().replace("MATCHED", "STALE"))
 
+        def one_on_another_cloud(directory: Path) -> None:
+            manifest = json.loads((directory / "manifest.json").read_text())
+            (directory / "manifest.json").write_text(json.dumps({**manifest, "machine": {**MACHINE, "release": "7.0.0-1018-aws"}}))
+
+        def all_on_another_cloud(directory: Path) -> None:
+            for path in directory.parent.glob("linux-x64-kotlinpoet-edit-*"):
+                if json.loads((path / "manifest.json").read_text())["arm"] == "warm":
+                    one_on_another_cloud(path)
+
         with mock.patch.object(trial, "load_design", return_value=design):
             self.assertIn("**FASTER** in every row", verdict())
             self.assertIn("**NOT_SHOWN**: linux-x64 kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
             self.assertIn("HTTP 429", verdict(limited))
             self.assertIn("the result is not full", verdict(stale))
+            self.assertIn("**FASTER** in every row", verdict(one_on_another_cloud))
+            self.assertIn("**NOT_SHOWN**: linux-x64 kotlinpoet edit has no processor of one cloud", verdict(all_on_another_cloud))
 
     def test_the_same_trial_twice_is_refused(self) -> None:
         with self.assertRaisesRegex(HarnessError, "DUPLICATE_TRIAL"):
@@ -489,7 +500,7 @@ class DesignTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch) / "design.json"
             for expected, (arms, control) in cases.items():
-                path.write_text(json.dumps({**json.loads(trial.DESIGN.read_text()), "arms": arms, "comparison": {"control": control, "trials": 6}}))
+                path.write_text(json.dumps({**json.loads(trial.DESIGN.read_text()), "arms": arms, "comparison": {"control": control, "trials": 6, "sharedMachineKinds": 1}}))
                 with self.subTest(expected), mock.patch.object(trial, "DESIGN", path), self.assertRaisesRegex(ContractError, expected):
                     trial.load_design()
 
