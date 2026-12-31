@@ -259,6 +259,41 @@ class SelectionTest(unittest.TestCase):
                 publication.policy(json.dumps(fields).encode())
             self.assertEqual(caught.exception.failure, Failure.POLICY_INCOMPLETE)
 
+    def test_only_a_portable_model_keeps_the_planted_secret_out_of_its_inputs(self) -> None:
+        policy = {"prepare": ["compileKotlin"], "readiness": {"name": "charge", "file": "a.kt"}}
+        inputs = {"gradle.properties", "init.d/planted.gradle"}
+        for fields, expected in (({}, inputs), ({"gradleModel": False}, inputs), ({"gradleModel": True}, set())):
+            with self.subTest(fields=fields), tempfile.TemporaryDirectory() as directory:
+                home, checkout = Path(directory, "home"), Path(directory, "checkout")
+                subprocess.run(["git", "init", "--quiet", checkout], check=True)
+                model = publication.policy(json.dumps(policy | fields).encode())
+                subprocess.run(
+                    [ROOT / "config/workspace-baseline/plant", "kast-planted-1234", checkout, model],
+                    check=True,
+                    env=os.environ | {"HOME": str(home)},
+                )
+                found = {
+                    str(file.relative_to(directory))
+                    for file in Path(directory).rglob("*")
+                    if file.is_file() and "kast-planted-1234" in file.read_text(errors="replace")
+                }
+                gradle = "home/.local/share/kast-workspaces/shared/gradle"
+                self.assertEqual(
+                    {f"{gradle}/{name}" for name in expected | {"planted.txt", "enterprise/keys.properties"}},
+                    {name for name in found if name.startswith(gradle)},
+                )
+                elsewhere = {f"home/.gradle/{name}" for name in inputs} | {
+                    "checkout/.git/config",
+                    "home/.claude/planted.json",
+                    "home/.codex/planted.json",
+                    "home/.config/gh/planted.yml",
+                    "home/.docker/planted.json",
+                    "home/.git-credentials",
+                    "home/.m2/settings.xml",
+                    "home/.ssh/id_planted",
+                }
+                self.assertEqual(elsewhere, {name for name in found if not name.startswith(gradle)})
+
     def test_an_unreadable_repository_does_not_count_as_public(self) -> None:
         with self.assertRaises(Rejection):
             publication.select(INPUTS, {"default_branch": "trunk"})

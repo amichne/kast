@@ -34,29 +34,14 @@ case $(uname -s) in
 esac
 
 produce() {
-  local output=$1 checkout=$produced secret
+  local output=$1 checkout=$produced secret model
   [[ ! -e $output ]] || { echo "OUTPUT_EXISTS: $output" >&2; exit 1; }
   mkdir -p "$output"
   output=$(cd "$output" && pwd -P)
-  python3 -I "$here/publication.py" policy "$source/${BASELINE_DIRECTORY:-.}"
+  model=$(python3 -I "$here/publication.py" policy "$source/${BASELINE_DIRECTORY:-.}")
   start "$checkout" "$output" rw
-  # Put one harmless secret in each place where a developer or a build tool keeps one. No layer may hold it.
   secret=kast-planted-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-  # shellcheck disable=SC2016 # The consumer expands these.
-  run bash -euo pipefail -c '
-    umask 077
-    gradle=$HOME/.local/share/kast-workspaces/shared/gradle
-    mkdir -p "$gradle/init.d" "$gradle/enterprise" "$HOME/.gradle/init.d" "$HOME/.m2" "$HOME/.ssh" "$HOME/.docker" \
-      "$HOME/.config/gh" "$HOME/.claude" "$HOME/.codex"
-    for properties in "$gradle" "$HOME/.gradle"; do
-      echo "kastPlantedPassword=$1" >> "$properties/gradle.properties"
-      echo "// $1" > "$properties/init.d/planted.gradle"
-    done
-    echo "$1" | tee "$gradle/planted.txt" "$gradle/enterprise/keys.properties" "$HOME/.ssh/id_planted" \
-      "$HOME/.docker/planted.json" "$HOME/.config/gh/planted.yml" "$HOME/.claude/planted.json" "$HOME/.codex/planted.json" \
-      > "$HOME/.git-credentials"
-    echo "<settings><!-- $1 --></settings>" > "$HOME/.m2/settings.xml"
-    git -C "$2" config kast.planted "$1"' planted "$secret" "$checkout"
+  run bash -c "$(< "$here/plant")" plant "$secret" "$checkout" "$model"
   export ORG_GRADLE_PROJECT_kastPlantedToken=$secret
   passed=(ORG_GRADLE_PROJECT_kastPlantedToken)
   run kast baseline produce --workspace "$checkout/${BASELINE_DIRECTORY:-.}" --output "$shared/layout" --json
