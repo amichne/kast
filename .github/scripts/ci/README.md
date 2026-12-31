@@ -76,7 +76,8 @@ The `.githooks/pre-push` hook rejects a direct push to `main` before the ruleset
 ### Keep the agent tools in the host model
 
 `mise run ci:host-model` runs [`host_model.py`](host_model.py) in the `Select validation scope` job, so no scope omits it.
-It runs `xchg check` on each host tree in `TREES`: today the Codex catalog `.agents/plugins/marketplace.json` with `agent-tools/`.
+It runs `xchg check` on the root directory of each host tree in `TREES`. Today that is the repository root, with the Codex catalog `.agents/plugins/marketplace.json` and `agent-tools/`.
+The host defines where the catalog is below that root. A test fails when a tracked `marketplace.json` belongs to no tree in `TREES`.
 It fails when the tree is `NOT_NORMAL` or `REJECTED`, and when the findings differ from the exact list in `TREES`.
 [`config/ci/xchg.json`](../../../config/ci/xchg.json) pins the commit of [xchg](https://github.com/amichne/xchg). To move it, change the commit and run the task.
 

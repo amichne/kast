@@ -19,7 +19,7 @@ import tempfile
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Protocol, TypeGuard
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -30,6 +30,13 @@ TIMEOUT_SECONDS = 60
 
 class Host(StrEnum):
     CODEX = "codex"
+
+
+def catalog_below(host: Host) -> str:
+    """The one place, below the root of a tree, where the host and xchg look for its catalog."""
+    match host:
+        case Host.CODEX:
+            return ".agents/plugins/marketplace.json"
 
 
 class FindingCode(StrEnum):
@@ -55,12 +62,16 @@ class Finding:
 @dataclass(frozen=True, slots=True)
 class Tree:
     host: Host
-    catalog: str
+    root: PurePosixPath  # below this repository; xchg receives this directory
     findings: tuple[Finding, ...]
+
+    @property
+    def catalog(self) -> str:
+        return str(self.root / catalog_below(self.host))
 
 
 # Each host tree in this repository, with the exact findings that it may produce.
-TREES = (Tree(Host.CODEX, ".agents/plugins/marketplace.json", ()),)
+TREES = (Tree(Host.CODEX, PurePosixPath("."), ()),)
 
 
 # --- Outcomes -----------------------------------------------------------------------------------
@@ -287,11 +298,11 @@ def fetch(pin: Pin, directory: Path, executor: Executor) -> ToolFailed | None:
 
 def check(tree: Tree, launcher: Path, executor: Executor) -> Outcome:
     completed = executor(("uv", "run", "--locked", "--script", str(launcher),
-                          "check", "--from", tree.host.value, "--source", str(ROOT)), ROOT)
+                          "check", "--from", tree.host.value, "--source", str(ROOT / tree.root)), ROOT)
     return completed if isinstance(completed, ToolFailed) else decide(tree, read_report(completed))
 
 
-def outcomes(executor: Executor) -> tuple[Outcome, ...]:
+def outcomes(executor: Executor, trees: tuple[Tree, ...]) -> tuple[Outcome, ...]:
     try:
         document = (ROOT / PIN).read_bytes()
     except OSError as error:
@@ -304,11 +315,11 @@ def outcomes(executor: Executor) -> tuple[Outcome, ...]:
         failed = fetch(pin, directory, executor)
         if failed is not None:
             return (failed,)
-        return tuple(check(tree, directory / "launch.py", executor) for tree in TREES)
+        return tuple(check(tree, directory / "launch.py", executor) for tree in trees)
 
 
-def main(executor: Executor = execute) -> int:
-    found = outcomes(executor)
+def main(executor: Executor = execute, trees: tuple[Tree, ...] = TREES) -> int:
+    found = outcomes(executor, trees)
     for outcome in found:
         print(describe(outcome), flush=True)
     return 0 if all(isinstance(outcome, Checked) for outcome in found) else 1

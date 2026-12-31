@@ -12,7 +12,7 @@ import subprocess
 import tomllib
 import unittest
 from contextlib import redirect_stdout
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -74,7 +74,7 @@ CONFLICT = (
 UV_NOTICE = "warning: The `UV_NATIVE_TLS` environment variable is deprecated.\n"
 
 FINDING = Finding("", FindingCode.DUPLICATE_NAME, "kast", "Skill registered by kast and kast-two")
-CODEX = Tree(Host.CODEX, ".agents/plugins/marketplace.json", ())
+CODEX = Tree(Host.CODEX, PurePosixPath("."), ())
 COMMIT = "25712ccfc2e43d614b50a96f08b1a8f4d0046d22"
 REPOSITORY = "https://github.com/amichne/xchg.git"
 
@@ -86,7 +86,7 @@ def pin(**changes: object) -> bytes:
 class DecisionTest(unittest.TestCase):
     def test_a_tree_in_the_model_with_the_expected_findings_passes(self) -> None:
         self.assertEqual(Checked(Host.CODEX, 1, ()), decide(CODEX, read_report(Completed(0, CHECKED, UV_NOTICE))))
-        expected = Tree(Host.CODEX, CODEX.catalog, (FINDING,))
+        expected = Tree(Host.CODEX, CODEX.root, (FINDING,))
         self.assertEqual(Checked(Host.CODEX, 2, (FINDING,)), decide(expected, read_report(Completed(0, DUPLICATE, ""))))
 
     def test_an_unexpected_finding_fails(self) -> None:
@@ -94,7 +94,7 @@ class DecisionTest(unittest.TestCase):
 
     def test_an_expected_finding_that_is_gone_fails(self) -> None:
         # Otherwise the entry would admit the same finding again later.
-        expected = Tree(Host.CODEX, CODEX.catalog, (FINDING,))
+        expected = Tree(Host.CODEX, CODEX.root, (FINDING,))
         self.assertEqual(FindingsDiffer(Host.CODEX, (), (FINDING,)), decide(expected, read_report(Completed(0, CHECKED, ""))))
 
     def test_a_tree_that_projection_changes_is_not_normal(self) -> None:
@@ -165,10 +165,10 @@ FETCHED = (OK, OK, OK)
 
 
 class GateTest(unittest.TestCase):
-    def gate(self, script: Script) -> tuple[int, str]:
+    def gate(self, script: Script, trees: tuple[Tree, ...] = TREES) -> tuple[int, str]:
         output = io.StringIO()
         with redirect_stdout(output):
-            code = main(executor=script)
+            code = main(executor=script, trees=trees)
         self.assertEqual([], script.answers)
         return code, output.getvalue()
 
@@ -179,6 +179,13 @@ class GateTest(unittest.TestCase):
         assert isinstance(selected, Pin), selected
         self.assertEqual((selected.repository, selected.commit), script.commands[1][-2:])
         self.assertEqual(("check", "--from", "codex", "--source", str(ROOT)), script.commands[-1][-5:])
+
+    def test_a_nested_tree_is_checked_at_its_own_root(self) -> None:
+        nested = Tree(Host.CODEX, PurePosixPath("examples/two"), ())
+        self.assertEqual("examples/two/.agents/plugins/marketplace.json", nested.catalog)
+        script = Script(*FETCHED, Completed(0, CHECKED, ""), Completed(0, CHECKED, ""))
+        self.assertEqual(0, self.gate(script, (CODEX, nested))[0])
+        self.assertEqual([str(ROOT), str(ROOT / "examples/two")], [command[-1] for command in script.commands[-2:]])
 
     def test_each_failure_exits_1_and_names_its_cause(self) -> None:
         for expected, answer in {
