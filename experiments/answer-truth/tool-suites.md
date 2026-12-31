@@ -369,6 +369,19 @@ question of a smaller model. A result here describes Haiku only, because a gain 
 - **Limit:** $20 of recorded cost.
 - **Also reported, with no claim:** the sign test on session time, the ratio of total costs, and each answer that is not trusted.
 
+### Opus: the plan
+
+Written on 31 December 2026, after the medium-effort result and before this run starts. Three Sonnet runs found more trusted answers with Kast. A stronger
+model may read source well enough to close that gap, so this run asks the same question of Opus.
+
+**Hypothesis:** with Opus (`claude-opus-5-6`) at low effort, `kast` gives more trusted answers than `source`.
+
+- **Test:** exact McNemar test on the 21 pairs, p < 0.05, one-sided, as in [the repeat](#repeat-the-plan).
+- **Sessions:** block `pairs` only, 42 sessions with seed `20261235`, on a second machine. Arms, cases, Kast 0.0.6463, effort, harness and rules stay those of
+  the first run.
+- **Limit:** $80 of recorded cost.
+- **Also reported, with no claim:** the sign test on session time, the ratio of total costs, and each answer that is not trusted.
+
 ## Screen on Sonnet, 29 December 2026
 
 This is a screen: one session for each arm on 13 of the 32 cases, at low effort. It decides which suites to run. It is no result to quote,
