@@ -20,7 +20,7 @@ from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Protocol, TypeGuard
 
 ROOT = Path(__file__).resolve().parents[3]
 PIN = "config/ci/xchg.json"
@@ -132,12 +132,20 @@ class Rejection:
     message: str
 
 
-def json_object(value: object) -> dict[str, object]:
+def mapping(value: object) -> TypeGuard[dict[object, object]]:
+    return isinstance(value, dict)
+
+
+def sequence(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def json_object(value: object) -> dict[object, object]:
     """The fields of a decoded JSON object; any other value has none, so no reader below accepts it."""
-    return cast(dict[str, object], value) if isinstance(value, dict) else {}
+    return value if mapping(value) else {}
 
 
-def parse(text: str | bytes) -> dict[str, object]:
+def parse(text: str | bytes) -> dict[object, object]:
     try:
         return json_object(json.loads(text))
     except ValueError:
@@ -166,9 +174,9 @@ def read_finding(value: object) -> Finding | None:
 
 def read_findings(value: object) -> tuple[Finding, ...] | None:
     """Every finding, or None when one of them is not readable."""
-    if not isinstance(value, list):
+    if not sequence(value):
         return None
-    read = [read_finding(item) for item in cast(list[object], value)]
+    read = [read_finding(item) for item in value]
     findings = tuple(finding for finding in read if finding is not None)
     return findings if len(findings) == len(read) else None
 
