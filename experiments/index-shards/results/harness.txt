@@ -1,0 +1,54 @@
+== rec-jdk load 3.98 9.65
+   {'readyMs': 27248, 'readyCpuMs': 77560, 'shardOpenMs': 0, 'hashMs': 549, 'served': 0, 'withoutContent': 0, 'computed': 207699, 'disagreed': 0, 'mapMs': 8755, 'decodeMs': 0, 'updateMs': 5967, 'scannedQueued': [(26607, 26217)], 'indexingMs': [20547], 'refused': 0, 'errors': 0}
+== rec-lib load 4.45 9.22
+   {'readyMs': 50972, 'readyCpuMs': 146340, 'shardOpenMs': 0, 'hashMs': 1084, 'served': 0, 'withoutContent': 0, 'computed': 452135, 'disagreed': 0, 'mapMs': 22897, 'decodeMs': 0, 'updateMs': 12157, 'scannedQueued': [(56784, 56758)], 'indexingMs': [44046], 'refused': 0, 'errors': 0}
+== rec-newbig load 6.49 9.03
+   {'readyMs': 27573, 'readyCpuMs': 93130, 'shardOpenMs': 0, 'hashMs': 620, 'served': 0, 'withoutContent': 0, 'computed': 208674, 'disagreed': 0, 'mapMs': 14946, 'decodeMs': 0, 'updateMs': 6920, 'scannedQueued': [(26243, 26208), (26251, 26216)], 'indexingMs': [20571, 1], 'refused': 0, 'errors': 0}
+== base-1 load 5.81 8.64
+   {'readyMs': 41104, 'readyCpuMs': 148770, 'files': 83321, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967)], 'indexingMs': [34138], 'refused': 0, 'errors': 0}
+== serve-1 load 3.97 7.42
+   {'readyMs': 36344, 'readyCpuMs': 125470, 'files': 83321, 'shardOpenMs': 1609, 'hashMs': 1209, 'served': 659770, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 11995, 'updateMs': 15837, 'scannedQueued': [(83383, 82967)], 'indexingMs': [28866], 'refused': 0, 'errors': 0}
+== entry-1 load 2.83 6.30
+   {'readyMs': 29656, 'readyCpuMs': 98180, 'files': 83321, 'shardOpenMs': 3086, 'hashMs': 0, 'served': 0, 'withoutContent': 659770, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 12215, 'updateMs': 15832, 'scannedQueued': [(83383, 0)], 'indexingMs': [], 'refused': 0, 'errors': 0}
+== coh-1 load 1.99 5.24
+   {'readyMs': 4056, 'readyCpuMs': 14310, 'files': 83321, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967), (83383, 0)], 'indexingMs': [34138], 'refused': 0, 'errors': 0}
+== cohbig-1 load 1.88 4.62
+   {'readyMs': 21549, 'readyCpuMs': 78220, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967), (83005, 26208)], 'indexingMs': [34138, 16530], 'refused': 0, 'errors': 0}
+== entrybig-1 load 3.09 4.70
+   {'readyMs': 28413, 'readyCpuMs': 97120, 'shardOpenMs': 3678, 'hashMs': 0, 'served': 0, 'withoutContent': 656565, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 11642, 'updateMs': 15348, 'scannedQueued': [(83005, 0)], 'indexingMs': [], 'refused': 0, 'errors': 0}
+== cohshard-1 load 3.90 4.75
+   {'readyMs': 18750, 'readyCpuMs': 53630, 'shardOpenMs': 718, 'hashMs': 0, 'served': 0, 'withoutContent': 208610, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 5210, 'updateMs': 4293, 'scannedQueued': [(83383, 82967), (83005, 0)], 'indexingMs': [34138], 'refused': 0, 'errors': 0}
+== base-2 load 4.09 4.74
+   {'readyMs': 40513, 'readyCpuMs': 146540, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967)], 'indexingMs': [33928], 'refused': 0, 'errors': 0}
+== serve-2 load 5.02 4.91
+   {'readyMs': 32149, 'readyCpuMs': 117910, 'shardOpenMs': 503, 'hashMs': 1217, 'served': 659770, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 11673, 'updateMs': 15607, 'scannedQueued': [(83383, 82967)], 'indexingMs': [25944], 'refused': 0, 'errors': 0}
+== entry-2 load 5.44 5.03
+   {'readyMs': 29185, 'readyCpuMs': 97980, 'shardOpenMs': 3549, 'hashMs': 0, 'served': 0, 'withoutContent': 659770, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 11821, 'updateMs': 16306, 'scannedQueued': [(83383, 0)], 'indexingMs': [], 'refused': 0, 'errors': 0}
+== coh-2 load 5.18 5.04
+   {'readyMs': 4463, 'readyCpuMs': 15950, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967), (83383, 0)], 'indexingMs': [34138], 'refused': 0, 'errors': 0}
+== cohbig-2 load 5.36 5.08
+   {'readyMs': 23360, 'readyCpuMs': 83310, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967), (83005, 26208)], 'indexingMs': [34138, 17078], 'refused': 0, 'errors': 0}
+== entrybig-2 load 5.02 5.02
+   {'readyMs': 32249, 'readyCpuMs': 101100, 'shardOpenMs': 5030, 'hashMs': 0, 'served': 0, 'withoutContent': 656565, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 12115, 'updateMs': 15836, 'scannedQueued': [(83005, 0)], 'indexingMs': [], 'refused': 0, 'errors': 0}
+== cohshard-2 load 4.97 5.02
+   {'readyMs': 17511, 'readyCpuMs': 49920, 'shardOpenMs': 655, 'hashMs': 0, 'served': 0, 'withoutContent': 208610, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 4682, 'updateMs': 3978, 'scannedQueued': [(83383, 82967), (83005, 0)], 'indexingMs': [34138], 'refused': 0, 'errors': 0}
+== base-3 load 4.63 4.94
+   {'readyMs': 38202, 'readyCpuMs': 137650, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967)], 'indexingMs': [31706], 'refused': 0, 'errors': 0}
+== serve-3 load 4.80 4.97
+   {'readyMs': 38351, 'readyCpuMs': 133260, 'shardOpenMs': 1668, 'hashMs': 1261, 'served': 659770, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 12880, 'updateMs': 17035, 'scannedQueued': [(83383, 82967)], 'indexingMs': [30684], 'refused': 0, 'errors': 0}
+== entry-3 load 5.13 5.08
+   {'readyMs': 44223, 'readyCpuMs': 92820, 'shardOpenMs': 4174, 'hashMs': 0, 'served': 0, 'withoutContent': 659770, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 11336, 'updateMs': 13832, 'scannedQueued': [(83383, 0)], 'indexingMs': [], 'refused': 0, 'errors': 0}
+== coh-3 load 8.13 5.90
+   {'readyMs': 6122, 'readyCpuMs': 15300, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967), (83383, 0)], 'indexingMs': [34138], 'refused': 0, 'errors': 0}
+== cohbig-3 load 7.73 5.89
+   {'readyMs': 47723, 'readyCpuMs': 80260, 'shardOpenMs': 0, 'hashMs': 0, 'served': 0, 'withoutContent': 0, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 0, 'updateMs': 0, 'scannedQueued': [(83383, 82967), (83005, 26208)], 'indexingMs': [34138, 37993], 'refused': 0, 'errors': 0}
+== entrybig-3 load 10.69 6.99
+   {'readyMs': 51579, 'readyCpuMs': 94120, 'shardOpenMs': 5815, 'hashMs': 0, 'served': 0, 'withoutContent': 656565, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 11971, 'updateMs': 14464, 'scannedQueued': [(83005, 0)], 'indexingMs': [], 'refused': 0, 'errors': 0}
+== cohshard-3 load 11.62 8.07
+   {'readyMs': 26815, 'readyCpuMs': 51920, 'shardOpenMs': 1132, 'hashMs': 0, 'served': 0, 'withoutContent': 208610, 'computed': 0, 'disagreed': 0, 'mapMs': 0, 'decodeMs': 5536, 'updateMs': 4827, 'scannedQueued': [(83383, 82967), (83005, 0)], 'indexingMs': [34138], 'refused': 0, 'errors': 0}
+serve-1 ANSWERS SAME
+entry-1 ANSWERS SAME
+coh-1 DIFF 28595
+
+After the fix in lab.sh that drops global-model-cache (load 10.0)
+coh: readyMs 12907, readyCpuMs 17120, 0 files queued, answers SAME as cold
