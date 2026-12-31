@@ -58,22 +58,26 @@ internal sealed interface BaselineRequest {
     data class Indexing(override val workspace: Path) : BaselineRequest
 
     companion object {
-        fun parse(arguments: List<String>): BaselineRequest =
-            try {
-                when {
-                    arguments.size == 3 && arguments[1] == "describe" -> Describe(path(arguments[2]))
-                    arguments.size == 3 && arguments[1] == "indexing" -> Indexing(path(arguments[2]))
-                    arguments.size == 4 && arguments[1] == "assess" ->
-                        Assess(path(arguments[2]), path(arguments[3]))
-                    arguments.size == 4 && arguments[1] == "compose" ->
-                        Compose(path(arguments[2]), path(arguments[3]))
-                    arguments.size == 5 && arguments[1] == "import" ->
-                        Import(path(arguments[2]), path(arguments[3]), arguments[4].toLong())
-                    else -> throw ManagementRejected("baseline-protocol", "invalid request")
+        fun parse(arguments: List<String>): BaselineRequest {
+            val operands = arguments.drop(2).iterator()
+            fun next(): String = if (operands.hasNext()) operands.next() else throw invalid
+            val request =
+                when (arguments.getOrNull(1)) {
+                    "describe" -> Describe(path(next()))
+                    "indexing" -> Indexing(path(next()))
+                    "assess" -> Assess(path(next()), path(next()))
+                    "compose" -> Compose(path(next()), path(next()))
+                    "import" -> Import(path(next()), path(next()), size(next()))
+                    else -> throw invalid
                 }
-            } catch (_: NumberFormatException) {
-                throw ManagementRejected("baseline-protocol", "invalid size")
-            }
+            return if (operands.hasNext()) throw invalid else request
+        }
+
+        private val invalid
+            get() = ManagementRejected("baseline-protocol", "invalid request")
+
+        private fun size(argument: String): Long =
+            argument.toLongOrNull()?.takeIf { it >= 0 } ?: throw ManagementRejected("baseline-protocol", "invalid size")
 
         private fun path(argument: String): Path =
             when (val admitted = absoluteNormalPath(argument)) {
@@ -131,37 +135,39 @@ private fun baselineInstallation(workspace: Path, environment: Map<String, Strin
             is Refinement.Refined -> home.value
         }
     return BaselineInstallation(
-        selected.product,
-        selected.store,
-        root.path,
-        IndexTarget(IndexStorage.of(selected.product.runtime), selected.store.root, gradleHome),
-        gradleWrapper(root.path),
-        settingIsEffective(
-            selectedInstallation(management).version.path,
-            root,
-            environment,
-            ConfigurationParameter.HOST_MAX_HEAP_MIB,
-        ),
+        product = selected.product,
+        store = selected.store,
+        root = root.path,
+        target = IndexTarget(IndexStorage.of(selected.product.runtime), selected.store.root, gradleHome),
+        gradle = gradleWrapper(root.path),
+        heapIsSet =
+            settingIsEffective(
+                installation = selectedInstallation(management).version.path,
+                workspace = root,
+                environment = environment,
+                parameter = ConfigurationParameter.HOST_MAX_HEAP_MIB,
+            ),
     )
 }
 
 internal fun BaselineInstallation.describe(): BaselineWorkspace =
     BaselineWorkspace(
-        BASELINE_SCHEMA_VERSION,
-        root.toString(),
-        target.storage.platform.publicName,
-        target.storeRoot.toString(),
-        target.gradleHome.toString(),
-        when (gradle) {
-            is GradleWrapper.Declared -> gradle.version
-            GradleWrapper.Undeclared -> ""
-        },
-        product.runtime.root.resolve(target.storage.platform.javaHome).toString(),
-        machine(target, gradle),
-        store.workspace(root) is Refinement.Refined,
-        seededFrom(),
-        snapshots().occupied(snapshotKey()),
-        settings(baselinePolicy(root)),
+        schemaVersion = BASELINE_SCHEMA_VERSION,
+        root = root.toString(),
+        platform = target.storage.platform.publicName,
+        storeRoot = target.storeRoot.toString(),
+        gradleHome = target.gradleHome.toString(),
+        gradleVersion =
+            when (gradle) {
+                is GradleWrapper.Declared -> gradle.version
+                GradleWrapper.Undeclared -> ""
+            },
+        javaHome = product.runtime.root.resolve(target.storage.platform.javaHome).toString(),
+        machine = machine(target, gradle),
+        prepared = store.workspace(root) is Refinement.Refined,
+        seededFrom = seededFrom(),
+        seedable = snapshots().occupied(snapshotKey()),
+        settings = settings(baselinePolicy(root)),
     )
 
 private fun BaselineInstallation.snapshots() = WorkspaceSeedSnapshots(store)
@@ -172,7 +178,14 @@ private fun BaselineInstallation.snapshotKey(): String =
 /** A heap that this machine already sets wins over the policy, so the policy then has none. */
 private fun BaselineInstallation.settings(policy: BaselinePolicy) =
     with(policy) {
-        BaselineSettings(baseline, trust, prepare, generate, readiness, if (heapIsSet) 0 else hostHeapMib)
+        BaselineSettings(
+            baseline = baseline,
+            trust = trust,
+            prepare = prepare,
+            generate = generate,
+            readiness = readiness,
+            hostHeapMib = if (heapIsSet) 0 else hostHeapMib,
+        )
     }
 
 /** A repository without the file has every default. A damaged file stops the command, because it can hold the trust. */
@@ -184,6 +197,7 @@ internal fun baselinePolicy(root: Path): BaselinePolicy {
             managementJson.decodeFromString<BaselinePolicy>(boundedDocument(file))
         } catch (failure: SerializationException) {
             throw ManagementRejected(BaselinePolicy.FILE, failure.message?.lineSequence()?.first() ?: "invalid")
+                .initCause(failure)
         }
     val valid = policy.schemaVersion == BASELINE_SCHEMA_VERSION && policy.hostHeapMib >= 0 && policy.retain > 0
     return if (valid) policy else throw ManagementRejected(BaselinePolicy.FILE, "invalid value")
@@ -249,15 +263,14 @@ private fun BaselineInstallation.seeding(): BaselineSeeding =
     }
 
 /**
- * The same answer while no workspace can be published. The journal exists by now, and publication examines it under this
- * lock, so each workspace either appears here or is not published.
+ * The same answer while no workspace can be published. The journal exists by now, and publication examines it under
+ * this lock, so each workspace either appears here or is not published.
  */
 internal fun committedSeeding(
     store: ContainerStore,
     root: Path,
     key: String,
-): Refinement<BaselineSeeding, ContainerFailure> =
-    withContainerLock(store.root) { baselineSeeding(store, root, key) }
+): Refinement<BaselineSeeding, ContainerFailure> = withContainerLock(store.root) { baselineSeeding(store, root, key) }
 
 internal fun BaselineInstallation.assess(document: String): BaselineAssessment =
     when (val admitted = admitBaseline(document)) {
@@ -266,19 +279,19 @@ internal fun BaselineInstallation.assess(document: String): BaselineAssessment =
             val baseline = admitted.value
             val local =
                 BaselineTarget(
-                    target,
-                    gradle,
-                    buildInputDigest(root),
-                    GradleHomeLayout.occupied(target.gradleHome, baseline.gradle),
-                    seeding(),
+                    index = target,
+                    gradle = gradle,
+                    buildInputs = buildInputDigest(root),
+                    occupied = GradleHomeLayout.occupied(target.gradleHome, baseline.gradle),
+                    seeding = seeding(),
                 )
             BaselineAssessment(
-                BASELINE_SCHEMA_VERSION,
-                BaselineAssessmentOutcome.ASSESSED,
-                baseline.manifest.source,
-                buildInputsState(baseline, local),
-                baseline.gradle.version,
-                assessBaseline(baseline, local),
+                schemaVersion = BASELINE_SCHEMA_VERSION,
+                outcome = BaselineAssessmentOutcome.ASSESSED,
+                source = baseline.manifest.source,
+                buildInputs = buildInputsState(baseline, local),
+                gradleVersion = baseline.gradle.version,
+                candidates = assessBaseline(baseline, local),
             )
         }
     }
@@ -286,15 +299,16 @@ internal fun BaselineInstallation.assess(document: String): BaselineAssessment =
 /** Go holds no nullable field of a JVM document, so an unread manifest has empty facts and no candidate. */
 private fun unassessed(defect: BaselineDefect): BaselineAssessment =
     BaselineAssessment(
-        BASELINE_SCHEMA_VERSION,
-        when (defect) {
-            BaselineDefect.UNSUPPORTED_VERSION -> BaselineAssessmentOutcome.UNSUPPORTED_VERSION
-            BaselineDefect.MANIFEST_INVALID -> BaselineAssessmentOutcome.MANIFEST_INVALID
-        },
-        BaselineSource("", ""),
-        BaselineBuildInputs.UNKNOWN,
-        "",
-        emptyList(),
+        schemaVersion = BASELINE_SCHEMA_VERSION,
+        outcome =
+            when (defect) {
+                BaselineDefect.UNSUPPORTED_VERSION -> BaselineAssessmentOutcome.UNSUPPORTED_VERSION
+                BaselineDefect.MANIFEST_INVALID -> BaselineAssessmentOutcome.MANIFEST_INVALID
+            },
+        source = BaselineSource("", ""),
+        buildInputs = BaselineBuildInputs.UNKNOWN,
+        gradleVersion = "",
+        candidates = emptyList(),
     )
 
 /**
@@ -304,14 +318,14 @@ private fun unassessed(defect: BaselineDefect): BaselineAssessment =
 private fun BaselineInstallation.install(request: BaselineRequest.Import): BaselineImport {
     val archive = request.document
     val source =
-        when (val read = readIndexLibraries(archive)) {
+        when (val read = readIndexLibraries(archive, request.expandedBytes)) {
             is Refinement.Rejected -> return importAnswer(BaselineImportOutcome.REJECTED, read.failure.name)
             is Refinement.Refined -> read.value.manifest.source
         }
     if (source.project != null) return importAnswer(BaselineImportOutcome.REJECTED, "HOLDS_A_GRADLE_MODEL")
     return when {
         snapshots().holds(snapshotKey(), source) ->
-            BaselineImport(BASELINE_SCHEMA_VERSION, BaselineImportOutcome.INSTALLED, source.donor, "INSTALLED")
+            importAnswer(BaselineImportOutcome.INSTALLED, "INSTALLED", source.donor)
         else ->
             when (val seeding = committedSeeding(store, root, snapshotKey())) {
                 is Refinement.Rejected -> importAnswer(BaselineImportOutcome.BUSY, seeding.failure.name)
@@ -323,12 +337,11 @@ private fun BaselineInstallation.install(request: BaselineRequest.Import): Basel
                         BaselineSeeding.OPEN ->
                             baselineImport(
                                 importWorkspaceIndex(
-                                    store,
-                                    product.runtime,
-                                    target.gradleHome,
-                                    archive.toAbsolutePath(),
-                                    ExistingSnapshot.KEEP,
-                                    request.expandedBytes,
+                                    store = store,
+                                    runtime = product.runtime,
+                                    gradleHome = target.gradleHome,
+                                    input = archive,
+                                    terms = IndexImportTerms(ExistingSnapshot.KEEP, request.expandedBytes),
                                 )
                             )
                     }
@@ -336,33 +349,22 @@ private fun BaselineInstallation.install(request: BaselineRequest.Import): Basel
     }
 }
 
-private fun importAnswer(outcome: BaselineImportOutcome, detail: String) =
-    BaselineImport(BASELINE_SCHEMA_VERSION, outcome, "", detail)
+private fun importAnswer(outcome: BaselineImportOutcome, detail: String, donor: String = "") =
+    BaselineImport(schemaVersion = BASELINE_SCHEMA_VERSION, outcome = outcome, donor = donor, detail = detail)
 
 internal fun baselineImport(outcome: WorkspaceIndexImport): BaselineImport =
-    BaselineImport(
-        BASELINE_SCHEMA_VERSION,
-        when (outcome) {
-            is WorkspaceIndexImport.Installed -> BaselineImportOutcome.INSTALLED
-            WorkspaceIndexImport.Busy -> BaselineImportOutcome.BUSY
-            WorkspaceIndexImport.Occupied -> BaselineImportOutcome.DISPLACED
-            is WorkspaceIndexImport.Mismatched,
-            is WorkspaceIndexImport.NotFound,
-            is WorkspaceIndexImport.Defective,
-            is WorkspaceIndexImport.StoreRejected -> BaselineImportOutcome.REJECTED
-        },
-        when (outcome) {
-            is WorkspaceIndexImport.Installed -> outcome.donor
-            is WorkspaceIndexImport.Mismatched,
-            is WorkspaceIndexImport.NotFound,
-            WorkspaceIndexImport.Busy,
-            WorkspaceIndexImport.Occupied,
-            is WorkspaceIndexImport.Defective,
-            is WorkspaceIndexImport.StoreRejected -> ""
-        },
-        if (outcome == WorkspaceIndexImport.Occupied) BaselineSeeding.SNAPSHOT_OCCUPIED.name
-        else indexImportFailure(outcome),
-    )
+    when (outcome) {
+        is WorkspaceIndexImport.Installed ->
+            importAnswer(BaselineImportOutcome.INSTALLED, indexImportFailure(outcome), outcome.donor)
+        WorkspaceIndexImport.Busy -> importAnswer(BaselineImportOutcome.BUSY, indexImportFailure(outcome))
+        WorkspaceIndexImport.Occupied ->
+            importAnswer(BaselineImportOutcome.DISPLACED, BaselineSeeding.SNAPSHOT_OCCUPIED.name)
+        is WorkspaceIndexImport.Mismatched,
+        is WorkspaceIndexImport.NotFound,
+        is WorkspaceIndexImport.Defective,
+        is WorkspaceIndexImport.StoreRejected ->
+            importAnswer(BaselineImportOutcome.REJECTED, indexImportFailure(outcome))
+    }
 
 @Suppress("ThrowsCount")
 internal fun BaselineInstallation.compose(document: String): WorkspaceBaselineManifest {
@@ -410,13 +412,16 @@ private fun BaselineInstallation.requirePortableIndex(
         }
     if (index.manifest.target != target) throw ManagementRejected("baseline-index", "OTHER_MACHINE")
     if (index.manifest.source.project != null) throw ManagementRejected("baseline-index", "HOLDS_A_GRADLE_MODEL")
-    val uncovered = uncoveredLibraries(index.stamps, production.blobs.map { it.kind }, gradle)
-    if (uncovered.isNotEmpty())
-        throw ManagementRejected(
-            "baseline-index",
-            "UNCOVERED_ARCHIVES (${uncovered.size}); no component holds these indexed files:\n  " +
-                uncovered.take(MAXIMUM_NAMED_ARCHIVES).joinToString("\n  "),
-        )
+    when (val coverage = libraryCoverage(index.stamps, production.blobs.map { it.kind }, gradle)) {
+        LibraryCoverage.Complete -> Unit
+        LibraryCoverage.Unrecorded -> throw ManagementRejected("baseline-index", "ARCHIVES_NOT_RECORDED")
+        is LibraryCoverage.Missing ->
+            throw ManagementRejected(
+                "baseline-index",
+                "UNCOVERED_ARCHIVES (${coverage.archives.size}); no component holds these indexed files:\n  " +
+                    coverage.archives.take(MAXIMUM_NAMED_ARCHIVES).joinToString("\n  "),
+            )
+    }
 }
 
 internal fun gradleWrapper(root: Path): GradleWrapper =

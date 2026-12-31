@@ -43,7 +43,9 @@ internal data class WorkspaceBaselineManifest(
         const val KIND = "KAST_WORKSPACE_BASELINE"
         const val MAXIMUM_BYTES = 64L shl 10
 
-        /** The index archive that this build writes and reads. A change of its entries or tables needs another value. */
+        /**
+         * The index archive that this build writes and reads. A change of its entries or tables needs another value.
+         */
         const val INDEX_FORMAT = 1
     }
 }
@@ -70,8 +72,7 @@ internal fun admitBaseline(document: String): Refinement<AdmittedBaseline, Basel
         val version = versionJson.decodeFromString<BaselineVersion>(document)
         when {
             version.kind != WorkspaceBaselineManifest.KIND -> Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
-            version.schemaVersion != BASELINE_SCHEMA_VERSION ->
-                Refinement.Rejected(BaselineDefect.UNSUPPORTED_VERSION)
+            version.schemaVersion != BASELINE_SCHEMA_VERSION -> Refinement.Rejected(BaselineDefect.UNSUPPORTED_VERSION)
             else -> refineBaseline(managementJson.decodeFromString<WorkspaceBaselineManifest>(document))
         }
     } catch (_: SerializationException) {
@@ -79,7 +80,6 @@ internal fun admitBaseline(document: String): Refinement<AdmittedBaseline, Basel
     }
 
 private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<AdmittedBaseline, BaselineDefect> {
-    val invalid = Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
     val storeRoot = absoluteNormalPath(manifest.paths.storeRoot)
     val gradleHome = absoluteNormalPath(manifest.paths.gradleHome)
     val gradle = GradleWrapper.of(manifest.gradle.distributionUrl)
@@ -91,18 +91,13 @@ private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<Admi
             manifest.blobs.isNotEmpty() &&
             manifest.blobs.distinctBy { it.kind }.size == manifest.blobs.size &&
             manifest.blobs.all(::admittedBlob)
-    return if (
-        !valid ||
-            storeRoot !is Refinement.Refined ||
-            gradleHome !is Refinement.Refined ||
-            gradle !is GradleWrapper.Declared ||
-            gradle.version != manifest.gradle.version
-    )
-        invalid
-    else
+    val absolute = storeRoot is Refinement.Refined && gradleHome is Refinement.Refined
+    val declared = gradle is GradleWrapper.Declared && gradle.version == manifest.gradle.version
+    return if (valid && absolute && declared)
         Refinement.Refined(
             AdmittedBaseline(manifest, IndexTarget(manifest.storage, storeRoot.value, gradleHome.value), gradle)
         )
+    else Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
 }
 
 /** What Kast shows from a manifest. A control character there could forge a line of a plan. */
@@ -262,30 +257,36 @@ internal object GradleHomeLayout {
             .toSet()
 }
 
-/**
- * The archives of an index that no component of [kinds] holds. A recipient would not have those files, so IntelliJ
- * would index them again.
- */
-internal fun uncoveredLibraries(
+/** Whether a recipient of a baseline has each archive that its index names. IntelliJ indexes an absent one again. */
+internal sealed interface LibraryCoverage {
+    data object Complete : LibraryCoverage
+
+    data class Missing(val archives: List<String>) : LibraryCoverage
+
+    /** The index does not name its archives, so nothing shows that a recipient has them. */
+    data object Unrecorded : LibraryCoverage
+}
+
+internal fun libraryCoverage(
     stamps: ArtifactLibraryStamps,
     kinds: Collection<BaselineComponentKind>,
     gradle: GradleWrapper.Declared,
-): List<String> {
+): LibraryCoverage {
     val roots = kinds.mapNotNull { GradleHomeLayout.path(it, gradle) }
     return when (stamps) {
-        ArtifactLibraryStamps.Absent -> emptyList()
-        is ArtifactLibraryStamps.Present ->
-            stamps.table.files.map { it.path }.filter { path -> roots.none { path.startsWith("$it/") } }
+        ArtifactLibraryStamps.Absent -> LibraryCoverage.Unrecorded
+        is ArtifactLibraryStamps.Present -> {
+            val missing = stamps.table.files.map { it.path }.filter { path -> roots.none { path.startsWith("$it/") } }
+            if (missing.isEmpty()) LibraryCoverage.Complete else LibraryCoverage.Missing(missing)
+        }
     }
 }
 
 internal fun buildInputsState(baseline: AdmittedBaseline, target: BaselineTarget): BaselineBuildInputs =
-    when (val local = target.buildInputs) {
-        null -> BaselineBuildInputs.UNKNOWN
-        else ->
-            if (local.hex == baseline.manifest.buildInputs) BaselineBuildInputs.CURRENT
-            else BaselineBuildInputs.CHANGED
-    }
+    target.buildInputs?.let { compared(it, baseline) } ?: BaselineBuildInputs.UNKNOWN
+
+private fun compared(local: BuildInputDigest, baseline: AdmittedBaseline): BaselineBuildInputs =
+    if (local.hex == baseline.manifest.buildInputs) BaselineBuildInputs.CURRENT else BaselineBuildInputs.CHANGED
 
 private fun occupied(
     kind: BaselineComponentKind,

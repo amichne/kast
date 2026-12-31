@@ -24,8 +24,7 @@ internal fun settledBaseline(store: Path): Refinement<SettledBaseline, Container
     when {
         Files.exists(store.resolve(BaselineJournal.PATH), NOFOLLOW_LINKS) ->
             Refinement.Rejected(ContainerFailure.BASELINE_INCOMPLETE)
-        Files.exists(receipt, NOFOLLOW_LINKS) ->
-            Refinement.Refined(SettledBaseline.Restored(Files.readString(receipt)))
+        Files.exists(receipt, NOFOLLOW_LINKS) -> Refinement.Refined(SettledBaseline.Restored(Files.readString(receipt)))
         else -> Refinement.Refined(SettledBaseline.None)
     }
 }

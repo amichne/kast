@@ -34,7 +34,10 @@ class WorkspaceBaselineTest {
 
     @Test
     fun `another home keeps the Gradle distribution and modules`() {
-        val moved = target(storeRoot = "/home/ubuntu/store", gradleHome = "/home/ubuntu/store/shared/gradle")
+        val moved =
+            target(
+                index = IndexTarget(STORAGE, Path.of("/home/ubuntu/store"), Path.of("/home/ubuntu/store/shared/gradle"))
+            )
         assertEquals(
             mapOf(
                 BaselineComponentKind.GRADLE_TRANSFORMS to setOf(BaselineMismatch.GRADLE_HOME),
@@ -54,7 +57,7 @@ class WorkspaceBaselineTest {
         val other = STORAGE.copy(distributionSha256 = "b".repeat(64))
         assertEquals(
             mapOf(BaselineComponentKind.WORKSPACE_INDEX to setOf(BaselineMismatch.IDE_DISTRIBUTION)),
-            rejected(target(storage = other)),
+            rejected(target(index = TARGET.copy(storage = other))),
         )
         assertEquals(
             mapOf(BaselineComponentKind.WORKSPACE_INDEX to setOf(BaselineMismatch.INDEX_FORMAT)),
@@ -64,7 +67,8 @@ class WorkspaceBaselineTest {
 
     @Test
     fun `another platform rejects every component`() {
-        val rejected = rejected(target(storage = STORAGE.copy(platform = ContainerPlatform.MACOS_ARM64)))
+        val rejected =
+            rejected(target(index = TARGET.copy(storage = STORAGE.copy(platform = ContainerPlatform.MACOS_ARM64))))
         assertEquals(BaselineComponentKind.entries.toSet(), rejected.keys)
         assertTrue(rejected.values.all { BaselineMismatch.PLATFORM in it })
     }
@@ -141,11 +145,15 @@ class WorkspaceBaselineTest {
         val sibling = file("caches/modules-20/a.jar")
         val stamps = ArtifactLibraryStamps.Present(GradleLibraryStamps(listOf(covered, generated, sibling)))
         val gradle = baseline().gradle
-        assertEquals(listOf(sibling.path), uncoveredLibraries(stamps, BaselineComponentKind.entries, gradle))
+        val all = BaselineComponentKind.entries
+        assertEquals(LibraryCoverage.Missing(listOf(sibling.path)), libraryCoverage(stamps, all, gradle))
         assertEquals(
-            listOf(generated.path, sibling.path),
-            uncoveredLibraries(stamps, listOf(BaselineComponentKind.GRADLE_MODULES), gradle),
+            LibraryCoverage.Missing(listOf(generated.path, sibling.path)),
+            libraryCoverage(stamps, listOf(BaselineComponentKind.GRADLE_MODULES), gradle),
         )
+        val held = ArtifactLibraryStamps.Present(GradleLibraryStamps(listOf(covered, generated)))
+        assertEquals(LibraryCoverage.Complete, libraryCoverage(held, all, gradle))
+        assertEquals(LibraryCoverage.Unrecorded, libraryCoverage(ArtifactLibraryStamps.Absent, all, gradle))
     }
 
     @Test
@@ -210,13 +218,13 @@ class WorkspaceBaselineTest {
         assertEquals(0, readIndexing(temporary).scans)
         assertEquals(
             BaselineIndexing(
-                1,
+                schemaVersion = 1,
                 scans = 1,
                 unread = 1,
-                BaselineScan(1, 7, 0),
-                BaselineScan(1, 9, 2),
-                listOf("2 files: JDK x (java.base)"),
-                listOf("Synthetic library y"),
+                library = BaselineScan(1, 7, 0),
+                jdk = BaselineScan(1, 9, 2),
+                queued = listOf("2 files: JDK x (java.base)"),
+                unknown = listOf("Synthetic library y"),
             ),
             readIndexing(resource("indexing")),
         )
@@ -287,20 +295,18 @@ class WorkspaceBaselineTest {
             .associate { it.blob.kind to it.rejections.map(BaselineRejection::reason).toSet() }
 
     private fun target(
-        storage: IndexStorage = STORAGE,
-        storeRoot: String = STORE,
-        gradleHome: String = "$STORE/shared/gradle",
+        index: IndexTarget = TARGET,
         gradle: GradleWrapper = GradleWrapper.of(URL),
         buildInputs: BuildInputDigest? = BuildInputDigest("c".repeat(64)),
         occupied: Set<Path> = emptySet(),
         seeding: BaselineSeeding = BaselineSeeding.OPEN,
     ) =
         BaselineTarget(
-            IndexTarget(storage, Path.of(storeRoot), Path.of(gradleHome)),
-            gradle,
-            buildInputs,
-            occupied,
-            seeding,
+            index = index,
+            gradle = gradle,
+            buildInputs = buildInputs,
+            occupied = occupied,
+            seeding = seeding,
         )
 
     private companion object {
@@ -308,6 +314,7 @@ class WorkspaceBaselineTest {
         const val STORE = "/root/.local/share/kast-workspaces"
         const val URL = "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip"
         val STORAGE = IndexStorage(ContainerPlatform.LINUX_X64, "263.8311.190", "a".repeat(64))
+        val TARGET = IndexTarget(STORAGE, Path.of(STORE), Path.of("$STORE/shared/gradle"))
         val MANIFEST =
             WorkspaceBaselineManifest(
                 producer = BaselineProducer("1.2.3", "e".repeat(40)),
@@ -318,8 +325,15 @@ class WorkspaceBaselineTest {
                 gradle = BaselineGradle("9.9.4", URL),
                 buildInputs = "c".repeat(64),
                 blobs =
-                    BaselineComponentKind.entries.map {
-                        BaselineBlob(it, "sha256:${"1".repeat(64)}", 10, 20, 3, "2".repeat(64))
+                    BaselineComponentKind.entries.map { kind ->
+                        BaselineBlob(
+                            kind = kind,
+                            digest = "sha256:${"1".repeat(64)}",
+                            bytes = 10,
+                            expandedBytes = 20,
+                            entries = 3,
+                            content = "2".repeat(64),
+                        )
                     },
             )
     }

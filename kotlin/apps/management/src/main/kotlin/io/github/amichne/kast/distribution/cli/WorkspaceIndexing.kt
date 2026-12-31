@@ -38,17 +38,18 @@ internal fun readIndexing(log: Path): BaselineIndexing {
     val jdk = providers.filter { it.providerName.startsWith("JDK ") }
     val unknown = providers.map { it.providerName }.filter { name -> KNOWN_PROVIDERS.none(name::startsWith) }
     return BaselineIndexing(
-        BASELINE_SCHEMA_VERSION,
-        scans.count { !it.isNullOrEmpty() },
-        scans.count { it == null },
-        library.total(),
-        jdk.total(),
-        (library + jdk)
-            .filter { it.numberOfFilesForIndexing > 0 }
-            .sortedByDescending { it.numberOfFilesForIndexing }
-            .take(MAXIMUM_NAMED_PROVIDERS)
-            .map { "${it.numberOfFilesForIndexing} files: ${it.providerName}" },
-        unknown.distinct().take(MAXIMUM_NAMED_PROVIDERS),
+        schemaVersion = BASELINE_SCHEMA_VERSION,
+        scans = scans.count { !it.isNullOrEmpty() },
+        unread = scans.count { it == null },
+        library = library.total(),
+        jdk = jdk.total(),
+        queued =
+            (library + jdk)
+                .filter { it.numberOfFilesForIndexing > 0 }
+                .sortedByDescending { it.numberOfFilesForIndexing }
+                .take(MAXIMUM_NAMED_PROVIDERS)
+                .map { "${it.numberOfFilesForIndexing} files: ${it.providerName}" },
+        unknown = unknown.distinct().take(MAXIMUM_NAMED_PROVIDERS),
     )
 }
 

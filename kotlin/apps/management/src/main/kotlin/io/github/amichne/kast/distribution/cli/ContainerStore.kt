@@ -142,7 +142,8 @@ internal class ContainerStore(
             StandardOpenOption.CREATE_NEW,
         )
         writeContainerRecord(staging.resolve("container.json"), admitted.record())
-        val complete = StagedContainerCreation(creation, admitted, staging, baseline)
+        val complete =
+            StagedContainerCreation(creation = creation, container = admitted, staging = staging, baseline = baseline)
         return when (val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone)) {
             is Refinement.Rejected -> seeded
             is Refinement.Refined -> Refinement.Refined(complete)

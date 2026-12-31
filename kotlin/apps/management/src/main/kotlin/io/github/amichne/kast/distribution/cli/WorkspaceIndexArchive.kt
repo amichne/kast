@@ -244,10 +244,13 @@ internal fun readIndexManifest(zip: ZipInputStream): Refinement<AdmittedIndexMan
 internal class IndexLibraries(val manifest: AdmittedIndexManifest, val stamps: ArtifactLibraryStamps)
 
 /** Reads the two tables of an index archive and skips its storage. */
-internal fun readIndexLibraries(archive: Path): Refinement<IndexLibraries, IndexArtifactDefect> {
+internal fun readIndexLibraries(
+    archive: Path,
+    expandedBytes: Long = Long.MAX_VALUE,
+): Refinement<IndexLibraries, IndexArtifactDefect> {
     val stream =
         try {
-            ZipInputStream(Files.newInputStream(archive).buffered())
+            boundedZip(Files.newInputStream(archive).buffered(), expandedBytes)
         } catch (_: IOException) {
             return Refinement.Rejected(IndexArtifactDefect.UNREADABLE)
         }

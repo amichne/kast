@@ -14,8 +14,8 @@ enum class BaselineTrust {
 }
 
 /**
- * The declaration whose resolution proves that a prepared workspace answers. [file] is relative to the Gradle root. Both
- * are empty when the policy names none.
+ * The declaration whose resolution proves that a prepared workspace answers. [file] is relative to the Gradle root.
+ * Both are empty when the policy names none.
  */
 @Serializable data class BaselineReadiness(val name: String, val file: String)
 

@@ -38,6 +38,12 @@ internal sealed interface WorkspaceIndexImport {
     data class StoreRejected(val failure: ContainerFailure) : WorkspaceIndexImport
 }
 
+/** What an import may change and how much it may write. A person's own archive has no declared size. */
+internal data class IndexImportTerms(
+    val existing: ExistingSnapshot = ExistingSnapshot.REPLACE,
+    val expandedBytes: Long = Long.MAX_VALUE,
+)
+
 /**
  * Installs [input] as the seed snapshot for [runtime] and [gradleHome] in [store]. Every fact that differs from this
  * machine rejects before the store is touched, and a defective entry discards everything written.
@@ -47,12 +53,11 @@ internal fun importWorkspaceIndex(
     runtime: AdmittedContainerRuntime,
     gradleHome: Path,
     input: Path,
-    existing: ExistingSnapshot = ExistingSnapshot.REPLACE,
-    expandedBytes: Long = Long.MAX_VALUE,
+    terms: IndexImportTerms = IndexImportTerms(),
 ): WorkspaceIndexImport {
     val stream =
         try {
-            boundedZip(BufferedInputStream(Files.newInputStream(input)), expandedBytes)
+            boundedZip(BufferedInputStream(Files.newInputStream(input)), terms.expandedBytes)
         } catch (_: NoSuchFileException) {
             return WorkspaceIndexImport.NotFound(input.toString())
         } catch (_: IOException) {
@@ -67,8 +72,16 @@ internal fun importWorkspaceIndex(
         val local = IndexTarget(IndexStorage.of(runtime), store.root, gradleHome)
         when (val decision = decideIndexImport(manifest.target, local)) {
             is IndexImportDecision.Rejected -> WorkspaceIndexImport.Mismatched(decision.mismatches)
-            is IndexImportDecision.Accepted -> 
-                installIndex(store, runtime, gradleHome, decision.key, manifest, zip, existing)
+            is IndexImportDecision.Accepted ->
+                installIndex(
+                    store = store,
+                    runtime = runtime,
+                    gradleHome = gradleHome,
+                    key = decision.key,
+                    manifest = manifest,
+                    zip = zip,
+                    existing = terms.existing,
+                )
         }
     }
 }
@@ -101,9 +114,9 @@ private fun installIndex(
     when (
         val installed =
             WorkspaceSeedSnapshots(store).install(
-                key,
-                manifest.source,
-                existing,
+                key = key,
+                source = manifest.source,
+                existing = existing,
                 libraries = { manifest.layout?.libraryRoots(it, manifest.target.gradleHome) },
             ) { system ->
                 when (val extracted = extractIndexStorage(zip, system, manifest)) {

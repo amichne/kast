@@ -5,6 +5,7 @@ import io.github.amichne.kast.distribution.contract.baseline.BaselineReceipt
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.encodeToString
@@ -132,7 +133,8 @@ class ContainerPublicationTest {
                 .value
         val journal = store.root.resolve(BaselineJournal.PATH)
         val receipt = store.root.resolve(BaselineReceipt.PATH)
-        Files.createDirectories(journal.parent)
+        val owner = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
+        Files.createDirectories(journal.parent, owner)
         Files.createFile(journal)
         assertEquals(Refinement.Rejected(ContainerFailure.BASELINE_INCOMPLETE), store.create(creation, runtime))
         Files.delete(journal)
