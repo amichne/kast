@@ -98,6 +98,7 @@ case "$url" in
   */token\?*) name=token ;;
   */manifests/latest) name=manifest ;;
   */manifests/sha256:* | */blobs/*) name=${url##*/} ;;
+  */developer-latest/builds.json) name=builds ;;
   *) exit 91 ;;
 esac
 echo "$name" >> "$HOME/requests"
@@ -554,6 +555,28 @@ exit 1""")
         result = self.restore(self.layer(), "restore")
         self.assertEqual(result.returncode, 3)
         self.assertIn("SEED_UNREACHABLE", result.stderr)
+
+    def test_a_seed_whose_build_is_not_published_allows_cold_start_before_any_write(self) -> None:
+        shutil.rmtree(self.gradle)
+        catalogs = (
+            (json.dumps({"builds": [{"mainRevision": "b" * 40}]}), "SEED_BUILD_UNPUBLISHED"),
+            ("not a catalog", "BUILD_CATALOG_UNREACHABLE"),
+            (None, "BUILD_CATALOG_UNREACHABLE"),
+        )
+        for catalog, reason in catalogs:
+            with self.subTest(reason=reason, catalog=catalog):
+                (self.files / "builds").unlink(missing_ok=True)
+                if catalog is not None:
+                    (self.files / "builds").write_text(catalog)
+                layer = self.layer()
+                config = self.blob(json.dumps(asdict(self.image)).encode(), "config.v1+json")
+                (self.files / "manifest").write_text(json.dumps(asdict(Manifest(config, [layer] * 5))))
+                result = self.run_restore(checkout=self.checkout)
+                self.assertEqual(result.returncode, 3, result.stderr)
+                self.assertIn(reason, result.stderr)
+                self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+                self.assertFalse(self.gradle.exists())
+                self.assertFalse((self.home / ".local/share/kast-cloud-seed.incomplete").exists())
 
     def test_full_restore_checks_the_image_platform(self) -> None:
         self.image.architecture = "arm64"
