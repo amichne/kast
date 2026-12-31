@@ -10,27 +10,36 @@ import os
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 
+import verification_plan
+import yaml
 from generated import (
     RECORDED,
     Artifact,
     AttributeViolation,
     Discrepancy,
     Finding,
+    GateTask,
     Generator,
     GitFailed,
+    Proof,
     Proven,
     Disproven,
     Violation,
+    ci_proofs,
     classify,
     execute,
     generator,
     inventory,
+    main,
     prove,
     read_inventory,
     scratch,
 )
+from validation_scope import PRODUCT_MODULES
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -109,6 +118,60 @@ class RegistryTest(unittest.TestCase):
             self.assertTrue(found.outputs[artifact.value], f"{artifact.value} has no attributed outputs")
 
 
+class CiCheckTest(unittest.TestCase):
+    def test_the_scope_job_always_proves_the_artifacts(self) -> None:
+        # `Pull request checks` needs the scope job, and no condition can omit the job or the step.
+        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        self.assertNotIn("if", jobs["scope"])
+        self.assertIn("scope", jobs["required"]["needs"])
+        steps = [step for step in jobs["scope"]["steps"] if step.get("run") == "mise run ci:generated"]
+        self.assertEqual(1, len(steps))
+        self.assertEqual({"name", "run"}, set(steps[0]))
+
+    def test_an_artifact_is_proven_in_the_scope_job_unless_its_generator_needs_gradle(self) -> None:
+        for artifact in Artifact:
+            with self.subTest(artifact=artifact):
+                selected = generator(artifact)
+                gradle = any(command[0] == "./gradlew" for command in (*selected.prepare, *selected.write))
+                self.assertEqual(gradle, isinstance(selected.ci, GateTask))
+
+    def test_each_source_of_a_gradle_artifact_selects_the_task_that_checks_it(self) -> None:
+        listed = subprocess.run(("git", "ls-files", "-z"), cwd=ROOT, capture_output=True, text=True, check=True)
+        tracked = [path for path in listed.stdout.split("\0") if path]
+        revision, tree, base, basis = (digit * 40 for digit in "1234")
+        for artifact in Artifact:
+            selected = generator(artifact)
+            if isinstance(selected.ci, Proof):
+                continue
+            for path in (path for path in tracked if path.startswith(selected.sources)):
+                with self.subTest(artifact=artifact, path=path):
+                    planned = verification_plan.plan(
+                        ROOT, PRODUCT_MODULES, (path,), revision, tree, base, basis, "pull_request")
+                    # A rejected plan selects the complete gate, which contains every such task.
+                    if isinstance(planned, verification_plan.Plan):
+                        self.assertIn(selected.ci.task, planned.tasks)
+
+    def test_a_stale_checkout_copy_fails_the_ci_command(self) -> None:
+        def stale(command: tuple[str, ...], *, cwd: Path) -> int:
+            # Each generator restores its outputs, and the checkout copy differs from the committed one.
+            restored = subprocess.run(("git", "checkout", "-q", "--", "."), cwd=cwd, check=False).returncode
+            if command[-1].endswith("checkout_skill.py"):
+                _ = (cwd / ".agents/skills/kast/recipes.md").write_text("changed\n")
+            return restored
+
+        output = StringIO()
+        with redirect_stdout(output):
+            code = main(["--ci"], ROOT, stale)
+        self.assertEqual(1, code)
+        self.assertIn("GENERATED_REJECTED checkout-skill", output.getvalue())
+        self.assertIn("STALE .agents/skills/kast/recipes.md", output.getvalue())
+
+    def test_ci_selects_its_own_artifacts(self) -> None:
+        self.assertIn(Artifact.CHECKOUT_SKILL, ci_proofs())
+        with self.assertRaises(SystemExit), redirect_stdout(StringIO()):
+            _ = main(["--ci", "glossary"], ROOT)
+
+
 GENERATOR = """#!/bin/sh
 # Writes the files named in $OUTPUTS, each with the text in $TEXT.
 for path in $OUTPUTS; do mkdir -p "$(dirname "$path")"; printf '%s\\n' "$TEXT" > "$path"; done
@@ -153,7 +216,7 @@ class ProofTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
 
     def writer(self, outputs: str, text: str = "v1") -> Generator:
-        return Generator(("src",), (), (("env", f"OUTPUTS={outputs}", f"TEXT={text}", "./gen.sh"),))
+        return Generator(("src",), (), (("env", f"OUTPUTS={outputs}", f"TEXT={text}", "./gen.sh"),), Proof())
 
     def proof(self, selected: Generator) -> Proven | Disproven:
         with scratch(self.root) as tree:
