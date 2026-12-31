@@ -1,0 +1,156 @@
+name: Gradle model trial
+on:
+  push:
+    branches: [claude/gradle-model-trial]
+    paths: [.github/workflows/gradle-model-trial.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  PRODUCT_RUN: '53049440082'
+jobs:
+  produce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: kast
+            url: https://github.com/amichne/kast
+            revision: ac5aadc142ed90260b9083a5ad9570f136226f8b
+            query: KastDirectToolSession
+            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo rm -rf /usr/lib/jvm /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          curl -LsSf https://github.com/astral-sh/uv/releases/download/0.12.9/uv-x86_64-unknown-linux-gnu.tar.gz | sudo tar -xz --strip-components=1 -C /usr/local/bin
+          gh run download "$PRODUCT_RUN" --repo "$GITHUB_REPOSITORY" --name kast-local-product --dir "$RUNNER_TEMP/product"
+          record=$(find "$RUNNER_TEMP/product" -name build-record.json | head -1)
+          bash install.sh --local-artifact "$(dirname "$record")" --json
+          rm -rf "$RUNNER_TEMP/product"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - env:
+          URL: ${{ matrix.project.url }}
+          REVISION: ${{ matrix.project.revision }}
+          NAME: ${{ matrix.project.name }}
+          QUERY: ${{ matrix.project.query }}
+          POLICY: ${{ matrix.project.policy }}
+        run: env -u JAVA_HOME -u JAVA_HOME_8_X64 -u JAVA_HOME_11_X64 -u JAVA_HOME_17_X64 -u JAVA_HOME_21_X64 -u JAVA_HOME_25_X64 bash experiments/gradle-model/baseline.sh produce "$URL" "$REVISION" "$NAME" "$QUERY" "$POLICY" "$RUNNER_TEMP/layouts"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evidence-produce-${{ matrix.project.name }}
+          path: evidence
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: layout-${{ matrix.project.name }}-model
+          path: ${{ runner.temp }}/layouts/model
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: layout-${{ matrix.project.name }}-index
+          path: ${{ runner.temp }}/layouts/index
+          compression-level: 0
+          retention-days: 2
+  consume:
+    needs: produce
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [model, index]
+        round: [1, 2]
+        project:
+          - name: kast
+            url: https://github.com/amichne/kast
+            revision: ac5aadc142ed90260b9083a5ad9570f136226f8b
+            query: KastDirectToolSession
+            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo rm -rf /usr/lib/jvm /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          curl -LsSf https://github.com/astral-sh/uv/releases/download/0.12.9/uv-x86_64-unknown-linux-gnu.tar.gz | sudo tar -xz --strip-components=1 -C /usr/local/bin
+          gh run download "$PRODUCT_RUN" --repo "$GITHUB_REPOSITORY" --name kast-local-product --dir "$RUNNER_TEMP/product"
+          record=$(find "$RUNNER_TEMP/product" -name build-record.json | head -1)
+          bash install.sh --local-artifact "$(dirname "$record")" --json
+          rm -rf "$RUNNER_TEMP/product"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: layout-${{ matrix.project.name }}-${{ matrix.arm }}
+          path: ${{ runner.temp }}/layout
+      - env:
+          URL: ${{ matrix.project.url }}
+          REVISION: ${{ matrix.project.revision }}
+          NAME: ${{ matrix.project.name }}
+          QUERY: ${{ matrix.project.query }}
+          POLICY: ${{ matrix.project.policy }}
+          ARM: ${{ matrix.arm }}
+        run: env -u JAVA_HOME -u JAVA_HOME_8_X64 -u JAVA_HOME_11_X64 -u JAVA_HOME_17_X64 -u JAVA_HOME_21_X64 -u JAVA_HOME_25_X64 bash experiments/gradle-model/baseline.sh consume "$URL" "$REVISION" "$NAME" "$QUERY" "$POLICY" "$RUNNER_TEMP/layout" "$ARM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evidence-${{ matrix.project.name }}-${{ matrix.arm }}-${{ matrix.round }}
+          path: evidence
+  verify:
+    needs: produce
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [model, index]
+        round: [1]
+        project:
+          - name: kast
+            url: https://github.com/amichne/kast
+            revision: ac5aadc142ed90260b9083a5ad9570f136226f8b
+            query: KastDirectToolSession
+            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo rm -rf /usr/lib/jvm /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          curl -LsSf https://github.com/astral-sh/uv/releases/download/0.12.9/uv-x86_64-unknown-linux-gnu.tar.gz | sudo tar -xz --strip-components=1 -C /usr/local/bin
+          gh run download "$PRODUCT_RUN" --repo "$GITHUB_REPOSITORY" --name kast-local-product --dir "$RUNNER_TEMP/product"
+          record=$(find "$RUNNER_TEMP/product" -name build-record.json | head -1)
+          bash install.sh --local-artifact "$(dirname "$record")" --json
+          rm -rf "$RUNNER_TEMP/product"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: layout-${{ matrix.project.name }}-${{ matrix.arm }}
+          path: ${{ runner.temp }}/layout
+      - env:
+          URL: ${{ matrix.project.url }}
+          REVISION: ${{ matrix.project.revision }}
+          NAME: ${{ matrix.project.name }}
+          QUERY: ${{ matrix.project.query }}
+          POLICY: ${{ matrix.project.policy }}
+          ARM: ${{ matrix.arm }}
+        run: env -u JAVA_HOME -u JAVA_HOME_8_X64 -u JAVA_HOME_11_X64 -u JAVA_HOME_17_X64 -u JAVA_HOME_21_X64 -u JAVA_HOME_25_X64 bash experiments/gradle-model/baseline.sh verify "$URL" "$REVISION" "$NAME" "$QUERY" "$POLICY" "$RUNNER_TEMP/layout" "$ARM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: evidence-verify-${{ matrix.project.name }}-${{ matrix.arm }}-${{ matrix.round }}
+          path: evidence
+# third start: Kast alone, without the JDKs of the runner
