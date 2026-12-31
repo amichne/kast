@@ -6,10 +6,8 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
-import java.time.Instant
 import java.util.HexFormat
 import java.util.UUID
 import kotlinx.serialization.Required
@@ -126,12 +124,6 @@ internal class SharedJdkStore(store: ContainerStore) {
 
     private companion object {
         const val MARKER = "kast-jdk.json"
-
-        /**
-         * The path names the content, so the time carries no information. An index records it for each JDK file. With
-         * the time of the copy, a restored index makes the IDE index those files again on every machine but its own.
-         */
-        val CONTENT_TIME: FileTime = FileTime.from(Instant.parse("2000-01-01T00:00:00Z"))
 
         /** The manifest already binds every JBR byte; its entries name the content without reading it. */
         fun contentKey(prefix: String, entries: List<RuntimeArchiveEntry>): String =

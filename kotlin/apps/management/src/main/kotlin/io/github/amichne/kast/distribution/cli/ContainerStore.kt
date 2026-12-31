@@ -265,6 +265,7 @@ internal class ContainerStore(
     }
 
     private fun initializeProfile(container: AdmittedContainer, staging: Path): Refinement<Unit, ContainerFailure> {
+        container.runtime.settleContentTimes()
         val launch =
             when (val selected = SelectedIdeInstallation.resolve(container.runtime.home)) {
                 is SelectedIdeLaunch.Unavailable -> return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
@@ -275,7 +276,7 @@ internal class ContainerStore(
                 is Refinement.Rejected -> return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
                 is Refinement.Refined -> selected.value.value
             }
-        when (val copied = copyPlugins(container.runtime.plugins, stagedPlugins)) {
+        when (val copied = container.runtime.copyPlugins(stagedPlugins)) {
             is Refinement.Rejected -> return copied
             is Refinement.Refined -> Unit
         }
@@ -315,20 +316,6 @@ internal class ContainerStore(
             sharedDependencies = container.gradleHome == sharedGradleHome,
             javaHome = SharedJdkStore(this).javaHome(container.runtime)?.toString(),
         )
-
-    private fun copyPlugins(source: Path, destination: Path): Refinement<Unit, ContainerFailure> {
-        Files.walk(source).use { paths ->
-            for (path in paths.toList()) {
-                val target = destination.resolve(source.relativize(path))
-                when {
-                    Files.isDirectory(path, NOFOLLOW_LINKS) -> Files.createDirectories(target)
-                    Files.isRegularFile(path, NOFOLLOW_LINKS) -> Files.copy(path, target)
-                    else -> return Refinement.Rejected(ContainerFailure.INVALID_ARCHIVE)
-                }
-            }
-        }
-        return Refinement.Refined(Unit)
-    }
 }
 
 private fun ContainerStore.parseCreation(

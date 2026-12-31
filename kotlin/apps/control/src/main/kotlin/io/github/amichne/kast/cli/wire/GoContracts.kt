@@ -5,6 +5,7 @@ import io.github.amichne.kast.cli.publicshell.PublicFrontendCatalogDocument
 import io.github.amichne.kast.coordinator.PublicInvocationProtocol
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.RUNTIME_CONTENT_TIME_SECONDS
 import io.github.amichne.kast.distribution.contract.baseline.BASELINE_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.baseline.BaselineAssessment
 import io.github.amichne.kast.distribution.contract.baseline.BaselineImport
@@ -29,12 +30,13 @@ import io.github.amichne.kast.distribution.contract.configuration.ControlSetting
 object GoContracts {
     internal fun render(): String =
         emitGo(
-            versions =
+            numbers =
                 listOf(
-                    GoVersion("PublicFrontendCatalogSchemaVersion", FRONTEND_CATALOG_SCHEMA_VERSION),
-                    GoVersion("PublicInvocationProtocolVersion", PublicInvocationProtocol.version),
-                    GoVersion("InstallationManifestSchemaVersion", INSTALLATION_MANIFEST_SCHEMA_VERSION),
-                    GoVersion("BaselineSchemaVersion", BASELINE_SCHEMA_VERSION),
+                    GoNumber("PublicFrontendCatalogSchemaVersion", FRONTEND_CATALOG_SCHEMA_VERSION),
+                    GoNumber("PublicInvocationProtocolVersion", PublicInvocationProtocol.version),
+                    GoNumber("InstallationManifestSchemaVersion", INSTALLATION_MANIFEST_SCHEMA_VERSION),
+                    GoNumber("BaselineSchemaVersion", BASELINE_SCHEMA_VERSION),
+                    GoNumber("RuntimeContentTimeSeconds", RUNTIME_CONTENT_TIME_SECONDS),
                 ),
             contracts =
                 listOf(

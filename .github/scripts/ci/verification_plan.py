@@ -61,6 +61,7 @@ ROOT_TASKS_BY_INPUT = {
     f"{_CONTROL_WIRE}/GoContracts.kt": ":frontendTest",
     f"{_CONTROL_WIRE}/GoContractEmitter.kt": ":frontendTest",
     f"{_DISTRIBUTION}/InstallationManifest.kt": ":frontendTest",
+    f"{_DISTRIBUTION}/RuntimeContentTime.kt": ":frontendTest",
     f"{_CONTROL_SHELL}/PublicFrontendCatalog.kt": ":frontendTest",
     f"{_CONTROL_SHELL}/PublicShellExit.kt": ":frontendTest",
     f"{_COORDINATOR}/PublicInvocationProtocol.kt": ":frontendTest",

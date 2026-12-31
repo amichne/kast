@@ -122,7 +122,8 @@ def generator(artifact: Artifact) -> Generator:
             return Generator(
                 ("kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/wire/",
                  "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt",
-                 "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/InstallationManifest.kt"),
+                 "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/InstallationManifest.kt",
+                 "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RuntimeContentTime.kt"),
                 (), (("./gradlew", "--console=plain", ":cli:writeGoContracts"),), GateTask(":frontendTest"))
         case Artifact.CHECKOUT_SKILL:
             # The checkout copy of the shipped skill, which agents find under `.agents/skills`.

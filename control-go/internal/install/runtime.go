@@ -15,6 +15,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 // A build's runtime is composed from two published files. The runtime archive holds the build's own files and a
@@ -305,10 +307,9 @@ func composeRuntime(source *runtimeSource, directory, root string, stored stored
 	return source.writeRecords(directory, root)
 }
 
-// contentTime is the time of every runtime file. The path of a runtime names its content, so the time carries no
-// information. The IDE reads jdkAnnotations.jar here for the JDK, and an index records its time. With the time of the
-// installation, the IDE could index it again on every machine but the producer of a restored index.
-var contentTime = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+// contentTime is the time of every runtime file. RUNTIME_CONTENT_TIME_SECONDS states the reason. The IDE reads
+// jdkAnnotations.jar here for the JDK. The installed Control repeats this step, because this program can be older.
+var contentTime = time.Unix(wire.RuntimeContentTimeSeconds, 0)
 
 func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File, stored storedRuntimeFiles) error {
 	if file.UncompressedSize64 != uint64(*entry.Bytes) {

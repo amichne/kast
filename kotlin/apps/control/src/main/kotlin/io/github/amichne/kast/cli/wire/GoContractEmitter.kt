@@ -9,7 +9,8 @@ import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementDescriptors
 
-internal data class GoVersion(val name: String, val value: Int)
+/** A schema version, or another number that Go and the JVM must agree on. */
+internal data class GoNumber(val name: String, val value: Int)
 
 /** An environment variable that Go reads or sets, under the name that the configuration catalogue owns. */
 internal data class GoVariable(val name: String, val key: String)
@@ -31,20 +32,20 @@ internal data class GoView(val suffix: String, val fields: Set<String>)
 
 /** The Go source that declares [contracts]. An unsupported shape stops the build that generates it. */
 internal fun emitGo(
-    versions: List<GoVersion>,
+    numbers: List<GoNumber>,
     contracts: List<GoContract>,
     variables: List<GoVariable> = emptyList(),
 ): String {
     // Two documents can hold one type. Its declarations are then equal, and a different one with its name collides.
     val sections =
         contracts.flatMap { contract -> contract.root.reachable().flatMap { it.declare(contract) } }.distinct()
-    val names = sections.map { it.name } + versions.map { it.name } + variables.map { it.name }
+    val names = sections.map { it.name } + numbers.map { it.name } + variables.map { it.name }
     val roots = contracts.map { it.root.serialName }
     val collisions = repeated(names) + repeated(roots)
     check(collisions.isEmpty()) { "GO_NAME_COLLISION: $collisions" }
     val constants =
         listOf(
-            versions.map { listOf(it.name, "= ${it.value}") },
+            numbers.map { listOf(it.name, "= ${it.value}") },
             variables.map { listOf(it.name, "= \"${it.key}\"") },
         )
     val blocks = constants.filter { it.isNotEmpty() }.map { "const (\n${aligned(it)})\n" }
