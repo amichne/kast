@@ -216,8 +216,15 @@ org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF
 # End Kast development profile
 PROFILE
   python3 packaging/internal/verification/prepare-python-test-environment.py
-  uv sync --locked --project config/knowledge --python "$(command -v python3)"
-  uv sync --locked --project config/kotlin-semantic-coverage/tooling --python "$(command -v python3)"
+  # A session can prepare an older commit than the one that this script comes from.
+  local project
+  for project in config/knowledge config/kotlin-semantic-coverage/tooling; do
+    if [[ -f $project/uv.lock ]]; then
+      uv sync --locked --project "$project" --python "$(command -v python3)"
+    else
+      echo "kast-cloud-tools: PYTHON_PROJECT_ABSENT: this checkout has no $project; its tools are not prepared"
+    fi
+  done
   local start=$SECONDS
   # The init script visits every project's configurations. Isolated projects requires
   # the configuration cache, so disable both for this one preparation invocation.
