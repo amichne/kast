@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "host-work"))  # The strict JSON readers have one copy.
 
-from answer import Key, Site, Target, decode_key
+from answer import Key, LibraryFunction, NoLibraryCalls, Site, Target, decode_key, library_function
 from decoding import ContractError, as_list, as_object, closed_object, decode, positive, text
 
 SUBJECTS = HERE / "subjects"
@@ -79,6 +79,8 @@ class Subject:
     requires: tuple[str, ...]
     builds: tuple[Build, ...]
     compiled_control: CompiledControl | NoControl
+    # The library function whose calls the trial also asks for, after the clock stops.
+    library: LibraryFunction | NoLibraryCalls
 
     @property
     def patch(self) -> Path:
@@ -123,12 +125,24 @@ def compiled_control(value: object, location: str) -> CompiledControl | NoContro
             raise ContractError(f"{location}.type: {kind!r} is not NONE or COMPILED")
 
 
+def library(value: object, location: str) -> LibraryFunction | NoLibraryCalls:
+    kind = text(as_object(value, location), "type", location)
+    match kind:
+        case "NONE":
+            closed_object(value, frozenset({"type"}), location)
+            return NoLibraryCalls()
+        case "FUNCTION":
+            return library_function(closed_object(value, frozenset({"type", "package", "name"}), location), location)
+        case _:
+            raise ContractError(f"{location}.type: {kind!r} is not NONE or FUNCTION")
+
+
 def load_subject(identity: str) -> Subject:
     path = SUBJECTS / identity / "subject.json"
     if not path.is_file():
         raise HarnessError(f"UNKNOWN_SUBJECT: {identity}; the subjects are {subject_ids()}")
     where = f"{identity}/subject.json"
-    names = {"kind", "repository", "commit", "target", "knownUse", "reviewed", "knownGaps", "oracleTasks", "requires", "builds", "compiledControl"}
+    names = {"kind", "repository", "commit", "target", "knownUse", "reviewed", "knownGaps", "oracleTasks", "requires", "builds", "compiledControl", "library"}
     root = closed_object(decode(path.read_text(), where), frozenset(names), where)
     if text(root, "kind", where) != SUBJECT_KIND:
         raise ContractError(f"{where}.kind: {SUBJECT_KIND} is required")
@@ -153,6 +167,7 @@ def load_subject(identity: str) -> Subject:
         requires=strings(root["requires"], f"{where}.requires"),
         builds=tuple(builds),
         compiled_control=compiled_control(root["compiledControl"], f"{where}.compiledControl"),
+        library=library(root["library"], f"{where}.library"),
     )
 
 

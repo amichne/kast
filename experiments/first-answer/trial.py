@@ -17,14 +17,14 @@ import subprocess
 import threading
 import time
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import assert_never
 
 from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, check_out, reader, require_tools, run, source_digest
 
-from answer import Evidence, Judgement, Reply, Target, Verdict, encode_evidence, evidence_window, judge, presented
+from answer import Evidence, Judgement, LibraryFunction, NoLibraryCalls, Reply, Target, Verdict, encode_evidence, evidence_window, judge, presented
 from decoding import ContractError, as_list, as_object, closed_object, decode, natural, positive, text
 from host import MeasurementError, read_installation, this_machine
 
@@ -330,10 +330,23 @@ def next_page(read: Sequence[Reply]) -> tuple[str, ...] | None:
 
 def audit(kast: Sequence[str], target: Target, checkout: Path, scope: Sequence[str] = ()) -> tuple[Asked, ...]:
     """Every page of the query that asks the question of `kast uses` again and also names its root, scope and columns."""
-    pages = [ask([
-        *kast, "query", "--name", target.name, "--kind", "class", "--in", target.file, "--relation", "references", *scope,
-        "--output", "occurrences", "--retain", "--json",
-    ], checkout)]
+    return every_page(kast, ["--name", target.name, "--kind", "class", "--in", target.file, *scope], checkout)
+
+
+def library_audit(kast: Sequence[str], subject: Subject, checkout: Path) -> tuple[Asked, ...]:
+    """Every page of the question about the library function of the subject, or no page when the subject has none."""
+    match subject.library:
+        case NoLibraryCalls():
+            return ()
+        case LibraryFunction(package, name):
+            return every_page(kast, ["--library", package, "--name", name], checkout)
+        case _:
+            assert_never(subject.library)
+
+
+def every_page(kast: Sequence[str], declarations: Sequence[str], checkout: Path) -> tuple[Asked, ...]:
+    """Each reference to the selected declarations, over as many replies as Kast needs."""
+    pages = [ask([*kast, "query", *declarations, "--relation", "references", "--output", "occurrences", "--retain", "--json"], checkout)]
     asked: tuple[str, ...] = ()
     # The same request twice means that the last page did not advance; the judge then finds what is absent.
     while len(pages) < PAGE_LIMIT and (following := next_page(replies(pages))) is not None and following != asked:
@@ -516,11 +529,13 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     if answered:
         uses = Reply(commands[-1].exit, (out / "commands/answer.stdout").read_text())
         pages: tuple[Asked, ...] = ()
+        library: tuple[Asked, ...] = ()
         if uses.exit == 0:
             repeat = timed("repeat", uses_command(["kast"], subject.target), checkout, ASK_SECONDS, out / "commands")
             pages = audit(["kast"], subject.target, checkout)
-            record |= {"repeat": asdict(repeat), "audit": [item.encode() for item in pages]}
-        evidence = Evidence(uses, replies(pages), before, source_digest(checkout))
+            library = library_audit(["kast"], subject, checkout)
+            record |= {"repeat": asdict(repeat), "audit": [item.encode() for item in pages], "library": [item.encode() for item in library]}
+        evidence = Evidence(uses, replies(pages), replies(library), before, source_digest(checkout))
         (out / "evidence.json").write_text(encode_evidence(evidence))
         judgement = judge_live(subject, revision, checkout, evidence)
         write_answer(out / "answer.json", subject, revision, judgement)
@@ -608,12 +623,13 @@ def ask_compiled(control: CompiledControl, subject: Subject, revision: Revision,
     before = source_digest(checkout)
     uses = ask(uses_command([str(checkout / control.recipe)], subject.target), checkout, {"KAST_RECIPE_KAST": str(launcher)})
     pages = audit([str(launcher)], subject.target, checkout)
-    evidence = Evidence(uses.reply, replies(pages), before, source_digest(checkout))
+    library = library_audit([str(launcher)], subject, checkout)
+    evidence = Evidence(uses.reply, replies(pages), replies(library), before, source_digest(checkout))
     (out / "builds/compiled-evidence.json").write_text(encode_evidence(evidence))
     judgement = judge_live(subject, revision, checkout, evidence)
     passed = judgement.verdict is Verdict.MATCHED
     return {
-        "type": "JUDGED", "launch": launch, "questions": [item.encode() for item in (uses, *pages)], "verdict": judgement.verdict.name,
+        "type": "JUDGED", "launch": launch, "questions": [item.encode() for item in (uses, *pages, *library)], "verdict": judgement.verdict.name,
         "detail": list(judgement.detail[:20]), "stderr": "" if passed else uses.stderr[-2000:], "passed": passed,
     }
 
@@ -659,16 +675,17 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path
     digest = source_digest(checkout)
     uses = ask(uses_command(["kast"], target), checkout).reply
     pages = replies(audit(["kast"], target, checkout))
-    whole = Evidence(uses, pages, digest, digest)
+    library = replies(library_audit(["kast"], subject, checkout))
+    whole = Evidence(uses, pages, library, digest, digest)
     narrow = ["--relation-in", str(Path(target.file).parent)]
     scoped = Evidence(
-        ask([*uses_command(["kast"], target), *narrow], checkout).reply, replies(audit(["kast"], target, checkout, narrow)), digest, digest
+        ask([*uses_command(["kast"], target), *narrow], checkout).reply, replies(audit(["kast"], target, checkout, narrow)), library, digest, digest
     )
     other = next(item for item in Revision if item is not revision)
     stale = judge(whole, target, str(checkout), subject.key(other), [subject.key(revision)], reader(checkout))
     rows = [
         Control("the complete answer", Verdict.MATCHED, judge_live(subject, revision, checkout, whole)),
-        Control("only the first page", Verdict.TRUNCATED, judge_live(subject, revision, checkout, Evidence(uses, pages[:1], digest, digest))),
+        Control("only the first page", Verdict.TRUNCATED, judge_live(subject, revision, checkout, replace(whole, pages=pages[:1]))),
         Control("a search of one directory", Verdict.WRONG_SCOPE, judge_live(subject, revision, checkout, scoped)),
         Control("the answer of the other revision", Verdict.STALE, stale),
     ]
@@ -679,10 +696,11 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path
     try:
         ask(["kast", "stop", "--workspace", str(checkout)], checkout)
         changed = source_digest(checkout)
-        partial = Evidence(ask(uses_command(["kast"], target), checkout).reply, (), changed, changed)
+        partial = Evidence(ask(uses_command(["kast"], target), checkout).reply, (), (), changed, changed)
         rows.append(Control("a Groovy use that Kast cannot read", Verdict.PARTIAL, judge_live(subject, revision, checkout, partial)))
     finally:
         shutil.rmtree(groovy.parent)
+    rows += lost_library(subject, revision, checkout, whole)
     body = {
         "kind": CHECK_KIND, "passed": all(item.passed for item in rows),
         "controls": [
@@ -693,6 +711,37 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path
     out.mkdir(parents=True, exist_ok=True)
     (out / "controls.json").write_text(json.dumps(body, indent=2) + "\n")
     return tuple(rows)
+
+
+# Gradle writes the libraries of common source sets here during the import, and only in the checkout itself.
+COMMON_LIBRARIES = ".kotlin/metadata"
+
+
+def lost_library(subject: Subject, revision: Revision, checkout: Path, whole: Evidence) -> tuple[Control, ...]:
+    """Take the libraries of the common source sets away, as a restore of a Gradle model can do, and ask again.
+
+    The answer about the target stays complete, because no use of the target needs such a library.
+    """
+    match subject.library:
+        case NoLibraryCalls():
+            return ()
+        case LibraryFunction():
+            pass
+        case _:
+            assert_never(subject.library)
+    kept, taken = checkout / COMMON_LIBRARIES, checkout.with_name(f"{checkout.name}-common-libraries")
+    if not kept.is_dir():
+        raise HarnessError(f"NO_COMMON_LIBRARIES: {kept} does not exist after the import")
+    kept.rename(taken)
+    try:
+        ask(["kast", "stop", "--workspace", str(checkout)], checkout)
+        lost = replies(library_audit(["kast"], subject, checkout))
+    finally:
+        if kept.exists():
+            shutil.rmtree(kept)
+        taken.rename(kept)
+    # The target question keeps its complete answer, so only the library question can give this verdict.
+    return (Control("a lost library of the common source sets", Verdict.PARTIAL, judge_live(subject, revision, checkout, replace(whole, library=lost))),)
 
 
 def unread_directory(target: Target) -> str:

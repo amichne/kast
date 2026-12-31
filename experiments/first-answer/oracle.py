@@ -12,6 +12,9 @@ each use whose resolved target is the class or one of its constructors, with its
   3. the rows of `reviewed` in subject.json, which a person read and the compiler cannot report.
 
 A reviewed row that the compiler reports, or an unknown warning format, stops the tool.
+
+The calls of the library function in subject.json come from the compiled classes: javap gives the line of each call. The
+name must be at the same lines of the Kotlin sources, and at no other, so a call that no compiled class has stops the tool.
 """
 
 from __future__ import annotations
@@ -19,14 +22,17 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
+from collections import Counter
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import assert_never
 
-from subjects import HERE, HarnessError, Revision, Subject, check_out, load_subject, reader, require_tools, subject_ids
+from subjects import HERE, HarnessError, Revision, Subject, check_out, load_subject, reader, require_tools, run, subject_ids
 
-from answer import KEY_KIND, Category, Site, decode_key
+from answer import KEY_KIND, Category, LibraryFunction, NoLibraryCalls, Site, decode_key
 from decoding import ContractError
 
 MARK = "kast-compiler-oracle"
@@ -110,6 +116,72 @@ def text_sites(subject: Subject, checkout: Path, read: Callable[[str], str]) -> 
     return sites
 
 
+CLASS_FILE = re.compile(r'^Compiled from "(?P<file>[^"]+)"$')
+MEMBER = re.compile(r"^  \S.*;$")
+INVOKE = re.compile(r"^\s+(?P<offset>\d+): invoke\w+ .*// (?:Interface)?Method (?P<owner>[\w/$]+)\.\"?(?P<name>[\w$]+)\"?:")
+LINE = re.compile(r"^\s+line (?P<line>\d+): (?P<offset>\d+)$")
+
+
+def bytecode_calls(listing: str, function: LibraryFunction) -> Counter[tuple[str, int]]:
+    """The file name and line of each call in the output of `javap -c -l -p`. A line table entry holds until the next one."""
+    found: Counter[tuple[str, int]] = Counter()
+    file = "ABSENT"
+    offsets: list[int] = []
+    table: list[tuple[int, int]] = []
+
+    def close() -> None:
+        for offset in offsets:
+            before = [(start, line) for start, line in table if start <= offset]
+            if not before:
+                raise HarnessError(f"NO_LINE: a call of {function.name} in {file} has no line; compile with line tables")
+            found[file, max(before)[1]] += 1
+        offsets.clear()
+        table.clear()
+
+    for row in listing.splitlines():
+        if source := CLASS_FILE.match(row):
+            close()
+            file = source["file"]
+        elif MEMBER.match(row):
+            close()
+        elif call := INVOKE.match(row):
+            package = call["owner"].rpartition("/")[0].replace("/", ".")
+            if package == function.package and call["name"] in (function.name, f"{function.name}$default"):
+                offsets.append(int(call["offset"]))
+        elif entry := LINE.match(row):
+            table.append((int(entry["offset"]), int(entry["line"])))
+    close()
+    return found
+
+
+def library_sites(function: LibraryFunction, checkout: Path, read: Callable[[str], str]) -> list[Site]:
+    """Each place of the name in the Kotlin sources, when the compiled classes call the function at exactly these lines."""
+    if (javap := shutil.which("javap")) is None:
+        raise HarnessError("MISSING_TOOL: put the `javap` of a JDK on PATH")
+    classes = sorted(str(path) for path in checkout.rglob("build/classes/**/*.class"))
+    compiled = bytecode_calls(run([javap, "-c", "-l", "-p", *classes], checkout, "JAVAP_FAILED"), function)
+    sites: list[Site] = []
+    for path in sorted(checkout.rglob("*.kt")):
+        file = path.relative_to(checkout).as_posix()
+        if "/build/" not in f"/{file}":
+            for number, line in enumerate(read(file).split("\n"), 1):
+                sites += [Site(file, number, match.start() + 1, Category.USE) for match in re.finditer(rf"\b{function.name}\b", line)]
+    written = Counter((Path(site.file).name, site.line) for site in sites)
+    if written != compiled:
+        raise HarnessError(f"UNPROVED_CALLS: only in the sources {sorted(written - compiled)}, only in the classes {sorted(compiled - written)}")
+    return sorted(sites)
+
+
+def library_calls(subject: Subject, checkout: Path, read: Callable[[str], str]) -> dict[str, object]:
+    match subject.library:
+        case NoLibraryCalls():
+            return {"type": "NONE"}
+        case LibraryFunction(package, name) as function:
+            return {"type": "CALLS", "package": package, "name": name, "sites": [site.encode() for site in library_sites(function, checkout, read)]}
+        case _:
+            assert_never(subject.library)
+
+
 def make_key(subject: Subject, revision: Revision, work: Path) -> str:
     checkout = work / f"oracle-{subject.id}-{revision.value}"
     require_tools(subject)
@@ -126,12 +198,14 @@ def make_key(subject: Subject, revision: Revision, work: Path) -> str:
     gaps = {row.site for row in subject.known_gaps}
     if not gaps <= sites:
         raise HarnessError(f"UNKNOWN_GAP: {sorted(gaps - sites)} is not a row of the key")
+    library = library_calls(subject, checkout, read)
     origin: Mapping[str, int] = {"compiler": len(compiled), "text": len(text), "reviewed": len(by_hand)}
     rows = ",\n    ".join(json.dumps(site.encode()) for site in sorted(sites))
     body = (
         f'{{\n  "kind": "{KEY_KIND}",\n  "revision": "{revision.value}",\n  "origin": {json.dumps(origin)},\n'
         f'  "knownUse": {json.dumps(subject.known_use[revision].encode())},\n'
-        f'  "knownGaps": {json.dumps([site.encode() for site in sorted(gaps)])},\n  "sites": [\n    {rows}\n  ]\n}}\n'
+        f'  "knownGaps": {json.dumps([site.encode() for site in sorted(gaps)])},\n  "sites": [\n    {rows}\n  ],\n'
+        f'  "libraryCalls": {json.dumps(library)}\n}}\n'
     )
     decode_key(body, f"key-{revision.value}.json")  # A known use that is not a row stops here, not in a trial.
     return body

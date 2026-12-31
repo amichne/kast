@@ -47,7 +47,11 @@ After the clock stops, the harness asks the same question with `kast query`, fol
 | `MISMATCH` | The rows differ from the key; the manifest lists each difference |
 | `MATCHED` | Each row equals the key, in file, line, column and category |
 
-`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each. `builds` compiles the subject.
+The answer about the target can match while a restore has lost a library, because the target is a class of the subject. So KotlinPoet has a second question after the clock stops:
+each call of `kotlin.collections.joinToString`, in the common and the JVM source sets. Common code reads the Kotlin library from files that Gradle writes into the checkout.
+When these files are absent, the answer about `ClassName` stays complete with all of its rows, and only the second question fails. Its verdicts are the same, and the detail names the function.
+
+`controls` asks a live Host for a truncated, a narrow, a stale and a partial answer, and requires the right verdict for each. For KotlinPoet it also takes the libraries of common code away. `builds` compiles the subject.
 For Kast it then asks the Control that this build made, through the `kast uses` script of the same checkout, and requires `MATCHED`.
 The tests do the same on recorded replies, and also remove one row consistently from both questions.
 
@@ -60,6 +64,7 @@ The tests do the same on recorded replies, and also remove one row consistently 
 
 [`oracle.py`](oracle.py) makes a key without Kast. It marks the target class with `@Deprecated` and compiles. kotlinc and javac then report each use, with its line.
 Import lines and documentation links come from the source text. The compiler cannot report a few rows; `reviewed` in `subject.json` gives each one with its reason.
+The calls of the library function come from the compiled classes, where `javap` gives the line of each call. The sources must have the name at the same lines and at no other.
 The workflow compiles both subjects again and fails when a key differs.
 
 `knownGaps` lists the rows that Kast omits because of a reported defect. An answer can have such a row or not. Remove the entry when the defect is corrected.
@@ -116,4 +121,5 @@ The workflow runs the Mac rows only when the repository variable `KAST_MACOS_CHE
 - KotlinPoet generates Kotlin source only inside its KSP tests. The build check runs those tests; the timed question excludes generated sources, as `kast uses` does by default.
 - The restored cloud session of [#2077](https://github.com/amichne/kast/pull/2077) is another flow. `cloud-session.yml` measures it, and this harness does not repeat it.
 - An empty store is not a cold machine. The harness does not clear the page cache of the system, and does not look for a Gradle daemon or a Host that runs with another `HOME`.
-- One question for each repository does not measure other queries.
+- Kast has no second question, because each of its source sets is for the JVM.
+- One timed question for each repository does not measure other queries.

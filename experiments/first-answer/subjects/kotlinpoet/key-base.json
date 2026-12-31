@@ -1,5 +1,5 @@
 {
-  "kind": "kast.first-answer.key.v1",
+  "kind": "kast.first-answer.key.v2",
   "revision": "base",
   "origin": {"compiler": 542, "text": 37, "reviewed": 6},
   "knownUse": ["interop/ksp/src/main/kotlin/com/squareup/kotlinpoet/ksp/utils.kt", 31, 34, "USE"],
@@ -590,5 +590,6 @@
     ["kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/TypeVariableNameTest.kt", 361, 15, "USE"],
     ["kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt", 23, 32, "IMPORT"],
     ["kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/jvm/JvmAnnotationsTest.kt", 305, 21, "USE"]
-  ]
+  ],
+  "libraryCalls": {"type": "CALLS", "package": "kotlin.collections", "name": "joinToString", "sites": [["interop/kotlin-metadata/src/main/kotlin/com/squareup/kotlinpoet/metadata/classinspectors/JvmDescriptorUtils.kt", 137, 45, "USE"], ["interop/kotlin-metadata/src/main/kotlin/com/squareup/kotlinpoet/metadata/classinspectors/ReflectiveClassInspector.kt", 611, 24, "USE"], ["interop/kotlin-metadata/src/main/kotlin/com/squareup/kotlinpoet/metadata/classinspectors/ReflectiveClassInspector.kt", 633, 24, "USE"], ["interop/kotlin-metadata/src/main/kotlin/com/squareup/kotlinpoet/metadata/specs/KmTypes.kt", 292, 35, "USE"], ["interop/kotlin-metadata/src/main/kotlin/com/squareup/kotlinpoet/metadata/specs/KmTypes.kt", 296, 37, "USE"], ["kotlinpoet/src/commonMain/kotlin/com/squareup/kotlinpoet/Util.kt", 304, 60, "USE"], ["kotlinpoet/src/commonMain/kotlin/com/squareup/kotlinpoet/Util.kt", 383, 6, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 79, 39, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 82, 51, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 86, 34, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 87, 11, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeBlock.kt", 464, 66, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeBlock.kt", 652, 36, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeWriter.kt", 465, 14, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeWriter.kt", 479, 36, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeWriter.kt", 855, 16, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/FileSpec.kt", 565, 77, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/FunSpec.kt", 736, 52, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/TypeSpec.kt", 940, 53, "USE"], ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/TypeSpec.kt", 960, 53, "USE"]]}
 }
