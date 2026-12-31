@@ -32,7 +32,6 @@ import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
-import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
@@ -337,31 +336,55 @@ private fun KtClassOrObject.builtInSupers(): Collection<PsiNamedElement> {
     return found
 }
 
-/** What a call can give for this parameter: its type, and whether the call can leave it out or repeat it. */
-private fun KtParameter.accepted(): String =
-    listOfNotNull("vararg".takeIf { isVarArg }, typeReference?.text, "default".takeIf { hasDefaultValue() })
-        .joinToString(" ")
-
-/** [types] are the parameters of a function or the type of an alias. */
-private data class DeclaredSignature(val name: String?, val receiver: String?, val types: List<String?>)
+/**
+ * What decides if a use can bind to a declaration, and what the use then is. [types] are the parameters of a function
+ * or the type of an alias. [header] has the rest that a caller sees: the names and the defaults of the parameters, the
+ * type parameters, the result and the modifiers.
+ */
+private data class DeclaredSignature(
+    val name: String?,
+    val receiver: String? = null,
+    val types: List<String?> = emptyList(),
+    val header: List<String?> = emptyList(),
+)
 
 private fun PsiNamedElement.signature(): DeclaredSignature =
     when (this) {
         is KtCallableDeclaration ->
             DeclaredSignature(
-                fqName?.asString(),
-                receiverTypeReference?.text,
-                valueParameters.map { it.accepted() },
+                name = fqName?.asString(),
+                receiver = receiverTypeReference?.text,
+                types = valueParameters.map { it.typeReference?.text },
+                header =
+                    valueParameters.map { "${it.name} ${it.isVarArg} ${it.hasDefaultValue()}" } +
+                        typeParameterList?.text +
+                        typeConstraintList?.text +
+                        typeReference?.text +
+                        CALL_MODIFIERS.filter(::hasModifier).joinToString(" ") { it.value },
             )
-        is KtTypeAlias -> DeclaredSignature(fqName?.asString(), null, listOf(getTypeReference()?.text))
-        is KtNamedDeclaration -> DeclaredSignature(fqName?.asString(), null, emptyList())
-        is PsiClass -> DeclaredSignature(qualifiedName, null, emptyList())
+        is KtTypeAlias -> DeclaredSignature(fqName?.asString(), types = listOf(getTypeReference()?.text))
+        is KtNamedDeclaration -> DeclaredSignature(fqName?.asString())
+        is PsiClass -> DeclaredSignature(qualifiedName)
         is PsiMethod ->
             DeclaredSignature(
-                "${containingClass?.qualifiedName}.$name",
-                null,
-                parameterList.parameters.map { it.type.canonicalText },
+                name = "${containingClass?.qualifiedName}.$name",
+                types = parameterList.parameters.map { it.type.canonicalText },
+                header =
+                    listOf(typeParameterList?.text, returnType?.canonicalText) +
+                        JAVA_MODIFIERS.filter(::hasModifierProperty),
             )
-        is PsiMember -> DeclaredSignature("${containingClass?.qualifiedName}.$name", null, emptyList())
-        else -> DeclaredSignature(name, null, emptyList())
+        is PsiMember -> DeclaredSignature("${containingClass?.qualifiedName}.$name")
+        else -> DeclaredSignature(name)
     }
+
+/** The modifiers that decide which code can call a declaration, and in which form. */
+private val CALL_MODIFIERS =
+    listOf(
+        KtTokens.PRIVATE_KEYWORD,
+        KtTokens.PROTECTED_KEYWORD,
+        KtTokens.INTERNAL_KEYWORD,
+        KtTokens.OPERATOR_KEYWORD,
+        KtTokens.INFIX_KEYWORD,
+    )
+
+private val JAVA_MODIFIERS = listOf(PsiModifier.PUBLIC, PsiModifier.PROTECTED, PsiModifier.PRIVATE, PsiModifier.STATIC)

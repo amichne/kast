@@ -118,6 +118,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertFalse(fixture.isComplete(RelationMeaning.References, "choose"))
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "defaultCall"))
         assertFalse(fixture.isComplete(RelationMeaning.References, "rated"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "namedCall"))
         assertTrue(fixture.isComplete(RelationMeaning.Supers, "Money"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "OtherSuper"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherSuper"))
@@ -269,6 +270,8 @@ private val SHARED =
     fun otherCall(): Int = choose("")
     fun rated(value: Any): Int = 1
     fun defaultCall(): Int = rated("")
+    fun named(value: Any): Int = 1
+    fun namedCall(): Int = named(value = "")
     fun pick(value: Any): Int = 1
     fun unnamedPackageCall(): Int = pick("")
     data class Coin(val worth: Int)
@@ -301,6 +304,7 @@ private fun ownOverload(name: String): String =
     class Text$name { fun copy(worth: Text$name): Int = 1; fun minus(other: Text$name): Int = 1 }
     fun choose(value: String, by: Text$name = Text$name()): Int = 2
     fun rated(value: String, by: Int${if (name == "First") " = 0" else ""}): Int = 2
+    fun named(${if (name == "First") "value" else "text"}: String): Int = 2
     typealias Named = twin.Above$name
     """
         .trimIndent()
