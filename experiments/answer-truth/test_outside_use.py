@@ -295,7 +295,11 @@ class FrozenTest(unittest.TestCase):
             with self.subTest(case.id):
                 self.assertEqual(suite.WITHOUT_USE, sum(not f.outside for f in case.functions))
                 self.assertEqual(suite.FUNCTIONS, len(case.functions))
-                self.assertNotIn("kast", case.prompt.replace(case.repository, "").lower().replace("/kast", ""))
+                # The name of a subject can hold the letters by chance, as `mkAstIdx` does.
+                own = case.prompt
+                for name in (case.repository, *(f"`{f.name}`" for f in case.functions)):
+                    own = own.replace(name, "")
+                self.assertNotIn("kast", own.lower().replace("/kast", ""))
                 for control in Control:
                     graded = suite.get_assert(suite.control_reply(case, control), {"vars": {"case": case.id}})
                     self.assertIs(suite.is_right(control), graded["pass"], control)
