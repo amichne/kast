@@ -8,7 +8,7 @@ home=${BASELINE_HOME:?MISSING_ENV: BASELINE_HOME}
 produced=/Users/Shared/kast-producer/$(basename "$source")
 restored=/Users/Shared/kast-consumer/$(basename "$source")
 releases=/Library/Java/JavaVirtualMachines
-offline=
+fence=()
 hidden=
 older=
 
@@ -59,31 +59,22 @@ run() {
     done
     export HOME=$home PATH=$path USER=$account LOGNAME=$account TMPDIR=$temporary LANG=en_US.UTF-8
     cd "$home" || exit 1
-    exec "$@"
+    exec ${fence[@]+"${fence[@]}"} "$@"
   )
 }
 
-# disconnect blocks each new connection. Only the addresses to which the runner service is connected now stay open, or
-# GitHub would lose the job. No Gradle daemon runs before this, so none keeps an older connection.
+# disconnect takes the network from each program that `run` starts from now on, and from the programs that those start.
+# The runner service has no part in it: GitHub loses a job whose machine cannot open a new connection for some minutes.
+# No Gradle daemon and no Kast Host runs before this, so none keeps the network.
 disconnect() {
-  local peers
-  peers=$(sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED -c Runner -c provisio -Fn |
-    sed -nE 's/^n.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+$/\1/p' | sort -u | grep -vE '^(127\.|::1$)' | paste -s -d ' ' - || true)
-  [[ -n $peers ]] || { echo "RUNNER_UNKNOWN: no connection of the runner service is open" >&2; exit 1; }
-  offline=yes
-  # Name lookups stay open, because they carry no artifact and the runner service needs them.
-  printf '%s\n' \
-    "table <runner> { $peers }" \
-    'set skip on lo0' \
-    'block return out quick proto tcp from any to ! <runner>' \
-    'block return out quick proto udp from any to ! <runner> port != 53' |
-    sudo pfctl -q -f -
-  # pfctl fails when the filter is already on. The caller proves the block with a request.
-  sudo pfctl -q -e || true
+  fence=(/usr/bin/sandbox-exec -p '(version 1)
+    (allow default)
+    (deny network-outbound (remote ip "*:*"))
+    (allow network-outbound (remote ip "localhost:*"))')
 }
 
 restore_machine() {
-  [[ -z $offline ]] || sudo pfctl -q -d
+  kill ${sampler:-} ${watchdog:-} 2>/dev/null || true
   [[ -z $hidden ]] || sudo mv "$releases.hidden" "$releases"
 }
 

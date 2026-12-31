@@ -15,10 +15,10 @@ jobs:
     permissions: {contents: read, packages: read}
     env:
       BASELINE_IMAGE: ghcr.io/amichne/kast-baseline-benchmark
-      BASELINE_DIGEST: sha256:5eb0c8db6ea5821355135f13235471709dd5b84c8d417cddb88d033580df1710
+      BASELINE_DIGEST: sha256:a3b8a9b254bc68eadcf4c0976515a9d04200205d0aa382dc04a5d6a61ad47792
       BASELINE_LAYOUT: ${{ github.workspace }}/layout
       BASELINE_SOURCE: ${{ github.workspace }}/source/repository
-      KAST_BUILD: 715c2db4a189309deccf52954b8d7bcddd4e2e19
+      KAST_BUILD: b9a7ec60b93a374a3bd99e8e0777cb683ebde31f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
