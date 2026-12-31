@@ -57,6 +57,7 @@ _COORDINATOR = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/c
 _CONTROL_WIRE = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/wire"
 _DISTRIBUTION = "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract"
 ROOT_TASKS_BY_INPUT = {
+    f"{_CONTROL_WIRE}/CommandRecord.kt": ":frontendTest",
     f"{_CONTROL_WIRE}/GoContracts.kt": ":frontendTest",
     f"{_CONTROL_WIRE}/GoContractEmitter.kt": ":frontendTest",
     f"{_DISTRIBUTION}/InstallationManifest.kt": ":frontendTest",

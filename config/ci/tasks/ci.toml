@@ -16,6 +16,11 @@ extends = "fixed"
 description = "CI decision, candidate, and release preflight suites"
 run = "uv run --locked --script .github/scripts/ci/fast_checks.py decisions"
 
+["ci:generated"]
+extends = "fixed"
+description = "[network] Reject a stale generated file whose generator needs no Gradle; ci:source checks the others"
+run = "python3 .github/scripts/ci/generated.py --ci"
+
 ["ci:scope"]
 description = "Select the checks that a change requires"
 run = "python3 .github/scripts/ci/validation_scope.py --affected"
@@ -121,7 +126,7 @@ run = "python3 .github/scripts/ci/rollout.py"
 tags = ["local"]
 extends = "fixed"
 description = "Every pull-request check that runs without macOS, a container, or CI artifacts"
-run = [{ task = "ci:decisions" }, { task = "docs:all" }, { task = "composed:lint" }, { task = "composed:tests" }, { task = "ci:source" }]
+run = [{ task = "ci:generated" }, { task = "ci:decisions" }, { task = "docs:all" }, { task = "composed:lint" }, { task = "composed:tests" }, { task = "ci:source" }]
 
 ["ci:pr-full"]
 tags = ["local"]

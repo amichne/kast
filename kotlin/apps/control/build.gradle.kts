@@ -81,6 +81,7 @@ dependencies {
 tasks.named<Test>("test") {
     // PublicJqLibraryTest runs the shipped rejection guard with the embedded jq engine.
     // PublicSkillCommandDriftTest parses every command that the bundled guidance teaches.
+    // DeclaredEffectSetSchemasTest compares the published schemas with their serializers.
     inputs
         .files(
             File(repositoryRoot.asFile, "agent-tools/skills/kast/scripts/kast-recipe"),
@@ -88,6 +89,8 @@ tasks.named<Test>("test") {
             File(repositoryRoot.asFile, "agent-tools/skills/kast/recipes.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/public-cli.md"),
             File(repositoryRoot.asFile, "docs/public/callbacks.mdx"),
+            File(repositoryRoot.asFile, "docs/public/schemas/declared-effect-set.schema.json"),
+            File(repositoryRoot.asFile, "docs/public/schemas/declared-effect-manifest.schema.json"),
         )
         .withPathSensitivity(PathSensitivity.RELATIVE)
     useJUnitPlatform {
