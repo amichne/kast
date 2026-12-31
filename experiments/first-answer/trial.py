@@ -40,7 +40,7 @@ RECORDED = ("CI", "JAVA_HOME", "LANG", "LC_ALL", "ImageOS", "ImageVersion", "GIT
 NAMED_ONLY = ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS")
 # These can point Kast or Gradle to a store outside HOME, where the check of the empty stores does not look.
 REFUSED = re.compile(r"^(GRADLE_USER_HOME|KAST_[A-Z0-9_]+)$")
-SETTINGS = {"KAST_WORKSPACE_PREPARATION_WAIT": "indefinite"}
+SETTINGS = {"KAST_WORKSPACE_PREPARATION_WAIT": "indefinite", "HOMEBREW_NO_AUTO_UPDATE": "1"}
 SAMPLE_SECONDS = 0.5
 PAGE_LIMIT = 200
 # A question to a Host that has answered before.
@@ -55,18 +55,37 @@ class Phase:
 
 
 @dataclass(frozen=True, slots=True)
+class Platform:
+    """One kind of machine. Times of two platforms are never combined or compared."""
+
+    name: str
+    # The label of the hosted runner.
+    runner: str
+    system: str
+    architecture: str
+    # The HOME of each trial, or RUNNER for the HOME of the machine. A Mac baseline is bound to the path of its home.
+    home: str
+
+
+@dataclass(frozen=True, slots=True)
 class Arm:
-    phases: tuple[Phase, ...]
+    # What each platform runs before the question. An arm has no trials on a platform that is absent here.
+    phases: Mapping[str, tuple[Phase, ...]]
     # The index that the Host must say it started from. A restore that fell back to a cold start is not a trial of a restore.
     starts_from: str
 
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
-    """An arm is faster than `control` only when each of its times is below each time of the control, in every row."""
+    """An arm is faster than `control` only when each of its times is below each time of the control, in every row.
+
+    The two arms of a row must also share this number of kinds of machine. Hosted runners come from several clouds and
+    processors, so without a shared kind the difference can be the one between the machines.
+    """
 
     control: str
     trials: int
+    shared_machine_kinds: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +93,7 @@ class Design:
     digest: str
     trials: int
     revisions: tuple[Revision, ...]
+    platforms: tuple[Platform, ...]
     arms: Mapping[str, Arm]
     comparison: Comparison
     empty_before: tuple[str, ...]
@@ -146,31 +166,59 @@ def load_design() -> Design:
     body = DESIGN.read_text()
     where = "design.json"
     root = closed_object(
-        decode(body, where), frozenset({"kind", "trials", "revisions", "arms", "comparison", "emptyBefore", "phaseLimitSeconds"}), where
+        decode(body, where), frozenset({"kind", "trials", "revisions", "platforms", "arms", "comparison", "emptyBefore", "phaseLimitSeconds"}), where
     )
     if text(root, "kind", where) != DESIGN_KIND:
         raise ContractError(f"{where}.kind: {DESIGN_KIND} is required")
+    platforms: list[Platform] = []
+    for name, value in as_object(root["platforms"], where).items():
+        at = f"{where}.platforms.{name}"
+        fields = closed_object(value, frozenset({"runner", "system", "architecture", "home"}), at)
+        platforms.append(Platform(name, text(fields, "runner", at), text(fields, "system", at), text(fields, "architecture", at), text(fields, "home", at)))
     arms: dict[str, Arm] = {}
     for name, value in as_object(root["arms"], where).items():
         arm = closed_object(value, frozenset({"purpose", "phases", "startsFrom"}), f"{where}.arms.{name}")
-        phases: list[Phase] = []
-        for item in as_list(arm["phases"], f"{where}.arms.{name}"):
-            fields = closed_object(item, frozenset({"name", "command"}), f"{where}.arms.{name}")
-            phases.append(Phase(text(fields, "name", where), words(fields["command"], where)))
-        arms[name] = Arm(tuple(phases), text(arm, "startsFrom", f"{where}.arms.{name}"))
-    rule = closed_object(root["comparison"], frozenset({"control", "trials"}), f"{where}.comparison")
-    comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where))
+        phases: dict[str, tuple[Phase, ...]] = {}
+        for target, items in as_object(arm["phases"], f"{where}.arms.{name}").items():
+            if target not in {item.name for item in platforms}:
+                raise ContractError(f"{where}.arms.{name}.phases: {target!r} is not a platform")
+            phases[target] = decode_phases(items, f"{where}.arms.{name}.phases.{target}")
+        arms[name] = Arm(phases, text(arm, "startsFrom", f"{where}.arms.{name}"))
+    rule = closed_object(root["comparison"], frozenset({"control", "trials", "sharedMachineKinds"}), f"{where}.comparison")
+    comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where), positive(rule, "sharedMachineKinds", where))
     if comparison.control not in arms:
         raise ContractError(f"{where}.comparison.control: {comparison.control!r} is not an arm")
+    for name, arm in arms.items():
+        if alone := set(arm.phases) - set(arms[comparison.control].phases):
+            raise ContractError(f"{where}.arms.{name}.phases: {sorted(alone)} have no trials of the control arm")
     return Design(
         digest="sha256:" + hashlib.sha256(body.encode()).hexdigest(),
         trials=positive(root, "trials", where),
         revisions=tuple(Revision(item) for item in words(root["revisions"], where)),
+        platforms=tuple(platforms),
         arms=arms,
         comparison=comparison,
         empty_before=words(root["emptyBefore"], where),
         phase_limit_seconds=positive(root, "phaseLimitSeconds", where),
     )
+
+
+def decode_phases(value: object, where: str) -> tuple[Phase, ...]:
+    phases: list[Phase] = []
+    for item in as_list(value, where):
+        fields = closed_object(item, frozenset({"name", "command"}), where)
+        phases.append(Phase(text(fields, "name", where), words(fields["command"], where)))
+    names = [phase.name for phase in phases]
+    if len({*names, "answer", "repeat"}) != len(names) + 2:
+        raise ContractError(f"{where}: {names} must differ, and cannot be answer or repeat; each names a file of the output")
+    return tuple(phases)
+
+
+def find_platform(design: Design, system: str, architecture: str) -> Platform:
+    for platform_ in design.platforms:
+        if (platform_.system, platform_.architecture) == (system, architecture):
+            return platform_
+    raise HarnessError(f"UNKNOWN_PLATFORM: {system} {architecture}; design.json has {[item.name for item in design.platforms]}")
 
 
 def words(value: object, location: str) -> tuple[str, ...]:
@@ -372,7 +420,16 @@ def installed() -> dict[str, object]:
     # The Host reports its IDE build in one product file, whose place differs between Linux and macOS.
     products = sorted((installation.store / "runtimes" / installation.runtime).rglob("product-info.json"))
     ide = as_object(decode(products[0].read_text(), "product-info.json"), "product-info.json").get("buildNumber") if products else "ABSENT"
-    return {"version": installation.version, "commit": installation.commit, "runtimeSha256": installation.runtime, "ideBuild": ide}
+    return {"version": installation.version, "commit": installation.commit, "runtimeSha256": installation.runtime, "ideBuild": ide, "command": command()}
+
+
+def command() -> dict[str, str]:
+    """The `kast` that the trial ran. On a Mac it comes from a Homebrew formula, which can change without a new Kast build."""
+    found = shutil.which("kast", path=environment()["PATH"])
+    if found is None:
+        raise HarnessError("MISSING_TOOL: the arm installed no `kast` on PATH")
+    program = Path(found).resolve()
+    return {"path": str(program), "sha256": file_digest(program)}
 
 
 def harness() -> dict[str, object]:
@@ -401,6 +458,10 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     design = load_design()
     if arm not in design.arms:
         raise HarnessError(f"UNKNOWN_ARM: {arm}; design.json has {sorted(design.arms)}")
+    host = this_machine()
+    where = find_platform(design, host.system, host.architecture)
+    if where.name not in design.arms[arm].phases:
+        raise HarnessError(f"NO_PHASES: design.json does not run the arm {arm} on {where.name}")
     if not re.fullmatch(r"[0-9a-f]{40}", build):
         raise HarnessError(f"INVALID_BUILD: {build!r}; give the full commit of a published Kast build")
     occupied = [name for name in design.empty_before if (home() / name).exists()]
@@ -414,7 +475,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     check_out(subject, revision, checkout)
     before = source_digest(checkout)
     record: dict[str, object] = {
-        "kind": MANIFEST_KIND, "harness": harness(), "designDigest": design.digest, "arm": arm, "block": block,
+        "kind": MANIFEST_KIND, "harness": harness(), "designDigest": design.digest, "platform": where.name, "arm": arm, "block": block,
         "subject": {
             "id": subject.id, "repository": subject.repository, "commit": subject.commit, "revision": revision.value,
             "tree": run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip(), "sourceDigest": before,
@@ -428,7 +489,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     }
     keep(out, record)
     fill = {"{repository}": str(REPOSITORY), "{build}": build}
-    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases]
+    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases[where.name]]
     plan.append(Phase("answer", tuple(uses_command(["kast"], subject.target))))
 
     linux = platform.system() == "Linux"
@@ -520,13 +581,25 @@ def keep_host_logs(checkout: Path, out: Path) -> dict[str, object]:
     return {"type": "HOST_LOG", "jvm": jvm, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued}
 
 
+def host_java(system: str) -> str:
+    """The Java of the installed Host, below its runtime. A Control needs the Java version that the Host has."""
+    match system:
+        case "Linux":
+            return "host/jbr/bin/java"
+        case "Darwin":
+            return "host/Kast.app/Contents/jbr/Contents/Home/bin/java"
+        case _:
+            raise HarnessError(f"UNKNOWN_PLATFORM: the harness does not know the place of the Host Java on {system}")
+
+
 def ask_compiled(control: CompiledControl, subject: Subject, revision: Revision, checkout: Path, out: Path) -> dict[str, object]:
     """Ask both questions of the trial again, through the Control that the subject compiled and the scripts of its checkout."""
     try:
         installation = read_installation()
     except MeasurementError as error:
         raise HarnessError(str(error)) from error
-    fill = {"{runtime}": str(installation.store / "runtimes" / installation.runtime), "{checkout}": str(checkout)}
+    java = installation.store / "runtimes" / installation.runtime / host_java(platform.system())
+    fill = {"{java}": str(java), "{checkout}": str(checkout)}
     launch = [expand(word, fill) for word in control.launch]
     # The recipe takes the Control as one program, so the arguments of the JVM need a file.
     launcher = out / "builds/compiled-kast"
