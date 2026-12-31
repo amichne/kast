@@ -1,0 +1,45 @@
+name: Without index experiment
+on:
+  push:
+    branches: [feature/project-thread-rkk7p2]
+    paths: [.github/workflows/without-index-experiment.yml]
+permissions: {}
+jobs:
+  derive:
+    strategy:
+      matrix:
+        include:
+          - digest: sha256:0176b5a7ee44ebfaf768a2ffc5c26fb81be2d997bdbaf361524735ce8d2bc5e5
+            tag: kotlinpoet-0f21f8108-kast-b9a7ec60b-without-index
+          - digest: sha256:a79acf26fdff09b95ae1a3083bb42d55e5d5c1b15bef03d195f72517b8ff5bb0
+            tag: kast-ac5aadc14-linux-kast-b9a7ec60b-without-index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/amichne/kast-baseline-benchmark
+          DIGEST: ${{ matrix.digest }}
+          TAG: ${{ matrix.tag }}
+        run: |
+          set -euo pipefail
+          source config/workspace-baseline/regctl.sh
+          full=$RUNNER_TEMP/full new=$RUNNER_TEMP/new
+          "$regctl" image copy "$IMAGE@$DIGEST" "ocidir://$full:baseline"
+          # The script reads the index of the baseline itself, and regctl puts another index around it.
+          cp "$full/blobs/sha256/${DIGEST#sha256:}" "$full/index.json"
+          derived=$(python3 experiment/without_index.py --platform linux-x86_64 "$full" "$new")
+          cp "$new/index.json" "$new/blobs/sha256/${derived#sha256:}"
+          jq -n --arg digest "$derived" --argjson size "$(stat -c %s "$new/index.json")" \
+            '{schemaVersion: 2, mediaType: "application/vnd.oci.image.index.v1+json", manifests: [{mediaType: "application/vnd.oci.image.index.v1+json", digest: $digest, size: $size, annotations: {"org.opencontainers.image.ref.name": "baseline"}}]}' \
+            > "$new/outer.json"
+          mv "$new/outer.json" "$new/index.json"
+          "$regctl" image copy "ocidir://$new:baseline" "$IMAGE:$TAG"
+          test "$("$regctl" image digest "$IMAGE:$TAG")" = "$derived"
+          "$regctl" manifest get --format raw-body "$IMAGE@$derived"
+          du -sh "$full" "$new"
+          echo "- \`$TAG\`: \`$IMAGE@$derived\`" | tee -a "$GITHUB_STEP_SUMMARY"
