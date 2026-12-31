@@ -4,14 +4,6 @@ name: Mac baseline
 # Mac that starts from nothing. experiments/mac-baseline/README.md describes the arms and the checks. No required check
 # reads the result, because it depends on the network and on published builds.
 on:
-  push:
-    branches-ignore: [main]
-    paths:
-      - .github/workflows/mac-baseline.yml
-      - config/ci/tasks/mac-baseline.toml
-      - experiments/mac-baseline/**
-      - '!experiments/mac-baseline/*.md'
-      - '!experiments/mac-baseline/results/**'
   workflow_dispatch:
 
 permissions:

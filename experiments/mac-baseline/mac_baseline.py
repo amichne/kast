@@ -9,6 +9,9 @@ Settings, all required unless a default is named:
     MAC_BASELINE_CHECKOUT  the path of the subject checkout, which can differ
     MAC_BASELINE_EVIDENCE  the directory that receives the evidence
     MAC_BASELINE_BUILD     the main commit of the Kast build to install, equal to the one of the producer
+    MAC_BASELINE_PRODUCT   a directory with the files of that build, for `kast install --local-artifact`; default the
+                           preview catalog, which keeps only the newest builds
+    MAC_BASELINE_REFERENCE the baseline to restore, with its digest; default the one of the subject
     MAC_BASELINE_BLOCK     `hosts` blocks the artifact hosts in /etc/hosts for the offline checks; default `off`
 """
 
@@ -79,6 +82,8 @@ class Settings:
     checkout: Path
     evidence: Path
     build: str
+    product: Path | None
+    reference: str | None
 
     @staticmethod
     def read() -> Settings:
@@ -91,7 +96,14 @@ class Settings:
         return Settings(
             home=Path(required("MAC_BASELINE_HOME")), checkout=Path(required("MAC_BASELINE_CHECKOUT")),
             evidence=Path(required("MAC_BASELINE_EVIDENCE")), build=required("MAC_BASELINE_BUILD"),
+            product=Path(product).resolve() if (product := os.environ.get("MAC_BASELINE_PRODUCT")) else None,
+            reference=os.environ.get("MAC_BASELINE_REFERENCE") or None,
         )
+
+    @property
+    def selector(self) -> tuple[str, str]:
+        """The option of `kast install` that names the build."""
+        return ("--commit", self.build) if self.product is None else ("--local-artifact", str(self.product))
 
     @property
     def store(self) -> Path:
@@ -145,7 +157,7 @@ def private_directory(path: Path) -> None:
             directory.mkdir(mode=0o700)
 
 
-def install(home: Path, build: str) -> Kast:
+def install(home: Path, settings: Settings) -> Kast:
     private_directory(home)
     share = home / ".local/share"
     private_directory(share)
@@ -156,16 +168,16 @@ def install(home: Path, build: str) -> Kast:
             if "kast" not in listed:
                 _ = run((brew, "install", "amichne/tap/kast"), REPOSITORY, {**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"})
             kast = Kast(str(Path(run((brew, "--prefix"), REPOSITORY).strip()) / "bin/kast"), home)
-            _ = kast.run(REPOSITORY, "install", "--commit", build)
+            _ = kast.run(REPOSITORY, "install", *settings.selector)
         case "Linux":
             kast = Kast(str(home / ".local/bin/kast"), home)
-            _ = run((tool("bash"), "install.sh", "--commit", build), REPOSITORY, kast.environment)
+            _ = run((tool("bash"), "install.sh", *settings.selector), REPOSITORY, kast.environment)
         case other:
             raise ExperimentError(f"UNSUPPORTED_SYSTEM: {other}")
     receipt = as_object(json.loads((share / "kast/management.json").read_text()), "management.json")
     installed = text(as_object(member(receipt, "product", "management.json"), "product"), "sourceRevision", "product")
-    if installed != build:
-        raise ExperimentError(f"BUILD_MISMATCH: installed {installed}, expected {build}")
+    if installed != settings.build:
+        raise ExperimentError(f"BUILD_MISMATCH: installed {installed}, expected {settings.build}")
     return kast
 
 
@@ -285,7 +297,7 @@ def restore(settings: Settings, kast: Kast, reference: str) -> object:
 
 def refused_elsewhere(settings: Settings, reference: str) -> bool:
     """Whether Kast in a home at another path refuses the baseline. A plan writes nothing."""
-    other = install(settings.home.with_name(f"{settings.home.name}-other"), settings.build)
+    other = install(settings.home.with_name(f"{settings.home.name}-other"), settings)
     planned = json.loads(other.run(settings.checkout, "baseline", "plan", "--workspace", str(settings.checkout),
                                    "--from", reference, "--baseline", "required", "--json"))
     return text(as_object(planned, "plan"), "decision", "plan") == "REFUSE"
@@ -298,19 +310,20 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm) -> bool:
         "kind": "answer", "subject": subject.name, "arm": arm.value, "machine": describe(settings.home),
         "checkout": str(settings.checkout),
     }
+    reference = settings.reference or subject.baseline
     checks: dict[AnswerCheck, bool] = {}
     memory = MemorySampler(settings.home)
     try:
         with memory:
             with clock.phase("install"):
-                kast = install(settings.home, settings.build)
+                kast = install(settings.home, settings)
             document["kast"] = kast.identity(settings.build)
             with clock.phase("prepare"):
                 match arm:
                     case Arm.COLD:
                         kast.prepare(settings.checkout)
                     case Arm.RESTORED:
-                        document["restore"] = restore(settings, kast, subject.baseline)
+                        document["restore"] = restore(settings, kast, reference)
                     case _:
                         assert_never(arm)
             with clock.phase("answer"):
@@ -320,7 +333,7 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm) -> bool:
             document["host"] = host_facts(settings, settings.checkout)
             checks[AnswerCheck.FIRST] = isinstance(first, CompleteAnswer)
             if arm is Arm.RESTORED:
-                checks[AnswerCheck.OTHER_HOME] = refused_elsewhere(settings, subject.baseline)
+                checks[AnswerCheck.OTHER_HOME] = refused_elsewhere(settings, reference)
             if isinstance(first, CompleteAnswer):
                 lifecycle(settings, subject, kast, first, clock, checks, document)
     finally:

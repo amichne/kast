@@ -7,6 +7,7 @@ import io
 import json
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import mac_baseline
@@ -66,6 +67,19 @@ class Subjects(unittest.TestCase):
         for edit in (Edit("a\n", "b\nb\n", ""), Edit("z", "y", "")):
             with self.assertRaises(ShapeError):
                 _ = edit.apply("a\n")
+
+
+class Setting(unittest.TestCase):
+    def test_a_product_directory_replaces_the_preview_catalog(self) -> None:
+        """The catalog drops a build after some days or hours, and its files stay in the release."""
+        required = {f"MAC_BASELINE_{name}": "/x" for name in ("HOME", "CHECKOUT", "EVIDENCE", "BUILD")}
+        for more, selector in (
+            ({}, ("--commit", "/x")),
+            ({"MAC_BASELINE_PRODUCT": ""}, ("--commit", "/x")),
+            ({"MAC_BASELINE_PRODUCT": "/product"}, ("--local-artifact", "/product")),
+        ):
+            with self.subTest(more=more), unittest.mock.patch.dict("os.environ", {**required, **more}, clear=True):
+                self.assertEqual(mac_baseline.Settings.read().selector, selector)
 
 
 class Queue(unittest.TestCase):

@@ -2,7 +2,7 @@
 
 This experiment tests one claim: a new Mac can restore the published baseline of a project, and a developer then gets correct and complete answers in all usual situations.
 
-Kast and [KotlinPoet](https://github.com/square/kotlinpoet) are the subjects. [`subjects/`](subjects/) pins the commit, the baseline and the questions of each. The [workspace baseline workflow](../../config/workspace-baseline/README.md) produced the baselines on hosted Macs and proved them without a network.
+Kast and [KotlinPoet](https://github.com/square/kotlinpoet) are the subjects. [`subjects/`](subjects/) pins the commit, the baseline and the questions of each. The [workspace baseline workflow](../../config/workspace-baseline/README.md) produced the baselines on hosted Macs. It also verified the one of KotlinPoet on a second Mac without a network. The one of Kast has no such proof yet.
 
 ## Jobs
 
@@ -27,9 +27,9 @@ The `restored` job also requires that a Kast home at another path refuses the ba
 
 ## Run it
 
-[`mac-baseline.yml`](../../.github/workflows/mac-baseline.yml) runs on a push to a branch that changes this directory, and on request. It uses standard hosted runners, which have no charge for a public repository. `MAC_BASELINE_BUILD` must name the build that produced the baselines.
+[`mac-baseline.yml`](../../.github/workflows/mac-baseline.yml) runs on request. It uses standard hosted runners, which have no charge for a public repository. `MAC_BASELINE_BUILD` must name the build that produced the baselines.
 
-The head of [`mac_baseline.py`](mac_baseline.py) lists the commands and settings. A local run needs an absent `MAC_BASELINE_HOME`, because each job starts from nothing. Leave `MAC_BASELINE_BLOCK` unset on your own machine.
+The head of [`mac_baseline.py`](mac_baseline.py) lists the commands and settings. A local run needs an absent `MAC_BASELINE_HOME`, because each job starts from nothing. Leave `MAC_BASELINE_BLOCK` unset on your own machine. The preview catalog keeps only the newest builds. For an older one, download its files from its release and set `MAC_BASELINE_PRODUCT`.
 
 ## Limits
 
