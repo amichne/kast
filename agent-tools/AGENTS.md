@@ -17,6 +17,7 @@ code_sources:
   - path: agent-tools/skills/kast/recipes.md
   - path: build-logic/src/main/kotlin/support/tasks/control/GenerateAgentToolsTask.kt
   - path: .github/scripts/ci/checkout_skill.py
+  - path: .github/scripts/ci/host_model.py
   - path: packaging/internal/query/generate-public-query.py
   - path: packaging/internal/recipe/generate_recipe_rejections.py
   - path: packaging/internal/recipe/recipe-rejections.schema.json
@@ -67,6 +68,9 @@ The generator derives the Claude Code manifest and marketplace from that manifes
 Claude Code finds `skills/` and `hooks/hooks.json` at their default paths.
 The generator writes one composition. It contains no MCP server registration.
 Each agent owns its plugin configuration and cached resources.
+
+After a change here or in the local catalog, run `mise run ci:host-model`.
+CI fails when [xchg cannot model this tree](../.github/scripts/ci/README.md#keep-the-agent-tools-in-the-host-model), such as a skill with two invocation policies, or when it reports a new finding.
 
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for skill wording and hook command cases.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema parity.
