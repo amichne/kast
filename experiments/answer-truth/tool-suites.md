@@ -297,6 +297,30 @@ answers and make no claim on them. Because the hypothesis comes from that block,
 - **Limit:** $40 of recorded cost. The estimate from the first run is $23.
 - **Also reported, with no claim:** the sign test on session time, the ratio of total costs, and the two runs together.
 
+### The result of the repeat
+
+42 sessions on 31 December 2026, from 17:35 to 19:14 UTC, with the harness of `0aef109`, which differs from `67dbecf` in this page only.
+No session ran again. [The table](tool-suites/sonnet-repeat-2026-12-31.tsv) has each session.
+
+**The hypothesis holds: `kast` gave a trusted answer in 21 of 21 cases and `source` in 15 of 21, with 6 cases for `kast` and none against, p = 0.016.**
+
+| | `kast` | `source` |
+| --- | ---: | ---: |
+| Trusted answers | 21 | 15 |
+| Not trusted | 0 | 3 cautious, 2 misleading, 1 warned |
+| Total session time | 51.5 min | 42.8 min |
+| Cost | $9.45 | $13.78 |
+| For each trusted answer | $0.45, 147 s | $0.92, 171 s |
+
+- **Time, no claim:** `kast` was faster in 6 of 21 cases, as in the first run. By suite, `type-facts` 19.5 / 17.3 min, `untested-functions` 18.1 / 16.5, `library-uses` 14.0 / 9.0.
+- **Cost, no claim:** ratio 0.69, and `kast` cost less in 16 of 21 cases.
+- **The wrong answers of `source`:** `untested-functions-konsist-api-architecture` listed the same 9 extra functions of `KoArchitectureAssertion.kt` as in the first run.
+  `untested-functions-http4k-lens` listed `extractInject.kt:36` again, now called complete. `type-facts-core-filters` missed `ChaosStages.kt:77` and
+  added `GraphQLPlayground.kt:14` and `ServerFilters.kt:383`.
+- **Both runs together, no claim:** `kast` was trusted in 42 of 42 sessions and `source` in 27 of 42. Five cases were not trusted with `source` in both runs: wrong both
+  times in `type-facts-core-filters`, `untested-functions-http4k-lens` and `untested-functions-konsist-api-architecture`, and wrong once and cautious
+  once in `library-uses-sequences`, cautious both times in `type-facts-core-messages`.
+
 ### Medium effort: the plan
 
 Written on 31 December 2026, after the first run and before this run starts. On Codex, more effort raised the exact answers of both arms. This run asks
