@@ -581,13 +581,25 @@ def keep_host_logs(checkout: Path, out: Path) -> dict[str, object]:
     return {"type": "HOST_LOG", "jvm": jvm, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued}
 
 
+def host_java(system: str) -> str:
+    """The Java of the installed Host, below its runtime. A Control needs the Java version that the Host has."""
+    match system:
+        case "Linux":
+            return "host/jbr/bin/java"
+        case "Darwin":
+            return "host/Kast.app/Contents/jbr/Contents/Home/bin/java"
+        case _:
+            raise HarnessError(f"UNKNOWN_PLATFORM: the harness does not know the place of the Host Java on {system}")
+
+
 def ask_compiled(control: CompiledControl, subject: Subject, revision: Revision, checkout: Path, out: Path) -> dict[str, object]:
     """Ask both questions of the trial again, through the Control that the subject compiled and the scripts of its checkout."""
     try:
         installation = read_installation()
     except MeasurementError as error:
         raise HarnessError(str(error)) from error
-    fill = {"{runtime}": str(installation.store / "runtimes" / installation.runtime), "{checkout}": str(checkout)}
+    java = installation.store / "runtimes" / installation.runtime / host_java(platform.system())
+    fill = {"{java}": str(java), "{checkout}": str(checkout)}
     launch = [expand(word, fill) for word in control.launch]
     # The recipe takes the Control as one program, so the arguments of the JVM need a file.
     launcher = out / "builds/compiled-kast"
