@@ -105,13 +105,16 @@ The harness now starts Kast outside the sessions. The same fault stopped the 5 `
 
 ## Next comparison: the plan
 
-Written on 30 December 2026, before the first session. No session has run. The sessions run in Codex, on two models, each at low effort:
+Written on 30 December 2026, before the first session. Changed on 31 December 2026, still before the first session: the sessions run in
+Claude Code, on Sonnet (`claude-sonnet-5-6`) at low effort, and **Sonnet decides both parts.** The arms, cases, measures, order and rules below
+stay as written. The version of 30 December named Codex: Sol (`gpt-6.2-sol`) to decide and Luna (`gpt-6-luna`) as a second run.
+It changed because GitHub Actions, which starts the Codex Cloud sessions, stopped starting jobs at the account's spending limit, and because 46 of
+48 Luna sessions in Codex Cloud gave no answer that day.
 
-- **Sol (`gpt-6.2-sol`) decides both parts.** The two tests below use its sessions only.
-- **Luna (`gpt-6-luna`) is a second run** with the same seed. The report describes it and makes no claim, because a gain of a weaker model
-  [does not transfer](corpus.md#admit-a-task) to a more capable one.
+The run records these settings before its first session: seed `20261231`; arm `kast` on the developer release 0.0.6463 of `c8b0f2357`;
+arm `kast-before` on 0.0.6305; the harness of `9451396`, which lets a sandboxed session run `kast find`, `kast uses` and `kast recipe`.
 
-An earlier version of this plan named Sonnet. The question has two parts:
+The question has two parts:
 
 1. **Effect of the changes:** does a session with the new Kast take less time than one with Kast 0.0.6305?
 2. **Effect of Kast:** does a session with the new Kast take less time than one with source tools?
@@ -130,7 +133,7 @@ The changes are #2039 and #2040 (functions that the type filter could not decide
 `kast-before` is necessary for part 1. The old sessions ran beside each other, so their times cannot be compared with times from single sessions.
 It leaves out the other 5 `library-uses` cases, because no change was made for them.
 
-These stay equal in all arms of a run: the exact model ID at low effort, one Codex version, one machine with its sandbox, the case file and its revisions, the prompt, and the time
+These stay equal in all arms of a run: the exact model ID at low effort, one Claude Code version, one machine with its sandbox, the case file and its revisions, the prompt, and the time
 limit of 25 minutes. The result records each of them. The old result does not record its model ID.
 
 ### Measures
@@ -212,7 +215,7 @@ These steps start no model. If one fails, the run does not start.
 
 ### Estimate
 
-**These numbers are for Sonnet, and none exists for Sol or Luna.** After `before-1`, multiply its mean cost by the 58 sessions, and stop if the result is
+**These numbers are for Sonnet, the model of this run.** After `before-1`, multiply its mean cost by the 58 sessions, and stop if the result is
 more than the limit.
 
 Codex reports tokens and no cost, so [the provider](tool_suites_provider.py) multiplies them by the list prices of 30 December 2026. The limit and the report use the same estimate.
