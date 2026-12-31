@@ -45,6 +45,7 @@ What the run shows:
 
 What failed or stays open:
 
+- KotlinPoet's `model` and `project` workspaces are **not complete for common code**, although their answer to this question is. They lack five transformed libraries of `kotlin-stdlib` and `kotlin-test`, which the Gradle import writes into the checkout and no job restores. Kast refuses a question that needs them as partial. The sibling worktrees of all KotlinPoet jobs, `cold` included, have the same gap, so it does not come from the baseline. [Issue 2110](https://github.com/amichne/kast/issues/2110) has the cause. Until its correction, `index` and `linux-gradle` are the arms that restore a complete KotlinPoet workspace, because they run the import.
 - In Kast's `linux-gradle` job, the first query after a stop ended with `DEADLINE_EXCEEDED`. [Issue 2101](https://github.com/amichne/kast/issues/2101) has the cause, which does not depend on the baseline. The job is red for this reason.
 - The `model` and `project` jobs indexed 20,686 to 26,258 JDK files again. The build precedes [the fix](https://github.com/amichne/kast/pull/2098).
 - The job "Compare with the cold answers" is green, although a check failed. Its step had no `pipefail`. The workflow now sets it.

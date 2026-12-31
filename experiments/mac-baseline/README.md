@@ -41,6 +41,7 @@ The head of [`mac_baseline.py`](mac_baseline.py) lists the commands and settings
 
 ## Limits
 
+- One question for each subject does not prove the whole workspace. KotlinPoet's question reads no common code, so it passes in a workspace that lacks the common standard library. [Issue 2110](https://github.com/amichne/kast/issues/2110) describes that gap.
 - The times come from hosted Macs with 3 processors and 7 GB of memory. They do not predict a developer's Mac.
 - The peak memory adds the resident memory of each process, so shared pages count more than once.
 - The block stops the listed artifact hosts only. It is not a full loss of the network.
