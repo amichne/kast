@@ -285,10 +285,13 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     if len(places) != len(set(places)):
         raise HarnessError("DUPLICATE_TRIAL: two directories have the same platform, subject, revision, arm and block")
     mixed = differences("all trials", [item.conditions for item in trials])
-    mixed += differences("all valid trials", [{"Kast runtime": str(item.runtime)} for item in trials if item.valid])
     for name in sorted({item.cell.platform for item in trials}):
         mixed += differences(f"all trials on {name}", [item.equipment for item in trials if item.cell.platform == name])
         mixed += memory_differences(f"all trials on {name}", [item for item in trials if item.cell.platform == name])
+        # A build has another runtime for each platform.
+        mixed += differences(
+            f"all valid trials on {name}", [{"Kast runtime": str(item.runtime)} for item in trials if item.valid and item.cell.platform == name]
+        )
     for question in sorted({(item.cell.subject, item.cell.revision) for item in trials}):
         mixed += differences(" ".join(question), [item.sources for item in trials if (item.cell.subject, item.cell.revision) == question])
     expected = planned(design, wanted, platforms)

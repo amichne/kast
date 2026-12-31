@@ -424,7 +424,7 @@ class ReportTest(unittest.TestCase):
         self.assertIn("| linux-x64 kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P | K | 15.6 |", body)
 
     def test_two_platforms_have_their_own_machine_and_their_own_times(self) -> None:
-        mac: Document = {"toolchain": {"environment": {"ImageVersion": "20"}}, "machine": {**MACHINE, "system": "Darwin", "cores": 3, "ramBytes": 7 << 30}}
+        mac: Document = {"toolchain": {"environment": {"ImageVersion": "20"}}, "machine": {**MACHINE, "system": "Darwin", "cores": 3, "ramBytes": 7 << 30}, "kast": {"commit": "b", "runtimeSha256": "mac"}}
         directories = self.full()
         for path in directories:
             if path.name.startswith("macos"):
