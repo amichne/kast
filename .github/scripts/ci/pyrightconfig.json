@@ -11,6 +11,8 @@
     "test_ship.py",
     "generated.py",
     "test_generated.py",
+    "host_model.py",
+    "test_host_model.py",
     "gradle_graph.py",
     "gradle_diagnostics.py",
     "macos_reset_checks.py",
