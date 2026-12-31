@@ -233,7 +233,7 @@ def select(environment: Mapping[str, str], repository_facts: Mapping[str, object
             raise Rejection(Failure.INPUT_REJECTED, f"packages: {package[:80]!r} is not an Ubuntu package name")
         if any(item.runner is Runner.MAC for item in layouts):
             raise Rejection(Failure.INPUT_REJECTED, "packages: a Mac home cannot have Ubuntu packages")
-    branch = "feature/project-thread-rkk7p2"
+    branch = "feature/kast-mac-baseline-experiment"
     if not isinstance(branch, str):
         raise Rejection(Failure.TOOL_FAILED, f"GitHub did not name the default branch of {repository}")
     publish = (

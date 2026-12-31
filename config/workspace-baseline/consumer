@@ -125,9 +125,16 @@ sys.exit(0 if (plan["decision"], plan.get("digest")) == ("RESTORE", sys.argv[1])
     exit 1
   fi
   status=0
+  ( while sleep 45; do
+      echo "sample: $(date -u +%T) $(sysctl -n vm.swapusage vm.loadavg | tr '\n' ' ') free $(memory_pressure -Q | tail -1 | grep -o '[0-9]*%')"
+      ps -axo rss=,pcpu=,etime=,command= | sort -rn | head -5 | awk '{ r=$1; $1=""; printf "sample:   %d MiB %s\n", r/1024, substr($0, 1, 110) "..." substr($0, length($0)-60) }'
+    done ) &
+  sampler=$!
+  echo "stage: baseline verify $(date -u +%T)"
   run kast baseline verify --workspace "$workspace" --from "$reference" || status=$?
   evidence verified
   (( status == 0 )) || exit "$status"
+  echo "stage: resume $(date -u +%T)"
   # A resume reads only its receipt, and keeps the work of a developer.
   # shellcheck disable=SC2016 # The consumer expands these.
   run bash -euo pipefail -c 'cd "$1"
@@ -146,7 +153,10 @@ sys.exit(0 if result["plan"]["decision"] == "REUSE" else "RESUME_REPEATED: " + r
   # shellcheck disable=SC2016
   run bash -euo pipefail -c 'cd "$1"; { git status --porcelain; git diff; cat kast-untracked.txt; } | cmp - /tmp/before' resume "$checkout"
   evidence resumed
+  echo "stage: second worktree $(date -u +%T)"
   [[ -z ${EVIDENCE_FIND:-} ]] || second || echo "EVIDENCE_INCOMPLETE"
+  echo "stage: end $(date -u +%T)"
+  kill "$sampler"
 }
 
 case ${1:-} in

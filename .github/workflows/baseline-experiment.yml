@@ -1,41 +1,10 @@
 name: Baseline experiment
 on:
   push:
-    branches: [feature/project-thread-rkk7p2]
+    branches: [feature/kast-mac-baseline-experiment]
     paths: [.github/workflows/baseline-experiment.yml]
 permissions: {}
 jobs:
-  # Two platforms in one index, as an external repository would ask for them.
-  kotlinpoet:
-    permissions: {contents: read, packages: write, id-token: write, attestations: write}
-    uses: ./.github/workflows/workspace-baseline.yml
-    with:
-      kast: b9a7ec60b93a374a3bd99e8e0777cb683ebde31f
-      image: ghcr.io/amichne/kast-baseline-benchmark
-      homes: '["/home/runner", "/Users/Shared/kast-baseline"]'
-      experiment_repository: square/kotlinpoet
-      experiment_ref: 0f21f81084abc86c406e915137b070936e2e7516
-      experiment_find: escapeIfNecessary
-      experiment_tag: kotlinpoet-0f21f8108-kast-b9a7ec60b
-      experiment_policy: |
-        {"schemaVersion": 1,
-         "prepare": [":kotlinpoet:compileKotlinJvm", ":interop:ksp:test-processor:compileKotlin"],
-         "readiness": {"name": "FileSpec", "file": "@FILESPEC@"}}
-  kast-linux:
-    permissions: {contents: read, packages: write, id-token: write, attestations: write}
-    uses: ./.github/workflows/workspace-baseline.yml
-    with:
-      kast: b9a7ec60b93a374a3bd99e8e0777cb683ebde31f
-      image: ghcr.io/amichne/kast-baseline-benchmark
-      homes: '["/home/runner"]'
-      packages: python3
-      experiment_ref: ac5aadc142ed90260b9083a5ad9570f136226f8b
-      experiment_uv: 'yes'
-      experiment_find: KastDirectToolSession
-      experiment_tag: kast-ac5aadc14-linux-kast-b9a7ec60b
-      experiment_policy: |
-        {"schemaVersion": 1, "prepare": [":cli:compileKotlin"], "hostHeapMib": 6144,
-         "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}
   kast-mac:
     permissions: {contents: read, packages: write, id-token: write, attestations: write}
     uses: ./.github/workflows/workspace-baseline.yml
@@ -50,11 +19,3 @@ jobs:
       experiment_policy: |
         {"schemaVersion": 1, "prepare": [":cli:compileKotlin"],
          "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}
-  # The whole publication, with promotion and retention, for the present source.
-  qualify:
-    permissions: {contents: read, packages: write, id-token: write, attestations: write}
-    uses: ./.github/workflows/workspace-baseline.yml
-    with:
-      kast: b9a7ec60b93a374a3bd99e8e0777cb683ebde31f
-      image: ghcr.io/amichne/kast-baseline-experiment
-      packages: python3
