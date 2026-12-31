@@ -45,6 +45,7 @@ SAMPLE_SECONDS = 0.5
 PAGE_LIMIT = 200
 # A question to a Host that has answered before.
 ASK_SECONDS = 600
+INDEXING_PAUSE_SECONDS = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,16 +191,39 @@ class Asked:
     argv: tuple[str, ...]
     reply: Reply
     stderr: str
+    # How often Kast first answered that it was indexing.
+    indexing: int
+
+    def encode(self) -> dict[str, object]:
+        return {"argv": list(self.argv), "exit": self.reply.exit, "refusedWhileIndexing": self.indexing}
+
+
+def is_indexing(reply: Reply) -> bool:
+    """Kast refuses a question during indexing and names the remedy. The build checks write files that it then indexes."""
+    try:
+        document = as_object(decode(reply.stdout, "reply"), "reply").get("document")
+        recovery = as_object(document, "reply").get("recovery")
+        return as_object(recovery, "reply").get("kind") == "AFTER_INDEXING"
+    except ContractError:
+        return False
 
 
 def ask(command: Sequence[str], cwd: Path, extra: Mapping[str, str] | None = None) -> Asked:
-    try:
-        done = subprocess.run(
-            list(command), cwd=cwd, env={**environment(), **(extra or {})}, capture_output=True, text=True, check=False, timeout=ASK_SECONDS
-        )
-    except subprocess.TimeoutExpired:
-        return Asked(tuple(command), Reply(124, ""), f"no reply in {ASK_SECONDS} seconds")
-    return Asked(tuple(command), Reply(done.returncode, done.stdout), done.stderr)
+    """Ask outside the clock. Only the refusal that says to wait for the indexing is asked again."""
+    deadline = time.monotonic() + ASK_SECONDS
+    settings = {**environment(), **(extra or {})}
+    indexing = 0
+    while (left := deadline - time.monotonic()) > 0:
+        try:
+            done = subprocess.run(list(command), cwd=cwd, env=settings, capture_output=True, text=True, check=False, timeout=left)
+        except subprocess.TimeoutExpired:
+            break
+        reply = Reply(done.returncode, done.stdout)
+        if not is_indexing(reply):
+            return Asked(tuple(command), reply, done.stderr, indexing)
+        indexing += 1
+        time.sleep(INDEXING_PAUSE_SECONDS)
+    return Asked(tuple(command), Reply(124, ""), f"no answer in {ASK_SECONDS} seconds", indexing)
 
 
 def replies(questions: Sequence[Asked]) -> tuple[Reply, ...]:
@@ -408,7 +432,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         if uses.exit == 0:
             repeat = timed("repeat", uses_command(["kast"], subject.target), checkout, ASK_SECONDS, out / "commands")
             pages = audit(["kast"], subject.target, checkout)
-            record |= {"repeat": asdict(repeat), "audit": [list(item.argv) for item in pages]}
+            record |= {"repeat": asdict(repeat), "audit": [item.encode() for item in pages]}
         evidence = Evidence(uses, replies(pages), before, source_digest(checkout))
         (out / "evidence.json").write_text(encode_evidence(evidence))
         judgement = judge_live(subject, revision, checkout, evidence)
@@ -482,7 +506,7 @@ def ask_compiled(control: CompiledControl, subject: Subject, revision: Revision,
     judgement = judge_live(subject, revision, checkout, evidence)
     passed = judgement.verdict is Verdict.MATCHED
     return {
-        "type": "JUDGED", "launch": launch, "argv": [list(item.argv) for item in (uses, *pages)], "verdict": judgement.verdict.name,
+        "type": "JUDGED", "launch": launch, "questions": [item.encode() for item in (uses, *pages)], "verdict": judgement.verdict.name,
         "detail": list(judgement.detail[:20]), "stderr": "" if passed else uses.stderr[-2000:], "passed": passed,
     }
 

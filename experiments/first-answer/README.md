@@ -23,6 +23,7 @@ A trial needs a machine or a `HOME` without Kast, a Gradle home or a workspace s
 | The audit query, the controls, the build checks, the logs | No |
 
 The clock stops when the first `kast uses` ends. Another verdict than `MATCHED` makes the trial a failure without a time, and the harness never tries again.
+Outside the clock, it repeats a question only when Kast says that it is indexing, and the record has the number of such refusals.
 
 `install` and `answer` follow each other, so their times add up. The Gradle import and the indexing come from the Host log. They are inside `answer` and can overlap.
 Memory, disk and network values are for the whole machine. Linux gives them; on another system the manifest says `NOT_MEASURED`.

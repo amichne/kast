@@ -429,6 +429,20 @@ class NeutralTest(unittest.TestCase):
                 trial.run_trial(load_subject("kotlinpoet"), Revision.BASE, "cold", 1, "0" * 40, checkout, out)
             self.assertEqual("UNFINISHED", first_answer.read_trial(out).outcome)
 
+    def test_a_question_outside_the_clock_waits_for_the_indexing_and_for_nothing_else(self) -> None:
+        # The refusal that Kast 0.0.6474 gave after a build had written new files.
+        busy = json.dumps({"type": "REJECTED_DOCUMENT", "document": {
+            "failure": "FRESHNESS_REJECTED", "detail": "DUMB_MODE", "stage": "CONTENT_REVALIDATION",
+            "recovery": {"kind": "AFTER_INDEXING", "check": "IDE_STATUS", "required": "SMART_MODE", "remediation": "WAIT_FOR_IDE_INDEXING"},
+        }})
+        other = json.dumps({"type": "REJECTED_DOCUMENT", "document": {"failure": {"type": "WORKSPACE"}, "recovery": "Fix the build"}})
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.object(trial, "INDEXING_PAUSE_SECONDS", 0):
+            program = Path(scratch) / "kast"
+            program.write_text(f"#!/bin/sh\nif [ -e ready ]; then echo '{other}'; exit 4; fi\ntouch ready\necho '{busy}'\nexit 6\n")
+            program.chmod(0o755)
+            asked = trial.ask([str(program)], Path(scratch))
+        self.assertEqual((4, 1), (asked.reply.exit, asked.indexing))
+
     def test_the_content_of_an_untracked_file_changes_the_digest_of_the_sources(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:
             checkout = Path(scratch)
