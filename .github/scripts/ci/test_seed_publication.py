@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SEED = ROOT / "config/cloud-seed"
 WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/cloud-seed.yml").read_text())
 MEDIA = "application/vnd.docker.distribution.manifest.v2+json"
+HOMES = {"latest": "/root", "latest-ubuntu": "/home/ubuntu", "ubuntu": "/home/ubuntu", "other": "/home/ubuntu"}
 LAYOUTS = {"latest": "CLOUD_SEED_ROOT_DIGEST", "latest-ubuntu": "CLOUD_SEED_UBUNTU_DIGEST"}
 
 # Serves the files under $REGISTRY by reference and records each write.
@@ -49,7 +50,11 @@ echo -n 404
 
 GH = r"""#!/usr/bin/env bash
 set -eu
-if [[ $2 == --method ]]; then echo "${4##*/}" >> "$REGISTRY/deleted"; exit; fi
+if [[ $2 == --method ]]; then
+  [[ ${4##*/} != "${UNDELETABLE:-}" ]] || exit 1
+  echo "${4##*/}" >> "$REGISTRY/deleted"
+  exit
+fi
 page=${2##*page=}
 jq -c --argjson page "$page" '.[($page - 1) * 100 : $page * 100]' "$REGISTRY/versions.json"
 """
@@ -87,7 +92,7 @@ class PublicationTest(unittest.TestCase):
         return digest
 
     def seed(self, revision: str, layout: str) -> str:
-        labels = {"org.opencontainers.image.revision": revision, "layout": layout}
+        labels = {"org.opencontainers.image.revision": revision, "io.github.amichne.kast.seed.home": HOMES[layout]}
         config = self.store(json.dumps({"config": {"Labels": labels}}).encode())
         return self.store(json.dumps({"mediaType": MEDIA, "config": {"digest": config}, "layers": []}).encode())
 
@@ -139,13 +144,31 @@ class PublicationTest(unittest.TestCase):
     def test_a_layout_without_a_verified_digest_leaves_both_tags_alone(self) -> None:
         _, before = self.promote(self.commits[0])
         other = self.seed(self.commits[0], "other")
+        swapped = self.seed(self.commits[1], "latest")
         for value, failure in (("", "DIGEST_MISSING"), ("sha256:" + "0" * 64, "SEED_MISSING"),
-                               (other, "SEED_REVISION_MISMATCH")):
+                               (other, "SEED_REVISION_MISMATCH"), (swapped, "SEED_LAYOUT_MISMATCH")):
             with self.subTest(failure=failure):
                 result, _ = self.promote(self.commits[1], CLOUD_SEED_UBUNTU_DIGEST=value)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(failure, result.stderr)
                 self.assertEqual({tag: self.holds(tag) for tag in LAYOUTS}, before)
+
+    def test_a_newer_commit_behind_either_tag_stops_promotion(self) -> None:
+        for tag in LAYOUTS:
+            with self.subTest(tag=tag):
+                for name in (*LAYOUTS, "writes"):
+                    (self.registry / name).unlink(missing_ok=True)
+                self.tag(tag, self.seed(self.commits[2], tag))
+                result, _ = self.promote(self.commits[1])
+                self.assertIn("PROMOTION_SUPERSEDED", result.stdout, result.stderr)
+                self.assertFalse((self.registry / "writes").exists())
+
+    def test_an_incomplete_history_stops_promotion(self) -> None:
+        self.tag("latest", self.seed("9" * 40, "latest"))
+        result, _ = self.promote(self.commits[1])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("HISTORY_MISSING", result.stderr)
+        self.assertFalse((self.registry / "writes").exists())
 
     def test_a_registry_error_is_not_an_absent_tag(self) -> None:
         result, _ = self.promote(self.commits[1], REGISTRY_STATUS="503")
@@ -160,7 +183,7 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), f"ubuntu={digest}", result.stderr)
         self.assertEqual(self.publish("digest", CLOUD_SEED_USER="root").returncode, 1)
 
-    def prune(self, versions: list[tuple[int, str, list[str], int]]) -> tuple[subprocess.CompletedProcess[str], set[int]]:
+    def prune(self, versions: list[tuple[int, str, list[str], int]], **settings: str) -> tuple[subprocess.CompletedProcess[str], set[int]]:
         now = datetime.now(UTC)
         records = [
             {"id": number, "name": digest, "created_at": (now - timedelta(days=age)).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -168,7 +191,7 @@ class PublicationTest(unittest.TestCase):
             for number, digest, tags, age in versions
         ]
         (self.registry / "versions.json").write_text(json.dumps(records))
-        result = self.publish("prune")
+        result = self.publish("prune", **settings)
         deleted = self.registry / "deleted"
         return result, {int(line) for line in deleted.read_text().split()} if deleted.exists() else set()
 
@@ -195,6 +218,40 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(deleted, {8, *(number for number, *_ in branch)})
 
+    def test_the_limits_on_commits_and_age(self) -> None:
+        root, ubuntu = self.pins()
+        merged = self.git("commit-tree", "-p", self.commits[2], "-m", "side", "HEAD^{tree}")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", merged)
+        main = [self.commit(f"main {number}") for number in range(11)]
+        result, deleted = self.prune([
+            (1, root, [], 400), (2, ubuntu, [], 400),
+            (3, "sha256:side", [merged], 400), (4, "sha256:six", [], 6), (5, "sha256:eight", [], 8),
+            *((100 + number, f"sha256:{number}", [commit], 400) for number, commit in enumerate(main)),
+        ])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(deleted, {3, 5, 100})
+
+    def test_a_pin_that_an_open_branch_proposes_is_kept(self) -> None:
+        root, ubuntu = self.pins()
+        proposed = "sha256:" + "7" * 64
+        layers = self.checkout / "config/cloud-seed/layers.sh"
+        layers.parent.mkdir(parents=True)
+        layers.write_text(f"root_pin={proposed}\n")
+        self.git("checkout", "-q", "-b", "refresh")
+        self.git("add", ".")
+        self.git("update-ref", "refs/remotes/origin/refresh", self.commit("pins"))
+        self.git("checkout", "-q", "main")
+        versions = [(1, root, [], 400), (2, ubuntu, [], 400), (3, proposed, ["a" * 40], 400), (4, "sha256:old", [], 400)]
+        result, deleted = self.prune(versions)
+        self.assertEqual((result.returncode, deleted), (0, {4}), result.stderr)
+
+    def test_one_undeletable_or_repeated_version_does_not_keep_the_others(self) -> None:
+        root, ubuntu = self.pins()
+        old = [(number, f"sha256:{number}", [], 400) for number in (3, 4, 4, 5)]
+        result, deleted = self.prune([(1, root, [], 400), (2, ubuntu, [], 400), *old], UNDELETABLE="3")
+        self.assertEqual((result.returncode, deleted), (1, {4, 5}))
+        self.assertEqual((self.registry / "deleted").read_text().split(), ["4", "5"])
+
     def test_an_absent_pin_stops_the_deletion(self) -> None:
         root, _ = self.pins()
         result, deleted = self.prune([(1, root, [], 400), (2, "sha256:old", [], 400)])
@@ -211,6 +268,11 @@ class WorkflowTest(unittest.TestCase):
             "ghcr.io/amichne/kast-cloud-seed@${{ needs.seed.outputs[matrix.user] }}",
         )
         self.assertEqual(set(jobs["promote"]["needs"]), {"select", "seed", "verify"})
+        for layout in ("root", "ubuntu"):
+            self.assertEqual(jobs["seed"]["outputs"][layout], f"${{{{ steps.digest.outputs.{layout} }}}}")
+        for job, ref in (("promote", "${{ needs.select.outputs.revision }}"), ("prune", "main")):
+            checkout = jobs[job]["steps"][0]["with"]
+            self.assertEqual((checkout["ref"], checkout["fetch-depth"]), (ref, 0), job)
         step = jobs["promote"]["steps"][-1]["env"]
         self.assertEqual(step["CLOUD_SEED_ROOT_DIGEST"], "${{ needs.seed.outputs.root }}")
         self.assertEqual(step["CLOUD_SEED_UBUNTU_DIGEST"], "${{ needs.seed.outputs.ubuntu }}")

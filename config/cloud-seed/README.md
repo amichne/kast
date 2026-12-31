@@ -62,9 +62,9 @@ After the first wait at a new path, check the recipient container's `state/log/i
 4. `mise run cloud-seed:promote` updates both verified tags only after both layouts pass.
 5. `mise run cloud-seed:prune` deletes the seeds that nothing refers to.
 
-Production names each seed by digest. Verification restores that digest, and promotion copies the same manifest to the verified tag. Promotion checks both layouts before it changes a tag. When a verified tag already holds a later commit of `main`, the older run changes neither tag. Runs on `main` wait for each other, so no run stops between the two tags.
+Production names each seed by digest. Verification restores that digest, and promotion copies the same manifest to the verified tag. Promotion checks both layouts before it changes a tag. When a verified tag already holds a later commit of `main`, the older run changes neither tag. Runs on `main` wait for each other, so no run stops between the two tags. If the registry rejects the second tag, the job fails and the tags hold different commits until the job passes again.
 
-[`retention.py`](retention.py) keeps a seed for a stated reason: a pin in [`layers.sh`](layers.sh), a verified tag, one of the ten newest seeded commits of `main`, or an age below seven days. An unknown tag also keeps its seed. When the registry does not list a pin, the task fails and deletes nothing.
+[`retention.py`](retention.py) keeps a seed for a stated reason: a pin in [`layers.sh`](layers.sh) of `main` or of any other branch, a verified tag, one of the ten newest seeded commits of `main`, or an age below seven days. An unknown tag also keeps its seed. When the registry does not list a pin of `main`, the task fails and deletes nothing.
 
 A push to another branch that changes the seed runs steps 1 to 3 for that branch's head.
 

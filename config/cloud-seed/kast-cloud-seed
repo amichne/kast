@@ -329,7 +329,9 @@ sys.stdout.buffer.write(raw)
   status=("${PIPESTATUS[@]}")
   # curl reports 23 when Python stops reading, and 63 for a document above the size limit.
   case ${status[0]} in
-    0 | 23) return "${status[1]}" ;;
+    # A complete but empty answer is also not what a digest names.
+    0) if (( status[1] == 1 )) && [[ -n ${3:-} ]]; then return 4; fi; return "${status[1]}" ;;
+    23) return "${status[1]}" ;;
     63) return 4 ;;
     *) return 1 ;;
   esac

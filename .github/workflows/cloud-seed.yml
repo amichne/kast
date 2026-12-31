@@ -36,8 +36,10 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# GitHub keeps one waiting run for a group. A release that did not succeed starts a run without work, so
+# that run gets its own group and cannot replace a waiting run that has work.
 concurrency:
-  group: cloud-seed-${{ github.ref }}
+  group: cloud-seed-${{ github.ref }}${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('-ignored-{0}', github.run_id) || '' }}
   # A cancelled run on main could stop between the two verified tags. A newer run waits instead.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 

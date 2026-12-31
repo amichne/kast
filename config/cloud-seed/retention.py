@@ -52,12 +52,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--versions", type=Path, required=True)
     parser.add_argument("--main", type=Path, required=True)
-    parser.add_argument("--pin", action="append", required=True)
+    parser.add_argument("--pin", action="append", required=True, help="must exist, or nothing is deleted")
+    parser.add_argument("--proposed-pin", action="append", default=[], help="kept when it exists")
     parser.add_argument("--commits", type=int, default=10)
     parser.add_argument("--grace-days", type=int, default=7)
     options = parser.parse_args()
 
-    versions = [read_version(line) for line in options.versions.read_text().splitlines()]
+    # A push between two page requests can list one version on both pages.
+    versions = list(dict.fromkeys(read_version(line) for line in options.versions.read_text().splitlines()))
     pins = frozenset(options.pin)
     absent = pins - {version.digest for version in versions}
     if absent:
@@ -65,7 +67,7 @@ def main() -> None:
     commits = recent_commits(versions, options.main.read_text().split(), options.commits)
     cutoff = datetime.now(UTC) - timedelta(days=options.grace_days)
     for version in versions:
-        if not kept(version, pins, commits, cutoff):
+        if not kept(version, pins | frozenset(options.proposed_pin), commits, cutoff):
             print(version.id)
 
 

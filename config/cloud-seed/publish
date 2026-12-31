@@ -32,12 +32,14 @@ manifest() { # reference, file
 digest_of() { echo "sha256:$(sha256sum "$1" | cut -d' ' -f1)"; }
 
 # The commit that a manifest's seed prepared, from the config blob that the manifest names by digest.
-revision_of() { # manifest file
+revision_of() { # manifest file, required home
   local config
   config=$(jq -er .config.digest "$1")
   curl -fsSL --retry 3 -o "$work/config.json" -H "Authorization: Bearer $token" \
     "https://ghcr.io/v2/$repository/blobs/$config"
   [[ $(digest_of "$work/config.json") == "$config" ]] || fail "CONFIG_MISMATCH: $config"
+  jq -e --arg home "$2" '.config.Labels["io.github.amichne.kast.seed.home"] == $home' "$work/config.json" >/dev/null \
+    || fail "SEED_LAYOUT_MISMATCH: $config was not made for $2"
   jq -er '.config.Labels["org.opencontainers.image.revision"]' "$work/config.json"
 }
 
@@ -52,23 +54,30 @@ name_digest() {
 
 promote() {
   sign_in pull,push
-  local head tag digest current
+  local head tag digest revision current order
   head=$(git rev-parse HEAD)
   local -A digests=([latest]=${CLOUD_SEED_ROOT_DIGEST:-} [latest-ubuntu]=${CLOUD_SEED_UBUNTU_DIGEST:-})
+  local -A homes=([latest]=/root [latest-ubuntu]=/home/ubuntu)
   # Check both layouts before the first change, so a rejected layout leaves both tags alone.
   for tag in latest latest-ubuntu; do
     digest=${digests[$tag]}
     [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail "DIGEST_MISSING: no verified digest for $tag"
     manifest "$digest" "$work/$tag.json"
     [[ $status == 200 && $(digest_of "$work/$tag.json") == "$digest" ]] || fail "SEED_MISSING: $digest for $tag"
-    [[ $(revision_of "$work/$tag.json") == "$head" ]] || fail "SEED_REVISION_MISMATCH: $digest does not hold $head"
+    revision=$(revision_of "$work/$tag.json" "${homes[$tag]}") || exit 1
+    [[ $revision == "$head" ]] || fail "SEED_REVISION_MISMATCH: $digest does not hold $head"
     manifest "$tag" "$work/current.json"
     if [[ $status == 200 ]]; then
-      current=$(revision_of "$work/current.json")
+      current=$(revision_of "$work/current.json" "${homes[$tag]}") || exit 1
       # A run that waited can finish after the run of a newer commit.
-      if [[ $current != "$head" ]] && git merge-base --is-ancestor "$head" "$current" 2>/dev/null; then
-        echo "PROMOTION_SUPERSEDED: $tag already holds $current, which follows $head"
-        return 0
+      if [[ $current != "$head" ]]; then
+        order=0
+        git merge-base --is-ancestor "$head" "$current" 2>/dev/null || order=$?
+        case $order in
+          0) echo "PROMOTION_SUPERSEDED: $tag already holds $current, which follows $head"; return 0 ;;
+          1) ;;
+          *) fail "HISTORY_MISSING: this clone cannot compare $head with $current, which $tag holds" ;;
+        esac
       fi
     fi
   done
@@ -86,7 +95,13 @@ promote() {
 prune() {
   # shellcheck source=config/cloud-seed/layers.sh
   source "$here/layers.sh"
-  local versions=users/${repository%%/*}/packages/container/${repository#*/}/versions page=1 id
+  local versions=users/${repository%%/*}/packages/container/${repository#*/}/versions page=1 id failed=0 branch pin
+  local -a proposed=()
+  # A branch can propose new pins for longer than the grace period. Keep them until the branch ends.
+  while read -r branch; do
+    while read -r pin; do proposed+=(--proposed-pin "$pin"); done \
+      < <(git show "$branch:config/cloud-seed/layers.sh" 2>/dev/null | sed -nE 's/^[a-z]+_pin=(sha256:[0-9a-f]{64})$/\1/p')
+  done < <(git for-each-ref --format='%(refname)' refs/remotes/origin)
   : > "$work/versions.jsonl"
   while :; do
     gh api "$versions?per_page=100&page=$page" > "$work/page.json"
@@ -96,12 +111,14 @@ prune() {
   done
   git rev-list --first-parent --max-count=1000 HEAD > "$work/main"
   python3 -I "$here/retention.py" --versions "$work/versions.jsonl" --main "$work/main" \
-    --pin "$root_pin" --pin "$ubuntu_pin" > "$work/delete"
+    --pin "$root_pin" --pin "$ubuntu_pin" "${proposed[@]}" > "$work/delete"
   while read -r id; do
-    gh api --method DELETE "$versions/$id" > /dev/null
+    # One version that GitHub does not delete must not keep the others.
+    gh api --method DELETE "$versions/$id" > /dev/null || { echo "DELETE_FAILED: version $id" >&2; failed=$((failed + 1)); }
   done < "$work/delete"
-  echo "cloud-seed:prune deleted=$(wc -l < "$work/delete") of $(wc -l < "$work/versions.jsonl")" \
+  echo "cloud-seed:prune deleted=$(($(wc -l < "$work/delete") - failed)) failed=$failed of $(wc -l < "$work/versions.jsonl")" \
     | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  (( failed == 0 ))
 }
 
 case ${1:-} in
