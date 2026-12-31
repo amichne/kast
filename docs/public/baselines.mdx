@@ -23,7 +23,7 @@ A **baseline** holds that work: the Gradle files that your build uses, and the K
 ## Before you start
 
 - Kast is newer than release 1.0.2, which has no `kast baseline` command.
-- The producer and the consumers use Linux on x86-64, the same Kast build and the same home directory path. For example, a Claude cloud session uses `/root`, and a GitHub-hosted runner uses `/home/runner`. Set `GRADLE_USER_HOME` on none of them before Kast restores the files. The checkout path can differ.
+- The producer and the consumers use the same platform, the same Kast build and the same home directory path. The platform is Linux on x86-64 or a [Mac with Apple silicon](#on-a-mac). For example, a Claude cloud session uses `/root`, and a GitHub-hosted Linux runner uses `/home/runner`. Set `GRADLE_USER_HOME` on none of them before Kast restores the files. The checkout path can differ.
 - The repository has a Gradle wrapper, and its build needs no credentials to download its dependencies.
 - The build works in a checkout without Git history and without submodules, because the workflow makes such a checkout.
 - You accept who can read the result. GitHub gives a new package the visibility of its repository, so the first run in a public repository publishes the baseline to everyone.
@@ -32,7 +32,7 @@ A baseline holds the Gradle distribution, the dependencies and the index. It doe
 
 | Tool | What to do |
 | --- | --- |
-| A JDK that a Gradle toolchain downloads | Install that JDK on the producer and on each consumer, for example with the `packages` input. |
+| A JDK that a Gradle toolchain downloads | Install that JDK on the producer and on each consumer, for example with the `packages` input on Linux. The workflow cannot install one on a Mac. |
 | Node.js and Yarn, for Kotlin/JS and Wasm | Leave these tasks out of `prepare`. Each consumer downloads the tools when it runs such a task. |
 | The Kotlin/Native distribution in `~/.konan` | A project whose import or prepared tasks need it, for example for a `linuxX64()` target, does not pass the verification. [Issue 2128](https://github.com/amichne/kast/issues/2128) has the state. For another project, leave the native tasks out of `prepare`. |
 | An Android SDK | A build that needs one is not supported. |
@@ -114,12 +114,12 @@ On another branch or in a pull request, the workflow prepares and verifies, but 
   | Input | Meaning | Default |
   | --- | --- | --- |
   | `kast` | A release such as `1.2.3`, or the full commit of a preview build | Required |
-  | `homes` | JSON list with the home directory of each kind of consumer | `["/root"]` |
+  | `homes` | JSON list with the home directory of each kind of consumer. A directory below `/Users/Shared` makes a baseline for Macs. | `["/root"]` |
   | `directory` | Gradle root in the repository | The repository root |
-  | `packages` | Ubuntu packages that the build needs, such as `openjdk-17-jdk-headless` | None |
+  | `packages` | Ubuntu packages that the build needs, such as `openjdk-17-jdk-headless`. Not possible together with a Mac home. | None |
   | `image` | A package of the same owner that holds only the baselines of this Gradle root | `ghcr.io/OWNER/REPOSITORY-kast-baseline` |
 
-  Each home directory needs its own index and Gradle files, so it adds its own preparation and storage.
+  Each home directory needs its own index and Gradle files, so it adds its own preparation and storage. If one home directory fails its verification, the workflow promotes none of them.
 
   If you set `directory`, also set `image`. Each Gradle root needs its own package.
 
@@ -204,6 +204,29 @@ docker run --interactive --tty kast-tools bash
 ```
 
 In the container, clone your repository and run `kast workspace prepare` in it. `KAST_BUILD` also accepts the full commit of a preview build. The arguments `KAST_USER` and `KAST_HOME` select another user and home. `KAST_PACKAGES` names the Ubuntu packages of your build.
+
+### On a Mac
+
+An index works only at the home directory path that made it, and the home of a Mac user has the name of that user. Use one new directory below `/Users/Shared` for all Macs. Add it to `homes`:
+
+```yaml
+with:
+  kast: VERSION
+  homes: '["/root", "/Users/Shared/kast"]'
+```
+
+The workflow then also prepares and verifies on GitHub-hosted Macs. In a private repository, GitHub charges more for a minute on a Mac than for one on Linux. A hosted Mac has only 7 GB of memory, and `hostHeapMib` also applies there.
+
+On your Mac, install Kast with Homebrew, make the directory for your user only, and give it to each Kast command as `HOME`:
+
+```shell
+brew install amichne/tap/kast
+(umask 077 && mkdir -p /Users/Shared/kast/.local/share)
+HOME=/Users/Shared/kast kast install --version VERSION
+HOME=/Users/Shared/kast kast workspace prepare
+```
+
+Your own home directory and a Kast installation in it do not change. One user account of a Mac can use the directory, because Kast refuses a store that others can enter.
 
 ## Check who built a baseline
 

@@ -30,7 +30,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
@@ -56,7 +56,8 @@ BLOB = re.compile(r"[0-9a-f]{64}")
 REVISION = re.compile(r"[0-9a-f]{40}")
 VERIFIED = re.compile(r"[0-9a-f]{40}-[0-9a-f]{12}")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
-HOME = re.compile(r"/root|/home/([a-z_][a-z0-9_-]{0,31})")
+LINUX_HOME = re.compile(r"/root|/home/([a-z_][a-z0-9_-]{0,31})")
+MAC_HOME = re.compile(r"/Users/Shared/[A-Za-z0-9][A-Za-z0-9_-]{0,31}")
 NAME = re.compile(r"[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*")
 DIRECTORY = re.compile(r"\.|[A-Za-z0-9_][A-Za-z0-9._-]*(?:/[A-Za-z0-9_][A-Za-z0-9._-]*)*")
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9+.-]+")
@@ -136,18 +137,36 @@ def visibility(facts: Mapping[str, object], what: str) -> Visibility:
 # --- inputs -----------------------------------------------------------------------------------------------------------
 
 
+class Runner(StrEnum):
+    """The machine that produces and verifies a layout. The platform of an index is that of its producer."""
+
+    LINUX = "ubuntu-24.04"
+    MAC = "macos-15"
+
+    @property
+    def platform(self) -> str:
+        """The name that Kast gives to the platform."""
+        match self:
+            case Runner.LINUX:
+                return "linux-x86_64"
+            case Runner.MAC:
+                return "macos-aarch64"
+
+
 @dataclass(frozen=True, slots=True)
 class Layout:
     """One consumer home directory. An index and Gradle transforms work only at the paths that made them."""
 
     home: str
     user: str
+    """The owner of a Linux home. A Mac home is below /Users/Shared and has no user of its own."""
     name: str
+    runner: Runner
 
     @property
     def place(self) -> tuple[object, object]:
         """The platform and the Kast store, as Kast writes them into the layout."""
-        return "linux-x86_64", f"{self.home}/.local/share/kast-workspaces"
+        return self.runner.platform, f"{self.home}/.local/share/kast-workspaces"
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,11 +180,19 @@ class Selection:
 
 
 def layout(home: str) -> Layout:
-    match = HOME.fullmatch(home)
-    if match is None:
-        raise Rejection(Failure.INPUT_REJECTED, f"homes: {home[:80]!r} is not /root or /home/USER")
-    user = match[1] or "root"
-    return Layout(home, user, home.strip("/").replace("/", "-"))
+    name = home.strip("/").replace("/", "-")
+    if MAC_HOME.fullmatch(home):
+        return Layout(home, "", name, Runner.MAC)
+    if match := LINUX_HOME.fullmatch(home):
+        return Layout(home, match[1] or "root", name, Runner.LINUX)
+    raise Rejection(
+        Failure.INPUT_REJECTED, f"homes: {home[:80]!r} is not /root, /home/USER or, for Macs, /Users/Shared/NAME"
+    )
+
+
+def rows(layouts: Sequence[Layout]) -> str:
+    """The matrix of the jobs. It has each field, because the workflow reads them by name."""
+    return json.dumps([asdict(item) for item in layouts])
 
 
 def selected(environment: Mapping[str, str]) -> tuple[Layout, ...]:
@@ -204,6 +231,8 @@ def select(environment: Mapping[str, str], repository_facts: Mapping[str, object
     for package in environment["BASELINE_PACKAGES"].split():
         if PACKAGE.fullmatch(package) is None:
             raise Rejection(Failure.INPUT_REJECTED, f"packages: {package[:80]!r} is not an Ubuntu package name")
+        if any(item.runner is Runner.MAC for item in layouts):
+            raise Rejection(Failure.INPUT_REJECTED, "packages: a Mac home cannot have Ubuntu packages")
     branch = repository_facts.get("default_branch")
     if not isinstance(branch, str):
         raise Rejection(Failure.TOOL_FAILED, f"GitHub did not name the default branch of {repository}")
@@ -897,11 +926,10 @@ def main() -> int:
         case "select":
             facts = document(existing(f"repos/{environment['GITHUB_REPOSITORY']}"), "the repository")
             chosen = select(environment, facts)
-            layouts = [{"home": item.home, "user": item.user, "name": item.name} for item in chosen.layouts]
             output(
                 {
                     "image": chosen.image,
-                    "layouts": json.dumps(layouts),
+                    "layouts": rows(chosen.layouts),
                     "visibility": chosen.visibility,
                     "key": chosen.key,
                     "publish": json.dumps(chosen.publish),
