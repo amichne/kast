@@ -67,6 +67,8 @@ When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 sti
 
 ### How the producer reuses work
 
+Production and verification each start a fresh container from the verified development image pinned in [settings.sh](settings.sh). Both check its tool input label against `config/cloud-session/image key`. If the image is unavailable or the inputs changed, they install on bare Ubuntu. Update the digest after verifying a replacement development image. Both users reuse the system packages. Only Ubuntu can reuse the tools installed under `/home/ubuntu`. Root installs its own tools.
+
 The [layer configuration](layers.sh) pins a verified cold manifest per layout. Step 1 restores its Gradle distribution, dependency cache, transforms and portable index while installing the requested Kast build. It checks the installation receipt against the requested commit. An unavailable or incompatible manifest permits cold preparation. A failed layer transfer or corrupt index stops production. The session trust store stays out of the producer.
 
 The public Kast workflow saves one producer model per layout and set of build inputs. On a miss, the isolated container runs `kast index export --include-project` after the ordinary portable export. On a hit, it downloads only the pinned Gradle layers and supplies the saved ZIP to `kast index import`. The Host decides whether the model is current. Every run still scans this checkout and requires an exhaustive answer. A cache hit alone does not prove that Gradle import was skipped.

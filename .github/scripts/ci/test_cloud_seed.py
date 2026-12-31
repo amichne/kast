@@ -804,6 +804,26 @@ class SeedLayersTest(unittest.TestCase):
     def fingerprint(self) -> str:
         return self.shell("seed_fingerprint . caches/modules-2")
 
+    def test_seed_container_uses_only_a_matching_development_image(self) -> None:
+        image = self.root / "config/cloud-session/image"
+        image.parent.mkdir(parents=True)
+        image.write_text('#!/bin/bash\necho current\n')
+        image.chmod(0o755)
+        command = """
+docker() {
+  case $1 in
+    pull) [[ $state != unavailable ]] ;;
+    image) printf '[{"Config":{"Labels":{"io.kast.inputs":"%s"}}}]' "$state" ;;
+    *) return 1 ;;
+  esac
+}
+for state in current stale unavailable; do cloud_seed_container_base; done
+"""
+        current, stale, unavailable = self.shell(command).splitlines()
+        self.assertRegex(current, r"^ghcr.io/amichne/kast-dev@sha256:[0-9a-f]{64}$")
+        self.assertEqual(stale, self.shell('echo "$CLOUD_SEED_BASE"'))
+        self.assertEqual(unavailable, stale)
+
     def test_order_and_directory_times_do_not_change_the_fingerprint(self) -> None:
         files = [self.modules / "a jar", self.modules / "b\njar"]
         for path in files:

@@ -43,15 +43,37 @@ cloud_seed_push() {
   return 1
 }
 
+# Pin the verified tools image independently of the two Gradle manifests.
+# A release can change the toolchain before a matching image is published.
+cloud_seed_container_base() {
+  local candidate=ghcr.io/amichne/kast-dev@sha256:8e3bd9c56147c6b31f574834846117d704eac8842be4567d0723a9994cbd3f4f
+  local expected actual
+  expected=$(config/cloud-session/image key) || return 1
+  if docker pull --platform linux/amd64 "$candidate" >&2 &&
+      actual=$(docker image inspect "$candidate" | jq -er '.[0].Config.Labels["io.kast.inputs"]') &&
+      [[ $actual == "$expected" ]]; then
+    echo "$candidate"
+  else
+    echo "cloud-seed: no matching development image available, installing on Ubuntu" >&2
+    echo "$CLOUD_SEED_BASE"
+  fi
+}
+
 # Both arms start with an empty store. Only OS installation and preparing
 # writable mount points need privilege. The actual seed operations run as
 # the target user and cannot write to the read-only host checkout.
 cloud_seed_container() {
-  local checkout=$1
+  local checkout=$1 base
   shift
+  base=$(cloud_seed_container_base)
+  echo "cloud-seed:container base=$base"
+  # Run setup without inheriting the development image's Ubuntu user profile.
+  # The target user's tools step restores its own PATH and checks the pins.
   container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" \
+    --user root --workdir / --env HOME=/root --env BASH_ENV= --env DEV_START_DOCKER=0 \
+    --env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     --env "CHECKOUT=$checkout" --env "CLOUD_SEED_USER=$CLOUD_SEED_USER" \
-    --env "KAST_HOST_MAX_HEAP_MIB=$CLOUD_SEED_HOST_HEAP_MIB" "$@" "$CLOUD_SEED_BASE" sleep infinity)
+    --env "KAST_HOST_MAX_HEAP_MIB=$CLOUD_SEED_HOST_HEAP_MIB" "$@" "$base" sleep infinity)
   trap 'docker rm --force "$container" >/dev/null' EXIT
   docker exec "$container" bash -euo pipefail -c '
     /mnt/kast/config/cloud-session/environment packages
