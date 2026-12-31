@@ -53,7 +53,7 @@ jobs:
           run-id: ${{ env.PRODUCT_RUN }}
           github-token: ${{ github.token }}
       - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product" ${{ matrix.subject }}
-      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/run produce --subject ${{ matrix.subject }} --out "$LAB/out/${{ matrix.copy }}"
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/run lab.py produce --subject ${{ matrix.subject }} --out "$LAB/out/${{ matrix.copy }}"
       - if: always()
         run: sudo chmod -R a+rX "$LAB/out"
       - if: always()
@@ -64,8 +64,69 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  model:
+    name: Model export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kast-local-product
+          path: ${{ runner.temp }}/product
+          run-id: ${{ env.PRODUCT_RUN }}
+          github-token: ${{ github.token }}
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product"
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/run model.py produce --out "$LAB/out"
+      # An archive keeps the times and modes of the Gradle files. An artifact does not.
+      - if: always()
+        run: sudo tar -C "$LAB/out" -cf "$RUNNER_TEMP/model.tar" . && sudo chmod a+r "$RUNNER_TEMP/model.tar"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: incremental-model
+          path: ${{ runner.temp }}/model.tar
+          compression-level: 0
+          retention-days: 7
+
+  model-trial:
+    name: Model ${{ matrix.case }}
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [model, index, cold, model-without-generated, index-without-generated, source, generator-input, build-script, convention-plugin, build-parameter-file, lockfile, catalog]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kast-local-product
+          path: ${{ runner.temp }}/product
+          run-id: ${{ env.PRODUCT_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: incremental-model
+          path: ${{ runner.temp }}/model
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product"
+      - run: sudo mkdir -p "$LAB/out" && sudo tar -C "$LAB/out" -xpf "$RUNNER_TEMP/model/model.tar"
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/run model.py trial --case ${{ matrix.case }} --out "$LAB/out"
+      - if: always()
+        run: sudo rm -rf "$LAB/out/gradle-home" "$LAB"/out/*.zip && sudo chmod -R a+rX "$LAB/out"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: incremental-model-${{ matrix.case }}
+          path: ${{ env.LAB }}/out
+          retention-days: 30
+
   trial:
     name: ${{ matrix.trial }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -105,7 +166,7 @@ jobs:
         run: |
           export LAB_JDK=$JAVA_HOME_21_X64
           if [[ $SCENARIO == chain ]]; then command=(chain); else command=(trial --scenario "$SCENARIO"); fi
-          sudo -E env "PATH=$PATH" experiments/incremental-baseline/run "${command[@]}" --subject "$SUBJECT" --base "$RUNNER_TEMP/base/layout" --out "$LAB/out"
+          sudo -E env "PATH=$PATH" experiments/incremental-baseline/run lab.py "${command[@]}" --subject "$SUBJECT" --base "$RUNNER_TEMP/base/layout" --out "$LAB/out"
       - if: always()
         run: sudo rm -rf "$LAB/out/layouts" && sudo chmod -R a+rX "$LAB/out"
       - if: always()

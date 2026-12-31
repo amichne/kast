@@ -75,8 +75,8 @@ CASES: dict[str, Case] = {
 }
 
 
-def forge(base: Path, target: Path, edit: Callable[[Document], None]) -> Path:
-    """Copy a layout with one changed manifest. The layers are links, because their bytes stay."""
+def forge(base: Path, target: Path, edit: Callable[[Document], None], relayer: Callable[[Document], None] = lambda _: None) -> Path:
+    """Copy a layout with one changed manifest, and with other layers in its image manifest if `relayer` sets them. The layers are links, because their bytes stay."""
     blobs = target / "blobs/sha256"
     blobs.mkdir(parents=True)
     for file in (base / "blobs/sha256").iterdir():
@@ -100,6 +100,7 @@ def forge(base: Path, target: Path, edit: Callable[[Document], None]) -> Path:
     manifest = read(config)
     edit(manifest)
     store(manifest, config)
+    relayer(image)
     store(image, entry)
     _ = (target / "index.json").write_text(json.dumps(index))
     return target

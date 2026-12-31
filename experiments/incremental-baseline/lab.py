@@ -99,7 +99,10 @@ class Layout:
 
 
 def digest(stream: IO[bytes]) -> str:
-    return hashlib.file_digest(stream, "sha256").hexdigest()
+    found = hashlib.sha256()
+    while block := stream.read(1 << 20):
+        found.update(block)
+    return found.hexdigest()
 
 
 def archive_files(path: Path) -> Iterator[tuple[str, File]]:

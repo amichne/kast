@@ -136,7 +136,7 @@ def produce(out: Path) -> None:
                 *options,
             )  # fmt: skip
         # A model names the JARs of its Gradle home. Without one of them Kast uses the index alone, so a trial restores them.
-        for part in ("caches/modules-2", "caches/*/transforms", "caches/*/generated-gradle-jars"):
+        for part in ("wrapper/dists", "caches/modules-2", "caches/*/transforms", "caches/*/generated-gradle-jars"):
             for made in (machine.home / GRADLE).glob(part):
                 inside = made.relative_to(machine.home)
                 # Kast refuses a store whose directories other users can read, and an upper layer sets their mode.
