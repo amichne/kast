@@ -16,7 +16,6 @@ import io.github.amichne.kast.distribution.contract.configuration.ConfigurationP
 import io.github.amichne.kast.kernel.Refinement
 import java.io.StringReader
 import java.nio.file.Files
-import java.nio.file.InvalidPathException
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.util.Properties
@@ -29,10 +28,10 @@ import kotlinx.serialization.encodeToString
  * document, and only `import` changes the store. Go moves the bytes; every fact and decision about compatibility comes
  * from here.
  */
-internal fun executeInternalBaseline(arguments: List<String>) {
+internal fun executeInternalBaseline(arguments: List<String>, environment: Map<String, String>) {
     val answer =
         try {
-            answerBaseline(BaselineRequest.parse(arguments), System.getenv())
+            answerBaseline(BaselineRequest.parse(arguments), environment)
         } catch (failure: ManagementRejected) {
             System.err.println("kast: ${failure.stage}: ${failure.reason}")
             exitProcess(1)
@@ -62,20 +61,24 @@ internal sealed interface BaselineRequest {
         fun parse(arguments: List<String>): BaselineRequest =
             try {
                 when {
-                    arguments.size == 3 && arguments[1] == "describe" -> Describe(Path.of(arguments[2]))
-                    arguments.size == 3 && arguments[1] == "indexing" -> Indexing(Path.of(arguments[2]))
+                    arguments.size == 3 && arguments[1] == "describe" -> Describe(path(arguments[2]))
+                    arguments.size == 3 && arguments[1] == "indexing" -> Indexing(path(arguments[2]))
                     arguments.size == 4 && arguments[1] == "assess" ->
-                        Assess(Path.of(arguments[2]), Path.of(arguments[3]))
+                        Assess(path(arguments[2]), path(arguments[3]))
                     arguments.size == 4 && arguments[1] == "compose" ->
-                        Compose(Path.of(arguments[2]), Path.of(arguments[3]))
+                        Compose(path(arguments[2]), path(arguments[3]))
                     arguments.size == 5 && arguments[1] == "import" ->
-                        Import(Path.of(arguments[2]), Path.of(arguments[3]), arguments[4].toLong())
+                        Import(path(arguments[2]), path(arguments[3]), arguments[4].toLong())
                     else -> throw ManagementRejected("baseline-protocol", "invalid request")
                 }
-            } catch (_: InvalidPathException) {
-                throw ManagementRejected("baseline-protocol", "invalid path")
             } catch (_: NumberFormatException) {
                 throw ManagementRejected("baseline-protocol", "invalid size")
+            }
+
+        private fun path(argument: String): Path =
+            when (val admitted = absoluteNormalPath(argument)) {
+                is Refinement.Refined -> admitted.value
+                is Refinement.Rejected -> throw ManagementRejected("baseline-protocol", "invalid path")
             }
     }
 }
@@ -401,7 +404,7 @@ private fun BaselineInstallation.requirePortableIndex(
     gradle: GradleWrapper.Declared,
 ) {
     val index =
-        when (val read = readIndexLibraries(Path.of(production.index))) {
+        when (val read = readIndexLibraries(root.resolve(production.index))) {
             is Refinement.Rejected -> throw ManagementRejected("baseline-index", read.failure.name)
             is Refinement.Refined -> read.value
         }

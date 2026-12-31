@@ -70,6 +70,10 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Preserve argv, working directory and the caller's environment for native dispatch and coordinator requests. Never lower flags or model requests in Go.
 - For a Linux JVM launch with a non-ASCII argument or working directory, use [the locale rule](internal/frontend/locale.go). Give the child a UTF-8 character set when the locale is absent, C or POSIX. Keep named locales and unrelated settings unchanged.
 - Route only the public query commands to the coordinator. `hook` and `workspace` read process-local state, so they run on the JVM.
+- Serve `kast baseline` and `kast workspace prepare` in [`internal/baseline`](internal/baseline/), beside the signal wait.
+  Go moves bytes and owns the commit order. The JVM owns every fact and decision about compatibility, through `--internal-baseline`.
+- Write nothing that Gradle or Kast reads before every component is verified and the restore journal is durable. Import the index before the first rename.
+- Send a registry token only to the host that `KAST_BASELINE_HOST` names. A repository's policy can name any host.
 - For process replacement, run the JVM by `exec`, so lifecycle owners observe one `java` process with the catalog's explicit class path and main class.
   Pass the invoked command as `-Dkast.command`, because the JVM cannot observe it after `exec`.
 - When stdout is a terminal and the caller names no format, present results as an outline. `--json`, `--jq`, and a set output setting keep the exact document.
@@ -140,6 +144,10 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - [invocation.go](internal/frontend/invocation.go) - the typed envelope and the private-socket trust check.
 - [run.go](internal/frontend/run.go) - start or join, status mapping, signals, and delivery.
 - [control.go](internal/frontend/control.go) - installation location, entry selection, and the JVM command.
+- [prepare.go](internal/baseline/prepare.go) - recovery, reuse, restore and the wait for a ready workspace.
+- [commit.go](internal/baseline/commit.go) - the order in which staged components become visible.
+- [archive.go](internal/baseline/archive/archive.go) - which files of a Gradle home a baseline can hold.
+- [reference.go](internal/baseline/source/reference.go) - which artifact references and digests are accepted.
 - [homebrew.go](internal/frontend/homebrew.go) - what the Homebrew command runs itself, and its first-run help.
 - [owner.go](internal/install/owner.go) - who put the running command on the PATH.
 - [interactive.go](internal/frontend/interactive.go) - when a person reads a result, and the JVM commands that run as a child.

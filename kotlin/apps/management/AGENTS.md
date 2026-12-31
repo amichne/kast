@@ -110,6 +110,9 @@ It names every mismatch and never creates a workspace or grants trust.
 Export records the SHA-256 of each Gradle home archive whose file still matches its VFS record.
 Import gives a staged record the recipient's modification time only for a file with the same length and digest. It never changes Gradle home files.
 An absent table, Gradle home or storage tool keeps the producer's times, so IntelliJ indexes those archives again.
+`WorkspaceBaseline.kt` owns the manifest of a baseline and the one table that decides which components fit. It decides an index with `decideIndexImport`, as import does.
+`--internal-baseline` answers the Go Control only. Its `import` keeps an existing snapshot and stops at the size that the manifest declares.
+Create no workspace while a restore journal exists. Compare the restore receipt again under `container.lock` when a staged workspace is published.
 Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage.
 The snapshot is the one seed store for later workspaces. A vanished shared workspace offers its settled index to the snapshot once, then is reclaimed. Only an unproven Host stop or a busy lock keeps it for a later request.
 A capture reads the donor's Gradle model only when its decision or record needs the library set.

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -82,13 +83,31 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 	}
 }
 
+// journalled is a log that parallel transfers can write.
+type journalled struct {
+	mutex sync.Mutex
+	text  bytes.Buffer
+}
+
+func (l *journalled) Write(raw []byte) (int, error) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	return l.text.Write(raw)
+}
+
+func (l *journalled) String() string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	return l.text.String()
+}
+
 type fixture struct {
 	*invocation
 	product   *product
 	store     store
 	reference string
 	layout    string
-	log       *bytes.Buffer
+	log       *journalled
 }
 
 // newFixture packs a small Gradle home and an index into a real layout, and describes an empty machine.
@@ -113,7 +132,7 @@ func newFixture(t *testing.T) *fixture {
 	if err := errors.Join(err, archive.Close(), file.Close()); err != nil {
 		t.Fatal(err)
 	}
-	log := &bytes.Buffer{}
+	log := &journalled{}
 	machine := wire.BaselineWorkspace{
 		SchemaVersion: 1, Root: filepath.Join(directory, "checkout"), Platform: "linux-x86_64",
 		StoreRoot: filepath.Join(directory, "store"), GradleHome: filepath.Join(directory, "store/shared/gradle"),

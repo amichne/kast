@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -47,7 +48,8 @@ type Effects struct {
 	Credential func(host string) (user, secret string, ok bool)
 	// Pause waits, or returns early when ctx ends.
 	Pause func(ctx context.Context, duration time.Duration)
-	Log   io.Writer
+	// Log accepts writes from parallel transfers.
+	Log io.Writer
 }
 
 type invocation struct {
@@ -147,7 +149,10 @@ func Run(ctx context.Context, effects Effects, executable, caller string, enviro
 	}
 	directory := caller
 	if parsed.workspace != "" {
-		directory = parsed.workspace
+		directory = filepath.Join(caller, parsed.workspace)
+		if filepath.IsAbs(parsed.workspace) {
+			directory = filepath.Clean(parsed.workspace)
+		}
 	}
 	return chosen.run(&invocation{effects, caller, directory, executable, environment, out, parsed.json}, ctx, parsed)
 }

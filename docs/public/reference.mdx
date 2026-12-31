@@ -143,6 +143,44 @@ You can also <a id="install-from-a-github-marketplace" href="/agents#install-fro
 - <a id="reuse-the-gradle-model-at-the-same-path" href="/reuse-index#reuse-the-gradle-model-across-checkout-paths">Reuse the Gradle model at a new path</a> and <a id="export-a-prepared-model-and-check-when-kast-can-reuse-it" href="/reuse-index#export-a-prepared-model-and-check-when-kast-can-reuse-it">check when Kast can reuse it</a>
 - <a id="publish-an-index-from-github-actions" href="/reuse-index#publish-an-index-from-github-actions">Publish an index from GitHub Actions</a> with the <a id="example-workflow-and-restore-steps" href="/reuse-index#example-workflow-and-restore-steps">example workflow and restore steps</a>
 
+### Start a new machine from a baseline
+
+A baseline is one versioned artifact with the Gradle distribution, the dependencies, the outputs of Gradle's artifact transforms and the index of one repository. Kast compares it with the machine before it downloads a file, and reports a reason for each part that does not fit.
+
+```shell
+kast baseline init                          # write kast-baseline.json and show what Kast detected
+kast baseline produce --output DIR          # build, index and pack this clean checkout; nothing is published
+kast baseline plan --from REF               # compare a baseline with this machine; nothing is downloaded or changed
+kast workspace prepare --from REF           # restore it, then wait until the workspace answers
+kast baseline verify --from REF             # prove on a new machine that a restore builds offline and indexes no library
+```
+
+`REF` is `REGISTRY/NAME@sha256:DIGEST`, `REGISTRY/NAME:TAG` or `oci:DIRECTORY`. Without `--from`, Kast uses `KAST_BASELINE`, then the `baseline` field of `kast-baseline.json`. Run `kast workspace prepare` again to continue an interrupted restore or to resume a prepared workspace. Neither needs the network.
+
+<Accordion title="Modes, compatibility and the policy file">
+  | `--baseline` or `KAST_BASELINE_MODE` | No baseline fits | A part does not fit | The baseline is damaged |
+  | --- | --- | --- | --- |
+  | `auto`, the default | Start without it | Restore the parts that fit | Refuse |
+  | `required` | Refuse | Refuse | Refuse |
+  | `off` | Do not read it | Do not read it | Do not read it |
+
+  The Gradle distribution and the dependencies fit any Gradle home on the same operating system and processor. The transform outputs and the index hold absolute paths, so they also need the same home directory and `GRADLE_USER_HOME` setting as the producer. The checkout can have another path.
+
+  `kast-baseline.json` at the Gradle root holds what every user of the repository shares. Each field is optional except `schemaVersion`, which is `1`.
+
+  | Field | Meaning |
+  | --- | --- |
+  | `baseline` | The reference to restore. |
+  | `trust` | `digest-pin`, the default, accepts only a reference with a digest. `registry` also accepts a tag. |
+  | `prepare` | Gradle tasks that the producer runs, such as `["testClasses"]`. Without them, an offline build can miss files. |
+  | `generate` | Gradle tasks that create source files. Every machine runs them, because a baseline never holds their output. |
+  | `readiness` | A `name` and a `file` of one declaration. `produce` and `verify` require a complete answer about its uses. |
+  | `hostHeapMib` | The heap of the workspace Host. A setting on the machine wins. |
+  | `retain` | How many verified baselines a publisher keeps. |
+
+  A private registry needs `KAST_BASELINE_HOST` and `KAST_BASELINE_TOKEN`, and accepts `KAST_BASELINE_USER`. Only the named host receives the token. Produce a public baseline on a machine whose Gradle home never held private dependencies.
+</Accordion>
+
 ### Stop, remove, and reset
 
 [`kast stop`](/updates#stop-a-workspace-host) stops the workspace Host. After a restore, you may need to <a id="resolve-a-profile-lock-after-restoring-a-workspace" href="/updates#resolve-a-profile-lock-after-restoring-a-workspace">resolve a profile lock</a>. Before using `kast uninstall` or `kast reset`, [check what each command removes](/updates#remove-the-installation).
