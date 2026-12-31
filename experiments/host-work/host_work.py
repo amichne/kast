@@ -135,6 +135,7 @@ def already_measured(kept: Sequence[Record], ruler: Ruler, source: Source) -> tu
 
 
 def command_measure(scale: Scale, ruler: Ruler, checkout: Path, installed: bool, again: bool) -> int:
+    host.tool("kast")
     installation = host.read_installation()
     origin = host.run(["git", "remote", "get-url", "origin"], REPOSITORY, "MISSING_ORIGIN").strip()
     kept = load_records(RECORDS / ruler.id)

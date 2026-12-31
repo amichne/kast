@@ -1,7 +1,7 @@
 {
   "pythonVersion": "3.12",
   "typeCheckingMode": "strict",
-  "extraPaths": ["../../../experiments/host-work"],
+  "extraPaths": ["../../../experiments/host-work", "../../../experiments/first-answer"],
   "include": [
     "required_checks.py",
     "directory_toolchains.py",
@@ -27,6 +27,7 @@
     "verification_plan.py",
     "rollout.py",
     "../../../experiments/host-work",
+    "../../../experiments/first-answer",
     "../../../distribution/release/run_product_gate.py"
   ],
   "reportMatchNotExhaustive": "error",
