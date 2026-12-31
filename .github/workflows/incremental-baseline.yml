@@ -29,6 +29,7 @@ concurrency:
 jobs:
   base:
     name: Base ${{ matrix.subject }} ${{ matrix.copy }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -65,15 +66,13 @@ jobs:
 
   trial:
     name: ${{ matrix.trial }}
-    needs: base
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 7
       matrix:
-        trial: [kotlinpoet docs, kotlinpoet source, kotlinpoet dependency, kotlinpoet plugin, kotlinpoet generator, kotlinpoet wrapper, kotlinpoet lockfile]
+        trial: [kotlinpoet jdk, kotlinpoet wrapper, kotlinpoet docs, kotlinpoet chain, kast chain]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -97,12 +96,16 @@ jobs:
         with:
           name: incremental-base-${{ steps.names.outputs.subject }}-first
           path: ${{ runner.temp }}/base
-          run-id: ${{ steps.names.outputs.subject == 'kast' && '52998253626' || github.run_id }}
+          run-id: ${{ steps.names.outputs.subject == 'kast' && '52998253626' || '53001424184' }}
           github-token: ${{ github.token }}
       - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product" ${{ steps.names.outputs.subject }}
-      - run: >-
-          sudo -E env "PATH=$PATH" experiments/incremental-baseline/run trial --subject ${{ steps.names.outputs.subject }}
-          --scenario ${{ steps.names.outputs.scenario }} --base "$RUNNER_TEMP/base/layout" --out "$LAB/out"
+      - env:
+          SUBJECT: ${{ steps.names.outputs.subject }}
+          SCENARIO: ${{ steps.names.outputs.scenario }}
+        run: |
+          export LAB_JDK=$JAVA_HOME_21_X64
+          if [[ $SCENARIO == chain ]]; then command=(chain); else command=(trial --scenario "$SCENARIO"); fi
+          sudo -E env "PATH=$PATH" experiments/incremental-baseline/run "${command[@]}" --subject "$SUBJECT" --base "$RUNNER_TEMP/base/layout" --out "$LAB/out"
       - if: always()
         run: sudo rm -rf "$LAB/out/layouts" && sudo chmod -R a+rX "$LAB/out"
       - if: always()

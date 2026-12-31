@@ -2,11 +2,13 @@
 
     lab.py produce --subject S --scenario N --out DIR [--from LAYOUT] [--machine NAME]
     lab.py trial   --subject S --scenario N --base LAYOUT --out DIR
+    lab.py chain   --subject S --base LAYOUT --out DIR
     lab.py compare BASE OTHER
     lab.py report  DIR...
 
 `base` is the scenario without a change. `trial` does three things with one change, each with its own observations:
 a consumer restores the base baseline, the same machine produces again, and a machine without a baseline does both.
+`chain` repeats a production that starts from the baseline before it, and shows how the baseline grows.
 
 Settings, required:
     LAB           directory for machines and checkouts, on a file system that supports overlayfs
@@ -33,7 +35,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import IO, cast
 
-from scenarios import NOTHING, SUBJECTS, Kind, Scenario, Subject
+from scenarios import NOTHING, SUBJECTS, Kind, Scenario, ScenarioError, Subject, both
 
 HERE = Path(__file__).resolve().parent
 STORE = Path(".local/share/kast-workspaces")
@@ -239,16 +241,31 @@ def check_out(subject: Subject, name: str, scenario: Scenario, directory: Path) 
 # --- observations -----------------------------------------------------------------------------------------------------
 
 
+def scans(machine: Machine) -> Iterator[list[dict[str, object]]]:
+    """The providers of every scan of this machine, as IntelliJ's own diagnostics record them."""
+    for record in (machine.home / STORE / "containers").glob("*/state/log/indexing-diagnostic/**/diagnostic-*.json"):
+        history = json.loads(record.read_text())["projectIndexingActivityHistory"]
+        yield cast(list[dict[str, object]], history.get("scanningStatistics", []))
+
+
+def queued_providers(machine: Machine) -> dict[str, int]:
+    """The library and JDK providers that queued files, by name."""
+    names: dict[str, int] = {}
+    for provider in (row for scan in scans(machine) for row in scan):
+        name, count = str(provider["providerName"]), int(str(provider["numberOfFilesForIndexing"]))
+        if count and not name.startswith("Module "):
+            names[name] = names.get(name, 0) + count
+    return names
+
+
 def queued(machine: Machine) -> dict[str, int]:
     """Files that every scan of this machine queued for indexing, by the class of IntelliJ's provider."""
     totals = dict.fromkeys((*PROVIDERS.values(), "other", "scans"), 0)
-    for record in (machine.home / STORE / "containers").glob("*/state/log/indexing-diagnostic/**/diagnostic-*.json"):
-        history = json.loads(record.read_text())["projectIndexingActivityHistory"]
-        statistics = history.get("scanningStatistics", [])
-        totals["scans"] += bool(statistics)
-        for provider in statistics:
-            kind = next((kind for prefix, kind in PROVIDERS.items() if provider["providerName"].startswith(prefix)), "other")
-            totals[kind] += provider["numberOfFilesForIndexing"]
+    for scan in scans(machine):
+        totals["scans"] += bool(scan)
+        for provider in scan:
+            kind = next((kind for prefix, kind in PROVIDERS.items() if str(provider["providerName"]).startswith(prefix)), "other")
+            totals[kind] += int(str(provider["numberOfFilesForIndexing"]))
     return totals
 
 
@@ -322,6 +339,7 @@ def consume(machine: Machine, subject: Subject, checkout: Path, base: Layout, ou
         "prepareSeconds": prepared.seconds,
         "index": prepared.document()["index"],
         "queued": queued(machine),
+        "providers": queued_providers(machine),
         "host": host_log(machine),
         "added": fetched(machine, base),
         "answer": ask(machine, subject, checkout),
@@ -364,6 +382,38 @@ def trial(name: str, scenario_name: str, base: Layout, out: Path) -> dict[str, o
     return result
 
 
+def chain(name: str, base: Layout, out: Path) -> dict[str, object]:
+    """Produce again and again, each time on a new machine that starts from the baseline before."""
+    subject = SUBJECTS[name]
+    lab = Path(setting("LAB"))
+    label = f"{name}-chain"
+    # One path for each generation, as a workflow has. The index would else keep the sources of each earlier path.
+    checkout = lab / "checkouts" / label
+    generations: list[dict[str, object]] = []
+    before = base
+    for number, _ in enumerate(subject.chain, 1):
+        edits = both(*(subject.scenarios[one].edit for one in subject.chain[:number]))
+        shutil.rmtree(checkout, ignore_errors=True)
+        _ = check_out(subject, name, Scenario(edits, NOTHING), checkout)
+        with Machine(f"{label}-{number}", out) as machine:
+            source = ("--workspace", str(checkout), "--from", f"oci:{before.directory}", "--json")
+            prepared = machine.run("prepare", "kast", "workspace", "prepare", *source)
+            answer = ask(machine, subject, checkout)
+            after, seconds = produce(machine, checkout, out / "layouts" / str(number))
+        generations.append({
+            "change": subject.chain[number - 1], "prepareSeconds": prepared.seconds, "produceSeconds": seconds, "answer": answer,
+            **summary(after), "difference": [asdict(row) for row in compare(before, after)],
+        })  # fmt: skip
+        before = after
+    shutil.rmtree(checkout)
+    _ = check_out(subject, name, Scenario(both(*(subject.scenarios[one].edit for one in subject.chain)), NOTHING), checkout)
+    with Machine(f"{label}-cold", out) as control:
+        fresh, seconds = produce(control, checkout, out / "layouts/cold")
+        answer = ask(control, subject, checkout)
+    cold = {"seconds": seconds, "answer": answer, **summary(fresh)}
+    return {"subject": name, "base": summary(base), "generations": generations, "cold": cold}
+
+
 def judge(scenario: Scenario, base: Layout, result: Mapping[str, object]) -> list[str]:
     """Where the observation differs from the prediction. Only the answer decides correctness; the others decide cost."""
     consumer = cast(dict[str, object], result["consumer"])
@@ -384,8 +434,9 @@ def judge(scenario: Scenario, base: Layout, result: Mapping[str, object]) -> lis
     rows = cast(list[dict[str, object]], producer["difference"])
     changed = {str(row["kind"]) for row in rows if row["reuse"] not in (Reuse.SAME_BYTES, Reuse.SAME_CONTENT)} - {str(Kind.INDEX)}
     require(changed == {str(kind) for kind in scenario.changes - {Kind.INDEX}}, f"CHANGED {sorted(changed)}")
-    libraries = cast(dict[str, int], consumer["queued"])["library"]
-    require((libraries > 0) == scenario.queues_libraries, f"LIBRARIES_QUEUED {libraries}")
+    files = cast(dict[str, int], consumer["queued"])
+    require((files["library"] > 0) == scenario.queues_libraries, f"LIBRARIES_QUEUED {files['library']}")
+    require((files["jdk"] > 0) == scenario.queues_jdk, f"JDK_QUEUED {files['jdk']}")
     require((producer["buildInputs"] != base.manifest["buildInputs"]) == scenario.seen_by_build_inputs, "BUILD_INPUTS_SEEN_OTHERWISE")
     return defects
 
@@ -420,12 +471,12 @@ def published(side: Mapping[str, object]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("produce", "trial"):
+    for command in ("produce", "trial", "chain"):
         options = commands.add_parser(command)
         _ = options.add_argument("--subject", choices=sorted(SUBJECTS), required=True)
         _ = options.add_argument("--scenario", default="base")
         _ = options.add_argument("--out", type=Path, required=True)
-        if command == "trial":
+        if command != "produce":
             _ = options.add_argument("--base", type=Path, required=True)
     comparison = commands.add_parser("compare")
     _ = comparison.add_argument("base", type=Path)
@@ -447,6 +498,10 @@ def main() -> int:
             result = trial(cast(str, options.subject), cast(str, options.scenario), Layout.open(cast(Path, options.base).resolve()), out)
             _ = (out / "trial.json").write_text(json.dumps(result, indent=1))
             print(report([result]))
+        case "chain":
+            out = cast(Path, options.out).resolve()
+            grown = chain(cast(str, options.subject), Layout.open(cast(Path, options.base).resolve()), out)
+            _ = (out / "chain.json").write_text(json.dumps(grown, indent=1))
         case "compare":
             for row in compare(Layout.open(cast(Path, options.base)), Layout.open(cast(Path, options.other))):
                 print(json.dumps(asdict(row)))
@@ -460,6 +515,6 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except LabError as error:
+    except (LabError, ScenarioError) as error:
         print(error, file=sys.stderr)
         raise SystemExit(1) from None

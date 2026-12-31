@@ -55,13 +55,21 @@ def home(manifest: Document) -> None:
     paths.update({name: str(value).replace("/home/", "/other/") for name, value in paths.items()})
 
 
+def gradle(manifest: Document) -> None:
+    release = part(manifest, "gradle")
+    version = str(release["version"])
+    release.update({"version": "9.9.3", "distributionUrl": str(release["distributionUrl"]).replace(version, "9.9.3")})
+
+
 CASES: dict[str, Case] = {
     "equal": Case(lambda _: None, "COMPATIBLE", {}),
+    # The IDE distribution holds the JDK that the Host runs on, so this case covers that JDK too.
     "ide": Case(change("storage", "distributionSha256", "0" * 64), "PARTLY_COMPATIBLE", {Kind.INDEX: "IDE_DISTRIBUTION"}),
     "index-schema": Case(root("indexFormat", 2), "PARTLY_COMPATIBLE", {Kind.INDEX: "INDEX_FORMAT"}),
     "architecture": Case(change("storage", "platform", "macos-aarch64"), "INCOMPATIBLE", everywhere("PLATFORM")),
     "store-path": Case(home, "PARTLY_COMPATIBLE", {Kind.TRANSFORMS: "GRADLE_HOME", Kind.INDEX: "STORE_ROOT"}),
-    "gradle-version": Case(change("gradle", "version", "9.9.3"), "PARTLY_COMPATIBLE", {}),
+    "gradle-version": Case(gradle, "INCOMPATIBLE", everywhere("GRADLE_VERSION") | {Kind.DISTRIBUTION: "GRADLE_DISTRIBUTION"}),
+    "contradiction": Case(change("gradle", "version", "9.9.3"), "MANIFEST_INVALID", {}),
     "manifest-version": Case(root("schemaVersion", 2), "UNSUPPORTED_VERSION", {}),
     "manifest-field": Case(root("unknown", True), "MANIFEST_INVALID", {}),
 }

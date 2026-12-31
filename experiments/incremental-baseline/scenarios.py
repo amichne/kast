@@ -1,10 +1,11 @@
 """The subjects, the one change of each scenario, and what the change must invalidate.
 
-`expected` was written before the first run. A scenario fails when the measured invalidation differs from it.
+The predictions were written before the first run. A trial reports each difference from them.
 """
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -64,6 +65,14 @@ def both(*edits: Edit) -> Edit:
     return edit
 
 
+def other_jdk(root: Path) -> None:
+    """Build with the JDK that LAB_JDK names. It must differ from the JDK that Gradle uses without this line."""
+    home = os.environ.get("LAB_JDK") or ""
+    if not (Path(home) / "bin/javac").is_file():
+        raise ScenarioError(f"MISSING_ENV: set LAB_JDK to the home of another JDK, not {home!r}")
+    append("gradle.properties", f"\norg.gradle.java.home={home}\n")(root)
+
+
 @dataclass(frozen=True, slots=True)
 class Scenario:
     edit: Edit
@@ -73,6 +82,8 @@ class Scenario:
     refused: frozenset[Kind] = frozenset()
     # Whether a consumer of the base baseline must index library files again.
     queues_libraries: bool = False
+    # Whether it must index JDK files again.
+    queues_jdk: bool = False
     # Whether `buildInputs` must differ. A change that it cannot see gives a producer no reason to run.
     seen_by_build_inputs: bool = True
 
@@ -91,6 +102,8 @@ class Subject:
     policy: str
     question: Question
     scenarios: Mapping[str, Scenario]
+    # The changes that `chain` applies one after the other, each on top of the earlier ones.
+    chain: tuple[str, ...]
 
 
 NOTHING: frozenset[Kind] = frozenset()
@@ -132,8 +145,10 @@ KOTLINPOET = Subject(
             refused=frozenset(Kind),
             queues_libraries=True,
         ),
+        "jdk": Scenario(other_jdk, NOTHING, queues_jdk=True),
         "lockfile": Scenario(append("kotlin-js-store/yarn.lock", "\n# A lock file change.\n"), NOTHING, seen_by_build_inputs=False),
     },
+    chain=("source", "dependency", "generator", "plugin"),
 )
 
 KAST_CATALOG = "gradle/libs.versions.toml"
@@ -173,6 +188,7 @@ KAST = Subject(
             seen_by_build_inputs=False,
         ),
     },
+    chain=("source", "dependency", "convention", "plugin"),
 )
 
 SUBJECTS: Mapping[str, Subject] = {"kotlinpoet": KOTLINPOET, "kast": KAST}
