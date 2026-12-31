@@ -32,6 +32,10 @@ def seen_by_kast(path: PurePosixPath) -> bool:
     return path.name in SCRIPTS or (path.name.endswith(".versions.toml") and path.parent.name == "gradle")
 
 
+def documented(path: PurePosixPath) -> bool:
+    return path.name.endswith(".gradle.kts") or path.parts[0] == "gradle" or str(path) == "gradle.properties"
+
+
 def build_files(builds: tuple[str, ...]) -> Rule:
     """All files that can change what Gradle resolves, without knowledge of the build except its included builds."""
 
@@ -113,6 +117,7 @@ def main() -> int:
     everything = build_files(builds)
     rules: dict[str, Rule] = {
         "each push": lambda _: True,
+        "the filter in docs/public/baselines.mdx": documented,
         "files that Kast digests now": seen_by_kast,
         "all build files": everything,
         "all build files without build tests": scripts_only(everything, builds),

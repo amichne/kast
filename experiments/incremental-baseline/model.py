@@ -2,8 +2,8 @@
 
     model.py produce --out DIR           open the fixture, then export its model and its index
     model.py trial --case CASE --out DIR restore one export in another checkout with one change, and judge the answer
-    model.py multiplatform --base LAYOUT --out DIR
-                                         move the model of KotlinPoet to another checkout, and compare with an import
+    model.py move --subject S --base LAYOUT --out DIR
+                                         move the model of a repository to another checkout, and compare with an import
 
 Each case asks for every use of `Target`. The expected rows come from the sources of that checkout, not from Kast.
 Settings are those of lab.py. LAB_LAYERS must also hold the Gradle files that the fixture needs.
@@ -186,37 +186,46 @@ def observe(machine: Machine, name: str, checkout: Path, out: Path) -> dict[str,
 COMMON = Question("appendCodePoint", "kotlinpoet/src/commonMain/kotlin/com/squareup/kotlinpoet/CodePoint.kt", 34)
 
 
-def multiplatform(base: Path, out: Path) -> dict[str, object]:
-    subject = SUBJECTS["kotlinpoet"]
+def move(name: str, base: Path, out: Path) -> dict[str, object]:
+    subject = SUBJECTS[name]
+    questions = (subject.question, COMMON) if name == "kotlinpoet" else (subject.question,)
     lab = Path(setting("LAB"))
-    donor, moved, control = (check_out(subject, "kotlinpoet", BASE, lab / "checkouts" / f"mpp-{name}") for name in ("donor", "moved", "control"))
-    with Machine("mpp-donor", out) as machine:
+    checkouts = [check_out(subject, name, BASE, lab / "checkouts" / f"{name}-{role}") for role in ("donor", "moved", "index", "control")]
+    donor, moved, indexed, control = checkouts
+    with Machine(f"{name}-donor", out) as machine:
         _ = machine.run("prepare", "kast", "workspace", "prepare", "--workspace", str(donor), "--from", f"oci:{base}", "--json")
         _ = machine.run(
             "export", "kast", "index", "export", "--workspace", str(donor), "--output", str(out / Archive.MODEL), "--json", "--include-project"
         )
+        _ = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(donor))
+        _ = machine.run("export-index", "kast", "index", "export", "--workspace", str(donor), "--output", str(out / Archive.INDEX), "--json")
         keep_gradle_files(machine, out)
 
-    def observed(name: str, checkout: Path, archive: Archive) -> dict[str, object]:
-        with Machine(f"mpp-{name}", out, (out / RESTORED,)) as machine:
+    def observed(role: str, checkout: Path, archive: Archive) -> dict[str, object]:
+        with Machine(f"{name}-{role}", out, (out / RESTORED,)) as machine:
             if archive is not Archive.NONE:
                 _ = machine.run("import", "kast", "index", "import", "--workspace", str(checkout), "--input", str(out / archive), "--json")
             waited = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
             answers = {
-                question.name: ask(machine, dataclasses.replace(subject, question=question), checkout) for question in (subject.question, COMMON)
+                question.name: ask(machine, dataclasses.replace(subject, question=question), checkout) for question in questions
             }
             klibs = len(list((checkout / ".kotlin").rglob("*.klib")))
             return {
                 "waitSeconds": waited.seconds, "answers": answers, "queued": queued(machine), "host": host_log(machine), "klibs": klibs,
             }  # fmt: skip
 
-    return {"moved": observed("moved", moved, Archive.MODEL), "control": observed("control", control, Archive.NONE)}
+    return {
+        "moved": observed("moved", moved, Archive.MODEL),
+        "index": observed("index", indexed, Archive.INDEX),
+        "control": observed("control", control, Archive.NONE),
+    }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    _ = parser.add_argument("command", choices=("produce", "trial", "multiplatform"))
+    _ = parser.add_argument("command", choices=("produce", "trial", "move"))
     _ = parser.add_argument("--case", choices=sorted(CASES))
+    _ = parser.add_argument("--subject", choices=sorted(SUBJECTS))
     _ = parser.add_argument("--base", type=Path)
     _ = parser.add_argument("--out", type=Path, required=True)
     options = parser.parse_args()
@@ -224,11 +233,11 @@ def main() -> int:
     if options.command == "produce":
         produce(out)
         return 0
-    if options.command == "multiplatform":
-        if options.base is None:
-            parser.error("--base is required")
-        found = multiplatform(cast(Path, options.base).resolve(), out)
-        _ = (out / "multiplatform.json").write_text(json.dumps(found, indent=1))
+    if options.command == "move":
+        if options.base is None or options.subject is None:
+            parser.error("--base and --subject are required")
+        found = move(cast(str, options.subject), cast(Path, options.base).resolve(), out)
+        _ = (out / "move.json").write_text(json.dumps(found, indent=1))
         print(json.dumps(found))
         return 0
     if options.case is None:
