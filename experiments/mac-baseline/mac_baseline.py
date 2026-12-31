@@ -99,8 +99,13 @@ class RejectCheck(StrEnum):
     ADMITTED = "the same archive is admitted at the equal home"
 
 
-def unproved(required: type[AnswerCheck] | type[RejectCheck], checks: Mapping[str, object]) -> list[str]:
-    return [check.value for check in required if checks.get(check.value) is not True]
+type Checks = Mapping[AnswerCheck, bool] | Mapping[RejectCheck, bool] | Mapping[str, object]
+
+
+def unproved(required: type[AnswerCheck] | type[RejectCheck], checks: Checks) -> list[str]:
+    """The checks without a positive result. Keys of a check type and the names in an evidence file compare equal."""
+    proved = {str(check) for check, good in checks.items() if good is True}
+    return [check.value for check in required if check.value not in proved]
 
 
 @dataclass(frozen=True)
