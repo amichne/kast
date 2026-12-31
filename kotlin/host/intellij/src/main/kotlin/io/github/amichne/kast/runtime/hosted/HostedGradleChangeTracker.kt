@@ -5,6 +5,7 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
+import com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
@@ -45,7 +46,12 @@ internal class HostedGradleChangeTracker(
         try {
             val inputs = inputs()
             events.any { event ->
-                event.paths().any { inputs.affectedBy(it) && (it !in inputs.files || contents.changed(it)) }
+                when (event) {
+                    // The first import of a checkout makes `.gradle`, which can also hold a file with a setting.
+                    is VFileCreateEvent ->
+                        inputs.isBuildCode(event.path) || inputs.at(event.path).any(contents::appeared)
+                    else -> event.paths().any { inputs.affectedBy(it) && (it !in inputs.files || contents.changed(it)) }
+                }
             }
         } catch (cancellation: ProcessCanceledException) {
             throw cancellation
