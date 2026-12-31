@@ -36,6 +36,11 @@ Use `mise run host-work measure` for a performance change. It starts no agent, a
 [First answer](first-answer/README.md) measures the time from a fresh checkout to the first correct, complete answer.
 It starts no agent. Its answer keys come from the Kotlin compiler.
 
+## Measure a baseline
+
+[Incremental baselines](incremental-baseline/README.md) shows which parts of a workspace baseline one change of a repository invalidates, and whether the answer stays correct.
+[Index shards](index-shards/README.md) shows why the index stays one archive.
+
 ## Run on the latest main
 
 Before every evaluation run, update to the latest `main` and install Kast from it. A result from an older
