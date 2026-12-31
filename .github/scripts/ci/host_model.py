@@ -2,10 +2,10 @@
 """Require each marketplace tree that this repository authors to stay in the xchg host model.
 
 xchg reads a host's catalog and plugins into one model, projects that model to the same host, and
-reads the result again. A tree passes when both models are identical and xchg reports exactly the
-findings that `TREES` records. The check writes nothing in the checkout. `config/ci/xchg.json` pins
-the xchg commit, which this script fetches into a temporary directory. Run it with
-`mise run ci:host-model`.
+reads the result again. A tree passes when both models are identical, xchg read exactly the local
+plugins that `TREES` records, and it reports exactly the recorded findings. The check writes nothing
+in the checkout. `config/ci/xchg.json` pins the xchg commit, which this script fetches into a
+temporary directory. Run it with `mise run ci:host-model`.
 """
 
 from __future__ import annotations
@@ -60,9 +60,28 @@ class Finding:
 
 
 @dataclass(frozen=True, slots=True)
+class LocalPlugin:
+    """A plugin that xchg reads from this repository."""
+
+    name: str
+    directory: str  # below the root of its tree
+
+
+@dataclass(frozen=True, slots=True)
+class RemotePlugin:
+    """A plugin that the catalog only refers to. xchg reads none of its files."""
+
+    name: str
+
+
+Plugin = LocalPlugin | RemotePlugin
+
+
+@dataclass(frozen=True, slots=True)
 class Tree:
     host: Host
     root: PurePosixPath  # below this repository; xchg receives this directory
+    plugins: tuple[LocalPlugin, ...]
     findings: tuple[Finding, ...]
 
     @property
@@ -70,8 +89,8 @@ class Tree:
         return str(self.root / catalog_below(self.host))
 
 
-# Each host tree in this repository, with the exact findings that it may produce.
-TREES = (Tree(Host.CODEX, PurePosixPath("."), ()),)
+# Each host tree in this repository, with its exact plugins and the exact findings that it may produce.
+TREES = (Tree(Host.CODEX, PurePosixPath("."), (LocalPlugin("kast", "agent-tools"),), ()),)
 
 
 # --- Outcomes -----------------------------------------------------------------------------------
@@ -99,8 +118,32 @@ class Checked:
 
 
 @dataclass(frozen=True, slots=True)
-class FindingsDiffer:
+class MissingPlugin:
+    expected: LocalPlugin
+
+
+@dataclass(frozen=True, slots=True)
+class UnexpectedPlugin:
+    observed: Plugin
+
+
+@dataclass(frozen=True, slots=True)
+class MisplacedPlugin:
+    """The catalog names the plugin, but xchg read another directory for it, or none."""
+
+    expected: LocalPlugin
+    observed: Plugin
+
+
+PluginDifference = MissingPlugin | UnexpectedPlugin | MisplacedPlugin
+
+
+@dataclass(frozen=True, slots=True)
+class TreeDiffers:
+    """At least one difference from the entry in `TREES`."""
+
     host: Host
+    plugins: tuple[PluginDifference, ...]
     unexpected: tuple[Finding, ...]
     absent: tuple[Finding, ...]
 
@@ -118,7 +161,7 @@ class TreeRejected:
     message: str
 
 
-Outcome = Checked | FindingsDiffer | NotNormal | TreeRejected | ToolFailed
+Outcome = Checked | TreeDiffers | NotNormal | TreeRejected | ToolFailed
 
 
 # --- Ingress ------------------------------------------------------------------------------------
@@ -196,46 +239,135 @@ def last_line(text: str) -> str:
     return next(reversed(text.strip().splitlines()), "")
 
 
-def read_report(completed: Completed) -> Checked | Rejection | ToolFailed:
-    """The only reader of xchg output: a report on stdout with exit 0, or a rejection on stderr with exit 1."""
-    unreadable = ToolFailed(
+@dataclass(frozen=True, slots=True)
+class Catalog:
+    """What `xchg ingest` read. Each name occurs once."""
+
+    host: Host
+    plugins: tuple[Plugin, ...]
+
+
+def unreadable(completed: Completed) -> ToolFailed:
+    return ToolFailed(
         ToolFailure.UNREADABLE_REPORT,
         f"xchg exited {completed.exit_code}: {last_line(completed.stderr) or last_line(completed.stdout) or 'no output'}",
     )
+
+
+def read_output(completed: Completed) -> dict[object, object] | Rejection | ToolFailed:
+    """The only reader of xchg output: a document on stdout with exit 0, or a rejection on stderr with exit 1."""
     # uv prints its own notices to stderr before xchg starts.
     text = completed.stdout if completed.exit_code == 0 else last_line(completed.stderr)
     match completed.exit_code, parse(text):
-        case 0, {
+        case 0, document:
+            return document
+        case 1, {"type": "REJECTED", "code": str(code), "message": str(message), **rest} if not rest:
+            return Rejection(code, message)
+        case _:
+            return unreadable(completed)
+
+
+def read_report(completed: Completed) -> Checked | Rejection | ToolFailed:
+    """The report of `xchg check`."""
+    match read_output(completed):
+        case Rejection() | ToolFailed() as failed:
+            return failed
+        case {
             "type": "CHECKED", "host": str(host), "marketplace": str(), "plugins": int(plugins),
             "findings": items, **rest,
         } if not rest and host in Host:
             findings = read_findings(items)
-            return unreadable if findings is None else Checked(Host(host), plugins, findings)
-        case 1, {"type": "REJECTED", "code": str(code), "message": str(message), **rest} if not rest:
-            return Rejection(code, message)
+            return unreadable(completed) if findings is None else Checked(Host(host), plugins, findings)
         case _:
-            return unreadable
+            return unreadable(completed)
+
+
+def read_plugin(value: object) -> Plugin | None:
+    fields = json_object(value)
+    match fields.get("name"), json_object(fields.get("source")):
+        case str(name), {"type": "LOCAL", "path": str(path), **rest} if not rest:
+            return LocalPlugin(name, path)
+        case str(name), {"type": "REMOTE", "host": str(), "spec": spec, **rest} if not rest and mapping(spec):
+            return RemotePlugin(name)
+        case _:
+            return None
+
+
+def read_catalog(completed: Completed) -> Catalog | Rejection | ToolFailed:
+    """The marketplace model that `xchg ingest` prints, of which only the plugin sources matter here."""
+    match read_output(completed):
+        case Rejection() | ToolFailed() as failed:
+            return failed
+        case {"type": "XCHG_MARKETPLACE", "schemaVersion": 2, "origin": str(host), "plugins": items} if (
+            host in Host and sequence(items)
+        ):
+            plugins = tuple(plugin for plugin in map(read_plugin, items) if plugin is not None)
+            distinct = {plugin.name for plugin in plugins}
+            return Catalog(Host(host), plugins) if len(distinct) == len(items) else unreadable(completed)
+        case _:
+            return unreadable(completed)
 
 
 # --- Decision -----------------------------------------------------------------------------------
 
 
-def decide(tree: Tree, report: Checked | Rejection | ToolFailed) -> Outcome:
-    match report:
+def compare_plugins(expected: tuple[LocalPlugin, ...], observed: tuple[Plugin, ...]) -> tuple[PluginDifference, ...]:
+    found = {plugin.name: plugin for plugin in observed}
+    known = {plugin.name for plugin in expected}
+    return (
+        *(MissingPlugin(plugin) for plugin in expected if plugin.name not in found),
+        *(MisplacedPlugin(plugin, found[plugin.name]) for plugin in expected
+          if plugin.name in found and found[plugin.name] != plugin),
+        *(UnexpectedPlugin(plugin) for plugin in observed if plugin.name not in known),
+    )
+
+
+def refuse(tree: Tree, failed: Rejection | ToolFailed) -> NotNormal | TreeRejected | ToolFailed:
+    match failed:
         case ToolFailed():
-            return report
+            return failed
         case Rejection("NOT_NORMAL", message):
             return NotNormal(tree.host, message)
         case Rejection(code, message):
             return TreeRejected(tree.host, code, message)
-        case Checked(host) if host is not tree.host:
-            return ToolFailed(ToolFailure.UNREADABLE_REPORT, f"xchg reported {host}, not {tree.host}")
-        case Checked(_, _, findings):
-            expected, observed = Counter(tree.findings), Counter(findings)
-            unexpected, absent = observed - expected, expected - observed
-            if unexpected or absent:
-                return FindingsDiffer(tree.host, tuple(sorted(unexpected.elements())), tuple(sorted(absent.elements())))
-            return report
+
+
+def decide(tree: Tree, catalog: Catalog | Rejection | ToolFailed, report: Checked | Rejection | ToolFailed) -> Outcome:
+    if not isinstance(catalog, Catalog):
+        return refuse(tree, catalog)
+    if not isinstance(report, Checked):
+        return refuse(tree, report)
+    # Two xchg commands read the tree, so both must describe the same one.
+    if catalog.host is not tree.host or report.host is not tree.host or len(catalog.plugins) != report.plugins:
+        return ToolFailed(
+            ToolFailure.UNREADABLE_REPORT,
+            f"xchg ingest read {len(catalog.plugins)} plugins of {catalog.host}, and xchg check {report.plugins} of "
+            f"{report.host}, for a tree of {tree.host}",
+        )
+    plugins = compare_plugins(tree.plugins, catalog.plugins)
+    expected, observed = Counter(tree.findings), Counter(report.findings)
+    unexpected, absent = observed - expected, expected - observed
+    if plugins or unexpected or absent:
+        return TreeDiffers(tree.host, plugins, tuple(sorted(unexpected.elements())), tuple(sorted(absent.elements())))
+    return report
+
+
+def describe_source(plugin: Plugin) -> str:
+    match plugin:
+        case LocalPlugin(_, directory):
+            return f"xchg read it from {directory}"
+        case RemotePlugin():
+            return "it has a remote source, which xchg does not read"
+
+
+def describe_plugin(difference: PluginDifference) -> str:
+    match difference:
+        case MissingPlugin(expected):
+            return f"  MISSING_PLUGIN {expected.name}: expected in {expected.directory}"
+        case UnexpectedPlugin(observed):
+            return f"  UNEXPECTED_PLUGIN {observed.name}: {describe_source(observed)}"
+        case MisplacedPlugin(expected, observed):
+            return f"  MISPLACED_PLUGIN {expected.name}: expected in {expected.directory}, but {describe_source(observed)}"
 
 
 def describe_finding(label: str, finding: Finding) -> str:
@@ -246,8 +378,9 @@ def describe(outcome: Outcome) -> str:
     match outcome:
         case Checked(host, plugins, findings):
             return f"host-model: {host} CHECKED: plugins={plugins} findings={len(findings)}"
-        case FindingsDiffer(host, unexpected, absent):
-            lines = [f"host-model: {host} FINDINGS_DIFFER: repair the tree, or review TREES in host_model.py"]
+        case TreeDiffers(host, plugins, unexpected, absent):
+            lines = [f"host-model: {host} TREE_DIFFERS: repair the tree, or review TREES in host_model.py"]
+            lines.extend(describe_plugin(difference) for difference in plugins)
             lines.extend(describe_finding("UNEXPECTED_FINDING", finding) for finding in unexpected)
             lines.extend(describe_finding("ABSENT_FINDING", finding) for finding in absent)
             return "\n".join(lines)
@@ -296,10 +429,18 @@ def fetch(pin: Pin, directory: Path, executor: Executor) -> ToolFailed | None:
     return None
 
 
+def xchg(verb: str, tree: Tree, launcher: Path, executor: Executor) -> Completed | ToolFailed:
+    return executor(("uv", "run", "--locked", "--script", str(launcher),
+                     verb, "--from", tree.host.value, "--source", str(ROOT / tree.root)), ROOT)
+
+
 def check(tree: Tree, launcher: Path, executor: Executor) -> Outcome:
-    completed = executor(("uv", "run", "--locked", "--script", str(launcher),
-                          "check", "--from", tree.host.value, "--source", str(ROOT / tree.root)), ROOT)
-    return completed if isinstance(completed, ToolFailed) else decide(tree, read_report(completed))
+    """The report of `xchg check` only counts the plugins; `xchg ingest` names them and their sources."""
+    ingested = xchg("ingest", tree, launcher, executor)
+    checked = xchg("check", tree, launcher, executor)
+    return decide(tree,
+                  ingested if isinstance(ingested, ToolFailed) else read_catalog(ingested),
+                  checked if isinstance(checked, ToolFailed) else read_report(checked))
 
 
 def outcomes(executor: Executor, trees: tuple[Tree, ...]) -> tuple[Outcome, ...]:

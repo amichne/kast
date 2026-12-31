@@ -2,6 +2,7 @@
 
 The reports are recorded outputs of the pinned xchg, and the executor is scripted, so no case uses the network.
 `NOT_NORMAL` was recorded from a conformance case of xchg, the others from copies of this repository.
+The `INGESTED` documents leave out the fields that the gate does not read.
 """
 
 from __future__ import annotations
@@ -24,17 +25,25 @@ from host_model import (
     Completed,
     Finding,
     FindingCode,
-    FindingsDiffer,
     Host,
+    LocalPlugin,
+    MisplacedPlugin,
+    MissingPlugin,
     NotNormal,
+    Outcome,
     Pin,
+    PluginDifference,
+    RemotePlugin,
     TreeRejected,
     ToolFailed,
     ToolFailure,
     Tree,
+    TreeDiffers,
+    UnexpectedPlugin,
     decide,
     execute,
     main,
+    read_catalog,
     read_pin,
     read_report,
 )
@@ -62,6 +71,74 @@ DUPLICATE = """{
   ]
 }
 """
+INGESTED = """{
+  "type": "XCHG_MARKETPLACE",
+  "schemaVersion": 2,
+  "origin": "codex",
+  "name": "kast",
+  "plugins": [
+    {
+      "name": "kast",
+      "source": {
+        "type": "LOCAL",
+        "path": "agent-tools"
+      },
+      "version": "0.0.0"
+    }
+  ]
+}
+"""
+INGESTED_NOTHING = """{
+  "type": "XCHG_MARKETPLACE",
+  "schemaVersion": 2,
+  "origin": "codex",
+  "name": "kast",
+  "plugins": []
+}
+"""
+INGESTED_REMOTE = """{
+  "type": "XCHG_MARKETPLACE",
+  "schemaVersion": 2,
+  "origin": "codex",
+  "name": "kast",
+  "plugins": [
+    {
+      "name": "kast",
+      "source": {
+        "type": "REMOTE",
+        "host": "codex",
+        "spec": {
+          "source": "url",
+          "url": "https://github.com/amichne/kast.git"
+        }
+      }
+    }
+  ]
+}
+"""
+INGESTED_SECOND = """{
+  "type": "XCHG_MARKETPLACE",
+  "schemaVersion": 2,
+  "origin": "codex",
+  "name": "kast",
+  "plugins": [
+    {
+      "name": "kast",
+      "source": {
+        "type": "LOCAL",
+        "path": "agent-tools"
+      }
+    },
+    {
+      "name": "kast-two",
+      "source": {
+        "type": "LOCAL",
+        "path": "more-tools"
+      }
+    }
+  ]
+}
+"""
 NOT_NORMAL = (
     '{"type": "REJECTED", "code": "NOT_NORMAL", "message": '
     '"A projection to claude changes the tree: ir.owner.name: absent -> \\"example-tools\\""}\n'
@@ -74,7 +151,9 @@ CONFLICT = (
 UV_NOTICE = "warning: The `UV_NATIVE_TLS` environment variable is deprecated.\n"
 
 FINDING = Finding("", FindingCode.DUPLICATE_NAME, "kast", "Skill registered by kast and kast-two")
-CODEX = Tree(Host.CODEX, PurePosixPath("."), ())
+KAST = LocalPlugin("kast", "agent-tools")
+SECOND = LocalPlugin("kast-two", "more-tools")
+CODEX = Tree(Host.CODEX, PurePosixPath("."), (KAST,), ())
 COMMIT = "25712ccfc2e43d614b50a96f08b1a8f4d0046d22"
 REPOSITORY = "https://github.com/amichne/xchg.git"
 
@@ -83,31 +162,70 @@ def pin(**changes: object) -> bytes:
     return json.dumps({"schemaVersion": 1, "repository": REPOSITORY, "commit": COMMIT, **changes}).encode()
 
 
+def judge(tree: Tree, ingested: Completed, checked: Completed) -> Outcome:
+    return decide(tree, read_catalog(ingested), read_report(checked))
+
+
+def printed(document: str) -> Completed:
+    return Completed(0, document, "")
+
+
 class DecisionTest(unittest.TestCase):
     def test_a_tree_in_the_model_with_the_expected_findings_passes(self) -> None:
-        self.assertEqual(Checked(Host.CODEX, 1, ()), decide(CODEX, read_report(Completed(0, CHECKED, UV_NOTICE))))
-        expected = Tree(Host.CODEX, CODEX.root, (FINDING,))
-        self.assertEqual(Checked(Host.CODEX, 2, (FINDING,)), decide(expected, read_report(Completed(0, DUPLICATE, ""))))
+        self.assertEqual(
+            Checked(Host.CODEX, 1, ()),
+            judge(CODEX, Completed(0, INGESTED, UV_NOTICE), Completed(0, CHECKED, UV_NOTICE)),
+        )
+        expected = Tree(Host.CODEX, CODEX.root, (SECOND, KAST), (FINDING,))
+        self.assertEqual(Checked(Host.CODEX, 2, (FINDING,)), judge(expected, printed(INGESTED_SECOND), printed(DUPLICATE)))
 
-    def test_an_unexpected_finding_fails(self) -> None:
-        self.assertEqual(FindingsDiffer(Host.CODEX, (FINDING,), ()), decide(CODEX, read_report(Completed(0, DUPLICATE, ""))))
+    def test_a_tree_without_exactly_the_expected_local_plugins_fails(self) -> None:
+        # xchg finds nothing wrong with any of these catalogs, because it never reads agent-tools.
+        remote, elsewhere = RemotePlugin("kast"), LocalPlugin("kast", "more-tools")
+        for name, ingested, difference in (
+            ("no plugin", INGESTED_NOTHING, MissingPlugin(KAST)),
+            ("a remote source", INGESTED_REMOTE, MisplacedPlugin(KAST, remote)),
+            ("another directory", INGESTED.replace("agent-tools", "more-tools"), MisplacedPlugin(KAST, elsewhere)),
+        ):
+            with self.subTest(name=name):
+                checked = CHECKED.replace('"plugins": 1', '"plugins": 0') if ingested == INGESTED_NOTHING else CHECKED
+                self.assertEqual(
+                    TreeDiffers(Host.CODEX, (difference,), (), ()), judge(CODEX, printed(ingested), printed(checked)))
+
+    def test_a_renamed_plugin_is_both_missing_and_unexpected(self) -> None:
+        cask = LocalPlugin("cask", "agent-tools")
+        differences: tuple[PluginDifference, ...] = (MissingPlugin(KAST), UnexpectedPlugin(cask))
+        renamed = INGESTED.replace('"name": "kast",\n      "source"', '"name": "cask",\n      "source"')
+        self.assertEqual(TreeDiffers(Host.CODEX, differences, (), ()), judge(CODEX, printed(renamed), printed(CHECKED)))
+
+    def test_an_unexpected_plugin_and_its_finding_are_both_reported(self) -> None:
+        self.assertEqual(
+            TreeDiffers(Host.CODEX, (UnexpectedPlugin(SECOND),), (FINDING,), ()),
+            judge(CODEX, printed(INGESTED_SECOND), printed(DUPLICATE)),
+        )
 
     def test_an_expected_finding_that_is_gone_fails(self) -> None:
         # Otherwise the entry would admit the same finding again later.
-        expected = Tree(Host.CODEX, CODEX.root, (FINDING,))
-        self.assertEqual(FindingsDiffer(Host.CODEX, (), (FINDING,)), decide(expected, read_report(Completed(0, CHECKED, ""))))
+        expected = Tree(Host.CODEX, CODEX.root, (KAST,), (FINDING,))
+        self.assertEqual(
+            TreeDiffers(Host.CODEX, (), (), (FINDING,)), judge(expected, printed(INGESTED), printed(CHECKED)))
 
     def test_a_tree_that_projection_changes_is_not_normal(self) -> None:
         self.assertEqual(
             NotNormal(Host.CODEX, 'A projection to claude changes the tree: ir.owner.name: absent -> "example-tools"'),
-            decide(CODEX, read_report(Completed(1, "", UV_NOTICE + NOT_NORMAL))),
+            judge(CODEX, printed(INGESTED), Completed(1, "", UV_NOTICE + NOT_NORMAL)),
         )
 
     def test_a_rejected_tree_keeps_its_code_and_message(self) -> None:
-        outcome = decide(CODEX, read_report(Completed(1, "", CONFLICT)))
+        rejected = Completed(1, "", CONFLICT)
+        outcome = judge(CODEX, rejected, rejected)
         assert isinstance(outcome, TreeRejected), outcome
         self.assertEqual("CONFLICTING_POLICY", outcome.code)
         self.assertIn("two invocation policies", outcome.message)
+
+    def assert_unreadable(self, outcome: Outcome) -> None:
+        assert isinstance(outcome, ToolFailed), outcome
+        self.assertIs(ToolFailure.UNREADABLE_REPORT, outcome.failure)
 
     def test_output_that_is_not_a_report_is_a_tool_failure(self) -> None:
         for name, completed in {
@@ -121,11 +239,24 @@ class DecisionTest(unittest.TestCase):
             "a report that exits 1": Completed(1, CHECKED, CHECKED),
             "a uv error": Completed(1, "", "error: No interpreter found\n"),
             "a usage error": Completed(2, "", "usage: xchg check\n"),
+            "another plugin count": Completed(0, CHECKED.replace('"plugins": 1', '"plugins": 2'), ""),
         }.items():
             with self.subTest(name=name):
-                outcome = decide(CODEX, read_report(completed))
-                assert isinstance(outcome, ToolFailed), outcome
-                self.assertIs(ToolFailure.UNREADABLE_REPORT, outcome.failure)
+                self.assert_unreadable(judge(CODEX, printed(INGESTED), completed))
+
+    def test_output_that_is_not_a_marketplace_is_a_tool_failure(self) -> None:
+        for name, document in {
+            "no output": "",
+            "the other report": CHECKED,
+            "another schema version": INGESTED.replace('"schemaVersion": 2', '"schemaVersion": 3'),
+            "unknown host": INGESTED.replace("codex", "emacs"),
+            "unknown source": INGESTED.replace("LOCAL", "COMPOSED"),
+            "a source with another field": INGESTED.replace('"type": "LOCAL"', '"type": "LOCAL", "ref": "main"'),
+            "a plugin without a source": INGESTED.replace('"source"', '"origin"'),
+            "a repeated name": INGESTED_SECOND.replace("kast-two", "kast"),
+        }.items():
+            with self.subTest(name=name):
+                self.assert_unreadable(judge(CODEX, printed(document), printed(CHECKED)))
 
 
 class PinTest(unittest.TestCase):
@@ -162,6 +293,7 @@ class Script:
 
 OK = Completed(0, "", "")
 FETCHED = (OK, OK, OK)
+PASSED = (printed(INGESTED), printed(CHECKED))
 
 
 class GateTest(unittest.TestCase):
@@ -173,30 +305,40 @@ class GateTest(unittest.TestCase):
         return code, output.getvalue()
 
     def test_the_gate_fetches_the_pinned_commit_and_checks_each_tree(self) -> None:
-        script = Script(*FETCHED, Completed(0, CHECKED, ""))
+        script = Script(*FETCHED, *PASSED)
         self.assertEqual((0, "host-model: codex CHECKED: plugins=1 findings=0\n"), self.gate(script))
         selected = read_pin((ROOT / PIN).read_bytes())
         assert isinstance(selected, Pin), selected
         self.assertEqual((selected.repository, selected.commit), script.commands[1][-2:])
-        self.assertEqual(("check", "--from", "codex", "--source", str(ROOT)), script.commands[-1][-5:])
+        self.assertEqual(
+            [(verb, "--from", "codex", "--source", str(ROOT)) for verb in ("ingest", "check")],
+            [command[-5:] for command in script.commands[-2:]],
+        )
 
     def test_a_nested_tree_is_checked_at_its_own_root(self) -> None:
-        nested = Tree(Host.CODEX, PurePosixPath("examples/two"), ())
+        nested = Tree(Host.CODEX, PurePosixPath("examples/two"), (KAST,), ())
         self.assertEqual("examples/two/.agents/plugins/marketplace.json", nested.catalog)
-        script = Script(*FETCHED, Completed(0, CHECKED, ""), Completed(0, CHECKED, ""))
+        script = Script(*FETCHED, *PASSED, *PASSED)
         self.assertEqual(0, self.gate(script, (CODEX, nested))[0])
-        self.assertEqual([str(ROOT), str(ROOT / "examples/two")], [command[-1] for command in script.commands[-2:]])
+        self.assertEqual(
+            [str(ROOT)] * 2 + [str(ROOT / "examples/two")] * 2, [command[-1] for command in script.commands[-4:]])
 
     def test_each_failure_exits_1_and_names_its_cause(self) -> None:
-        for expected, answer in {
-            "UNEXPECTED_FINDING DUPLICATE_NAME": Completed(0, DUPLICATE, ""),
-            "codex NOT_NORMAL": Completed(1, "", NOT_NORMAL),
-            "codex REJECTED CONFLICTING_POLICY": Completed(1, "", CONFLICT),
-            "UNREADABLE_REPORT": Completed(2, "", "usage"),
-            "TOOL_MISSING": ToolFailed(ToolFailure.TOOL_MISSING, "uv"),
+        conflict, absent = Completed(1, "", CONFLICT), ToolFailed(ToolFailure.TOOL_MISSING, "uv")
+        for expected, answers in {
+            "UNEXPECTED_FINDING DUPLICATE_NAME": (printed(INGESTED_SECOND), printed(DUPLICATE)),
+            "UNEXPECTED_PLUGIN kast-two: xchg read it from more-tools": (printed(INGESTED_SECOND), printed(DUPLICATE)),
+            "MISSING_PLUGIN kast: expected in agent-tools": (
+                printed(INGESTED_NOTHING), printed(CHECKED.replace('"plugins": 1', '"plugins": 0'))),
+            "MISPLACED_PLUGIN kast: expected in agent-tools, but it has a remote source": (
+                printed(INGESTED_REMOTE), printed(CHECKED)),
+            "codex NOT_NORMAL": (printed(INGESTED), Completed(1, "", NOT_NORMAL)),
+            "codex REJECTED CONFLICTING_POLICY": (conflict, conflict),
+            "UNREADABLE_REPORT": (printed(INGESTED), Completed(2, "", "usage")),
+            "TOOL_MISSING": (absent, absent),
         }.items():
             with self.subTest(expected=expected):
-                code, output = self.gate(Script(*FETCHED, answer))
+                code, output = self.gate(Script(*FETCHED, *answers))
                 self.assertEqual(1, code)
                 self.assertIn(expected, output)
 
