@@ -16,7 +16,9 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
@@ -24,8 +26,8 @@ from typing import Protocol, TypeGuard
 
 ROOT = Path(__file__).resolve().parents[3]
 PIN = "config/ci/xchg.json"
-# The scope job has five minutes for all its steps.
-TIMEOUT_SECONDS = 60
+# For all commands together. The scope job has five minutes, and its other steps need the rest.
+BUDGET_SECONDS = 60
 
 
 class Host(StrEnum):
@@ -396,32 +398,53 @@ def describe(outcome: Outcome) -> str:
 
 
 class Executor(Protocol):
-    def __call__(self, command: tuple[str, ...], cwd: Path) -> Completed | ToolFailed: ...
+    def __call__(self, command: tuple[str, ...], cwd: Path, seconds: float) -> Completed | ToolFailed: ...
 
 
-def execute(command: tuple[str, ...], cwd: Path) -> Completed | ToolFailed:
+Clock = Callable[[], float]
+
+
+@dataclass(frozen=True, slots=True)
+class Runner:
+    """Give each command only the time that remains until the one deadline of the check."""
+
+    executor: Executor
+    clock: Clock
+    deadline: float
+
+    def __call__(self, command: tuple[str, ...], cwd: Path) -> Completed | ToolFailed:
+        remaining = self.deadline - self.clock()
+        return self.executor(command, cwd, remaining) if remaining > 0 else timed_out(command)
+
+
+def timed_out(command: tuple[str, ...]) -> ToolFailed:
+    return ToolFailed(
+        ToolFailure.TIMED_OUT, f"{' '.join(command[:2])}: the check has {BUDGET_SECONDS} seconds in total")
+
+
+def execute(command: tuple[str, ...], cwd: Path, seconds: float) -> Completed | ToolFailed:
     # An inherited GIT_DIR or index, as in a hook, would direct the fetch into this repository.
     owned = {name: value for name, value in os.environ.items()
              if name not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"}}
     try:
         result = subprocess.run(command, cwd=cwd, env={**owned, "GIT_TERMINAL_PROMPT": "0"}, stdin=subprocess.DEVNULL,
                                 capture_output=True, text=True, errors="replace", check=False,
-                                timeout=TIMEOUT_SECONDS)
+                                timeout=seconds)
     except OSError as error:
         return ToolFailed(ToolFailure.TOOL_MISSING, f"{command[0]}: {error.strerror}")
     except subprocess.TimeoutExpired:
-        return ToolFailed(ToolFailure.TIMED_OUT, f"{' '.join(command[:2])} after {TIMEOUT_SECONDS} seconds")
+        return timed_out(command)
     return Completed(result.returncode, result.stdout, result.stderr)
 
 
-def fetch(pin: Pin, directory: Path, executor: Executor) -> ToolFailed | None:
+def fetch(pin: Pin, directory: Path, run: Runner) -> ToolFailed | None:
     """Check out exactly the pinned commit. Git verifies that the content has this identity."""
     for command in (
         ("git", "init", "--quiet"),
         ("git", "fetch", "--quiet", "--depth", "1", pin.repository, pin.commit),
         ("git", "checkout", "--quiet", "--detach", pin.commit),
     ):
-        completed = executor(command, directory)
+        completed = run(command, directory)
         if isinstance(completed, ToolFailed):
             return completed
         if completed.exit_code:
@@ -429,21 +452,21 @@ def fetch(pin: Pin, directory: Path, executor: Executor) -> ToolFailed | None:
     return None
 
 
-def xchg(verb: str, tree: Tree, launcher: Path, executor: Executor) -> Completed | ToolFailed:
-    return executor(("uv", "run", "--locked", "--script", str(launcher),
-                     verb, "--from", tree.host.value, "--source", str(ROOT / tree.root)), ROOT)
+def xchg(verb: str, tree: Tree, launcher: Path, run: Runner) -> Completed | ToolFailed:
+    return run(("uv", "run", "--locked", "--script", str(launcher),
+                verb, "--from", tree.host.value, "--source", str(ROOT / tree.root)), ROOT)
 
 
-def check(tree: Tree, launcher: Path, executor: Executor) -> Outcome:
+def check(tree: Tree, launcher: Path, run: Runner) -> Outcome:
     """The report of `xchg check` only counts the plugins; `xchg ingest` names them and their sources."""
-    ingested = xchg("ingest", tree, launcher, executor)
-    checked = xchg("check", tree, launcher, executor)
+    ingested = xchg("ingest", tree, launcher, run)
+    checked = xchg("check", tree, launcher, run)
     return decide(tree,
                   ingested if isinstance(ingested, ToolFailed) else read_catalog(ingested),
                   checked if isinstance(checked, ToolFailed) else read_report(checked))
 
 
-def outcomes(executor: Executor, trees: tuple[Tree, ...]) -> tuple[Outcome, ...]:
+def outcomes(run: Runner, trees: tuple[Tree, ...]) -> tuple[Outcome, ...]:
     try:
         document = (ROOT / PIN).read_bytes()
     except OSError as error:
@@ -451,16 +474,17 @@ def outcomes(executor: Executor, trees: tuple[Tree, ...]) -> tuple[Outcome, ...]
     pin = read_pin(document)
     if isinstance(pin, ToolFailed):
         return (pin,)
-    with tempfile.TemporaryDirectory(prefix="kast-host-model-") as temporary:
+    # A child of a command that ran out of time can still write here. That must not replace the result.
+    with tempfile.TemporaryDirectory(prefix="kast-host-model-", ignore_cleanup_errors=True) as temporary:
         directory = Path(temporary)
-        failed = fetch(pin, directory, executor)
+        failed = fetch(pin, directory, run)
         if failed is not None:
             return (failed,)
-        return tuple(check(tree, directory / "launch.py", executor) for tree in trees)
+        return tuple(check(tree, directory / "launch.py", run) for tree in trees)
 
 
-def main(executor: Executor = execute, trees: tuple[Tree, ...] = TREES) -> int:
-    found = outcomes(executor, trees)
+def main(executor: Executor = execute, clock: Clock = time.monotonic, trees: tuple[Tree, ...] = TREES) -> int:
+    found = outcomes(Runner(executor, clock, clock() + BUDGET_SECONDS), trees)
     for outcome in found:
         print(describe(outcome), flush=True)
     return 0 if all(isinstance(outcome, Checked) for outcome in found) else 1

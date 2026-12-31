@@ -81,6 +81,7 @@ The host defines where the catalog is below that root. A test fails when a track
 The report of `xchg check` only counts the plugins, so the script also runs `xchg ingest`, which names each plugin and its source.
 A pass proves that xchg read exactly the local plugins that `TREES` lists, each from its listed directory. Today that is `kast` from `agent-tools/`.
 It fails when the tree is `NOT_NORMAL` or `REJECTED`, and with `TREE_DIFFERS` when the plugins or the findings differ from the exact lists in `TREES`.
+All commands share 60 seconds of the job's five minutes. When that time is spent, the check fails with `TIMED_OUT` before GitHub can cancel the job.
 [`config/ci/xchg.json`](../../../config/ci/xchg.json) pins the commit of [xchg](https://github.com/amichne/xchg). To move it, change the commit and run the task.
 
 ## Land a pull request

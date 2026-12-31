@@ -14,10 +14,13 @@ import tomllib
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path, PurePosixPath
+from typing import Never
+from unittest.mock import patch
 
 import yaml
 
 from host_model import (
+    BUDGET_SECONDS,
     PIN,
     ROOT,
     TREES,
@@ -280,15 +283,26 @@ class PinTest(unittest.TestCase):
 
 
 class Script:
-    """Answer each command once, in order; a command beyond the script fails the test."""
+    """Answer each command once, in order; a command beyond the script fails the test.
 
-    def __init__(self, *answers: Completed | ToolFailed) -> None:
+    The script also owns the clock. Each command takes `seconds` on it.
+    """
+
+    def __init__(self, *answers: Completed | ToolFailed, seconds: float = 0) -> None:
         self.answers = list(answers)
         self.commands: list[tuple[str, ...]] = []
+        self.limits: list[float] = []
+        self.seconds = seconds
+        self.now = 1000.0
 
-    def __call__(self, command: tuple[str, ...], cwd: Path) -> Completed | ToolFailed:
+    def __call__(self, command: tuple[str, ...], cwd: Path, seconds: float) -> Completed | ToolFailed:
         self.commands.append(command)
+        self.limits.append(seconds)
+        self.now += self.seconds
         return self.answers.pop(0)
+
+    def clock(self) -> float:
+        return self.now
 
 
 OK = Completed(0, "", "")
@@ -300,7 +314,7 @@ class GateTest(unittest.TestCase):
     def gate(self, script: Script, trees: tuple[Tree, ...] = TREES) -> tuple[int, str]:
         output = io.StringIO()
         with redirect_stdout(output):
-            code = main(executor=script, trees=trees)
+            code = main(executor=script, clock=script.clock, trees=trees)
         self.assertEqual([], script.answers)
         return code, output.getvalue()
 
@@ -351,11 +365,37 @@ class GateTest(unittest.TestCase):
     def test_an_absent_tool_is_named(self) -> None:
         self.assertEqual(
             ToolFailed(ToolFailure.TOOL_MISSING, "kast-absent-tool: No such file or directory"),
-            execute(("kast-absent-tool",), ROOT),
+            execute(("kast-absent-tool",), ROOT, BUDGET_SECONDS),
         )
+
+    def test_all_commands_share_one_budget(self) -> None:
+        tenth = BUDGET_SECONDS / 10
+        script = Script(*FETCHED, *PASSED, seconds=tenth)
+        self.assertEqual(0, self.gate(script)[0])
+        self.assertEqual([BUDGET_SECONDS - tenth * used for used in range(5)], script.limits)
+
+    def test_no_command_starts_after_the_budget_is_spent(self) -> None:
+        script = Script(OK, OK, seconds=BUDGET_SECONDS / 2)
+        code, output = self.gate(script)
+        self.assertEqual(1, code)
+        self.assertEqual(f"host-model: TIMED_OUT: git checkout: the check has {BUDGET_SECONDS} seconds in total\n", output)
+
+    def test_a_command_that_outlives_its_time_is_a_timeout(self) -> None:
+        def outlive(command: tuple[str, ...], *, timeout: float, **_: object) -> Never:
+            raise subprocess.TimeoutExpired(command, timeout)
+
+        with patch("host_model.subprocess.run", outlive):
+            outcome = execute(("git", "fetch", "origin"), ROOT, 7)
+        assert isinstance(outcome, ToolFailed), outcome
+        self.assertIs(ToolFailure.TIMED_OUT, outcome.failure)
 
 
 class RepositoryTest(unittest.TestCase):
+    def test_the_budget_leaves_the_scope_job_four_minutes_for_its_other_steps(self) -> None:
+        # Otherwise GitHub could cancel the job before the gate names its timeout.
+        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        self.assertGreaterEqual(jobs["scope"]["timeout-minutes"] * 60 - BUDGET_SECONDS, 240)
+
     def test_each_authored_catalog_is_checked(self) -> None:
         listed = subprocess.run(("git", "ls-files", "-z"), cwd=ROOT, capture_output=True, text=True, check=True)
         catalogs = {path for path in listed.stdout.split("\0") if Path(path).name == "marketplace.json"}
