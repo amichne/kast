@@ -341,8 +341,8 @@ class ReportTest(unittest.TestCase):
             for block in range(1, blocks + 1) for cell in first_answer.planned_cells(trial.load_design())
         ]
 
-    def report(self, directories: list[Path], wanted: int = 1, keys: str = "success") -> tuple[str, bool]:
-        return first_answer.report([first_answer.read_trial(path) for path in directories], [], keys, wanted)
+    def report(self, directories: list[Path], wanted: int = 1, keys: str = "success", platforms: list[str] | None = None) -> tuple[str, bool]:
+        return first_answer.report([first_answer.read_trial(path) for path in directories], [], keys, wanted, platforms or [item.name for item in trial.load_design().platforms])
 
     def not_full(self, expected: str, directories: list[Path], wanted: int = 1, keys: str = "success") -> str:
         body, full = self.report(directories, wanted, keys)
@@ -379,7 +379,7 @@ class ReportTest(unittest.TestCase):
         unfinished: Document = {"outcome": {"type": "UNFINISHED"}, "commands": [], "clock": {"startNs": 0, "stopNs": 0}, "baseline": {}}
         directories = [*self.full()[1:], self.directory(change=unfinished)]
         self.not_full("kast base cold, block 1: `UNFINISHED`", directories)
-        body, full = first_answer.report([first_answer.read_trial(path) for path in self.full()], ["lost"], "success", 1)
+        body, full = first_answer.report([first_answer.read_trial(path) for path in self.full()], ["lost"], "success", 1, [item.name for item in trial.load_design().platforms])
         self.assertFalse(full)
         self.assertIn("No manifest: `lost`", body)
 
@@ -434,6 +434,16 @@ class ReportTest(unittest.TestCase):
         self.assertIn("- linux-x64: Linux x86_64, 4 cores, image `1`", body)
         self.assertIn("- macos-arm64: Darwin x86_64, 3 cores, image `20`", body)
         self.assertIn("| macos-arm64 | kast | base | cold | 1 of 1 | 100 (100 to 100) | 100 |", body)
+
+    def test_a_run_without_a_platform_says_so(self) -> None:
+        directories = [path for path in self.full() if path.name.startswith("linux")]
+        body, full = self.report(directories, platforms=["linux-x64"])
+        self.assertTrue(full, body)
+        self.assertIn("This run did not include macos-arm64.", body)
+        self.assertNotIn("| macos-arm64 |", body)
+        self.not_full("- macos-arm64 kast base cold, block 1: no trial", directories)
+        with self.assertRaisesRegex(HarnessError, "UNKNOWN_PLATFORM"):
+            first_answer.selected(trial.load_design(), ["windows"])
 
     def test_an_arm_is_faster_only_when_each_time_is_below_each_time_of_the_control_in_every_row(self) -> None:
         design = trial.load_design()

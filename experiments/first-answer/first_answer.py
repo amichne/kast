@@ -24,7 +24,7 @@ import argparse
 import json
 import statistics
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -232,9 +232,9 @@ def memory_differences(name: str, found: Iterable[Trial]) -> list[str]:
     return [f"- {name}: the trials differ in the memory: {sizes[0]:.1f} to {sizes[-1]:.1f} GiB"]
 
 
-def planned(design: trial.Design, trials: int) -> list[tuple[Cell, int]]:
+def planned(design: trial.Design, trials: int, platforms: Collection[str]) -> list[tuple[Cell, int]]:
     """Every trial that a full result has, in the order of the matrix."""
-    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design)]
+    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design) if cell.platform in platforms]
 
 
 def planned_cells(design: trial.Design) -> list[Cell]:
@@ -271,7 +271,7 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: b
     return lines or [f"There is no arm to compare with `{rule.control}`."]
 
 
-def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int) -> tuple[str, bool]:
+def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int, platforms: Collection[str]) -> tuple[str, bool]:
     """The text of the report, and whether nothing is absent and nothing failed."""
     if not trials:
         raise HarnessError(f"NO_TRIALS: no directory has a manifest; without one: {list(unread)}")
@@ -291,7 +291,7 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         mixed += memory_differences(f"all trials on {name}", [item for item in trials if item.cell.platform == name])
     for question in sorted({(item.cell.subject, item.cell.revision) for item in trials}):
         mixed += differences(" ".join(question), [item.sources for item in trials if (item.cell.subject, item.cell.revision) == question])
-    expected = planned(design, wanted)
+    expected = planned(design, wanted, platforms)
     equipment = {
         name: sorted({f"{item.equipment['machine']}, image `{item.equipment['runner image']}`" for item in trials if item.cell.platform == name})
         for name in {item.cell.platform for item in trials}
@@ -339,20 +339,29 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     ]
     if wanted < design.trials:
         lines += ["", f"**This run shows that the harness works. It is not the measurement:** it has {wanted} of the {design.trials} trials of each row."]
+    if absent := [platform.name for platform in design.platforms if platform.name not in platforms]:
+        lines += ["", f"This run did not include {', '.join(absent)}."]
     if problems:
         lines += ["", "**This is not a full result.**"]
     return "\n".join(lines) + "\n", not problems
 
 
-def matrix(trials: int) -> str:
+def selected(design: trial.Design, names: Sequence[str]) -> Collection[str]:
+    known_names = [platform.name for platform in design.platforms]
+    if unknown := sorted(set(names) - set(known_names)):
+        raise HarnessError(f"UNKNOWN_PLATFORM: {unknown}; design.json has {known_names}")
+    return names or known_names
+
+
+def matrix(trials: int, platforms: Collection[str]) -> str:
     design = trial.load_design()
-    platforms = {platform.name: platform for platform in design.platforms}
+    by_name = {platform.name: platform for platform in design.platforms}
     rows: list[Mapping[str, object]] = [
         {
-            "platform": cell.platform, "runner": platforms[cell.platform].runner, "home": platforms[cell.platform].home,
+            "platform": cell.platform, "runner": by_name[cell.platform].runner, "home": by_name[cell.platform].home,
             "subject": cell.subject, "revision": cell.revision, "arm": cell.arm, "block": block,
         }
-        for cell, block in planned(design, trials)
+        for cell, block in planned(design, trials, platforms)
     ]
     return json.dumps(rows)
 
@@ -360,7 +369,9 @@ def matrix(trials: int) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     modes = parser.add_subparsers(dest="mode", required=True)
-    modes.add_parser("matrix").add_argument("--trials", type=int)
+    rows = modes.add_parser("matrix")
+    rows.add_argument("--trials", type=int, help="trials of each row; default design.json")
+    rows.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
     for name in ("trial", "controls", "builds", "judge"):
         mode = modes.add_parser(name)
         mode.add_argument("--subject", choices=subject_ids(), required=True)
@@ -379,6 +390,7 @@ def main() -> int:
     combined.add_argument("--out", type=Path, required=True)
     combined.add_argument("--keys", choices=("success", "failure", "cancelled", "skipped", "not-run"), required=True)
     combined.add_argument("--trials", type=int, help="valid trials that each row needs; default design.json")
+    combined.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
     combined.add_argument("directories", type=Path, nargs="+")
     arguments = parser.parse_args()
     try:
@@ -391,12 +403,15 @@ def main() -> int:
 def dispatch(arguments: argparse.Namespace) -> int:
     match arguments.mode:
         case "matrix":
-            print(matrix(arguments.trials or trial.load_design().trials))
+            design = trial.load_design()
+            print(matrix(arguments.trials or design.trials, selected(design, arguments.platforms)))
             return 0
         case "report":
             present = [path for path in arguments.directories if (path / "manifest.json").is_file()]
             unread = [path.name for path in arguments.directories if path not in present]
-            body, full = report([read_trial(path) for path in present], unread, arguments.keys, arguments.trials or trial.load_design().trials)
+            design = trial.load_design()
+            wanted, platforms = arguments.trials or design.trials, selected(design, arguments.platforms)
+            body, full = report([read_trial(path) for path in present], unread, arguments.keys, wanted, platforms)
             arguments.out.write_text(body)
             print(body)
             return 0 if full else 1

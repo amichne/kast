@@ -32,6 +32,8 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   FIRST_ANSWER_TRIALS: ${{ github.event_name == 'push' && '1' || inputs.trials }}
+  # The repository has one switch for its jobs on a Mac.
+  FIRST_ANSWER_PLATFORMS: ${{ vars.KAST_MACOS_CHECKS == 'true' && 'linux-x64 macos-arm64' || 'linux-x64' }}
 
 concurrency:
   group: first-answer-${{ github.event_name == 'push' && github.ref || github.run_id }}

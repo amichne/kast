@@ -106,6 +106,7 @@ The harness has no knowledge of a baseline. If a phase restores one, `baseline` 
 A change of `design.json` changes its digest, so new trials cannot join old ones.
 
 A platform is one kind of hosted runner. `home` is the `HOME` of its trials, or `RUNNER` for the one of the machine. A Mac baseline is bound to the path of its home, so each arm on a Mac uses the same fixed path.
+The workflow runs the Mac rows only when the repository variable `KAST_MACOS_CHECKS` is `true`. A report names each platform that its run did not include.
 
 ## Limits
 
