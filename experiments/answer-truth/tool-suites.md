@@ -297,6 +297,19 @@ answers and make no claim on them. Because the hypothesis comes from that block,
 - **Limit:** $40 of recorded cost. The estimate from the first run is $23.
 - **Also reported, with no claim:** the sign test on session time, the ratio of total costs, and the two runs together.
 
+### Medium effort: the plan
+
+Written on 31 December 2026, after the first run and before this run starts. On Codex, more effort raised the exact answers of both arms. This run asks
+whether it closes the gap in trusted answers that the first run found at low effort.
+
+**Hypothesis:** at medium effort, `kast` gives more trusted answers than `source`.
+
+- **Test:** exact McNemar test on the 21 pairs, p < 0.05, one-sided, as in [the repeat](#repeat-the-plan).
+- **Sessions:** block `pairs` only, 42 sessions with seed `20261233` and `TOOL_SUITES_EFFORT=medium`. Arms, cases, model, Kast 0.0.6463, harness and rules
+  stay those of the first run. It runs on a second machine at the same time as the repeat, so its times are compared within the run only.
+- **Limit:** $60 of recorded cost, because medium effort can take more tokens.
+- **Also reported, with no claim:** trusted answers and cost beside those of the first run at low effort.
+
 ## Screen on Sonnet, 29 December 2026
 
 This is a screen: one session for each arm on 13 of the 32 cases, at low effort. It decides which suites to run. It is no result to quote,
