@@ -1,0 +1,35 @@
+#!/bin/bash
+# Run a command as another machine: LAB_HOME is an overlay of read-only layers, in private mount and process namespaces.
+#
+#   machine [--offline] NAME LAYER[:LAYER...] COMMAND...
+#
+#   LAB        Directory for the machines. Its file system must support overlayfs. Required.
+#   LAB_HOME   Home directory of the machine; default /home/lab. An index and transforms work only at one home path.
+#
+# NAME keeps its changes in $LAB/machines/NAME/upper, so a later run with the same NAME continues the same machine.
+# --offline leaves only the loopback interface. When the command ends, every process of the machine ends too.
+set -euo pipefail
+: "${LAB:?MISSING_ENV: set LAB to a directory for the machines}"
+[[ $(id -u) == 0 ]] || { echo "ROOT_REQUIRED: overlay mounts need root" >&2; exit 2; }
+network=()
+[[ ${1:-} == --offline ]] && { network=(--net); shift; }
+(( $# >= 3 )) || { sed -n '2,11p' "$0" >&2; exit 2; }
+name=$1 layers=$2
+shift 2
+machine=$LAB/machines/$name
+mkdir -p "$machine/upper" "$machine/work" "${LAB_HOME:=/home/lab}"
+chmod 700 "$machine/upper"
+export LAB_HOME
+# shellcheck disable=SC2016 # The inner shell expands these.
+exec unshare --mount --pid --fork --mount-proc --kill-child "${network[@]}" bash -euo pipefail -c '
+  mount -t overlay overlay -o "lowerdir=$1,upperdir=$2/upper,workdir=$2/work" "$LAB_HOME"
+  if [[ -n $3 ]]; then
+    python3 -I -c "import fcntl, socket, struct
+fcntl.ioctl(socket.socket(), 0x8914, struct.pack(\"16sh\", b\"lo\", 0x41))"
+  fi
+  shift 3
+  cd "$LAB_HOME"
+  # Only named variables cross, so a setting of the runner cannot change the build or point Kast to another store.
+  exec env -i HOME="$LAB_HOME" LANG=C.UTF-8 PATH="$LAB_HOME/.local/bin:$PATH" \
+    ${JAVA_TOOL_OPTIONS:+JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS"} ${LAB_JAVA_HOME:+JAVA_HOME="$LAB_JAVA_HOME"} \
+    ${HTTPS_PROXY:+HTTPS_PROXY="$HTTPS_PROXY"} "$@"' machine "$layers" "$machine" "${network[*]}" "$@"

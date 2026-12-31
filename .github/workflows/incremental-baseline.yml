@@ -1,0 +1,122 @@
+name: Incremental baseline
+
+# Measures what one change to a repository invalidates in its workspace baseline (experiments/incremental-baseline/README.md).
+# It needs a Kast product with `kast baseline`, as the artifact of an earlier run. No branch requires this workflow.
+on:
+  push:
+    branches: [feature/project-thread-2h4412]
+    paths: [.github/workflows/incremental-baseline.yml, experiments/incremental-baseline/**, '!experiments/incremental-baseline/README.md', '!experiments/incremental-baseline/results/**']
+  workflow_dispatch:
+    inputs:
+      product_run:
+        description: Workflow run whose artifact kast-local-product holds the Kast product
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PRODUCT_RUN: ${{ inputs.product_run || '52994779481' }}
+  LAB: /mnt/lab
+
+concurrency:
+  group: incremental-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  base:
+    name: Base ${{ matrix.subject }} ${{ matrix.copy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        subject: [kotlinpoet, kast]
+        # The second copy shows whether two clean producers give the same blobs.
+        copy: [first, second]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      # The Kast build needs these programs before Gradle can read it.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: ${{ matrix.subject == 'kast' }}
+          install_args: java uv
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kast-local-product
+          path: ${{ runner.temp }}/product
+          run-id: ${{ env.PRODUCT_RUN }}
+          github-token: ${{ github.token }}
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product" ${{ matrix.subject }}
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/run produce --subject ${{ matrix.subject }} --out "$LAB/out/${{ matrix.copy }}"
+      - run: sudo chmod -R a+rX "$LAB/out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: incremental-base-${{ matrix.subject }}-${{ matrix.copy }}
+          path: ${{ env.LAB }}/out/${{ matrix.copy }}
+          compression-level: 0
+          retention-days: 7
+
+  trial:
+    name: ${{ matrix.trial }}
+    needs: base
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        trial:
+          - kotlinpoet docs
+          - kotlinpoet source
+          - kotlinpoet dependency
+          - kotlinpoet plugin
+          - kotlinpoet generator
+          - kotlinpoet wrapper
+          - kotlinpoet lockfile
+          - kast docs
+          - kast source
+          - kast dependency
+          - kast plugin
+          - kast convention
+          - kast lockfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - id: names
+        env: {TRIAL: '${{ matrix.trial }}'}
+        run: |
+          read -r subject scenario <<<"$TRIAL"
+          echo "subject=$subject" >> "$GITHUB_OUTPUT"; echo "scenario=$scenario" >> "$GITHUB_OUTPUT"
+      # The Kast build needs these programs before Gradle can read it.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: ${{ steps.names.outputs.subject == 'kast' }}
+          install_args: java uv
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kast-local-product
+          path: ${{ runner.temp }}/product
+          run-id: ${{ env.PRODUCT_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: incremental-base-${{ steps.names.outputs.subject }}-first
+          path: ${{ runner.temp }}/base
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product" ${{ steps.names.outputs.subject }}
+      - run: >-
+          sudo -E env "PATH=$PATH" experiments/incremental-baseline/run trial --subject ${{ steps.names.outputs.subject }}
+          --scenario ${{ steps.names.outputs.scenario }} --base "$RUNNER_TEMP/base/layout" --out "$LAB/out"
+      - if: always()
+        run: sudo rm -rf "$LAB/out/layouts" && sudo chmod -R a+rX "$LAB/out"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: incremental-trial-${{ steps.names.outputs.subject }}-${{ steps.names.outputs.scenario }}
+          path: ${{ env.LAB }}/out
+          retention-days: 30

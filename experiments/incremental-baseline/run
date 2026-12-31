@@ -1,0 +1,6 @@
+#!/bin/bash
+# Run lab.py in the laboratory that `setup` made.
+set -euo pipefail
+: "${LAB:?MISSING_ENV: set LAB}"
+export LAB_HOME=${LAB_HOME:-/home/lab} LAB_LAYERS=${LAB_LAYERS:-$LAB/layers/kast} LAB_SOURCES=${LAB_SOURCES:-$LAB/sources}
+exec python3 "$(dirname "${BASH_SOURCE[0]}")/lab.py" "$@"

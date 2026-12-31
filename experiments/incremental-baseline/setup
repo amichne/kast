@@ -1,0 +1,25 @@
+#!/bin/bash
+# Prepare the laboratory: a machine layer with one Kast product, and a clone of each subject.
+#
+#   setup PRODUCT SUBJECT...
+#
+# PRODUCT is a directory that holds build-record.json below it. LAB is the directory of the laboratory.
+set -euo pipefail
+: "${LAB:?MISSING_ENV: set LAB}"
+export LAB_HOME=${LAB_HOME:-/home/lab}
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+root=$(cd "$here/../.." && pwd -P)
+record=$(find "$1" -name build-record.json | sort | head -1)
+product=$(cd "$(dirname "${record:?PRODUCT_MISSING: no build-record.json below $1}")" && pwd -P)
+shift
+mkdir -p "$LAB"/{layers/empty,checkouts,sources}
+if [[ ! -d $LAB/layers/kast ]]; then
+  "$here/machine" install "$LAB/layers/empty" bash -c 'cd "$1" && ./install.sh --local-artifact "$2" && kast --version' install "$root" "$product"
+  mv "$LAB/machines/install/upper" "$LAB/layers/kast"
+  rm -rf "$LAB/machines/install"
+fi
+for subject in "$@"; do
+  repository=$(python3 -I -c 'import runpy, sys; print(runpy.run_path(sys.argv[1])["SUBJECTS"][sys.argv[2]].repository)' \
+    "$here/scenarios.py" "$subject")
+  [[ -d $LAB/sources/$subject ]] || git clone --quiet "$repository" "$LAB/sources/$subject"
+done
