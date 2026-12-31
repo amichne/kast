@@ -485,6 +485,16 @@ class ClockTest(unittest.TestCase):
         self.assertIs(True, record["rateLimited"])
         self.assertEqual("asked\n", (self.root / "home/log").read_text(), "a wrong answer must not be asked again")
 
+    def test_the_installation_is_found_when_its_programs_are_not_on_path(self) -> None:
+        delivered = self.root / "home/.local/share/kast/installation/share/kast"
+        delivered.mkdir(parents=True)
+        (self.root / "home/.local/share/kast-workspaces/runtimes/r").mkdir(parents=True)
+        build: Document = {"version": "1", "sourceRevision": "c", "targets": [{"runtime": {"sha256": "r"}}]}
+        (delivered / "build-record.json").write_text(json.dumps(build))
+        (delivered / "ide-host.json").write_text(json.dumps({"requiredHostedContract": {}}))
+        with only_these_settings(HOME=str(self.root / "home"), PATH="/usr/bin:/bin"):
+            self.assertEqual({"version": "1", "commit": "c", "runtimeSha256": "r", "ideBuild": "ABSENT"}, trial.installed())
+
     def test_a_phase_that_exceeds_its_limit_fails_the_trial(self) -> None:
         record = self.run_trial("sleep 5", limit=1)
         self.assertEqual({"type": "PHASE_FAILED", "phase": "install", "exit": 124}, record["outcome"])
