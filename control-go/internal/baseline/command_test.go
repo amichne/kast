@@ -269,6 +269,14 @@ func TestARemoteLosesItsCredential(t *testing.T) {
 	}
 }
 
+func TestAReferenceWithoutItsOptionIsNotRepeated(t *testing.T) {
+	_, err := parse(actions[0], []string{"person:secret@ghcr.io/kast:latest"})
+	var refusal *Rejection
+	if !errors.As(err, &refusal) || refusal.Failure != UsageRejected || strings.Contains(err.Error(), "secret") {
+		t.Errorf("the error is %v", err)
+	}
+}
+
 // `prepare` refuses a directory without a digest that a policy names, so `init` must not write such a policy.
 func TestInitRefusesAReferenceThatThePolicyCannotUse(t *testing.T) {
 	f := newFixture(t)

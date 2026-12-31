@@ -89,7 +89,7 @@ var actions = []action{
 		"Prepare this checkout and write its baseline to a local OCI layout. Nothing is published.",
 		[]string{"--output", "--json"}, (*invocation).produce},
 	{"verify", "kast baseline verify [--from REF]",
-		"Restore on a machine without a Kast workspace, build offline, and require that no library file is indexed again.",
+		"Restore on a machine without a Kast workspace, build offline, and require that no restored library is indexed again.",
 		[]string{"--from"}, (*invocation).verify},
 }
 
@@ -156,6 +156,10 @@ func parse(a action, arguments []string) (parsed options, err error) {
 	for index := 0; index < len(arguments); index++ {
 		name, value, joined := strings.Cut(arguments[index], "=")
 		if name != "--workspace" && !slices.Contains(a.flags, name) {
+			if !strings.HasPrefix(name, "-") {
+				// It can be a reference with a credential, so the message does not repeat it.
+				return parsed, reject(UsageRejected, usage, "an argument has no option before it; a reference follows --from")
+			}
 			return parsed, reject(UsageRejected, usage, "unknown option %q", name)
 		}
 		if seen[name] {

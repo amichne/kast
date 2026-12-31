@@ -63,6 +63,10 @@ func (i *invocation) observe(ctx context.Context, r request, workspace wire.Base
 		return observation{plan: r.plan(observed, detail, nil)}, nil
 	}
 	if r.mode == wire.BaselineModeOff {
+		// An invalid text does not stop a start without a baseline. The plan omits it, because it can hold a credential.
+		if _, err := source.Parse(r.reference); err != nil {
+			r.reference = ""
+		}
 		return only(wire.BaselineObservationDisabled, "the mode is off")
 	}
 	if r.reference == "" {

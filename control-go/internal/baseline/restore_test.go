@@ -560,6 +560,20 @@ func TestOffNeitherReadsNorKeepsABaseline(t *testing.T) {
 	f.requireFiles(t, map[string]string{})
 }
 
+// Off reads no baseline, but it still prints the reference, and a person can paste a credential into that.
+func TestOffDoesNotRepeatATextThatIsNoReference(t *testing.T) {
+	f := newFixture(t)
+	for text, want := range map[string]string{
+		"me:SECRET@ghcr.io/a/b":     "",
+		"ghcr.io/team/baseline:one": "ghcr.io/team/baseline:one",
+	} {
+		seen, err := f.observe(t.Context(), request{mode: wire.BaselineModeOff, reference: text}, f.product.workspace)
+		if err != nil || string(seen.plan.Reference) != want || seen.plan.Observation != wire.BaselineObservationDisabled {
+			t.Errorf("%q gives %+v, %v", text, seen.plan, err)
+		}
+	}
+}
+
 // A receipt answers only while everything that it names is still there.
 func TestADeletedComponentIsRestoredAgain(t *testing.T) {
 	f := newFixture(t)
