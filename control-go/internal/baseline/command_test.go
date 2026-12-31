@@ -269,6 +269,25 @@ func TestARemoteLosesItsCredential(t *testing.T) {
 	}
 }
 
+func TestAReferenceWithoutItsOptionIsNotRepeated(t *testing.T) {
+	_, err := parse(actions[0], []string{"person:secret@ghcr.io/kast:latest"})
+	var refusal *Rejection
+	if !errors.As(err, &refusal) || refusal.Failure != UsageRejected || strings.Contains(err.Error(), "secret") {
+		t.Errorf("the error is %v", err)
+	}
+}
+
+// `prepare` refuses a directory without a digest that a policy names, so `init` must not write such a policy.
+func TestInitRefusesAReferenceThatThePolicyCannotUse(t *testing.T) {
+	f := newFixture(t)
+	plant(t, f.product.workspace.Root, map[string]string{"settings.gradle.kts": ""})
+	err := f.initialize(t.Context(), options{from: "oci:/baselines/kast"})
+	requireRefusal(t, err, wire.BaselineObservationUnpinned)
+	if _, err := os.Stat(filepath.Join(f.product.workspace.Root, policyName)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a policy exists: %v", err)
+	}
+}
+
 func TestInitWritesTheSmallestPolicyOnce(t *testing.T) {
 	f := newFixture(t)
 	plant(t, f.product.workspace.Root, map[string]string{"settings.gradle.kts": ""})

@@ -5,6 +5,7 @@ import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
 import io.github.amichne.kast.distribution.contract.baseline.BaselineScan
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import kotlin.streams.asSequence
@@ -25,23 +26,32 @@ private data class IndexingProvider(
     val providerName: String,
     val numberOfScannedFiles: Long,
     val numberOfFilesForIndexing: Long,
+    /** Addresses of the files or directories that the provider reads. The Host's launch options ask for them. */
+    val roots: List<String> = emptyList(),
 )
 
 private val diagnosticJson = Json { ignoreUnknownKeys = true }
 
 /** Sums every scan beneath [log]. A workspace that never indexed has no scan, and that is not an empty queue. */
-internal fun readIndexing(log: Path): BaselineIndexing {
+internal fun readIndexing(log: Path, checkout: CheckoutFiles): BaselineIndexing {
     val records = if (Files.isDirectory(log, NOFOLLOW_LINKS)) Files.walk(log).use(::diagnostics) else emptyList()
     val scans = records.map(::scannedProviders)
     val providers = scans.filterNotNull().flatten()
-    val library = providers.filter { it.providerName.startsWith("Library ") }
+    val (own, library) =
+        providers.filter { it.providerName.startsWith("Library ") }.partition { checkout.holdsAll(it.roots) }
     val jdk = providers.filter { it.providerName.startsWith("JDK ") }
-    val unknown = providers.map { it.providerName }.filter { name -> KNOWN_PROVIDERS.none(name::startsWith) }
+    // IntelliJ also names providers after its own states, such as the files that a restart found dirty.
+    val unknown =
+        providers
+            .filter { provider -> provider.numberOfFilesForIndexing > 0 }
+            .map { it.providerName }
+            .filter { name -> KNOWN_PROVIDERS.none(name::startsWith) }
     return BaselineIndexing(
         schemaVersion = BASELINE_SCHEMA_VERSION,
         scans = scans.count { !it.isNullOrEmpty() },
         unread = scans.count { it == null },
         library = library.total(),
+        checkoutLibrary = own.total(),
         jdk = jdk.total(),
         queued =
             (library + jdk)
@@ -51,6 +61,54 @@ internal fun readIndexing(log: Path): BaselineIndexing {
                 .map { "${it.numberOfFilesForIndexing} files: ${it.providerName}" },
         unknown = unknown.distinct().take(MAXIMUM_NAMED_PROVIDERS),
     )
+}
+
+/**
+ * The files that belong to one checkout. The Kotlin Multiplatform import writes libraries there, under `.kotlin`, on
+ * each machine, so no baseline can supply them. A Gradle home or a store within the checkout is not a part of it.
+ */
+internal class CheckoutFiles(private val root: Path, foreign: List<Path>) {
+    private val real = realPath(root)
+    private val foreign = foreign.flatMap { listOfNotNull(it.normalize(), realPath(it)) }
+
+    /** True only when [roots] names at least one place and the checkout holds each of them, after symbolic links. */
+    fun holdsAll(roots: List<String>): Boolean = roots.isNotEmpty() && roots.all(::holds)
+
+    private fun holds(address: String): Boolean {
+        val path = located(address)?.normalize()
+        val target = path?.let(::realPath)
+        // A link in the Gradle home can lead into the checkout, so the address counts as well as its target.
+        return real != null &&
+            target != null &&
+            target.startsWith(real) &&
+            foreign.none { path.startsWith(it) || target.startsWith(it) }
+    }
+
+    /** IntelliJ writes a directory of the project relative to [PROJECT_ROOT], and an archive with the end `!/`. */
+    private fun located(address: String): Path? =
+        try {
+            when {
+                address.startsWith(JAR) -> root.fileSystem.getPath(address.removePrefix(JAR).substringBefore("!/"))
+                address.startsWith(FILE) -> root.fileSystem.getPath(address.removePrefix(FILE))
+                address.startsWith(PROJECT_ROOT) -> root.resolve(address.removePrefix(PROJECT_ROOT).removePrefix("/"))
+                else -> null
+            }
+        } catch (_: InvalidPathException) {
+            null
+        }
+
+    private fun realPath(path: Path): Path? =
+        try {
+            path.toRealPath()
+        } catch (_: IOException) {
+            null
+        }
+
+    private companion object {
+        const val JAR = "jar://"
+        const val FILE = "file://"
+        const val PROJECT_ROOT = "<project root>"
+    }
 }
 
 private fun diagnostics(paths: java.util.stream.Stream<Path>): List<Path> =
@@ -77,7 +135,7 @@ private fun scannedProviders(record: Path): List<IndexingProvider>? =
 
 /**
  * IntelliJ's names for a dependency, the JDK, the checkout's own sources, and the files of the IDE itself. Work under
- * any other name is unknown, so it can hide files that a baseline should have saved.
+ * any other name is unknown, so files that it queues can be those that a baseline should have saved.
  */
 private val KNOWN_PROVIDERS = listOf("Library ", "JDK ", "Module ", "Indexable set contributor ")
 

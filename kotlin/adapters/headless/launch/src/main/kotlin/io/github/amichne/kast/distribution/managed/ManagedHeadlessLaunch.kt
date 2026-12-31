@@ -213,6 +213,7 @@ private constructor(
                 gradleImportOptions(runtime.gradleHomeOwnership) +
                 SDK_OPTIONS +
                 VENDOR_DOWNLOAD_OPTIONS +
+                INDEXING_RECORD_OPTIONS +
                 linuxHeadlessOptions(runtime.launch.layout)
 
         /**
@@ -255,6 +256,13 @@ private constructor(
                 "-Dgradle.compatibility.update.interval=0",
                 "-Didea.plugins.host=https://plugins.invalid",
             )
+
+        /**
+         * The IDE's own record of a scan then names the roots of each library. `kast baseline verify` needs them to
+         * tell a library that the import wrote into the checkout from one that a baseline should have supplied.
+         */
+        private val INDEXING_RECORD_OPTIONS =
+            listOf("-Dintellij.indexes.diagnostics.should.dump.provider.root.paths=true")
 
         private fun linuxHeadlessOptions(layout: SelectedIdeLayout): List<String> =
             if (layout == SelectedIdeLayout.LINUX_DIRECTORY) {

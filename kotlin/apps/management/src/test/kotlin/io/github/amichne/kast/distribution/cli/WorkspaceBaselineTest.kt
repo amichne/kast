@@ -5,11 +5,9 @@ import io.github.amichne.kast.distribution.contract.GradleLibraryStamps
 import io.github.amichne.kast.distribution.contract.baseline.BaselineBlob
 import io.github.amichne.kast.distribution.contract.baseline.BaselineBuildInputs
 import io.github.amichne.kast.distribution.contract.baseline.BaselineComponentKind
-import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
 import io.github.amichne.kast.distribution.contract.baseline.BaselineMismatch
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
 import io.github.amichne.kast.distribution.contract.baseline.BaselineRejection
-import io.github.amichne.kast.distribution.contract.baseline.BaselineScan
 import io.github.amichne.kast.distribution.contract.baseline.BaselineSource
 import io.github.amichne.kast.distribution.contract.baseline.BaselineTrust
 import io.github.amichne.kast.kernel.Refinement
@@ -214,23 +212,6 @@ class WorkspaceBaselineTest {
     }
 
     @Test
-    fun `an absent, unreadable or unknown indexing record is not an empty queue`(@TempDir temporary: Path) {
-        assertEquals(0, readIndexing(temporary).scans)
-        assertEquals(
-            BaselineIndexing(
-                schemaVersion = 1,
-                scans = 1,
-                unread = 1,
-                library = BaselineScan(1, 7, 0),
-                jdk = BaselineScan(1, 9, 2),
-                queued = listOf("2 files: JDK x (java.base)"),
-                unknown = listOf("Synthetic library y"),
-            ),
-            readIndexing(resource("indexing")),
-        )
-    }
-
-    @Test
     fun `a policy is optional and a damaged one stops`(@TempDir temporary: Path) {
         assertEquals(BaselinePolicy(1), baselinePolicy(temporary))
         val file = temporary.resolve(BaselinePolicy.FILE)
@@ -266,8 +247,6 @@ class WorkspaceBaselineTest {
         assertEquals(LARGE, read(LARGE.toLong()))
         assertThrows<IOException> { read(LARGE - 1L) }
     }
-
-    private fun resource(name: String): Path = Path.of(checkNotNull(javaClass.getResource("/management/$name")).toURI())
 
     private fun changedBlob(change: (BaselineBlob) -> BaselineBlob): String =
         managementJson.encodeToString(

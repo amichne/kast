@@ -69,7 +69,8 @@ func parseLocal(text string) (Reference, error) {
 	if at := strings.LastIndex(text, "@"); at >= 0 && strings.Contains(text[at:], ":") && !strings.Contains(text[at:], "/") {
 		reference.directory, reference.digest = text[:at], text[at+1:]
 	}
-	if reference.directory == "" || !reference.usable() {
+	// An address is no directory. It can also hold a credential, which String would then repeat.
+	if reference.directory == "" || strings.Contains(reference.directory, "://") || !reference.usable() {
 		return Reference{}, &InvalidReference{"it names no directory, or its digest is not sha256; " + referenceForm}
 	}
 	return reference, nil

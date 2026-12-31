@@ -58,7 +58,7 @@ type Process struct {
 	// Baseline performs `kast baseline` and `kast workspace prepare` with one installed product.
 	Baseline func(ctx context.Context, product baseline.Product, registry baseline.Registry, executable, directory string,
 		environment, arguments []string, out, log io.Writer) error
-	// Unset removes one variable from this process, so a child that inherits its environment cannot read it.
+	// Unset removes one variable from this process, so no child inherits it.
 	Unset func(name string) error
 }
 
@@ -71,7 +71,7 @@ func Run(process Process) int {
 		return startInstalled(process, parsed, environment)
 	}
 	// The Homebrew command hands its whole environment to the installed Control. From here on, only a baseline command
-	// receives the registry access. No later child of this process can read it.
+	// receives the registry access. No later child of this process inherits it.
 	registry, inherited := baseline.TakeRegistry(process.Environment)
 	process.Environment, environment = inherited, environmentMap(inherited)
 	if process.Unset != nil {

@@ -48,8 +48,8 @@ var advice = map[wire.BaselineObservation]string{
 	wire.BaselineObservationLayoutAbsent: "Publish a baseline for this platform.",
 	wire.BaselineObservationUnsupportedVersion: "Install a Kast build that reads this version, or publish the baseline " +
 		"again with this one.",
-	wire.BaselineObservationUnpinned: "Add `@sha256:` and the digest to the reference, or set \"trust\": \"registry\" in " +
-		policyName + ".",
+	wire.BaselineObservationUnpinned: "Add `@sha256:` and the digest to the reference. For a registry tag, you can " +
+		"set \"trust\": \"registry\" in " + policyName + " instead.",
 	wire.BaselineObservationDigestMismatch:  "Do not use this baseline. Its bytes are not those that the reference names.",
 	wire.BaselineObservationManifestInvalid: "Do not use this baseline. Publish it again with `kast baseline produce`.",
 	wire.BaselineObservationIndexRejected: "Do not use this baseline. Nothing of it remains here. " +

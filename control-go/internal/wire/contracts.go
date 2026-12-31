@@ -358,13 +358,14 @@ const (
 )
 
 type BaselineIndexing struct {
-	SchemaVersion int          `json:"schemaVersion"`
-	Scans         int          `json:"scans"`
-	Unread        int          `json:"unread"`
-	Library       BaselineScan `json:"library"`
-	Jdk           BaselineScan `json:"jdk"`
-	Queued        []string     `json:"queued"`
-	Unknown       []string     `json:"unknown"`
+	SchemaVersion   int          `json:"schemaVersion"`
+	Scans           int          `json:"scans"`
+	Unread          int          `json:"unread"`
+	Library         BaselineScan `json:"library"`
+	CheckoutLibrary BaselineScan `json:"checkoutLibrary"`
+	Jdk             BaselineScan `json:"jdk"`
+	Queued          []string     `json:"queued"`
+	Unknown         []string     `json:"unknown"`
 }
 
 type BaselineScan struct {
