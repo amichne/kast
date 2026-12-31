@@ -119,6 +119,9 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "defaultCall"))
         assertFalse(fixture.isComplete(RelationMeaning.References, "rated"))
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "namedCall"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "stampedCall"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "inferredCall"))
+        assertTrue(fixture.isComplete(RelationMeaning.Callees, "paidCall"))
         assertTrue(fixture.isComplete(RelationMeaning.Supers, "Money"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "OtherSuper"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherSuper"))
@@ -272,6 +275,12 @@ private val SHARED =
     fun defaultCall(): Int = rated("")
     fun named(value: Any): Int = 1
     fun namedCall(): Int = named(value = "")
+    fun stamped(value: Any): Int = 1
+    fun stampedCall(): Int = stamped("")
+    fun inferred(value: Any): Any = 1
+    fun inferredCall(): Any = inferred("")
+    fun paid(value: Any): Int = 1
+    fun paidCall(): Int = paid("")
     fun pick(value: Any): Int = 1
     fun unnamedPackageCall(): Int = pick("")
     data class Coin(val worth: Int)
@@ -292,6 +301,7 @@ private fun use(name: String): String =
     class Sub$name : Base()
     fun in$name(): Int = target() + LIMIT
     fun hidden(): Int = 3
+    class Stamp
     class Other { fun plus(other: Money): Int = 4 }
     fun sum$name(): Money = Money() + Money()
     """
@@ -301,10 +311,14 @@ private fun use(name: String): String =
 private fun ownOverload(name: String): String =
     """
     package shared
+    import ${name.lowercase()}.Stamp
     class Text$name { fun copy(worth: Text$name): Int = 1; fun minus(other: Text$name): Int = 1 }
     fun choose(value: String, by: Text$name = Text$name()): Int = 2
     fun rated(value: String, by: Int${if (name == "First") " = 0" else ""}): Int = 2
     fun named(${if (name == "First") "value" else "text"}: String): Int = 2
+    fun stamped(value: Stamp): Int = 2
+    fun inferred(value: String) = Text$name()
+    fun paid(value: Money): Int = 2
     typealias Named = twin.Above$name
     """
         .trimIndent()
