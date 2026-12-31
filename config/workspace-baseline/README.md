@@ -64,3 +64,7 @@ BASELINE_LAYOUT=/tmp/baseline/layout mise run baseline:verify
 ```
 
 On a Mac, also set `BASELINE_HOME` to a new directory below `/Users/Shared`. Use only a Mac that you can discard: the tasks use `sudo` to hide its Java releases and to block its network, `baseline:produce` ends each program that you start while it runs, and nothing deletes the checkout and the home.
+
+## The check of a pull request
+
+[`workspace-baseline-check.yml`](../../.github/workflows/workspace-baseline-check.yml) calls the workflow for the small build in [`fixtures/workspace-baseline`](../../fixtures/workspace-baseline/kast-baseline.json) when a pull request changes these files. It produces and verifies on Linux, and pushes nothing. Thus it does not prove `push`, `promote`, `prune` or the Mac. It uses the newest preview build, so a fault in that build can also fail it.

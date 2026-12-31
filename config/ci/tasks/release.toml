@@ -135,3 +135,15 @@ run = "python3 -I config/workspace-baseline/publication.py promote"
 extends = "fixed"
 description = "[github] Delete the baselines that no pin, tag, retained verification or recent creation keeps"
 run = "python3 -I config/workspace-baseline/publication.py prune"
+
+["baseline:preview"]
+extends = "fixed"
+description = "[network] Name the commit of the newest preview build; on GitHub Actions, write it as the step output kast"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+revision=$(./install.sh --channel preview --dry-run --json |
+  python3 -I -c 'import json, sys; print(json.load(sys.stdin)["revision"])')
+echo "baseline:preview kast=$revision"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then echo "kast=$revision" >> "$GITHUB_OUTPUT"; fi
+'''

@@ -794,6 +794,13 @@ class PinTest(unittest.TestCase):
         self.assertEqual(self.pins(1), {tag("1")})
 
 
+class FixtureTest(unittest.TestCase):
+    def test_the_small_build_uses_the_gradle_release_of_the_repository(self) -> None:
+        """Its gradlew runs the wrapper of the repository, and Kast saves the release that its own properties name."""
+        name = "gradle/wrapper/gradle-wrapper.properties"
+        self.assertEqual((ROOT / "fixtures/workspace-baseline" / name).read_text(), (ROOT / name).read_text())
+
+
 class QuestionTest(unittest.TestCase):
     """GitHub sometimes answers 404 for what it has."""
 

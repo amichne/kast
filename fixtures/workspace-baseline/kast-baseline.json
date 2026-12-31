@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "prepare": [":compileKotlin"],
+  "readiness": {
+    "name": "Ledger",
+    "file": "src/main/kotlin/fixture/baseline/Ledger.kt"
+  }
+}
