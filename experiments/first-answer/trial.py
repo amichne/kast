@@ -73,7 +73,7 @@ class Baselines:
     """What the phases of one platform restore. Kast uses a restored index only with the build that made it."""
 
     build: str
-    # The pinned reference for each subject.
+    # The pinned reference of each subject that has a baseline. The arm has no trials of another subject.
     references: Mapping[str, str]
 
 
@@ -86,9 +86,12 @@ class Arm:
     # The index that the Host must say it started from. A restore that fell back to a cold start is not a trial of a restore.
     starts_from: str
 
-    def runs(self, platform_: str, build: str) -> bool:
-        """Whether the arm has trials on the platform with this Kast build."""
-        return platform_ in self.phases and (platform_ not in self.baselines or self.baselines[platform_].build == build)
+    def runs(self, platform_: str, subject: str, build: str) -> bool:
+        """Whether the arm has trials of the subject on the platform with this Kast build."""
+        if platform_ not in self.phases:
+            return False
+        baselines = self.baselines.get(platform_)
+        return baselines is None or (baselines.build == build and subject in baselines.references)
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,10 +236,12 @@ PINNED = re.compile(r"\S+@sha256:[0-9a-f]{64}")
 def decode_baselines(value: object, where: str) -> Baselines:
     fields = closed_object(value, frozenset({"kastBuild", "references"}), where)
     build = text(fields, "kastBuild", where)
-    named = closed_object(fields["references"], frozenset(subject_ids()), f"{where}.references")
+    named = as_object(fields["references"], f"{where}.references")
+    if not named or not named.keys() <= set(subject_ids()):
+        raise ContractError(f"{where}.references: {sorted(named)} must name one or more of {list(subject_ids())}")
     references = {name: text(named, name, f"{where}.references") for name in named}
     if COMMIT.fullmatch(build) is None or not all(PINNED.fullmatch(item) for item in references.values()):
-        raise ContractError(f"{where}: a full commit, and a reference with a sha256 digest for each subject, are required")
+        raise ContractError(f"{where}: a full commit, and references with a sha256 digest, are required")
     return Baselines(build, references)
 
 
@@ -517,6 +522,8 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     baselines = design.arms[arm].baselines.get(where.name)
     if baselines is not None and baselines.build != build:
         raise HarnessError(f"BASELINE_OF_ANOTHER_BUILD: Kast {baselines.build} made the baselines of {arm}, and the trial asks for {build}")
+    if baselines is not None and subject.id not in baselines.references:
+        raise HarnessError(f"NO_BASELINE: design.json has no baseline of {subject.id} for {arm} on {where.name}")
     occupied = [name for name in design.empty_before if (home() / name).exists()]
     if occupied:
         raise HarnessError(f"STORE_NOT_EMPTY: {occupied} exist in {home()}; a trial needs a new machine or HOME")

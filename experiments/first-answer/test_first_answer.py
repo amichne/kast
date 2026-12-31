@@ -12,7 +12,7 @@ import os
 import subprocess
 import tempfile
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import replace
 from pathlib import Path
@@ -437,8 +437,11 @@ class ReportTest(unittest.TestCase):
             for block in range(1, blocks + 1) for cell in first_answer.planned_cells(trial.load_design(), "b")
         ]
 
-    def report(self, directories: list[Path], wanted: int = 1, keys: str = "success", platforms: list[str] | None = None) -> tuple[str, bool]:
-        return first_answer.report([first_answer.read_trial(path) for path in directories], [], keys, wanted, platforms or [item.name for item in trial.load_design().platforms])
+    def report(
+        self, directories: list[Path], wanted: int = 1, keys: str = "success", platforms: Sequence[str] = (), subjects: Sequence[str] = ()
+    ) -> tuple[str, bool]:
+        chosen = first_answer.selected(trial.load_design(), platforms, subjects)
+        return first_answer.report([first_answer.read_trial(path) for path in directories], [], keys, wanted, chosen)
 
     def not_full(self, expected: str, directories: list[Path], wanted: int = 1, keys: str = "success") -> str:
         body, full = self.report(directories, wanted, keys)
@@ -475,7 +478,7 @@ class ReportTest(unittest.TestCase):
         unfinished: Document = {"outcome": {"type": "UNFINISHED"}, "commands": [], "clock": {"startNs": 0, "stopNs": 0}, "baseline": {}}
         directories = [*self.full()[1:], self.directory(change=unfinished)]
         self.not_full("kast base cold, block 1: `UNFINISHED`", directories)
-        body, full = first_answer.report([first_answer.read_trial(path) for path in self.full()], ["lost"], "success", 1, [item.name for item in trial.load_design().platforms])
+        body, full = first_answer.report([first_answer.read_trial(path) for path in self.full()], ["lost"], "success", 1, first_answer.selected(trial.load_design(), [], []))
         self.assertFalse(full)
         self.assertIn("No manifest: `lost`", body)
 
@@ -540,7 +543,7 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn("| macos-arm64 |", body)
         self.not_full("- macos-arm64 kast base cold, block 1: no trial", directories)
         with self.assertRaisesRegex(HarnessError, "UNKNOWN_PLATFORM"):
-            first_answer.selected(trial.load_design(), ["windows"])
+            first_answer.selected(trial.load_design(), ["windows"], [])
 
     def test_an_arm_is_faster_only_when_each_time_is_below_each_time_of_the_control_in_every_row(self) -> None:
         design = trial.load_design()
@@ -624,7 +627,7 @@ class ReportTest(unittest.TestCase):
         for build, runs in (("b", True), ("another", False)):
             warm = trial.Arm({"linux-x64": ()}, {"linux-x64": trial.Baselines(build, {"kast": "k@sha256:1", "kotlinpoet": "p@sha256:2"})}, cold.starts_from)
             with self.subTest(build), mock.patch.object(trial, "load_design", return_value=replace(design, arms={"cold": cold, "warm": warm})):
-                rows = json.loads(first_answer.matrix(1, ["linux-x64"], "b"))
+                rows = json.loads(first_answer.matrix(1, first_answer.selected(design, ["linux-x64"], []), "b"))
                 self.assertEqual({"cold", "warm"} if runs else {"cold"}, {row["arm"] for row in rows})
                 body, full = self.report([self.directory(1, 100, row["revision"], row["subject"], {"arm": row["arm"]}, row["platform"]) for row in rows], platforms=["linux-x64"])
                 self.assertTrue(full, body)
@@ -632,6 +635,20 @@ class ReportTest(unittest.TestCase):
                     "`warm` on linux-x64 restores baselines that Kast build `b` made: kast `k@sha256:1`, kotlinpoet `p@sha256:2`." if runs
                     else "This run did not include `warm` on linux-x64, because Kast build `another` made its baselines.", body,
                 )
+
+    def test_a_run_of_one_subject_is_full_although_the_other_has_no_baseline(self) -> None:
+        design = trial.load_design()
+        cold = design.arms["cold"]
+        warm = trial.Arm({"linux-x64": ()}, {"linux-x64": trial.Baselines("b", {"kotlinpoet": "p@sha256:2"})}, cold.starts_from)
+        with mock.patch.object(trial, "load_design", return_value=replace(design, arms={"cold": cold, "warm": warm})):
+            every = {(row["subject"], row["arm"]) for row in json.loads(first_answer.matrix(1, first_answer.selected(design, ["linux-x64"], []), "b"))}
+            self.assertEqual({("kast", "cold"), ("kotlinpoet", "cold"), ("kotlinpoet", "warm")}, every)
+            rows = json.loads(first_answer.matrix(1, first_answer.selected(design, ["linux-x64"], ["kotlinpoet"]), "b"))
+            self.assertEqual({("kotlinpoet", "cold"), ("kotlinpoet", "warm")}, {(row["subject"], row["arm"]) for row in rows})
+            directories = [self.directory(1, 100, row["revision"], row["subject"], {"arm": row["arm"]}, row["platform"]) for row in rows]
+            body, full = self.report(directories, platforms=["linux-x64"], subjects=["kotlinpoet"])
+            self.assertTrue(full, body)
+            self.assertIn("This run did not include macos-arm64, kast.", body)
 
     def test_the_same_trial_twice_is_refused(self) -> None:
         with self.assertRaisesRegex(HarnessError, "DUPLICATE_TRIAL"):
@@ -650,11 +667,11 @@ class DesignTest(unittest.TestCase):
             "have no trials of the control arm": ({"cold": cold, "warm": {**cold, "phases": {"macos-arm64": phases}}}, "cold"),
             "name a baseline, and `baselines` has \\[\\]": ({"cold": {**cold, "phases": {"linux-x64": restore}}}, "cold"),
             "phases of \\[\\] name a baseline": ({"cold": {**cold, "baselines": {"linux-x64": baselines}}}, "cold"),
-            "a reference with a sha256 digest for each subject": (
+            "references with a sha256 digest": (
                 {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "references": dict.fromkeys(subject_ids(), "registry/name:tag")}}}}, "cold",
             ),
-            "references: missing \\['kotlinpoet'\\]": (
-                {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "references": {"kast": "x"}}}}}, "cold",
+            "references: \\['other'\\] must name one or more": (
+                {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "references": {"other": "x"}}}}}, "cold",
             ),
             "each names a file": ({"cold": {**cold, "phases": {"linux-x64": [*phases, *phases]}}}, "cold"),
         }

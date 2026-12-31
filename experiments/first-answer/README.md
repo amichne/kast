@@ -112,7 +112,7 @@ An arm is one entry in `design.json`: `phases` has, for each platform, the comma
 An arm has no trials on a platform that `phases` does not name, and the control arm must have trials on each platform of another arm.
 `startsFrom` is the result that Kast must record for the index of the workspace, such as `SNAPSHOT_SEEDED` for a restored one.
 
-If a phase restores a baseline, it names it as `{baseline}`. `baselines` then has, for that platform, one pinned reference for each subject and `kastBuild`, the build that made them.
+If a phase restores a baseline, it names it as `{baseline}`. `baselines` then has, for that platform, a pinned reference for each subject that the arm runs, and `kastBuild`, the build that made them.
 Kast uses a restored index only with the same build. So the arm has trials only in a run of that build, together with the control arm. The report of another run names the arm that it left out.
 The harness does not read a baseline. `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
@@ -120,7 +120,7 @@ A change of `design.json` changes its digest, so new trials cannot join old ones
 `without_index.py` makes a baseline that restores only the Gradle files, because Kast has no option to restore some components. An arm that uses it starts from `NO_ELIGIBLE_DONOR`. Its difference from the full baseline is the value of the index.
 
 A platform is one kind of hosted runner. `home` is the `HOME` of its trials, or `RUNNER` for the one of the machine. A Mac baseline is bound to the path of its home, so each arm on a Mac uses the same fixed path.
-The workflow runs the Mac rows only when the repository variable `KAST_MACOS_CHECKS` is `true`, or when a request selects that platform. The arms are compared inside one platform, so each platform can have its own run. A report names each platform that its run did not include.
+The workflow runs the Mac rows only when the repository variable `KAST_MACOS_CHECKS` is `true`, or when a request selects that platform. The arms are compared inside one platform and one subject, so each of them can have its own run. A report names each platform and subject that its run did not include.
 
 ## Limits
 

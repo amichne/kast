@@ -31,6 +31,11 @@ on:
         type: choice
         options: [every, linux-x64, macos-arm64]
         default: every
+      subject:
+        description: The project of the trials
+        type: choice
+        options: [every, kast, kotlinpoet]
+        default: every
 
 permissions:
   contents: read
@@ -42,6 +47,7 @@ env:
   FIRST_ANSWER_PLATFORMS: >-
     ${{ github.event_name == 'workflow_dispatch' && inputs.platform != 'every' && inputs.platform
     || vars.KAST_MACOS_CHECKS == 'true' && 'linux-x64 macos-arm64' || 'linux-x64' }}
+  FIRST_ANSWER_SUBJECTS: ${{ github.event_name == 'workflow_dispatch' && inputs.subject != 'every' && inputs.subject || '' }}
 
 concurrency:
   group: first-answer-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
