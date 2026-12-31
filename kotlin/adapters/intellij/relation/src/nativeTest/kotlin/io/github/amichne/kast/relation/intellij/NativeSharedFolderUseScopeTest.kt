@@ -91,7 +91,10 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertEquals(emptySet<String>(), declared)
     }
 
-    /** `First` and `Second` each add a `choose(String)`, so `choose("")` can bind to `choose(Any)` in one of them. */
+    /**
+     * `First` and `Second` each add their own `choose` for a text, so `choose("")` can bind to `choose(Any)` in one of
+     * them.
+     */
     fun testASharedFolderCanMissADeclarationThatOnlyItsReadingModuleOverloads() {
         val fixture = sharedFolderFixture()
         val missed = runReadAction {
@@ -101,15 +104,23 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertEquals(setOf("choose"), missed)
     }
 
-    /** `First` and `Second` each add a `choose(String)` and a `Named`, which a shared declaration can bind to. */
+    /**
+     * `First` and `Second` each add their own `choose` for a text and their own `Named`, which a shared declaration can
+     * bind to.
+     */
     fun testACalleeOrASuperOfASharedDeclarationCanDifferBetweenItsModules() {
         val fixture = sharedFolderFixture()
         assertTrue(fixture.isComplete(RelationMeaning.Callees, "sameCall"))
+        assertTrue(fixture.isComplete(RelationMeaning.Callees, "unnamedPackageCall"))
+        assertTrue(fixture.isComplete(RelationMeaning.Callees, "copyCall"))
+        assertTrue(fixture.isComplete(RelationMeaning.Callees, "builtInCall"))
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "otherCall"))
         assertFalse(fixture.isComplete(RelationMeaning.References, "choose"))
         assertTrue(fixture.isComplete(RelationMeaning.Supers, "Money"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "OtherSuper"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherSuper"))
+        assertTrue(fixture.isComplete(RelationMeaning.Supers, "BelowSameTwin"))
+        assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherTwin"))
     }
 
     private fun NativeReferenceFixture.isComplete(meaning: RelationMeaning, name: String): Boolean =
@@ -204,6 +215,8 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         WriteCommandAction.writeCommandAction(project).compute<VirtualFile, RuntimeException> {
             val folder = getOrCreateProjectBaseDir().createChildDirectory(this, name.lowercase())
             folder.createChildData(this, "$name.kt").setBinaryContent(use(name).toByteArray())
+            folder.createChildData(this, "Own$name.kt").setBinaryContent(ownOverload(name).toByteArray())
+            folder.createChildData(this, "Twin$name.kt").setBinaryContent(twin(name).toByteArray())
             folder.createChildData(this, "Java$name.java").setBinaryContent(javaUse(name).toByteArray())
             folder
         }
@@ -235,11 +248,17 @@ private val SHARED =
     private fun hidden(): Int = 2
     fun choose(value: Any): Int = 1
     interface Worth
-    open class Named
     open class OtherSuper : Named()
     class BelowOtherSuper : OtherSuper()
+    class BelowSameTwin : twin.SameTwin()
+    class BelowOtherTwin : twin.OtherTwin()
     fun sameCall(choose: Int): Money { val kept = choose; return if (kept > 0) Money() else Money() }
     fun otherCall(): Int = choose("")
+    fun pick(value: Any): Int = 1
+    fun unnamedPackageCall(): Int = pick("")
+    data class Coin(val worth: Int)
+    fun copyCall(coin: Coin): Coin = coin.copy(worth = 2)
+    fun builtInCall(value: Int): Int = value - 1
     class Money : Worth { operator fun plus(other: Money): Money = other }
     """
         .trimIndent()
@@ -251,13 +270,32 @@ private fun use(name: String): String =
     import shared.LIMIT
     import shared.Money
     import shared.target
+    fun pick(value: String, by: shared.Text$name): Int = 2
     class Sub$name : Base()
     fun in$name(): Int = target() + LIMIT
     fun hidden(): Int = 3
     class Other { fun plus(other: Money): Int = 4 }
-    fun choose(value: String): Int = 2
-    class Named
     fun sum$name(): Money = Money() + Money()
+    """
+        .trimIndent()
+
+/** Each module adds its own `choose` for a text and its own `Named` to the package of the shared folder. */
+private fun ownOverload(name: String): String =
+    """
+    package shared
+    class Text$name { fun copy(worth: Text$name): Int = 1; fun minus(other: Text$name): Int = 1 }
+    fun choose(value: String, by: Text$name = Text$name()): Int = 2
+    typealias Named = twin.Above$name
+    """
+        .trimIndent()
+
+/** Two modules can have classes with equal names, as two versions of a library do. */
+private fun twin(name: String): String =
+    """
+    package twin
+    open class Above$name
+    open class SameTwin
+    open class OtherTwin : Above$name()
     """
         .trimIndent()
 
