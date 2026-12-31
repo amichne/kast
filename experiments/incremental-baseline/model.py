@@ -2,6 +2,8 @@
 
     model.py produce --out DIR           open the fixture, then export its model and its index
     model.py trial --case CASE --out DIR restore one export in another checkout with one change, and judge the answer
+    model.py local --case CASE --out DIR make the change on one machine: with a running Host, during a stop, in a second
+                                         checkout, and as a control on another machine that never saw the old build
     model.py move --subject S --base LAYOUT --out DIR
                                          move the model of a repository to another checkout, and compare with an import
 
@@ -78,6 +80,10 @@ CASES: Mapping[str, Case] = {
     "build-script": Case(both(EXTRA, append("app/build.gradle.kts", SOURCE_SET)), Archive.MODEL, True, WITH_EXTRA, imports=True),
     "convention-plugin": Case(
         both(EXTRA, replace(CONVENTION, "kotlin.srcDir(generate)", 'kotlin.srcDir(generate); kotlin.srcDir("src/extra/kotlin")')),
+        Archive.MODEL, True, WITH_EXTRA, imports=True,
+    ),
+    "plugin-class": Case(
+        both(EXTRA, replace("build-logic/src/main/kotlin/ConventionalSources.kt", "listOf()", 'listOf("src/extra/kotlin")')),
         Archive.MODEL, True, WITH_EXTRA, imports=True,
     ),
     "build-parameter-file": Case(
@@ -164,6 +170,46 @@ def trial(name: str, out: Path) -> dict[str, object]:
         return observe(machine, name, checkout, out)
 
 
+def local(name: str, out: Path) -> dict[str, object]:
+    """The same change without an archive. Kast then reuses its own model of this workspace or of a sibling."""
+    case = CASES[name]
+    lab = Path(setting("LAB")) / "checkouts"
+    result: dict[str, object] = {"case": name, "expected": dict(case.expected)}
+
+    def judged(machine: Machine, checkout: Path) -> dict[str, object]:
+        _ = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout), allow_failure=True)
+        state, found, _seconds = rows(machine, checkout)
+        verdict = "NOT_COMPLETE" if state != "COMPLETE" else "CORRECT" if found == dict(case.expected) else "WRONG"
+        return {"verdict": verdict, "state": state, "found": found, "host": host_log(machine)}
+
+    def opened(machine: Machine, checkout: Path) -> None:
+        generate(machine, checkout)
+        _ = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
+
+    def stopped(machine: Machine, checkout: Path) -> None:
+        opened(machine, checkout)
+        _ = machine.run("stop", "kast", "stop", "--workspace", str(checkout), allow_failure=True)
+
+    first, donor, second, fresh = (lab / f"local-{name}-{role}" for role in ("first", "donor", "second", "fresh"))
+    for checkout, edit in ((first, unchanged), (donor, unchanged), (second, case.edit), (fresh, case.edit)):
+        _ = fixture(checkout, edit)
+    with Machine(f"local-{name}-running", out) as machine:
+        opened(machine, first)
+        result["before"] = rows(machine, first)[0]
+        case.edit(first)
+        result["running"] = judged(machine, first)
+    with Machine(f"local-{name}-sibling", out) as machine:
+        stopped(machine, donor)
+        generate(machine, second)
+        result["sibling"] = judged(machine, second)
+        case.edit(donor)
+        result["stopped"] = judged(machine, donor)
+    with Machine(f"local-{name}-control", out) as machine:
+        generate(machine, fresh)
+        result["control"] = judged(machine, fresh)
+    return result
+
+
 def observe(machine: Machine, name: str, checkout: Path, out: Path) -> dict[str, object]:
     case = CASES[name]
     if case.archive is not Archive.NONE:
@@ -224,7 +270,7 @@ def move(name: str, base: Path, out: Path) -> dict[str, object]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    _ = parser.add_argument("command", choices=("produce", "trial", "move"))
+    _ = parser.add_argument("command", choices=("produce", "trial", "local", "move"))
     _ = parser.add_argument("--case", choices=sorted(CASES))
     _ = parser.add_argument("--subject", choices=sorted(SUBJECTS))
     _ = parser.add_argument("--base", type=Path)
@@ -243,8 +289,8 @@ def main() -> int:
         return 0
     if options.case is None:
         parser.error("--case is required")
-    result = trial(cast(str, options.case), out)
-    _ = (out / f"{options.case}.json").write_text(json.dumps(result, indent=1))
+    result = (local if options.command == "local" else trial)(cast(str, options.case), out)
+    _ = (out / f"{options.command}-{options.case}.json").write_text(json.dumps(result, indent=1))
     print(json.dumps(result))
     return os.EX_OK
 

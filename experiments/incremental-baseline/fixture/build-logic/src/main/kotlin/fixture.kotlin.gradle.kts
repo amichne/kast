@@ -12,7 +12,7 @@ val generate = tasks.register("generate") {
         output.get().file("demo/Generated.kt").asFile.apply { parentFile.mkdirs() }.writeText(template.asFile.readText())
     }
 }
-extensions.configure<KotlinJvmProjectExtension> { sourceSets.named("main") { kotlin.srcDir(generate) } }
+extensions.configure<KotlinJvmProjectExtension> { sourceSets.named("main") { kotlin.srcDir(generate); kotlin.srcDirs(conventionalSources) } }
 
 // The configuration reads a file that no Gradle naming rule covers.
 val extraSources = providers.fileContents(layout.projectDirectory.file("extra-sources.txt")).asText.orNull

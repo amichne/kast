@@ -66,6 +66,7 @@ jobs:
 
   model:
     name: Model export
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -121,6 +122,35 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: incremental-model-${{ matrix.case }}
+          path: ${{ env.LAB }}/out
+          retention-days: 30
+
+  local:
+    name: Local ${{ matrix.case }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # `model` changes nothing, so no Host may import again.
+        case: [model, convention-plugin, plugin-class, build-parameter-file]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kast-local-product
+          path: ${{ runner.temp }}/product
+          run-id: ${{ env.PRODUCT_RUN }}
+          github-token: ${{ github.token }}
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product"
+      - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/run model.py local --case ${{ matrix.case }} --out "$LAB/out"
+      - if: always()
+        run: sudo chmod -R a+rX "$LAB/out"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: incremental-local-${{ matrix.case }}
           path: ${{ env.LAB }}/out
           retention-days: 30
 
