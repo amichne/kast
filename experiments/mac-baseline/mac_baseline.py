@@ -1,0 +1,509 @@
+"""Produce a Kast baseline on one machine, restore it on another, and judge the answers.
+
+    mac_baseline.py open     --subject S                    clone the subject and start the clock
+    mac_baseline.py produce  --subject S --output DIR       prepare from nothing, export the baseline
+    mac_baseline.py answer   --subject S --arm ARM [--baseline DIR]
+    mac_baseline.py reject   --baseline DIR --foreign DIR   require that wrong imports are refused
+    mac_baseline.py report   DIR                            compare the evidence of all jobs
+
+Settings, all required unless a default is named:
+    MAC_BASELINE_HOME      the HOME of Kast, equal on the producer and the consumer
+    MAC_BASELINE_CHECKOUT  the path of the subject checkout, which can differ
+    MAC_BASELINE_EVIDENCE  the directory that receives the evidence
+    MAC_BASELINE_BUILD     the main commit of the Kast build to install
+    MAC_BASELINE_BLOCK     `hosts` blocks the artifact hosts in /etc/hosts for the offline checks; default `off`
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import sys
+import time
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import assert_never
+
+from answers import CompleteAnswer, Place, Refused, ShapeError, Subject, as_list, as_object, judge, load_subject, member, text
+from machine import Clock, ExperimentError, MemorySampler, attempt, describe, pipe, run, tool
+
+HERE = Path(__file__).resolve().parent
+REPOSITORY = HERE.parents[1]
+# Allowed paths of a Gradle home. Everything else stays behind, above all `cc-keystore`,
+# `gradle.properties` and `init.d`, which can hold credentials or run code.
+CONTRACT_PARTS = ("wrapper/dists", "caches/modules-2", "caches/*/transforms")
+# Outputs of Gradle itself. The baseline contract omits them; a saved Gradle model can name their JARs.
+DERIVED_PARTS = ("caches/jars-*", "caches/*/generated-gradle-jars", "caches/*/kotlin-dsl")
+ARTIFACT_HOSTS = (
+    "repo.maven.apache.org", "repo1.maven.org", "plugins.gradle.org", "plugins-artifacts.gradle.org", "services.gradle.org",
+    "downloads.gradle.org", "cache-redirector.jetbrains.com", "download.jetbrains.com", "www.jetbrains.com",
+    "dl.google.com", "maven.google.com", "api.foojay.io", "github.com", "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com", "raw.githubusercontent.com",
+)
+
+
+class Arm(StrEnum):
+    COLD = "cold"
+    INDEX = "index"  # contract paths of the Gradle home and the portable index: Gradle still imports the build
+    PROJECT = "project"  # contract and derived paths of the Gradle home, the index and the private Gradle model
+
+    @property
+    def gradle_files(self) -> tuple[str, ...]:
+        match self:
+            case Arm.COLD:
+                return ()
+            case Arm.INDEX:
+                return ("gradle.tar.zst",)
+            case Arm.PROJECT:
+                return ("gradle.tar.zst", "derived.tar.zst")
+            case _:
+                assert_never(self)
+
+
+@dataclass(frozen=True)
+class Settings:
+    home: Path
+    checkout: Path
+    evidence: Path
+    build: str
+
+    @staticmethod
+    def read() -> Settings:
+        def required(name: str) -> str:
+            value = os.environ.get(name, "")
+            if not value:
+                raise ExperimentError(f"MISSING_ENV: set {name}; the head of mac_baseline.py describes it")
+            return value
+
+        return Settings(
+            home=Path(required("MAC_BASELINE_HOME")), checkout=Path(required("MAC_BASELINE_CHECKOUT")),
+            evidence=Path(required("MAC_BASELINE_EVIDENCE")), build=required("MAC_BASELINE_BUILD"),
+        )
+
+    @property
+    def store(self) -> Path:
+        return self.home / ".local/share/kast-workspaces"
+
+    @property
+    def gradle(self) -> Path:
+        return self.store / "shared/gradle"
+
+    @property
+    def clock_file(self) -> Path:
+        return self.evidence / "clock"
+
+
+@dataclass(frozen=True)
+class Kast:
+    executable: str
+    home: Path
+
+    @property
+    def environment(self) -> Mapping[str, str]:
+        kept = {name: value for name, value in os.environ.items() if name not in ("GRADLE_USER_HOME", "XDG_DATA_HOME")}
+        return {**kept, "HOME": str(self.home), "KAST_WORKSPACE_PREPARATION_WAIT": "indefinite"}
+
+    def run(self, checkout: Path, *arguments: str) -> str:
+        return run((self.executable, *arguments), checkout, self.environment)
+
+    def prepare(self, checkout: Path) -> None:
+        """Import and index without a deadline. A one-shot query stops after 17 minutes, whatever the setting says."""
+        _ = self.run(checkout, "config", "show", "--workspace", str(checkout), "--json")
+        _ = self.run(checkout, "workspace", "wait", "--workspace", str(checkout), "--wait", "indefinite")
+
+    def ask(self, checkout: Path, subject: Subject, known: Place) -> CompleteAnswer | Refused:
+        done = attempt(
+            (self.executable, "uses", "--name", subject.target_name, "--file", subject.target.file,
+             "--line", str(subject.target.line), "--json"), checkout, self.environment,
+        )
+        if done.status != 0:
+            print(done.stderr[-3000:], file=sys.stderr)
+        return judge(done.stdout, known)
+
+
+def private_directory(path: Path) -> None:
+    """Make a directory and its absent parents with mode 700, the only mode that Kast admits in its store."""
+    for directory in (*reversed(path.parents), path):
+        if not directory.exists():
+            directory.mkdir(mode=0o700)
+
+
+def install(home: Path, build: str) -> Kast:
+    private_directory(home)
+    share = home / ".local/share"
+    private_directory(share)
+    match platform.system():
+        case "Darwin":
+            brew = tool("brew")
+            listed = run((brew, "list", "--formula", "-1"), REPOSITORY).split()
+            if "kast" not in listed:
+                _ = run((brew, "install", "amichne/tap/kast"), REPOSITORY, {**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1"})
+            kast = Kast(str(Path(run((brew, "--prefix"), REPOSITORY).strip()) / "bin/kast"), home)
+            _ = kast.run(REPOSITORY, "install", "--commit", build)
+        case "Linux":
+            kast = Kast(str(home / ".local/bin/kast"), home)
+            _ = run((tool("bash"), "install.sh", "--commit", build), REPOSITORY, kast.environment)
+        case other:
+            raise ExperimentError(f"UNSUPPORTED_SYSTEM: {other}")
+    receipt = as_object(json.loads((share / "kast/management.json").read_text()), "management.json")
+    installed = text(as_object(member(receipt, "product", "management.json"), "product"), "sourceRevision", "product")
+    if installed != build:
+        raise ExperimentError(f"BUILD_MISMATCH: installed {installed}, expected {build}")
+    return kast
+
+
+def open_subject(settings: Settings, subject: Subject) -> None:
+    git = tool("git")
+    if settings.home.exists() or settings.checkout.exists():
+        raise ExperimentError(f"NOT_FRESH: {settings.home} or {settings.checkout} exists")
+    settings.checkout.parent.mkdir(parents=True, exist_ok=True)
+    settings.evidence.mkdir(parents=True, exist_ok=True)
+    _ = run((git, "clone", "--quiet", subject.repository, str(settings.checkout)), REPOSITORY)
+    _ = run((git, "checkout", "--quiet", "--detach", subject.revision), settings.checkout)
+    _ = settings.clock_file.write_text(str(time.time()))
+
+
+def container(settings: Settings, checkout: Path) -> Path:
+    for record in sorted(settings.store.glob("containers/*/container.json")):
+        if as_object(json.loads(record.read_text()), str(record)).get("workspace") == str(checkout.resolve()):
+            return record.parent
+    raise ExperimentError(f"MISSING_WORKSPACE: Kast recorded no workspace for {checkout}")
+
+
+def queued(log: Path) -> dict[str, int]:
+    """The files that each IntelliJ scan queued for indexing, by class, and the number of scans that this read."""
+    counts = {"scans": 0, "library": 0, "jdk": 0, "module": 0, "other": 0}
+    for path in sorted(log.glob("indexing-diagnostic/**/diagnostic-*.json")):
+        history = as_object(as_object(json.loads(path.read_text()), path.name).get("projectIndexingActivityHistory", {}), path.name)
+        for raw in as_list(history.get("scanningStatistics") or [], path.name):
+            entry = as_object(raw, path.name)
+            provider = str(entry.get("providerName", ""))
+            files = entry.get("numberOfFilesForIndexing", 0)
+            kind = next((kind for prefix, kind in (("Library ", "library"), ("JDK ", "jdk"), ("Module ", "module"))
+                         if provider.startswith(prefix)), "other")
+            counts[kind] += files if isinstance(files, int) else 0
+            counts["scans"] += 1
+    return counts
+
+
+def host_facts(settings: Settings, checkout: Path) -> dict[str, object]:
+    state = container(settings, checkout) / "state"
+    log = state / "log/idea.log"
+    lines = log.read_text(errors="replace").splitlines() if log.is_file() else []
+    seed = state / "workspace-seed.json"
+    markers = ("kast_managed_import_reuse", "kast_gradle_model_relocation")
+    return {
+        "seed": json.loads(seed.read_text()) if seed.is_file() else "ABSENT",
+        "outcomes": [line[line.index(marker):][:300] for line in lines for marker in markers if marker in line],
+        "queued": queued(state / "log"),
+    }
+
+
+def keep_logs(settings: Settings) -> None:
+    for state in sorted(settings.store.glob("containers/*/state")):
+        kept = settings.evidence / "logs" / state.parent.name[:12]
+        if (state / "log").is_dir():
+            _ = shutil.copytree(state / "log", kept, dirs_exist_ok=True)
+
+
+def sizes(paths: Sequence[Path]) -> dict[str, int]:
+    return {path.name: path.stat().st_size for path in paths if path.is_file()}
+
+
+def pack_gradle(gradle: Path, allowed: Sequence[str], target: Path) -> list[str]:
+    found = {pattern: sorted(path.relative_to(gradle).as_posix() for path in gradle.glob(pattern)) for pattern in allowed}
+    parts = [part for matches in found.values() for part in matches]
+    if not all(found.values()):
+        raise ExperimentError(f"GRADLE_HOME_INCOMPLETE: found only {parts} below {gradle}")
+    pipe((tool("tar"), "--format", "pax", "--exclude", "*.lock", "-cf", "-", "-C", str(gradle), *parts),
+         (tool("zstd"), "-q", "-T0", "-3", "-f", "-o", str(target)))
+    return parts
+
+
+def unpack_gradle(source: Path, gradle: Path) -> None:
+    private_directory(gradle)
+    pipe((tool("zstd"), "-q", "-d", "-c", str(source)), (tool("tar"), "-xf", "-", "-C", str(gradle)))
+
+
+def view(answer: CompleteAnswer | Refused) -> dict[str, object]:
+    match answer:
+        case CompleteAnswer():
+            return {"type": "COMPLETE", "uses": len(answer.uses), "imports": answer.imports, "links": answer.links,
+                    "callableReferences": answer.callable_references, "labels": answer.labels, "digest": answer.digest}
+        case Refused():
+            return {"type": answer.refusal.value, "detail": answer.detail}
+        case _:
+            assert_never(answer)
+
+
+def write_evidence(settings: Settings, name: str, document: Mapping[str, object]) -> None:
+    settings.evidence.mkdir(parents=True, exist_ok=True)
+    rendered = json.dumps(document, indent=2, sort_keys=True) + "\n"
+    _ = (settings.evidence / f"{name}.json").write_text(rendered)
+    print(rendered, flush=True)
+
+
+def produce(settings: Settings, subject: Subject, output: Path) -> bool:
+    output.mkdir(parents=True, exist_ok=False)
+    clock = Clock()
+    document: dict[str, object] = {"kind": "produce", "subject": subject.name, "machine": describe(settings.home)}
+    memory = MemorySampler(settings.home)
+    complete = False
+    try:
+        with memory:
+            with clock.phase("install"):
+                kast = install(settings.home, settings.build)
+                private_directory(settings.gradle)
+            with clock.phase("prepare"):
+                kast.prepare(settings.checkout)
+            with clock.phase("answer"):
+                answer = kast.ask(settings.checkout, subject, subject.known_use)
+            document["answer"] = view(answer)
+            document["host"] = host_facts(settings, settings.checkout)
+            with clock.phase("export"):
+                for file, options in (("index.zip", ()), ("project.zip", ("--include-project",))):
+                    exported = kast.run(settings.checkout, "index", "export", *options, "--output", str(output / file), "--json")
+                    document[f"export {file}"] = as_object(json.loads(exported), file).get("manifest", "ABSENT")
+            with clock.phase("pack"):
+                document["gradleParts"] = pack_gradle(settings.gradle, CONTRACT_PARTS, output / "gradle.tar.zst")
+                document["derivedParts"] = pack_gradle(settings.gradle, DERIVED_PARTS, output / "derived.tar.zst")
+            document["bytes"] = sizes(tuple(output.iterdir()))
+            complete = isinstance(answer, CompleteAnswer)
+    finally:
+        document |= measured(settings, clock, memory)
+        write_evidence(settings, f"produce-{subject.name}-{platform.system().lower()}", document)
+        keep_logs(settings)
+    return complete
+
+
+def measured(settings: Settings, clock: Clock, memory: MemorySampler) -> dict[str, object]:
+    return {
+        "phases": clock.phases, "peakResidentKib": memory.peak_resident_kib, "peakSwapMib": memory.peak_swap_mib,
+        "largestKib": memory.largest, "freeDiskBytesAfter": shutil.disk_usage(settings.home.parent).free,
+    }
+
+
+def block_hosts() -> str:
+    """Stop the artifact hosts for every process of this machine, the launchd Host included."""
+    if os.environ.get("MAC_BASELINE_BLOCK", "off") != "hosts":
+        return "OPEN"
+    lines = "".join(f"0.0.0.0 {host}\n::1 {host}\n" for host in ARTIFACT_HOSTS)
+    _ = run((tool("sudo"), "sh", "-c", 'printf "%s" "$1" >> /etc/hosts', "sh", lines), REPOSITORY)
+    if platform.system() == "Darwin":
+        _ = run((tool("sudo"), "dscacheutil", "-flushcache"), REPOSITORY)
+    probe = attempt((tool("curl"), "-sS", "--max-time", "10", "-o", os.devnull, "https://repo.maven.apache.org/maven2/"), REPOSITORY)
+    if probe.status == 0:
+        raise ExperimentError("NETWORK_OPEN: Maven Central still answers after the block")
+    return "ARTIFACT_HOSTS_BLOCKED"
+
+
+def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | None) -> bool:
+    started = float(settings.clock_file.read_text())
+    clock = Clock(phases={"before": round(time.time() - started, 1)})
+    document: dict[str, object] = {
+        "kind": "answer", "subject": subject.name, "arm": arm.value, "machine": describe(settings.home),
+        "checkout": str(settings.checkout),
+    }
+    checks: dict[str, bool] = {}
+    memory = MemorySampler(settings.home)
+    try:
+        with memory:
+            with clock.phase("install"):
+                kast = install(settings.home, settings.build)
+                private_directory(settings.gradle)
+            match arm:
+                case Arm.COLD:
+                    pass
+                case Arm.INDEX | Arm.PROJECT:
+                    if baseline is None:
+                        raise ExperimentError("USAGE: this arm needs --baseline")
+                    document["bytes"] = sizes(tuple(baseline.iterdir()))
+                    with clock.phase("extract"):
+                        for archive in arm.gradle_files:
+                            unpack_gradle(baseline / archive, settings.gradle)
+                    with clock.phase("import"):
+                        document["import"] = json.loads(kast.run(
+                            settings.checkout, "index", "import", "--input", str(baseline / f"{arm.value}.zip"), "--json"))
+                case _:
+                    assert_never(arm)
+            with clock.phase("prepare"):
+                kast.prepare(settings.checkout)
+            with clock.phase("answer"):
+                first = kast.ask(settings.checkout, subject, subject.known_use)
+            document["firstAnswerSeconds"] = round(time.time() - started, 1)
+            document["answer"] = view(first)
+            document["host"] = host_facts(settings, settings.checkout)
+            checks["first answer is complete"] = isinstance(first, CompleteAnswer)
+            if isinstance(first, CompleteAnswer):
+                lifecycle(settings, subject, kast, first, clock, checks, document)
+    finally:
+        document |= measured(settings, clock, memory)
+        document["checks"] = checks
+        write_evidence(settings, f"answer-{subject.name}-{arm.value}", document)
+        keep_logs(settings)
+    return all(checks.values()) and len(checks) > 1
+
+
+def lifecycle(settings: Settings, subject: Subject, kast: Kast, first: CompleteAnswer, clock: Clock,
+              checks: dict[str, bool], document: dict[str, object]) -> None:
+    """After the clock: a source edit changes the answer, and a stop, a sibling and a lost network do not."""
+    edited = settings.checkout / subject.known_use.file
+    original = edited.read_text()
+    changed = subject.edit.apply(original)
+    added = Place(subject.known_use.file, changed.count("\n"))
+    _ = edited.write_text(changed)
+    with clock.phase("answer after edit"):
+        second = kast.ask(settings.checkout, subject, added)
+    document["answer after edit"] = view(second)
+    checks["an edit replaces exactly the known use"] = (
+        isinstance(second, CompleteAnswer) and first.difference(second) == ([subject.known_use], [added])
+    )
+    _ = edited.write_text(original)
+    document["network"] = block_hosts()
+    _ = kast.run(settings.checkout, "stop", "--workspace", str(settings.checkout))
+    with clock.phase("answer after stop"):
+        resumed = kast.ask(settings.checkout, subject, subject.known_use)
+    checks["the answer after a stop is equal"] = resumed == first
+    sibling = settings.checkout.with_name(f"{settings.checkout.name}-sibling")
+    _ = run((tool("git"), "worktree", "add", "--quiet", "--detach", str(sibling), subject.revision), settings.checkout)
+    with clock.phase("answer in sibling"):
+        beside = kast.ask(sibling, subject, subject.known_use)
+    document["answer in sibling"] = view(beside)
+    document["sibling host"] = host_facts(settings, sibling)
+    checks["the answer in a sibling worktree is equal"] = beside == first
+
+
+def import_types(kast: Kast, checkout: Path, archive: Path) -> dict[str, object]:
+    """What one import said. It never raises, because each import here should be refused."""
+    done = attempt((kast.executable, "index", "import", "--input", str(archive), "--json"), checkout, kast.environment)
+    try:
+        answer = as_object(json.loads(done.stdout), "import")
+        mismatches = [text(as_object(raw, "mismatch"), "type", "mismatch") for raw in as_list(answer.get("mismatches", []), "mismatches")]
+        kind = str(answer.get("type", "ABSENT"))
+    except (json.JSONDecodeError, ShapeError):
+        mismatches, kind = [], "UNREADABLE"
+    seeds = kast.home / ".local/share/kast-workspaces/shared/seeds"
+    return {"status": done.status, "type": kind, "mismatches": sorted(mismatches),
+            "seeds": len(list(seeds.iterdir())) if seeds.is_dir() else 0,
+            "stdout": done.stdout[-1500:], "stderr": done.stderr[-1500:]}
+
+
+def reject(settings: Settings, baseline: Path, foreign: Path) -> bool:
+    checkout = settings.checkout
+    observed: dict[str, dict[str, object]] = {}
+    other = settings.home.with_name(f"{settings.home.name}-other")
+    observed["other home"] = import_types(install(other, settings.build), checkout, baseline / "index.zip")
+    kast = install(settings.home, settings.build)
+    observed["other platform"] = import_types(kast, checkout, foreign / "index.zip")
+    damaged = settings.evidence / "damaged.zip"
+    content = bytearray((baseline / "index.zip").read_bytes())
+    content[len(content) // 2] ^= 0xFF
+    _ = damaged.write_bytes(content)
+    observed["damaged archive"] = import_types(kast, checkout, damaged)
+    damaged.unlink()
+    link = settings.home.with_name(f"{settings.home.name}-link")
+    link.symlink_to(settings.home)
+    observed["home through a link"] = import_types(Kast(kast.executable, link), checkout, baseline / "index.zip")
+    checks = {
+        "another home names both paths": observed["other home"]["mismatches"] == ["GRADLE_HOME", "STORE_ROOT"],
+        "a Linux index names only the storage": observed["other platform"]["mismatches"] == ["STORAGE"],
+        "every import fails": all(entry["status"] != 0 for entry in observed.values()),
+        "no import writes a seed": all(entry["seeds"] == 0 for entry in observed.values()),
+    }
+    accepted = import_types(kast, checkout, baseline / "index.zip")
+    checks["the same archive is admitted at the equal home"] = accepted["status"] == 0 and accepted["seeds"] == 1
+    write_evidence(settings, "reject", {"kind": "reject", "machine": describe(settings.home), "observed": observed,
+                                        "accepted": accepted, "checks": checks})
+    return all(checks.values())
+
+
+def report(directory: Path) -> bool:
+    """Compare each restored answer with the cold answer of the same subject. A missing job is a failure."""
+    documents = [as_object(json.loads(path.read_text()), path.name) for path in sorted(directory.glob("**/*.json"))
+                 if path.name.startswith(("answer-", "produce-", "reject"))]
+    answers = [entry for entry in documents if entry.get("kind") == "answer"]
+    digests: dict[str, object] = {
+        str(entry["subject"]): as_object(entry.get("answer", {}), "answer").get("digest") for entry in answers if entry["arm"] == Arm.COLD
+    }
+    passed = True
+    print("| Subject | Arm | First answer (s) | Uses | Equal to cold | Queued library / JDK | Peak RSS (GiB) | Failed checks |")
+    print("|---|---|---|---|---|---|---|---|")
+    for subject in sorted(path.stem for path in (HERE / "subjects").glob("*.json")):
+        for arm in Arm:
+            entry = next((entry for entry in answers if entry["subject"] == subject and entry["arm"] == arm), None)
+            if entry is None:
+                passed = False
+                print(f"| {subject} | {arm} | NO EVIDENCE | | | | | |")
+                continue
+            answer = as_object(entry.get("answer", {}), "answer")
+            equal = answer.get("digest") is not None and answer.get("digest") == digests.get(subject)
+            checks = as_object(entry.get("checks", {}), "checks")
+            failed = [name for name, good in checks.items() if good is not True]
+            scans = as_object(as_object(entry.get("host", {}), "host").get("queued", {}), "queued")
+            resident = entry.get("peakResidentKib", 0)
+            gib = resident / 1048576 if isinstance(resident, int) else 0.0
+            passed = passed and equal and bool(checks) and not failed
+            print(f"| {subject} | {arm} | {entry.get('firstAnswerSeconds', 'none')} | {answer.get('uses', answer.get('type', 'none'))} "
+                  f"| {'yes' if equal else 'NO'} | {scans.get('library', '?')} / {scans.get('jdk', '?')} | {gib:.1f} | {', '.join(failed) or 'none'} |")
+    print()
+    for entry in documents:
+        if entry.get("kind") == "produce":
+            print(f"- Producer {entry['subject']} on {as_object(entry['machine'], 'machine')['system']}: "
+                  f"{json.dumps(entry.get('phases'))}, bytes {json.dumps(entry.get('bytes'))}")
+    rejections = [as_object(entry["checks"], "checks") for entry in documents if entry.get("kind") == "reject"]
+    if not rejections:
+        passed = False
+        print("- Rejected imports: NO EVIDENCE")
+    for checks in rejections:
+        for name, good in checks.items():
+            passed = passed and good is True
+            print(f"- {'passed' if good is True else 'FAILED'}: {name}")
+    return passed
+
+
+def main(arguments: Sequence[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    subjects = {path.stem: path for path in sorted((HERE / "subjects").glob("*.json"))}
+    for name in ("open", "produce", "answer"):
+        command = commands.add_parser(name)
+        _ = command.add_argument("--subject", choices=sorted(subjects), required=True)
+        if name == "produce":
+            _ = command.add_argument("--output", type=Path, required=True)
+        if name == "answer":
+            _ = command.add_argument("--arm", type=Arm, choices=list(Arm), required=True)
+            _ = command.add_argument("--baseline", type=Path)
+    rejecting = commands.add_parser("reject")
+    _ = rejecting.add_argument("--baseline", type=Path, required=True)
+    _ = rejecting.add_argument("--foreign", type=Path, required=True)
+    _ = commands.add_parser("report").add_argument("directory", type=Path)
+    selected = parser.parse_args(arguments)
+    try:
+        match selected.command:
+            case "open":
+                open_subject(Settings.read(), load_subject(subjects[selected.subject]))
+                return 0
+            case "produce":
+                passed = produce(Settings.read(), load_subject(subjects[selected.subject]), selected.output.resolve())
+            case "answer":
+                baseline = None if selected.baseline is None else selected.baseline.resolve()
+                passed = answer_arm(Settings.read(), load_subject(subjects[selected.subject]), selected.arm, baseline)
+            case "reject":
+                passed = reject(Settings.read(), selected.baseline.resolve(), selected.foreign.resolve())
+            case "report":
+                passed = report(selected.directory)
+            case other:
+                raise ExperimentError(f"USAGE: {other}")
+    except (ExperimentError, ShapeError) as error:
+        print(error, file=sys.stderr)
+        return 2
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
