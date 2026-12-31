@@ -25,7 +25,7 @@ import json
 import statistics
 import sys
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from subjects import HarnessError, Revision, load_subject, reader, subject_ids
@@ -55,6 +55,9 @@ class Trial:
     conditions: Mapping[str, str]
     # What must be equal in every trial of one cell.
     sources: Mapping[str, str]
+    # The index that the Host started from, and what the restore says about each component.
+    seed: str
+    receipt: str
     # The runtime of the installed Kast. A trial that failed before the installation has none.
     runtime: str | None
     attempt: str
@@ -108,9 +111,16 @@ def read_outcome(root: Mapping[str, object], where: str) -> tuple[str, tuple[str
             raise ContractError(f"{where}.outcome.type: {kind!r} is unknown")
 
 
+def require_start(outcome: str, detail: tuple[str, ...], arm: str, seed: str) -> tuple[str, tuple[str, ...]]:
+    design = trial.load_design()
+    if outcome != Verdict.MATCHED.name or arm not in design.arms or seed == design.arms[arm].starts_from:
+        return outcome, detail
+    return "WRONG_START", (f"the arm {arm} starts from {design.arms[arm].starts_from}, and the Host says {seed}",)
+
+
 def index_seed(root: Mapping[str, object], where: str) -> str:
     """Which index the Host says it started from. The document is Kast's, so an unknown shape stays visible as text."""
-    record = field(as_object(root["baseline"], where), "workspaceSeed", where)
+    record = as_object(root["baseline"], where).get("workspaceSeed", "ABSENT")
     if record == "ABSENT":
         return "ABSENT"
     result = as_object(record, where).get("result", "NO_RESULT")
@@ -137,9 +147,12 @@ def read_trial(directory: Path) -> Trial:
             span = as_object(value, where)
             spans.append((text(span, "name", where), natural(span, "millis", where) / 1000))
     outcome, detail = read_outcome(root, where)
+    arm, seed = text(root, "arm", where), index_seed(root, where)
+    outcome, detail = require_start(outcome, detail, arm, seed)
+    receipt = as_object(root["baseline"], where).get("receipt", "ABSENT")
     checks = read_checks(directory)
     return Trial(
-        cell=Cell(text(subject, "id", where), text(subject, "revision", where), text(root, "arm", where)),
+        cell=Cell(text(subject, "id", where), text(subject, "revision", where), arm),
         block=positive(root, "block", where),
         conditions={
             "design": text(root, "designDigest", where),
@@ -151,8 +164,9 @@ def read_trial(directory: Path) -> Trial:
         },
         sources={
             "commit": text(subject, "commit", where), "tree": text(subject, "tree", where), "key": text(subject, "keySha256", where),
-            "index seed": index_seed(root, where) if phases and outcome != "PHASE_FAILED" else "",
         },
+        seed=seed,
+        receipt=receipt if isinstance(receipt, str) else json.dumps(receipt, sort_keys=True),
         runtime=text(as_object(root["kast"], where), "runtimeSha256", where) if "kast" in root else None,
         attempt=str(settings.get("GITHUB_RUN_ATTEMPT", "1")),
         checks=frozenset(checks),
@@ -163,7 +177,7 @@ def read_trial(directory: Path) -> Trial:
         seconds=(natural(clock, "stopNs", where) - natural(clock, "startNs", where)) / 1e9,
         phases=tuple(phases),
         spans=tuple(spans),
-        rate_limited=host.get("registryRateLimited") is True,
+        rate_limited=field(root, "rateLimited", where) is True,
         received_gib=natural(resources, "received_bytes", where) / GIB if measured else None,
         peak_gib=natural(resources, "peak_used_bytes", where) / GIB if measured else None,
     )
@@ -184,21 +198,45 @@ def known(values: Iterable[float | None]) -> str:
     return f"{statistics.median(present):.1f}" if present else "not measured"
 
 
-def require_equal(name: str, found: Iterable[Mapping[str, str]]) -> Mapping[str, str]:
+def differences(name: str, found: Iterable[Mapping[str, str]]) -> list[str]:
     rows = list(found)
-    for key in rows[0]:
-        values = sorted({row[key] for row in rows})
-        if len(values) != 1:
-            raise HarnessError(f"MIXED_CONDITIONS: {name}: the trials differ in {key}: {values}")
-    return rows[0]
+    return [
+        f"- {name}: the trials differ in the {key}: {', '.join(f'`{value}`' for value in values)}"
+        for key in (rows[0] if rows else ()) if len(values := sorted({row[key] for row in rows})) != 1
+    ]
 
 
 def planned(design: trial.Design, trials: int) -> list[tuple[Cell, int]]:
     """Every trial that a full result has, in the order of the matrix."""
-    return [
-        (Cell(subject, revision.value, arm), block)
-        for block in range(1, trials + 1) for subject in subject_ids() for revision in design.revisions for arm in design.arms
-    ]
+    return [(cell, block) for block in range(1, trials + 1) for cell in planned_cells(design)]
+
+
+def planned_cells(design: trial.Design) -> list[Cell]:
+    return [Cell(subject, revision.value, arm) for subject in subject_ids() for revision in design.revisions for arm in design.arms]
+
+
+def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: bool) -> list[str]:
+    """The rule of design.json, which was there before the first comparison."""
+    rule = design.comparison
+    lines: list[str] = []
+    for arm in sorted(set(design.arms) - {rule.control}):
+        slower: list[str] = []
+        for cell in planned_cells(design):
+            if cell.arm != arm:
+                continue
+            candidate = [item for item in cells.get(cell, ()) if item.valid]
+            control = [item for item in cells.get(replace(cell, arm=rule.control), ()) if item.valid]
+            name = f"{cell.subject} {cell.revision}"
+            if min(len(candidate), len(control)) < rule.trials:
+                slower.append(f"{name} has fewer than {rule.trials} valid trials of each arm")
+            elif any(item.rate_limited for item in (*candidate, *control)):
+                slower.append(f"{name} has a trial that a server slowed with HTTP 429")
+            elif max(item.seconds for item in candidate) >= min(item.seconds for item in control):
+                slower.append(f"{name} has a time of `{arm}` that is not below each time of `{rule.control}`")
+        if not full:
+            slower.append("the result is not full")
+        lines.append(f"- `{arm}` against `{rule.control}`: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
+    return lines or [f"There is no arm to compare with `{rule.control}`."]
 
 
 def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int) -> tuple[str, bool]:
@@ -206,45 +244,43 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     if not trials:
         raise HarnessError(f"NO_TRIALS: no directory has a manifest; without one: {list(unread)}")
     design = trial.load_design()
-    conditions = require_equal("all trials", [item.conditions for item in trials])
-    if conditions["design"] != design.digest:
-        raise HarnessError("MIXED_CONDITIONS: the trials have another design.json than this harness")
-    runtimes = {item.runtime for item in trials if item.valid}
-    if len(runtimes) > 1:
-        raise HarnessError(f"MIXED_CONDITIONS: the valid trials used {len(runtimes)} different Kast runtimes")
+    if {item.conditions["design"] for item in trials} != {design.digest}:
+        raise HarnessError("ANOTHER_DESIGN: the trials have another design.json than this harness")
     cells: dict[Cell, list[Trial]] = {}
     for item in sorted(trials, key=lambda found: found.block):
         cells.setdefault(item.cell, []).append(item)
-    for cell, found in cells.items():
-        require_equal(str(cell), [item.sources for item in found if item.valid] or [{}])
     places = [(item.cell, item.block) for item in trials]
     if len(places) != len(set(places)):
         raise HarnessError("DUPLICATE_TRIAL: two directories have the same subject, revision, arm and block")
+    mixed = differences("all trials", [item.conditions for item in trials])
+    mixed += differences("all valid trials", [{"Kast runtime": str(item.runtime)} for item in trials if item.valid])
+    for cell, found in cells.items():
+        mixed += differences(f"{cell.subject} {cell.revision} {cell.arm}", [item.sources for item in found])
     expected = planned(design, wanted)
     lines = [
         "# First correct, complete answer", "",
-        *(f"- {name.capitalize()}: `{value}`" for name, value in conditions.items()), "",
+        *(f"- {name.capitalize()}: {', '.join(f'`{value}`' for value in sorted({item.conditions[name] for item in trials}))}" for name in trials[0].conditions), "",
         "All times are seconds. A summary is the median and, in parentheses, the range. Only `MATCHED` trials have a time.", "",
         "| Subject | Revision | Arm | Valid | First answer | Each time | Install | Wait and answer | Gradle import | Indexing | Received GiB | Peak memory GiB |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    problems = [f"- No manifest: `{name}`" for name in unread]
+    problems = [*mixed, *(f"- No manifest: `{name}`" for name in unread)]
     for cell in sorted({cell for cell, _ in expected} | set(cells), key=lambda item: (item.subject, item.revision, item.arm)):
         found = cells.get(cell, [])
         valid = [item for item in found if item.valid]
-        lines.append("| " + " | ".join([
-            cell.subject, cell.revision, cell.arm, f"{len(valid)} of {len(found)}", spread([item.seconds for item in valid]),
-            ", ".join(f"{item.seconds:.0f}" for item in valid) or "none", spread([total(item.phases, "install") for item in valid]),
+        summary = ["not combined"] * 7 if mixed else [
+            spread([item.seconds for item in valid]), spread([total(item.phases, "install") for item in valid]),
             spread([total(item.phases, "answer") for item in valid]), spread([total(item.spans, "gradle-import") for item in valid]),
             spread([total(item.spans, "indexing") for item in valid]), known(item.received_gib for item in valid), known(item.peak_gib for item in valid),
-        ]) + " |")
+        ]
+        times = ", ".join(f"{item.seconds:.0f}" for item in valid) or "none"
+        lines.append("| " + " | ".join([cell.subject, cell.revision, cell.arm, f"{len(valid)} of {len(found)}", summary[0], times, *summary[1:]]) + " |")
     for item in trials:
         name = f"{item.cell.subject} {item.cell.revision} {item.cell.arm}, block {item.block}"
         if not item.valid:
-            problems.append(
-                f"- {name}: `{item.outcome}`" + (", a registry answered HTTP 429" if item.rate_limited else "")
-                + "".join(f"\n  - {row[:300]}" for row in item.detail[:5])
-            )
+            problems.append(f"- {name}: `{item.outcome}`" + "".join(f"\n  - {row[:300]}" for row in item.detail[:5]))
+        if item.attempt != "1":
+            problems.append(f"- {name}: the trial is from attempt {item.attempt} of the run, so an earlier result is not here")
         problems += [f"- {name}: the check `{check}` failed" for check in item.failed_checks]
         # The checks run in the first block, as the workflow says.
         if item.block == 1:
@@ -254,11 +290,13 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         problems.append(f"- The check of the answer keys: `{keys}`")
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
     lines += ["## Problems", "", *(problems or ["None. Each planned trial is valid, and the controls, the builds and the answer keys passed."])]
-    lines += ["", "## Machines", ""]
-    lines += [f"- {name}: {sum(item.processor == name for item in trials)} trials" for name in sorted({item.processor for item in trials})]
-    again = [item for item in trials if item.attempt != "1"]
-    if again:
-        lines += ["", f"{len(again)} trials come from a second or later attempt of the run. The earlier attempts of the run have the first results."]
+    lines += ["", "## Comparison", "", *compare(cells, design, not problems)]
+    lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines += [
+        f"| {cell.subject} {cell.revision} {cell.arm} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
+        f"| {item.receipt[:600].replace('|', ' ')} | {'yes' if item.rate_limited else 'no'} | {item.processor} |"
+        for cell, found in sorted(cells.items(), key=lambda entry: (entry[0].subject, entry[0].revision, entry[0].arm)) for item in found
+    ]
     if wanted < design.trials:
         lines += ["", f"**This run shows that the harness works. It is not the measurement:** it has {wanted} of the {design.trials} trials of each row."]
     if problems:

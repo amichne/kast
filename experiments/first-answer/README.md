@@ -75,13 +75,31 @@ The workflow compiles both subjects again and fails when a key differs.
 | `builds.json` | The build checks and the answer of the Control that the build made |
 | `commands/`, `host-log/` | Output of each command, and the Host log |
 
-`report` refuses trials that differ in design, harness, Kast build, runner image or machine size, and trials of one row that differ in sources, key or index seed.
-It gives each time, the median and the range, and it claims no gain. An absent trial, a failed control or build, and a failed key check are problems, and the report is then not full.
+## The report
+
+`report` gives each time, the median and the range. It is a full result only when each planned trial is `MATCHED` and none of these problems exists:
+
+- The trials differ in design, harness, Kast build, runner image, machine size, sources or key. The report then gives each time and no median.
+- A trial is absent, or it comes from a second attempt of the run.
+- The Host did not start from the index that the arm names in `startsFrom`. The verdict is `WRONG_START`, so a restore that fell back to a cold start has no time.
+- A control, a build check or the check of the keys failed or has no result.
+
+For each trial, the report also shows the processor, the receipt of the restore, and whether a server slowed a download with HTTP 429.
 A push runs one trial of each row. Its report says that it is not the measurement.
+
+## Compare arms
+
+The rule was written before the first comparison, and `comparison` in [`design.json`](design.json) holds its values.
+An arm is `FASTER` only when, for each subject and revision, each of its times is below each time of the control arm. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
+
+- With 6 trials of each arm, chance alone gives this in one row in 1 of 924 cases.
+- A trial that is not valid, or that met HTTP 429, makes the result `NOT_SHOWN`. Do not replace that trial. Run all trials of all arms again, and keep the first run.
+- Do not add trials to a result that is `NOT_SHOWN`.
 
 ## Add an arm
 
 An arm is one entry in `design.json`: its phases are commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
+`startsFrom` is the result that Kast must record for the index of the workspace, such as `SNAPSHOT_SEEDED` for a restored one.
 The harness has no knowledge of a baseline. If a phase restores one, `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
 
@@ -90,4 +108,5 @@ A change of `design.json` changes its digest, so new trials cannot join old ones
 - The recorded controls come from Kast 0.0.6470. Their workspace path is replaced with `/workspace`.
 - KotlinPoet generates Kotlin source only inside its KSP tests. The build check runs those tests; the timed question excludes generated sources, as `kast uses` does by default.
 - The restored cloud session of [#2077](https://github.com/amichne/kast/pull/2077) is another flow. `cloud-session.yml` measures it, and this harness does not repeat it.
+- An empty store is not a cold machine. The harness does not clear the page cache of the system, and does not look for a Gradle daemon or a Host that runs with another `HOME`.
 - One question for each repository does not measure other queries.

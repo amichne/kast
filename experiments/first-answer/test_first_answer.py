@@ -317,7 +317,7 @@ class ReportTest(unittest.TestCase):
             "machine": {"system": "Linux", "architecture": "x86_64", "processor": "P", "cores": 4, "ramBytes": 16_760_320_000},
             "toolchain": {"environment": {"ImageVersion": "1"}},
             "clock": {"startNs": 0, "stopNs": end}, "commands": [{"name": "answer", "start_ns": 0, "end_ns": end}],
-            "resources": {"type": "NOT_MEASURED", "platform": "Darwin"}, "host": {"type": "NO_HOST_LOG"},
+            "resources": {"type": "NOT_MEASURED", "platform": "Darwin"}, "host": {"type": "NO_HOST_LOG"}, "rateLimited": False,
             "baseline": {"receipt": "ABSENT", "workspaceSeed": {"schemaVersion": 1, "result": {"type": "NO_ELIGIBLE_DONOR"}}},
             "outcome": {"type": "JUDGED", "verdict": "MATCHED", "detail": []},
         }
@@ -384,26 +384,116 @@ class ReportTest(unittest.TestCase):
         other = self.directory(change={"kast": {"commit": "x", "runtimeSha256": "r"}})
         self.not_full("kast base cold, block 1: `WRONG_BUILD`", [*self.full()[1:], other])
 
-    def test_trials_under_different_conditions_are_refused(self) -> None:
+    def test_trials_under_different_conditions_are_not_combined_and_keep_their_times(self) -> None:
         subject: Document = {"id": "kast", "revision": "base", "commit": "c", "tree": "t", "keySha256": "other"}
-        seeded: Document = {"receipt": "ABSENT", "workspaceSeed": {"result": {"type": "SNAPSHOT_SEEDED"}}}
         machine: Document = {"system": "Linux", "architecture": "x86_64", "processor": "P", "cores": 16, "ramBytes": 16_760_320_000}
         cases: dict[str, Document] = {
             "runner image": {"toolchain": {"environment": {"ImageVersion": "2"}}},
             "harness": {"harness": {"commit": "h", "changed": True}},
             "machine": {"machine": machine},
             "Kast build": {"requestedBuild": "x", "kast": {"commit": "x", "runtimeSha256": "r"}},
-            "Kast runtimes": {"kast": {"commit": "b", "runtimeSha256": "x"}},
+            "Kast runtime": {"kast": {"commit": "b", "runtimeSha256": "x"}},
             "key": {"subject": subject},
-            "index seed": {"baseline": seeded},
         }
         for name, change in cases.items():
-            with self.subTest(name), self.assertRaisesRegex(HarnessError, f"MIXED_CONDITIONS.*{name}"):
-                self.report([self.directory(1), self.directory(2, change=change)])
+            with self.subTest(name):
+                body = self.not_full(f"the trials differ in the {name}", [*self.full(), self.directory(2, 77, change=change)])
+                self.assertIn("| kast | base | cold | 2 of 2 | not combined | 100, 77 |", body)
+
+    def test_a_trial_that_started_from_another_index_than_its_arm_is_not_valid(self) -> None:
+        receipt: Document = {"rejected": [{"component": "WORKSPACE_INDEX", "reason": "MACHINE_DIFFERENT"}]}
+        seeded: Document = {"receipt": receipt, "workspaceSeed": {"result": {"type": "SNAPSHOT_SEEDED"}}}
+        body = self.not_full("kast base cold, block 1: `WRONG_START`", [*self.full()[1:], self.directory(change={"baseline": seeded})])
+        self.assertIn("| WRONG_START | SNAPSHOT_SEEDED |", body)
+        self.assertIn("MACHINE_DIFFERENT", body)
+
+    def test_a_trial_of_a_later_attempt_is_a_problem_and_a_rate_limit_stays_visible(self) -> None:
+        again: Document = {"toolchain": {"environment": {"ImageVersion": "1", "GITHUB_RUN_ATTEMPT": "2"}}}
+        self.not_full("from attempt 2 of the run", [*self.full()[1:], self.directory(change=again)])
+        body, _ = self.report([*self.full()[1:], self.directory(change={"rateLimited": True})])
+        self.assertIn("| kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P |", body)
+
+    def test_an_arm_is_faster_only_when_each_time_is_below_each_time_of_the_control_in_every_row(self) -> None:
+        design = trial.load_design()
+        cold = design.arms["cold"]
+        design = replace(design, trials=2, arms={"cold": cold, "warm": cold}, comparison=trial.Comparison("cold", 2))
+        times = {"cold": (100, 90), "warm": (80, 70)}
+
+        def verdict(change: Callable[[Path], None] = lambda _: None) -> str:
+            directories = [
+                self.directory(block, times[arm][block - 1], revision, subject, {"arm": arm})
+                for block in (1, 2) for subject in subject_ids() for revision in ("base", "edit") for arm in design.arms
+            ]
+            change(directories[-1])
+            return next(row for row in self.report(directories, 2)[0].splitlines() if "against `cold`" in row)
+
+        def slow(directory: Path) -> None:
+            manifest = json.loads((directory / "manifest.json").read_text())
+            manifest["clock"]["stopNs"] = 90 * 10**9
+            (directory / "manifest.json").write_text(json.dumps(manifest))
+
+        def limited(directory: Path) -> None:
+            manifest = json.loads((directory / "manifest.json").read_text())
+            (directory / "manifest.json").write_text(json.dumps({**manifest, "rateLimited": True}))
+
+        def stale(directory: Path) -> None:
+            manifest = directory / "manifest.json"
+            manifest.write_text(manifest.read_text().replace("MATCHED", "STALE"))
+
+        with mock.patch.object(trial, "load_design", return_value=design):
+            self.assertIn("**FASTER** in every row", verdict())
+            self.assertIn("**NOT_SHOWN**: kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
+            self.assertIn("HTTP 429", verdict(limited))
+            self.assertIn("the result is not full", verdict(stale))
 
     def test_the_same_trial_twice_is_refused(self) -> None:
         with self.assertRaisesRegex(HarnessError, "DUPLICATE_TRIAL"):
             self.report([self.directory(), self.directory()])
+
+
+class ClockTest(unittest.TestCase):
+    """Runs a whole trial with a program in place of Kast. It proves what the clock holds, and no answer."""
+
+    def setUp(self) -> None:
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        (self.root / "home").mkdir()
+        (self.root / "checkout").mkdir()
+
+    def run_trial(self, install: str, limit: int = 60) -> Document:
+        design = replace(
+            trial.load_design(), arms={"cold": trial.Arm((trial.Phase("install", ("sh", "-c", install)),), "ABSENT")}, phase_limit_seconds=limit
+        )
+        product: Document = {"commit": "0" * 40, "runtimeSha256": "r"}
+        with (
+            only_these_settings(HOME=str(self.root / "home")), mock.patch.object(trial, "load_design", return_value=design),
+            mock.patch.object(trial, "check_out"), mock.patch.object(trial, "toolchain", return_value={"environment": {}}),
+            mock.patch.object(trial, "run", return_value="tree"), mock.patch.object(trial, "source_digest", return_value="sha256:s"),
+            mock.patch.object(trial, "installed", return_value=product),
+        ):
+            return trial.run_trial(load_subject("kotlinpoet"), Revision.BASE, "cold", 1, "0" * 40, self.root / "checkout", self.root / "out")
+
+    def test_the_clock_holds_the_installation_and_the_first_answer_and_no_more(self) -> None:
+        kast = "mkdir -p $HOME/.local/bin; printf '#!/bin/sh\\necho asked >> $HOME/log\\nsleep 0.2\\nexit 4\\n' > $HOME/.local/bin/kast; chmod +x $HOME/.local/bin/kast"
+        record = self.run_trial(f"{kast}; echo 'curl: HTTP 429' >&2; sleep 0.2")
+        commands = cast(list[Document], record["commands"])
+        self.assertEqual(["install", "answer"], [item["name"] for item in commands])
+        self.assertEqual({"startNs": commands[0]["start_ns"], "stopNs": commands[1]["end_ns"]}, record["clock"])
+        self.assertGreaterEqual(cast(int, commands[1]["end_ns"]) - cast(int, commands[0]["start_ns"]), 400_000_000)
+        self.assertEqual("REJECTED", child(record, "outcome")["verdict"])
+        self.assertIs(True, record["rateLimited"])
+        self.assertEqual("asked\n", (self.root / "home/log").read_text(), "a wrong answer must not be asked again")
+
+    def test_a_phase_that_exceeds_its_limit_fails_the_trial(self) -> None:
+        record = self.run_trial("sleep 5", limit=1)
+        self.assertEqual({"type": "PHASE_FAILED", "phase": "install", "exit": 124}, record["outcome"])
+
+    def test_a_store_that_exists_stops_the_trial_before_the_clock(self) -> None:
+        (self.root / "home/.gradle").mkdir()
+        with self.assertRaisesRegex(HarnessError, "STORE_NOT_EMPTY.*gradle"):
+            self.run_trial("true")
+        self.assertFalse((self.root / "out").exists())
 
 
 class NeutralTest(unittest.TestCase):

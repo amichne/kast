@@ -55,11 +55,27 @@ class Phase:
 
 
 @dataclass(frozen=True, slots=True)
+class Arm:
+    phases: tuple[Phase, ...]
+    # The index that the Host must say it started from. A restore that fell back to a cold start is not a trial of a restore.
+    starts_from: str
+
+
+@dataclass(frozen=True, slots=True)
+class Comparison:
+    """An arm is faster than `control` only when each of its times is below each time of the control, in every row."""
+
+    control: str
+    trials: int
+
+
+@dataclass(frozen=True, slots=True)
 class Design:
     digest: str
     trials: int
     revisions: tuple[Revision, ...]
-    arms: Mapping[str, tuple[Phase, ...]]
+    arms: Mapping[str, Arm]
+    comparison: Comparison
     empty_before: tuple[str, ...]
     phase_limit_seconds: int
 
@@ -125,23 +141,28 @@ def load_design() -> Design:
     body = DESIGN.read_text()
     where = "design.json"
     root = closed_object(
-        decode(body, where), frozenset({"kind", "trials", "revisions", "arms", "emptyBefore", "phaseLimitSeconds"}), where
+        decode(body, where), frozenset({"kind", "trials", "revisions", "arms", "comparison", "emptyBefore", "phaseLimitSeconds"}), where
     )
     if text(root, "kind", where) != DESIGN_KIND:
         raise ContractError(f"{where}.kind: {DESIGN_KIND} is required")
-    arms: dict[str, tuple[Phase, ...]] = {}
+    arms: dict[str, Arm] = {}
     for name, value in as_object(root["arms"], where).items():
-        arm = closed_object(value, frozenset({"purpose", "phases"}), f"{where}.arms.{name}")
+        arm = closed_object(value, frozenset({"purpose", "phases", "startsFrom"}), f"{where}.arms.{name}")
         phases: list[Phase] = []
         for item in as_list(arm["phases"], f"{where}.arms.{name}"):
             fields = closed_object(item, frozenset({"name", "command"}), f"{where}.arms.{name}")
             phases.append(Phase(text(fields, "name", where), words(fields["command"], where)))
-        arms[name] = tuple(phases)
+        arms[name] = Arm(tuple(phases), text(arm, "startsFrom", f"{where}.arms.{name}"))
+    rule = closed_object(root["comparison"], frozenset({"control", "trials"}), f"{where}.comparison")
+    comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where))
+    if comparison.control not in arms:
+        raise ContractError(f"{where}.comparison.control: {comparison.control!r} is not an arm")
     return Design(
         digest="sha256:" + hashlib.sha256(body.encode()).hexdigest(),
         trials=positive(root, "trials", where),
         revisions=tuple(Revision(item) for item in words(root["revisions"], where)),
         arms=arms,
+        comparison=comparison,
         empty_before=words(root["emptyBefore"], where),
         phase_limit_seconds=positive(root, "phaseLimitSeconds", where),
     )
@@ -398,11 +419,11 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         "paths": {"home": str(home()), "checkout": str(checkout)}, "emptyBefore": list(design.empty_before),
         # A trial that ends here, or during a phase, keeps this outcome. It is a failure with a record.
         "outcome": {"type": "UNFINISHED"}, "commands": [], "clock": {"startNs": 0, "stopNs": 0},
-        "resources": asdict(NotMeasured(platform.system())), "host": {"type": "NO_HOST_LOG"}, "baseline": {},
+        "resources": asdict(NotMeasured(platform.system())), "host": {"type": "NO_HOST_LOG"}, "baseline": {}, "rateLimited": False,
     }
     keep(out, record)
     fill = {"{repository}": str(REPOSITORY), "{build}": build}
-    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm]]
+    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases]
     plan.append(Phase("answer", tuple(uses_command(["kast"], subject.target))))
 
     linux = platform.system() == "Linux"
@@ -422,7 +443,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         Measured(sampler.peak, free - shutil.disk_usage(checkout).free, Sampler.received() - received) if linux else NotMeasured(platform.system())
     )
     clock = {"startNs": commands[0].start_ns, "stopNs": commands[-1].end_ns}
-    record |= {"commands": [asdict(item) for item in commands], "clock": clock, "resources": asdict(resources), "baseline": baseline(checkout)}
+    record |= {"rateLimited": rate_limited(out / "commands"), "commands": [asdict(item) for item in commands], "clock": clock, "resources": asdict(resources), "baseline": baseline(checkout)}
     keep(out, record)
 
     answered = commands[-1].name == "answer"
@@ -444,8 +465,17 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     else:
         record["outcome"] = {"type": "PHASE_FAILED", "phase": commands[-1].name, "exit": commands[-1].exit}
     record["host"] = keep_host_logs(checkout, out)
+    record["rateLimited"] = record["rateLimited"] is True or rate_limited(out / "host-log")
     keep(out, record)
     return record
+
+
+RATE_LIMIT = re.compile(r"Too Many Requests|HTTP(?:/[0-9.]+)? 429|status code:? 429")
+
+
+def rate_limited(directory: Path) -> bool:
+    """Whether a server refused a download for its rate. Such a trial can be right and still be slower than the others."""
+    return any(RATE_LIMIT.search(path.read_text(errors="replace")) for path in directory.glob("*") if path.is_file())
 
 
 def keep(out: Path, record: Mapping[str, object]) -> None:
@@ -479,11 +509,10 @@ def keep_host_logs(checkout: Path, out: Path) -> dict[str, object]:
     current = logs / "idea.log"
     body = current.read_text(errors="replace") if current.is_file() else ""
     spans, queued = host_spans(body)
-    limited = any("Too Many Requests" in path.read_text(errors="replace") for path in logs.glob("*.log"))
     # The JDK of the Host and of its Gradle import differ from the `java` on PATH.
     jvm = next((match[1] for line in body.splitlines() if (match := HOST_JVM.search(line))), "ABSENT")
     gradle = logs.parent / "gradle-home.json"
-    return {"type": "HOST_LOG", "jvm": jvm, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued, "registryRateLimited": limited}
+    return {"type": "HOST_LOG", "jvm": jvm, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued}
 
 
 def ask_compiled(control: CompiledControl, subject: Subject, revision: Revision, checkout: Path, out: Path) -> dict[str, object]:

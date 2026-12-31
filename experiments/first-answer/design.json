@@ -5,11 +5,13 @@
   "arms": {
     "cold": {
       "purpose": "Nothing is prepared. The machine has the JDKs and tools of the runner image, and no Kast, Gradle home or workspace store.",
+      "startsFrom": "NO_ELIGIBLE_DONOR",
       "phases": [
         {"name": "install", "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]}
       ]
     }
   },
+  "comparison": {"control": "cold", "trials": 6},
   "emptyBefore": [".gradle", ".m2", ".konan", ".local/bin/kast", ".local/share/kast", ".local/share/kast-workspaces", ".local/share/JetBrains", ".cache/JetBrains"],
   "phaseLimitSeconds": 1500
 }
