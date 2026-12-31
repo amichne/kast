@@ -337,5 +337,19 @@ private fun sealRuntime(staging: Path) {
     }
 }
 
+/** A workspace profile holds its own copy of the runtime's plugins. */
+internal fun AdmittedContainerRuntime.copyPlugins(destination: Path): Refinement<Unit, ContainerFailure> {
+    val sources = Files.walk(plugins).use { it.toList() }
+    for (source in sources) {
+        val target = destination.resolve(plugins.relativize(source))
+        when {
+            Files.isDirectory(source, NOFOLLOW_LINKS) -> Files.createDirectories(target)
+            Files.isRegularFile(source, NOFOLLOW_LINKS) -> Files.copy(source, target)
+            else -> return Refinement.Rejected(ContainerFailure.INVALID_ARCHIVE)
+        }
+    }
+    return Refinement.Refined(Unit)
+}
+
 /** Each platform's Host Java home relative to the runtime root, for the Control executable's JVM entry. */
 fun controlJavaHomes(): Map<String, String> = ContainerPlatform.entries.associate { it.publicName to it.javaHome }

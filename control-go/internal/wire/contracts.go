@@ -10,6 +10,7 @@ const (
 	PublicInvocationProtocolVersion    = 1
 	InstallationManifestSchemaVersion  = 3
 	BaselineSchemaVersion              = 1
+	RuntimeContentTimeSeconds          = 946684800
 )
 
 const (

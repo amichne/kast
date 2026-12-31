@@ -330,7 +330,6 @@ kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/B
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerGeneration.kt	DROPS_OUTCOME	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerManagement.kt	DISCARDS_REASON	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerRuntime.kt	ESCAPES_CLOSURE	1
-kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt	ESCAPES_CLOSURE	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/DirectoryPublication.kt	ASSUMES_TYPE	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt	DISCARDS_REASON	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt	ESCAPES_CLOSURE	6

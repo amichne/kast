@@ -141,7 +141,7 @@ class GoContractEmitterTest {
     private fun body(contract: GoContract): String = emitGo(VERSION, listOf(contract)).substringAfter("= 7\n)\n\n")
 
     private companion object {
-        val VERSION = listOf(GoVersion("ReportSchemaVersion", 7))
+        val VERSION = listOf(GoNumber("ReportSchemaVersion", 7))
     }
 }
 
