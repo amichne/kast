@@ -121,6 +121,10 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherSuper"))
         assertTrue(fixture.isComplete(RelationMeaning.Supers, "BelowSameTwin"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherTwin"))
+        assertFalse(fixture.isComplete(RelationMeaning.Supers, "BelowOtherAlias"))
+        assertTrue(fixture.isComplete(RelationMeaning.Supers, "sameOverride"))
+        assertFalse(fixture.isComplete(RelationMeaning.Supers, "otherOverride"))
+        assertFalse(fixture.isComplete(RelationMeaning.Supers, "otherProperty"))
     }
 
     private fun NativeReferenceFixture.isComplete(meaning: RelationMeaning, name: String): Boolean =
@@ -235,6 +239,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
 
 private const val READINGS = 20
 private const val ROWS = 64
+private const val OVERRIDES = "override fun otherOverride(): Int = 2; override val otherProperty: Int = 2"
 
 private val EACH_USE =
     listOf("AfterFirst", "AfterSecond", "First", "Second").flatMap { listOf("$it.kt", "Java$it.java") }.sorted()
@@ -252,6 +257,12 @@ private val SHARED =
     class BelowOtherSuper : OtherSuper()
     class BelowSameTwin : twin.SameTwin()
     class BelowOtherTwin : twin.OtherTwin()
+    class BelowOtherAlias : twin.SameAlias()
+    class Overrides : twin.Declares() {
+        override fun sameOverride(): Int = 3
+        override fun otherOverride(): Int = 3
+        override val otherProperty: Int = 3
+    }
     fun sameCall(choose: Int): Money { val kept = choose; return if (kept > 0) Money() else Money() }
     fun otherCall(): Int = choose("")
     fun pick(value: Any): Int = 1
@@ -296,6 +307,9 @@ private fun twin(name: String): String =
     open class Above$name
     open class SameTwin
     open class OtherTwin : Above$name()
+    typealias SameAlias = OtherTwin
+    open class Root { open fun sameOverride(): Int = 1; open fun otherOverride(): Int = 1; open val otherProperty: Int = 1 }
+    open class Declares : Root() { ${if (name == "First") OVERRIDES else ""} }
     """
         .trimIndent()
 

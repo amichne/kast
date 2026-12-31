@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
@@ -18,6 +19,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceMembe
 import org.jetbrains.kotlin.asJava.elements.KtLightElement
 import org.jetbrains.kotlin.asJava.toLightClass
 import org.jetbrains.kotlin.builtins.jvm.JavaToKotlinClassMap
+import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.stubindex.KotlinClassShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinFunctionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinPropertyShortNameIndex
@@ -31,6 +33,7 @@ import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /** What two modules see. A declaration can be in [own] and not in [other]. */
@@ -86,10 +89,26 @@ internal class SourceReadings(private val project: Project, file: VirtualFile) {
         }
     }
 
-    /** Whether a class above [target] can have another name for another module than for the reader. */
-    fun hierarchyCanDiffer(target: PsiElement?): Boolean {
-        val above = target?.source()?.hierarchy().orEmpty()
-        return target != null && others.any { other -> twins(target, other).any { it.hierarchy() != above } }
+    /**
+     * Whether [target] or a class above it can be another class for another module than for the reader, or declare
+     * another one of the [members].
+     */
+    fun hierarchyCanDiffer(target: PsiElement?, members: Set<String>): Boolean {
+        val named = target?.source()?.expanded()
+        val above = named?.declaredAbove(members).orEmpty()
+        return named != null && others.any { other -> twins(named, other).any { it.declaredAbove(members) != above } }
+    }
+
+    /** The class behind an alias. The type of a compiled alias has the whole name of its class. */
+    private fun PsiNamedElement.expanded(): PsiNamedElement? {
+        val type = (this as? KtTypeAlias)?.getTypeReference()
+        val written = (type?.typeElement as? KtUserType)?.referenceExpression?.mainReference?.resolve()?.source()
+        return when {
+            type == null -> this
+            written != null -> written.takeIf { it != this }?.expanded()
+            reader == null -> null
+            else -> JavaPsiFacade.getInstance(project).findClass(type.text.substringBefore('<'), reader)
+        }
     }
 
     /**
@@ -281,13 +300,27 @@ private fun String.jvmName(): String =
 private const val ANY = "java.lang.Object"
 
 /** The names of this class and of each class above it. */
-private fun PsiNamedElement.hierarchy(): Set<String> {
-    val java = if (this is KtClassOrObject) toLightClass() else this as? PsiClass
+private fun PsiNamedElement.hierarchy(): Set<String> =
+    withClassesAbove().mapNotNullTo(hashSetOf(ANY)) { it.className() }
+
+/** The names of [hierarchy], and each method there with one of the names in [members]. */
+private fun PsiNamedElement.declaredAbove(members: Set<String>): Set<String> =
+    hierarchy() +
+        withClassesAbove().flatMap { above ->
+            members
+                .flatMap { name -> above.javaView()?.findMethodsByName(name, false).orEmpty().toList() }
+                .map { "${above.className()}.${it.signature()}" }
+        }
+
+private fun PsiNamedElement.withClassesAbove(): Collection<PsiNamedElement> {
+    val java = javaView()
     val above =
         if (java == null && this is KtClassOrObject) builtInSupers()
         else java?.let(InheritanceUtil::getSuperClasses).orEmpty()
-    return (above + this).mapNotNullTo(hashSetOf(ANY)) { it.className() }
+    return above + this
 }
+
+private fun PsiNamedElement.javaView(): PsiClass? = if (this is KtClassOrObject) toLightClass() else this as? PsiClass
 
 /** The classes above a built-in class of Kotlin, which has no view for Java. One file declares each of them. */
 private fun KtClassOrObject.builtInSupers(): Collection<PsiNamedElement> {

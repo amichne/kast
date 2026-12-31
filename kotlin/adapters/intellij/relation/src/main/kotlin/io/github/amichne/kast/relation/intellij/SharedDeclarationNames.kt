@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiJavaCodeReferenceElement
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiPackage
 import com.intellij.psi.PsiPolyVariantReference
@@ -12,6 +13,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.workspace.intellij.read.UnreadSourceSite
 import org.jetbrains.kotlin.asJava.classes.KtLightClass
 import org.jetbrains.kotlin.asJava.toLightClass
+import org.jetbrains.kotlin.asJava.toLightMethods
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.KtSimpleNameReference
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -30,7 +32,9 @@ internal object SharedDeclarationNames {
 
     /** The names of each supertype of the class of [subject], and of each class above it. */
     fun inSupertypes(subject: PsiNamedElement): List<UnreadSourceSite> =
-        differing(subject.supertypeLists(), SourceReadings::hierarchyCanDiffer)
+        subject.accessorNames().let { members ->
+            differing(subject.supertypeLists()) { target -> hierarchyCanDiffer(target, members) }
+        }
 
     /** The first such name of each file. */
     private fun differing(
@@ -99,6 +103,15 @@ internal object SharedDeclarationNames {
             is KtParameter -> !hasValOrVar()
             is KtDeclaration -> KtPsiUtil.isLocal(this)
             else -> false
+        }
+
+    /** The names of [this] member for the JVM. A property has the names of its accessors, and a class has none. */
+    private fun PsiNamedElement.accessorNames(): Set<String> =
+        when (this) {
+            is KtClassOrObject -> emptySet()
+            is KtDeclaration -> toLightMethods().mapTo(hashSetOf()) { it.name }
+            is PsiMethod -> setOf(name)
+            else -> emptySet()
         }
 
     private fun PsiNamedElement.supertypeLists(): List<PsiElement> {
