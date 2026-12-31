@@ -185,13 +185,16 @@ class Ran:
 class Machine:
     name: str
     evidence: Path
+    # Files that lie above the layers of LAB_LAYERS, such as a Gradle home that another machine made.
+    above: tuple[Path, ...] = ()
 
     @property
     def home(self) -> Path:
         return Path(setting("LAB")) / "machines" / self.name / "upper"
 
     def __enter__(self) -> Machine:
-        _ = subprocess.run([str(HERE / "machine"), "start", self.name, setting("LAB_LAYERS")], check=True)
+        layers = ":".join((*map(str, self.above), setting("LAB_LAYERS")))
+        _ = subprocess.run([str(HERE / "machine"), "start", self.name, layers], check=True)
         return self
 
     def __exit__(self, *_: object) -> None:

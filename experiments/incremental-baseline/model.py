@@ -21,9 +21,10 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from lab import HERE, LabError, Machine, host_log, queued, setting
+from lab import GRADLE, HERE, LabError, Machine, host_log, queued, setting
 from scenarios import Edit, append, both, replace, write
 
+RESTORED = "gradle-home"
 TARGET = "app/src/main/kotlin/demo/Target.kt"
 GENERATED = "app/build/generated/fixture/demo/Generated.kt"
 
@@ -134,12 +135,21 @@ def produce(out: Path) -> None:
                 f"export-{archive}", "kast", "index", "export", "--workspace", str(checkout), "--output", str(out / archive), "--json",
                 *options,
             )  # fmt: skip
+        # A model names the JARs of its Gradle home. Without one of them Kast uses the index alone, so a trial restores them.
+        for part in ("caches/modules-2", "caches/*/transforms", "caches/*/generated-gradle-jars"):
+            for made in (machine.home / GRADLE).glob(part):
+                inside = made.relative_to(machine.home)
+                # Kast refuses a store whose directories other users can read, and an upper layer sets their mode.
+                for parent in reversed(inside.parents):
+                    (out / RESTORED / parent).mkdir(parents=True, exist_ok=True)
+                    shutil.copystat(machine.home / parent, out / RESTORED / parent)
+                _ = shutil.copytree(made, out / RESTORED / inside, symlinks=True, ignore=shutil.ignore_patterns("*.lock"))
 
 
 def trial(name: str, out: Path) -> dict[str, object]:
     # A deeper path than the producer's shows that neither the name nor the depth of the checkout matters.
     checkout = check_out(Path(setting("LAB")) / "checkouts/other/depth" / f"model-{name}", CASES[name].edit)
-    with Machine(f"model-{name}", out) as machine:
+    with Machine(f"model-{name}", out, (out / RESTORED,)) as machine:
         return observe(machine, name, checkout, out)
 
 
