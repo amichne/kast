@@ -153,6 +153,7 @@ CONFLICT = (
     "policies: skills/kast/SKILL.md says EXPLICIT_ONLY, but skills/kast/agents/openai.yaml allows implicit "
     'invocation"}\n'
 )
+NESTED = "[" * 100_000  # deeper than the JSON decoder can recurse
 UV_NOTICE = "warning: The `UV_NATIVE_TLS` environment variable is deprecated.\n"
 
 FINDING = Finding("", FindingCode.DUPLICATE_NAME, "kast", "Skill registered by kast and kast-two")
@@ -233,6 +234,8 @@ class DecisionTest(unittest.TestCase):
             "unknown host": Completed(0, CHECKED.replace("codex", "emacs"), ""),
             "unknown finding": Completed(0, DUPLICATE.replace("DUPLICATE_NAME", "NEW_CODE"), ""),
             "unknown field": Completed(0, CHECKED.replace('"plugins"', '"skipped": 1, "plugins"'), ""),
+            "a report nested too deeply": Completed(0, NESTED, ""),
+            "a rejection nested too deeply": Completed(1, "", NESTED),
             "a rejection that exits 0": Completed(0, CONFLICT, ""),
             "a report that exits 1": Completed(1, CHECKED, CHECKED),
             "a uv error": Completed(1, "", "error: No interpreter found\n"),
@@ -245,6 +248,7 @@ class DecisionTest(unittest.TestCase):
     def test_output_that_is_not_a_marketplace_is_a_tool_failure(self) -> None:
         for name, document in {
             "no output": "",
+            "nested too deeply": NESTED,
             "the other report": CHECKED,
             "another schema version": INGESTED.replace('"schemaVersion": 2', '"schemaVersion": 3'),
             "unknown host": INGESTED.replace("codex", "emacs"),

@@ -204,7 +204,7 @@ def json_object(value: object) -> dict[object, object]:
 def parse(text: str | bytes) -> dict[object, object]:
     try:
         return json_object(json.loads(text))
-    except ValueError:
+    except (ValueError, RecursionError):  # not JSON, or nested too deeply for the decoder
         return {}
 
 
