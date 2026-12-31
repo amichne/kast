@@ -138,7 +138,10 @@ if [[ -f $output/baseline/image ]]; then
   curl -fsSL --retry 3 https://github.com/regclient/regclient/releases/download/v0.12.1/regctl-linux-amd64 -o "$tool/regctl"
   echo "8dce4cda2c628b0eda89665f7dbaf7fbbeeef0a9cd4b248a31d310ecad447fe6  $tool/regctl" | sha256sum -c -
   chmod 700 "$tool/regctl"
-  export PATH="$tool:$PATH"
+  # regctl streams newly compressed layers in 1 MiB requests by default.
+  # Use a bounded 64 MiB buffer without changing the developer's registry configuration.
+  export PATH="$tool:$PATH" REGCTL_CONFIG="$tool/config.json"
+  regctl registry set ghcr.io --blob-chunk 67108864 --skip-check
   cloud_seed_push "$image" seed_delta_push "$output" "$image" "$revision"
   # Inspect the published descriptors. Account for registry bytes separately
   # from the full size that an empty machine must download.
