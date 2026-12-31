@@ -1,10 +1,16 @@
 # Results
 
-Each directory with a number holds the evidence files of the workflow run with that number. This command prints the comparison again:
+Each directory with a number holds the evidence files of the workflow run with that number. All runs below precede the baseline commands of Kast. They restored files that the experiment packed itself, and the five arms were:
 
-```sh
-mise run mac-baseline:report experiments/mac-baseline/results/52986629870
-```
+| Arm | What the Mac restored |
+| --- | --- |
+| `cold` | Nothing |
+| `index` | The Gradle distribution, modules, transforms and generated JARs, and the portable index |
+| `model` | As `index`, with the private Gradle model |
+| `project` | As `model`, with the other outputs of Gradle |
+| `linux-gradle` | As `index`, with a Gradle home that a Linux runner produced |
+
+The harness of [644580f5](https://github.com/amichne/kast/tree/644580f5a9ef9a5f6926daead8a2cb14219e7638/experiments/mac-baseline) reads these files.
 
 ## A developer's Mac, 2026-12-31
 
@@ -26,7 +32,7 @@ These are single observations, and no trial on this Mac started from nothing, so
 
 ## Run 53001798907, 2026-12-31
 
-[The run](https://github.com/amichne/kast/actions/runs/53001798907) used the published Kast build 0.0.6487 of d1b2a2601dcadb6753424cae0ba7628f006e7005. Kast is pinned at ac5aadc142ed, the revision of the [first-answer harness](../../first-answer/README.md), so its times do not compare with run 52986629870. All jobs passed. This was before the second question, so `mac-baseline:report` now names its two checks as not proved for this run and the older ones.
+[The run](https://github.com/amichne/kast/actions/runs/53001798907) used the published Kast build 0.0.6487 of d1b2a2601dcadb6753424cae0ba7628f006e7005. Kast is pinned at ac5aadc142ed, the revision of the [first-answer harness](../../first-answer/README.md), so its times do not compare with run 52986629870. All jobs passed. No run on this page asked the second question.
 
 One trial for each row, on standard hosted `macos-15` runners. The clock and its content are those of run 52986629870.
 

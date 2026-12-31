@@ -82,11 +82,15 @@ class Question:
 
 @dataclass(frozen=True)
 class Subject:
-    """The clock stops at the answer to [main]. [second] reads code that a restore can miss while [main] stays complete."""
+    """The clock stops at the answer to [main]. [second] reads code that a restore can miss while [main] stays complete.
+
+    [baseline] is the published baseline of [revision], with its digest.
+    """
 
     name: str
     repository: str
     revision: str
+    baseline: str
     main: Question
     second: Question
     edit: Edit
@@ -109,6 +113,7 @@ def load_subject(path: Path) -> Subject:
         name=path.stem,
         repository=text(root, "repository", path.name),
         revision=text(root, "revision", path.name),
+        baseline=text(root, "baseline", path.name),
         main=load_question(root, "main"),
         second=load_question(root, "second"),
         edit=Edit(text(edit, "old", "edit"), text(edit, "new", "edit"), text(edit, "append", "edit")),

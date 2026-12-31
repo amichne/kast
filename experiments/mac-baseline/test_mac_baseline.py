@@ -11,7 +11,6 @@ from pathlib import Path
 
 import mac_baseline
 from answers import CompleteAnswer, Edit, Place, Refusal, Refused, ShapeError, judge, load_subject
-from machine import pipe
 
 KNOWN = Place("b/B.kt", 4)
 
@@ -56,10 +55,11 @@ class Judgement(unittest.TestCase):
 
 
 class Subjects(unittest.TestCase):
-    def test_each_subject_pins_a_commit(self) -> None:
+    def test_each_subject_pins_a_commit_and_its_baseline(self) -> None:
         for path in (mac_baseline.HERE / "subjects").glob("*.json"):
             with self.subTest(path.name):
                 self.assertRegex(load_subject(path).revision, r"\A[0-9a-f]{40}\Z")
+                self.assertRegex(load_subject(path).baseline, r"\Aghcr\.io/[a-z0-9/._-]+@sha256:[0-9a-f]{64}\Z")
 
     def test_an_edit_that_moves_later_lines_is_refused(self) -> None:
         self.assertEqual(Edit("a\n", "b\n", "c\n").apply("a\n"), "b\nc\n")
@@ -68,20 +68,34 @@ class Subjects(unittest.TestCase):
                 _ = edit.apply("a\n")
 
 
-class GradleHome(unittest.TestCase):
-    def test_packs_allowed_paths_only(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            source, target = Path(temporary, "source"), Path(temporary, "store/shared/gradle")
-            allowed = ("wrapper/dists/g", "caches/modules-2/m.jar", "caches/9.9.4/transforms/t",
-                       "caches/9.9.4/generated-gradle-jars/api.jar")
-            private = ("gradle.properties", "init.d/i.gradle", "caches/9.9.4/cc-keystore/k", "caches/modules-2/modules-2.lock")
-            for name in (*allowed, *private):
-                (source / name).parent.mkdir(parents=True, exist_ok=True)
-                _ = (source / name).write_text(name)
-            pipe(mac_baseline.select_gradle(source, mac_baseline.CONTRACT_PARTS).write, mac_baseline.receive_gradle(target))
-            self.assertEqual({path.relative_to(target).as_posix() for path in target.rglob("*") if path.is_file()}, set(allowed))
-            for directory in (target, target.parent, target.parent.parent):
-                self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+class Queue(unittest.TestCase):
+    def test_only_a_library_that_lies_in_the_checkout_counts_apart(self) -> None:
+        """A baseline must supply each other library, so a repeated index of one is a defect."""
+        checkout = Path("/work/checkout")
+        cases = (
+            (["jar:///work/checkout/.kotlin/a.klib!/"], "checkoutLibrary"),
+            (["<project root>/.kotlin/a"], "checkoutLibrary"),
+            (["jar:///store/gradle/a.jar!/"], "library"),
+            (["jar:///work/checkout/a.klib!/", "file:///store/b"], "library"),
+            (["jar:///work/checkout-sibling/a.klib!/"], "library"),
+            ([], "library"),
+        )
+        for roots, kind in cases:
+            with self.subTest(roots=roots), tempfile.TemporaryDirectory() as temporary:
+                record = Path(temporary, "indexing-diagnostic/project/diagnostic-1.json")
+                record.parent.mkdir(parents=True)
+                scan = {"providerName": "Library a", "numberOfFilesForIndexing": 3, "roots": roots}
+                _ = record.write_text(json.dumps({"projectIndexingActivityHistory": {"scanningStatistics": [scan]}}))
+                counts = mac_baseline.queued(Path(temporary), checkout)
+                self.assertEqual({key: value for key, value in counts.items() if value}, {"scans": 1, kind: 3})
+
+
+    def test_a_workspace_reuses_a_baseline_only_when_it_scanned_and_queued_nothing_that_it_holds(self) -> None:
+        clean = {"scans": 2, "library": 0, "checkoutLibrary": 263, "jdk": 0, "module": 9, "other": 1}
+        self.assertTrue(mac_baseline.reused(clean))
+        for change in ({"scans": 0}, {"library": 1}, {"jdk": 53}):
+            with self.subTest(change=change):
+                self.assertFalse(mac_baseline.reused({**clean, **change}))
 
 
 class Report(unittest.TestCase):
@@ -93,8 +107,7 @@ class Report(unittest.TestCase):
             for arm in mac_baseline.Arm:
                 self.write(directory, f"answer-{subject}-{arm}", {
                     "kind": "answer", "subject": subject, "arm": arm, "answer": answered, "second answer": answered,
-                    "checks": {check: True for check in mac_baseline.AnswerCheck}})
-        self.write(directory, "reject", {"kind": "reject", "checks": {check: True for check in mac_baseline.RejectCheck}})
+                    "checks": {check: True for check in arm.required}})
 
     def write(self, directory: Path, name: str, content: dict[str, object]) -> None:
         _ = (directory / f"{name}.json").write_text(json.dumps(content))
@@ -108,7 +121,8 @@ class Report(unittest.TestCase):
             directory = Path(temporary)
             self.evidence(directory)
             self.assertTrue(self.verdict(directory))
-            for name, missing in (("answer-kast-model", mac_baseline.AnswerCheck.SIBLING), ("reject", mac_baseline.RejectCheck.ADMITTED)):
+            for name, missing in (("answer-kast-cold", mac_baseline.AnswerCheck.SIBLING),
+                                  ("answer-kotlinpoet-restored", mac_baseline.AnswerCheck.OTHER_HOME)):
                 with self.subTest(name=name):
                     self.evidence(directory)
                     stopped = json.loads((directory / f"{name}.json").read_text())
@@ -122,9 +136,9 @@ class Report(unittest.TestCase):
             for second in ({"type": "PARTIAL", "detail": ""}, {"type": "COMPLETE", "digest": "other", "uses": 1}):
                 with self.subTest(second=second):
                     self.evidence(directory)
-                    changed = json.loads((directory / "answer-kotlinpoet-model.json").read_text())
+                    changed = json.loads((directory / "answer-kotlinpoet-restored.json").read_text())
                     changed["second answer"] = second
-                    self.write(directory, "answer-kotlinpoet-model", changed)
+                    self.write(directory, "answer-kotlinpoet-restored", changed)
                     self.assertFalse(self.verdict(directory))
 
 

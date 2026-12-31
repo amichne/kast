@@ -53,19 +53,6 @@ def run(command: Sequence[str], cwd: Path, environment: Mapping[str, str] | None
     return done.stdout
 
 
-def pipe(first: Sequence[str], second: Sequence[str]) -> None:
-    """Run `first | second` and require success of both."""
-    print(f"$ {' '.join(first[:6])} ... | {' '.join(second)}", flush=True)
-    environment = {**os.environ, "COPYFILE_DISABLE": "1"}  # bsdtar on a Mac otherwise adds ._ files
-    with subprocess.Popen(list(first), stdout=subprocess.PIPE, env=environment) as source:
-        sink = subprocess.run(list(second), stdin=source.stdout, env=environment, check=False)
-        if source.stdout is not None:
-            source.stdout.close()
-        status = source.wait()
-    if status != 0 or sink.returncode != 0:
-        raise ExperimentError(f"PIPE_FAILED: {first[0]} ended with {status}, {second[0]} with {sink.returncode}")
-
-
 @dataclass
 class Clock:
     """Seconds of each named phase, in the order in which they ran."""
