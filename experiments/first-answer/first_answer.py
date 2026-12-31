@@ -12,8 +12,8 @@
   first_answer.py judge --subject ID --revision base|edit --checkout DIR --root DIR --evidence FILE
       Judge a saved evidence.json again. --root is the checkout path of the trial, and --checkout holds the same sources.
   first_answer.py report --out FILE --keys RESULT [--trials N] TRIAL...
-      Combine trial directories. Reports each time, the median and the range. It claims no gain. RESULT is the result
-      of the check that compiles the subjects again: success, failure, cancelled, skipped or not-run.
+      Combine trial directories. Reports each time, the median and the range, and tests the claim of
+      design.json. RESULT is the result of the check that compiles the subjects again: success, failure, cancelled, skipped or not-run.
 
 README.md explains each verdict and the clock.
 """
@@ -26,7 +26,6 @@ import statistics
 import sys
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from fractions import Fraction
 from itertools import product
 from pathlib import Path
 
@@ -36,7 +35,7 @@ import trial
 from answer import Verdict, decode_evidence, judge
 from decoding import ContractError, as_list, as_object, decode, field, natural, positive, text
 from host import MeasurementError
-from rank_test import Group, chance
+from rank_test import Group, judge_claim
 
 GIB = 1 << 30
 # Runners with one label come from more than one cloud, and their kernels keep a little more or less memory for themselves.
@@ -274,7 +273,7 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, chosen:
     The candidate competes with two times of the same control trials: the whole time, and the time after the installation.
     """
     rule = design.comparison
-    limit = Fraction(1, rule.one_false_claim_in * len(design.platforms) * len(subject_ids()))
+    limit = design.claim_limit(len(subject_ids()))
     controls: tuple[tuple[str, Callable[[Trial], float]], ...] = (
         (f"`{rule.control}`", lambda item: item.seconds), (f"`{rule.control}` with the tools installed", lambda item: item.after_phases),
     )
@@ -285,29 +284,24 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, chosen:
     lines: list[str] = []
     for ((platform, subject), found), (against, control_seconds) in product(rows.items(), controls):
         problems: list[str] = [] if full else ["the result is not full"]
-        medians: list[str] = []
-        groups: list[Group] = []
+        times: dict[str, list[Group]] = {}
         for cell in found:
             candidate = [item for item in cells.get(cell, ()) if item.valid]
             control = [item for item in cells.get(replace(cell, arm=rule.control), ()) if item.valid]
-            if min(len(candidate), len(control)) < design.trials:
-                problems.append(f"{cell.revision} has fewer than {design.trials} valid trials of each arm")
+            if {len(candidate), len(control)} != {design.trials}:
+                problems.append(f"{cell.revision} does not have {design.trials} valid trials of each arm")
                 continue
             if any(item.rate_limited for item in (*candidate, *control)):
                 problems.append(f"{cell.revision} has a trial that a server slowed with HTTP 429")
-            low, high = statistics.median(item.seconds for item in candidate), statistics.median(map(control_seconds, control))
-            medians.append(f"{cell.revision} {low:.0f} s against {high:.0f} s")
-            if low >= high:
-                problems.append(f"the median of {cell.revision} is not lower")
-            groups += [
+            times[cell.revision] = [
                 Group([item.seconds for item in candidate if item.machine_kind == kind], [control_seconds(item) for item in control if item.machine_kind == kind])
-                for kind in sorted({item.machine_kind for item in candidate})
+                for kind in sorted({item.machine_kind for item in (*candidate, *control)})
             ]
-        alone = chance(groups)
-        if alone > limit:
-            problems.append("chance alone gives such an order too often")
+        finding = judge_claim(times, limit)
+        problems += finding.objections
         verdict = f"**NOT_SHOWN**: {'; '.join(problems)}" if problems else "**FASTER**"
-        lines.append(f"- {subject} on {platform}, `{rule.candidate}` against {against}: {verdict}. Medians: {', '.join(medians) or 'none'}. p = {float(alone):.2g}, limit {float(limit):.2g}.")
+        medians = ", ".join(f"{name} {low:.0f} s against {high:.0f} s" for name, (low, high) in finding.medians.items()) or "none"
+        lines.append(f"- {subject} on {platform}, `{rule.candidate}` against {against}: {verdict}. Medians: {medians}. p = {float(finding.chance):.2g}, limit {float(limit):.2g}.")
     return lines or [f"This run has no trials of `{rule.candidate}` to compare with `{rule.control}`."]
 
 

@@ -4,7 +4,7 @@ import itertools
 import unittest
 from fractions import Fraction
 
-from rank_test import Group, chance
+from rank_test import Group, chance, judge_claim
 
 
 class ChanceTest(unittest.TestCase):
@@ -41,6 +41,16 @@ class ChanceTest(unittest.TestCase):
 
     def test_a_difference_between_groups_does_not_count(self) -> None:
         self.assertEqual(Fraction(1), chance([Group((1, 2, 3), ()), Group((), (100, 101, 102))]))
+
+    def test_a_median_that_is_lower_only_because_of_the_machines_is_no_gain(self) -> None:
+        """In `edit`, the candidate is slower on both kinds of machine, but more of its trials ran on the fast one."""
+        base = [Group(tuple(range(60, 68)), tuple(range(100, 108)))]
+        edit = [Group((70, 71, 72, 73, 74, 75, 76), (60,)), Group((130,), (100, 101, 102, 103, 104, 105, 106))]
+        finding = judge_claim({"base": base, "edit": edit}, Fraction(1, 160))
+        low, high = finding.medians["edit"]
+        self.assertLess(low, high)
+        self.assertLessEqual(finding.chance, Fraction(1, 160))
+        self.assertEqual(("edit is not lower in most pairs on machines of one kind",), finding.objections)
 
 
 if __name__ == "__main__":

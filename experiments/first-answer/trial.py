@@ -20,6 +20,7 @@ import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
+from fractions import Fraction
 from pathlib import Path
 from typing import assert_never
 
@@ -116,6 +117,10 @@ class Design:
     comparison: Comparison
     empty_before: tuple[str, ...]
     phase_limit_seconds: int
+
+    def claim_limit(self, subjects: int) -> Fraction:
+        """The part of the error that belongs to the claim about one platform and one subject."""
+        return Fraction(1, self.comparison.one_false_claim_in * len(self.platforms) * subjects)
 
 
 @dataclass(frozen=True, slots=True)
@@ -599,11 +604,14 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     return record
 
 
-RATE_LIMIT = re.compile(r"Too Many Requests|HTTP(?:/[0-9.]+)? 429|status code:? 429")
+RATE_LIMIT = re.compile(r"Too Many Requests|HTTP(?:/[0-9.]+)?(?: status)? 429|status code:? 429")
 
 
 def rate_limited(directory: Path) -> bool:
-    """Whether a server refused a download for its rate. Such a trial can be right and still be slower than the others."""
+    """Whether a server refused a download for its rate. Such a trial can be right and still be slower than the others.
+
+    It finds only a refusal that a command or a log shows. The downloads of Kast itself try again without a message.
+    """
     return any(RATE_LIMIT.search(path.read_text(errors="replace")) for path in directory.glob("*") if path.is_file())
 
 

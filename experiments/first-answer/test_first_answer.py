@@ -610,7 +610,7 @@ class ReportTest(unittest.TestCase):
             tools = "kotlinpoet on linux-x64, `warm` against `cold` with the tools installed:"
             self.assertIn("**FASTER**", verdict(against=tools))
             self.assertIn("**FASTER**", verdict(long_installation))
-            self.assertIn("**NOT_SHOWN**: the median of base is not lower; the median of edit is not lower; chance alone", verdict(long_installation, tools))
+            self.assertIn("**NOT_SHOWN**: the median of base is not lower;", verdict(long_installation, tools))
             self.assertIn("**FASTER**", verdict(slow), "one overlap is not enough to hide the difference")
             self.assertIn("**FASTER**", verdict(one_slow_row, "kast on linux-x64, `warm` against `cold`:"), "each subject has its own result")
             self.assertIn("**NOT_SHOWN**: the median of edit is not lower", verdict(one_slow_row))
@@ -618,7 +618,9 @@ class ReportTest(unittest.TestCase):
             for change in (stale, another_key):
                 self.assertIn("**NOT_SHOWN**: the result is not full", verdict(change))
             self.assertIn("**FASTER**", verdict(one_on_another_cloud))
-            self.assertIn("**NOT_SHOWN**: chance alone gives such an order too often", verdict(all_on_another_cloud))
+            self.assertIn("**NOT_SHOWN**: edit is not lower in most pairs on machines of one kind; chance alone", verdict(all_on_another_cloud))
+            with mock.patch.object(trial, "load_design", return_value=replace(design, trials=3)):
+                self.assertIn("**NOT_SHOWN**: base does not have 3 valid trials", verdict(), "more trials than the design are refused")
             both = replace(design, arms={"cold": cold, "warm": replace(cold, phases=dict.fromkeys(cold.phases, ()))})
             directories = [
                 self.directory(block, times[cell.arm][block - 1], cell.revision, cell.subject, {"arm": cell.arm}, cell.platform)
@@ -722,7 +724,7 @@ class ClockTest(unittest.TestCase):
 
     def test_the_clock_holds_the_installation_and_the_first_answer_and_no_more(self) -> None:
         kast = "mkdir -p $HOME/.local/bin; printf '#!/bin/sh\\necho asked >> $HOME/log\\nsleep 0.2\\nexit 4\\n' > $HOME/.local/bin/kast; chmod +x $HOME/.local/bin/kast"
-        record = self.run_trial(f"{kast}; echo 'curl: HTTP 429' >&2; sleep 0.2")
+        record = self.run_trial(f"{kast}; echo 'kast: INSTALL_SOURCE_UNAVAILABLE: HTTP status 429' >&2; sleep 0.2")
         commands = cast(list[Document], record["commands"])
         self.assertEqual(["install", "answer"], [item["name"] for item in commands])
         self.assertEqual({"startNs": commands[0]["start_ns"], "stopNs": commands[1]["end_ns"]}, record["clock"])
