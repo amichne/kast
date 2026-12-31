@@ -7,8 +7,9 @@
 | Responsibility | Owner |
 | --- | --- |
 | Which files a baseline holds, compatibility, restore and the offline proof | `kast baseline` and `kast workspace prepare` |
-| A clean machine with Kast and the home directory of a consumer | [`workspace-tools.Dockerfile`](../../packaging/workspace-tools.Dockerfile) |
-| The producer and consumer steps in that machine | [`container`](container) |
+| A clean Linux machine with Kast and the home directory of a consumer | [`workspace-tools.Dockerfile`](../../packaging/workspace-tools.Dockerfile), started by [`container.sh`](container.sh) |
+| The same on a hosted Mac, without a container | [`mac.sh`](mac.sh) |
+| The producer and consumer steps on either machine | [`consumer`](consumer) |
 | Permission to publish, the joined index, promotion and retention | [`publication.py`](publication.py) |
 | Transfer of layers to and from the registry | `regctl`, pinned by digest in [`regctl.sh`](regctl.sh) |
 
@@ -28,11 +29,23 @@ A repository on another CI service calls the same `kast baseline produce` and `k
 - Each job checks out this repository at `job.workflow_sha`, the revision that the caller pinned. An empty value stops the job, because it would select the caller's code.
 - Only a push, a schedule, a manual run or a completed workflow on the default branch publishes. Each other event only produces and verifies.
 - `push` stops when the package has a wider visibility than its repository, such as a public package of a private repository. The check runs before the push and after it, because the first push creates the package. It compares only the visibility. An owner can still give more people access to a private package.
-- `produce` ends the container, and then accepts only the regular files of an OCI layout with the content that their names promise. A build could otherwise leave a link to a file of the runner, and the upload would follow it.
+- `produce` ends the machine of the build, and then accepts only the regular files of an OCI layout with the content that their names promise. A build could otherwise leave a link to a file of the runner, and the upload would follow it.
 - `push` joins exactly one layout for each home of the caller, because `verify` covers only these.
 - No job reads the Actions cache of the caller, because another workflow could plant a program in it. Only a step that calls GitHub or the registry gets the token.
 - `produce` puts a random secret in each place where a developer or a tool keeps one. The scan of all layers then fails if a layer holds it. The scan reads archives and ZIP entries, but not a JAR within an archive or a compressed IntelliJ record.
 - An attestation follows the verification. Thus it proves both the builder and the verification. `promote` checks it before it moves a tag.
+
+## A Mac has no container
+
+A home below `/Users/Shared` selects a hosted Mac for `produce` and `verify`. [`mac.sh`](mac.sh) replaces each protection of the container:
+
+- The home must not exist before the job, so the Gradle files of the runner image cannot hide a missing part.
+- The Java releases of the image move away for the job, because Gradle finds them outside each home. The build has only the Java of Kast.
+- Each command starts without the environment of the runner, which holds tokens. A build runs as the user of the runner, so it could still read the memory or the files of that user. `produce` therefore has no permission to write.
+- `produce` ends each process of the account that is newer than the job step, except programs of macOS itself, before it checks the layout. This stops a daemon that the build left behind. A hosted Mac lets each program use `sudo`, so it does not stop a build that attacks the runner on purpose.
+- `verify` blocks each new connection with the packet filter `pf`. Only the addresses of the runner service and name lookups stay open. Two requests prove the block: one passes before it, and one fails after it.
+
+Homebrew installs Kast, and `kast install` then selects the build that the caller names.
 
 ## Tags and retention
 
@@ -49,3 +62,5 @@ export BASELINE_SOURCE=/path/to/repository KAST_BUILD=1.2.3
 BASELINE_OUTPUT=/tmp/baseline mise run baseline:produce
 BASELINE_LAYOUT=/tmp/baseline/layout mise run baseline:verify
 ```
+
+On a Mac, also set `BASELINE_HOME` to a new directory below `/Users/Shared`. Use only a Mac that you can discard: the tasks use `sudo` to hide its Java releases and to block its network, `baseline:produce` ends each program that you start while it runs, and nothing deletes the checkout and the home.

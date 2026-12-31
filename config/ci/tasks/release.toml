@@ -83,8 +83,8 @@ run = "python3 -I config/workspace-baseline/publication.py select"
 
 ["baseline:produce"]
 extends = "fixed"
-description = "[container] [network] Prepare BASELINE_SOURCE in a clean container, write its layout to BASELINE_OUTPUT, and scan it for a planted secret"
-run = 'config/workspace-baseline/container produce "${BASELINE_OUTPUT:?MISSING_ENV: BASELINE_OUTPUT}"'
+description = "[container] [network] Prepare BASELINE_SOURCE on a clean machine, write its layout to BASELINE_OUTPUT, and scan it for a planted secret"
+run = 'config/workspace-baseline/consumer produce "${BASELINE_OUTPUT:?MISSING_ENV: BASELINE_OUTPUT}"'
 
 ["baseline:push"]
 extends = "fixed"
@@ -123,8 +123,8 @@ chmod -R a+rX "$BASELINE_LAYOUT"
 
 ["baseline:verify"]
 extends = "fixed"
-description = "[container] [network] Restore BASELINE_LAYOUT in a clean container without a network, build, query, and resume"
-run = 'config/workspace-baseline/container verify "${BASELINE_LAYOUT:?MISSING_ENV: BASELINE_LAYOUT}"'
+description = "[container] [network] Restore BASELINE_LAYOUT on a clean machine without a network, build, query, and resume"
+run = 'config/workspace-baseline/consumer verify "${BASELINE_LAYOUT:?MISSING_ENV: BASELINE_LAYOUT}"'
 
 ["baseline:promote"]
 extends = "fixed"
