@@ -157,6 +157,8 @@ kast baseline verify --from REF             # prove on a new machine that a rest
 
 `REF` is `REGISTRY/NAME@sha256:DIGEST`, `REGISTRY/NAME:TAG` or `oci:DIRECTORY`. Without `--from`, Kast uses `KAST_BASELINE`, then the `baseline` field of `kast-baseline.json`. Run `kast workspace prepare` again to continue an interrupted restore or to resume a prepared workspace. Neither needs the network.
 
+A baseline holds files only. The machine needs Kast first: run `install.sh`, or build the [tools image](https://github.com/amichne/kast/blob/main/packaging/workspace-tools.Dockerfile) for a container on Linux amd64.
+
 <Accordion title="Modes, compatibility and the policy file">
   | `--baseline` or `KAST_BASELINE_MODE` | No baseline fits | A part does not fit | The baseline is damaged |
   | --- | --- | --- | --- |
