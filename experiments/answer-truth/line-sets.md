@@ -40,6 +40,23 @@ sessions of the screens are the other half of each pair.
 - **Limit:** the cases were drawn for another question, and nobody planned their number for cost. The result is a first estimate.
 - **Rules:** a session that the harness broke runs again, and the page names it. No other session runs again.
 
+## Cost and time with Kast: stopped after 16 of 24 cases
+
+The run stopped on 31 December 2026, and no more sessions are planned. http4k has no result, because Kast did not start from its saved index in
+two of three attempts: once it reached its limit after 17 minutes, and once a limit of 7 minutes stopped it. The cause is not known. The numbers describe the
+finished pairs only. The planned test needs all 24 cases, so this page gives no result for it.
+
+| Suite | Pairs | Trusted, `source` and `kast` | Cost, `source` | Cost, `kast` | Kast cheaper | Median seconds, `source` and `kast` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `overloads` | 9 of 12 | 9 and 9 | $2.07 | $1.39 | 9 | 36 and 36 |
+| `return-types` | 7 of 12 | 7 and 7 | $2.98 | $2.35 | 5 | 63 and 168 |
+
+- **Return types are slow.** The Kast commands took 78 to 152 seconds of each session. [#2042](https://github.com/amichne/kast/issues/2042) has one cause:
+  the query analyzes each function twice.
+- **One function makes every list partial.** In usvm, Kast has no compiler identity for one Java method in the samples, so no list of the whole
+  repository is complete. The agents then ran the query again or checked it with scripts.
+- **The times are not a fair comparison,** because the two arms had a different number of sessions beside each other.
+
 ## Run it
 
 ```sh
