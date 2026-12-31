@@ -334,6 +334,28 @@ whether it closes the gap in trusted answers that the first run found at low eff
 - **Limit:** $60 of recorded cost, because medium effort can take more tokens.
 - **Also reported, with no claim:** trusted answers and cost beside those of the first run at low effort.
 
+### The result at medium effort
+
+42 sessions on 31 December 2026, on a second machine, with the harness of `4f93a87` and Claude Code 2.1.358. No session broke, ran again or reached the
+time limit. [The table](tool-suites/sonnet-medium-2026-12-31.tsv) has each session.
+
+**The hypothesis holds: `kast` gave a trusted answer in 20 of 21 cases and `source` in 13 of 21, with 7 cases for `kast` and none against, p = 0.008.**
+
+| | `kast` | `source` |
+| --- | ---: | ---: |
+| Trusted answers | 20 | 13 |
+| Not trusted | 1 cautious | 1 cautious, 5 misleading, 2 warned |
+| Total session time | 58.0 min | 56.2 min |
+| Cost | $9.28 | $14.84 |
+
+- **Time, no claim:** `kast` was faster in 6 of 21 cases, as in both runs at low effort. The `source` session of `untested-functions-konsist-api-provider`
+  took 811 s, of which 514 s passed before a leftover background command was stopped. The table keeps 811 s.
+- **Cost, no claim:** ratio 0.63, and `kast` cost less in 18 of 21 cases.
+- **By suite, trusted `kast` / `source`:** `type-facts` 6 / 2 of 6, `untested-functions` 8 / 7 of 9, `library-uses` 6 / 4 of 6.
+- **The answer of `kast` that was not trusted:** `untested-functions-konsist-api-architecture` was exact, but not called complete.
+- **Three Sonnet runs together, no claim:** `kast` was trusted in 62 of 63 sessions and `source` in 40 of 63, with 22 cases for `kast` and none against.
+  `type-facts-core-filters`, `untested-functions-http4k-lens` and `untested-functions-konsist-api-architecture` were wrong with `source` in all three runs.
+
 ### Haiku: the plan
 
 Written on 31 December 2026, after the repeat and before this run starts. The two Sonnet runs found more trusted answers with Kast. This run asks the same
