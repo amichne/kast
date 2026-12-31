@@ -8,10 +8,45 @@ A new repository needs one data file and no new code.
 The question needs a proof of absence, so one missed use makes the answer wrong. A use is a call or a callable reference in production
 code that the compiler binds to exactly that function. Tests do not count, and the question says so.
 
-**State: the screen has run, and the comparison has not.** The comparison costs money and needs its own approval.
-[The screen](outside-use/screen.json) has 6 cases in each stratum: one from each of http4k, keel, ktor, lets-plot, linea and usvm.
+**In the median case, Kast makes the answer about 23% cheaper when the name is shared, and about 29% more expensive when it is unique.**
+The comparison does not show that answers are more often right with Kast, because `source` was wrong in only 3 of 104 cases.
 
-## What the screen shows
+## What the comparison shows
+
+[The comparison](outside-use/comparison.json) has 104 cases from ten repositories, and each case ran once in each arm:
+
+| Stratum, 26 cases each | Trusted, `source` | Trusted, `kast` | Cost, `source` | Cost, `kast` | Kast cheaper | Median change of the cost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `shared-wide` | 23 | 25 | $8.54 | $6.37 | 20 of 26 | -23% |
+| `shared-narrow` | 26 | 26 | $6.55 | $4.96 | 23 of 26 | -22% |
+| `unique-wide` | 26 | 26 | $2.22 | $2.87 | 3 of 26 | +30% |
+| `unique-narrow` | 26 | 26 | $2.15 | $2.76 | 3 of 26 | +29% |
+
+The report compares these results with [the design](outside-use/design.json), which was frozen before the first session:
+
+| Hypothesis | Result | Reason |
+| --- | --- | --- |
+| Compiler identity lowers the cost for a shared name | `GAIN` and `LOCALIZED` in both `shared` strata (p = 0.037 for wide and 0.0004 for narrow, corrected) | The cost falls only where text matches mix several declarations |
+| Compiler identity makes more answers trusted | `NO_HEADROOM` | `source` failed 3 of 26 cases in `shared-wide` and none in the other strata |
+| That gain is larger in a wide scope | `NO_HEADROOM` | The same |
+
+- **The control moved the other way.** For a unique name a text search is already an answer, so Kast adds cost, about $0.02 for each session.
+  The agent ran no Kast command in 27 of these 52 sessions. In the `shared` strata it ran none in 1 of 52.
+- **Kast was slower.** The median session took 68 seconds with Kast and 55 without it in `shared-wide`, and 49 and 44 in `shared-narrow`.
+- **The three wrong answers of `source`** are two in usvm and one in 2p-kt. Each names a call of another function or overload as a use.
+- **The one wrong answer of `kast`** is in waltid-identity. Kast gave the complete list of 61 uses of `createAccessTokenRequest`, with no use in
+  the production code of another module. The agent then trusted a text match of another overload more than that list.
+
+These are 208 sessions of 31 December 2026 with Claude Sonnet at low effort, for $36.41, with Kast 0.0.6463 (`main` at `c8b0f235`). No session
+was void or repeated. [The table of the sessions](outside-use/comparison.tsv) and the digest
+`2affa9d903fe352513baf7e391c99f8ef067bea68cbb989c6a802ac39d6065d8` reproduce the report. The result is for one model and one question.
+
+**Do not repeat this comparison to show more trusted answers.** At 3 wrong answers in 26 cases, a stratum needs at least 68 cases even if Kast
+corrects each one and adds none, and the pool has 11 left. A harder question, or an agent that fails more often, can show it.
+
+## What the screen showed
+
+[The screen](outside-use/screen.json) has 6 cases in each stratum: one from each of http4k, keel, ktor, lets-plot, linea and usvm.
 
 `source` alone answers most cases. It gives a wrong answer only where a shared name meets a wide scope:
 
@@ -26,7 +61,7 @@ Both wrong answers name a call of another overload: `formUrlEncodeTo` in ktor an
 of several, and text search does not separate them.
 
 These are 24 sessions of 30 December 2026 with Claude Sonnet at low effort, for $5.15, on `main` at `fc1c8bac`. Kast did not take part.
-Six cases in a stratum are few, so the true rate of wrong answers in `shared-wide` can be much lower or higher than one in three.
+Six cases in a stratum are few. The comparison then found 3 wrong answers in 26 cases of `shared-wide`, about one in nine.
 
 ## Admitted repositories
 
@@ -70,17 +105,18 @@ few functions with a unique name and a narrow scope have a use in the production
 | --- | ---: |
 | In the pool | 43 |
 | In the screen | 6 |
-| Left for the comparison | 37 |
+| In the comparison | 26 |
+| Not used | 11 |
 
-The number that the comparison needs follows from how often `source` gives a wrong answer. For 80% power on trusted answers, if Kast corrects
+The number that the comparison needed follows from how often `source` gives a wrong answer. For 80% power on trusted answers, if Kast corrects
 each wrong answer and adds none:
 
 | `source` fails | 1 in 2 | 1 in 3 | 1 in 4 | 1 in 6 |
 | --- | ---: | ---: | ---: | ---: |
 | Cases needed in each stratum | 17 | 26 | 35 | 53 |
 
-- **`shared-wide`** failed 1 in 3, so it needs 26 cases, and 37 are left. They are also sufficient for 1 in 4.
-- **`shared-narrow`** failed 0 of 6. No number of cases in this pool can show more trusted answers there, so a comparison can test only its cost.
+- **`shared-wide`** failed 1 in 3, so the comparison took 26 cases.
+- **`shared-narrow`** failed 0 of 6. No number of cases in this pool can show more trusted answers there, so the comparison tested only its cost.
 
 ## Arms and strata
 
@@ -112,16 +148,23 @@ that occurs there is in a case.
 
 ## Is Kast right on these cases?
 
-`compare` asked Kast 0.0.6379 for the production uses of each function in the screen, and compared the lines outside the module with the key.
+`compare` asked Kast 0.0.6463 for the production uses of each function in the comparison, and compared the lines outside the module with the key.
+**No list was different from the key.**
 
 | Repository | Functions | The same list, and Kast calls it complete | A different list | No list |
 | --- | ---: | ---: | ---: | ---: |
-| http4k, keel, lets-plot, linea, usvm | 80 each | 80 each | 0 | 0 |
-| ktor | 80 | 62 | 0 | 18 |
+| http4k | 320 | 320 | 0 | 0 |
+| Corda, usvm | 240 each | 240 each | 0 | 0 |
+| keel, linea | 160 each | 160 each | 0 | 0 |
+| waltid-identity | 240 | 237 | 0 | 3 |
+| lets-plot | 160 | 159 | 0 | 1 |
+| ksmt | 160 | 158 | 0 | 2 |
+| 2p-kt | 160 | 154 | 0 | 6 |
+| ktor | 240 | 175 | 0 | 65 |
 
-Kast gives no list for the 18 functions because it cannot read all files that hold the name (`SOURCE_NOT_IMPORTED`). The `gradle.properties` of ktor
-leaves native targets out of the import by default, so Kast correctly does not call the search complete.
-The cases stay in the suite, and the `kast` arm can lose there. Run `compare` again after the draw of the comparison.
+Kast gives no list for the 65 functions of ktor because it cannot read all files that hold the name (`SOURCE_NOT_IMPORTED`). The
+`gradle.properties` of ktor leaves native targets out of the import by default, so Kast correctly does not call the search complete.
+The cases stayed in the suite, and the `kast` arm could lose there. All its 12 answers in ktor were right.
 
 ## Add a repository
 
@@ -152,7 +195,7 @@ Write `outside-use/profiles/NAME.json`:
 Leave `org.gradle.java.home` out of the Gradle user home when the Gradle version of the repository runs on the Java 25 of Kast.
 `org.gradle.java.installations.paths` there must name the toolchains of the profile. A machine with little memory needs one open repository at a time.
 
-Four builds need more:
+Five builds need more:
 
 - **Corda** has Gradle 7.6.4, which does not run on Java 25. Without `org.gradle.java.home`, Kast gives `NO_COMPATIBLE_LOCAL_JDK` when it does not
   find a JDK 17 by itself, such as one of a version manager. Set the property to the JDK of the profile.
@@ -160,6 +203,7 @@ Four builds need more:
   The admission had `KAST_WORKSPACE_PREPARATION_WAIT=2400000`, which is 40 minutes.
 - **linea** installs `go-corset` below the Go directory of the user and then calls it by name, so `PATH` must have that directory. Kast opens it only
   with `org.gradle.tooling.parallel=false` in the Gradle user home ([#2071](https://github.com/amichne/kast/issues/2071)).
+- **ktor** gets its dependencies through `cache-redirector.jetbrains.com`. A network that refuses this host needs an init script that puts the direct URL in its place.
 - **lets-plot** downloads the Kotlin/Native compiler. Behind a proxy, `gradle.properties` in the Gradle user home must have the proxy settings,
   because the Gradle process of Kast does not read `JAVA_TOOL_OPTIONS`.
 
@@ -167,7 +211,7 @@ Four builds need more:
 
 The four grades are those of [the tool suites](tool-suites.md#grades). Any use outside the module is a right answer. A false "none", a
 use in the same module, an invented use and a missing function are each wrong. `controls.yaml` proves this for each drawn case without a model:
-all 168 replies to the screen got the right grade.
+all 896 replies to the drawn cases got the right grade.
 
 ## Commands
 
@@ -199,3 +243,10 @@ python3 ../outside_use.py screen SCREEN.json                  # the cases in eac
 
 The screen sets the number of cases. `draw --set comparison` then takes new functions only, so the screened cases do not count.
 `outside_use.py design` writes the file that `benchmark_design.py check` must call `READY` before the first counted session.
+
+After the counted sessions, `results` makes the table that `benchmark_design.py report` reads:
+
+```sh
+promptfoo eval -c comparison.yaml --no-cache --no-table --no-write -j 1 -o COMPARISON.json
+python3 ../outside_use.py results COMPARISON.json --out comparison.tsv
+```
