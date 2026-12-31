@@ -248,18 +248,20 @@ def planned_cells(design: trial.Design) -> list[Cell]:
     ]
 
 
-def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: bool) -> list[str]:
-    """The rule of design.json, which was there before the first comparison."""
+def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, platforms: Collection[str], full: bool) -> list[str]:
+    """The rule of design.json, which was there before the first comparison. Each platform has its own result."""
     rule = design.comparison
     lines: list[str] = []
-    for arm in sorted(set(design.arms) - {rule.control}):
+    rows: dict[tuple[str, str], list[Cell]] = {}
+    for cell in planned_cells(design):
+        if cell.arm != rule.control and cell.platform in platforms:
+            rows.setdefault((cell.arm, cell.platform), []).append(cell)
+    for (arm, platform), found in rows.items():
         slower: list[str] = []
-        for cell in planned_cells(design):
-            if cell.arm != arm:
-                continue
+        for cell in found:
             candidate = [item for item in cells.get(cell, ()) if item.valid]
             control = [item for item in cells.get(replace(cell, arm=rule.control), ()) if item.valid]
-            name = f"{cell.platform} {cell.subject} {cell.revision}"
+            name = f"{cell.subject} {cell.revision}"
             if min(len(candidate), len(control)) < rule.trials:
                 slower.append(f"{name} has fewer than {rule.trials} valid trials of each arm")
             elif any(item.rate_limited for item in (*candidate, *control)):
@@ -270,7 +272,7 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, full: b
                 slower.append(f"{name} has no processor of one cloud that ran both arms, so the machines can be the cause")
         if not full:
             slower.append("the result is not full")
-        lines.append(f"- `{arm}` against `{rule.control}`: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
+        lines.append(f"- `{arm}` against `{rule.control}` on {platform}: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
     return lines or [f"There is no arm to compare with `{rule.control}`."]
 
 
@@ -339,7 +341,7 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
         problems.append(f"- The check of the answer keys: `{keys}`")
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
     lines += ["## Problems", "", *(problems or ["None. Each planned trial is valid, and the controls, the builds and the answer keys passed."])]
-    lines += ["", "## Comparison", "", *compare(cells, design, not problems)]
+    lines += ["", "## Comparison", "", *compare(cells, design, platforms, not problems)]
     lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 9]
     lines += [
         f"| {cell} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "

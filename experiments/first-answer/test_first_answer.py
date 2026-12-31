@@ -461,7 +461,7 @@ class ReportTest(unittest.TestCase):
                 for block in (1, 2) for cell in first_answer.planned_cells(design) if cell.platform != "linux-x64"
             ]
             change(next(path for path in reversed(directories) if path.name.startswith("linux-x64")))
-            return next(row for row in self.report(directories, 2)[0].splitlines() if "against `cold`" in row)
+            return next(row for row in self.report(directories, 2)[0].splitlines() if "against `cold` on linux-x64" in row)
 
         def slow(directory: Path) -> None:
             manifest = json.loads((directory / "manifest.json").read_text())
@@ -493,12 +493,22 @@ class ReportTest(unittest.TestCase):
 
         with mock.patch.object(trial, "load_design", return_value=design):
             self.assertIn("**FASTER** in every row", verdict())
-            self.assertIn("**NOT_SHOWN**: linux-x64 kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
+            both = replace(design, arms={"cold": cold, "warm": replace(cold, phases=dict.fromkeys(cold.phases, ()))})
+            directories = [
+                self.directory(block, times[cell.arm][block - 1], cell.revision, cell.subject, {"arm": cell.arm}, cell.platform)
+                for block in (1, 2) for cell in first_answer.planned_cells(both) if cell.platform == "linux-x64"
+            ]
+            with mock.patch.object(trial, "load_design", return_value=both):
+                body, full = self.report(directories, 2, platforms=["linux-x64"])
+            self.assertTrue(full, body)
+            self.assertIn("`warm` against `cold` on linux-x64: **FASTER** in every row", body)
+            self.assertNotIn("on macos-arm64", body)
+            self.assertIn("**NOT_SHOWN**: kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
             self.assertIn("HTTP 429", verdict(limited))
             self.assertIn("the result is not full", verdict(stale))
             self.assertIn("the result is not full", verdict(another_key))
             self.assertIn("**FASTER** in every row", verdict(one_on_another_cloud))
-            self.assertIn("**NOT_SHOWN**: linux-x64 kotlinpoet edit has no processor of one cloud", verdict(all_on_another_cloud))
+            self.assertIn("**NOT_SHOWN**: kotlinpoet edit has no processor of one cloud", verdict(all_on_another_cloud))
 
     def test_the_same_trial_twice_is_refused(self) -> None:
         with self.assertRaisesRegex(HarnessError, "DUPLICATE_TRIAL"):
