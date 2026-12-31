@@ -1,6 +1,6 @@
 {
   "kind": "kast.first-answer.design.v1",
-  "trials": 6,
+  "trials": 8,
   "revisions": ["base", "edit"],
   "platforms": {
     "linux-x64": {
@@ -81,7 +81,7 @@
       }
     }
   },
-  "comparison": {"control": "cold", "trials": 6, "sharedMachineKinds": 1},
+  "comparison": {"control": "cold", "candidate": "restored", "oneFalseClaimIn": 40},
   "emptyBefore": [
     ".gradle", ".m2", ".konan", ".local/bin/kast", ".local/share/kast", ".local/share/kast-workspaces", ".local/share/JetBrains", ".cache/JetBrains",
     "Library/Application Support/JetBrains", "Library/Caches/JetBrains"

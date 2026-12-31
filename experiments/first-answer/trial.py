@@ -96,15 +96,14 @@ class Arm:
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
-    """An arm is faster than `control` only when each of its times is below each time of the control, in every row.
+    """The claim that the measurement tests: `candidate` is faster than `control`, for each platform and each subject.
 
-    The two arms of a row must also share this number of kinds of machine. Hosted runners come from several clouds and
-    processors, so without a shared kind the difference can be the one between the machines.
+    All claims together may be wrong by chance in one of `one_false_claim_in` measurements, so each has a part of that.
     """
 
     control: str
-    trials: int
-    shared_machine_kinds: int
+    candidate: str
+    one_false_claim_in: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,13 +209,15 @@ def load_design() -> Design:
         if restoring != set(baselines):
             raise ContractError(f"{where}.arms.{name}: the phases of {sorted(restoring)} name a baseline, and `baselines` has {sorted(baselines)}")
         arms[name] = Arm(phases, baselines, text(arm, "startsFrom", f"{where}.arms.{name}"))
-    rule = closed_object(root["comparison"], frozenset({"control", "trials", "sharedMachineKinds"}), f"{where}.comparison")
-    comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where), positive(rule, "sharedMachineKinds", where))
-    if comparison.control not in arms:
-        raise ContractError(f"{where}.comparison.control: {comparison.control!r} is not an arm")
+    rule = closed_object(root["comparison"], frozenset({"control", "candidate", "oneFalseClaimIn"}), f"{where}.comparison")
+    comparison = Comparison(text(rule, "control", where), text(rule, "candidate", where), positive(rule, "oneFalseClaimIn", where))
+    if absent := {comparison.control, comparison.candidate} - set(arms):
+        raise ContractError(f"{where}.comparison: {sorted(absent)} is not in the arms")
     for name, arm in arms.items():
         if alone := set(arm.phases) - set(arms[comparison.control].phases):
             raise ContractError(f"{where}.arms.{name}.phases: {sorted(alone)} have no trials of the control arm")
+    if comparison.control == comparison.candidate:
+        raise ContractError(f"{where}.comparison: {comparison.control!r} is not faster than itself")
     return Design(
         digest="sha256:" + hashlib.sha256(body.encode()).hexdigest(),
         trials=positive(root, "trials", where),

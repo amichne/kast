@@ -96,15 +96,29 @@ A pull request that changes the harness runs one trial of each row. Its report s
 
 ## Compare arms
 
-The rule was written before the first comparison, and `comparison` in [`design.json`](design.json) holds its values.
-Each platform has its own result. An arm is `FASTER` on it only when, for each subject and revision, each of its times is below each time of the control arm. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
+`comparison` in [`design.json`](design.json) names the claim: the arm `candidate` is faster than the arm `control`. A change of the claim or its numbers is committed before the first trial that it judges.
+Each platform and each subject has its own result. The report tests the claim two times. The first control is the whole time of the control arm. The second is the time of the same trials after the installation of Kast, which is a start with only the tools installed. The candidate keeps its whole time, with the installation.
 
-The report applies the rule two times. The first control is the whole time of the control arm. The second is the time of the same trials after the installation of Kast, which is a start with only the tools installed. The other arm keeps its whole time, with the installation.
+The result is `FASTER` only when all of these are true. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
 
-- The two arms of a row must share at least one kind of machine, which is a processor of one cloud. A hosted runner can come from two clouds, and nobody can select it. Without a shared kind, the difference can be the one between the machines.
-- With 6 trials of each arm, chance alone gives this in one row in 1 of 924 cases.
-- A trial that is not valid, or that met HTTP 429, makes the result `NOT_SHOWN`. Do not replace that trial. Run all trials of all arms again, and keep the first run.
+- The median of the candidate is lower for each revision.
+- Chance alone gives an order like this one too rarely to explain it. `rank_test.py` compares the trials of one revision only on machines of one kind, which is a processor of one cloud, and gives the exact probability `p`. Nobody can select the processor of a hosted runner, and two of them can differ by 40 %.
+- Each planned trial is valid, and no server slowed one with HTTP 429.
+
+The report prints the limit of `p`. All claims together may be wrong by chance in one of `oneFalseClaimIn` measurements, and each platform and subject has an equal part of it. So the limit is 1 of 160, also when a run selects only one platform or subject.
+
+The number of trials comes from a simulation with the variation of the [measured trials](records/README.md): about 6 % inside one processor type on Linux and 19 % on a Mac. With 8 trials for each revision and arm, the test finds each of these effects in about 97 of 100 measurements:
+
+- on Linux, a restored start that takes 20 % less time than one with the tools installed
+- on a Mac, one that takes 30 % less time
+
+A smaller effect can stay hidden. With 6 trials, the test would find the Linux effect in about 76 of 100 measurements, because the trials divide over several processors.
+
+- Do not replace a trial that is not valid. Run all trials of all arms again, and keep the first run.
 - Do not add trials to a result that is `NOT_SHOWN`.
+- The report gives the times of another arm, and makes no claim about it.
+
+The records of 2026-12-31 used an earlier rule, which their reports state: each time of an arm had to be below each time of the control.
 
 ## Add an arm
 

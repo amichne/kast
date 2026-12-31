@@ -454,7 +454,7 @@ class ReportTest(unittest.TestCase):
         body, full = self.report(self.full(3), 3)
         self.assertTrue(full, body)
         self.assertIn("| linux-x64 | kast | base | cold | 3 of 3 | 200 (100 to 300) | 100, 200, 300 |", body)
-        self.assertIn("3 of the 6 trials of each row", body)
+        self.assertIn("3 of the 8 trials of each row", body)
 
     def test_a_wrong_answer_has_no_time_and_the_report_is_not_full(self) -> None:
         stale: Document = {"type": "JUDGED", "verdict": "STALE", "detail": ["old rows"]}
@@ -545,26 +545,27 @@ class ReportTest(unittest.TestCase):
         with self.assertRaisesRegex(HarnessError, "UNKNOWN_PLATFORM"):
             first_answer.selected(trial.load_design(), ["windows"], [])
 
-    def test_an_arm_is_faster_only_when_each_time_is_below_each_time_of_the_control_in_every_row(self) -> None:
+    def test_the_candidate_is_faster_only_when_chance_does_not_explain_it_and_both_medians_are_lower(self) -> None:
         design = trial.load_design()
         cold = design.arms["cold"]
-        design = replace(design, trials=2, arms={"cold": cold, "warm": trial.Arm({"linux-x64": ()}, {}, cold.starts_from)}, comparison=trial.Comparison("cold", 2, 1))
-        times = {"cold": (100, 90), "warm": (80, 70)}
+        design = replace(design, trials=4, arms={"cold": cold, "warm": trial.Arm({"linux-x64": ()}, {}, cold.starts_from)}, comparison=trial.Comparison("cold", "warm", 40))
+        times = {"cold": (100, 90, 95, 98), "warm": (80, 70, 75, 78)}
+        blocks = range(1, design.trials + 1)
 
-        def verdict(change: Callable[[Path], None] = lambda _: None, against: str = "against `cold` on linux-x64") -> str:
+        def verdict(change: Callable[[Path], None] = lambda _: None, against: str = "kotlinpoet on linux-x64, `warm` against `cold`:") -> str:
             directories = [
                 self.directory(block, times[cell.arm][block - 1], cell.revision, cell.subject, {"arm": cell.arm}, cell.platform)
-                for block in (1, 2) for cell in first_answer.planned_cells(design, "b") if cell.platform == "linux-x64"
+                for block in blocks for cell in first_answer.planned_cells(design, "b") if cell.platform == "linux-x64"
             ] + [
                 self.directory(block, 100, cell.revision, cell.subject, platform=cell.platform)
-                for block in (1, 2) for cell in first_answer.planned_cells(design, "b") if cell.platform != "linux-x64"
+                for block in blocks for cell in first_answer.planned_cells(design, "b") if cell.platform != "linux-x64"
             ]
             change(next(path for path in reversed(directories) if path.name.startswith("linux-x64")))
-            return next(row for row in self.report(directories, 2)[0].splitlines() if against in row)
+            return next(row for row in self.report(directories, 4)[0].splitlines() if against in row)
 
         def slow(directory: Path) -> None:
             manifest = json.loads((directory / "manifest.json").read_text())
-            manifest["clock"]["stopNs"] = 90 * 10**9
+            manifest["clock"]["stopNs"] = 97 * 10**9
             (directory / "manifest.json").write_text(json.dumps(manifest))
 
         def limited(directory: Path) -> None:
@@ -598,28 +599,36 @@ class ReportTest(unittest.TestCase):
                 if json.loads((path / "manifest.json").read_text())["arm"] == "warm":
                     one_on_another_cloud(path)
 
+        def one_slow_row(directory: Path) -> None:
+            for path in directory.parent.glob("linux-x64-kotlinpoet-edit-*"):
+                if json.loads((path / "manifest.json").read_text())["arm"] == "warm":
+                    slow(path)
+
         with mock.patch.object(trial, "load_design", return_value=design):
-            self.assertIn("**FASTER** in every row", verdict())
-            tools = "against `cold` with the tools installed on linux-x64"
-            self.assertIn("**FASTER** in every row", verdict(against=tools))
-            self.assertIn("**FASTER** in every row", verdict(long_installation))
-            self.assertIn("not below each time of `cold` with the tools installed", verdict(long_installation, tools))
+            # Each time is lower: 1 of 70 orders in each of two rows.
+            self.assertIn("**FASTER**. Medians: base 76 s against 96 s, edit 76 s against 96 s. p = 0.0002, limit 0.0063.", verdict())
+            tools = "kotlinpoet on linux-x64, `warm` against `cold` with the tools installed:"
+            self.assertIn("**FASTER**", verdict(against=tools))
+            self.assertIn("**FASTER**", verdict(long_installation))
+            self.assertIn("**NOT_SHOWN**: the median of base is not lower; the median of edit is not lower; chance alone", verdict(long_installation, tools))
+            self.assertIn("**FASTER**", verdict(slow), "one overlap is not enough to hide the difference")
+            self.assertIn("**FASTER**", verdict(one_slow_row, "kast on linux-x64, `warm` against `cold`:"), "each subject has its own result")
+            self.assertIn("**NOT_SHOWN**: the median of edit is not lower", verdict(one_slow_row))
+            self.assertIn("HTTP 429", verdict(limited))
+            for change in (stale, another_key):
+                self.assertIn("**NOT_SHOWN**: the result is not full", verdict(change))
+            self.assertIn("**FASTER**", verdict(one_on_another_cloud))
+            self.assertIn("**NOT_SHOWN**: chance alone gives such an order too often", verdict(all_on_another_cloud))
             both = replace(design, arms={"cold": cold, "warm": replace(cold, phases=dict.fromkeys(cold.phases, ()))})
             directories = [
                 self.directory(block, times[cell.arm][block - 1], cell.revision, cell.subject, {"arm": cell.arm}, cell.platform)
-                for block in (1, 2) for cell in first_answer.planned_cells(both, "b") if cell.platform == "linux-x64"
+                for block in blocks for cell in first_answer.planned_cells(both, "b") if cell.platform == "linux-x64"
             ]
             with mock.patch.object(trial, "load_design", return_value=both):
-                body, full = self.report(directories, 2, platforms=["linux-x64"])
+                body, full = self.report(directories, 4, platforms=["linux-x64"])
             self.assertTrue(full, body)
-            self.assertIn("`warm` against `cold` on linux-x64: **FASTER** in every row", body)
+            self.assertIn("- kast on linux-x64, `warm` against `cold`: **FASTER**", body)
             self.assertNotIn("on macos-arm64", body)
-            self.assertIn("**NOT_SHOWN**: kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
-            self.assertIn("HTTP 429", verdict(limited))
-            self.assertIn("the result is not full", verdict(stale))
-            self.assertIn("the result is not full", verdict(another_key))
-            self.assertIn("**FASTER** in every row", verdict(one_on_another_cloud))
-            self.assertIn("**NOT_SHOWN**: kotlinpoet edit has no processor of one cloud", verdict(all_on_another_cloud))
 
     def test_an_arm_that_restores_a_baseline_has_rows_only_for_the_build_that_made_it(self) -> None:
         design = trial.load_design()
@@ -663,7 +672,8 @@ class DesignTest(unittest.TestCase):
         baselines = {"kastBuild": "a" * 40, "references": dict.fromkeys(subject_ids(), "registry/name@sha256:" + "b" * 64)}
         cases: dict[str, tuple[Document, str]] = {
             "'other' is not a platform": ({"cold": {**cold, "phases": {"other": phases}}}, "cold"),
-            "'warm' is not an arm": ({"cold": cold}, "warm"),
+            "\\['warm'\\] is not in the arms": ({"cold": cold}, "warm"),
+            "'cold' is not faster than itself": ({"cold": cold}, "cold"),
             "have no trials of the control arm": ({"cold": cold, "warm": {**cold, "phases": {"macos-arm64": phases}}}, "cold"),
             "name a baseline, and `baselines` has \\[\\]": ({"cold": {**cold, "phases": {"linux-x64": restore}}}, "cold"),
             "phases of \\[\\] name a baseline": ({"cold": {**cold, "baselines": {"linux-x64": baselines}}}, "cold"),
@@ -678,7 +688,7 @@ class DesignTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch) / "design.json"
             for expected, (arms, control) in cases.items():
-                path.write_text(json.dumps({**json.loads(trial.DESIGN.read_text()), "arms": arms, "comparison": {"control": control, "trials": 6, "sharedMachineKinds": 1}}))
+                path.write_text(json.dumps({**json.loads(trial.DESIGN.read_text()), "arms": arms, "comparison": {"control": control, "candidate": "cold", "oneFalseClaimIn": 40}}))
                 with self.subTest(expected), mock.patch.object(trial, "DESIGN", path), self.assertRaisesRegex(ContractError, expected):
                     trial.load_design()
 

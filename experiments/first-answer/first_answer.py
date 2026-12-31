@@ -26,6 +26,7 @@ import statistics
 import sys
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from fractions import Fraction
 from itertools import product
 from pathlib import Path
 
@@ -35,6 +36,7 @@ import trial
 from answer import Verdict, decode_evidence, judge
 from decoding import ContractError, as_list, as_object, decode, field, natural, positive, text
 from host import MeasurementError
+from rank_test import Group, chance
 
 GIB = 1 << 30
 # Runners with one label come from more than one cloud, and their kernels keep a little more or less memory for themselves.
@@ -267,37 +269,46 @@ def planned_cells(design: trial.Design, build: str) -> list[Cell]:
 
 
 def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, chosen: Selection, build: str, full: bool) -> list[str]:
-    """The rule of design.json, which was there before the first comparison. Each platform has its own result.
+    """The rule of design.json, which is there before the first trial that it judges. Each platform and subject has its own result.
 
-    An arm competes with two times of the same control trials: the whole time, and the time after the installation.
+    The candidate competes with two times of the same control trials: the whole time, and the time after the installation.
     """
     rule = design.comparison
-    lines: list[str] = []
-    rows: dict[tuple[str, str], list[Cell]] = {}
-    for cell in planned_cells(design, build):
-        if cell.arm != rule.control and chosen.includes(cell):
-            rows.setdefault((cell.arm, cell.platform), []).append(cell)
+    limit = Fraction(1, rule.one_false_claim_in * len(design.platforms) * len(subject_ids()))
     controls: tuple[tuple[str, Callable[[Trial], float]], ...] = (
         (f"`{rule.control}`", lambda item: item.seconds), (f"`{rule.control}` with the tools installed", lambda item: item.after_phases),
     )
-    for ((arm, platform), found), (against, control_seconds) in product(rows.items(), controls):
-        slower: list[str] = []
+    rows: dict[tuple[str, str], list[Cell]] = {}
+    for cell in planned_cells(design, build):
+        if cell.arm == rule.candidate and chosen.includes(cell):
+            rows.setdefault((cell.platform, cell.subject), []).append(cell)
+    lines: list[str] = []
+    for ((platform, subject), found), (against, control_seconds) in product(rows.items(), controls):
+        problems: list[str] = [] if full else ["the result is not full"]
+        medians: list[str] = []
+        groups: list[Group] = []
         for cell in found:
             candidate = [item for item in cells.get(cell, ()) if item.valid]
             control = [item for item in cells.get(replace(cell, arm=rule.control), ()) if item.valid]
-            name = f"{cell.subject} {cell.revision}"
-            if min(len(candidate), len(control)) < rule.trials:
-                slower.append(f"{name} has fewer than {rule.trials} valid trials of each arm")
-            elif any(item.rate_limited for item in (*candidate, *control)):
-                slower.append(f"{name} has a trial that a server slowed with HTTP 429")
-            elif max(item.seconds for item in candidate) >= min(control_seconds(item) for item in control):
-                slower.append(f"{name} has a time of `{arm}` that is not below each time of {against}")
-            elif len({item.machine_kind for item in candidate} & {item.machine_kind for item in control}) < rule.shared_machine_kinds:
-                slower.append(f"{name} has no processor of one cloud that ran both arms, so the machines can be the cause")
-        if not full:
-            slower.append("the result is not full")
-        lines.append(f"- `{arm}` against {against} on {platform}: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
-    return lines or [f"There is no arm to compare with `{rule.control}`."]
+            if min(len(candidate), len(control)) < design.trials:
+                problems.append(f"{cell.revision} has fewer than {design.trials} valid trials of each arm")
+                continue
+            if any(item.rate_limited for item in (*candidate, *control)):
+                problems.append(f"{cell.revision} has a trial that a server slowed with HTTP 429")
+            low, high = statistics.median(item.seconds for item in candidate), statistics.median(map(control_seconds, control))
+            medians.append(f"{cell.revision} {low:.0f} s against {high:.0f} s")
+            if low >= high:
+                problems.append(f"the median of {cell.revision} is not lower")
+            groups += [
+                Group([item.seconds for item in candidate if item.machine_kind == kind], [control_seconds(item) for item in control if item.machine_kind == kind])
+                for kind in sorted({item.machine_kind for item in candidate})
+            ]
+        alone = chance(groups)
+        if alone > limit:
+            problems.append("chance alone gives such an order too often")
+        verdict = f"**NOT_SHOWN**: {'; '.join(problems)}" if problems else "**FASTER**"
+        lines.append(f"- {subject} on {platform}, `{rule.candidate}` against {against}: {verdict}. Medians: {', '.join(medians) or 'none'}. p = {float(alone):.2g}, limit {float(limit):.2g}.")
+    return lines or [f"This run has no trials of `{rule.candidate}` to compare with `{rule.control}`."]
 
 
 def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: int, chosen: Selection) -> tuple[str, bool]:
