@@ -120,7 +120,7 @@ def rows(machine: Machine, checkout: Path) -> tuple[str, dict[str, int], float]:
         return f"REFUSED {json.dumps(document)[:300]}", {}, ran.seconds
     counts: dict[str, int] = {}
     for row in cast(list[dict[str, object]], document["uses"]):
-        counts[str(row["path"])] = counts.get(str(row["path"]), 0) + 1
+        counts[str(row["file"])] = counts.get(str(row["file"]), 0) + 1
     return str(cast(dict[str, object], document["completeness"])["state"]), counts, ran.seconds
 
 

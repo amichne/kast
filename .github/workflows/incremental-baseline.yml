@@ -19,7 +19,7 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  PRODUCT_RUN: ${{ inputs.product_run || '52994779481' }}
+  PRODUCT_RUN: ${{ inputs.product_run || '52998294237' }}
   LAB: /mnt/lab
 
 concurrency:
@@ -29,13 +29,12 @@ concurrency:
 jobs:
   base:
     name: Base ${{ matrix.subject }} ${{ matrix.copy }}
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        subject: [kotlinpoet, kast]
+        subject: [kotlinpoet]
         # The second copy shows whether two clean producers give the same blobs.
         copy: [first, second]
     steps:
@@ -74,7 +73,7 @@ jobs:
       fail-fast: false
       max-parallel: 7
       matrix:
-        trial: [kast docs, kast source, kast dependency, kast plugin, kast convention, kast lockfile]
+        trial: [kotlinpoet docs, kotlinpoet source, kotlinpoet dependency, kotlinpoet plugin, kotlinpoet generator, kotlinpoet wrapper, kotlinpoet lockfile]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
