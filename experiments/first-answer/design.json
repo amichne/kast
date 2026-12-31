@@ -64,6 +64,7 @@
         "macos-arm64": {
           "kastBuild": "b9a7ec60b93a374a3bd99e8e0777cb683ebde31f",
           "references": {
+            "kast": "ghcr.io/amichne/kast-baseline-benchmark@sha256:a3b8a9b254bc68eadcf4c0976515a9d04200205d0aa382dc04a5d6a61ad47792",
             "kotlinpoet": "ghcr.io/amichne/kast-baseline-benchmark@sha256:0176b5a7ee44ebfaf768a2ffc5c26fb81be2d997bdbaf361524735ce8d2bc5e5"
           }
         }
