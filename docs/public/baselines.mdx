@@ -230,6 +230,10 @@ HOME=/Users/Shared/kast kast workspace prepare
 
 Your own home directory and a Kast installation in it do not change. One user account of a Mac can use the directory, because Kast refuses a store that others can enter.
 
+None of these steps needs `sudo` or an administrator, so they also work for a normal user of a managed Mac who can use Homebrew.
+
+Behind a company proxy, set `HTTPS_PROXY` before you run them. Kast's downloads use it, but the Gradle import does not. A restored baseline already holds the Gradle files, so the import downloads only what your checkout added.
+
 ## Check who built a baseline
 
 A digest proves which bytes you get, not who made them. In a public repository, the workflow signs each verified digest. Check the signature before you commit a new digest:
