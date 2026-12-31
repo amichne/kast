@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Which Gradle state does KotlinPoet need to build without a network, and which paths can move?
+# Each case starts from a new clone. The offline cases run in a network namespace that has only loopback.
+#   run MODE     MODE: tasks (warm with the two targets) | resolve (warm with the generic step only)
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd -P)
+mode=$1
+revision=0f21f81084abc86c406e915137b070936e2e7516
+work=$RUNNER_TEMP/kp
+targets=(:kotlinpoet:compileKotlinJvm :interop:ksp:test-processor:compileKotlin)
+# KotlinPoet registers tests for four more JDKs when CI is set.
+unset CI
+mkdir -p "$work/logs"
+report=$work/report.tsv
+
+clone() { mkdir -p "$(dirname "$1")"; git clone -q "$work/origin" "$1"; }
+
+gradle() { # case, checkout, Gradle home, online|offline, arguments
+  local name=$1 checkout=$2 home=$3 network=$4 status=0 start=$SECONDS before after
+  shift 4
+  before=$(find "$home"/caches/*/transforms -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
+  local -a command=(env "GRADLE_USER_HOME=$home" "JAVA_HOME=$JAVA_HOME" "HOME=$HOME" "PATH=$PATH"
+    ./gradlew --no-daemon --console=plain --no-build-cache "$@")
+  if [[ $network == offline ]]; then
+    command=(sudo unshare --net -- bash -c 'ip link set lo up; user=$1; shift; exec setpriv --reuid "$user" --regid "$user" --clear-groups "$@"' offline "$(id -u)" "${command[@]}" --offline)
+  fi
+  (cd "$checkout" && "${command[@]}") > "$work/logs/$name.log" 2>&1 || status=$?
+  after=$(find "$home"/caches/*/transforms -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
+  printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$status" "$((SECONDS - start))" "$((after - before))" \
+    "$(grep -m1 -A3 'What went wrong' "$work/logs/$name.log" | tail -n +2 | tr '\n' ' ' | cut -c1-240)" | tee -a "$report"
+  return "$status"
+}
+
+sizes() {
+  local part
+  for part in wrapper caches/modules-2 caches/*/transforms caches/*/generated-gradle-jars caches/jars-9 .; do
+    # shellcheck disable=SC2086 # One pattern can name several versions.
+    (cd "$1" && du -smc $part 2>/dev/null | tail -1 | awk -v part="$part" -v label="$2" '{print "size\t" label "\t" part "\t" $1 " MiB"}') | tee -a "$report"
+  done
+}
+
+git clone -q https://github.com/square/kotlinpoet "$work/origin" && git -C "$work/origin" checkout -q -B main "$revision" || exit 1
+printf 'case\texit\tseconds\tnew transforms\tfailure\n' > "$report"
+home=$work/home/gradle
+mkdir -p "$home"
+clone "$work/a/kotlinpoet"
+if [[ $mode == tasks ]]; then
+  gradle warm "$work/a/kotlinpoet" "$home" online "${targets[@]}"
+else
+  gradle warm "$work/a/kotlinpoet" "$home" online --no-configuration-cache --init-script "$here/resolve-all.gradle" kastResolveAll
+  grep -h 'kast-resolve' "$work/logs/warm.log" | awk '$NF' | grep -v 'failures=0' | head -40 > "$work/logs/unresolved.txt"
+fi || { cat "$work/logs/warm.log"; exit 1; }
+sizes "$home" "$mode"
+# Copy before the first offline case, so that no case repairs the state of a later case.
+mkdir -p "$work/copy" "$work/elsewhere/user"
+cp -a "$home" "$work/copy/gradle"
+cp -a "$home" "$work/elsewhere/user/gradle"
+rm -rf "$work/elsewhere/user/gradle/daemon"
+
+rm -rf "$work/a/kotlinpoet"; clone "$work/a/kotlinpoet"
+gradle same-checkout "$work/a/kotlinpoet" "$home" offline "${targets[@]}"
+clone "$work/b/other/kotlinpoet"
+rm -rf "$home"; mv "$work/copy/gradle" "$home"
+gradle other-checkout "$work/b/other/kotlinpoet" "$home" offline "${targets[@]}"
+clone "$work/c/kotlinpoet"
+gradle other-gradle-home "$work/c/kotlinpoet" "$work/elsewhere/user/gradle" offline "${targets[@]}"
+# Control: the namespace has no network, so an empty home must fail.
+clone "$work/d/kotlinpoet"; mkdir -p "$work/empty"
+if gradle control-empty-home "$work/d/kotlinpoet" "$work/empty" offline "${targets[@]}"; then echo "CONTROL_FAILED: an empty home built offline"; exit 1; fi
+find "$work/a/kotlinpoet" -path '*build/generated*' -type f | sed "s,$work/,," | tee "$work/logs/generated.txt" | sed 's/^/generated\t/' >> "$report"
+grep -rl "$work" "$home"/caches/*/transforms 2>/dev/null | sed "s,$home/,," | head -20 | sed 's/^/absolute path in\t/' >> "$report"
+{ echo "### KotlinPoet offline, warmed with $mode"; echo '```text'; cat "$report"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

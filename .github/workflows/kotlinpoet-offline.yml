@@ -1,0 +1,33 @@
+# Experiment for #2078. It answers one question and does not merge.
+name: KotlinPoet offline experiment
+on:
+  push:
+    branches: [experiment/2078-kotlinpoet-offline]
+permissions:
+  contents: read
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        warm: [tasks, resolve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: java
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/square/kotlinpoet/0f21f81084abc86c406e915137b070936e2e7516/.github/workflows/.java-version | sed 's/^/version=/' >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: ${{ steps.java.outputs.version }}
+      - run: experiments/kotlinpoet-offline/run ${{ matrix.warm }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kotlinpoet-offline-${{ matrix.warm }}
+          path: ${{ runner.temp }}/kp/logs
+          retention-days: 14

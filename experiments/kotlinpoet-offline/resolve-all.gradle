@@ -1,0 +1,19 @@
+// Repository-independent: resolve every resolvable configuration leniently; never fails, reports.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+gradle.projectsEvaluated {
+  rootProject.allprojects { p ->
+    p.tasks.register('kastResolveAll') {
+      doLast {
+        p.configurations.findAll { it.canBeResolved }.each { c ->
+          def bad = []
+          def n = 0
+          try {
+            def v = c.incoming.artifactView { lenient(true); componentFilter { it instanceof ModuleComponentIdentifier } }
+            n = v.files.files.size(); bad = v.artifacts.failures
+          } catch (Throwable t) { bad = [t] }
+          println "[kast-resolve] ${p.path} ${c.name} files=$n failures=${bad.size()} ${bad ? bad[0].message?.readLines()?.first() : ''}"
+        }
+      }
+    }
+  }
+}
