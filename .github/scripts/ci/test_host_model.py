@@ -13,6 +13,7 @@ import subprocess
 import tomllib
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import asdict, fields
 from pathlib import Path, PurePosixPath
 from typing import Never
 from unittest.mock import patch
@@ -44,6 +45,7 @@ from host_model import (
     TreeDiffers,
     UnexpectedPlugin,
     decide,
+    describe,
     execute,
     main,
     read_catalog,
@@ -173,6 +175,11 @@ def printed(document: str) -> Completed:
     return Completed(0, document, "")
 
 
+def kinds(differs: TreeDiffers) -> frozenset[str]:
+    """The kinds of difference that are present: each field except the host is one kind."""
+    return frozenset(name for name, value in asdict(differs).items() if name != "host" and value)
+
+
 class DecisionTest(unittest.TestCase):
     def test_a_tree_in_the_model_with_the_expected_findings_passes(self) -> None:
         self.assertEqual(
@@ -200,18 +207,6 @@ class DecisionTest(unittest.TestCase):
         differences: tuple[PluginDifference, ...] = (MissingPlugin(KAST), UnexpectedPlugin(cask))
         renamed = INGESTED.replace('"name": "kast",\n      "source"', '"name": "cask",\n      "source"')
         self.assertEqual(TreeDiffers(Host.CODEX, differences, (), ()), judge(CODEX, printed(renamed), printed(CHECKED)))
-
-    def test_an_unexpected_plugin_and_its_finding_are_both_reported(self) -> None:
-        self.assertEqual(
-            TreeDiffers(Host.CODEX, (UnexpectedPlugin(SECOND),), (FINDING,), ()),
-            judge(CODEX, printed(INGESTED_SECOND), printed(DUPLICATE)),
-        )
-
-    def test_an_expected_finding_that_is_gone_fails(self) -> None:
-        # Otherwise the entry would admit the same finding again later.
-        expected = Tree(Host.CODEX, CODEX.root, (KAST,), (FINDING,))
-        self.assertEqual(
-            TreeDiffers(Host.CODEX, (), (), (FINDING,)), judge(expected, printed(INGESTED), printed(CHECKED)))
 
     def test_a_tree_that_projection_changes_is_not_normal(self) -> None:
         self.assertEqual(
@@ -336,6 +331,27 @@ class GateTest(unittest.TestCase):
         self.assertEqual(0, self.gate(script, (CODEX, nested))[0])
         self.assertEqual(
             [str(ROOT)] * 2 + [str(ROOT / "examples/two")] * 2, [command[-1] for command in script.commands[-4:]])
+
+    def test_each_kind_of_difference_alone_fails_the_gate(self) -> None:
+        both = Tree(Host.CODEX, CODEX.root, (KAST, SECOND), ())
+        recorded = Tree(Host.CODEX, CODEX.root, (KAST,), (FINDING,))
+        second = printed(INGESTED_SECOND)
+        rows = (
+            (CODEX, second, printed(CHECKED.replace('"plugins": 1', '"plugins": 2')),
+             TreeDiffers(Host.CODEX, (UnexpectedPlugin(SECOND),), (), ())),
+            (both, second, printed(DUPLICATE), TreeDiffers(Host.CODEX, (), (FINDING,), ())),
+            # Otherwise the entry would admit the same finding again later.
+            (recorded, printed(INGESTED), printed(CHECKED), TreeDiffers(Host.CODEX, (), (), (FINDING,))),
+            (CODEX, second, printed(DUPLICATE), TreeDiffers(Host.CODEX, (UnexpectedPlugin(SECOND),), (FINDING,), ())),
+        )
+        # A new kind of difference needs its own row.
+        alone = {kinds(expected) for *_, expected in rows if len(kinds(expected)) == 1}
+        self.assertEqual({frozenset({field.name}) for field in fields(TreeDiffers) if field.name != "host"}, alone)
+        for tree, ingested, checked, expected in rows:
+            with self.subTest(kinds="+".join(sorted(kinds(expected)))):
+                self.assertEqual(expected, judge(tree, ingested, checked))
+                script = Script(*FETCHED, ingested, checked)
+                self.assertEqual((1, describe(expected) + "\n"), self.gate(script, (tree,)))
 
     def test_each_failure_exits_1_and_names_its_cause(self) -> None:
         conflict, absent = Completed(1, "", CONFLICT), ToolFailed(ToolFailure.TOOL_MISSING, "uv")
