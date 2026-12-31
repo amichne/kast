@@ -1,0 +1,4 @@
+#!/bin/sh
+# The wrapper of the repository runs this build, so the repository keeps one wrapper program.
+here=$(cd "$(dirname "$0")" && pwd -P) || exit
+exec "$here/../../gradlew" --project-dir "$here" "$@"

@@ -824,9 +824,9 @@ def prune(
     unwanted = unreferenced(versions, (pinned - absent) | current, count, now, index)
     answers = {version: registry.manifest(version.digest) for version in unwanted}
     found = {version: content for version, content in answers.items() if content is not Absent.ABSENT}
-    ours = {version: needed(content) for version, content in found.items() if is_baseline(content, repository)}
+    ours = [version for version, content in found.items() if is_baseline(content, repository)]
     names = {version.digest: needed(content) for version, content in found.items()}
-    unanswered = [version.digest for version in answers if version not in found]
+    unanswered = {version.digest for version in answers if version not in found}
 
     def named(digest: str) -> list[str]:
         if digest in names:
@@ -834,28 +834,27 @@ def prune(
         # The list of GitHub can lack a version that the registry has.
         content = registry.manifest(digest)
         if content is Absent.ABSENT:
-            unanswered.append(digest)
+            unanswered.add(digest)
             return []
         return needed(content)
 
     # An index of another tool or repository stays, so each version that it needs stays.
     foreign = [version.digest for version in found if version not in ours]
     spared = reach(foreign, named)
+    needs = {version: reach([version.digest], named) for version in ours}
     if unanswered:
-        print(f"NOTHING_DELETED: the registry does not show {len(unanswered)} versions, and each can need another one")
+        # A version that stays absent stops each later run too, so the owner must see which one to delete.
+        shown = ", ".join(sorted(unanswered)[:5])
+        print(f"::warning::NOTHING_DELETED: the registry does not show {len(unanswered)} versions: {shown}")
         return Pruned(0, 0, len(foreign))
-    # A manifest goes only after each index that names it, so no index stays without its manifests.
-    results = {
-        version: github.delete(version.id)
-        for version, manifests in ours.items()
-        if manifests and version.digest not in spared
-    }
-    spared |= {digest for version, gone in results.items() if not gone for digest in ours[version]}
-    results |= {
-        version: github.delete(version.id)
-        for version, manifests in ours.items()
-        if not manifests and version.digest not in spared
-    }
+    # What a version needs is a part of what each index that names it needs. So this order takes an index before each
+    # version that it names, and an index that GitHub does not delete keeps all that it needs.
+    results: dict[Version, bool] = {}
+    for version in sorted(needs, key=lambda version: len(needs[version]), reverse=True):
+        if version.digest not in spared:
+            results[version] = github.delete(version.id)
+            if not results[version]:
+                spared |= needs[version]
     deleted = sum(results.values())
     return Pruned(deleted, len(results) - deleted, len(foreign))
 

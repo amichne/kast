@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import gzip
 import hashlib
 import importlib.util
@@ -590,6 +591,19 @@ class RetentionTest(unittest.TestCase):
         self.assertEqual(result, publication.Pruned(deleted=3, failed=1, foreign=0))
         self.assertEqual(left, self.complete(stuck, channel))
 
+    def test_an_index_that_github_does_not_delete_keeps_a_baseline_that_it_names(self) -> None:
+        inner = self.add("1" * 40, 90, tag("1"))
+        newest = self.add("2" * 40, 80, tag("2"))
+        entry = {"digest": inner, "annotations": {publication.ANNOTATION + "platform": "linux/amd64"}}
+        content = {"mediaType": publication.INDEX, "manifests": [entry], "annotations": SOURCE}
+        outer = self.store.put(json.dumps(content).encode())
+        number = len(self.versions)
+        self.versions.append(publication.Version(number, outer, NOW - timedelta(days=99), ()))
+        result, left = self.prune(fixed=(number,))
+        self.assertEqual(result, publication.Pruned(deleted=0, failed=1, foreign=0))
+        self.assertEqual(left, {outer} | self.complete(inner, newest))
+        self.assertEqual(self.prune()[1], self.complete(newest))
+
     def test_a_tag_that_github_does_not_list_yet_keeps_its_baseline(self) -> None:
         late = self.add("1" * 40, 3)
         self.store.documents["latest"] = self.store.documents[late]
@@ -652,7 +666,9 @@ class RetentionTest(unittest.TestCase):
         self.add("2" * 40, 80, tag("2"))
         document = self.store.documents.pop(theirs)
         everything = {version.digest for version in self.versions}
-        self.assertEqual(self.prune()[1], everything)
+        with contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(self.prune()[1], everything)
+        self.assertRegex(shown.getvalue(), f"::warning::NOTHING_DELETED: .*{theirs}")
         self.store.documents[theirs] = document
         self.assertLessEqual(self.complete(theirs), self.prune()[1])
 
@@ -792,6 +808,13 @@ class PinTest(unittest.TestCase):
     def test_a_tag_is_a_pin_when_no_digest_is_there(self) -> None:
         self.pin(f"{self.IMAGE}:{tag('1')}")
         self.assertEqual(self.pins(1), {tag("1")})
+
+
+class FixtureTest(unittest.TestCase):
+    def test_the_small_build_uses_the_gradle_release_of_the_repository(self) -> None:
+        """Its gradlew runs the wrapper of the repository, and Kast saves the release that its own properties name."""
+        name = "gradle/wrapper/gradle-wrapper.properties"
+        self.assertEqual((ROOT / "fixtures/workspace-baseline" / name).read_text(), (ROOT / name).read_text())
 
 
 class QuestionTest(unittest.TestCase):
