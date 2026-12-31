@@ -43,7 +43,7 @@ A home below `/Users/Shared` selects a hosted Mac for `produce` and `verify`. [`
 - The Java releases of the image move away for the job, because Gradle finds them outside each home. The build has only the Java of Kast.
 - Each command starts without the environment of the runner, which holds tokens. A build runs as the user of the runner, so it could still read the memory or the files of that user. `produce` therefore has no permission to write.
 - `produce` ends each process of the account that is newer than the job step, except programs of macOS itself, before it checks the layout. This stops a daemon that the build left behind. A hosted Mac lets each program use `sudo`, so it does not stop a build that attacks the runner on purpose.
-- `verify` blocks each new connection with the packet filter `pf`. Only the addresses of the runner service and name lookups stay open. Two requests prove the block: one passes before it, and one fails after it.
+- `verify` blocks each new connection of the machine with the packet filter `pf`. A sandbox around each command is not sufficient, because `launchd` starts the Kast Host and no sandbox reaches it. Only the runner service, name lookups and the renewal of the machine's address stay open. The runner service connects to new addresses in a long job, so `verify` opens each address to which that service connects. Two requests prove the block: one passes before it, and one fails after it.
 
 Homebrew installs Kast, and `kast install` then selects the build that the caller names.
 
