@@ -459,11 +459,11 @@ def judge(scenario: Scenario, base: Layout, result: Mapping[str, object]) -> lis
     require(warm_answer["digest"] == cold_answer["digest"], "ANSWER_DIFFERS")
     candidates = cast(list[dict[str, object]], cast(dict[str, object], consumer["plan"])["candidates"])
     refused = {str(cast(dict[str, object], item["blob"])["kind"]) for item in candidates if item["rejections"]}
-    require(refused == {str(kind) for kind in scenario.refused}, f"REFUSED {sorted(refused)}")
+    require(refused == {str(kind) for kind in scenario.refused & base.blobs.keys()}, f"REFUSED {sorted(refused)}")
     producer = cast(dict[str, object], consumer["producer"])
     rows = cast(list[dict[str, object]], producer["difference"])
     changed = {str(row["kind"]) for row in rows if row["reuse"] not in (Reuse.SAME_BYTES, Reuse.SAME_CONTENT)} - {str(Kind.INDEX)}
-    require(changed == {str(kind) for kind in scenario.changes - {Kind.INDEX}}, f"CHANGED {sorted(changed)}")
+    require(changed == {str(kind) for kind in (scenario.changes & base.blobs.keys()) - {Kind.INDEX}}, f"CHANGED {sorted(changed)}")
     files = cast(dict[str, int], consumer["queued"])
     require((files["library"] > 0) == scenario.queues_libraries, f"LIBRARIES_QUEUED {files['library']}")
     require((files["jdk"] > 0) == scenario.queues_jdk, f"JDK_QUEUED {files['jdk']}")

@@ -110,7 +110,8 @@ def fixture(directory: Path, edit: Edit) -> Path:
 
 def generate(machine: Machine, checkout: Path) -> None:
     script = (
-        'cd "$1"; store=$HOME/.local/share/kast-workspaces; '
+        # Kast refuses a store that other users can read, and here Gradle can make it first.
+        'umask 077; cd "$1"; store=$HOME/.local/share/kast-workspaces; '
         'GRADLE_USER_HOME=$store/shared/gradle JAVA_HOME=$(ls -d "$store"/runtimes/*/host/jbr) ./gradlew --console=plain :app:generate'
     )
     _ = machine.run("generate", "bash", "-euc", script, "generate", str(checkout))
