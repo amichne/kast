@@ -44,6 +44,14 @@ class ManagedHeadlessGradleImportOptionsTest {
         )
     }
 
+    @Test
+    fun `private launch records where each scanned library is`(@TempDir directory: Path) {
+        assertEquals(
+            listOf("-Dintellij.indexes.diagnostics.should.dump.provider.root.paths=true"),
+            privateLaunchOptions(directory).filter { it.startsWith("-Dintellij.indexes.") },
+        )
+    }
+
     private fun privateLaunchOptions(directory: Path): List<String> {
         val fixture = managedHeadlessFixture(directory)
         val installation =

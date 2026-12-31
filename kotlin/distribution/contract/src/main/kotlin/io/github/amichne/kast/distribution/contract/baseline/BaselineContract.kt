@@ -294,7 +294,10 @@ data class BaselineIndexing(
     val schemaVersion: Int,
     val scans: Int,
     val unread: Int,
+    /** The libraries that a baseline has to supply. */
     val library: BaselineScan,
+    /** The libraries that the Gradle import wrote into the checkout, which no baseline can hold. */
+    val checkoutLibrary: BaselineScan,
     val jdk: BaselineScan,
     /** The providers with the most queued library and JDK files. */
     val queued: List<String>,

@@ -100,6 +100,10 @@ func (i *invocation) proven(ctx context.Context, r request, workspace wire.Basel
 	}
 	i.log("%s: %d scans; library files queued %d of %d; JDK files queued %d of %d", workspace.Root, indexing.Scans,
 		indexing.Library.Queued, indexing.Library.Scanned, indexing.Jdk.Queued, indexing.Jdk.Scanned)
+	if own := indexing.CheckoutLibrary; own.Scanned > 0 {
+		i.log("%s: libraries that lie in the checkout itself, which a baseline does not hold; files queued %d of %d",
+			workspace.Root, own.Queued, own.Scanned)
+	}
 	if defect := unproven(indexing); defect != "" {
 		return reject(EvidenceMissing, "Produce the baseline again. If this repeats, report it with the lines above.",
 			"%s\n  %s", defect, strings.Join(indexing.Queued, "\n  "))
@@ -112,7 +116,7 @@ func (i *invocation) proven(ctx context.Context, r request, workspace wire.Basel
 func unproven(indexing wire.BaselineIndexing) string {
 	switch {
 	case len(indexing.Unknown) > 0:
-		return "IntelliJ scanned files of a kind that Kast does not know: " + indexing.Unknown[0]
+		return "IntelliJ indexed files of a kind that Kast does not know: " + indexing.Unknown[0]
 	case indexing.Unread > 0:
 		return "an indexing record has a form that Kast cannot read"
 	case indexing.Scans == 0 || indexing.Library.Scanned == 0 || indexing.Jdk.Scanned == 0:

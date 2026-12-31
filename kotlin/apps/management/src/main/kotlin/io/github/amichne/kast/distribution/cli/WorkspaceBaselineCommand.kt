@@ -211,7 +211,11 @@ private fun BaselineInstallation.indexing(): BaselineIndexing {
         }
     return when (val container = containerFiles { store.admitGeneration(owned) }) {
         is Refinement.Rejected -> throw ManagementRejected("baseline", container.failure.name)
-        is Refinement.Refined -> readIndexing(container.value.state.resolve("log/indexing-diagnostic"))
+        is Refinement.Refined ->
+            readIndexing(
+                log = container.value.state.resolve("log/indexing-diagnostic"),
+                checkout = CheckoutFiles(root, foreign = listOf(target.gradleHome, target.storeRoot)),
+            )
     }
 }
 
