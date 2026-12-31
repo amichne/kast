@@ -69,7 +69,8 @@ class GradleHome(unittest.TestCase):
     def test_packs_allowed_paths_only(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             source, target = Path(temporary, "source"), Path(temporary, "store/shared/gradle")
-            allowed = ("wrapper/dists/g", "caches/modules-2/m.jar", "caches/9.9.4/transforms/t")
+            allowed = ("wrapper/dists/g", "caches/modules-2/m.jar", "caches/9.9.4/transforms/t",
+                       "caches/9.9.4/generated-gradle-jars/api.jar")
             private = ("gradle.properties", "init.d/i.gradle", "caches/9.9.4/cc-keystore/k", "caches/modules-2/modules-2.lock")
             for name in (*allowed, *private):
                 (source / name).parent.mkdir(parents=True, exist_ok=True)

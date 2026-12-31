@@ -10,7 +10,7 @@ description = "[network] Prepare the subject from nothing and export a baseline;
 run = "python3 experiments/mac-baseline/mac_baseline.py produce"
 
 ["mac-baseline:answer"]
-description = "[network] Answer with one arm, then edit, stop and open a sibling; --subject NAME --arm ARM --baseline DIR"
+description = "[network] Answer with one arm, then edit, stop and open a sibling; --subject NAME --arm ARM --baseline DIR --foreign DIR"
 run = "python3 experiments/mac-baseline/mac_baseline.py answer"
 
 ["mac-baseline:reject"]

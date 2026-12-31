@@ -2,7 +2,7 @@
 
     mac_baseline.py open     --subject S                    clone the subject and start the clock
     mac_baseline.py produce  --subject S --output DIR       prepare from nothing, export the baseline
-    mac_baseline.py answer   --subject S --arm ARM [--baseline DIR]
+    mac_baseline.py answer   --subject S --arm ARM [--baseline DIR] [--foreign DIR]
     mac_baseline.py reject   --baseline DIR --foreign DIR   require that wrong imports are refused
     mac_baseline.py report   DIR                            compare the evidence of all jobs
 
@@ -36,9 +36,9 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parents[1]
 # Allowed paths of a Gradle home. Everything else stays behind, above all `cc-keystore`,
 # `gradle.properties` and `init.d`, which can hold credentials or run code.
-CONTRACT_PARTS = ("wrapper/dists", "caches/modules-2", "caches/*/transforms")
-# Outputs of Gradle itself. The baseline contract omits them; a saved Gradle model can name their JARs.
-DERIVED_PARTS = ("caches/jars-*", "caches/*/generated-gradle-jars", "caches/*/kotlin-dsl")
+CONTRACT_PARTS = ("wrapper/dists", "caches/modules-2", "caches/*/transforms", "caches/*/generated-gradle-jars")
+# Other outputs of Gradle. The baseline contract omits them.
+DERIVED_PARTS = ("caches/jars-*", "caches/*/kotlin-dsl")
 ARTIFACT_HOSTS = (
     "repo.maven.apache.org", "repo1.maven.org", "plugins.gradle.org", "plugins-artifacts.gradle.org", "services.gradle.org",
     "downloads.gradle.org", "cache-redirector.jetbrains.com", "download.jetbrains.com", "www.jetbrains.com",
@@ -47,20 +47,35 @@ ARTIFACT_HOSTS = (
 )
 
 
+@dataclass(frozen=True)
+class Restored:
+    """The files of a baseline that an arm restores."""
+
+    gradle: tuple[str, ...]
+    index: str
+    foreign_gradle: bool = False
+
+
 class Arm(StrEnum):
     COLD = "cold"
-    INDEX = "index"  # contract paths of the Gradle home and the portable index: Gradle still imports the build
-    PROJECT = "project"  # contract and derived paths of the Gradle home, the index and the private Gradle model
+    INDEX = "index"  # contract paths and the portable index: Gradle still imports the build
+    MODEL = "model"  # contract paths, the index and the private Gradle model
+    PROJECT = "project"  # as MODEL, with the derived paths
+    LINUX_GRADLE = "linux-gradle"  # as INDEX, with a Gradle home that Linux produced
 
     @property
-    def gradle_files(self) -> tuple[str, ...]:
+    def restored(self) -> Restored | None:
         match self:
             case Arm.COLD:
-                return ()
+                return None
             case Arm.INDEX:
-                return ("gradle.tar.zst",)
+                return Restored(("gradle.tar.zst",), "index.zip")
+            case Arm.MODEL:
+                return Restored(("gradle.tar.zst",), "project.zip")
             case Arm.PROJECT:
-                return ("gradle.tar.zst", "derived.tar.zst")
+                return Restored(("gradle.tar.zst", "derived.tar.zst"), "project.zip")
+            case Arm.LINUX_GRADLE:
+                return Restored(("gradle.tar.zst",), "index.zip", foreign_gradle=True)
             case _:
                 assert_never(self)
 
@@ -112,7 +127,7 @@ class Kast:
         return run((self.executable, *arguments), checkout, self.environment)
 
     def prepare(self, checkout: Path) -> None:
-        """Import and index without a deadline. A one-shot query stops after 17 minutes, whatever the setting says."""
+        """Import and index the checkout, so that the phases separate this work from the query."""
         _ = self.run(checkout, "config", "show", "--workspace", str(checkout), "--json")
         _ = self.run(checkout, "workspace", "wait", "--workspace", str(checkout), "--wait", "indefinite")
 
@@ -302,7 +317,29 @@ def block_hosts() -> str:
     return "ARTIFACT_HOSTS_BLOCKED"
 
 
-def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | None) -> bool:
+def transforms(gradle: Path) -> int:
+    return len([path for path in gradle.glob("caches/*/transforms/*") if len(path.name) == 32])
+
+
+def restore(settings: Settings, kast: Kast, parts: Restored, baseline: Path, foreign: Path | None,
+            clock: Clock, document: dict[str, object]) -> None:
+    """Restore the baseline, then stop the artifact hosts, so that the first answer proves the baseline sufficient."""
+    if parts.foreign_gradle and foreign is None:
+        raise ExperimentError("USAGE: this arm needs --foreign")
+    source = foreign if parts.foreign_gradle and foreign is not None else baseline
+    archives = (*(source / name for name in parts.gradle), baseline / parts.index)
+    document["bytes"] = sizes(archives)
+    with clock.phase("import"):  # before the Gradle files, as in the baseline contract
+        document["import"] = json.loads(
+            kast.run(settings.checkout, "index", "import", "--input", str(archives[-1]), "--json"))
+    with clock.phase("extract"):
+        for archive in archives[:-1]:
+            unpack_gradle(archive, settings.gradle)
+    document["transforms restored"] = transforms(settings.gradle)
+    document["network"] = block_hosts()
+
+
+def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | None, foreign: Path | None) -> bool:
     started = float(settings.clock_file.read_text())
     clock = Clock(phases={"before": round(time.time() - started, 1)})
     document: dict[str, object] = {
@@ -316,21 +353,10 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | 
             with clock.phase("install"):
                 kast = install(settings.home, settings.build)
                 private_directory(settings.gradle)
-            match arm:
-                case Arm.COLD:
-                    pass
-                case Arm.INDEX | Arm.PROJECT:
-                    if baseline is None:
-                        raise ExperimentError("USAGE: this arm needs --baseline")
-                    document["bytes"] = sizes(tuple(baseline.iterdir()))
-                    with clock.phase("extract"):
-                        for archive in arm.gradle_files:
-                            unpack_gradle(baseline / archive, settings.gradle)
-                    with clock.phase("import"):
-                        document["import"] = json.loads(kast.run(
-                            settings.checkout, "index", "import", "--input", str(baseline / f"{arm.value}.zip"), "--json"))
-                case _:
-                    assert_never(arm)
+            if arm.restored is not None:
+                if baseline is None:
+                    raise ExperimentError("USAGE: this arm needs --baseline")
+                restore(settings, kast, arm.restored, baseline, foreign, clock, document)
             with clock.phase("prepare"):
                 kast.prepare(settings.checkout)
             with clock.phase("answer"):
@@ -338,6 +364,7 @@ def answer_arm(settings: Settings, subject: Subject, arm: Arm, baseline: Path | 
             document["firstAnswerSeconds"] = round(time.time() - started, 1)
             document["answer"] = view(first)
             document["host"] = host_facts(settings, settings.checkout)
+            document["transforms after"] = transforms(settings.gradle)
             checks["first answer is complete"] = isinstance(first, CompleteAnswer)
             if isinstance(first, CompleteAnswer):
                 lifecycle(settings, subject, kast, first, clock, checks, document)
@@ -364,7 +391,8 @@ def lifecycle(settings: Settings, subject: Subject, kast: Kast, first: CompleteA
         isinstance(second, CompleteAnswer) and first.difference(second) == ([subject.known_use], [added])
     )
     _ = edited.write_text(original)
-    document["network"] = block_hosts()
+    if "network" not in document:
+        document["network"] = block_hosts()
     _ = kast.run(settings.checkout, "stop", "--workspace", str(settings.checkout))
     with clock.phase("answer after stop"):
         resumed = kast.ask(settings.checkout, subject, subject.known_use)
@@ -389,7 +417,7 @@ def import_types(kast: Kast, checkout: Path, archive: Path) -> dict[str, object]
         mismatches, kind = [], "UNREADABLE"
     seeds = kast.home / ".local/share/kast-workspaces/shared/seeds"
     return {"status": done.status, "type": kind, "mismatches": sorted(mismatches),
-            "seeds": len(list(seeds.iterdir())) if seeds.is_dir() else 0,
+            "seeds": len([path for path in seeds.iterdir() if path.is_dir()]) if seeds.is_dir() else 0,
             "stdout": done.stdout[-1500:], "stderr": done.stderr[-1500:]}
 
 
@@ -406,9 +434,6 @@ def reject(settings: Settings, baseline: Path, foreign: Path) -> bool:
     _ = damaged.write_bytes(content)
     observed["damaged archive"] = import_types(kast, checkout, damaged)
     damaged.unlink()
-    link = settings.home.with_name(f"{settings.home.name}-link")
-    link.symlink_to(settings.home)
-    observed["home through a link"] = import_types(Kast(kast.executable, link), checkout, baseline / "index.zip")
     checks = {
         "another home names both paths": observed["other home"]["mismatches"] == ["GRADLE_HOME", "STORE_ROOT"],
         "a Linux index names only the storage": observed["other platform"]["mismatches"] == ["STORAGE"],
@@ -417,6 +442,10 @@ def reject(settings: Settings, baseline: Path, foreign: Path) -> bool:
     }
     accepted = import_types(kast, checkout, baseline / "index.zip")
     checks["the same archive is admitted at the equal home"] = accepted["status"] == 0 and accepted["seeds"] == 1
+    # An observation without an expectation: Kast resolves a linked home to the real one.
+    link = settings.home.with_name(f"{settings.home.name}-link")
+    link.symlink_to(settings.home)
+    observed["home through a link"] = import_types(Kast(kast.executable, link), checkout, baseline / "index.zip")
     write_evidence(settings, "reject", {"kind": "reject", "machine": describe(settings.home), "observed": observed,
                                         "accepted": accepted, "checks": checks})
     return all(checks.values())
@@ -478,6 +507,7 @@ def main(arguments: Sequence[str]) -> int:
         if name == "answer":
             _ = command.add_argument("--arm", type=Arm, choices=list(Arm), required=True)
             _ = command.add_argument("--baseline", type=Path)
+            _ = command.add_argument("--foreign", type=Path)
     rejecting = commands.add_parser("reject")
     _ = rejecting.add_argument("--baseline", type=Path, required=True)
     _ = rejecting.add_argument("--foreign", type=Path, required=True)
@@ -491,8 +521,8 @@ def main(arguments: Sequence[str]) -> int:
             case "produce":
                 passed = produce(Settings.read(), load_subject(subjects[selected.subject]), selected.output.resolve())
             case "answer":
-                baseline = None if selected.baseline is None else selected.baseline.resolve()
-                passed = answer_arm(Settings.read(), load_subject(subjects[selected.subject]), selected.arm, baseline)
+                passed = answer_arm(Settings.read(), load_subject(subjects[selected.subject]), selected.arm,
+                                    selected.baseline and selected.baseline.resolve(), selected.foreign and selected.foreign.resolve())
             case "reject":
                 passed = reject(Settings.read(), selected.baseline.resolve(), selected.foreign.resolve())
             case "report":

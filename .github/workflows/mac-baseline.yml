@@ -37,6 +37,7 @@ jobs:
         include:
           - { runner: macos-15, subject: kast }
           - { runner: macos-15, subject: kotlinpoet }
+          - { runner: ubuntu-24.04, subject: kast }
           - { runner: ubuntu-24.04, subject: kotlinpoet }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
@@ -51,7 +52,7 @@ jobs:
       - name: Install the task runner
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: java
+          install_args: java uv
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version
@@ -79,10 +80,10 @@ jobs:
     if: ${{ !cancelled() && vars.KAST_MACOS_CHECKS == 'true' }}
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
         subject: [kast, kotlinpoet]
-        arm: [project, index, cold]
+        arm: [project, index, cold, model, linux-gradle]
     runs-on: macos-15
     timeout-minutes: 90
     env:
@@ -97,7 +98,7 @@ jobs:
       - name: Install the task runner
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: java
+          install_args: java uv
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version
@@ -105,10 +106,10 @@ jobs:
       - if: matrix.arm != 'cold'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: baseline-${{ matrix.subject }}-macOS
-          path: build/mac-baseline/baseline
+          pattern: baseline-${{ matrix.subject }}-*
+          path: build/mac-baseline
       - if: matrix.arm != 'cold'
-        run: mise run mac-baseline:answer --subject "$SUBJECT" --arm "$ARM" --baseline build/mac-baseline/baseline
+        run: mise run mac-baseline:answer --subject "$SUBJECT" --arm "$ARM" --baseline "build/mac-baseline/baseline-$SUBJECT-macOS" --foreign "build/mac-baseline/baseline-$SUBJECT-Linux"
       - if: matrix.arm == 'cold'
         run: mise run mac-baseline:answer --subject "$SUBJECT" --arm "$ARM"
       - if: always()
