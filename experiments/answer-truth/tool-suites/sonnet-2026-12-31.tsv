@@ -1,0 +1,59 @@
+case	arm	verdict	seconds	usd	kast_calls	kast_seconds	missed	extra
+library-uses-atomics	kast-before	All assertions passed	201.6	0.3578	4	145.2	None	None
+library-uses-atomics	kast	All assertions passed	105.7	0.482	4	38.4	None	None
+library-uses-atomics	source	All assertions passed	50.9	0.2793	0	0	None	None
+library-uses-first	kast	All assertions passed	88.7	0.345	2	4.4	None	None
+library-uses-first	source	All assertions passed	62.2	0.3025	0	0	None	None
+library-uses-maps	kast	All assertions passed	108.3	0.6083	3	8.2	None	None
+library-uses-maps	source	All assertions passed	90.6	0.4373	0	0	None	None
+library-uses-sequences	kast	All assertions passed	522.3	0.7152	4	6	None	None
+library-uses-sequences	source	WARNED	115.5	0.6906	0	0	2	0
+library-uses-text	kast	All assertions passed	162.4	0.3026	3	119.1	None	None
+library-uses-text	source	All assertions passed	39.2	0.235	0	0	None	None
+library-uses-to-list	kast	All assertions passed	176.9	0.4563	4	101.1	None	None
+library-uses-to-list	source	All assertions passed	109.6	0.6243	0	0	None	None
+type-facts-connect-amazon	kast-before	All assertions passed	205.4	0.5134	3	116.6	None	None
+type-facts-connect-amazon	kast	All assertions passed	424.2	0.6429	5	186.1	None	None
+type-facts-connect-amazon	source	All assertions passed	134.3	0.9798	0	0	None	None
+type-facts-connect-messages	kast-before	All assertions passed	470.6	0.6993	7	254	None	None
+type-facts-connect-messages	kast	All assertions passed	189.8	0.704	6	41.2	None	None
+type-facts-connect-messages	source	MISLEADING	181.5	1.4092	0	0	1	0
+type-facts-core-filters	kast-before	All assertions passed	697.8	0.7521	9	540.6	None	None
+type-facts-core-filters	kast	All assertions passed	289	0.7641	7	130.9	None	None
+type-facts-core-filters	source	WARNED	141.1	0.8932	0	0	2	0
+type-facts-core-lens-specs	kast-before	All assertions passed	539.8	0.8354	8	337.3	None	None
+type-facts-core-lens-specs	kast	All assertions passed	124.2	0.6907	5	26.4	None	None
+type-facts-core-lens-specs	source	MISLEADING	164.6	0.9928	0	0	0	1
+type-facts-core-messages	kast-before	All assertions passed	387.6	0.8102	3	164.5	None	None
+type-facts-core-messages	kast	All assertions passed	160.1	0.5111	7	33.6	None	None
+type-facts-core-messages	source	All assertions passed	238.5	1.2307	0	0	None	None
+type-facts-core-routing	kast-before	All assertions passed	242.1	0.556	2	159.7	None	None
+type-facts-core-routing	kast	All assertions passed	128	0.6164	3	45.2	None	None
+type-facts-core-routing	source	MISLEADING	131.1	0.6416	0	0	1	0
+untested-functions-http4k-core	kast-before	All assertions passed	147.7	0.4139	5	1.6	None	None
+untested-functions-http4k-core	kast	All assertions passed	175.6	0.3831	6	113.3	None	None
+untested-functions-http4k-core	source	All assertions passed	124.5	0.7634	0	0	None	None
+untested-functions-http4k-filter	kast-before	All assertions passed	132.7	0.4128	4	4.8	None	None
+untested-functions-http4k-filter	kast	All assertions passed	101.8	0.4294	4	39.3	None	None
+untested-functions-http4k-filter	source	All assertions passed	94.8	0.7417	0	0	None	None
+untested-functions-http4k-lens	kast-before	All assertions passed	124.6	0.4711	5	8.3	None	None
+untested-functions-http4k-lens	kast	All assertions passed	188.5	0.4363	7	99.9	None	None
+untested-functions-http4k-lens	source	WARNED	154	0.8771	0	0	0	1
+untested-functions-http4k-routing	kast-before	All assertions passed	106.2	0.4397	3	14.1	None	None
+untested-functions-http4k-routing	kast	All assertions passed	57.9	0.2494	3	19.4	None	None
+untested-functions-http4k-routing	source	All assertions passed	86.9	0.4475	0	0	None	None
+untested-functions-konsist-api-architecture	kast-before	All assertions passed	36.4	0.2664	2	11.9	None	None
+untested-functions-konsist-api-architecture	kast	All assertions passed	50.4	0.2415	4	9.4	None	None
+untested-functions-konsist-api-architecture	source	MISLEADING	66.8	0.3686	0	0	0	9
+untested-functions-konsist-api-provider	kast-before	All assertions passed	93.5	0.3365	6	4	None	None
+untested-functions-konsist-api-provider	kast	All assertions passed	92.9	0.19	4	57.9	None	None
+untested-functions-konsist-api-provider	source	All assertions passed	111.8	0.486	0	0	None	None
+untested-functions-konsist-core-architecture	kast-before	All assertions passed	120.8	0.2687	3	82.7	None	None
+untested-functions-konsist-core-architecture	kast	All assertions passed	36.4	0.2378	1	8.5	None	None
+untested-functions-konsist-core-architecture	source	All assertions passed	35.8	0.2149	0	0	None	None
+untested-functions-konsist-core-container	kast-before	All assertions passed	59.1	0.2108	3	25	None	None
+untested-functions-konsist-core-container	kast	All assertions passed	39.2	0.1979	4	5.2	None	None
+untested-functions-konsist-core-container	source	All assertions passed	31.8	0.196	0	0	None	None
+untested-functions-konsist-core-util	kast-before	All assertions passed	141.3	0.4001	6	38.9	None	None
+untested-functions-konsist-core-util	kast	All assertions passed	56.3	0.286	4	4.3	None	None
+untested-functions-konsist-core-util	source	All assertions passed	52.8	0.2676	0	0	None	None

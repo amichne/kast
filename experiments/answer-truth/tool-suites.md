@@ -245,6 +245,44 @@ Each session gets a context of 272,000 tokens, because a larger request has anot
 
 A test that does not pass is no proof that there is no difference.
 
+### The result of the first run
+
+58 sessions on 31 December 2026, from 14:40 to 17:34 UTC, with the settings above and the harness of `67dbecf`. No session ran again.
+[The table](tool-suites/sonnet-2026-12-31.tsv) has each session.
+
+**Kast saved no time against source tools. It gave a trusted answer in 21 of 21 cases, and source tools did in 12 of 21.**
+
+| Measure | `kast` / `kast-before`, 16 cases | `kast` / `source`, 21 cases |
+| --- | --- | --- |
+| 1, 2. Faster sessions | 12 of 16, p = 0.04: **not shown** (13 needed) | 6 of 21, p = 0.99: **not shown** |
+| Total session time | 37 min / 62 min, ratio 0.60 | 55 min / 37 min, ratio 1.48 |
+| 3. Trusted answers | 16 / 16 | 21 / 12: 9 cases for `kast`, none against, p = 0.002 |
+| 4. Cost | $7.06 / $7.74, ratio 0.91, cheaper in 10 | $9.49 / $13.08, ratio 0.73, cheaper in 13 |
+
+- **Time for each suite**, `kast` / `kast-before`: `type-facts` 22 / 42 min, `untested-functions` 13 / 16, `library-uses-atomics` 2 / 3. `kast` / `source`:
+  `type-facts` 22 / 17 min, `untested-functions` 13 / 13, `library-uses` 19 / 8.
+- **For each trusted answer**, `kast` took $0.45 and 156 s, `kast-before` $0.48 and 232 s, and `source` $1.09 and 185 s.
+- **Kast calls:** a `kast` session made 1 to 7 calls, median 4, and spent 33% of its time in Kast, median 38 s. A `kast-before` session made 2 to 9,
+  median 4, and spent 51% in Kast, median 61 s. No `source` session called Kast.
+- **Measure 3 makes no claim** in this run, because the plan made none. [The repeat](#repeat-the-plan) tests it.
+
+The 9 answers of `source` that were not trusted:
+
+| Case | Verdict | Missed | Extra |
+| --- | --- | --- | --- |
+| `type-facts-connect-messages` | misleading | `connect/ai/azure/fake/.../endpoints.kt:79` | |
+| `type-facts-core-lens-specs` | misleading | | `core/core/.../lens/lensSpec.kt:419` |
+| `type-facts-core-routing` | misleading | `core/api/graphql/.../routing/GraphQLPlayground.kt:14` | |
+| `untested-functions-konsist-api-architecture` | misleading | | 9 functions of `KoArchitectureAssertion.kt` |
+| `type-facts-core-filters` | warned | `ContractRouteMatcher.kt:132`, `clientFilterExtensions.kt:256` | |
+| `untested-functions-http4k-lens` | warned | | `core/core/.../lens/extractInject.kt:36` |
+| `library-uses-sequences` | warned | `core/testing/servirtium/.../traffic/extensions.kt:107` and `:115` | |
+| `untested-functions-konsist-api-provider` | cautious: exact, not called complete | | |
+| `type-facts-core-messages` | cautious | | |
+
+**Harness repairs, both before a paid session:** the query that warms the Host accepts exit 10 (`67dbecf`), and block `before-2` started twice, because
+a commit to the plan changed the checkout of the run and the harness stopped with `RUN_CHANGED` before its first session.
+
 ### Repeat: the plan
 
 Written on 31 December 2026, after block `pairs` of the first run and before the repeat starts. In that block, 21 of 21 `kast` answers were
