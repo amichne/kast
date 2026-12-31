@@ -724,6 +724,18 @@ done
         self.assertTrue(list((layers / "modules").rglob("sample.jar")))
         self.assertFalse(list(layers.rglob("kast-read-only")))
 
+    def test_a_cold_producer_creates_the_shared_gradle_home_as_a_private_directory(self) -> None:
+        """Kast rejects a shared Gradle home that Gradle created with the umask of the shell."""
+        self.installed_checkout()
+        self.command("gradlew", """
+stat -c '%a' "$(dirname "$GRADLE_USER_HOME")" "$GRADLE_USER_HOME" > "$HOME/modes"
+exit 7
+""")
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertEqual((self.home / "modes").read_text().split(), ["700", "700"])
+
     def test_the_combined_transform_budget_blocks_publication(self) -> None:
         self.installed_checkout()
         self.command("gradlew", """
