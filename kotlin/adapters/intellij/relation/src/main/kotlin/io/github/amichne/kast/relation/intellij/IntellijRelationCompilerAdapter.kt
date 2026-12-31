@@ -201,7 +201,12 @@ internal class IntellijRelationCompilerQuery(
                         when (val found = projection.subject(scopes.subject, request.subject)) {
                             is IntellijRelationSubjectLookup.Found ->
                                 when (val ofKind = found.admitKind(request.meaning)) {
-                                    is IntellijRelationSubjectLookup.Found -> ofKind.admitBinary(request.meaning)
+                                    is IntellijRelationSubjectLookup.Found ->
+                                        when (val inJava = projection.admitKotlinForm(ofKind, request.meaning)) {
+                                            is IntellijRelationSubjectLookup.Found ->
+                                                inJava.admitBinary(request.meaning)
+                                            is IntellijRelationSubjectLookup.Rejected -> inJava
+                                        }
                                     is IntellijRelationSubjectLookup.Rejected -> ofKind
                                 }
                             is IntellijRelationSubjectLookup.Rejected -> found
