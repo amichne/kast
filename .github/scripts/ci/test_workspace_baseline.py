@@ -591,6 +591,19 @@ class RetentionTest(unittest.TestCase):
         self.assertEqual(result, publication.Pruned(deleted=3, failed=1, foreign=0))
         self.assertEqual(left, self.complete(stuck, channel))
 
+    def test_an_index_that_github_does_not_delete_keeps_a_baseline_that_it_names(self) -> None:
+        inner = self.add("1" * 40, 90, tag("1"))
+        newest = self.add("2" * 40, 80, tag("2"))
+        entry = {"digest": inner, "annotations": {publication.ANNOTATION + "platform": "linux/amd64"}}
+        content = {"mediaType": publication.INDEX, "manifests": [entry], "annotations": SOURCE}
+        outer = self.store.put(json.dumps(content).encode())
+        number = len(self.versions)
+        self.versions.append(publication.Version(number, outer, NOW - timedelta(days=99), ()))
+        result, left = self.prune(fixed=(number,))
+        self.assertEqual(result, publication.Pruned(deleted=0, failed=1, foreign=0))
+        self.assertEqual(left, {outer} | self.complete(inner, newest))
+        self.assertEqual(self.prune()[1], self.complete(newest))
+
     def test_a_tag_that_github_does_not_list_yet_keeps_its_baseline(self) -> None:
         late = self.add("1" * 40, 3)
         self.store.documents["latest"] = self.store.documents[late]
