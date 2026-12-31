@@ -1,10 +1,27 @@
 # Results
 
-Each directory holds the evidence files of one workflow run and has its number. This command prints the comparison again:
+Each directory with a number holds the evidence files of the workflow run with that number. This command prints the comparison again:
 
 ```sh
 mise run mac-baseline:report experiments/mac-baseline/results/52986629870
 ```
+
+## A developer's Mac, 2026-12-31
+
+`developer-mac-2026-12-31` holds one trial of KotlinPoet's `model` arm on a MacBook Pro: Apple M1 Max, 10 processors, 32 GB, macOS 26.5.2. Its account is not the account of the hosted Mac that produced the baseline in [run 53001798907](https://github.com/amichne/kast/actions/runs/53001798907). Producer and consumer used the published Kast build 0.0.6487. The developer's own Kast 0.0.6083 stayed installed, and its folders did not change.
+
+The first answer is complete and equal to the cold answer of run 52986629870. The answers after an edit, after a stop and in a sibling worktree pass too. IntelliJ queued no library file and no JDK file for indexing.
+
+| Part of the time to the first answer | Seconds |
+| --- | --- |
+| Before the installation, mostly the download of the baseline | 34.8 |
+| Installation of Kast | 47.2 |
+| Restore of the index and the Gradle files | 4.3 |
+| Preparation | 8.4 |
+| Query | 6.5 |
+| Total | 101.3 |
+
+This trial has the limit of [issue 2110](https://github.com/amichne/kast/issues/2110): the workspace lacks KotlinPoet's common libraries, and the question does not need them. The network was open, so the trial does not show an offline restore. The recorded swap belongs to the whole computer.
 
 ## Run 52995153443, 2026-12-31
 
