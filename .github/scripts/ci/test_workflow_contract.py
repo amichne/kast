@@ -45,8 +45,11 @@ class WorkflowContractTest(unittest.TestCase):
     def test_task_step_with_arguments_is_admitted(self) -> None:
         self.assertEqual([], failures(job('mise run ci:check --base "$BASE_SHA"'), TASK))
 
-    def test_summary_suffix_is_admitted(self) -> None:
-        self.assertEqual([], failures(job("'mise run ci:check | tee -a \"$GITHUB_STEP_SUMMARY\"'"), TASK))
+    def test_summary_pipe_needs_a_shell_with_pipefail(self) -> None:
+        piped = job("'mise run ci:check | tee -a \"$GITHUB_STEP_SUMMARY\"'")
+        self.assertEqual([contract.Failure.HIDDEN_FAILURE], failures(piped, TASK))
+        self.assertEqual([contract.Failure.HIDDEN_FAILURE], failures(piped + "        shell: sh\n", TASK))
+        self.assertEqual([], failures(piped + "        shell: bash\n", TASK))
 
     def test_inline_command_is_rejected(self) -> None:
         self.assertEqual(
