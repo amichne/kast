@@ -79,7 +79,7 @@ The workflow compiles both subjects again and fails when a key differs.
 
 `report` gives each time, the median and the range. It is a full result only when each planned trial is `MATCHED` and none of these problems exists:
 
-- The trials differ in design, harness or Kast build, or those of one platform in runner image, number of cores or by more than 5% in memory, or those of one row in sources or key. The report then gives each time and no median.
+- The trials differ in design, harness or Kast build, or those of one platform in runner image, number of cores or by more than 5% in memory, or those of one subject and revision in sources or key. The report then gives each time and no median.
 - A trial is absent, or it comes from a second attempt of the run.
 - The Host did not start from the index that the arm names in `startsFrom`. The verdict is `WRONG_START`, so a restore that fell back to a cold start has no time.
 - A control, a build check or the check of the keys failed or has no result.

@@ -61,7 +61,7 @@ class Trial:
     conditions: Mapping[str, str]
     # What must be equal in every trial of one platform.
     equipment: Mapping[str, str]
-    # What must be equal in every trial of one cell.
+    # What must be equal in every trial of one subject and revision, also between arms and platforms.
     sources: Mapping[str, str]
     # The index that the Host started from, and what the restore says about each component.
     seed: str
@@ -289,8 +289,8 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     for name in sorted({item.cell.platform for item in trials}):
         mixed += differences(f"all trials on {name}", [item.equipment for item in trials if item.cell.platform == name])
         mixed += memory_differences(f"all trials on {name}", [item for item in trials if item.cell.platform == name])
-    for cell, found in cells.items():
-        mixed += differences(str(cell), [item.sources for item in found])
+    for question in sorted({(item.cell.subject, item.cell.revision) for item in trials}):
+        mixed += differences(" ".join(question), [item.sources for item in trials if (item.cell.subject, item.cell.revision) == question])
     expected = planned(design, wanted)
     equipment = {
         name: sorted({f"{item.equipment['machine']}, image `{item.equipment['runner image']}`" for item in trials if item.cell.platform == name})

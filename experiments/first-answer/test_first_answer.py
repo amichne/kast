@@ -461,6 +461,12 @@ class ReportTest(unittest.TestCase):
             manifest = json.loads((directory / "manifest.json").read_text())
             (directory / "manifest.json").write_text(json.dumps({**manifest, "rateLimited": True}))
 
+        def another_key(directory: Path) -> None:
+            for path in directory.parent.glob("linux-x64-kotlinpoet-edit-*"):
+                manifest = json.loads((path / "manifest.json").read_text())
+                if manifest["arm"] == "warm":
+                    (path / "manifest.json").write_text(json.dumps({**manifest, "subject": {**manifest["subject"], "keySha256": "other"}}))
+
         def stale(directory: Path) -> None:
             manifest = directory / "manifest.json"
             manifest.write_text(manifest.read_text().replace("MATCHED", "STALE"))
@@ -479,6 +485,7 @@ class ReportTest(unittest.TestCase):
             self.assertIn("**NOT_SHOWN**: linux-x64 kotlinpoet edit has a time of `warm` that is not below", verdict(slow))
             self.assertIn("HTTP 429", verdict(limited))
             self.assertIn("the result is not full", verdict(stale))
+            self.assertIn("the result is not full", verdict(another_key))
             self.assertIn("**FASTER** in every row", verdict(one_on_another_cloud))
             self.assertIn("**NOT_SHOWN**: linux-x64 kotlinpoet edit has no processor of one cloud", verdict(all_on_another_cloud))
 
