@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "kind": "KAST_WORKSPACE_BASELINE",
+  "producer": {
+    "kastVersion": "0.0.1",
+    "kastRevision": "90bd547c3f24a6af5f8fa53fff36b447eadd8b86"
+  },
+  "source": {
+    "repository": "https://example.com/project",
+    "revision": "15b91f44bd6b5d5130db41e618f9bd5eafc9f945"
+  },
+  "storage": {
+    "platform": "linux-x86_64",
+    "platformBuild": "263.8311.190",
+    "distributionSha256": "30eac75e89954ac893a984cd68160cece40fdab7e591934663e4daa1d51531b9"
+  },
+  "indexFormat": 1,
+  "paths": {
+    "storeRoot": "/root/.local/share/kast-workspaces",
+    "gradleHome": "/root/.local/share/kast-workspaces/shared/gradle"
+  },
+  "gradle": {
+    "version": "9.9.4",
+    "distributionUrl": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip"
+  },
+  "buildInputs": "0282cd5205938b284c2f69a58ba3c69f2d0697976fc38fbf4e35d52656802147",
+  "blobs": [
+    {
+      "kind": "GRADLE_DISTRIBUTION",
+      "digest": "sha256:ab50333caf6d07abc9a20616a66c0fc7617d636e4c218699673f92ae45e420d5",
+      "bytes": 137969108,
+      "expandedBytes": 152115160,
+      "entries": 731,
+      "content": "d9a9f26ac1c03be87de3809fa0fae1eb3db1baa453c4f99782b39991eedf7a6a"
+    },
+    {
+      "kind": "GRADLE_MODULES",
+      "digest": "sha256:ecbb21a9769e044630745bf6ee4244e5b4d0ff8299e49cd3da745860471159d3",
+      "bytes": 1341068123,
+      "expandedBytes": 1719471067,
+      "entries": 9851,
+      "content": "fd5552f04c2eda482b9ba082aa1566557d8b6048853b2078d215c43eb51d5490"
+    },
+    {
+      "kind": "GRADLE_TRANSFORMS",
+      "digest": "sha256:884b22c509031844cb88d768a92a0198cedf7671abf8180f9e2a494fb4e1cf87",
+      "bytes": 63427645,
+      "expandedBytes": 259427883,
+      "entries": 1945,
+      "content": "1bf866d962fe0574c50f958c1b5128768ad3cd2b3900e83341e82554ef2eca9e"
+    },
+    {
+      "kind": "WORKSPACE_INDEX",
+      "digest": "sha256:3f06e0b20dff3238ed5a4cb22019ded8f81ba9270828122f666d0cdeb2efb361",
+      "bytes": 77933296,
+      "expandedBytes": 257518695,
+      "entries": 934,
+      "content": "3f06e0b20dff3238ed5a4cb22019ded8f81ba9270828122f666d0cdeb2efb361"
+    }
+  ]
+}

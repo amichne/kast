@@ -3,7 +3,7 @@ package io.github.amichne.kast.distribution.contract.baseline
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The version of every baseline document. A reader admits only its own version. */
+/** The version of every baseline document but the manifest. A reader admits only its own version. */
 const val BASELINE_SCHEMA_VERSION: Int = 1
 
 /** One independently transferred part of a workspace baseline. */
@@ -12,6 +12,9 @@ enum class BaselineComponentKind {
     GRADLE_DISTRIBUTION,
     GRADLE_MODULES,
     GRADLE_GENERATED_JARS,
+
+    /** The JDKs that Gradle downloaded for the toolchains of a build. */
+    GRADLE_JDKS,
     GRADLE_TRANSFORMS,
     WORKSPACE_INDEX,
 }

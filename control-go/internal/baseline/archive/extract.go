@@ -60,6 +60,9 @@ func Extract(ctx context.Context, r io.Reader, staging string, s Selection, limi
 	if err := x.members(); err != nil {
 		return Summary{}, err
 	}
+	if err := x.completeJdks(); err != nil {
+		return Summary{}, err
+	}
 	// The read to the end also compares the checksum of the gzip stream.
 	if n, err := io.ReadFull(x.expanded, make([]byte, 1)); n != 0 {
 		return Summary{}, reject(MalformedArchive, "", "data follows the end of the archive")
@@ -188,6 +191,9 @@ func (x *extractor) admit(header *tar.Header) (entry, error) {
 			return entry{}, reject(OutsideSelection, name, "%s", reason)
 		}
 	}
+	if x.selection.isJdk(name) && admitted.kind != directoryKind {
+		return entry{}, reject(OutsideSelection, name, "it is not the directory of a JDK")
+	}
 	if x.kinds[name] != 0 {
 		return entry{}, reject(DuplicateEntry, name, "it is in the archive twice")
 	}
@@ -211,6 +217,22 @@ func (x *extractor) admit(header *tar.Header) (entry, error) {
 		return entry{}, reject(TooManyBytes, name, "the manifest declares %d bytes", x.limits.ExpandedBytes)
 	}
 	return admitted, nil
+}
+
+// completeJdks requires the marker of Gradle in each JDK, as Pack does.
+func (x *extractor) completeJdks() error {
+	marked := map[string]bool{}
+	for _, entry := range x.entries {
+		if entry.kind == fileKind {
+			marked[x.selection.marksJdk(entry.path)] = true
+		}
+	}
+	for _, entry := range x.entries {
+		if x.selection.isJdk(entry.path) && !marked[entry.path] {
+			return reject(OutsideSelection, entry.path, "Gradle did not complete this JDK")
+		}
+	}
+	return nil
 }
 
 // usable are the bits that an entry of this kind must have.

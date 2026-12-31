@@ -74,11 +74,17 @@ func gradleHome(t *testing.T) string {
 	plant(t, home, "caches/9.9.4/transforms/k/transformed/a.jar", "transformed", 0o644, stamp)
 	plant(t, home, "caches/9.9.4/generated-gradle-jars/gradle-api-9.9.4.jar", "generated", 0o644, stamp)
 	plant(t, home, "caches/9.9.4/generated-gradle-jars/generated-gradle-jars.lock", "lock", 0o644, stamp)
+	for _, name := range []string{"temurin-21/.ready", "temurin-21/legal/java.base/LICENSE", "older-17/jdk-17.0.9+9/provisioned.ok",
+		"partial-11/bin/java", "download.tar.gz", "temurin-21.reserved.lock"} {
+		plant(t, home, "jdks/"+name, "", 0o644, stamp)
+	}
+	plant(t, home, "jdks/temurin-21/bin/java", "launcher", 0o755, stamp)
 	plant(t, home, "gradle.properties", "token=secret", 0o600, stamp)
 	plant(t, home, "init.d/evil.gradle", "secret", 0o600, stamp)
 	for link, target := range map[string]string{
 		modules + "/files-2.1/current":        "org.a/a/1",
 		modules + "/files-2.1/org.a/a/latest": "../../current/c0/a-1.jar",
+		"jdks/temurin-21/legal/LICENSE":       "java.base/LICENSE",
 	} {
 		if err := os.Symlink(target, filepath.Join(home, link)); err != nil {
 			t.Fatal(err)
@@ -157,8 +163,9 @@ func TestARoundTripKeepsTheComponentAndNothingElse(t *testing.T) {
 		Distribution:  {"gradle-9.9.4-bin/h/gradle-bin.zip ", "gradle-9.9.4-bin/h/gradle-bin.zip.lck ", "gradle-9.9.4-bin/h/gradle-bin.zip.part "},
 		Modules:       {"modules-2.lock ", "gc.properties "},
 		GeneratedJars: {"generated-gradle-jars.lock "},
+		Jdks:          {"partial-11", "download.tar.gz ", "temurin-21.reserved.lock "},
 	}
-	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars} {
+	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks} {
 		selection := selected(t, component)
 		raw, summary := packed(t, home, selection)
 		staging := t.TempDir()
@@ -316,12 +323,12 @@ func TestSelectAcceptsOneSafeVersionPart(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"", ".", "..", "../..", "a/b", "/9", `9\9`, "9\n", "9\x00", strings.Repeat("9", 256)} {
-		for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars} {
+		for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks} {
 			_, err := Select(component, bad)
 			rejected(t, err, SelectionInvalid)
 		}
 	}
-	for _, unknown := range []Component{0, GeneratedJars + 1} {
+	for _, unknown := range []Component{0, Jdks + 1} {
 		_, err := Select(unknown, version)
 		rejected(t, err, SelectionInvalid)
 	}
@@ -631,7 +638,7 @@ func TestComponentsShareOneStagingDirectory(t *testing.T) {
 		summary   Summary
 	}
 	var parts []part
-	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars} {
+	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks} {
 		selection := selected(t, component)
 		raw, summary := packed(t, home, selection)
 		parts = append(parts, part{selection, raw, summary})
@@ -808,6 +815,11 @@ func TestExtractRefusesTheUnknownPartsOfAComponent(t *testing.T) {
 		"properties":              {Distribution, append(release, file(dists+"/gradle-9.9.4-bin/gradle.properties", "x"))},
 		"link": {Distribution, []member{directory(dists), directory(dists + "/gradle-9.9.4-bin"),
 			symlink(dists+"/gradle-9.9.4-bin/init.d", "conf")}},
+		"partial JDK":       {Jdks, []member{directory("jdks"), directory("jdks/a"), file("jdks/a/java", "x")}},
+		"misplaced marker":  {Jdks, []member{directory("jdks"), directory("jdks/a"), file("jdks/a/provisioned.ok", "")}},
+		"marker of a JDK":   {Jdks, []member{directory("jdks"), directory("jdks/a"), directory("jdks/a/.ready")}},
+		"download of a JDK": {Jdks, []member{directory("jdks"), file("jdks/a.tar.gz", "x")}},
+		"link beside a JDK": {Jdks, []member{directory("jdks"), symlink("jdks/a", "b")}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := Extract(t.Context(), bytes.NewReader(compressed(t, framed(t, test.members...))), t.TempDir(),

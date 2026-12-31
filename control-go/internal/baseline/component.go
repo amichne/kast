@@ -13,7 +13,8 @@ const (
 // gradleComponents are the parts of a Gradle home that a baseline can hold, each after those that it needs.
 var gradleComponents = []wire.BaselineComponentKind{
 	wire.BaselineComponentKindGradleDistribution, wire.BaselineComponentKindGradleModules,
-	wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleTransforms,
+	wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleJdks,
+	wire.BaselineComponentKindGradleTransforms,
 }
 
 func mediaType(kind wire.BaselineComponentKind) string {
@@ -33,6 +34,8 @@ func selection(kind wire.BaselineComponentKind, gradleVersion string) (archive.S
 		component = archive.Modules
 	case wire.BaselineComponentKindGradleGeneratedJars:
 		component = archive.GeneratedJars
+	case wire.BaselineComponentKindGradleJdks:
+		component = archive.Jdks
 	case wire.BaselineComponentKindGradleTransforms:
 		component = archive.Transforms
 	case wire.BaselineComponentKindWorkspaceIndex:

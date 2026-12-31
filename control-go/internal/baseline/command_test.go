@@ -179,7 +179,7 @@ func TestARefusalHasADocumentWithEveryReason(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
-	if last := result.Plan.Candidates[4]; result.Plan.Decision != wire.BaselineDecisionRefuse ||
+	if last := result.Plan.Candidates[len(result.Plan.Candidates)-1]; result.Plan.Decision != wire.BaselineDecisionRefuse ||
 		last.Rejections[0].Reason != wire.BaselineMismatchStoreRoot {
 		t.Errorf("the document is %+v", result)
 	}

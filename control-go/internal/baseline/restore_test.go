@@ -27,6 +27,8 @@ var wholeFiles = map[string]string{
 	"caches/modules-2/files-2.1/org.example/lib/1.0/sha/lib.jar":  "library",
 	"caches/9.9.4/generated-gradle-jars/gradle-api-9.9.4.jar":     "api",
 	"caches/9.9.4/transforms/0123/transformed/lib.jar":            "transformed",
+	"jdks/temurin-21/bin/java":                                    "java",
+	"jdks/temurin-21/.ready":                                      "",
 }
 
 func plant(t *testing.T, root string, files map[string]string) {
@@ -165,7 +167,7 @@ func newFixture(t *testing.T) *fixture {
 		case wire.BaselineComponentKindGradleTransforms:
 			requires = []wire.BaselineComponentKind{wire.BaselineComponentKindGradleModules}
 		case wire.BaselineComponentKindGradleDistribution, wire.BaselineComponentKindGradleModules,
-			wire.BaselineComponentKindGradleGeneratedJars:
+			wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleJdks:
 		}
 		p.assessment.Candidates = append(p.assessment.Candidates,
 			wire.NewBaselineCandidate(blob, requires, []wire.BaselineRejection{}))
@@ -256,7 +258,7 @@ func requireRefusal(t *testing.T, err error, observation wire.BaselineObservatio
 func TestARestoreIsCompleteAndASecondOneTransfersNothing(t *testing.T) {
 	f := newFixture(t)
 	first := f.must(t, wire.BaselineModeRequired)
-	if first.plan.Decision != wire.BaselineDecisionReuse || first.receipt.Donor != "donor" || len(first.receipt.Restored) != 5 {
+	if first.plan.Decision != wire.BaselineDecisionReuse || first.receipt.Donor != "donor" || len(first.receipt.Restored) != 6 {
 		t.Errorf("the restore ended with %+v", first)
 	}
 	f.requireFiles(t, wholeFiles)
@@ -308,7 +310,7 @@ func TestAnInterruptedCommitIsFinishedWithoutTheBaseline(t *testing.T) {
 		// The interrupted process can also have written a part of its receipt.
 		plant(t, f.store.directory, map[string]string{stagingPrefix + "older/part": "x"})
 		result := f.must(t, wire.BaselineModeRequired)
-		if len(result.receipt.Restored) != 5 || result.receipt.Id != journal.Receipt.Id {
+		if len(result.receipt.Restored) != 6 || result.receipt.Id != journal.Receipt.Id {
 			t.Errorf("after %d moves the restore ended with %+v", moved, result.receipt)
 		}
 		f.requireFiles(t, wholeFiles)
@@ -340,7 +342,7 @@ func TestAComponentWithoutAFileIsNoPartOfTheBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(blobs) != 4 || len(layers) != 4 || slices.ContainsFunc(blobs, func(blob wire.BaselineBlob) bool {
+	if len(blobs) != 5 || len(layers) != 5 || slices.ContainsFunc(blobs, func(blob wire.BaselineBlob) bool {
 		return blob.Kind == wire.BaselineComponentKindGradleGeneratedJars
 	}) {
 		t.Errorf("the baseline has %+v", blobs)
@@ -394,7 +396,7 @@ func TestADisplacedIndexLeavesTheGradleFiles(t *testing.T) {
 			Detail: string(wire.BaselineMismatchWorkspaceExists)}
 	}
 	result := f.must(t, wire.BaselineModeAuto)
-	if result.receipt.Donor != "" || len(result.receipt.Restored) != 4 || len(result.receipt.Rejected) != 1 ||
+	if result.receipt.Donor != "" || len(result.receipt.Restored) != 5 || len(result.receipt.Rejected) != 1 ||
 		result.receipt.Rejected[0].Rejections[0].Reason != wire.BaselineMismatchWorkspaceExists {
 		t.Errorf("the receipt is %+v", result.receipt)
 	}
@@ -432,6 +434,8 @@ func TestAnOccupiedTargetIsNeverReplaced(t *testing.T) {
 		"caches/modules-2/own": "local",
 		"wrapper/dists/gradle-9.9.4-bin/hash/gradle-9.9.4/bin/gradle": "#!/bin/sh\n",
 		"caches/9.9.4/generated-gradle-jars/gradle-api-9.9.4.jar":     "api",
+		"jdks/temurin-21/bin/java":                                    "java",
+		"jdks/temurin-21/.ready":                                      "",
 	})
 	f.requireSettled(t)
 }
@@ -443,7 +447,7 @@ func TestATargetThatAppearsAfterTheImportDropsTheIndexFromTheReceipt(t *testing.
 		return wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeInstalled, Donor: "donor"}
 	}
 	result := f.must(t, wire.BaselineModeAuto)
-	if result.receipt.Donor != "" || len(result.receipt.Restored) != 2 || len(result.receipt.Rejected) != 3 {
+	if result.receipt.Donor != "" || len(result.receipt.Restored) != 3 || len(result.receipt.Rejected) != 3 {
 		t.Errorf("the receipt is %+v", result.receipt)
 	}
 	f.requireSettled(t)
@@ -546,7 +550,7 @@ func TestAnIncompatibleComponentIsNotTransferred(t *testing.T) {
 	requireRefusal(t, err, wire.BaselineObservationPartlyCompatible)
 	f.requireFiles(t, map[string]string{})
 	result := f.must(t, wire.BaselineModeAuto)
-	if len(result.receipt.Restored) != 3 || f.product.imports != 0 {
+	if len(result.receipt.Restored) != 4 || f.product.imports != 0 {
 		t.Errorf("the receipt is %+v", result.receipt)
 	}
 }
@@ -621,7 +625,7 @@ func TestAStoreInUseIsBusyAndTheNextRunFinishes(t *testing.T) {
 		t.Fatalf("the second error is %v, want %s", err, StoreBusy)
 	}
 	f.product.importing = installed
-	if result := f.must(t, wire.BaselineModeRequired); len(result.receipt.Restored) != 5 {
+	if result := f.must(t, wire.BaselineModeRequired); len(result.receipt.Restored) != 6 {
 		t.Errorf("the receipt is %+v", result.receipt)
 	}
 	f.requireFiles(t, wholeFiles)
