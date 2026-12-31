@@ -10,6 +10,7 @@ GitHub removes the artifacts of a run after 90 days. This directory keeps the me
 Each record has these files:
 
 - `report.md` is the unchanged report of the run.
+- `stages.md`, in `2026-12-31-linux-arms`, divides the time of a restored start into its stages.
 - `trials/` has the unchanged `manifest.json` of each trial, and the results of the controls and the builds where they ran.
 - `host-logs/` has the Host log of the first trial of each project on `base`, for the arms that the record adds, compressed with `gzip`.
 
