@@ -61,6 +61,7 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 
 - [intellij/](intellij/) - the single active runtime module, native fixtures, and plugin resources.
 - [Workspace refresh](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/) - explicit asynchronous workspace refresh.
+- [Index shards](spikes/index-shards/AGENTS.md) - a [spike](../../guidance/spikes.md) that no product code uses.
 - [Project lifecycle](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/) - IDE project lifecycle coordination.
 
 ## Entry Points

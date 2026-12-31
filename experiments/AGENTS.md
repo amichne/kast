@@ -20,6 +20,9 @@ x-slopsentral-claims: |
 
 # Experiments and evidence
 
+An [experiment](../guidance/glossary.md) supports a sentence that Kast states in public, so it needs a plan, an independent answer key and a computed range.
+Work that only helps us decide on a feature is a [spike](../guidance/spikes.md). It has its own name, place and register, and the check refuses it here.
+
 ## Keep one record
 
 Each experiment has one record, the newest, and Git holds the older ones.
@@ -64,10 +67,3 @@ Each program states its inputs and commands in its own usage text. Agent session
 ## Measure the Host
 
 Use [host work](host-work/AGENTS.md) for a performance change. It counts work and starts no agent.
-
-## Study a baseline
-
-Two studies support the design of workspace baselines. No page states their numbers.
-
-- [Incremental baselines](incremental-baseline/AGENTS.md) shows what one change of a repository invalidates.
-- [Index shards](index-shards/AGENTS.md) shows why the index stays one archive.

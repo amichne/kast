@@ -2,15 +2,10 @@
 
     lab.py produce --subject S --scenario N --out DIR [--from LAYOUT] [--machine NAME]
     lab.py trial   --subject S --scenario N --base LAYOUT --out DIR
-    lab.py chain   --subject S --base LAYOUT --out DIR
-    lab.py present --subject S --base LAYOUT --other LAYOUT --out DIR
-    lab.py compare BASE OTHER
-    lab.py report  DIR...
+    lab.py report  TRIAL_JSON...
 
 `base` is the scenario without a change. `trial` does three things with one change, each with its own observations:
 a consumer restores the base baseline, the same machine produces again, and a machine without a baseline does both.
-`chain` repeats a production that starts from the baseline before it, and shows how the baseline grows.
-`present` restores one baseline, then asks what another one would transfer to the same machine.
 
 Settings, required:
     LAB           directory for machines and checkouts, on a file system that supports overlayfs
@@ -37,7 +32,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import IO, cast
 
-from scenarios import NOTHING, SUBJECTS, Kind, Scenario, ScenarioError, Subject, both
+from scenarios import NOTHING, SUBJECTS, Kind, Scenario, ScenarioError, Subject
 
 HERE = Path(__file__).resolve().parent
 STORE = Path(".local/share/kast-workspaces")
@@ -388,62 +383,6 @@ def trial(name: str, scenario_name: str, base: Layout, out: Path) -> dict[str, o
     return result
 
 
-def chain(name: str, base: Layout, out: Path) -> dict[str, object]:
-    """Produce again and again, each time on a new machine that starts from the baseline before."""
-    subject = SUBJECTS[name]
-    lab = Path(setting("LAB"))
-    label = f"{name}-chain"
-    # One path for each generation, as a workflow has. The index would else keep the sources of each earlier path.
-    checkout = lab / "checkouts" / label
-    (out / "layouts").mkdir(parents=True, exist_ok=True)
-    generations: list[dict[str, object]] = []
-    before = base
-    for number, _ in enumerate(subject.chain, 1):
-        edits = both(*(subject.scenarios[one].edit for one in subject.chain[:number]))
-        shutil.rmtree(checkout, ignore_errors=True)
-        _ = check_out(subject, name, Scenario(edits, NOTHING), checkout)
-        with Machine(f"{label}-{number}", out) as machine:
-            source = ("--workspace", str(checkout), "--from", f"oci:{before.directory}", "--json")
-            prepared = machine.run("prepare", "kast", "workspace", "prepare", *source)
-            answer = ask(machine, subject, checkout)
-            after, seconds = produce(machine, checkout, out / "layouts" / str(number))
-        generations.append({
-            "change": subject.chain[number - 1], "prepareSeconds": prepared.seconds, "produceSeconds": seconds, "answer": answer,
-            **summary(after), "difference": [asdict(row) for row in compare(before, after)],
-        })  # fmt: skip
-        before = after
-    shutil.rmtree(checkout)
-    _ = check_out(subject, name, Scenario(both(*(subject.scenarios[one].edit for one in subject.chain)), NOTHING), checkout)
-    with Machine(f"{label}-cold", out) as control:
-        fresh, seconds = produce(control, checkout, out / "layouts/cold")
-        answer = ask(control, subject, checkout)
-    cold = {"seconds": seconds, "answer": answer, **summary(fresh)}
-    return {"subject": name, "base": summary(base), "generations": generations, "cold": cold}
-
-
-def present(name: str, base: Layout, other: Layout, out: Path) -> dict[str, object]:
-    """What a machine that holds `base` takes from `other`, in the same checkout and in a second one."""
-    subject = SUBJECTS[name]
-    lab = Path(setting("LAB"))
-    first, second = (check_out(subject, name, BASE, lab / "checkouts" / f"{name}-present-{number}") for number in ("1", "2"))
-    with Machine(f"{name}-present", out) as machine:
-
-        def prepare(step: str, checkout: Path, layout: Layout) -> dict[str, object]:
-            source = ("--workspace", str(checkout), "--from", f"oci:{layout.directory}", "--json")
-            plan = machine.run(f"{step}-plan", "kast", "baseline", "plan", *source, allow_failure=True).document()
-            ran = machine.run(step, "kast", "workspace", "prepare", *source, allow_failure=True)
-            return {
-                "step": step, "plan": plan, "status": ran.status, "seconds": ran.seconds, "outcome": ran.document(),
-                "queued": queued(machine),
-            }  # fmt: skip
-
-        steps = [
-            prepare("restore", first, base), prepare("again", first, base),
-            prepare("other", first, other), prepare("second-checkout", second, other),
-        ]  # fmt: skip
-        return {"subject": name, "steps": steps, "answer": ask(machine, subject, second)}
-
-
 def judge(scenario: Scenario, base: Layout, result: Mapping[str, object]) -> list[str]:
     """Where the observation differs from the prediction. Only the answer decides correctness; the others decide cost."""
     consumer = cast(dict[str, object], result["consumer"])
@@ -501,18 +440,13 @@ def published(side: Mapping[str, object]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("produce", "trial", "chain", "present"):
+    for command in ("produce", "trial"):
         options = commands.add_parser(command)
         _ = options.add_argument("--subject", choices=sorted(SUBJECTS), required=True)
         _ = options.add_argument("--scenario", default="base")
         _ = options.add_argument("--out", type=Path, required=True)
         if command != "produce":
             _ = options.add_argument("--base", type=Path, required=True)
-        if command == "present":
-            _ = options.add_argument("--other", type=Path, required=True)
-    comparison = commands.add_parser("compare")
-    _ = comparison.add_argument("base", type=Path)
-    _ = comparison.add_argument("other", type=Path)
     _ = commands.add_parser("report").add_argument("results", type=Path, nargs="+")
     options = parser.parse_args()
     match cast(str, options.command):
@@ -530,19 +464,14 @@ def main() -> int:
             result = trial(cast(str, options.subject), cast(str, options.scenario), Layout.open(cast(Path, options.base).resolve()), out)
             _ = (out / "trial.json").write_text(json.dumps(result, indent=1))
             print(report([result]))
-        case "chain":
-            out = cast(Path, options.out).resolve()
-            grown = chain(cast(str, options.subject), Layout.open(cast(Path, options.base).resolve()), out)
-            _ = (out / "chain.json").write_text(json.dumps(grown, indent=1))
-        case "present":
-            out = cast(Path, options.out).resolve()
-            base, other = (Layout.open(cast(Path, path).resolve()) for path in (options.base, options.other))
-            _ = (out / "present.json").write_text(json.dumps(present(cast(str, options.subject), base, other, out), indent=1))
-        case "compare":
-            for row in compare(Layout.open(cast(Path, options.base)), Layout.open(cast(Path, options.other))):
-                print(json.dumps(asdict(row)))
         case "report":
-            print(report([json.loads(path.read_text()) for path in cast(list[Path], options.results)]))
+            results = [cast(dict[str, object], json.loads(path.read_text())) for path in cast(list[Path], options.results)]
+            print(report(results))
+            for result in results:
+                wrong = {"ANSWER_DIFFERS", "ANSWER_NOT_COMPLETE"} & set(cast(list[str], result["defects"]))
+                files = cast(dict[str, int], cast(dict[str, object], result["consumer"])["queued"])["library"]
+                print(f"RESULT {result['scenario']}.answer={'DIFFERENT' if wrong else 'SAME'}")
+                print(f"RESULT {result['scenario']}.library-files-indexed-again={files}")
         case unknown:
             raise AssertionError(unknown)
     return 0

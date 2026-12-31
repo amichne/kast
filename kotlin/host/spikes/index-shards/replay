@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# cases.sh HOST BUILD WORK   Runs the correctness cases of read-only shards on small JARs. BUILD comes from build.sh.
+# replay WORK   Compares an index from read-only shards with an index that the IDE computes, on small JARs.
+# SPIKE_HOST names the `host` directory of an installed Kast runtime. WORK is a directory of your choice.
 # Each line gives the case, how many values came from a shard, how many the IDE computed, and the comparison of every
-# answer with a cold run on the same files.
+# answer with a cold run on the same files. Needs javac and jar 17 or later.
 set -euo pipefail
-(($# == 3)) || { sed -n '2,4p' "$0" >&2; exit 2; }
+(($# == 1)) || { sed -n '2,5p' "$0" >&2; exit 2; }
+for tool in javac jar python3; do command -v "$tool" > /dev/null || { echo "MISSING_TOOL: $tool" >&2; exit 2; }; done
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-host=$1 build=$2 work=$3
-mkdir -p "$work"
+mkdir -p "$1"
+host=$(cd "${SPIKE_HOST:?MISSING_ENV: set SPIKE_HOST}" && pwd -P) work=$(cd "$1" && pwd -P)
+build=$work/build
+"$here/build.sh" "$host" "$build" 2> /dev/null
 "$here/fixtures.sh" "$work/jars"
 list() { printf '%s\n' "$@"; }
 list "$work"/jars/producer/{app,first}.jar > "$work/producer-1.txt"
@@ -28,6 +32,7 @@ total = lambda key: sum(index[key] for index in indexes["indexes"].values())
 got, want = (set(open(path)) for path in (answers, expected))
 print(f"{name}: served={total('served')} withoutContent={total('withoutContent')} computed={total('computed')}"
       f" disagreed={total('disagreed')} refused={len(indexes['refused'])} answers={'SAME' if got == want else 'DIFFERENT'}")
+print(f"RESULT {name}={'SAME' if got == want else 'DIFFERENT'}")
 for line in sorted(got - want)[:6]: print("   got     ", line.strip()[:200])
 for line in sorted(want - got)[:6]: print("   expected", line.strip()[:200])
 P
@@ -48,7 +53,9 @@ verdict without-module-name cold
 lab two-shards-by-entry "$work/consumer.txt" "-Dshard.serve=$work/shard-1:$work/shard-2" -Dshard.entries=true "$skip"
 verdict two-shards-by-entry cold
 KEEP=1 lab two-shards-by-entry "$work/consumer.txt"
-verdict two-shards-by-entry cold
+cp "$work/two-shards-by-entry.json" "$work/warm-without-shards.json"
+cp "$work/two-shards-by-entry.answers" "$work/warm-without-shards.answers"
+verdict warm-without-shards cold
 echo "   files queued by the warm restart without a shard: $(grep -o 'files for indexing: .*' "$work/state-two-shards-by-entry/log/idea.log" | tail -1)"
 
 old='|Stubs|' new='|Stubs|older-'

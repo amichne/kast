@@ -1,4 +1,4 @@
-"""The subjects, the one change of each scenario, and what the change must invalidate.
+"""The subject, the one change of each scenario, and what the change must invalidate.
 
 The predictions were written before the first run. A trial reports each difference from them.
 """
@@ -102,8 +102,6 @@ class Subject:
     policy: str
     question: Question
     scenarios: Mapping[str, Scenario]
-    # The changes that `chain` applies one after the other, each on top of the earlier ones.
-    chain: tuple[str, ...]
 
 
 NOTHING: frozenset[Kind] = frozenset()
@@ -148,49 +146,6 @@ KOTLINPOET = Subject(
         "jdk": Scenario(other_jdk, NOTHING, queues_jdk=True),
         "lockfile": Scenario(append("kotlin-js-store/yarn.lock", "\n# A lock file change.\n"), NOTHING, seen_by_build_inputs=False),
     },
-    chain=("source", "dependency", "generator", "plugin"),
 )
 
-KAST_CATALOG = "gradle/libs.versions.toml"
-KAST = Subject(
-    repository="https://github.com/amichne/kast",
-    commit="d1b2a2601dcadb6753424cae0ba7628f006e7005",
-    policy="""{"schemaVersion": 1,
- "prepare": [":cli:installDist"],
- "readiness": {"name": "KastDirectToolSession",
-  "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"},
- "hostHeapMib": 6144}
-""",
-    question=Question(
-        "KastDirectToolSession", "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt", 27
-    ),
-    scenarios={
-        "docs": Scenario(append("README.md", "\nA documentation change.\n"), NOTHING, seen_by_build_inputs=False),
-        "source": Scenario(
-            append(
-                "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatedPublicSession.kt",
-                "\ninternal fun baselineProbe(session: KastDirectToolSession): Boolean = session.tools.isEmpty()\n",
-            ),
-            NOTHING,
-            seen_by_build_inputs=False,
-        ),
-        "dependency": Scenario(replace(KAST_CATALOG, 'sqlite-jdbc = "3.55.0.0"', 'sqlite-jdbc = "3.54.1.0"'), CONTENT, queues_libraries=True),
-        "plugin": Scenario(replace(KAST_CATALOG, 'shadow = "9.6.1"', 'shadow = "9.4.1"'), CONTENT),
-        # A convention plugin is a source file of an included build, so the names of `buildInputs` do not cover it.
-        "convention": Scenario(
-            append("build-logic/src/main/kotlin/kast.runtime-app.gradle.kts", "\n// A change of build logic.\n"),
-            NOTHING,
-            seen_by_build_inputs=False,
-        ),
-        "lockfile": Scenario(
-            replace("gradle/verification-metadata.xml", "<components>", "<components>\n      <!-- A lock file change. -->"),
-            NOTHING,
-            seen_by_build_inputs=False,
-        ),
-    },
-    chain=("source", "dependency", "convention", "plugin"),
-)
-
-SUBJECTS: Mapping[str, Subject] = {"kotlinpoet": KOTLINPOET, "kast": KAST}
-
-
+SUBJECTS: Mapping[str, Subject] = {"kotlinpoet": KOTLINPOET}

@@ -41,7 +41,10 @@ REPOSITORY = HERE.parents[1]
 SOURCES = frozenset({"evidence.py", "exact.py", "test_evidence.py", "test_exact.py", "claims.json"})
 RECORD_FILES = frozenset({"experiment.json", "observations.tsv"})
 SIGNIFICANT = 0.05
+# The programs beside the records. A new directory needs a claim that it supports.
+HARNESSES = frozenset({"answer-truth", "host-work"})
 Row = Mapping[str, str]
+
 
 # Observations
 
@@ -547,6 +550,12 @@ def faults(repository: Path, root: Path) -> list[str]:
     for path in pages(repository):
         found += page_faults(str(path.relative_to(repository)), path.read_text(encoding="utf-8"), known)
     found += [f"UNMARKED_NUMBER: docs/public/evidence.mdx states {number} without a record" for number in unmarked_numbers(evidence_text)]
+    kept = {root.name, *HARNESSES}
+    found += [
+        f"NOT_AN_EXPERIMENT: {path.name} writes no record; a spike belongs in the directory of its domain, see guidance/spikes.md"
+        for path in sorted(root.parent.iterdir())
+        if path.is_dir() and path.name not in kept and not path.name.startswith((".", "__"))
+    ]
     others = [path for path in root.parent.rglob("*") if path.suffix in {".tsv", ".jsonl"} and not path.is_relative_to(root)]
     found += [f"RESULT_OUTSIDE_EVIDENCE: {path.relative_to(root.parent)}" for path in sorted(others)]
     return found

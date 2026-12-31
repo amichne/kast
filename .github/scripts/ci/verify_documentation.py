@@ -19,6 +19,7 @@ def commands() -> tuple[tuple[str, ...], ...]:
         (*UV, KNOWLEDGE, "python", f"{KNOWLEDGE}/surfaces.py"),
         (*UV, KNOWLEDGE, "python", f"{KNOWLEDGE}/ledger.py", "check"),
         ("python3", "experiments/evidence/evidence.py", "check"),
+        (*UV, KNOWLEDGE, "python", f"{KNOWLEDGE}/spikes.py", "check"),
         (*UV, "packaging", "python", "packaging/tests/test-installer-entrypoint.py"),
     )
 

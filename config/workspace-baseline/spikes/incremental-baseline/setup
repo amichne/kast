@@ -10,7 +10,7 @@ set -euo pipefail
 : "${LAB:?MISSING_ENV: set LAB}"
 export LAB_HOME=${LAB_HOME:-/home/lab}
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-root=$(cd "$here/../.." && pwd -P)
+root=$(cd "$here/../../../.." && pwd -P)
 if [[ $1 != installed && -d $LAB/layers/kast ]]; then
   echo "PRODUCT_PRESENT: $LAB has a product. Set LAB to a new directory for $1, or use 'installed' to keep the product." >&2
   exit 2

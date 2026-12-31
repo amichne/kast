@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# replay LAB [CHANGE...]   Compares a start from an older baseline with a cold start, once for each change of KotlinPoet.
+# The changes are the scenarios of scenarios.py; the default is docs. Needs Linux, root and overlayfs in LAB, and about 10 minutes.
+# KAST names the build: `preview` (the default), a commit of main, or a directory with build-record.json.
+set -euo pipefail
+(($#)) || { sed -n '2,4p' "$0" >&2; exit 2; }
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+mkdir -p "$1"
+LAB=$(cd "$1" && pwd -P)
+export LAB LAB_HOME=${LAB_HOME:-/home/lab} LAB_LAYERS=$LAB/layers/kast LAB_SOURCES=$LAB/sources
+shift
+(($#)) || set -- docs
+[[ -d $LAB_LAYERS ]] || "$here/setup" "${KAST:-preview}" kotlinpoet >&2
+if [[ ! -f $LAB/base/produced.json ]]; then
+  rm -rf "$LAB/base" "$LAB/checkouts/kotlinpoet-base-base"
+  python3 "$here/lab.py" produce --subject kotlinpoet --out "$LAB/base"
+fi
+results=()
+for change in "$@"; do
+  rm -rf "${LAB:?}/$change" "$LAB/checkouts/kotlinpoet-$change-"{warm,cold}
+  python3 "$here/lab.py" trial --subject kotlinpoet --scenario "$change" --base "$LAB/base/layout" --out "$LAB/$change"
+  results+=("$LAB/$change/trial.json")
+done
+echo; python3 "$here/lab.py" report "${results[@]}"

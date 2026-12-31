@@ -21,7 +21,7 @@ default = true
 [tool.pyright]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
-include = ["navigation.py", "surfaces.py", "ledger.py", "tests", "../../bin/kast-repo"]
+include = ["navigation.py", "surfaces.py", "ledger.py", "spikes.py", "tests", "../../bin/kast-repo"]
 reportMatchNotExhaustive = "error"
 reportUnnecessaryTypeIgnoreComment = "error"
 
@@ -37,7 +37,7 @@ ignore = ["E501", "S603"]
 "**/test_*.py" = ["S101", "S607"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["navigation", "surfaces", "ledger"]
+known-first-party = ["navigation", "surfaces", "ledger", "spikes"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-config --strict-markers -ra"

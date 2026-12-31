@@ -97,6 +97,10 @@ class EvidenceTest(unittest.TestCase):
         shutil.copy(self.copy.root / ID / "observations.tsv", self.copy.root.parent / "answer-truth/run.tsv")
         self.refused("RESULT_OUTSIDE_EVIDENCE: answer-truth/run.tsv")
 
+    def test_a_study_without_a_claim_is_refused(self) -> None:
+        (self.copy.root.parent / "index-shards").mkdir()
+        self.refused("NOT_AN_EXPERIMENT: index-shards")
+
     def test_no_record_is_a_failure(self) -> None:
         for name in ("agent-answers", "lists-accuracy", "uses-accuracy"):
             shutil.rmtree(self.copy.root / name)

@@ -23,11 +23,12 @@ run = "python3 .github/scripts/ci/generated.py --ci"
 
 ["ci:knowledge"]
 extends = "fixed"
-description = "[network] Reject a page outside the website, a link that leaves it, a stale claim, and a number without a record"
+description = "[network] Reject a page outside the website, a link that leaves it, a stale claim, a number without a record, and an expired spike"
 run = [
   "uv run --locked --project config/knowledge python config/knowledge/surfaces.py",
   "uv run --locked --project config/knowledge python config/knowledge/ledger.py check",
   "python3 experiments/evidence/evidence.py check",
+  "uv run --locked --project config/knowledge python config/knowledge/spikes.py check",
 ]
 
 ["ci:host-model"]

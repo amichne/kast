@@ -68,3 +68,5 @@ BASELINE_LAYOUT=/tmp/baseline/layout mise run baseline:verify
 
 `KAST_PRODUCT` installs an unpublished product directory in place of `KAST_BUILD`. On a Mac, also set `BASELINE_HOME` to a new directory below `/Users/Shared`, and use only a Mac that you can discard. The tasks use `sudo`, block its network and end your other new programs.
 The [pull request check](../../.github/workflows/workspace-baseline-check.yml) covers `produce` and `verify` on Linux with [a small build](../../fixtures/workspace-baseline/kast-baseline.json). It does not prove `push`, `promote`, `prune` or the Mac.
+
+The [spike on incremental baselines](spikes/incremental-baseline/AGENTS.md) shows when an older baseline still gives a correct answer.

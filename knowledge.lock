@@ -164,7 +164,7 @@
     "evidence-page-checked": {
       "symbol experiments/evidence/evidence.py::faults": {
         "algorithm": "sha256",
-        "sha256": "298def0e36fd3cef1220559dde75da2d91c4dcff6df81ffa9e495d619ba32822"
+        "sha256": "af53164b5629ec28077165f020f759d248b1162069aac34ae7273c286f037c91"
       }
     },
     "evidence-time": {
@@ -537,6 +537,26 @@
       "symbol kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt::SourceRegionKind": {
         "algorithm": "sha256",
         "sha256": "aa8805aedda984fc99432f6c6c4607371703fbcf4c791584ed887d0c8f3012ac"
+      }
+    },
+    "spike-life": {
+      "symbol config/knowledge/spikes.py::LONGEST_LIFE": {
+        "algorithm": "sha256",
+        "sha256": "18e7dff72f4fb3d50fcdfb8ae334f4c4a1b662888975e1b8166e4033fc6408d4"
+      },
+      "symbol config/knowledge/spikes.py::spike": {
+        "algorithm": "sha256",
+        "sha256": "5b99ff3a6f467c9e43686eef1f6d2e227119d6f7940dfbb4f515deffa7018fa9"
+      }
+    },
+    "spike-register": {
+      "symbol config/knowledge/spikes.py::REGISTER": {
+        "algorithm": "sha256",
+        "sha256": "ef82d416729530eea34e02a5aba31c01fce69d06f77f299d8065955e8bd3c8b1"
+      },
+      "symbol config/knowledge/spikes.py::check": {
+        "algorithm": "sha256",
+        "sha256": "1ddc350001fea1a59f972a068ae7c68d53411c9738ca626cbc6f5e284f8192a9"
       }
     },
     "start-agents": {

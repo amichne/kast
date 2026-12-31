@@ -61,7 +61,9 @@ The Slopsentral plugins supply the general procedures, such as TDD, Git delivery
 | Installation, packaging or a release | [Distribution](kotlin/distribution/AGENTS.md), [packaging](packaging/AGENTS.md), [release assembly](distribution/release/AGENTS.md) and the [release procedure](guidance/release.md) |
 | The build, Gradle, configuration, CI or Git hooks | [Build logic](build-logic/AGENTS.md), [buildSrc](buildSrc/AGENTS.md), [Gradle](gradle/AGENTS.md), [configuration](config/AGENTS.md), [CI](.github/AGENTS.md) and [hooks](.githooks/AGENTS.md) |
 | The IntelliJ platform version | [Platform upgrade procedure](guidance/development.md#upgrade-the-intellij-platform) |
-| Product fixtures or agent evaluations | [Product fixtures](fixtures/AGENTS.md) and [evaluations](experiments/AGENTS.md) |
+| Product fixtures or agent evaluations | [Product fixtures](fixtures/AGENTS.md) and [experiments](experiments/AGENTS.md) |
+| Speculative work on a feature, or `.spikes.toml` | [Spikes](guidance/spikes.md) |
+| A term for a measurement, a claim or speculative work | [Glossary](guidance/glossary.md) |
 | A local toolchain or a focused check | [Development](guidance/development.md) |
 | Tests | [Testing](guidance/testing.md) |
 | The speed of a query, or any performance claim | [Host work](experiments/host-work/AGENTS.md) |
@@ -70,7 +72,7 @@ The Slopsentral plugins supply the general procedures, such as TDD, Git delivery
 | Enumeration, candidate collection or compiler refinement | [Search planning](guidance/search-planning.md) |
 | A fixed JSON request, response, record or fixture | [JSON contracts](guidance/json-contracts.md) |
 | Repository prose | [Repository prose](guidance/documentation.md) |
-| The [README](README.md), the website or a published number | [Documentation website](docs/AGENTS.md) and [evaluations](experiments/AGENTS.md) |
+| The [README](README.md), the website or a published number | [Documentation website](docs/AGENTS.md) and [experiments](experiments/AGENTS.md) |
 | A guide, a claim or `knowledge.lock` | [Guide maintenance](guidance/guide-maintenance.md) |
 | Shipped agent tools, checkout setup or repository commands | [Shipped agent tools](agent-tools/AGENTS.md), [checkout setup](.agents/AGENTS.md) and [repository commands](bin/AGENTS.md) |
 

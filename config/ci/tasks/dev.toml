@@ -27,6 +27,10 @@ run = [{ task = "ci:knowledge" }]
 description = "[network] Run the claim ledger: check, impact PATH, why ID, confirm ID, confirm --mention PATH ID, retract ID"
 run = "uv run --locked --project config/knowledge python config/knowledge/ledger.py"
 
+[spikes]
+description = "Speculative feature work: list, check, run NAME, retire NAME"
+run = "uv run --locked --project config/knowledge python config/knowledge/spikes.py"
+
 [evidence]
 description = "Report the claims and statistics of the kept experiments: report, check, write, accept"
 run = "python3 experiments/evidence/evidence.py"

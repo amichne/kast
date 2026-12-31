@@ -21,7 +21,7 @@ class DocumentationProofTest(unittest.TestCase):
 
     def test_the_lane_runs_each_check_and_its_tests(self):
         joined = [" ".join(command) for command in commands()]
-        for part in ("pytest", "pyright", "ruff check", "surfaces.py", "ledger.py check", "evidence.py check"):
+        for part in ("pytest", "pyright", "ruff check", "surfaces.py", "ledger.py check", "evidence.py check", "spikes.py check"):
             with self.subTest(part=part):
                 self.assertEqual(1, sum(part in command for command in joined))
         self.assertTrue((ROOT / KNOWLEDGE / "uv.lock").is_file())
@@ -35,7 +35,7 @@ class DocumentationProofTest(unittest.TestCase):
         self.assertEqual([{"name", "run"}], [set(step) for step in steps])
         tasks = tomllib.loads((ROOT / "config/ci/tasks/ci.toml").read_text())
         run = str(tasks["ci:knowledge"]["run"])
-        for check in ("surfaces.py", "ledger.py check", "evidence.py check"):
+        for check in ("surfaces.py", "ledger.py check", "evidence.py check", "spikes.py check"):
             with self.subTest(check=check):
                 self.assertIn(check, run)
 
