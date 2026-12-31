@@ -34,11 +34,21 @@ class CasesTest(unittest.TestCase):
         for project in fixture.COMPILE_TASKS:
             lines = fixture.markers(fixture.FIXTURE / project)
             for one in fixture.load_cases():
-                if one.project != project or one.claim in ("module boundary", "set operations"):
+                # A declaration of `recipe collect` has no line, so its row is the name.
+                if one.project != project or one.command[:2] == ("recipe", "collect"):
                     continue
                 for row in one.rows:
                     marker = row.rpartition("@")[2].rpartition(":")[2]
                     self.assertIn(marker, lines, f"{one.id}: {row}")
+
+    def test_a_command_without_a_completeness_is_refused(self) -> None:
+        cases = json.loads(fixture.CASES.read_text(encoding="utf-8"))
+        cases["cases"][0]["command"][0] = "query"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "cases.json")
+            path.write_text(json.dumps(cases), encoding="utf-8")
+            with self.assertRaisesRegex(fixture.Claim, "^CASE_COMMAND: "):
+                fixture.load_cases(path)
 
     def test_each_project_compiles_in_prepare(self) -> None:
         projects = {path.name for path in fixture.FIXTURE.iterdir() if path.is_dir()}

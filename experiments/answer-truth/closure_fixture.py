@@ -188,6 +188,9 @@ def _case(raw: Json) -> Case:
     rows = tuple(sorted(raw["rows"]))
     if (kind is Kind.EMPTY) != (not rows) and kind is not Kind.REFUSAL:
         raise Claim(f"CASE_KIND: {raw['id']}")
+    if raw["command"][0] == "query":
+        # Its document has no `completeness`, so no build could pass the case. `recipe collect` asks the same question.
+        raise Claim(f"CASE_COMMAND: {raw['id']}")
     return Case(
         id=raw["id"],
         claim=raw["claim"],
