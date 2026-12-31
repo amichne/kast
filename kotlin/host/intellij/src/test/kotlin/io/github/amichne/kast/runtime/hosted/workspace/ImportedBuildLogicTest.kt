@@ -1,0 +1,217 @@
+package io.github.amichne.kast.runtime.hosted.workspace
+
+import com.intellij.openapi.externalSystem.model.DataNode
+import com.intellij.openapi.externalSystem.model.ProjectKeys
+import com.intellij.openapi.externalSystem.model.project.ContentRootData
+import com.intellij.openapi.externalSystem.model.project.ExternalSystemSourceType
+import com.intellij.openapi.externalSystem.model.project.ModuleData
+import com.intellij.openapi.externalSystem.model.project.ProjectData
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import org.jetbrains.plugins.gradle.util.isIncludedBuild
+import org.jetbrains.plugins.gradle.util.setBuildSrcModule
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+class ImportedBuildLogicTest {
+    @TempDir lateinit var directory: Path
+
+    private val home: Path by lazy { Files.createDirectories(directory.resolve("home")) }
+
+    /**
+     * A build with `buildSrc`, an included build with a nested one and with source outside its directory, a script to
+     * apply, and output of each build.
+     */
+    private inner class Checkout(name: String, hidden: List<String> = emptyList()) {
+        val root: Path = Files.createDirectories(directory.resolve(name)).toRealPath()
+        val logic =
+            ImportedBuildLogic.of(
+                structure = structure(hidden),
+                root = (CanonicalWorkspaceRoot.fromCanonicalPath(root) as Refinement.Refined).value,
+                gradleHome = home,
+            )
+
+        init {
+            for (file in BUILD_CODE + OTHER_FILES) write(file, "text of $file\n")
+        }
+
+        fun write(file: String, text: String) {
+            val path = root.resolve(file)
+            Files.createDirectories(path.parent)
+            Files.writeString(path, text)
+        }
+
+        private fun structure(hidden: List<String>): DataNode<ProjectData> {
+            val gradle = IntellijWorkspaceRefreshPort.GRADLE
+            val project = DataNode(ProjectKeys.PROJECT, ProjectData(gradle, "fixture", "$root", "$root"), null)
+            for (place in listOf("", "app", "buildSrc", "logic", "logic/conventions", "logic/nested")) {
+                val at = root.resolve(place).toString()
+                val module = ModuleData(":$place", gradle, "JAVA_MODULE", "m$place", at, at)
+                if (place == "buildSrc") module.setBuildSrcModule()
+                module.isIncludedBuild = place.startsWith("logic")
+                val content = ContentRootData(gradle, at)
+                content.storePath(ExternalSystemSourceType.EXCLUDED, "$at/build")
+                content.storePath(ExternalSystemSourceType.SOURCE, "$at/src/main/kotlin")
+                content.storePath(ExternalSystemSourceType.SOURCE, "$at/build/generated/accessors")
+                content.storePath(ExternalSystemSourceType.RESOURCE, "$at/src/main/resources")
+                content.storePath(ExternalSystemSourceType.TEST, "$at/src/test/kotlin")
+                if (place == "") hidden.forEach { content.storePath(ExternalSystemSourceType.EXCLUDED, "$root/$it") }
+                val shared = ContentRootData(gradle, "$root/shared")
+                shared.storePath(ExternalSystemSourceType.SOURCE, "$root/shared/kotlin")
+                val node = project.createChild(ProjectKeys.MODULE, module)
+                node.createChild(ProjectKeys.CONTENT_ROOT, content)
+                if (place == "logic") node.createChild(ProjectKeys.CONTENT_ROOT, shared)
+            }
+            return project
+        }
+    }
+
+    private fun Checkout.read(): BuildLogicReading = (logic.read() as Refinement.Refined).value
+
+    private fun Checkout.digest(): BuildLogicDigest = read().digest
+
+    @Test
+    fun `two checkouts with the same build logic agree, whatever their other files hold`() {
+        Files.writeString(Files.createDirectory(home.resolve("init.d")).resolve("mirror.gradle.kts"), "")
+        val first = Checkout("first")
+        // The Gradle home lies between the two in the order of the paths.
+        val second = Checkout("w/deeper/second")
+        for (file in OTHER_FILES) second.write(file, "other\n")
+        assertEquals(first.digest(), second.digest())
+    }
+
+    @Test
+    fun `a change, an added file and a removed file of build logic each make a difference`() {
+        val imported = Checkout("first").digest()
+        for ((index, file) in BUILD_CODE.withIndex()) {
+            val changed = Checkout("changed$index").apply { write(file, "other\n") }
+            assertNotEquals(imported, changed.digest(), "changed $file")
+            val removed = Checkout("removed$index").apply { Files.delete(root.resolve(file)) }
+            assertNotEquals(imported, removed.digest(), "removed $file")
+        }
+        val added = Checkout("added").apply { write("logic/conventions/src/main/kotlin/build/New.kt", "") }
+        assertNotEquals(imported, added.digest())
+    }
+
+    @Test
+    fun `an init script of the Gradle home makes a difference`() {
+        val checkout = Checkout("first")
+        val imported = checkout.digest()
+        Files.writeString(Files.createDirectory(home.resolve("init.d")).resolve("mirror.gradle.kts"), "")
+        assertNotEquals(imported, checkout.digest())
+    }
+
+    @Test
+    fun `the time of a reading shows a file that changed and a source directory that lost one`() {
+        val checkout = Checkout("first")
+        val file = checkout.root.resolve(BUILD_CODE.first())
+        val before = checkout.read().lastChange
+        while (checkout.read().lastChange == before) {
+            Files.writeString(file, "text\n")
+            // A tool can restore the time of the last write.
+            Files.setLastModifiedTime(file, FileTime.fromMillis(0))
+        }
+        val changed = checkout.read().lastChange
+        val sources = checkout.root.resolve("logic/conventions/src/main/kotlin")
+        while (checkout.read().lastChange == changed) Files.delete(Files.createFile(sources.resolve("Gone.kt")))
+        assertEquals(Files.getAttribute(sources, "unix:ctime"), checkout.read().lastChange)
+    }
+
+    @Test
+    fun `the root build cannot hide the source of another build`() {
+        val checkout = Checkout("first", hidden = listOf("buildSrc", "logic", "gradle"))
+        val imported = checkout.digest()
+        for (file in BUILD_CODE.filterNot { it.startsWith("logic/gradle") }) {
+            checkout.write(file, "other\n")
+            assertNotEquals(imported, checkout.digest(), file)
+            checkout.write(file, "text of $file\n")
+        }
+    }
+
+    @Test
+    fun `a linked directory of build logic counts with its content, and a broken link does not`() {
+        val checkout = Checkout("first")
+        val far = Files.createDirectory(directory.resolve("far"))
+        Files.createSymbolicLink(checkout.root.resolve("buildSrc/src/main/kotlin/linked"), far)
+        Files.createSymbolicLink(checkout.root.resolve("gradle/.#modules.tsv"), Path.of("nobody@nowhere"))
+        assertEquals(Checkout("second").digest(), checkout.digest())
+        Files.writeString(far.resolve("Far.kt"), "")
+        assertNotEquals(Checkout("third").digest(), checkout.digest())
+    }
+
+    @Test
+    fun `a linked worktree has its own model and a submodule does not`() {
+        val checkout = Checkout("first")
+        val imported = checkout.digest()
+        checkout.write("other/.git", "gitdir: /repository/.git/worktrees/other\n")
+        checkout.write("other/publish.gradle", "")
+        assertEquals(imported, checkout.digest())
+        checkout.write("scripts/.git", "gitdir: ../../repository/.git/worktrees/first/modules/scripts\n")
+        checkout.write("scripts/publish.gradle", "")
+        assertNotEquals(imported, checkout.digest())
+    }
+
+    @Test
+    fun `an event counts where build logic lies and not in its output`() {
+        val checkout = Checkout("first")
+        val held = { file: String -> checkout.logic.holds(checkout.root.resolve(file).toString()) }
+        val sources = BUILD_CODE - "publishing/release.gradle"
+        assertEquals(sources, (sources + OTHER_FILES).filter(held))
+        val directories = listOf("logic/conventions/src", "gradle", "buildSrc/build", "logic/.gradle", "logicless")
+        assertEquals(listOf("logic/conventions/src", "gradle"), directories.filter(held))
+        assertEquals(true, checkout.logic.holds(home.resolve("init.d/mirror.gradle.kts").toString()))
+    }
+
+    @Test
+    fun `a refresh of the sources does not reach the other files`() {
+        val checkout = Checkout("first")
+        Files.createDirectories(checkout.root.resolve("gradle/custom/empty"))
+        val settings = (checkout.logic.settings() as Refinement.Refined).value
+        fun names(paths: Set<Path>) = paths.map { checkout.root.relativize(it).toString() }.toSet()
+        assertEquals(
+            BUILD_CODE.filterNot { "/src/" in it || it.startsWith("shared/") }.toSet(),
+            names(settings.files),
+        )
+        // A new file can appear in a directory that holds none yet.
+        val missing = setOf("gradle", "gradle/custom", "gradle/custom/empty") - names(settings.directories)
+        assertEquals(emptySet<String>(), missing)
+    }
+
+    private companion object {
+
+        val BUILD_CODE =
+            listOf(
+                "buildSrc/src/main/kotlin/Versions.kt",
+                "logic/conventions/src/main/kotlin/Library.kt",
+                "logic/conventions/src/main/kotlin/build/Order.kt",
+                "logic/conventions/src/main/resources/defaults.txt",
+                "logic/nested/src/main/kotlin/Nested.kt",
+                "logic/gradle/logic.versions.toml",
+                "logic/conventions/gradle.properties",
+                "shared/kotlin/Shared.kt",
+                "gradle/modules.tsv",
+                "publishing/release.gradle",
+            )
+
+        val OTHER_FILES =
+            listOf(
+                "README.md",
+                "logic/README.md",
+                "logic/conventions/src/test/kotlin/LibraryTest.kt",
+                "logic/conventions/build/generated/accessors/Accessors.kt",
+                "app/src/main/kotlin/App.kt",
+                // The project tracker compares it.
+                "app/build.gradle.kts",
+                "app/build/tmp/generated.gradle.kts",
+                "buildSrc/build/classes/Versions.class",
+                "logic/conventions/build/libs/conventions.jar",
+                "logic/.gradle/checksums.lock",
+                "logic/nested/.kotlin/sessions/a.salive",
+            )
+    }
+}

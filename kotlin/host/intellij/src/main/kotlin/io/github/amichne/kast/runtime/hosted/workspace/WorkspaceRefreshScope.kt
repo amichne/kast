@@ -15,7 +15,7 @@ internal data class WorkspaceRefreshInputs(
     val sourceRoots: Collection<String>,
     /** Local files or directories that back library class and source roots. */
     val libraryRoots: Collection<String>,
-    /** Linked Gradle module directories; their build scripts are direct children. */
+    /** Directories whose direct children are model inputs, such as the build scripts of a linked Gradle module. */
     val modelDirectories: Collection<String>,
     /** The other files that the Gradle model depends on, such as version catalogs. They need not exist. */
     val modelFiles: Collection<String>,

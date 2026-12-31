@@ -10,6 +10,7 @@ import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ModelInputRevision
+import io.github.amichne.kast.runtime.hosted.lifecycle.ImportedBuildLogicEvidence
 import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedInputContents
 import io.github.amichne.kast.runtime.hosted.workspace.InputContent
@@ -193,12 +194,23 @@ internal class HostedGradleRevision(
     class ImportTicket private constructor(private val owner: HostedGradleRevision, private val covered: Long) {
         private val settled = java.util.concurrent.atomic.AtomicBoolean(false)
 
-        fun settled(result: WorkspaceRefreshEffectResult) {
+        fun settled(
+            result: WorkspaceRefreshEffectResult,
+            buildLogic: ImportedBuildLogicEvidence = ImportedBuildLogicEvidence.UNKNOWN,
+        ) {
             if (result == WorkspaceRefreshEffectResult.RETIRED) return
             if (!settled.compareAndSet(false, true)) return
             if (result != WorkspaceRefreshEffectResult.SUCCEEDED) owner.contents.forget()
             when (result) {
-                WorkspaceRefreshEffectResult.SUCCEEDED -> owner.importSucceeded(covered)
+                WorkspaceRefreshEffectResult.SUCCEEDED -> {
+                    owner.importSucceeded(covered)
+                    when (buildLogic) {
+                        // The first import has no files to watch, so this can be the only sign of the change.
+                        ImportedBuildLogicEvidence.CHANGED_DURING_IMPORT -> owner.changed()
+                        ImportedBuildLogicEvidence.RECORDED,
+                        ImportedBuildLogicEvidence.UNKNOWN -> Unit
+                    }
+                }
                 WorkspaceRefreshEffectResult.FAILED -> owner.importFailed(covered)
                 // These imports did not run to a model, so the model they found stays as it was.
                 WorkspaceRefreshEffectResult.BUSY,
