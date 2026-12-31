@@ -1,0 +1,3 @@
+package demo
+
+fun generated(): Target = Target("generated")

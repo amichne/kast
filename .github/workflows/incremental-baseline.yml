@@ -23,8 +23,8 @@ env:
   LAB: /mnt/lab
 
 concurrency:
-  group: incremental-baseline-${{ github.ref }}
-  cancel-in-progress: true
+  group: incremental-baseline-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   base:
@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        subject: [kotlinpoet, kast]
+        subject: [kotlinpoet]
         # The second copy shows whether two clean producers give the same blobs.
         copy: [first, second]
     steps:
@@ -53,8 +53,10 @@ jobs:
           github-token: ${{ github.token }}
       - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/setup "$RUNNER_TEMP/product" ${{ matrix.subject }}
       - run: sudo -E env "PATH=$PATH" experiments/incremental-baseline/run produce --subject ${{ matrix.subject }} --out "$LAB/out/${{ matrix.copy }}"
-      - run: sudo chmod -R a+rX "$LAB/out"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: always()
+        run: sudo chmod -R a+rX "$LAB/out"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: incremental-base-${{ matrix.subject }}-${{ matrix.copy }}
           path: ${{ env.LAB }}/out/${{ matrix.copy }}
@@ -79,12 +81,6 @@ jobs:
           - kotlinpoet generator
           - kotlinpoet wrapper
           - kotlinpoet lockfile
-          - kast docs
-          - kast source
-          - kast dependency
-          - kast plugin
-          - kast convention
-          - kast lockfile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}

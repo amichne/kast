@@ -1,0 +1,186 @@
+"""Test the reuse of a Gradle model (`kast index export --include-project`) with the repository in fixture/.
+
+    model.py produce --out DIR           open the fixture, then export its model and its index
+    model.py trial --case CASE --out DIR restore one export in another checkout with one change, and judge the answer
+
+Each case asks for every use of `Target`. The expected rows come from the sources of that checkout, not from Kast.
+Settings are those of lab.py. LAB_LAYERS must also hold the Gradle files that the fixture needs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import cast
+
+from lab import HERE, LabError, Machine, host_log, queued, setting
+from scenarios import Edit, append, both, replace, write
+
+TARGET = "app/src/main/kotlin/demo/Target.kt"
+GENERATED = "app/build/generated/fixture/demo/Generated.kt"
+
+
+class Archive(StrEnum):
+    MODEL = "model.zip"
+    INDEX = "index.zip"
+    NONE = "none"
+
+
+@dataclass(frozen=True, slots=True)
+class Case:
+    edit: Edit
+    archive: Archive
+    generate: bool
+    # Files that hold a use of Target in this checkout, with the number of rows.
+    expected: Mapping[str, int]
+    # Whether the Host may skip the Gradle import. A changed build must be imported again.
+    imports: bool
+
+
+def unchanged(_: Path) -> None:
+    pass
+
+
+ROWS = {TARGET: 2, "app/src/main/kotlin/demo/Consumer.kt": 1, GENERATED: 2}
+WITHOUT_GENERATED = {name: count for name, count in ROWS.items() if name != GENERATED}
+EXTRA = write("app/src/extra/kotlin/demo/Extra.kt", "package demo\n\nfun extra(): Int = Target(\"extra\").name.length\n")
+WITH_EXTRA = {**ROWS, "app/src/extra/kotlin/demo/Extra.kt": 1}
+SOURCE_SET = '\nkotlin.sourceSets.named("main") { kotlin.srcDir("src/extra/kotlin") }\n'
+CONVENTION = "build-logic/src/main/kotlin/fixture.kotlin.gradle.kts"
+CASES: Mapping[str, Case] = {
+    "cold": Case(unchanged, Archive.NONE, True, ROWS, imports=True),
+    "index": Case(unchanged, Archive.INDEX, True, ROWS, imports=True),
+    "model": Case(unchanged, Archive.MODEL, True, ROWS, imports=False),
+    # The generated directory is absent, as in each fresh checkout before `generate` ran.
+    "model-without-generated": Case(unchanged, Archive.MODEL, False, WITHOUT_GENERATED, imports=False),
+    "index-without-generated": Case(unchanged, Archive.INDEX, False, WITHOUT_GENERATED, imports=True),
+    "source": Case(
+        replace("app/src/main/kotlin/demo/Consumer.kt", "listOf(written(), generated())", "listOf(Target(\"new\"), generated())"),
+        Archive.MODEL, True, {**ROWS, "app/src/main/kotlin/demo/Consumer.kt": 2}, imports=False,
+    ),
+    "generator-input": Case(
+        write("generator/template.txt", "package demo\n\nfun generated(): Target = Target(Target(\"a\").name)\n"),
+        Archive.MODEL, True, {**ROWS, GENERATED: 3}, imports=False,
+    ),
+    # Each of the next changes adds a source directory, so a model that is wrongly current omits a use.
+    "build-script": Case(both(EXTRA, append("app/build.gradle.kts", SOURCE_SET)), Archive.MODEL, True, WITH_EXTRA, imports=True),
+    "convention-plugin": Case(
+        both(EXTRA, replace(CONVENTION, "kotlin.srcDir(generate)", 'kotlin.srcDir(generate); kotlin.srcDir("src/extra/kotlin")')),
+        Archive.MODEL, True, WITH_EXTRA, imports=True,
+    ),
+    "build-parameter-file": Case(
+        both(
+            EXTRA,
+            write("app/extra-sources.txt", "src/extra/kotlin\n"),
+        ),
+        Archive.MODEL, True, WITH_EXTRA, imports=True,
+    ),
+    "lockfile": Case(replace("app/gradle.lockfile", "guava:33.7.1-jre", "guava:33.6.0-jre"), Archive.MODEL, True, ROWS, imports=True),
+    "catalog": Case(
+        replace("gradle/libs.versions.toml", 'serialization = "1.13.0"', 'serialization = "1.12.0"'), Archive.MODEL, True, ROWS, imports=True
+    ),
+}  # fmt: skip
+
+
+def check_out(directory: Path, edit: Edit) -> Path:
+    if directory.exists():
+        raise LabError(f"CHECKOUT_EXISTS: {directory}")
+    shutil.copytree(HERE / "fixture", directory)
+    edit(directory)
+    git = ("git", "-C", str(directory), "-c", "user.name=lab", "-c", "user.email=lab@example.invalid", "-c", "core.hooksPath=/dev/null")
+    for command in (("init", "--quiet"), ("add", "--all"), ("commit", "--quiet", "--message", "fixture")):
+        _ = subprocess.run((*git, *command), check=True)
+    return directory
+
+
+def generate(machine: Machine, checkout: Path) -> None:
+    script = (
+        'cd "$1"; store=$HOME/.local/share/kast-workspaces; '
+        'GRADLE_USER_HOME=$store/shared/gradle JAVA_HOME=$(ls -d "$store"/runtimes/*/host/jbr) ./gradlew --console=plain :app:generate'
+    )
+    _ = machine.run("generate", "bash", "-euc", script, "generate", str(checkout))
+
+
+def rows(machine: Machine, checkout: Path) -> tuple[str, dict[str, int], float]:
+    ran = machine.run(
+        "ask", "bash", "-c", 'cd "$1" && shift && exec "$@"', "ask", str(checkout),
+        "kast", "uses", "--name", "Target", "--file", TARGET, "--line", "3", "--json", allow_failure=True,
+    )  # fmt: skip
+    _ = (machine.evidence / f"{machine.name}-answer.json").write_text(ran.stdout)
+    document = ran.document()
+    if "uses" not in document:
+        return f"REFUSED {json.dumps(document)[:300]}", {}, ran.seconds
+    counts: dict[str, int] = {}
+    for row in cast(list[dict[str, object]], document["uses"]):
+        counts[str(row["path"])] = counts.get(str(row["path"]), 0) + 1
+    return str(cast(dict[str, object], document["completeness"])["state"]), counts, ran.seconds
+
+
+def produce(out: Path) -> None:
+    machine = Machine("model-producer", out)
+    checkout = check_out(Path(setting("LAB")) / "checkouts/model-producer", unchanged)
+    generate(machine, checkout)
+    for archive, options in ((Archive.MODEL, ["--include-project"]), (Archive.INDEX, [])):
+        _ = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
+        _ = machine.run(
+            f"export-{archive}", "kast", "index", "export", "--workspace", str(checkout), "--output", str(out / archive), "--json", *options
+        )
+    machine.delete()
+
+
+def trial(name: str, out: Path) -> dict[str, object]:
+    case = CASES[name]
+    machine = Machine(f"model-{name}", out)
+    # A deeper path than the producer's shows that neither the name nor the depth of the checkout matters.
+    checkout = check_out(Path(setting("LAB")) / "checkouts/other/depth" / f"model-{name}", case.edit)
+    if case.archive is not Archive.NONE:
+        _ = machine.run("import", "kast", "index", "import", "--workspace", str(checkout), "--input", str(out / case.archive), "--json")
+    if case.generate:
+        generate(machine, checkout)
+    waited = machine.run("wait", "kast", "workspace", "wait", "--workspace", str(checkout))
+    state, found, asked = rows(machine, checkout)
+    host = host_log(machine)
+    result: dict[str, object] = {
+        "case": name, "waitSeconds": waited.seconds, "askSeconds": asked, "state": state, "found": found,
+        "expected": dict(case.expected), "queued": queued(machine), "host": host,
+        # A complete answer without an expected row is the only unsafe result. A partial answer or a refusal is safe.
+        "verdict": "CORRECT" if found == dict(case.expected) and state == "COMPLETE"
+        else "WRONG" if state == "COMPLETE" else "NOT_COMPLETE",
+        "importAsPredicted": (host.get("gradleImports", 0) > 0) == case.imports,
+    }  # fmt: skip
+    machine.delete()
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    _ = parser.add_argument("command", choices=("produce", "trial"))
+    _ = parser.add_argument("--case", choices=sorted(CASES))
+    _ = parser.add_argument("--out", type=Path, required=True)
+    options = parser.parse_args()
+    out = cast(Path, options.out).resolve()
+    if options.command == "produce":
+        produce(out)
+        return 0
+    if options.case is None:
+        parser.error("--case is required")
+    result = trial(cast(str, options.case), out)
+    _ = (out / f"{options.case}.json").write_text(json.dumps(result, indent=1))
+    print(json.dumps(result))
+    return os.EX_OK
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except LabError as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(1) from None

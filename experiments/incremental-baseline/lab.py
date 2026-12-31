@@ -198,9 +198,11 @@ class Machine:
         started = time.monotonic()
         with log.open("wb") as errors:
             done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=errors, check=False)
+        _ = log.with_suffix(".out").write_bytes(done.stdout)
         ran = Ran(done.returncode, round(time.monotonic() - started, 1), done.stdout.decode(errors="replace"), log)
         print(f"{self.name} {step} status={ran.status} seconds={ran.seconds}", flush=True)
         if ran.status and not allow_failure:
+            print("\n".join(log.read_text(errors="replace").splitlines()[-40:]), file=sys.stderr)
             raise LabError(f"COMMAND_FAILED: {' '.join(command[:3])}, see {log}")
         return ran
 
