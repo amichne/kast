@@ -1,13 +1,13 @@
 name: Gradle model trial
 on:
   push:
-    branches: [claude/gradle-model-trial]
+    branches: [claude/gradle-model-trial-python]
     paths: [.github/workflows/gradle-model-trial.yml]
 permissions:
   contents: read
   actions: read
 env:
-  PRODUCT_RUN: '53049440082'
+  PRODUCT_RUN: '53057466256'
 jobs:
   produce:
     runs-on: ubuntu-24.04
