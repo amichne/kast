@@ -6,6 +6,7 @@ Each negative case changes one fact of the real answer, or of the question. The 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -23,10 +24,11 @@ from subjects import HERE, HarnessError, Revision, Subject, load_subject, reader
 import first_answer
 import oracle
 import trial
+import without_index
 from answer import (
     KEY_KIND, Category, Context, Evidence, Judgement, Key, LibraryCalls, LibraryFunction, NoLibraryCalls, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, encode_key, judge, position,
 )
-from decoding import ContractError
+from decoding import ContractError, as_list, as_object
 
 REPOSITORY_ROOT = HERE.parents[1]
 FIXTURE = REPOSITORY_ROOT / "fixtures/prepared-checkout/main"
@@ -546,7 +548,7 @@ class ReportTest(unittest.TestCase):
         design = replace(design, trials=2, arms={"cold": cold, "warm": trial.Arm({"linux-x64": ()}, {}, cold.starts_from)}, comparison=trial.Comparison("cold", 2, 1))
         times = {"cold": (100, 90), "warm": (80, 70)}
 
-        def verdict(change: Callable[[Path], None] = lambda _: None) -> str:
+        def verdict(change: Callable[[Path], None] = lambda _: None, against: str = "against `cold` on linux-x64") -> str:
             directories = [
                 self.directory(block, times[cell.arm][block - 1], cell.revision, cell.subject, {"arm": cell.arm}, cell.platform)
                 for block in (1, 2) for cell in first_answer.planned_cells(design, "b") if cell.platform == "linux-x64"
@@ -555,7 +557,7 @@ class ReportTest(unittest.TestCase):
                 for block in (1, 2) for cell in first_answer.planned_cells(design, "b") if cell.platform != "linux-x64"
             ]
             change(next(path for path in reversed(directories) if path.name.startswith("linux-x64")))
-            return next(row for row in self.report(directories, 2)[0].splitlines() if "against `cold` on linux-x64" in row)
+            return next(row for row in self.report(directories, 2)[0].splitlines() if against in row)
 
         def slow(directory: Path) -> None:
             manifest = json.loads((directory / "manifest.json").read_text())
@@ -565,6 +567,14 @@ class ReportTest(unittest.TestCase):
         def limited(directory: Path) -> None:
             manifest = json.loads((directory / "manifest.json").read_text())
             (directory / "manifest.json").write_text(json.dumps({**manifest, "rateLimited": True}))
+
+        def long_installation(directory: Path) -> None:
+            for path in directory.parent.glob("linux-x64-*"):
+                manifest = json.loads((path / "manifest.json").read_text())
+                if manifest["arm"] == "cold":
+                    end = manifest["clock"]["stopNs"]
+                    phases = [{"name": "install", "start_ns": 0, "end_ns": 25 * 10**9}, {"name": "answer", "start_ns": 25 * 10**9, "end_ns": end}]
+                    (path / "manifest.json").write_text(json.dumps({**manifest, "commands": phases}))
 
         def another_key(directory: Path) -> None:
             for path in directory.parent.glob("linux-x64-kotlinpoet-edit-*"):
@@ -587,6 +597,10 @@ class ReportTest(unittest.TestCase):
 
         with mock.patch.object(trial, "load_design", return_value=design):
             self.assertIn("**FASTER** in every row", verdict())
+            tools = "against `cold` with the tools installed on linux-x64"
+            self.assertIn("**FASTER** in every row", verdict(against=tools))
+            self.assertIn("**FASTER** in every row", verdict(long_installation))
+            self.assertIn("not below each time of `cold` with the tools installed", verdict(long_installation, tools))
             both = replace(design, arms={"cold": cold, "warm": replace(cold, phases=dict.fromkeys(cold.phases, ()))})
             directories = [
                 self.directory(block, times[cell.arm][block - 1], cell.revision, cell.subject, {"arm": cell.arm}, cell.platform)
@@ -772,6 +786,36 @@ class NeutralTest(unittest.TestCase):
             before = source_digest(checkout)
             (checkout / "A.kt").write_text("two")
             self.assertNotEqual(before, source_digest(checkout))
+
+
+
+class WithoutIndexTest(unittest.TestCase):
+    def test_only_the_index_leaves_the_baseline_and_only_the_platform_stays(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            full, new = Path(directory) / "full", Path(directory) / "new"
+            (full / "blobs/sha256").mkdir(parents=True)
+            (full / "oci-layout").write_text("{}")
+
+            def store(body: bytes) -> dict[str, object]:
+                digest = hashlib.sha256(body).hexdigest()
+                (full / "blobs/sha256" / digest).write_bytes(body)
+                return {"digest": f"sha256:{digest}", "size": len(body)}
+
+            def platform(name: str) -> dict[str, object]:
+                kinds = {"GRADLE_MODULES": store(b"modules"), "WORKSPACE_INDEX": store(b"index of " + name.encode())}
+                config = store(json.dumps({"kind": "K", "blobs": [{"kind": kind, "digest": item["digest"]} for kind, item in kinds.items()]}).encode())
+                return {**store(json.dumps({"config": config, "layers": list(kinds.values())}).encode()), "annotations": {without_index.PLATFORM: name}}
+
+            (full / "index.json").write_text(json.dumps({"manifests": [platform("linux-x86_64"), platform("macos-aarch64")]}))
+            with mock.patch("sys.argv", ["without_index.py", "--platform", "linux-x86_64", str(full), str(new)]), mock.patch("sys.stdout"):
+                self.assertEqual(0, without_index.main())
+            [only] = json.loads((new / "index.json").read_text())["manifests"]
+            manifest = without_index.read(new, only)
+            baseline = without_index.read(new, as_object(manifest["config"], "config"))
+            self.assertEqual("K", baseline["kind"])
+            self.assertEqual(["GRADLE_MODULES"], [as_object(item, "blobs")["kind"] for item in as_list(baseline["blobs"], "blobs")])
+            self.assertEqual([store(b"modules")], manifest["layers"])
+            self.assertEqual(3, len(list((new / "blobs/sha256").iterdir())))
 
 
 if __name__ == "__main__":

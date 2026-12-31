@@ -99,6 +99,8 @@ A pull request that changes the harness runs one trial of each row. Its report s
 The rule was written before the first comparison, and `comparison` in [`design.json`](design.json) holds its values.
 Each platform has its own result. An arm is `FASTER` on it only when, for each subject and revision, each of its times is below each time of the control arm. Everything else is `NOT_SHOWN`, which is not evidence that there is no gain.
 
+The report applies the rule two times. The first control is the whole time of the control arm. The second is the time of the same trials after the installation of Kast, which is a start with only the tools installed. The other arm keeps its whole time, with the installation.
+
 - The two arms of a row must share at least one kind of machine, which is a processor of one cloud. A hosted runner can come from two clouds, and nobody can select it. Without a shared kind, the difference can be the one between the machines.
 - With 6 trials of each arm, chance alone gives this in one row in 1 of 924 cases.
 - A trial that is not valid, or that met HTTP 429, makes the result `NOT_SHOWN`. Do not replace that trial. Run all trials of all arms again, and keep the first run.
@@ -114,6 +116,8 @@ If a phase restores a baseline, it names it as `{baseline}`. `baselines` then ha
 Kast uses a restored index only with the same build. So the arm has trials only in a run of that build, together with the control arm. The report of another run names the arm that it left out.
 The harness does not read a baseline. `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
+
+`without_index.py` makes a baseline that restores only the Gradle files, because Kast has no option to restore some components. An arm that uses it starts from `NO_ELIGIBLE_DONOR`. Its difference from the full baseline is the value of the index.
 
 A platform is one kind of hosted runner. `home` is the `HOME` of its trials, or `RUNNER` for the one of the machine. A Mac baseline is bound to the path of its home, so each arm on a Mac uses the same fixed path.
 The workflow runs the Mac rows only when the repository variable `KAST_MACOS_CHECKS` is `true`, or when a request selects that platform. The arms are compared inside one platform, so each platform can have its own run. A report names each platform that its run did not include.

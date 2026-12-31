@@ -24,8 +24,9 @@ import argparse
 import json
 import statistics
 import sys
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import product
 from pathlib import Path
 
 from subjects import HarnessError, Revision, load_subject, reader, subject_ids
@@ -95,6 +96,11 @@ class Trial:
     @property
     def valid(self) -> bool:
         return self.outcome == Verdict.MATCHED.name
+
+    @property
+    def after_phases(self) -> float:
+        """The time from the end of the phases of the arm. For a cold trial, this is a start with the tools installed."""
+        return total(self.phases, "answer")
 
 
 CHECKS = ("controls", "builds")
@@ -250,14 +256,20 @@ def planned_cells(design: trial.Design, build: str) -> list[Cell]:
 
 
 def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, platforms: Collection[str], build: str, full: bool) -> list[str]:
-    """The rule of design.json, which was there before the first comparison. Each platform has its own result."""
+    """The rule of design.json, which was there before the first comparison. Each platform has its own result.
+
+    An arm competes with two times of the same control trials: the whole time, and the time after the installation.
+    """
     rule = design.comparison
     lines: list[str] = []
     rows: dict[tuple[str, str], list[Cell]] = {}
     for cell in planned_cells(design, build):
         if cell.arm != rule.control and cell.platform in platforms:
             rows.setdefault((cell.arm, cell.platform), []).append(cell)
-    for (arm, platform), found in rows.items():
+    controls: tuple[tuple[str, Callable[[Trial], float]], ...] = (
+        (f"`{rule.control}`", lambda item: item.seconds), (f"`{rule.control}` with the tools installed", lambda item: item.after_phases),
+    )
+    for ((arm, platform), found), (against, control_seconds) in product(rows.items(), controls):
         slower: list[str] = []
         for cell in found:
             candidate = [item for item in cells.get(cell, ()) if item.valid]
@@ -267,13 +279,13 @@ def compare(cells: Mapping[Cell, Sequence[Trial]], design: trial.Design, platfor
                 slower.append(f"{name} has fewer than {rule.trials} valid trials of each arm")
             elif any(item.rate_limited for item in (*candidate, *control)):
                 slower.append(f"{name} has a trial that a server slowed with HTTP 429")
-            elif max(item.seconds for item in candidate) >= min(item.seconds for item in control):
-                slower.append(f"{name} has a time of `{arm}` that is not below each time of `{rule.control}`")
+            elif max(item.seconds for item in candidate) >= min(control_seconds(item) for item in control):
+                slower.append(f"{name} has a time of `{arm}` that is not below each time of {against}")
             elif len({item.machine_kind for item in candidate} & {item.machine_kind for item in control}) < rule.shared_machine_kinds:
                 slower.append(f"{name} has no processor of one cloud that ran both arms, so the machines can be the cause")
         if not full:
             slower.append("the result is not full")
-        lines.append(f"- `{arm}` against `{rule.control}` on {platform}: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
+        lines.append(f"- `{arm}` against {against} on {platform}: " + (f"**NOT_SHOWN**: {'; '.join(slower)}" if slower else "**FASTER** in every row"))
     return lines or [f"There is no arm to compare with `{rule.control}`."]
 
 
