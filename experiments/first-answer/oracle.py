@@ -20,19 +20,18 @@ name must be at the same lines of the Kotlin sources, and at no other, so a call
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import shutil
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from pathlib import Path
 from typing import assert_never
 
 from subjects import HERE, HarnessError, Revision, Subject, check_out, load_subject, reader, require_tools, run, subject_ids
 
-from answer import KEY_KIND, Category, LibraryFunction, NoLibraryCalls, Site, decode_key
+from answer import Category, Key, LibraryCalls, LibraryFunction, NoLibraryCalls, Site, decode_key, encode_key
 from decoding import ContractError
 
 MARK = "kast-compiler-oracle"
@@ -169,15 +168,15 @@ def library_sites(function: LibraryFunction, checkout: Path, read: Callable[[str
     written = Counter((Path(site.file).name, site.line) for site in sites)
     if written != compiled:
         raise HarnessError(f"UNPROVED_CALLS: only in the sources {sorted(written - compiled)}, only in the classes {sorted(compiled - written)}")
-    return sorted(sites)
+    return sites
 
 
-def library_calls(subject: Subject, checkout: Path, read: Callable[[str], str]) -> dict[str, object]:
+def library_calls(subject: Subject, checkout: Path, read: Callable[[str], str]) -> LibraryCalls | NoLibraryCalls:
     match subject.library:
         case NoLibraryCalls():
-            return {"type": "NONE"}
-        case LibraryFunction(package, name) as function:
-            return {"type": "CALLS", "package": package, "name": name, "sites": [site.encode() for site in library_sites(function, checkout, read)]}
+            return subject.library
+        case LibraryFunction():
+            return LibraryCalls(subject.library, frozenset(library_sites(subject.library, checkout, read)))
         case _:
             assert_never(subject.library)
 
@@ -198,15 +197,8 @@ def make_key(subject: Subject, revision: Revision, work: Path) -> str:
     gaps = {row.site for row in subject.known_gaps}
     if not gaps <= sites:
         raise HarnessError(f"UNKNOWN_GAP: {sorted(gaps - sites)} is not a row of the key")
-    library = library_calls(subject, checkout, read)
-    origin: Mapping[str, int] = {"compiler": len(compiled), "text": len(text), "reviewed": len(by_hand)}
-    rows = ",\n    ".join(json.dumps(site.encode()) for site in sorted(sites))
-    body = (
-        f'{{\n  "kind": "{KEY_KIND}",\n  "revision": "{revision.value}",\n  "origin": {json.dumps(origin)},\n'
-        f'  "knownUse": {json.dumps(subject.known_use[revision].encode())},\n'
-        f'  "knownGaps": {json.dumps([site.encode() for site in sorted(gaps)])},\n  "sites": [\n    {rows}\n  ],\n'
-        f'  "libraryCalls": {json.dumps(library)}\n}}\n'
-    )
+    key = Key(revision.value, subject.known_use[revision], frozenset(sites), library_calls(subject, checkout, read), frozenset(gaps))
+    body = encode_key(key, {"compiler": len(compiled), "text": len(text), "reviewed": len(by_hand)})
     decode_key(body, f"key-{revision.value}.json")  # A known use that is not a row stops here, not in a trial.
     return body
 

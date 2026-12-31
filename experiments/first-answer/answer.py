@@ -11,12 +11,12 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum, unique
-from typing import assert_never
+from typing import Literal, TypedDict, assert_never, cast
 
 from decoding import ContractError, as_list, as_object, closed_object, decode, field, natural, positive, text
 
-KEY_KIND = "kast.first-answer.key.v2"
-EVIDENCE_KIND = "kast.first-answer.evidence.v2"
+KEY_KIND: Literal["kast.first-answer.key.v2"] = "kast.first-answer.key.v2"
+EVIDENCE_KIND: Literal["kast.first-answer.evidence.v2"] = "kast.first-answer.evidence.v2"
 COMPLETE_EXIT = 0
 PARTIAL_EXIT = 10
 
@@ -73,6 +73,9 @@ class Verdict(StrEnum):
     MATCHED = "every row equals the answer key"
 
 
+type SiteRow = tuple[str, int, int, str]
+
+
 @dataclass(frozen=True, slots=True, order=True)
 class Site:
     """The first character of the target's name at one place. Line and column count from 1; a column is one UTF-16 unit."""
@@ -82,8 +85,8 @@ class Site:
     column: int
     category: Category
 
-    def encode(self) -> list[object]:
-        return [self.file, self.line, self.column, self.category.value]
+    def encode(self) -> SiteRow:
+        return self.file, self.line, self.column, self.category.value
 
     @staticmethod
     def decode(value: object, location: str) -> Site:
@@ -567,12 +570,100 @@ def decode_library(value: object, location: str) -> LibraryCalls | NoLibraryCall
             raise ContractError(f"{location}.type: {kind!r} is not NONE or CALLS")
 
 
+class OriginDocument(TypedDict):
+    """How many rows of a key each source gave."""
+
+    compiler: int
+    text: int
+    reviewed: int
+
+
+class NoLibraryCallsDocument(TypedDict):
+    type: Literal["NONE"]
+
+
+class LibraryCallsDocument(TypedDict):
+    type: Literal["CALLS"]
+    package: str
+    name: str
+    sites: Sequence[SiteRow]
+
+
+class KeyDocument(TypedDict):
+    """The file `key-REVISION.json`. `decode_key` reads it."""
+
+    kind: Literal["kast.first-answer.key.v2"]
+    revision: str
+    origin: OriginDocument
+    knownUse: SiteRow
+    knownGaps: Sequence[SiteRow]
+    sites: Sequence[SiteRow]
+    libraryCalls: NoLibraryCallsDocument | LibraryCallsDocument
+
+
+class ReplyDocument(TypedDict):
+    exit: int
+    stdout: str
+
+
+class EvidenceDocument(TypedDict):
+    """The file `evidence.json`. `decode_evidence` reads it."""
+
+    kind: Literal["kast.first-answer.evidence.v2"]
+    sourcesBefore: str
+    sourcesAfter: str
+    uses: ReplyDocument
+    pages: Sequence[ReplyDocument]
+    library: Sequence[ReplyDocument]
+
+
+def rows_of(sites: Iterable[Site]) -> Sequence[SiteRow]:
+    return [site.encode() for site in sorted(sites)]
+
+
+def library_document(library: LibraryCalls | NoLibraryCalls) -> NoLibraryCallsDocument | LibraryCallsDocument:
+    match library:
+        case NoLibraryCalls():
+            return {"type": "NONE"}
+        case LibraryCalls(function, sites):
+            return {"type": "CALLS", "package": function.package, "name": function.name, "sites": rows_of(sites)}
+        case _:
+            assert_never(library)
+
+
+def encode_key(key: Key, origin: OriginDocument) -> str:
+    document: KeyDocument = {
+        "kind": KEY_KIND, "revision": key.revision, "origin": origin, "knownUse": key.known_use.encode(), "knownGaps": rows_of(key.known_gaps),
+        "sites": rows_of(key.sites), "libraryCalls": library_document(key.library),
+    }
+    return layout(document) + "\n"
+
+
+def layout(value: object, indent: str = "") -> str:
+    """JSON in which each list or object of plain values has one line, so that a change of one site changes one line."""
+    deeper = f"{indent}  "
+    if isinstance(value, dict):
+        fields = as_object(cast(object, value), "layout")
+        opened, inner, closed, members = "{", [f"{json.dumps(name)}: {layout(item, deeper)}" for name, item in fields.items()], "}", list(fields.values())
+    elif isinstance(value, (list, tuple)):
+        members = list(cast(Sequence[object], value))
+        opened, inner, closed = "[", [layout(item, deeper) for item in members], "]"
+    else:
+        return json.dumps(value)
+    if not any(isinstance(item, (dict, list, tuple)) for item in members):
+        return json.dumps(value)
+    return f"{opened}\n{deeper}" + f",\n{deeper}".join(inner) + f"\n{indent}{closed}"
+
+
 def decode_key(body: str, location: str) -> Key:
     root = closed_object(
         decode(body, location), frozenset({"kind", "revision", "origin", "knownUse", "knownGaps", "sites", "libraryCalls"}), location
     )
     if text(root, "kind", location) != KEY_KIND:
         raise ContractError(f"{location}.kind: {KEY_KIND} is required")
+    origin = closed_object(root["origin"], frozenset({"compiler", "text", "reviewed"}), f"{location}.origin")
+    for source in origin:
+        natural(origin, source, f"{location}.origin")
     sites = decode_sites(root["sites"], f"{location}.sites")
     library = decode_library(root["libraryCalls"], f"{location}.libraryCalls")
     gaps = frozenset(Site.decode(value, f"{location}.knownGaps") for value in as_list(root["knownGaps"], location))
@@ -580,10 +671,10 @@ def decode_key(body: str, location: str) -> Key:
 
 
 def encode_evidence(evidence: Evidence) -> str:
-    def reply(value: Reply) -> dict[str, object]:
+    def reply(value: Reply) -> ReplyDocument:
         return {"exit": value.exit, "stdout": value.stdout}
 
-    body = {
+    body: EvidenceDocument = {
         "kind": EVIDENCE_KIND,
         "sourcesBefore": evidence.sources_before,
         "sourcesAfter": evidence.sources_after,

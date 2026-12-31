@@ -24,7 +24,7 @@ import first_answer
 import oracle
 import trial
 from answer import (
-    Category, Context, Evidence, Judgement, Key, LibraryCalls, LibraryFunction, NoLibraryCalls, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, judge, position,
+    Category, Context, Evidence, Judgement, Key, LibraryCalls, LibraryFunction, NoLibraryCalls, Reply, Site, Target, Usage, Verdict, category, decode_evidence, decode_key, encode_evidence, encode_key, judge, position,
 )
 from decoding import ContractError
 
@@ -330,8 +330,35 @@ class KeyTest(unittest.TestCase):
             self.assertNotIn(edit.known_use, base.sites)
             self.assertNotIn(base.known_use, edit.sites)
 
+    def test_a_key_has_the_same_text_after_it_is_read_and_written_again(self) -> None:
+        for subject in map(load_subject, subject_ids()):
+            for revision in Revision:
+                text = subject.key_path(revision).read_text()
+                with self.subTest(f"{subject.id} {revision}"):
+                    self.assertEqual(text, encode_key(subject.key(revision), json.loads(text)["origin"]))
+
+    def test_each_form_of_a_key_has_its_written_shape(self) -> None:
+        start = (
+            '{\n  "kind": "kast.first-answer.key.v2",\n  "revision": "r",\n  "origin": {"compiler": 1, "text": 2, "reviewed": 3},\n'
+            '  "knownUse": ["A.kt", 1, 2, "USE"],\n  "knownGaps": [],\n  "sites": [\n    ["A.kt", 1, 2, "USE"]\n  ],\n'
+        )
+        site = Site("A.kt", 1, 2, Category.USE)
+        key = Key("r", site, frozenset({site}), NoLibraryCalls())
+        self.assertEqual(start + '  "libraryCalls": {"type": "NONE"}\n}\n', encode_key(key, {"compiler": 1, "text": 2, "reviewed": 3}))
+        calls = replace(key, library=LibraryCalls(LibraryFunction("p", "f"), frozenset({site})))
+        self.assertEqual(
+            start + '  "libraryCalls": {\n    "type": "CALLS",\n    "package": "p",\n    "name": "f",\n    "sites": [\n      ["A.kt", 1, 2, "USE"]\n    ]\n  }\n}\n',
+            encode_key(calls, {"compiler": 1, "text": 2, "reviewed": 3}),
+        )
+
+    def test_a_key_with_an_unknown_form_of_library_calls_is_refused(self) -> None:
+        body = load_subject("kast").key_path(Revision.BASE).read_text()
+        for wrong in ('{"type": "OTHER"}', '{"type": "NONE", "name": "f"}', '{"type": "CALLS", "package": "p", "name": "f", "sites": []}'):
+            with self.subTest(wrong), self.assertRaises(ContractError):
+                decode_key(body.replace('{"type": "NONE"}', wrong), "key")
+
     def test_a_key_with_repeated_rows_or_without_its_known_use_is_refused(self) -> None:
-        body: Document = {"kind": "kast.first-answer.key.v1", "revision": "base", "origin": {}, "knownUse": KEPT.encode(), "knownGaps": [], "sites": [KEPT.encode()] * 2, "libraryCalls": {"type": "NONE"}}
+        body: Document = {"kind": "kast.first-answer.key.v1", "revision": "base", "origin": {"compiler": 1, "text": 0, "reviewed": 0}, "knownUse": KEPT.encode(), "knownGaps": [], "sites": [KEPT.encode()] * 2, "libraryCalls": {"type": "NONE"}}
         with self.assertRaises(ContractError):
             decode_key(json.dumps(body), "key")
         with self.assertRaises(ContractError):

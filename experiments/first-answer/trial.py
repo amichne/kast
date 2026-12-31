@@ -534,7 +534,7 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
             repeat = timed("repeat", uses_command(["kast"], subject.target), checkout, ASK_SECONDS, out / "commands")
             pages = audit(["kast"], subject.target, checkout)
             library = library_audit(["kast"], subject, checkout)
-            record |= {"repeat": asdict(repeat), "audit": [item.encode() for item in pages], "library": [item.encode() for item in library]}
+            record |= {"repeat": asdict(repeat), "audit": [item.encode() for item in (*pages, *library)]}
         evidence = Evidence(uses, replies(pages), replies(library), before, source_digest(checkout))
         (out / "evidence.json").write_text(encode_evidence(evidence))
         judgement = judge_live(subject, revision, checkout, evidence)
