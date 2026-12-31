@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Optional development tools. Only connect can enroll a machine.
+set -euo pipefail
+
+fetch() {
+  curl -fsSL --retry 3 "$1" -o "$2"
+  printf '%s  %s\n' "$3" "$2" | sha256sum -c -
+}
+
+install_access() (
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  cd "$work"
+  npm install --cafile /etc/ssl/certs/ca-certificates.crt --global --prefix "$HOME/.local" --no-audit --no-fund --cache "$work/npm" \
+    @openai/codex@0.180.0 @anthropic-ai/claude-code@2.1.358
+
+  # Rex's offline installer takes the exact archive from the stable release list.
+  fetch https://pkgs.superlogical.com/rex/install.sh install.sh \
+    7f55d26eac9156163b6a7f95cdc7b985c9c8c9c2591b8691be082264764f6fe2
+  fetch https://blob.superlogical.com/download/rex/stable/fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0/rex-linux-amd64.tar.gz rex.tgz \
+    5edbd023e837b88cc376b547ac0c8408091930ba61cb941e5b429da1e22a19ac
+  sudo -n sh install.sh --tarball-file "$work/rex.tgz"
+
+  archive=tailscale_1.106.6_amd64
+  fetch "https://pkgs.tailscale.com/stable/$archive.tgz" tailscale.tgz \
+    c5913f5e0ffe507759df6bdc318c6668b808dd798dd48ccdb085403c3b702eb7
+  tar -xzf tailscale.tgz "$archive/tailscale" "$archive/tailscaled"
+  sudo -n install -m 755 "$archive/tailscale" "$archive/tailscaled" /usr/local/bin/
+)
+
+verify() {
+  codex --version
+  codex login --help | grep -F -- --device-auth
+  codex remote-control --help | grep -F -- --no-daemon
+  codex remote-control start --help > /dev/null
+  codex remote-control pair --help > /dev/null
+  claude --version
+  claude auth login --help | grep -F -- --claudeai
+  claude --help | grep -F -- --worktree
+  claude remote-control --help | grep -F 'claude remote-control'
+  rex version
+  tailscale version
+  tailscaled --version
+}
+
+state=/var/lib/kast-tailnet
+ts() { sudo -n tailscale --socket="$state/socket" "$@"; }
+ready() {
+  ts status --json | jq -e '.BackendState == "Running" and (.TailscaleIPs | length > 0)' > /dev/null &&
+    ts debug prefs | jq -e '.RunSSH == true' > /dev/null
+}
+
+start() {
+  # Serialize startup, including the interval before the daemon binds its private socket.
+  exec 9>"$marker.lock"
+  flock -w 30 9
+  if ! ts status --json > /dev/null 2>&1; then
+    sudo -n install -d -m 700 "$state"
+    sudo -n setsid -f tailscaled --tun=userspace-networking --statedir="$state" \
+      --socket="$state/socket" </dev/null >/dev/null 2>&1 9>&-
+    for _ in {1..30}; do
+      if ts status --json > /dev/null 2>&1; then return; fi
+      sleep 1
+    done
+    echo "TAILSCALED_UNAVAILABLE: the private socket did not answer" >&2
+    exit 1
+  fi
+}
+
+remote() {
+  local marker=$HOME/.local/state/kast-tailnet-enabled
+  if [[ $1 == resume && ! -f $marker ]]; then return; fi
+  umask 077
+  mkdir -p "$HOME/.local/state"
+  start
+  if [[ $1 == connect ]]; then
+    local -a up=(up --ssh --accept-dns=false --timeout=2m)
+    if [[ $# == 2 ]]; then
+      ts "${up[@]}" --auth-key=file:/dev/stdin < "$2"
+    else
+      ts "${up[@]}"
+    fi
+    touch "$marker"
+  else
+    # The daemon reconnects using its saved identity. Never prompt on ordinary resume.
+    for _ in {1..15}; do
+      if ready; then break; fi
+      sleep 1
+    done
+  fi
+  ready || { echo "TAILNET_OFFLINE: check enrollment with access connect" >&2; exit 1; }
+  # Rex reuses a running personal server. Only its owner's local Unix socket is needed.
+  rex server start 9>&-
+  REX_AUTOSTART=0 rex ls 9>&-
+}
+
+case "$#:${1:-}" in
+  1:install) install_access ;;
+  1:verify) verify ;;
+  1:resume|1:connect|2:connect) remote "$@" ;;
+  *) echo 'USAGE: access install | verify | connect [AUTH_KEY_FILE] | resume' >&2; exit 2 ;;
+esac

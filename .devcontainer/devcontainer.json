@@ -1,0 +1,12 @@
+{
+  "name": "Kast",
+  "image": "ghcr.io/amichne/kast-dev:latest",
+  "remoteUser": "ubuntu",
+  "updateRemoteUserUID": false,
+  "hostRequirements": { "cpus": 4, "memory": "16gb" },
+  "privileged": true,
+  "containerEnv": { "KAST_WORKSPACE_PREPARATION_WAIT": "indefinite" },
+  "postCreateCommand": ".agents/setup",
+  "postStartCommand": ".agents/resume && config/cloud-session/access resume",
+  "waitFor": "postCreateCommand"
+}

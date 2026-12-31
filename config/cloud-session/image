@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# This allowlist is both the build context and its fingerprint. Never send HOME or a working tree.
+set -euo pipefail
+source config/cloud-seed/settings.sh
+repository=ghcr.io/amichne/kast-dev
+revision=$(git rev-parse HEAD)
+inputs=(mise.toml mise.lock .python-version .github/tools/mintlify/{install.sh,package.json,package-lock.json}
+        config/cloud-session/{Dockerfile,environment,kast-cloud-tools,access})
+fingerprint=$({ echo "$CLOUD_SEED_BASE"; git ls-tree -r "$revision" -- "${inputs[@]}"; } | sha256sum | cut -d' ' -f1)
+digest_of() {
+  docker buildx imagetools inspect "$1" --raw | sha256sum | cut -d' ' -f1
+}
+case ${1:-} in
+  key) echo "$fingerprint" ;;
+  build)
+    options=()
+    if [[ -n ${DEV_IMAGE_CA:-} ]]; then options+=(--secret "id=ca,src=$DEV_IMAGE_CA"); fi
+    git archive "$revision" -- "${inputs[@]}" | docker build "${options[@]}" \
+      --platform linux/amd64 --provenance=false --sbom=false \
+      --build-arg "REVISION=$revision" --build-arg "INPUTS=$fingerprint" --build-arg "BASE=$CLOUD_SEED_BASE" \
+      --file config/cloud-session/Dockerfile --tag "$repository:$revision" -
+    echo "image buildSeconds=$SECONDS inputs=$fingerprint revision=$revision"
+    ;;
+  push)
+    docker push "$repository:$revision"
+    manifest=$(mktemp)
+    previous=$(mktemp)
+    trap 'rm -f "$manifest" "$previous"' EXIT
+    docker buildx imagetools inspect "$repository:$revision" --raw > "$manifest"
+    digest=sha256:$(sha256sum "$manifest" | cut -d' ' -f1)
+    jq -er '"image compressedLayerBytes=\([.layers[].size] | add)"' "$manifest"
+    if docker buildx imagetools inspect "$repository:latest" --raw > "$previous" && jq -e '.layers' "$previous" >/dev/null; then
+      jq -r --slurpfile old "$previous" '
+        ($old[0].layers | map(.digest)) as $known |
+        [.layers[] | select(.digest as $id | $known | index($id) == null)] |
+        "image changedLayers=\(length) changedBytes=\(map(.size) | add // 0)"' "$manifest"
+    fi
+    [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
+    echo "image=$repository@$digest" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+    ;;
+  promote)
+    [[ ${DEV_IMAGE:?} =~ ^ghcr\.io/amichne/kast-dev@sha256:[a-f0-9]{64}$ ]]
+    docker buildx imagetools create --prefer-index=false --tag "$repository:latest" "$DEV_IMAGE"
+    digest=sha256:$(digest_of "$repository:latest")
+    [[ $DEV_IMAGE == "$repository@$digest" ]]
+    ;;
+  *) echo 'Usage: image key | build | push | promote' >&2; exit 2 ;;
+esac

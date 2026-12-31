@@ -13,7 +13,18 @@ on:
     paths:
       - .github/workflows/cloud-seed.yml
       - config/ci/tasks/cloud-seed.toml
-      - config/cloud-seed/**
+      - config/cloud-seed/Dockerfile
+      - config/cloud-seed/settings.sh
+      - config/cloud-seed/layers.sh
+      - config/cloud-seed/kast-cloud-seed
+      - config/cloud-session/environment
+      - config/cloud-session/kast-cloud-tools
+      - config/cloud-session/query.sh
+      - .github/tools/mintlify/install.sh
+      - .github/tools/mintlify/package*.json
+      - mise.toml
+      - mise.lock
+      - .python-version
   workflow_dispatch:
 
 permissions:
@@ -28,7 +39,11 @@ concurrency:
 
 jobs:
   seed:
-    name: Produce and push the seed (linux-x86_64)
+    strategy:
+      fail-fast: false
+      matrix:
+        user: [root, ubuntu]
+    name: Produce and push the seed (${{ matrix.user }}, linux-x86_64)
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -37,8 +52,8 @@ jobs:
       packages: write # push ghcr.io/amichne/kast-cloud-seed
     outputs:
       revision: ${{ steps.build.outputs.revision }}
-      skip: ${{ steps.build.outputs.skip }}
     env:
+      CLOUD_SEED_USER: ${{ matrix.user }}
       GH_TOKEN: ${{ github.token }}
     steps:
       # The seed's subject is the commit of the newest developer build, so the session installs the
@@ -62,12 +77,30 @@ jobs:
           ref: ${{ steps.build.outputs.revision }}
           persist-credentials: false
 
+      # Actions caches are visible to forks. Only cache the isolated public build's
+      # model, never a developer store, the Gradle home or an authenticated session.
+      - name: Restore the producer workspace for these build inputs
+        id: workspace
+        if: steps.build.outputs.skip != 'true' && github.repository == 'amichne/kast' && !github.event.repository.private
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/producer-model.zip
+          key: kast-model-v1-${{ matrix.user }}-${{ hashFiles('config/cloud-seed/layers.sh', 'mise.lock', '**/*.gradle*', '**/gradle.properties', 'gradle/**', 'build-logic/**', 'buildSrc/**') }}
+
       - name: Prepare the commit in a fresh Ubuntu container
         if: steps.build.outputs.skip != 'true'
         env:
           CLOUD_SEED_KAST_COMMIT: ${{ steps.build.outputs.build }}
           CLOUD_SEED_OUTPUT: ${{ runner.temp }}/cloud-seed
+          CLOUD_SEED_WORKSPACE: ${{ steps.workspace.outputs.cache-primary-key && format('{0}/producer-model.zip', runner.temp) || '' }}
         run: mise run cloud-seed:produce
+
+      - name: Save the first model only
+        if: steps.workspace.outputs.cache-primary-key && steps.workspace.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/producer-model.zip
+          key: ${{ steps.workspace.outputs.cache-primary-key }}
 
       - name: Build the seed image
         if: steps.build.outputs.skip != 'true'
@@ -85,11 +118,19 @@ jobs:
 
       - name: Push the seed image
         if: steps.build.outputs.skip != 'true'
+        env:
+          CLOUD_SEED_OUTPUT: ${{ runner.temp }}/cloud-seed
         run: mise run cloud-seed:push
 
   verify:
-    name: Restore the seed as a cloud session (linux-x86_64)
+    strategy:
+      fail-fast: false
+      matrix:
+        user: [root, ubuntu]
+    name: Restore the seed as a cloud session (${{ matrix.user }}, linux-x86_64)
     needs: seed
+    env:
+      CLOUD_SEED_USER: ${{ matrix.user }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -108,8 +149,14 @@ jobs:
         run: mise run cloud-seed:verify
 
   promote:
-    name: Point latest at the verified seed
+    strategy:
+      fail-fast: false
+      matrix:
+        user: [root, ubuntu]
+    name: Point latest at the verified seed (${{ matrix.user }})
     needs: [seed, verify]
+    env:
+      CLOUD_SEED_USER: ${{ matrix.user }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -128,13 +175,16 @@ jobs:
           install: false
 
       - name: Point latest at this seed
+        id: promote
         env:
           GH_TOKEN: ${{ github.token }}
         run: mise run cloud-seed:promote
 
-      - name: Delete all but the newest 10 seeds
+      - name: Delete all but the newest 20 seeds
+        if: matrix.user == 'root'
         uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
         with:
           package-name: kast-cloud-seed
           package-type: container
-          min-versions-to-keep: 10
+          min-versions-to-keep: 20
+          ignore-versions: ${{ steps.promote.outputs.keep }}

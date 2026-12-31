@@ -13,6 +13,9 @@ on:
     branches-ignore: [main]
     paths:
       - .github/workflows/cloud-session.yml
+      - .agents/setup
+      - .agents/resume
+      - .devcontainer/devcontainer.json
       - config/ci/tasks/cloud-session.toml
       - config/cloud-session/**
       - config/cloud-seed/**

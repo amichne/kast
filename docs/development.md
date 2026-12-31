@@ -8,7 +8,7 @@ Choose the route that matches your change:
 - To find the code behind a behavior, follow the [repository map](repository-map.md).
 - For code, start with [one behavior](#test-one-behavior-at-a-time), then use [the scoped edit loop](#use-the-scoped-edit-loop).
 - For prose, use [the documentation policy](internal/documentation-structure.md) and its separate prose and terminology procedures.
-- For a Claude cloud session, use [the cloud session setup](../config/cloud-session/README.md).
+- For Codespaces, Amp Orbs, Claude Cloud or a local Linux container, use [the development environment](../config/cloud-session/README.md).
 - For a local product, read [build and installation](#build-and-install-the-checkout) before changes to your existing installation.
 - For a new IntelliJ platform build or bundled Kotlin compiler, follow [the platform upgrade runbook](#upgrade-the-intellij-platform).
 - For release evidence, read [CI candidates and developer publication](#ci-candidates-and-developer-publication).
@@ -68,7 +68,7 @@ Each consumer includes a shortest dependency path for source review and focused 
 
 ## Set up a Claude cloud session
 
-The environment's setup script runs one command, `config/cloud-session/setup`. It installs the pinned tools and restores a prepared Gradle home and Kast index.
+Run `config/cloud-session/setup` to install the pinned tools and prepare the workspace. A compatible seed supplies the Gradle home and library index.
 Read [Cloud session setup](../config/cloud-session/README.md) to configure the environment and to work in the session.
 
 ## Test one behavior at a time
