@@ -1,6 +1,33 @@
 # Results
 
-Each directory with a number holds the evidence files of the workflow run with that number. All runs below precede the baseline commands of Kast. They restored files that the experiment packed itself, and the five arms were:
+Each directory with a number holds the evidence files of the workflow run with that number.
+
+## Run 53041800903, 2026-12-31: the published baselines
+
+[The run](https://github.com/amichne/kast/actions/runs/53041800903) restored the baselines that the reusable workflow published, with `kast workspace prepare --baseline required`. Producer and consumer used the published Kast build 0.0.6554 of b9a7ec60b93a374a3bd99e8e0777cb683ebde31f. Each of the four jobs had a new hosted `macos-15` runner with 3 processors and 7 GB of memory, and all checks of all jobs passed.
+
+| One trial each | Kast, `cold` | Kast, `restored` | KotlinPoet, `cold` | KotlinPoet, `restored` |
+| --- | --- | --- | --- | --- |
+| First answer | 863.9 s | 343.8 s | 186.7 s | 104.3 s |
+| Installation of Kast | 31.2 s | 31.1 s | 30.5 s | 27.7 s |
+| Restore and preparation | 778.0 s | 284.6 s | 133.9 s | 59.3 s |
+| Query | 54.2 s | 27.6 s | 22.0 s | 17.1 s |
+| Library / JDK files queued in the checkout | 560,768 / 26,311 | 0 / 0 | 82,044 / 26,311 | 0 / 0 |
+| Library / JDK files queued in the sibling | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Baseline to download | | 2.4 GB | | 0.6 GB |
+| Disk that the job used | 9.8 GB | 10.9 GB | 4.1 GB | 6.6 GB |
+| Peak memory | 4.0 GiB | 3.7 GiB | 3.5 GiB | 3.5 GiB |
+
+- Both restored answers are equal to the cold ones, also after an edit, after a stop with the artifact hosts blocked, and in a sibling worktree.
+- The import of KotlinPoet writes 263 library files into each checkout, and the Host indexes them. No baseline can hold them, so they count apart.
+- The restored jobs also installed Kast in a second home, which refused the baseline. Their disk use contains it.
+- One trial shows no reliable gain. The runners differ, and the download of the baseline is part of the restored time.
+
+This run started no Gradle build of the project after the restore. The workflow does that without a network when it verifies a baseline. That verification passed for KotlinPoet on a hosted Mac. For Kast it has no result, because GitHub lost the runner of each attempt.
+
+## Earlier runs
+
+All runs below precede the baseline commands of Kast. They restored files that the experiment packed itself, and the five arms were:
 
 | Arm | What the Mac restored |
 | --- | --- |
@@ -32,7 +59,7 @@ These are single observations, and no trial on this Mac started from nothing, so
 
 ## Run 53001798907, 2026-12-31
 
-[The run](https://github.com/amichne/kast/actions/runs/53001798907) used the published Kast build 0.0.6487 of d1b2a2601dcadb6753424cae0ba7628f006e7005. Kast is pinned at ac5aadc142ed, the revision of the [first-answer harness](../../first-answer/README.md), so its times do not compare with run 52986629870. All jobs passed. No run on this page asked the second question.
+[The run](https://github.com/amichne/kast/actions/runs/53001798907) used the published Kast build 0.0.6487 of d1b2a2601dcadb6753424cae0ba7628f006e7005. Kast is pinned at ac5aadc142ed, the revision of the [first-answer harness](../../first-answer/README.md), so its times do not compare with run 52986629870. All jobs passed. Neither this run nor an earlier one asked the second question.
 
 One trial for each row, on standard hosted `macos-15` runners. The clock and its content are those of run 52986629870.
 
