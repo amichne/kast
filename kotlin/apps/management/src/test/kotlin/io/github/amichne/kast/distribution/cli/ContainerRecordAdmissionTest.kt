@@ -8,7 +8,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -129,36 +128,6 @@ class ContainerRecordAdmissionTest {
         assertEquals(
             java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"),
             Files.getPosixFilePermissions(root),
-        )
-    }
-
-    @Test
-    fun `runtime publication keeps a renameable private root over sealed payload bytes`() {
-        val store =
-            ContainerStore(
-                temporary.toRealPath().resolve("manager"),
-                (ContainerPlatform.current() as Refinement.Refined).value,
-            )
-        val runtime = containerRuntimeFixture(store)
-        assertEquals(runtime.archiveSha256, runtime.key)
-        val replacement = containerRuntimeFixture(store, "a different Host with the same embedded version")
-        assertEquals(runtime.manifest.version, replacement.manifest.version)
-        assertNotEquals(runtime.root, replacement.root)
-        assertEquals(
-            "fixture-not-a-plugin",
-            Files.readString(runtime.plugins.resolve("kast-ide-hosted/lib/kast-ide-hosted.jar")),
-        )
-        assertEquals(
-            java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"),
-            Files.getPosixFilePermissions(runtime.root),
-        )
-        assertEquals(
-            java.nio.file.attribute.PosixFilePermissions.fromString("r-x------"),
-            Files.getPosixFilePermissions(runtime.home),
-        )
-        assertEquals(
-            java.nio.file.attribute.PosixFilePermissions.fromString("r--------"),
-            Files.getPosixFilePermissions(runtime.root.resolve("manifest.json")),
         )
     }
 

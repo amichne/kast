@@ -134,5 +134,7 @@ class DaemonWorkspacePreparationTest {
     }
 
     private fun DaemonManagement.exchangeRequest(request: DaemonManagementRequest): DaemonManagementResponse =
-        DaemonManagementProtocol.json.decodeFromString(exchange(DaemonManagementProtocol.json.encodeToString(request)))
+        DaemonManagementProtocol.json.decodeFromString(
+            respond(DaemonManagementProtocol.json.encodeToString(request)).text
+        )
 }

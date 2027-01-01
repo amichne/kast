@@ -198,5 +198,3 @@ internal fun observeProjectReadEpochVfsBatch(
         else -> ProjectReadEpochVfsBatchObservation.Irrelevant
     }
 }
-
-internal const val PROJECT_READ_EPOCH_MAX_VFS_EVENTS_PER_BATCH = 4_096

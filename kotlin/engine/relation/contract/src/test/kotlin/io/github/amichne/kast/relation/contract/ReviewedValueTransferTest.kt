@@ -116,7 +116,7 @@ class ReviewedValueTransferTest {
                 .flowRefined()
         assertTrue(compilerOnly.reviewedTransfers.isEmpty())
         assertTrue(observed.retainedBytes > compilerOnly.retainedBytes)
-        val shared = observed.shareCallableEvidence(listOf(observed))
+        val shared = observed.shareCallableEvidence(ValueFlowProofSharing(listOf(observed)))
         assertEquals(observed.reviewedTransfers, shared.reviewedTransfers)
         assertEquals(observed.receipts, shared.receipts)
     }

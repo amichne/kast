@@ -74,7 +74,9 @@ class DaemonManagementWireTest {
         listOf(missing, unknown).forEach { request ->
             assertEquals(
                 rejection(DaemonManagementFailure.INVALID_REQUEST),
-                DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(management.exchange(request)),
+                DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(
+                    management.respond(request).text
+                ),
             )
         }
         assertEquals(0, observations)

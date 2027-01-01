@@ -23,7 +23,6 @@ object CoordinatorOperationalLimits {
     const val maximumRegistryBytes: Int = 1_048_576
     const val maximumControlStateBytes: Int = 16_384
     const val maximumInventoryBytes: Long = ControlDistributionLimits.maximumPayloadBytes
-    const val maximumEpochBytes: Int = 1_024
     val serviceChildPhases: ElapsedTimeLimitMillis
         get() = coordinatorDeadline(90_000)
 
@@ -118,13 +117,6 @@ object CoordinatorOperationalLimits {
                     ConfigurationUnit.BYTES,
                     ConfigurationScope.INSTALLATION,
                     "maximumInventoryBytes",
-                ),
-                declaration(
-                    "coordinator.epoch.maximum_bytes",
-                    maximumEpochBytes.toLong(),
-                    ConfigurationUnit.BYTES,
-                    ConfigurationScope.INSTALLATION,
-                    "maximumEpochBytes",
                 ),
                 declaration(
                     "coordinator.service.child_phases",

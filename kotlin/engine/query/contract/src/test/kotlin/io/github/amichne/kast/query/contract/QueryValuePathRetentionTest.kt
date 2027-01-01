@@ -157,7 +157,7 @@ class QueryValuePathRetentionTest {
         val paths = listOf(fixture.path())
         val baseline = fixture.ledger(paths)
         val extended = fixture.ledger(paths, listOf(Fixture(qualifiedName = "owner." + "x".repeat(900)).originRule()))
-        assertTrue(extended.retainedStorageBytes() > baseline.retainedStorageBytes() + 2000)
+        assertTrue(QueryImpactRetainedGraph().ledger(extended) > QueryImpactRetainedGraph().ledger(baseline) + 2000)
         val foreign = fixture.ledger(paths, listOf(Fixture(generation = 2).originRule()))
         val rows = QueryRows.ValuePaths.fromInvestigation(foreign).refined()
         val complete =

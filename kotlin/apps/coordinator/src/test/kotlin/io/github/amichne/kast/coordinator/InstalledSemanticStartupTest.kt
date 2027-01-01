@@ -543,7 +543,7 @@ private fun starting(root: Path, generation: UUID, process: ServiceProcessIncarn
 private fun options(
     root: Path,
     kast: Path,
-    sink: CoordinatorStartupActivitySink = CoordinatorStartupActivitySink.Disabled,
+    sink: CoordinatorStartupActivitySink = DisabledStartupActivity,
 ): InstalledCoordinatorOptions {
     val environment =
         mapOf(

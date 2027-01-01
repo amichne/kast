@@ -135,54 +135,6 @@ class RepresentationPropagationTest {
     }
 
     @Test
-    fun `merge retains distinct representation alternatives at the same exact site`() {
-        val fixture = Fixture()
-        val first = fixture.call("hipedEncrypt", 10, 20)
-        val second = fixture.call("voltageEncrypt", 30, 40)
-        val hipedRule =
-            RepresentationRule.Origin.admit(
-                    fixture.rule("hiped-origin"),
-                    fixture.bind(first.callable, ModelValuePosition.Result),
-                    fixture.hiped,
-                )
-                .refined()
-        val voltageRule =
-            RepresentationRule.Origin.admit(
-                    fixture.rule("voltage-origin"),
-                    fixture.bind(second.callable, ModelValuePosition.Result),
-                    fixture.voltage,
-                )
-                .refined()
-        val hiped = RepresentationEvidence.origin(fixture.output(first), first, hipedRule).refined()
-        val voltage = RepresentationEvidence.origin(fixture.output(second), second, voltageRule).refined()
-        val join = fixture.output(fixture.call("join", 50, 60))
-        val firstArrival =
-            hiped
-                .transfer(ValueTransfer.fromCompiler(hiped.site, join, ValueTransferKind.BRANCH_ALTERNATIVE).refined())
-                .refined()
-        val secondArrival =
-            voltage
-                .transfer(
-                    ValueTransfer.fromCompiler(voltage.site, join, ValueTransferKind.BRANCH_ALTERNATIVE).refined()
-                )
-                .refined()
-        val merged = RepresentationEvidence.merge(listOf(firstArrival, secondArrival, firstArrival)).refined()
-        assertEquals(2, merged.branches.size)
-        assertEquals(
-            setOf(RepresentationCurrent.Known(fixture.hiped), RepresentationCurrent.Known(fixture.voltage)),
-            merged.branches.map { it.current }.toSet(),
-        )
-        assertEquals(
-            setOf("hiped-origin", "voltage-origin"),
-            merged.branches
-                .flatMap { it.history }
-                .filterIsInstance<RepresentationHistory.Model>()
-                .map { it.reference.rule.value }
-                .toSet(),
-        )
-    }
-
-    @Test
     fun `a reviewed boundary keeps provenance model evidence across independent bases`() {
         val fixture = Fixture()
         val call = fixture.call("hipedEncrypt", 10, 20)

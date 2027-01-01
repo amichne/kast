@@ -17,7 +17,7 @@ class HostedEndpointOwnerDocumentsTest {
         val read = assertInstanceOf(Refinement.Refined::class.java, HostDocuments.recordedOwner(bytes()))
         val recorded = read.value as RecordedHostedEndpointOwner
         assertEquals(123L, recorded.owner.value)
-        assertEquals(Refinement.Rejected(HostFailure.DESCRIPTOR_REJECTED), recorded.endpoint())
+        assertEquals(Refinement.Rejected(HostFailure.DESCRIPTOR_REJECTED), HostDocuments.declaredEndpoint(bytes()))
     }
 
     @Test

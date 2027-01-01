@@ -5,7 +5,6 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.attribute.BasicFileAttributes
 
 enum class SocketIdentityFailure {
     UNPROVEN
@@ -17,50 +16,17 @@ class SocketPeerKey internal constructor(private val identity: Any) {
 }
 
 /** A captured entry, never a path supplied again at retirement. */
-class OwnedUnixSocket
-private constructor(
-    private val path: Path,
-    private val fileKey: Any,
-    private val aliasTarget: SocketTarget? = null,
-) {
+class OwnedUnixSocket private constructor(private val path: Path, private val fileKey: Any) {
     fun currentFileKey(): Refinement<SocketPeerKey, SocketIdentityFailure> =
         if (matchesCurrent()) Refinement.Refined(SocketPeerKey(fileKey))
         else Refinement.Rejected(SocketIdentityFailure.UNPROVEN)
 
-    fun matchesCurrent(): Boolean =
-        try {
-            when (val target = aliasTarget) {
-                null -> socketFileKey(path) == fileKey
-                else ->
-                    aliasMatches(target) &&
-                        path.toRealPath() == target.path &&
-                        socketFileKey(target.path) == target.fileKey
-            }
-        } catch (_: IOException) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
-
-    private fun aliasMatches(target: SocketTarget): Boolean {
-        val current = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-        return current.isSymbolicLink &&
-            current.fileKey() == fileKey &&
-            Files.readSymbolicLink(path) == target.linkTarget
-    }
+    fun matchesCurrent(): Boolean = socketFileKey(path) == fileKey
 
     fun retire() {
         try {
             // The child may have already removed its socket. Never follow a link for deletion.
-            val same =
-                when (val target = aliasTarget) {
-                    null -> socketFileKey(path) == fileKey
-                    else ->
-                        aliasMatches(target) &&
-                            (Files.notExists(target.path, NOFOLLOW_LINKS) ||
-                                (path.toRealPath() == target.path && socketFileKey(target.path) == target.fileKey))
-                }
-            if (same) Files.deleteIfExists(path)
+            if (matchesCurrent()) Files.deleteIfExists(path)
         } catch (_: IOException) {
             return
         } catch (_: SecurityException) {
@@ -69,30 +35,6 @@ private constructor(
     }
 
     companion object {
-        fun capturePublishedAlias(
-            alias: Path,
-            processPid: Long,
-            timeoutMillis: Long,
-        ): Refinement<OwnedUnixSocket, SocketIdentityFailure> =
-            try {
-                if (!alias.isAbsoluteAndNormalized()) return unproven()
-                val attributes = Files.readAttributes(alias, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-                if (!attributes.isSymbolicLink) return unproven()
-                val aliasKey = attributes.fileKey() ?: return unproven()
-                val linkTarget = Files.readSymbolicLink(alias)
-                val target = alias.toRealPath()
-                val targetKey = socketFileKey(target) ?: return unproven()
-                if (!ProcessUnixSocketOwnership.holds(processPid, target, timeoutMillis)) return unproven()
-                val owned = OwnedUnixSocket(alias, aliasKey, SocketTarget(target, targetKey, linkTarget))
-                if (owned.matchesCurrent()) Refinement.Refined(owned) else unproven()
-            } catch (_: IOException) {
-                unproven()
-            } catch (_: SecurityException) {
-                unproven()
-            } catch (_: UnsupportedOperationException) {
-                unproven()
-            }
-
         fun capture(path: Path): Refinement<OwnedUnixSocket, SocketIdentityFailure> {
             if (!path.isAbsoluteAndNormalized()) return unproven()
             val key = socketFileKey(path) ?: return unproven()
@@ -101,8 +43,6 @@ private constructor(
 
         private fun unproven() = Refinement.Rejected(SocketIdentityFailure.UNPROVEN)
     }
-
-    private data class SocketTarget(val path: Path, val fileKey: Any, val linkTarget: Path)
 }
 
 // POSIX S_IFMT and S_IFSOCK. BasicFileAttributes.isOther also accepts devices and FIFOs.

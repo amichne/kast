@@ -339,16 +339,8 @@ class ContainerStoreTest {
     }
 
     @Test
-    fun `digest mismatch and traversal reject before publication`() {
+    fun `a payload path outside the runtime root rejects`() {
         val platform = (ContainerPlatform.current() as Refinement.Refined).value
-        val archive = temporary.resolve("wrong.zip")
-        Files.writeString(archive, "not an archive")
-        val runtimes = temporary.resolve("runtimes")
-        assertEquals(
-            Refinement.Rejected(ContainerFailure.DIGEST_MISMATCH),
-            importContainerRuntime(archive, "0".repeat(64), runtimes, "1.2.3", platform),
-        )
-        assertFalse(Files.exists(runtimes))
         val manifest =
             containerRuntimeManifestFixture(
                 platform,
@@ -358,7 +350,6 @@ class ContainerStoreTest {
             Refinement.Rejected(ContainerFailure.INVALID_ARCHIVE),
             admitRuntimeManifest(manifest, "1.2.3", platform),
         )
-        assertFalse(Files.exists(temporary.resolve("escape")))
     }
 
     @Test

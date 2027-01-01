@@ -35,8 +35,8 @@ class CallbackParameterSummaryTest {
                     )
                     .value()
             val secondBody = anonymous(120, 150)
-            val first = summary.instantiate(body, binding).value()
-            val second = summary.instantiate(secondBody, secondBinding).value()
+            val first = summary.instantiate(body, CallbackBindingEvidence.Bound(binding)).value()
+            val second = summary.instantiate(secondBody, CallbackBindingEvidence.Bound(secondBinding)).value()
             assertEquals(body, first.body)
             assertEquals(secondBody, second.body)
             assertEquals(CallbackBindingEvidence.Bound(binding), first.binding)
@@ -75,11 +75,11 @@ class CallbackParameterSummaryTest {
                     .value()
             assertEquals(
                 setOf(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION),
-                summary.instantiate(body, nestedBinding).value().obligations,
+                summary.instantiate(body, CallbackBindingEvidence.Bound(nestedBinding)).value().obligations,
             )
             assertEquals(
                 emptySet<CallbackInvocationFlowCause>(),
-                summary.instantiate(body, binding).value().obligations,
+                summary.instantiate(body, CallbackBindingEvidence.Bound(binding)).value().obligations,
             )
             assertEquals(emptySet<CallbackInvocationFlowCause>(), summary.obligations)
         }
@@ -106,7 +106,7 @@ class CallbackParameterSummaryTest {
                     .value()
             assertEquals(
                 CallbackInvocationFlowFailure.INVALID_FORWARDING_PATH,
-                summary.instantiate(body, other).failure(),
+                summary.instantiate(body, CallbackBindingEvidence.Bound(other)).failure(),
             )
         }
 
@@ -145,7 +145,7 @@ class CallbackParameterSummaryTest {
                     .value()
             assertEquals(
                 CallbackInvocationFlowFailure.BASIS_MISMATCH,
-                summary.instantiate(body, otherBinding).failure(),
+                summary.instantiate(body, CallbackBindingEvidence.Bound(otherBinding)).failure(),
             )
         }
 
@@ -218,7 +218,7 @@ class CallbackParameterSummaryTest {
                     .value()
             assertEquals(
                 setOf(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION),
-                summary.instantiate(body, binding).value().obligations,
+                summary.instantiate(body, CallbackBindingEvidence.Bound(binding)).value().obligations,
             )
         }
 }

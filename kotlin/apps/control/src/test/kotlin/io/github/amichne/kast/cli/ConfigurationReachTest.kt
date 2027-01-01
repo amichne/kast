@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.cli.direct.ClientInstallationFailure
 import io.github.amichne.kast.cli.direct.InstalledClientContext
+import io.github.amichne.kast.cli.direct.admit
 import io.github.amichne.kast.cli.installation.ManagedHeadlessRoot
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.InstallationManifest

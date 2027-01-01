@@ -27,20 +27,6 @@ internal object NativeResetProcessRetirement {
                 else ResetSharedSocketCapture.Rejected
         }
 
-    fun retireObserved(
-        process: ResetScopedProcess,
-        allowance: Duration,
-        observe: (ResetProcessObservation) -> Unit,
-    ): LifecycleProcessObservation {
-        val captured =
-            when (val result = captureObserved(process, observe)) {
-                is ResetSharedSocketCapture.Captured -> result
-                ResetSharedSocketCapture.Retired -> return LifecycleProcessObservation.Absent
-                ResetSharedSocketCapture.Rejected -> return LifecycleProcessObservation.Unavailable
-            }
-        return retireCapturedObserved(captured, allowance, observe)
-    }
-
     fun retireCapturedObserved(
         captured: ResetSharedSocketCapture.Captured,
         allowance: Duration,

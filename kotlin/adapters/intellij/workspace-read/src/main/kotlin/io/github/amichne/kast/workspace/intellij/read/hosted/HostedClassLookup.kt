@@ -34,8 +34,6 @@ class HostedClassLookup private constructor(val root: CanonicalWorkspaceRoot, va
     }
 }
 
-internal const val HOSTED_MAX_INDEX_CANDIDATES = 32
-
 internal enum class HostedIndexCollection {
     CONTINUE,
     STOP,
