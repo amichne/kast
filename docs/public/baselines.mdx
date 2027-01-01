@@ -138,6 +138,8 @@ The workflow makes the baseline in a clean container. A second machine restores 
 
 You don’t need a run for each source change. Start one by hand after you change `prepare`, `generate`, `readiness`, `gradleModel` or `gradleBuildCache`.
 
+With `gradleBuildCache`, also list each directory of your own build logic below `paths`, such as `buildSrc/**`. A change there gives each Gradle task a new cache key, so each checkout runs the tasks again until the next baseline.
+
 <Accordion title="Try it in a pull request first">
   Without this, the first proof comes after you merge. Add a second trigger below `on:`:
 

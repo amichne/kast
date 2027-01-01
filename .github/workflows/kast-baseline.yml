@@ -3,6 +3,8 @@ name: Kast baseline
 # Publishes the baseline of this repository, as docs/public/baselines.mdx tells other repositories to do. The workflow
 # is the released one and not the one of this commit, so a change of the workflow does not test itself here.
 # A change of kast-baseline.json does not start it, because each new pin would then make another baseline.
+# The sources of build-logic are in the class loader of each Gradle task. A change there gives each task a new cache
+# key, and the compiled outputs of the last baseline then match nothing.
 # Pull requests never start it: the producer runs the build of the repository and needs a commit of main.
 on:
   push:
@@ -12,6 +14,10 @@ on:
       - '**/*.gradle.kts'
       - gradle/**
       - gradle.properties
+      - build-logic/**
+      - buildSrc/**
+      - '!build-logic/**/src/test/**'
+      - '!**/AGENTS.md'
   workflow_dispatch:
 
 permissions: {}

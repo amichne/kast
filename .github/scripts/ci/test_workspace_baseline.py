@@ -962,6 +962,17 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual((ROOT / "fixtures/workspace-baseline" / name).read_text(), (ROOT / name).read_text())
 
 
+class OwnBaselineTest(unittest.TestCase):
+    def test_a_change_of_the_build_logic_makes_a_new_baseline(self) -> None:
+        """The plugins of these builds are in the class loader of each task, which Gradle hashes into its cache key."""
+        builds = [*re.findall(r'includeBuild\("([^"]+)"\)', (ROOT / "settings.gradle.kts").read_text()), "buildSrc"]
+        own = yaml.safe_load((ROOT / ".github/workflows/kast-baseline.yml").read_text())
+        # YAML 1.1 reads the key `on` as the boolean.
+        paths = own[True]["push"]["paths"]
+        self.assertIn("build-logic", builds)
+        self.assertEqual([build for build in builds if f"{build}/**" not in paths], [])
+
+
 class QuestionTest(unittest.TestCase):
     """GitHub sometimes answers 404 for what it has."""
 
