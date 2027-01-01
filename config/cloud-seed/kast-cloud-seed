@@ -249,9 +249,16 @@ produce() {
   # The image copies every layer directory, including one with nothing in it.
   mkdir -p "$output/layers/distribution" "$output/layers/modules" "$output/layers/transforms"
   same_modes "$output/layers/distribution" "$output/layers/modules" "$output/layers/transforms"
-  mkdir -p "$output/layers/rest$(dirname "$gradle_home")"
-  mv "$gradle_home" "$output/layers/rest$gradle_home"
+  # Name what travels. In its home, Gradle also keeps an encryption key, a user ID and earlier build scans, and anyone
+  # can read this image. A part that this Gradle release does not have must not end the list before the other parts.
+  local -a others
+  mapfile -t others < <(cd "$gradle_home" && for part in native 'caches/jars-*' 'caches/journal-*' \
+    'caches/*/generated-gradle-jars' 'caches/*/kotlin-dsl' 'caches/*/groovy-dsl' 'caches/*/dependencies-accessors' \
+    'caches/*/fileHashes'; do compgen -G "$part" || continue; done)
+  mkdir -p "$output/layers/rest$gradle_home"
+  layer rest "${others[@]}"
   same_modes "$output/layers/rest"
+  echo "kast-cloud-seed left-out $(cd "$gradle_home" && find . -type f -printf '%P\n' | sort | head -50 | paste -sd ' ')"
 
   jq -n \
     --argjson format "$seed_format" \

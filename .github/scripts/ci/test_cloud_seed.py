@@ -20,6 +20,17 @@ from cloud_fixtures import Installation, InstalledBuild, Token, complete_answer
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "config/cloud-seed/kast-cloud-seed"
 INDEX = "opt/kast-cloud-seed/kast-index.zip"
+# One file in each part of the Gradle home that the public image may hold.
+PUBLIC_PARTS = {
+    "caches/9.9.4/dependencies-accessors/a",
+    "caches/9.9.4/fileHashes/a",
+    "caches/9.9.4/generated-gradle-jars/a",
+    "caches/9.9.4/groovy-dsl/a",
+    "caches/9.9.4/kotlin-dsl/a",
+    "caches/jars-9/a",
+    "caches/journal-1/a",
+    "native/a",
+}
 
 
 @dataclass
@@ -785,6 +796,51 @@ done
         self.assertEqual(len(list(layers.rglob("sample.jar"))), 1)
         self.assertTrue(list((layers / "modules").rglob("sample.jar")))
         self.assertFalse(list(layers.rglob("kast-read-only")))
+
+    def packed_rest(self, made: set[str]) -> Path:
+        """Produce a seed from a Gradle home that has these files, and give the home in the last layer."""
+        self.installed_checkout()
+        self.command("git", """
+case "$1" in
+  config) exit 0 ;;
+  -C) echo "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ;;
+  *) exit 91 ;;
+esac
+""")
+        files = " ".join(sorted(made))
+        self.command(
+            "gradlew",
+            f'cd "$GRADLE_USER_HOME"; for f in {files}; do mkdir -p "$(dirname "$f")"; echo > "$f"; done; chmod 700 caches',
+        )
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        gradle = self.home / ".local/share/kast-workspaces/shared/gradle"
+        return self.root / "output/layers/rest" / gradle.relative_to("/")
+
+    def assert_files(self, home: Path, expected: set[str]) -> None:
+        self.assertEqual({str(file.relative_to(home)) for file in home.rglob("*") if file.is_file()}, expected)
+
+    def test_the_public_image_holds_only_the_named_parts_of_the_gradle_home(self) -> None:
+        private = {
+            "build-scan-data/a",
+            "caches/9.9.4/cc-keystore/gradle.keystore",
+            "caches/user-id.txt",
+            "enterprise/keys.properties",
+            "gradle.properties",
+            "init.d/a.gradle",
+            "unknown/a",
+        }
+        rest = self.packed_rest(PUBLIC_PARTS | private)
+        self.assert_files(rest, PUBLIC_PARTS)
+        # Kast admits its store only as a private directory.
+        for directory in (rest, rest.parent, rest / "caches"):
+            self.assertEqual(directory.stat().st_mode & 0o777, 0o700, directory)
+
+    def test_a_part_that_gradle_did_not_make_does_not_drop_the_other_parts(self) -> None:
+        # The names are in the order of the list in the script: the first one and one in its middle.
+        made = PUBLIC_PARTS - {"native/a", "caches/9.9.4/groovy-dsl/a"}
+        self.assert_files(self.packed_rest(made), made)
 
     def test_a_cold_producer_creates_the_shared_gradle_home_as_a_private_directory(self) -> None:
         """Kast rejects a shared Gradle home that Gradle created with the umask of the shell."""
