@@ -101,15 +101,7 @@ class PublicAffectedCommandTest {
     @Test
     fun `installed git accepts every fixed flag and reports the working tree against the base`(@TempDir root: Path) {
         val environment = System.getenv()
-        fun git(vararg arguments: String) {
-            val process =
-                ProcessBuilder(listOf("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid") + arguments)
-                    .directory(root.toFile())
-                    .redirectErrorStream(true)
-                    .start()
-            val output = process.inputStream.readAllBytes().decodeToString()
-            check(process.waitFor() == 0) { "git ${arguments.toList()}: $output" }
-        }
+        fun git(vararg arguments: String) = runGit(root, *arguments)
         Files.createDirectories(root.resolve("src"))
         Files.writeString(root.resolve("src/A.kt"), "fun a() {\n    call()\n}\n")
         Files.writeString(root.resolve("src/Gone.kt"), "fun gone() = 1\n")
@@ -134,6 +126,7 @@ class PublicAffectedCommandTest {
                         ),
                     ),
                     listOf("src/New.kt"),
+                    AffectedSubmodules(held = emptyList(), changed = emptyList()),
                 )
             ),
             changes,
@@ -141,6 +134,39 @@ class PublicAffectedCommandTest {
         assertEquals(
             Refinement.Rejected(AffectedRefusalReason.BASE_UNRESOLVED),
             affectedChanges(AffectedProcessGit(environment).at(root), "no-such-revision"),
+        )
+    }
+
+    @Test
+    fun `installed git names each submodule that it holds and each that differs from the base`(@TempDir root: Path) {
+        val library = Files.createDirectories(root.resolve("library"))
+        Files.writeString(library.resolve("A.kt"), "fun a() = 1\n")
+        runGit(library, "init", "-q")
+        runGit(library, "add", ".")
+        runGit(library, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "library")
+        val top = Files.createDirectories(root.resolve("top"))
+        val workspace = Files.createDirectories(top.resolve("workspace"))
+        runGit(top, "init", "-q")
+        val names = listOf("edited", "extended", "same", "removed")
+        for (path in names.map { "workspace/$it" } + "beside") {
+            runGit(top, "-c", "protocol.file.allow=always", "submodule", "add", "-q", library.toString(), path)
+        }
+        runGit(top, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "top")
+        // The setting hides each of these changes from `git status` and a plain `git diff`.
+        for (path in names) runGit(top, "config", "submodule.workspace/$path.ignore", "all")
+        Files.writeString(workspace.resolve("edited/A.kt"), "fun a() = 2\n")
+        Files.writeString(workspace.resolve("extended/New.kt"), "fun new() = 1\n")
+        Files.writeString(top.resolve("beside/A.kt"), "fun a() = 2\n")
+        runGit(top, "rm", "-q", "--cached", "workspace/removed")
+
+        val changes = affectedChanges(AffectedProcessGit(System.getenv()).at(workspace), "HEAD")
+
+        assertEquals(
+            AffectedSubmodules(
+                held = submodules("edited", "extended", "same"),
+                changed = submodules("edited", "extended", "removed"),
+            ),
+            assertRefined(changes).submodules,
         )
     }
 
@@ -183,6 +209,16 @@ class PublicAffectedCommandTest {
         } finally {
             child.destroyForcibly()
         }
+    }
+
+    private fun runGit(directory: Path, vararg arguments: String) {
+        val process =
+            ProcessBuilder(listOf("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid") + arguments)
+                .directory(directory.toFile())
+                .redirectErrorStream(true)
+                .start()
+        val output = process.inputStream.readAllBytes().decodeToString()
+        check(process.waitFor() == 0) { "git ${arguments.toList()}: $output" }
     }
 
     private fun lowered(argv: List<String>): JsonObject {

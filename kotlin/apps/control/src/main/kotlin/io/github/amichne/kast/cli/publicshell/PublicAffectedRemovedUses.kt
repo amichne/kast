@@ -28,6 +28,12 @@ internal sealed interface AffectedRemovedReason : AffectedReason {
             get() = "REMOVED_TEXT_SEARCH_FAILED:$name"
     }
 
+    /** The text search leaves out each submodule, and the relation scope holds one or more. */
+    data class SubmodulesUnsearched(val name: String) : AffectedRemovedReason {
+        override val text: String
+            get() = "REMOVED_SUBMODULES_UNSEARCHED:$name"
+    }
+
     /** More files spell the name than one declaration may check, or the command checked as many files as it may. */
     data class CheckLimit(val name: String) : AffectedRemovedReason {
         override val text: String
@@ -64,6 +70,22 @@ internal data class AffectedRemovedUses(
     val reasons: List<AffectedRemovedReason>,
 )
 
+/** Where the text search for removed names looks: the directory of [domain], without the files of [submodules]. */
+internal class AffectedRemovedScope(private val domain: CliSourceDomain?, submodules: List<SubmodulePath>) {
+    /** Null when the directory cannot be a pathspec. */
+    val patterns: List<String>? = removedPatterns(domain)
+    private val submodulesUnsearched = submodules.any { it.meets(domain) }
+
+    /** Why the search does not prove each use of [name]. */
+    fun unproven(name: String): List<AffectedRemovedReason> =
+        listOfNotNull(
+            AffectedRemovedReason.DomainUnapplied(name).takeIf {
+                patterns == null || domain?.beyondDirectory() == true
+            },
+            AffectedRemovedReason.SubmodulesUnsearched(name).takeIf { submodulesUnsearched },
+        )
+}
+
 /**
  * Finds the uses of removed declarations. git lists the files that spell a name; text only chooses where to look. The
  * compiler then checks each such file: an error at a spelling of the name is a use that the removal broke. A use that
@@ -74,11 +96,9 @@ internal class AffectedRemovedCheck(
     private val pager: RetainedPager,
     private val files: SitesFiles,
     private val diagnostics: AffectedDiagnostics,
-    private val domain: CliSourceDomain?,
+    private val scope: AffectedRemovedScope,
     private val readers: AffectedReaders,
 ) {
-    private val patterns = removedPatterns(domain)
-
     /** What the reads of one command found: they run before any removal is judged, and each answers once. */
     private class Evidence(
         /** For each name that its own file no longer declares, whether another declaration of it is proven absent. */
@@ -126,8 +146,7 @@ internal class AffectedRemovedCheck(
         declaration.traits.sorted().mapTo(reasons) { AffectedRemovedReason.Trait(name, it) }
         if (removal.remaining > 0) reasons += AffectedRemovedReason.StillDeclared(name)
         else evidence.searches[name]?.let(reasons::add)
-        if (patterns == null || domain?.beyondDirectory() == true)
-            reasons += AffectedRemovedReason.DomainUnapplied(name)
+        reasons += scope.unproven(name)
         val candidates =
             when (val listed = spelled.files) {
                 is Refinement.Rejected -> return unlisted(reasons + listed.failure)
@@ -199,7 +218,7 @@ internal class AffectedRemovedCheck(
     /** The files that spell any of [spellings] as a word; git exits 1 when none does. */
     private fun spellingFiles(name: String, spellings: Set<String>): Refinement<List<String>, AffectedRemovedReason> {
         val failed = Refinement.Rejected(AffectedRemovedReason.TextSearchFailed(name))
-        return when (val run = git.run(spellingArguments(spellings, patterns ?: sourcePatterns))) {
+        return when (val run = git.run(spellingArguments(spellings, scope.patterns ?: sourcePatterns))) {
             AffectedGitRun.Unavailable,
             AffectedGitRun.OverLimit -> failed
             is AffectedGitRun.Exited ->
@@ -255,6 +274,12 @@ internal fun removedPatterns(domain: CliSourceDomain?): List<String>? {
     if (directory.isEmpty() || directory == ".") return sourcePatterns
     if (!plainDirectory(directory)) return null
     return sourcePatterns.map { if (it == "--") it else "$directory/$it" }
+}
+
+/** Whether a source file can lie both in this submodule and in [domain]. */
+private fun SubmodulePath.meets(domain: CliSourceDomain?): Boolean {
+    val directory = domain?.directory?.trimEnd('/').orEmpty()
+    return directory.isEmpty() || directory == "." || !plainDirectory(directory) || meets(directory)
 }
 
 private fun plainDirectory(directory: String): Boolean =

@@ -98,6 +98,8 @@ internal data class AffectedReport(
     @SerialName("unmapped_ranges") val unmappedRanges: List<String>,
     @SerialName("deleted_files") val deletedFiles: List<String>,
     @SerialName("untracked_sources") val untrackedSources: List<String>,
+    /** Each submodule that differs from the base. Its changes are not read. */
+    @SerialName("changed_submodules") val changedSubmodules: List<String>,
     @SerialName("scripts_outside_source_roots") val scriptsOutsideSourceRoots: List<String>,
 ) {
     /**
@@ -261,6 +263,8 @@ internal enum class AffectedRefusalReason(val exit: PublicShellExit) {
     DIFF_UNREADABLE(PublicShellExit.IO),
     /** git did not list the untracked source files. */
     UNTRACKED_UNREADABLE(PublicShellExit.IO),
+    /** git did not list the submodules, or not those that differ from the base. */
+    SUBMODULES_UNREADABLE(PublicShellExit.IO),
     /** git quoted a changed file name, because it holds a quote, a backslash or a control character. */
     PATH_NOT_REPRESENTABLE(PublicShellExit.IO),
     /** A use list stopped with a reply that is not one JSON document. */

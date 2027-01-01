@@ -8,6 +8,7 @@
   "unmapped_ranges": [],
   "deleted_files": [],
   "untracked_sources": [],
+  "changed_submodules": [],
   "scripts_outside_source_roots": [],
   "request": "Check every use listed in changed against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
 }

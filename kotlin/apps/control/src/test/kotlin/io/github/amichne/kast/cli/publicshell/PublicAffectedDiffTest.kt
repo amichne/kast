@@ -190,6 +190,13 @@ class PublicAffectedDiffTest {
                 diffArguments(commit) to
                     exited("diff --git a/A.kt b/A.kt\n--- a/A.kt\n+++ b/A.kt\n@@ -1 +1 @@\n-a\n+b\n"),
                 untrackedArguments to exited("src/New.kt\u0000src/é.kt\u0000"),
+                stagedArguments to exited("100644 $commit 0\tA.kt\u0000${stagedSubmodule("libs/é money")}"),
+                changedEntryArguments(commit) to
+                    exited(
+                        ":100644 100644 1111111 0000000 M\u0000A.kt\u0000" +
+                            ":160000 000000 1111111 0000000 D\u0000libs/gone\u0000" +
+                            ":000000 160000 0000000 1111111 A\u0000libs/é money\u0000"
+                    ),
             )
 
         val changes = affectedChanges(git, "main")
@@ -204,6 +211,7 @@ class PublicAffectedDiffTest {
                         listOf(AffectedEdit("A.kt", 1, listOf("a"), listOf("b"))),
                     ),
                     listOf("src/New.kt", "src/é.kt"),
+                    AffectedSubmodules(submodules("libs/é money"), submodules("libs/gone", "libs/é money")),
                 )
             ),
             changes,
@@ -228,7 +236,7 @@ class PublicAffectedDiffTest {
     }
 
     @Test
-    fun `a failed or oversized diff is unreadable and so is a failed untracked listing`() {
+    fun `a failed or oversized diff is unreadable and so is a failed listing`() {
         val commit = "0123456789abcdef0123456789abcdef01234567"
         val resolve = listOf("rev-parse", "--verify", "--quiet", "main^{commit}") to exited("$commit\n")
         val cases =
@@ -242,12 +250,29 @@ class PublicAffectedDiffTest {
                     diffArguments(commit) to exited(""),
                     untrackedArguments to AffectedGitRun.Exited(1, byteArrayOf()),
                 ) to AffectedRefusalReason.UNTRACKED_UNREADABLE,
+                ScriptedGit(
+                    resolve,
+                    diffArguments(commit) to exited(""),
+                    untrackedArguments to exited(""),
+                    stagedArguments to AffectedGitRun.Exited(128, byteArrayOf()),
+                ) to AffectedRefusalReason.SUBMODULES_UNREADABLE,
+                ScriptedGit(
+                    resolve,
+                    diffArguments(commit) to exited(""),
+                    untrackedArguments to exited(""),
+                    stagedArguments to exited(""),
+                    changedEntryArguments(commit) to exited(":160000 160000 1111111 1111111 M\u0000"),
+                ) to AffectedRefusalReason.SUBMODULES_UNREADABLE,
             )
         for ((git, reason) in cases) {
             assertEquals(Refinement.Rejected(reason), affectedChanges(git, "main"))
             git.assertConsumed()
         }
     }
+}
+
+internal fun submodules(vararg paths: String): List<SubmodulePath> = paths.map {
+    checkNotNull(SubmodulePath.staged(stagedSubmodule(it).removeSuffix("\u0000")))
 }
 
 internal fun exited(output: String): AffectedGitRun = AffectedGitRun.Exited(0, output.toByteArray(Charsets.UTF_8))

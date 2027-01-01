@@ -143,7 +143,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       split into production and test files. Callable references are listed uses. A changed override also lists the
       uses of each member it overrides, as a call bound to that member can run the change.
       It is complete only when every declaration listing, every supers list and every use
-      list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
+      list is complete, no untracked source exists and no submodule differs from REVISION, as Kast does not read the
+      changes in a submodule. It counts changed lines inside no declaration. It ends
       by asking the reader to check each listed use against the diff.
       --accepted-completeness=partial applies to the use lists only: a use list that Kast cannot prove complete
       lists its confirmed uses as partial, and the answer exits 10. The declaration listings, the supers lists and
@@ -3069,7 +3070,7 @@ function value_paths(paths, left,    i, path, steps, j, step, line, stop) {
 }
 
 # The review form, then the request that carries its value.
-function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts, removed) {
+function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, submodules, scripts, removed) {
     reasons = get(get(root, "completeness"), "reasons")
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
     if (!proven(root)) head = head " Not every list is proven complete" (C[reasons] ? ", for these reasons:" : ".")
@@ -3110,6 +3111,8 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     if (C[deleted]) print "Deleted files: " joined(deleted) "."
     untracked = get(root, "untracked_sources")
     if (C[untracked]) print "Untracked source files, not read: " joined(untracked) "."
+    submodules = get(root, "changed_submodules")
+    if (C[submodules]) print "Changed submodules, whose changes are not read: " joined(submodules) "."
     scripts = get(root, "scripts_outside_source_roots")
     if (C[scripts]) print "Kotlin scripts outside every source root, whose declarations no source file can use: " joined(scripts) "."
     affected_set(root)
