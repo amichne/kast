@@ -9,6 +9,7 @@ source_revision: c0c122b95589164ac2e409edbcdda92f5ff72536
 code_sources:
   - path: experiments/evidence/evidence.py
   - path: experiments/evidence/exact.py
+  - path: experiments/evidence/rank_test.py
   - path: experiments/evidence/claims.json
   - path: experiments/answer-truth/tool_suites_run.py
 x-slopsentral-claims: |
@@ -50,17 +51,19 @@ Improve an existing experiment before you add one. An experiment without a claim
 
 6. Read each value that changed, the bad ones too. When a claim fails, change the sentence on the site.
 
-| Record | Harness in [answer-truth](answer-truth) that writes the rows |
+| Record | Program that writes the rows, in [answer-truth](answer-truth) unless it names another directory |
 | --- | --- |
 | `uses-accuracy` | `compiler_oracle.py report --observations`; the workflow Answer truth runs the questions each day |
 | `lists-accuracy` | `closure_oracle.py report --observations` |
 | `agent-answers` | `tool_suites_run.py run pairs`, then `tool_suites.py observations` |
+| `first-answer` | `first_answer.py report --observations` in [first-answer](first-answer/AGENTS.md); the workflow First answer runs the trials on request |
 
 Each program states its inputs and commands in its own usage text. Agent sessions cost money: get a spending limit from the owner first.
 
 ## Read the statistics
 
 - A range is exact and two-sided at 95 percent. It treats the units as a sample of units like them, so it says nothing about another kind of project.
+- Trials that share no unit, such as machines, use the exact rank test of `planned-times`. It compares only equal machines, and the plan gives its limit of p.
 - McNemar reads only the pairs in which the arms differ. Holm adjusts the planned tests of one experiment together.
 - No wrong list in 673 answers still permits a rate below 0.6 percent. State the range with the count.
 

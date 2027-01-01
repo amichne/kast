@@ -635,6 +635,8 @@ val evidenceTest = tasks.register<Exec>("evidenceTest") {
     description = "Checks the exact statistics, the evidence records, and each number that a page shows."
     inputs.dir(layout.projectDirectory.dir("experiments/evidence"))
     inputs.dir(layout.projectDirectory.dir("experiments/answer-truth/cases"))
+    inputs.file(layout.projectDirectory.file("experiments/first-answer/design.json"))
+    inputs.dir(layout.projectDirectory.dir("experiments/first-answer/subjects"))
     inputs.files(fileTree("docs/public") { include("*.mdx") }, "README.md")
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/evidence", "-p", "test_*.py")
 }
@@ -647,8 +649,21 @@ val hostWorkTest = tasks.register<Exec>("hostWorkTest") {
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/host-work", "-p", "test_*.py")
 }
 
+val firstAnswerTest = tasks.register<Exec>("firstAnswerTest") {
+    dependsOn(preparePythonTestEnvironment)
+    group = "verification"
+    description = "Checks that the first-answer harness accepts only the correct, complete answer of the right revision."
+    inputs.dir(layout.projectDirectory.dir("experiments/first-answer"))
+    // The harness uses the strict JSON readers of the Host work measurement and the exact statistics of the records.
+    // Its recorded answers describe the fixture.
+    inputs.dir(layout.projectDirectory.dir("experiments/host-work"))
+    inputs.dir(layout.projectDirectory.dir("experiments/evidence"))
+    inputs.dir(layout.projectDirectory.dir("fixtures/prepared-checkout"))
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/first-answer", "-p", "test_*.py")
+}
+
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, answerTruthTest, evidenceTest, hostWorkTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, answerTruthTest, evidenceTest, hostWorkTest, firstAnswerTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

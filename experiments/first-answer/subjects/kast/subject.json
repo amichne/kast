@@ -1,0 +1,28 @@
+{
+  "kind": "kast.first-answer.subject.v1",
+  "repository": "https://github.com/amichne/kast",
+  "commit": "ac5aadc142ed90260b9083a5ad9570f136226f8b",
+  "target": {
+    "name": "KastDirectToolSession",
+    "qualifiedIdentity": "io.github.amichne.kast.cli.direct.KastDirectToolSession",
+    "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt",
+    "line": 27
+  },
+  "knownUse": {
+    "base": ["kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatedPublicSession.kt", 20, 4, "USE"],
+    "edit": ["kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatedPublicSession.kt", 43, 37, "USE"]
+  },
+  "reviewed": [],
+  "knownGaps": [],
+  "oracleTasks": [":cli:compileKotlin", ":cli:compileTestKotlin"],
+  "requires": ["uv"],
+  "builds": [
+    {"name": "control-distribution", "command": ["./gradlew", "--no-scan", ":cli:installDist"], "produces": "kotlin/apps/control/build/install/kast/lib"}
+  ],
+  "compiledControl": {
+    "type": "COMPILED",
+    "launch": ["{java}", "-cp", "{checkout}/kotlin/apps/control/build/install/kast/lib/*", "io.github.amichne.kast.cli.KastControlMain"],
+    "recipe": "agent-tools/skills/kast/scripts/kast-recipe"
+  },
+  "library": {"type": "NONE"}
+}

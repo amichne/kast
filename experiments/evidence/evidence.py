@@ -28,6 +28,7 @@ import tempfile
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum, unique
+from fractions import Fraction
 from pathlib import Path
 from typing import assert_never
 
@@ -38,13 +39,14 @@ from decoding import ContractError, as_list, as_object, closed_object, decode, f
 
 import exact  # noqa: E402
 from exact import Interval, Tail, TooFew  # noqa: E402
+from rank_test import Finding, Group, RatioRange, TooFewPairs, judge_claim, ratio_range  # noqa: E402
 
 REPOSITORY = HERE.parents[1]
-SOURCES = frozenset({"evidence.py", "exact.py", "test_evidence.py", "test_exact.py", "claims.json"})
+SOURCES = frozenset({"evidence.py", "exact.py", "test_evidence.py", "test_exact.py", "rank_test.py", "test_rank_test.py", "claims.json"})
 RECORD_FILES = frozenset({"experiment.json", "observations.tsv"})
 SIGNIFICANT = 0.05
 # The programs beside the records. A new directory needs a claim that it supports.
-HARNESSES = frozenset({"answer-truth", "host-work"})
+HARNESSES = frozenset({"answer-truth", "first-answer", "host-work"})
 Row = Mapping[str, str]
 
 
@@ -103,7 +105,28 @@ class PairedRatio:
     unit: Unit
 
 
-Measure = Share | PairedShare | PairedRatio
+@dataclass(frozen=True, slots=True)
+class Arm:
+    rows: Condition
+    seconds: str
+
+
+@dataclass(frozen=True, slots=True)
+class PlannedTimes:
+    """Trials that share no unit, each on its own machine. Only times with equal `stratum` and `machine` are compared.
+
+    The plan gives the limit of p, so Holm does not adjust it again.
+    """
+
+    treatment: Arm
+    baseline: Arm
+    among: Condition
+    stratum: str
+    machine: str
+    limit: Fraction
+
+
+Measure = Share | PairedShare | PairedRatio | PlannedTimes
 
 # Results
 
@@ -148,7 +171,14 @@ class PairedRatioResult:
     unit: Unit
 
 
-Result = ShareResult | PairedShareResult | PairedRatioResult
+@dataclass(frozen=True, slots=True)
+class PlannedTimesResult:
+    trials: int
+    finding: Finding
+    ratio: RatioRange
+
+
+Result = ShareResult | PairedShareResult | PairedRatioResult | PlannedTimesResult
 
 
 @unique
@@ -157,6 +187,7 @@ class Expectation(Enum):
 
     NO_UNIT = "NO_UNIT"  # No unit had the counted outcome.
     PLANNED_GAIN = "PLANNED_GAIN"  # The planned test found that the treatment does better.
+    PLANNED_FASTER = "PLANNED_FASTER"  # The treatment is faster in each stratum, and p is within the limit of the plan.
     RATIO_BELOW_ONE = "RATIO_BELOW_ONE"  # The whole range of the median ratio is below 1.
     RATIO_NOT_SETTLED = "RATIO_NOT_SETTLED"  # The range of the median ratio holds 1, so no direction is shown.
 
@@ -222,6 +253,19 @@ def _column(value: Mapping[str, object], key: str, columns: frozenset[str], loca
     return found
 
 
+def _arm(value: object, columns: frozenset[str], location: str) -> Arm:
+    row = closed_object(value, frozenset({"rows", "seconds"}), location)
+    return Arm(_condition(row["rows"], columns, f"{location}.rows"), _column(row, "seconds", columns, location))
+
+
+def _limit(value: Mapping[str, object], location: str) -> Fraction:
+    found = text(value, "limit", location)
+    parts = re.fullmatch(r"1/([1-9]\d*)", found)
+    if parts is None or int(parts[1]) < 20:
+        raise ContractError(f"{location}.limit: 1/N with N of 20 or more is required, and it is {found}")
+    return Fraction(1, int(parts[1]))
+
+
 def _measure(value: object, columns: frozenset[str], plan: str, location: str) -> Measure:
     kind = text(as_object(value, location), "kind", location)
     if kind == "share":
@@ -239,6 +283,15 @@ def _measure(value: object, columns: frozenset[str], plan: str, location: str) -
         row = closed_object(value, frozenset({"kind", "treatment", "baseline", "unit"}), location)
         return PairedRatio(
             _column(row, "treatment", columns, location), _column(row, "baseline", columns, location), Unit(row["unit"])
+        )
+    if kind == "planned-times":
+        row = closed_object(value, frozenset({"kind", "treatment", "baseline", "among", "stratum", "machine", "limit"}), location)
+        if plan == "none":
+            raise ContractError(f"{location}: planned times need a plan that was committed before the run")
+        return PlannedTimes(
+            _arm(row["treatment"], columns, f"{location}.treatment"), _arm(row["baseline"], columns, f"{location}.baseline"),
+            _condition(row["among"], columns, f"{location}.among"),
+            _column(row, "stratum", columns, location), _column(row, "machine", columns, location), _limit(row, location),
         )
     raise ContractError(f"{location}.kind: {kind} is not a measure")
 
@@ -382,6 +435,44 @@ def _paired_ratio(rows: Sequence[Row], measure: PairedRatio) -> PairedRatioResul
             assert_never(interval)
 
 
+def _seconds(row: Row, column: str) -> float:
+    value = float(row[column])
+    if not math.isfinite(value) or value <= 0:
+        raise EvidenceError(f"NOT_A_TIME: {column} of {row['id']} must be more than zero")
+    return value
+
+
+def _planned_times(experiment: Experiment, name: str, measure: PlannedTimes) -> PlannedTimesResult:
+    _sample(experiment, name, measure.among)
+    chosen = [row for row in experiment.rows if measure.among.holds(row)]
+    both = [row["id"] for row in chosen if measure.treatment.rows.holds(row) and measure.baseline.rows.holds(row)]
+    if both:
+        raise EvidenceError(f"IN_BOTH_ARMS: {name} of {experiment.id} holds {both[0]} two times")
+
+    def times(arm: Arm, stratum: str, machine: str) -> list[float]:
+        return [
+            _seconds(row, arm.seconds) for row in chosen
+            if arm.rows.holds(row) and row[measure.stratum] == stratum and row[measure.machine] == machine
+        ]
+
+    machines = sorted({row[measure.machine] for row in chosen})
+    groups = {
+        stratum: [Group(times(measure.treatment, stratum, machine), times(measure.baseline, stratum, machine)) for machine in machines]
+        for stratum in sorted({row[measure.stratum] for row in chosen})
+    }
+    sizes = {(sum(len(group.candidate) for group in found), sum(len(group.control) for group in found)) for found in groups.values()}
+    if len(sizes) != 1 or 0 in next(iter(sizes)):
+        raise EvidenceError(f"UNEQUAL_TRIALS: {name} of {experiment.id} needs the same number of trials in each {measure.stratum}")
+    ratio = ratio_range([group for found in groups.values() for group in found])
+    match ratio:
+        case TooFewPairs(pairs):
+            raise EvidenceError(f"TOO_FEW_PAIRS: {pairs} pairs on equal machines give no exact range of a ratio")
+        case RatioRange():
+            return PlannedTimesResult(next(iter(sizes))[0], judge_claim(groups, measure.limit), ratio)
+        case _:
+            assert_never(ratio)
+
+
 def compute(experiment: Experiment) -> dict[str, Result]:
     """Every measure of one experiment. Its planned tests are one family, so Holm adjusts their p-values together."""
     found: dict[str, Result] = {}
@@ -396,6 +487,8 @@ def compute(experiment: Experiment) -> dict[str, Result]:
                 found[name] = _paired_share(experiment.rows, measure)
             case PairedRatio():
                 found[name] = _paired_ratio(experiment.rows, measure)
+            case PlannedTimes():
+                found[name] = _planned_times(experiment, name, measure)
             case _:
                 assert_never(measure)
     adjusted = exact.holm({
@@ -415,12 +508,14 @@ def holds(expected: Expectation, result: Result) -> bool:
             return result.hits == 0
         case Expectation.PLANNED_GAIN, PairedShareResult(test=Tested(p)):
             return p < SIGNIFICANT and result.gained > result.lost and result.interval.low > 0
+        case Expectation.PLANNED_FASTER, PlannedTimesResult():
+            return not result.finding.objections and result.ratio.high < 1
         case Expectation.RATIO_BELOW_ONE, PairedRatioResult():
             return result.interval.high < 1
         case Expectation.RATIO_NOT_SETTLED, PairedRatioResult():
             return result.interval.low <= 1 <= result.interval.high
-        case (Expectation.NO_UNIT | Expectation.PLANNED_GAIN | Expectation.RATIO_BELOW_ONE | Expectation.RATIO_NOT_SETTLED), (
-            ShareResult() | PairedShareResult() | PairedRatioResult()
+        case (Expectation.NO_UNIT | Expectation.PLANNED_GAIN | Expectation.PLANNED_FASTER | Expectation.RATIO_BELOW_ONE | Expectation.RATIO_NOT_SETTLED), (
+            ShareResult() | PairedShareResult() | PairedRatioResult() | PlannedTimesResult()
         ):
             raise EvidenceError(f"WRONG_SUPPORT: {expected.value} cannot rest on a {type(result).__name__} of this record")
 
@@ -442,6 +537,10 @@ def _whole_down(value: float) -> str:
 
 def _whole_up(value: float) -> str:
     return str(math.ceil(value * 100 - 1e-9))
+
+
+def _p(value: float) -> str:
+    return "less than 0.001" if value < 0.001 else f"{math.ceil(value * 1000 - 1e-9) / 1000:.3f}"
 
 
 def _amount(value: float, unit: Unit) -> str:
@@ -470,7 +569,7 @@ def fields(result: Result) -> dict[str, str]:
             }
             match result.test:
                 case Tested(p):
-                    return {**shared, "p": "less than 0.001" if p < 0.001 else f"{math.ceil(p * 1000 - 1e-9) / 1000:.3f}"}
+                    return {**shared, "p": _p(p)}
                 case NotTested():
                     return shared
                 case _:
@@ -480,6 +579,14 @@ def fields(result: Result) -> dict[str, str]:
                 "pairs": f"{result.pairs:,}", "treatment": _amount(result.treatment, result.unit), "baseline": _amount(result.baseline, result.unit),
                 "below": f"{result.below:,}", "above": f"{result.above:,}", "median": f"{100 * result.median:.0f}%",
                 "low": f"{_whole_down(result.interval.low)}%", "high": f"{_whole_up(result.interval.high)}%",
+            }
+        case PlannedTimesResult():
+            medians = result.finding.medians.items()
+            return {
+                "trials": f"{result.trials:,}", "p": _p(float(result.finding.chance)), "ratio": f"{100 * result.ratio.middle:.0f}%",
+                "low": f"{_whole_down(result.ratio.low)}%", "high": f"{_whole_up(result.ratio.high)}%",
+                **{f"{stratum}.treatment": f"{low:.0f}" for stratum, (low, _) in medians},
+                **{f"{stratum}.baseline": f"{high:.0f}" for stratum, (_, high) in medians},
             }
         case _:
             assert_never(result)

@@ -202,6 +202,12 @@
         "sha256": "af53164b5629ec28077165f020f759d248b1162069aac34ae7273c286f037c91"
       }
     },
+    "evidence-restored-start": {
+      "key experiments/evidence/claims.json#/restored-start-is-faster": {
+        "algorithm": "sha256",
+        "sha256": "25ecaefdffaff305f83eeae259ede5b52803032ba6baf06cf3edb7e3e3aff8f2"
+      }
+    },
     "evidence-time": {
       "key experiments/evidence/claims.json#/no-time-saving-shown": {
         "algorithm": "sha256",
@@ -240,6 +246,12 @@
         "precedingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "followingContextLineCount": 0,
         "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "first-answer-full-only": {
+      "symbol experiments/first-answer/first_answer.py::observations": {
+        "algorithm": "sha256",
+        "sha256": "296cb1c4fb33a1a23dac628b78e56d107ffc79e44f14e364b93c872fedb8282f"
       }
     },
     "fix-heap-setting": {

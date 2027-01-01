@@ -51,6 +51,7 @@ SOURCE_REQUIRED = frozenset(
         ":answerTruthTest",
         ":evidenceTest",
         ":hostWorkTest",
+        ":firstAnswerTest",
         ":managedInstallationTest",
         ":developerPublicationTest",
         ":verifyKotlinSemanticInputs",

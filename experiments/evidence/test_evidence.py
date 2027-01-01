@@ -29,6 +29,8 @@ class Copy:
         shutil.copytree(evidence.REPOSITORY / "docs/public", directory / "docs/public")
         shutil.copy(evidence.REPOSITORY / "README.md", directory)
         shutil.copytree(HERE.parent / "answer-truth/cases", directory / "experiments/answer-truth/cases")
+        shutil.copytree(HERE.parent / "first-answer/subjects", directory / "experiments/first-answer/subjects")
+        shutil.copy(HERE.parent / "first-answer/design.json", directory / "experiments/first-answer")
 
     def edit(self, path: str, old: str, new: str) -> None:
         target = self.repository / path
@@ -102,7 +104,7 @@ class EvidenceTest(unittest.TestCase):
         self.refused("NOT_AN_EXPERIMENT: index-shards")
 
     def test_no_record_is_a_failure(self) -> None:
-        for name in ("agent-answers", "lists-accuracy", "uses-accuracy"):
+        for name in ("agent-answers", "first-answer", "lists-accuracy", "uses-accuracy"):
             shutil.rmtree(self.copy.root / name)
         with self.assertRaisesRegex(EvidenceError, "NO_RECORDS"):
             self.copy.faults()
@@ -192,6 +194,37 @@ class EvidenceTest(unittest.TestCase):
     def test_a_run_without_a_complete_list_has_no_rate(self) -> None:
         with self.assertRaisesRegex(EvidenceError, "EMPTY_SAMPLE: no row of uses-accuracy is in the sample of wrong"):
             self.uses_with("NO_ANSWER")
+
+    def trials(self, edit: Callable[[list[str]], list[str]]) -> None:
+        """Change the cells of each KotlinPoet trial. They are id, subject, revision, arm, machine and the two times."""
+        path = self.copy.root / "first-answer/observations.tsv"
+        rows = [line.split("\t") for line in path.read_text().splitlines()]
+        path.write_text("".join("\t".join(edit(row) if row[1] == "kotlinpoet" else row) + "\n" for row in rows))
+
+    def test_a_restore_that_is_slower_in_one_revision_refuses_the_claim(self) -> None:
+        self.trials(lambda row: [*row[:5], "900", "900"] if row[2:4] == ["edit", "restored"] else row)
+        self.refused("CLAIM_FAILS: restored-start-is-faster: first-answer.kotlinpoet does not show PLANNED_FASTER")
+
+    def test_trials_on_other_machines_are_not_compared(self) -> None:
+        self.trials(lambda row: [*row[:4], row[3], *row[5:]])
+        with self.assertRaisesRegex(EvidenceError, "TOO_FEW_PAIRS"):
+            self.copy.faults()
+
+    def test_a_lost_trial_refuses_the_record(self) -> None:
+        path = self.copy.root / "first-answer/observations.tsv"
+        path.write_text("".join(line for line in path.read_text().splitlines(keepends=True) if "kotlinpoet-edit-cold-6" not in line))
+        with self.assertRaisesRegex(EvidenceError, "UNEQUAL_TRIALS"):
+            self.copy.faults()
+
+    def test_planned_times_need_a_plan_and_a_limit(self) -> None:
+        path = self.copy.root / "first-answer/experiment.json"
+        kept = path.read_text()
+        for old, new, fault in (('"1/160"', '"1/2"', "N of 20 or more"), ('"plan": "3ff571db9db55c5fe12ec0e9ecff5bfdf754ba62"', '"plan": "none"', "need a plan")):
+            with self.subTest(new):
+                self.assertIn(old, kept)
+                path.write_text(kept.replace(old, new))
+                with self.assertRaisesRegex(ContractError, fault):
+                    self.copy.faults()
 
 
 if __name__ == "__main__":

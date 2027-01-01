@@ -295,9 +295,13 @@ def plan(
     if any(path.startswith("experiments/answer-truth/") for path in paths):
         tasks.update((":answerTruthTest", ":evidenceTest"))
     if any(path.startswith("experiments/evidence/") for path in paths):
-        tasks.update((":answerTruthTest", ":evidenceTest"))
+        tasks.update((":answerTruthTest", ":evidenceTest", ":firstAnswerTest"))
     if any(path.startswith("experiments/host-work/") for path in paths):
-        tasks.add(":hostWorkTest")
+        tasks.update((":hostWorkTest", ":evidenceTest", ":firstAnswerTest"))
+    if any(path.startswith("experiments/first-answer/") for path in paths):
+        tasks.update((":evidenceTest", ":firstAnswerTest"))
+    if any(path.startswith("fixtures/prepared-checkout/") for path in paths):
+        tasks.add(":firstAnswerTest")
     return Plan(
         1,
         revision,

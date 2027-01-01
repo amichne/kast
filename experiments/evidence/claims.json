@@ -31,5 +31,14 @@
     "supports": {
       "agent-answers.time": "RATIO_NOT_SETTLED"
     }
+  },
+  "restored-start-is-faster": {
+    "statement": "On Linux, a machine that restored a baseline gave its first complete answer sooner.",
+    "supports": {
+      "first-answer.kast": "PLANNED_FASTER",
+      "first-answer.kast-installed": "PLANNED_FASTER",
+      "first-answer.kotlinpoet": "PLANNED_FASTER",
+      "first-answer.kotlinpoet-installed": "PLANNED_FASTER"
+    }
   }
 }

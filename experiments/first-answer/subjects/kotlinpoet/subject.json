@@ -1,0 +1,38 @@
+{
+  "kind": "kast.first-answer.subject.v1",
+  "repository": "https://github.com/square/kotlinpoet",
+  "commit": "0f21f81084abc86c406e915137b070936e2e7516",
+  "target": {
+    "name": "ClassName",
+    "qualifiedIdentity": "com.squareup.kotlinpoet.ClassName",
+    "file": "kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt",
+    "line": 30
+  },
+  "knownUse": {
+    "base": ["interop/ksp/src/main/kotlin/com/squareup/kotlinpoet/ksp/utils.kt", 31, 34, "USE"],
+    "edit": ["interop/ksp/src/main/kotlin/com/squareup/kotlinpoet/ksp/utils.kt", 113, 34, "USE"]
+  },
+  "reviewed": [
+    {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 42, 5, "USE"], "reason": "a this(...) delegation in a constructor of ClassName; kotlinc gives no deprecation warning inside the deprecated class"},
+    {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 49, 45, "USE"], "reason": "a this(...) delegation in a constructor of ClassName"},
+    {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 56, 5, "USE"], "reason": "a this(...) delegation in a constructor of ClassName"},
+    {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/ClassName.kt", 68, 5, "USE"], "reason": "a this(...) delegation in a constructor of ClassName"},
+    {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/TypeName.kt", 433, 51, "USE"], "reason": "the type of a vararg parameter; kotlinc gives no deprecation warning for it"},
+    {"site": ["kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/ClassNameTest.kt", 181, 7, "USE"], "reason": "a call of the constructor that already has its own @Deprecated message, so the mark is not reported"}
+  ],
+  "knownGaps": [
+    {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/TypeName.kt", 61, 67, "LINK"], "reason": "[ClassName.bestGuess] goes through the companion, and Kast omits it: https://github.com/amichne/kast/issues/2097"}
+  ],
+  "oracleTasks": [
+    ":kotlinpoet:compileKotlinJvm", ":kotlinpoet:compileTestKotlinJvm", ":kotlinpoet:compileJvmTestJava",
+    ":interop:kotlin-metadata:compileTestKotlin", ":interop:ksp:compileKotlin", ":interop:ksp:test-processor:compileTestKotlin"
+  ],
+  "requires": [],
+  "builds": [
+    {"name": "jvm-target", "command": ["./gradlew", ":kotlinpoet:compileKotlinJvm"], "produces": "kotlinpoet/build/classes/kotlin/jvm/main/com/squareup/kotlinpoet/ClassName.class"},
+    {"name": "ksp-generated-service", "command": ["./gradlew", ":interop:ksp:test-processor:compileKotlin"], "produces": "interop/ksp/test-processor/build/generated/ksp/main/resources/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider"},
+    {"name": "ksp-generated-kotlin", "command": ["./gradlew", ":interop:ksp:test-processor:test"], "produces": "interop/ksp/test-processor/build/test-results/test"}
+  ],
+  "compiledControl": {"type": "NONE"},
+  "library": {"type": "FUNCTION", "package": "kotlin.collections", "name": "joinToString"}
+}

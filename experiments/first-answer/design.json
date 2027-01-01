@@ -1,0 +1,80 @@
+{
+  "kind": "kast.first-answer.design.v1",
+  "trials": 8,
+  "revisions": ["base", "edit"],
+  "platforms": {
+    "linux-x64": {
+      "runner": "ubuntu-24.04",
+      "system": "Linux",
+      "architecture": "x86_64",
+      "home": "RUNNER"
+    },
+    "macos-arm64": {
+      "runner": "macos-15",
+      "system": "Darwin",
+      "architecture": "arm64",
+      "home": "/Users/Shared/kast-baseline"
+    }
+  },
+  "arms": {
+    "cold": {
+      "purpose": "Nothing is prepared. The machine has the JDKs and tools of the runner image, and no Kast, Gradle home or workspace store. Kast has the Host heap that its baseline policy sets, so that the heap is no difference between the arms.",
+      "startsFrom": "NO_ELIGIBLE_DONOR",
+      "baselines": {},
+      "phases": {
+        "linux-x64": [
+          {"name": "install", "subjects": ["kast", "kotlinpoet"], "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]},
+          {"name": "heap", "subjects": ["kast"], "command": ["kast", "config", "set", "KAST_HOST_MAX_HEAP_MIB", "6144", "--workspace", "."]}
+        ],
+        "macos-arm64": [
+          {"name": "install-command", "subjects": ["kast", "kotlinpoet"], "command": ["brew", "install", "amichne/tap/kast"]},
+          {"name": "install", "subjects": ["kast", "kotlinpoet"], "command": ["kast", "install", "--commit", "{build}"]}
+        ]
+      }
+    },
+    "index": {
+      "purpose": "As `restored`, but the baseline has no Gradle model, so the Host imports the build.",
+      "startsFrom": "SNAPSHOT_SEEDED",
+      "baselines": {
+        "linux-x64": {
+          "kastBuild": "37433bb73ea4c6604e62261b0c81bc67e7e45fec",
+          "subjects": {
+            "kast": {"policy": "kast-index", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:3a5cbaa49569d7ec482801ddc7fb023eaf9ac583761a6cb1aca7be2cc87f28bf"},
+            "kotlinpoet": {"policy": "kotlinpoet-index", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:f8c2020e144e357db1d76a98295e6319b16f3b08c6c2a58e97f79f35933fc4d3"}
+          }
+        }
+      },
+      "phases": {
+        "linux-x64": [
+          {"name": "install", "subjects": ["kast", "kotlinpoet"], "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]},
+          {"name": "restore", "subjects": ["kast", "kotlinpoet"], "command": ["kast", "workspace", "prepare", "--from", "{baseline}", "--baseline", "required"]}
+        ]
+      }
+    },
+    "restored": {
+      "purpose": "The same empty machine restores a published baseline of the subject with its index and its Gradle model, and then waits until the workspace is ready.",
+      "startsFrom": "SNAPSHOT_SEEDED",
+      "baselines": {
+        "linux-x64": {
+          "kastBuild": "37433bb73ea4c6604e62261b0c81bc67e7e45fec",
+          "subjects": {
+            "kast": {"policy": "kast-model", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:c6c6c763f1d20bf84dd00bc91dae5ccaef9583ebd48eff025c84314eb5d8b29f"},
+            "kotlinpoet": {"policy": "kotlinpoet-model", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:14ee24360321fab8df7454c37be4201b7c51ed0a36e64c341a3a258fd3874cb6"}
+          }
+        }
+      },
+      "phases": {
+        "linux-x64": [
+          {"name": "install", "subjects": ["kast", "kotlinpoet"], "command": ["bash", "{repository}/install.sh", "--commit", "{build}", "--replace-existing"]},
+          {"name": "restore", "subjects": ["kast", "kotlinpoet"], "command": ["kast", "workspace", "prepare", "--from", "{baseline}", "--baseline", "required"]}
+        ]
+      }
+    }
+  },
+  "comparison": {"control": "cold", "candidate": "restored", "oneFalseClaimIn": 40},
+  "emptyBefore": [
+    ".gradle", ".m2", ".konan", ".local/bin/kast", ".local/share/kast", ".local/share/kast-workspaces", ".local/share/JetBrains", ".cache/JetBrains",
+    "Library/Application Support/JetBrains", "Library/Caches/JetBrains"
+  ],
+  "phaseLimitSeconds": 1500
+}
