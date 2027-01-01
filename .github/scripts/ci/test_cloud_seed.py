@@ -786,6 +786,49 @@ done
         self.assertTrue(list((layers / "modules").rglob("sample.jar")))
         self.assertFalse(list(layers.rglob("kast-read-only")))
 
+    def test_the_public_image_holds_only_the_named_parts_of_the_gradle_home(self) -> None:
+        self.installed_checkout()
+        self.command("git", """
+case "$1" in
+  config) exit 0 ;;
+  -C) echo "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ;;
+  *) exit 91 ;;
+esac
+""")
+        kept = {
+            "caches/9.9.4/dependencies-accessors/a",
+            "caches/9.9.4/fileHashes/a",
+            "caches/9.9.4/generated-gradle-jars/a",
+            "caches/9.9.4/groovy-dsl/a",
+            "caches/9.9.4/kotlin-dsl/a",
+            "caches/jars-9/a",
+            "caches/journal-1/a",
+            "native/a",
+        }
+        private = {
+            "build-scan-data/a",
+            "caches/9.9.4/cc-keystore/gradle.keystore",
+            "caches/user-id.txt",
+            "enterprise/keys.properties",
+            "gradle.properties",
+            "init.d/a.gradle",
+            "unknown/a",
+        }
+        made = " ".join(sorted(kept | private))
+        self.command(
+            "gradlew",
+            f'cd "$GRADLE_USER_HOME"; for f in {made}; do mkdir -p "$(dirname "$f")"; echo > "$f"; done; chmod 700 caches',
+        )
+        shutil.copy2(self.bin / "gradlew", self.source)
+        result = self.produce()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        gradle = self.home / ".local/share/kast-workspaces/shared/gradle"
+        rest = self.root / "output/layers/rest" / gradle.relative_to("/")
+        self.assertEqual({str(file.relative_to(rest)) for file in rest.rglob("*") if file.is_file()}, kept)
+        # Kast admits its store only as a private directory.
+        for directory in (rest, rest.parent, rest / "caches"):
+            self.assertEqual(directory.stat().st_mode & 0o777, 0o700, directory)
+
     def test_a_cold_producer_creates_the_shared_gradle_home_as_a_private_directory(self) -> None:
         """Kast rejects a shared Gradle home that Gradle created with the umask of the shell."""
         self.installed_checkout()

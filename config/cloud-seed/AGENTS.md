@@ -27,10 +27,11 @@ The [task file](../ci/tasks/cloud-seed.toml) lists each setting. `kast-cloud-see
 ## Trust and privacy
 
 - Keep private checkouts, developer workspaces, credentials and authenticated homes out of seeds and out of the Actions cache. Forks can read that cache.
-- An export with `--include-project` holds absolute project paths and Gradle model data. Keep it in private storage, and never put it in a public image.
+- An export with `--include-project` holds absolute project paths and Gradle model data. Never put one in the seed. A [workspace baseline](../workspace-baseline/AGENTS.md#gradle-model) can hold the model of a repository that has the same readers.
 - Set `CLOUD_SEED_WORKSPACE` only to a trusted ZIP in private storage, or to a new path there. Use one file per layout and baseline.
 - Bytes that do not match their digest always stop a restore. Never turn that failure into a cold start.
 - The producer runs in a fresh container without credentials. Keep the trust store of a session out of it.
+- The layer `rest` holds only the parts of the Gradle home that `kast-cloud-seed produce` names. Before you add one, check that Gradle keeps no key and no personal data in it.
 
 ## Produce and publish
 
