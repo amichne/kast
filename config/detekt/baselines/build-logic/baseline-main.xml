@@ -55,7 +55,6 @@
     <ID>InvalidPackageDeclaration:UnreadSourceFilesAuthority.kt:package support.architecture</ID>
     <ID>InvalidPackageDeclaration:VerifyDistributionTasks.kt:package support.tasks</ID>
     <ID>InvalidPackageDeclaration:WriteJavaProcessOutputTask.kt:package support.tasks</ID>
-    <ID>InvalidPackageDeclaration:WriteProcessOutputTask.kt:package support.tasks</ID>
     <ID>InvalidPackageDeclaration:cli.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:composition.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:contract.gradle.kts:package kast.role</ID>
@@ -63,7 +62,6 @@
     <ID>InvalidPackageDeclaration:filesystem-write.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:gradle-model.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:headless-launch.gradle.kts:package kast.role</ID>
-    <ID>InvalidPackageDeclaration:indexer-host.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:intellij-read.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:intellij-write.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:kernel.gradle.kts:package kast.role</ID>
@@ -71,7 +69,6 @@
     <ID>InvalidPackageDeclaration:process.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:service.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:sockets.gradle.kts:package kast.role</ID>
-    <ID>InvalidPackageDeclaration:spi.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:sqlite.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:transport.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:workspace.gradle.kts:package kast.role</ID>
@@ -263,7 +260,6 @@
     <ID>NamedArguments:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$ControlRelease( ControlVersion.parse(releaseVersion.get()), artifact, contract, sourceRevision.get(), )</ID>
     <ID>NamedArguments:GenerateComponentReleaseTask.kt:GenerateComponentReleaseTask$HostRelease( HostedPluginVersion.parse(releaseVersion.get()), artifact, contract, ideaReleaseLine.get(), sourceRevision.get(), )</ID>
     <ID>NamedArguments:JvmEffectScanner.kt:EffectClassVisitor$EffectObservation( module.id, effect, attribution.declaringMember(compiledCaller), target, compiledCaller, )</ID>
-    <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.INDEXER, ModuleLifecycle.RETIRED, ModuleRole.INDEXER_HOST, emptySet(), emptySet())</ID>
     <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_COMPOSITION, ModuleLifecycle.RETIRED, ModuleRole.COMPOSITION, emptySet(), emptySet())</ID>
     <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_SERVER, ModuleLifecycle.RETIRED, ModuleRole.TRANSPORT, emptySet(), emptySet())</ID>
     <ID>NamedArguments:KastCleanSlateModules.kt:KastCleanSlateModules$ModulePolicy(ModuleId.RUNTIME_TELEMETRY, ModuleLifecycle.RETIRED, ModuleRole.FILESYSTEM_WRITE_ADAPTER, emptySet(), emptySet())</ID>
@@ -276,7 +272,6 @@
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.CONTRACT, setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT), safeReadCosts, setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT), allowedScopedEffects = setOf( ForbiddenEffect.INSTALLATION_PATH_DERIVATION, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, ), )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.KERNEL, emptySet(), emptySet(), emptySet(), )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.SERVICE, inwardRoles, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.WORKSPACE_TRANSITION, ), )</ID>
-    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.HOST_NEUTRAL, ModuleRoleConvention.SPI, inwardRoles, safeReadCosts, inwardRoles, )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.FILESYSTEM_WRITE, inwardRoles, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.SOURCE_FILESYSTEM_WRITE, ), allowedScopedEffects = setOf(ForbiddenEffect.INSTALLATION_PARENT_DERIVATION), )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.HEADLESS_LAUNCH, setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.PHYSICAL_EFFECT, ModuleRoleConvention.INTELLIJ_WRITE, inwardRoles, safeReadCosts, allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.INTELLIJ_WRITE, ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.SOURCE_FILESYSTEM_WRITE, ), )</ID>
@@ -287,7 +282,6 @@
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.CLI, setOf(ModuleRole.PROCESS_ADAPTER, ModuleRole.COORDINATOR, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.RUNTIME_ORCHESTRATION, ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL), allowedScopedEffects = setOf( ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.INSTALLATION_PATH_DERIVATION, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, ), )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.COORDINATOR, setOf(ModuleRole.SOCKET_ADAPTER, ModuleRole.PROCESS_ADAPTER, ModuleRole.HEADLESS_LAUNCH, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL), allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE), )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.IDE_HOST, setOf( ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SERVICE, ModuleRole.IDE_READ_ONLY, ModuleRole.GRADLE_MODEL_ADAPTER, ModuleRole.INTELLIJ_READ_ADAPTER, ModuleRole.INTELLIJ_WRITE_ADAPTER, ModuleRole.COMPOSITION, ), setOf( ModuleCost.HOST_NEUTRAL, ModuleCost.BOUNDED_READ, ModuleCost.PHYSICAL_EFFECT, ModuleCost.RUNTIME_ORCHESTRATION, ), allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.PROJECT_READ_EPOCH_AUTHORITY, ForbiddenEffect.UDS_BIND, ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE, ), allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.PHYSICAL_SOURCE_READ, ForbiddenEffect.SOURCE_CONTENT_HASH, ForbiddenEffect.GRADLE_IMPORT, ForbiddenEffect.RECURSIVE_VFS_REFRESH, ForbiddenEffect.REPOSITORY_TRAVERSAL, ForbiddenEffect.PROJECT_OPEN, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, ForbiddenEffect.GRADLE_PLATFORM), )</ID>
-    <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.INDEXER_HOST, setOf(ModuleRole.COMPOSITION, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER), setOf(ModuleCost.RUNTIME_ORCHESTRATION, ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT), allowedEffects = setOf( ForbiddenEffect.INTELLIJ_PLATFORM, ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.UDS_BIND, ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE, ), )</ID>
     <ID>NamedArguments:ModulePolicyValidator.kt:ModuleRoleBoundaries$boundary( role, ModuleCost.RUNTIME_ORCHESTRATION, ModuleRoleConvention.TRANSPORT, inwardRoles, safeReadCosts, allowedExportedDependencyRoles = inwardRoles, allowedEffects = emptySet(), )</ID>
     <ID>NamedArguments:SealedVerificationTask.kt:SealedCommandPolicy$VerificationCommand( request.executable, request.arguments, root.toFile(), request.environment + searchPaths + ceiling, )</ID>
     <ID>NamedArguments:SealedVerificationTask.kt:SealedVerificationTask$SealedCommandRequest( executableFile.get().asFile, arguments.get(), environmentVariables.get(), rootPathEnvironment.get(), )</ID>

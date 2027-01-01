@@ -79,7 +79,7 @@ class AmbientJvmEffectsTest {
                 ForbiddenEffect.REPOSITORY_TRAVERSAL,
             JvmMember.of("java/net/URL", "openStream", "()Ljava/io/InputStream;") to ForbiddenEffect.NETWORK_ACCESS,
         )
-        for (role in listOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SPI, ModuleRole.SERVICE)) {
+        for (role in listOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SERVICE)) {
             assertEquals(
                 outsideReads.mapValues { setOf(it.value) },
                 outsideReads.mapValues { EffectRules.classify(role, caller, it.key) },

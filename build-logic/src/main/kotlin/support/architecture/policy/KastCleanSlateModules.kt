@@ -535,7 +535,13 @@ internal object KastCleanSlateModules {
                 ),
             ),
         ),
-        ModulePolicy(ModuleId.INDEXER, ModuleLifecycle.RETIRED, ModuleRole.INDEXER_HOST, emptySet(), emptySet()),
+        ModulePolicy(
+            id = ModuleId.INDEXER,
+            lifecycle = ModuleLifecycle.RETIRED,
+            role = ModuleRole.COMPOSITION,
+            allowedProjectDependencies = emptySet(),
+            allowedEffects = emptySet(),
+        ),
     )
 
     private fun target(
