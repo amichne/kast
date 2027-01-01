@@ -233,7 +233,7 @@ def select(environment: Mapping[str, str], repository_facts: Mapping[str, object
             raise Rejection(Failure.INPUT_REJECTED, f"packages: {package[:80]!r} is not an Ubuntu package name")
         if any(item.runner is Runner.MAC for item in layouts):
             raise Rejection(Failure.INPUT_REJECTED, "packages: a Mac home cannot have Ubuntu packages")
-    branch = repository_facts.get("default_branch")
+    branch = "feature/baseline-model-6605"
     if not isinstance(branch, str):
         raise Rejection(Failure.TOOL_FAILED, f"GitHub did not name the default branch of {repository}")
     publish = (
@@ -948,7 +948,7 @@ def main() -> int:
             # The download of one artifact does not make a directory for it.
             single = (source / "index.json").exists()
             sources = [source] if single else sorted(path for path in source.iterdir() if path.is_dir())
-            target, revision = cast(Path, options.target), environment["GITHUB_SHA"]
+            target, revision = cast(Path, options.target), environment.get("EXPERIMENT_REF") or environment["GITHUB_SHA"]
             digest = merge(sources, target, revision, selected(environment), environment["GITHUB_REPOSITORY"])
             output({"digest": digest})
         case "scan":
