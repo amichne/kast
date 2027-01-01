@@ -111,9 +111,9 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - For skill export, use [the install routing rule](../../../control-go/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../management/AGENTS.md).
 - The outgoing Control retires through `--internal-install managed-retire`.
 
-- `ManagedHeadlessShutdown` inspects, settles, and stops the managed headless Host through `ManagedHostBridge`, then awaits the same process's exit.
+- `ManagedHeadlessShutdown.kt` inspects, settles, and stops the managed headless Host through `ManagedHostBridge.kt`, then awaits the same process's exit.
   A Host still settling at the deadline is fenced and serves nothing, so its admitted process is asked to exit and awaited. A refused settlement is never signalled.
-- `ManagedHostBridge` binds the selected launcher, profile, process start, and Host lifetime before an effect.
+- `ManagedHostBridge.kt` binds the selected launcher, profile, process start, and Host lifetime before an effect.
 - Missing executable metadata needs a bounded native state probe. Only proven exit excludes a process whose executable remains unknown.
 - The shared process-state parser keeps zombie rules identical to native reset. Active or unavailable state remains unresolved.
 - Enumeration diagnostics record finite outcomes and bounded counts on stderr. They contain no process payloads.
@@ -132,11 +132,11 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - `source --help` and `result --help` list their commands without workspace preparation.
 - Keep parser diagnostics on stderr. Preserve the response contract and exclude request payloads and paths from those diagnostics.
 - Packaged discovery and request planning use installed contracts before workspace or host composition.
-- `PublicInvocationOwner` accepts the first terminal event. `PublicCliInvocation` owns its worker and signal handling.
+- `PublicInvocationOwner` accepts the first terminal event. `PublicCliInvocation.kt` owns its worker and signal handling.
 - Cancellation requests and child exit do not prove native semantic settlement.
 
 - Follow the [query command rules](../../../guidance/queries.md#the-query-command) for request documents, private reports and [exit statuses](../../../guidance/queries.md#exit-statuses).
-- Trace public tool calls and controlled edits through `KastDirectToolSession`. The direct session does not start a coordinator.
+- Trace public tool calls and controlled edits through `KastDirectToolSession`. By default, the session starts or joins the coordinator of the installation through `CoordinatedToolClient`. Inside the coordinator, it uses the executor of the coordinator.
 - Fresh and replacement installations select private endpoints and do not enable a daemon. Legacy retirement and recovery keep their ownership rules.
 - Kast serves no MCP. `KastControlMain` refuses the old `--internal-entrypoint=mcp`, as it refuses each unknown entry.
 - For query output, trace canonical types into `InstalledServerProjectionDocuments`.

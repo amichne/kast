@@ -31,7 +31,7 @@ Run `mise tasks` to list the tasks and `mise tasks info <task>` to read one. A p
 | `mise run fast` | Cheap checks before Gradle, on an uncommitted tree |
 | `mise run module :distribution:cli` | Quality guards and unit tests of the named modules |
 | `mise run affected` | Source obligations of this branch against `origin/main` |
-| `mise run ci:pr` | The pull request checks that need no container, macOS or CI artifacts |
+| `mise run ci:pr` | The pull request checks that need no container, macOS or CI artifacts, except `ci:gate-ratchet`, `ci:rule-evals` and `ci:frontend-vulnerabilities` |
 | `mise run ci:pr-full` | `ci:pr`, the portable container suites and the macOS reset adapters |
 | `mise run types` | Strict Pyright for the CI scripts |
 | `mise run workflow-lint` | Workflow syntax |
@@ -49,6 +49,7 @@ The ruleset on `main` refuses a commit without a green `Pull request checks`. No
    It then pushes the branch, opens or reuses its pull request, waits for `Pull request checks` and merges by rebase.
 4. Watch the CI run on `main`. That run qualifies the product. It is also the first check of the integrated tree when `main` moved.
 
+- `ship` does not run `ci:gate-ratchet` or `ci:rule-evals`. Run them yourself after a change to a build check, because otherwise only CI runs them.
 - Use `mise run ship --check-only` to run the checks without a push.
 - Use `mise run ship --repair` only for the fix of a red `main`. While `main` is red, the script refuses every other ship.
 - Run one ship at a time. A second one fails with `SHIP_RUNNING`.
