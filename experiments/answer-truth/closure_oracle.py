@@ -721,7 +721,7 @@ def grade_callers(expected: Expected, row: Record) -> Verdict:
                       if kind in ("LEXICAL", "CALLBACK_IN_PLACE")
                       and not names_caller(caller, expected.names_at.get(site, frozenset())))
     if strangers:
-        return Verdict(Grade.WRONG, verdict.missing, strangers, "caller")
+        return Verdict(Grade.WRONG if is_complete(row) else Grade.WRONG_ROW, verdict.missing, strangers, "caller")
     listed = answer.get("source_uses", {})
     if not is_complete(row) and listed.get("type") == "LISTED":
         # `callers` promises to list each source use that has no caller.
@@ -854,8 +854,10 @@ def observations(rows: Sequence[Mapping[str, object]]) -> str:
         match Grade(value):
             case Grade.EXACT:
                 return "EXACT"
-            case Grade.WRONG | Grade.WRONG_ROW:
+            case Grade.WRONG:
                 return "WRONG"
+            case Grade.WRONG_ROW:
+                return "NOT_COMPLETE_WRONG_ROW"
             case Grade.NOT_COMPLETE | Grade.EXCLUDES_CALLS | Grade.DECLARED:
                 return "NOT_COMPLETE"
 

@@ -41,10 +41,25 @@
       "kind": "share",
       "hit": {
         "grade": [
-          "NOT_COMPLETE"
+          "NOT_COMPLETE",
+          "NOT_COMPLETE_WRONG_ROW"
         ]
       },
       "among": {}
+    },
+    "wrong-row": {
+      "kind": "share",
+      "hit": {
+        "grade": [
+          "NOT_COMPLETE_WRONG_ROW"
+        ]
+      },
+      "among": {
+        "grade": [
+          "NOT_COMPLETE",
+          "NOT_COMPLETE_WRONG_ROW"
+        ]
+      }
     }
   }
 }

@@ -147,6 +147,14 @@ class CallersTest(unittest.TestCase):
         self.assertEqual(co.Grade.NOT_COMPLETE, co.grade_callers(self.facts, callers("PARTIAL", listed=(9,))).grade)
         self.assertEqual(co.Grade.WRONG_ROW, co.grade_callers(self.facts, callers("PARTIAL")).grade)
 
+    def test_a_wrong_row_in_a_partial_answer_is_not_a_wrong_complete_list(self) -> None:
+        verdict = co.grade_callers(self.facts, callers("PARTIAL", ("p.h", 9)))
+        self.assertEqual((co.Grade.WRONG_ROW, "caller"), (verdict.grade, verdict.note))
+        rows = [{"relation": "callers", "id": grade.value, "grade": grade.value} for grade in co.Grade]
+        kept = dict(line.split("\t")[::2] for line in co.observations(rows).splitlines()[1:])
+        self.assertEqual("NOT_COMPLETE_WRONG_ROW", kept["callers:WRONG_ROW"])
+        self.assertEqual(["callers:WRONG"], [id_ for id_, grade in kept.items() if grade == "WRONG"])
+
 
 class HierarchyTest(unittest.TestCase):
     source = "package p\ninterface Base { fun f(x: Int) }\nabstract class Mid : Base\nclass Leaf : Mid() {\n    override fun f(x: Int) {}\n}\nclass Made(b: Base) : Base by b\n"
