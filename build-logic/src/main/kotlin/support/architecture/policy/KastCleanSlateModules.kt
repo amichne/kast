@@ -35,9 +35,6 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/platform/sockets/OwnedUnixSocket"),
                     JvmClassName("io/github/amichne/kast/platform/sockets/UnixSocketProbe"),
                 ),
-                ForbiddenEffect.PROCESS_CONTROL to setOf(
-                    JvmClassName("io/github/amichne/kast/platform/sockets/ProcessUnixSocketOwnership"),
-                ),
             ),
         ),
         target(ModuleId.PLATFORM_ROOT_SYNTAX, ModuleRole.CONTRACT, ModuleId.EVIDENCE_READ),
@@ -373,10 +370,8 @@ internal object KastCleanSlateModules {
             effects = setOf(ForbiddenEffect.PROCESS_CONTROL),
             scopedEffects = mapOf(ForbiddenEffect.FILESYSTEM_WRITE to setOf(
                     JvmClassName("io/github/amichne/kast/coordinator/CoordinatorServiceStartLock"),
-                    JvmClassName("io/github/amichne/kast/coordinator/CoordinatorInstallationState"),
                     JvmClassName("io/github/amichne/kast/coordinator/InstalledCoordinatorConfiguration"),
                     JvmClassName("io/github/amichne/kast/coordinator/WorkspaceEnrollmentStore"),
-                    JvmClassName("io/github/amichne/kast/coordinator/storage/PrivateRecordFiles"),
                     JvmClassName(
                         "io/github/amichne/kast/coordinator/MacOsPersistentCoordinatorServiceHost",
                     ),

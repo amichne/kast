@@ -55,7 +55,6 @@
     <ID>NamedArguments:ContainerRecordAdmissionTest.kt:ContainerRecordAdmissionTest$RetiredContainerRecord( container.id.text, "retired", workspace.toString(), container.runtime.key, container.gradleHome.toString(), )</ID>
     <ID>NamedArguments:ContainerRuntimeFixture.kt:File(path, bytes.size.toLong(), digest(bytes), path.endsWith("/idea"))</ID>
     <ID>NamedArguments:ContainerRuntimeFixture.kt:RuntimeArchiveManifest( "1.2.3", platform, "263.8311.190", "a".repeat(64), digest("bootstrap".toByteArray()), files, )</ID>
-    <ID>NamedArguments:ContainerRuntimeFixture.kt:importContainerRuntime(zip, sha256(zip), store.runtimes, version, platform)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerPreparationTest$Create("backend", null, null, false)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerPublicationTest$Create("one", null, null, false)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("../../outside", null, null, false)</ID>
@@ -68,7 +67,6 @@
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File( bootstrap, 9, containerRuntimeManifestFixture(platform, emptyList()).bootstrapSha256, false, )</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File("../escape", 1, "a".repeat(64), false)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File("components/plugins/kast-ide-hosted/lib/host.jar", 1, "b".repeat(64), false)</ID>
-    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$importContainerRuntime(archive, "0".repeat(64), runtimes, "1.2.3", platform)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:Create(name, null, null, false)</ID>
     <ID>NamedArguments:ControlEntryLifecycleTest.kt:ControlEntryLifecycleTest$LifecycleProcessSnapshot( 41, 1_000, "/runtimes/abc/host/jbr/bin/java", listOf("-Duser.home=/home/caller", "-cp", classPath, "io.github.amichne.kast.cli.KastControlMain") + entry, )</ID>
     <ID>NamedArguments:DependencyCacheStagingTest.kt:DependencyCacheStagingTest$Create("first", null, null, false)</ID>

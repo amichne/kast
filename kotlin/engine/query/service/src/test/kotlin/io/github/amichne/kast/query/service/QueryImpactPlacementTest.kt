@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.QueryExecutionResult
 import io.github.amichne.kast.query.contract.QueryHostReadLimit
 import io.github.amichne.kast.query.contract.QueryImpactPlacementFailure
+import io.github.amichne.kast.query.contract.QueryImpactPlacementKey
 import io.github.amichne.kast.query.contract.QueryImpactSitePlacement
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QueryWorkUsage
@@ -68,8 +69,14 @@ class QueryImpactPlacementTest {
         val rows = valuePaths(f.service(port).run(f.request()))
 
         assertEquals(listOf(listOf(a.range, b.range)), requests.map { it.ranges })
-        assertEquals(QueryImpactSitePlacement.Placed(placement(a.range)), rows.placements.placement(a))
-        assertEquals(QueryImpactSitePlacement.Placed(placement(b.range)), rows.placements.placement(b))
+        assertEquals(
+            QueryImpactSitePlacement.Placed(placement(a.range)),
+            rows.placements.placement(QueryImpactPlacementKey.of(a)),
+        )
+        assertEquals(
+            QueryImpactSitePlacement.Placed(placement(b.range)),
+            rows.placements.placement(QueryImpactPlacementKey.of(b)),
+        )
         script.assertConsumed()
     }
 
@@ -112,7 +119,7 @@ class QueryImpactPlacementTest {
             QueryImpactSitePlacement.Unplaced(
                 QueryImpactPlacementFailure.Withheld(QueryHostReadLimit.WORK_LIMIT_REACHED)
             ),
-            rows.placements.placement(a),
+            rows.placements.placement(QueryImpactPlacementKey.of(a)),
         )
         script.assertConsumed()
     }
@@ -129,7 +136,7 @@ class QueryImpactPlacementTest {
             QueryImpactSitePlacement.Unplaced(
                 QueryImpactPlacementFailure.Host(ValueSitePlacementFailure.PORT_UNCONFIGURED)
             ),
-            rows.placements.placement(a),
+            rows.placements.placement(QueryImpactPlacementKey.of(a)),
         )
     }
 

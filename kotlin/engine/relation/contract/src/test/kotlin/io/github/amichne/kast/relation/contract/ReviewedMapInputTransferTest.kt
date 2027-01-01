@@ -188,7 +188,7 @@ class ReviewedMapInputTransferTest {
                     reviewedTransfers = listOf(transfer),
                 )
                 .flowRefined()
-        val shared = step.shareCallableEvidence(listOf(step))
+        val shared = step.shareCallableEvidence(ValueFlowProofSharing(listOf(step)))
         assertEquals(listOf(transfer), shared.reviewedTransfers)
         assertEquals(
             (transfer.relation as ReviewedValueRelation.CallbackCorrespondence).semantics,

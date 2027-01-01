@@ -44,11 +44,6 @@ internal class IntellijUnimportedSourceOwnership(private val selected: Path, pri
      */
     fun prunes(directory: Path): Boolean =
         !owns(directory) && !(selected != directory && selected.startsWith(directory))
-
-    companion object {
-        /** Every file below [root] is evidence: the root is the only owner. */
-        fun only(root: Path): IntellijUnimportedSourceOwnership = IntellijUnimportedSourceOwnership(root, setOf(root))
-    }
 }
 
 /**

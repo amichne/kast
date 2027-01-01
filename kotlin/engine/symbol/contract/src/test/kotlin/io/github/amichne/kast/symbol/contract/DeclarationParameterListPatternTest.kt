@@ -13,7 +13,7 @@ class DeclarationParameterListPatternTest {
         val list = pattern("(kotlin.collections.Map<A, B>, (A, B) -> C, vararg kotlin.Int)")
         assertEquals(
             listOf("kotlin.collections.Map<A, B>", "kotlin.Function2<A, B, C>", "vararg kotlin.Int"),
-            list.parameters.map { it.render() },
+            list.parameters.map { it.arity.prefix() + it.type.render() },
         )
         assertEquals(emptyList<Any>(), pattern("()").parameters)
     }

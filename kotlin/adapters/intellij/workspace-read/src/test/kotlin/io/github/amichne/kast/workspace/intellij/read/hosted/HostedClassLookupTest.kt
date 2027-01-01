@@ -39,3 +39,5 @@ class HostedClassLookupTest {
         assertThrows(UnsupportedOperationException::class.java) { (first as MutableList).add(3) }
     }
 }
+
+private const val HOSTED_MAX_INDEX_CANDIDATES = 32

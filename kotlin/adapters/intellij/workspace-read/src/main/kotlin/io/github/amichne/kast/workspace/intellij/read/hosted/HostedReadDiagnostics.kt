@@ -178,10 +178,6 @@ internal class HostedReadDiagnostics(
     }
 
     private fun elapsed(): Long = (clock() - started).coerceAtLeast(0)
-
-    internal companion object {
-        const val MAX_COUNT = 1_000_000_000L
-    }
 }
 
 @Serializable

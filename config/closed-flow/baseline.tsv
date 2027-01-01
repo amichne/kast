@@ -285,7 +285,7 @@ kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolRpcReply.
 kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/WorkspaceInspectionSchemaReuseTest.kt	DISCARDS_REASON	1
 kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/direct/ScriptedWorkspaces.kt	ESCAPES_CLOSURE	2
 kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativePublicPeer.kt	ESCAPES_CLOSURE	1
-kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorInstallationState.kt	ESCAPES_CLOSURE	2
+kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorInstallationState.kt	ESCAPES_CLOSURE	1
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorReadinessPublisher.kt	DROPS_OUTCOME	1
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorServiceStartLock.kt	DISCARDS_REASON	1
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorServiceStartLock.kt	ESCAPES_CLOSURE	4
@@ -329,7 +329,6 @@ kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/A
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/BoundedProcess.kt	CLAIMS_CERTAINTY	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerGeneration.kt	DROPS_OUTCOME	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerManagement.kt	DISCARDS_REASON	1
-kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerRuntime.kt	ESCAPES_CLOSURE	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/DirectoryPublication.kt	ASSUMES_TYPE	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt	DISCARDS_REASON	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt	ESCAPES_CLOSURE	6
@@ -546,7 +545,6 @@ kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted
 kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativePacketQueryOracle.kt	DISCARDS_REASON	3
 kotlin/platform/process/src/main/kotlin/io/github/amichne/kast/platform/process/ManagedHostControl.kt	DISCARDS_REASON	3
 kotlin/platform/sockets/src/main/kotlin/io/github/amichne/kast/platform/sockets/OwnedUnixSocket.kt	DISCARDS_REASON	1
-kotlin/platform/sockets/src/main/kotlin/io/github/amichne/kast/platform/sockets/ProcessUnixSocketOwnership.kt	DISCARDS_REASON	1
 kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt	ASSUMES_TYPE	2
 kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalSourceReadAnchorDocument.kt	DROPS_OUTCOME	1
 kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalSourceReadOperationModels.kt	ESCAPES_CLOSURE	1

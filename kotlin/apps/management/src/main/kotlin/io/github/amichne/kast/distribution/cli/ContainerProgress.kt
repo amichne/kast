@@ -7,11 +7,6 @@ import kotlinx.serialization.encodeToString
 
 @Serializable
 internal enum class ContainerStage {
-    ARCHIVE_ADMISSION,
-    RUNTIME_PUBLICATION,
-    RUNTIME_METADATA,
-    RUNTIME_SEALING,
-    RUNTIME_RENAME,
     FILESYSTEM_IO,
     CREATION,
     PREPARATION,

@@ -66,7 +66,6 @@
     <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$val effect = singleWrite(scan(ModuleId.INDEXER, classBytes(AnonymousObjectFixture::class.java), classBytes(anonymous)))</ID>
     <ID>MaxLineLength:JvmSourceAttributionTest.kt:JvmSourceAttributionTest$val invalid = assertInstanceOf&lt;ArchitecturePolicyValidation.Invalid&gt;(ArchitecturePolicyValidator.validate(injected))</ID>
     <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(ModuleId.WORKSPACE_INTELLIJ_READ, ModuleId.RUNTIME_HOSTED)</ID>
-    <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$ForbiddenEffect.PROCESS_CONTROL to setOf(ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_PROCESS, ModuleId.DISTRIBUTION_CLI, ModuleId.COORDINATOR, ModuleId.CLI)</ID>
     <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(ModuleId.WORKSPACE_INTELLIJ_READ, ModuleId.RUNTIME_HOSTED)</ID>
     <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$assertTrue(ArchitecturePolicyFailure.InvalidHostedRuntimeDependencies(emptySet(), forbidden) in invalid.failures)</ID>
     <ID>MaxLineLength:KastCleanSlatePolicyTest.kt:KastCleanSlatePolicyTest$assertTrue(architecture.modules.values.none { it.lifecycle == ModuleLifecycle.ACTIVE &amp;&amp; it.role == ModuleRole.COMPOSITION })</ID>

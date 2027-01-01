@@ -4,12 +4,6 @@ package io.github.amichne.kast.protocol.contract
  * The direction one relation failure gives a caller. A scope or subject the request named wrongly is corrected in the
  * request; a compiler failure is reported, since the same read fails the same way again.
  */
-fun QueryRelationFailureDocument.recoveryAction(): ReadRecoveryAction =
-    when (val direction = direction()) {
-        is UnprovenReadDirection.Rerun -> direction.rerun.action
-        UnprovenReadDirection.Unattributed -> ReadRecoveryAction.REPORT_FAILURE
-    }
-
 private fun QueryRelationFailureDocument.direction(): UnprovenReadDirection =
     when (this) {
         QueryRelationFailureDocument.WORKSPACE_NOT_READY,

@@ -33,9 +33,16 @@ class QueryRelationRecoveryTest {
             )
         assertEquals(
             expected,
-            QueryRelationFailureDocument.entries.groupBy({ it.recoveryAction() }, { it.name }).mapValues {
-                it.value.toSet()
-            },
+            QueryRelationFailureDocument.entries
+                .groupBy({ failure ->
+                    when (val direction = relationOnly(failure).relationDirection()) {
+                        is UnprovenReadDirection.Rerun -> direction.rerun.action
+                        UnprovenReadDirection.Unattributed -> ReadRecoveryAction.REPORT_FAILURE
+                    }
+                }) {
+                    it.name
+                }
+                .mapValues { it.value.toSet() },
         )
     }
 
@@ -160,16 +167,6 @@ class QueryRelationRecoveryTest {
                 )
             assertEquals(action, (rejection as QueryRunFailure).recoveryAction(), summary.toString())
         }
-        val original =
-            QueryRunRequest.Run(
-                QueryFromDocument.Location((ProtocolText.parse("Fixture.kt") as Refinement.Refined).value, offset(0)),
-                bounded(emptyList()),
-                QueryOutputDocument.Occurrences,
-                QueryExecutionDocument(QueryExecutionKindDocument.EXHAUSTIVE, QueryExecutionBudgetDocument.INTERACTIVE),
-            )
-        assertEquals(QueryAcceptedCompletenessDocument.COMPLETE, original.acceptedCompleteness)
-        val rerun = QueryCompletionEvidenceDocument.Refused(bounded(listOf(conventionGap()))).rerunRequest(original)
-        assertEquals(original.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL), rerun)
     }
 
     private fun conventionGap() =

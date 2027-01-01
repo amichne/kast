@@ -43,11 +43,6 @@ internal enum class CoordinatorStartupActivityPublication {
 
 internal fun interface CoordinatorStartupActivitySink {
     fun publish(activity: CoordinatorStartupActivity): CoordinatorStartupActivityPublication
-
-    data object Disabled : CoordinatorStartupActivitySink {
-        override fun publish(activity: CoordinatorStartupActivity): CoordinatorStartupActivityPublication =
-            CoordinatorStartupActivityPublication.SKIPPED
-    }
 }
 
 /** One line of the service log. An absent [reason] is omitted. */

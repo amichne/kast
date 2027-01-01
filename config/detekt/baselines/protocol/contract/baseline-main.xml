@@ -125,7 +125,6 @@
     <ID>NamedArguments:QueryCallbackSiteIdentity.kt:ImpactDeclarationReferenceDocument( basis, compilerTarget.file, ImpactSourceRangeDocument(declaration.range.startInclusive, declaration.range.endExclusive), compilerTarget.compilerEvidence.identity, )</ID>
     <ID>NamedArguments:QueryCallbackSupplierInventoryDocument.kt:admitOwnerBindings(bindings.map { it.invocationOwner }, emptyList(), basis, 0)</ID>
     <ID>NamedArguments:QueryCompletionDocument.kt:QueryProofModelDocument$QueryAppliedDeclaredEffectSetDocument( use.rule.set, use.rule.version, use.rule.sha256, BoundedProtocolList.create(listOf(use.applied)).refinedOrDefect(), )</ID>
-    <ID>NamedArguments:QueryEvidenceWindowDocument.kt:QueryEvidenceWindowDocument$create(start, selected.value, total, if (count == 0) 0 else deferredCount)</ID>
     <ID>NamedArguments:QueryEvidenceWindowDocument.kt:QueryEvidenceWindowSerializer$QueryEvidenceWindowBoundary(value.type, value.start, value.end, value.total, value.deferredCount)</ID>
     <ID>NamedArguments:QueryEvidenceWindowDocument.kt:QueryEvidenceWindowSerializer$create(input.start, input.end, input.total, input.deferredCount)</ID>
     <ID>NamedArguments:QueryImmutableCallbackFlowDocument.kt:CallbackInvocationRouteProof( basis, invocations.values, summaryObligations.values.filter { it != QueryCallbackFlowCauseDocument.NESTED_CALLBACK_EXECUTION || it in obligations }, forwarding, summaryOwnerBindings.values, )</ID>

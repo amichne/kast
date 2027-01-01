@@ -87,13 +87,10 @@ private constructor(
                 .resolve(ENVIRONMENT_FILE)
     }
 
-    /** `state`: the installation epoch, per-host coordinator state, and runtime sockets and invocation records. */
+    /** `state`: per-host coordinator state, and runtime sockets and invocation records. */
     class State internal constructor(private val owned: Path) {
         val directory: Path
             get() = owned.resolve(STATE_DIRECTORY)
-
-        val epoch: Path
-            get() = directory.resolve("epoch.json")
 
         /** The semantic coordinator's own state: its readiness record, start lock, and service log. */
         val coordinator: Path
@@ -176,9 +173,6 @@ private constructor(
 
         val shutdownCapability: Path
             get() = Relative.SHUTDOWN_CAPABILITY.under(root)
-
-        /** One named resource file directly beneath `share/kast`. */
-        fun shareResource(fileName: String): Path = share.resolve(fileName)
     }
 
     /** The management root: lifecycle records. The stores beside it belong to [Share]. */

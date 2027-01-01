@@ -129,16 +129,6 @@ internal class WorkspaceEnrollmentStore(private val file: Path) {
         )
     }
 
-    fun enroll(root: Path): Refinement<WorkspaceRegistrationAcknowledgement, EnrollmentFailure> {
-        val canonical =
-            try {
-                root.takeIf(Path::isAbsolute)?.toRealPath()?.let(CanonicalWorkspaceDirectory::admit)
-            } catch (_: Exception) {
-                null
-            } ?: return Refinement.Rejected(EnrollmentFailure.PATH_REJECTED)
-        return enroll(canonical)
-    }
-
     internal fun enroll(
         canonical: CanonicalWorkspaceDirectory
     ): Refinement<WorkspaceRegistrationAcknowledgement, EnrollmentFailure> {

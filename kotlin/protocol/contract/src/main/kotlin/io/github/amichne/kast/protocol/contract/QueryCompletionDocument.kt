@@ -209,10 +209,6 @@ sealed interface QueryCompletionEvidenceDocument {
         init {
             require(omissions.values.isNotEmpty()) { "A refusal names the gap that caused it" }
         }
-
-        /** The next step: the same request, which now accepts a partial answer. */
-        fun rerunRequest(refused: QueryRunRequest.Run): QueryRunRequest.Run =
-            refused.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
     }
 }
 

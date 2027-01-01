@@ -69,7 +69,7 @@ class CallbackSummaryStorageTest {
                     summary.forwarding,
                 )
                 .refined() as CallbackSummaryCandidate.Admitted
-        val first = candidate.summary.instantiate(firstBody, firstBinding).refined()
+        val first = candidate.summary.instantiate(firstBody, CallbackBindingEvidence.Bound(firstBinding)).refined()
         assertEquals(
             CallbackInvocationFlowRead.Observed(first),
             reuse.publish(CallbackInvocationFlowRead.Observed(first), emptyList(), candidate),

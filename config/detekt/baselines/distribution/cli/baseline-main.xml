@@ -34,7 +34,6 @@
     <ID>NamedArguments:ContainerGeneration.kt:ContainerStore(lease.workspace.store, runtime.manifest.platform, seedHostProbe, seedClone)</ID>
     <ID>NamedArguments:ContainerManagement.kt:run( listOf(InstallationLayout.of(installation).payload.serviceExecutable.toString(), "disable"), container.home, containerEnvironment(container, environment), diagnostics, )</ID>
     <ID>NamedArguments:ContainerModel.kt:AdmittedWorkspace$ContainerRecord( id.text, name.text, workspace.toString(), gradleHome.toString(), dependencySharing = dependencySharing, )</ID>
-    <ID>NamedArguments:ContainerRuntime.kt:ManagedHeadlessAssemblyRecord( 1, destination.resolve(manifest.platform.host).toString(), manifest.distributionSha256, manifest.bootstrapSha256, manifest.platformBuild, manifest.platformBuild + "-IJ", )</ID>
     <ID>NamedArguments:ContainerStateAdmission.kt:AdmittedWorkspace(id, name, workspace, directory, gradle, record.dependencySharing)</ID>
     <ID>NamedArguments:ContainerStore.kt:AdmittedContainerCreation(id, name, workspace, destination, gradle, dependencySharing)</ID>
     <ID>NamedArguments:ContainerStore.kt:ContainerStore$AdmittedWorkspace( creation.id, creation.name, creation.workspace, creation.directory, creation.gradleHome, creation.dependencySharing, )</ID>

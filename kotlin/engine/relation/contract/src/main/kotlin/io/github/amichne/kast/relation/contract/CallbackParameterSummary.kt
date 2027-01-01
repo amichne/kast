@@ -37,12 +37,6 @@ private constructor(
 
     fun instantiate(
         body: RelationCallableBody.Anonymous,
-        binding: CallbackArgumentBinding,
-    ): Refinement<CallbackInvocationFlow, CallbackInvocationFlowFailure> =
-        instantiate(body, CallbackBindingEvidence.Bound(binding))
-
-    fun instantiate(
-        body: RelationCallableBody.Anonymous,
         binding: CallbackBindingEvidence,
     ): Refinement<CallbackInvocationFlow, CallbackInvocationFlowFailure> {
         val suppliedFormal =

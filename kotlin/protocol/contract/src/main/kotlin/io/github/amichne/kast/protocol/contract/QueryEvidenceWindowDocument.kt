@@ -72,18 +72,6 @@ private constructor(
     val nextCursor: QueryEvidenceCursor?
         get() = if (type == QueryEvidenceWindowKind.MORE) end else null
 
-    fun prefix(count: Int): Refinement<QueryEvidenceWindowDocument, QueryEvidenceWindowFailure> =
-        if (count !in 0..end.value - start.value || !admitsDeferredPrefix(count))
-            Refinement.Rejected(QueryEvidenceWindowFailure.OUTSIDE_RESULT)
-        else
-            when (val selected = QueryEvidenceCursor.parse(start.value + count)) {
-                is Refinement.Refined -> create(start, selected.value, total, if (count == 0) 0 else deferredCount)
-                is Refinement.Rejected -> Refinement.Rejected(QueryEvidenceWindowFailure.OUTSIDE_RESULT)
-            }
-
-    private fun admitsDeferredPrefix(count: Int): Boolean =
-        deferredCount == 0 || count == 0 || count == end.value - start.value
-
     companion object {
         fun create(
             start: QueryEvidenceCursor,

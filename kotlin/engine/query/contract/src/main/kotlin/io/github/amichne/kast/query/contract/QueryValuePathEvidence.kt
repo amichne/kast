@@ -69,8 +69,6 @@ private fun QueryImpactTerminal.storageBytes(g: QueryImpactRetainedGraph): Long 
         }
     }
 
-fun QueryImpactLedger.retainedStorageBytes(): Long = QueryImpactRetainedGraph().ledger(this)
-
 internal fun QueryImpactLedger.storageBytes(g: QueryImpactRetainedGraph): Long =
     g.node(this) {
         g.collection(producerEvidence) { producer ->

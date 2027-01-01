@@ -109,10 +109,10 @@ class CompleteRecursiveCallbackSummaryTest {
                         forwarding = CallbackForwardingEvidence.ExhaustedGraph(proof),
                     )
                     .value()
-            val firstFlow = summary.instantiate(body, binding).value()
+            val firstFlow = summary.instantiate(body, CallbackBindingEvidence.Bound(binding)).value()
             val secondBinding = secondBinding()
             val secondBody = anonymous(120, 150)
-            val secondFlow = summary.instantiate(secondBody, secondBinding).value()
+            val secondFlow = summary.instantiate(secondBody, CallbackBindingEvidence.Bound(secondBinding)).value()
             assertSame(proof, (secondFlow.forwarding as CallbackForwardingEvidence.ExhaustedGraph).graph)
             val first = CompleteStaticCallbackGraph.admit(observation(firstFlow)).value()
             val second = CompleteStaticCallbackGraph.admit(observation(secondFlow)).value()

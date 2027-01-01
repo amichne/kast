@@ -285,9 +285,6 @@ private fun saturatedAdd(
     right: Long,
 ): Long = if (right > Long.MAX_VALUE - left) Long.MAX_VALUE else left + right
 
-internal const val MAX_NATIVE_DISCOVERY_NAMES = 10_000
-internal const val MAX_NATIVE_DISCOVERY_CANDIDATES = 10_000
-
 internal fun String.observedContributor(): IntellijReadContributor =
     when (this) {
         "org.jetbrains.kotlin.idea.goto.KotlinGotoClassContributor" -> IntellijReadContributor.KOTLIN_CLASS

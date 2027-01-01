@@ -117,7 +117,7 @@ class IntellijUnimportedSourceProbeTest {
     @Test
     fun `a tree larger than the budget without source fails closed`() {
         repeat(5) { Files.writeString(Files.createDirectories(mainRoot.resolve("docs$it")).resolve("notes.md"), "") }
-        val owned = IntellijUnimportedSourceOwnership.only(mainRoot)
+        val owned = IntellijUnimportedSourceOwnership(mainRoot, setOf(mainRoot))
 
         assertEquals(
             IntellijUnimportedSourcePresence.UNDETERMINED,
@@ -152,7 +152,8 @@ class IntellijUnimportedSourceProbeTest {
         val cancelled = DiskUnimportedSourceObserver({ false }, cancellation = { if (++checks > 3) throw Cancelled() })
 
         assertThrows(Cancelled::class.java) {
-            val _ = cancelled.observe(mainRoot, DESCENDANTS, IntellijUnimportedSourceOwnership.only(mainRoot))
+            val _ =
+                cancelled.observe(mainRoot, DESCENDANTS, IntellijUnimportedSourceOwnership(mainRoot, setOf(mainRoot)))
         }
         assertEquals(4, checks)
     }
