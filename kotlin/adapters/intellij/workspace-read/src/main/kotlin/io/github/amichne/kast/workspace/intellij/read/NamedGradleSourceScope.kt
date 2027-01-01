@@ -33,6 +33,7 @@ internal sealed interface NamedGradleModelObservation {
         val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot> = emptyList(),
         val vacantRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
         val unreadRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
+        val absentSubmodules: AbsentSubmodules = AbsentSubmodules.None,
     ) : NamedGradleModelObservation
 }
 
@@ -72,6 +73,7 @@ private data class UnmodeledSourceRoots(
     val unownedGenerated: List<UnownedGeneratedIdeRoot>,
     val vacant: List<ModelOwnedSourceRoot>,
     val unread: List<ModelOwnedSourceRoot>,
+    val absent: AbsentSubmodules,
 )
 
 /**
@@ -88,6 +90,8 @@ private data class UnmodeledSourceRoots(
  *
  * [unreadRoots] hold source of the selected build that no import can read. A new import does not change that, so a read
  * whose rows could be there is incomplete. They stay outside [model] too.
+ *
+ * [absentSubmodules] can hold source of the selected build, but Git did not check them out.
  */
 internal class NamedGradleSourceScope
 private constructor(
@@ -105,6 +109,9 @@ private constructor(
 
     val unreadRoots: List<ModelOwnedSourceRoot>
         get() = unmodeled.unread
+
+    val absentSubmodules: AbsentSubmodules
+        get() = unmodeled.absent
 
     /** A generated owner admits its files only to a read whose own scope includes generated sources. */
     fun contains(
@@ -198,25 +205,35 @@ private constructor(
                 is Refinement.Rejected -> return consistent
                 is Refinement.Refined -> Unit
             }
-            val unowned = captured.unownedGeneratedRoots
             if (captured.excludedRoots.any { !root.holds(it) })
                 return rejected(NamedGradleSourceScopeFailure.IDE_ROOT_INCOHERENT)
-            diagnostics.count(IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED, amount = unowned.size)
-            val vacant = ownersOutsideModel(root, captured.vacantRoots, ownersByPath.keys)
-            val known = ownersByPath.keys + captured.excludedRoots + vacant.map { Path.of(it.sourceRoot.value) }
+            diagnostics.count(
+                IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED,
+                amount = captured.unownedGeneratedRoots.size,
+            )
             return Refinement.Refined(
                 NamedGradleSourceScope(
                     model = model,
-                    unmodeled =
-                        UnmodeledSourceRoots(
-                            unownedGenerated = unowned,
-                            vacant = vacant,
-                            unread = ownersOutsideModel(root, captured.unreadRoots, known),
-                        ),
+                    unmodeled = unmodeled(root, captured, ownersByPath.keys),
                     ownersByPath = ownersByPath,
                     ideRoots = ideRoots.map { it.path }.toSet(),
                     excludedRoots = captured.excludedRoots.toSet(),
                 )
+            )
+        }
+
+        private fun unmodeled(
+            root: CanonicalWorkspaceRoot,
+            captured: NamedGradleModelObservation.Captured,
+            owned: Set<Path>,
+        ): UnmodeledSourceRoots {
+            val vacant = ownersOutsideModel(root, captured.vacantRoots, owned)
+            val known = owned + captured.excludedRoots + vacant.map(UnreadSourceFiles::directory)
+            return UnmodeledSourceRoots(
+                unownedGenerated = captured.unownedGeneratedRoots,
+                vacant = vacant,
+                unread = ownersOutsideModel(root, captured.unreadRoots, known),
+                absent = captured.absentSubmodules,
             )
         }
 

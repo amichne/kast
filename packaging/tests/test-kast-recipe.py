@@ -1965,6 +1965,22 @@ class FindTest(KastRecipeCase):
         result, _ = self.run_recipe([self.declarations()], "find", "value")
         self.assertEqual((10, ["buildSrc"]), (result.returncode, json.loads(result.stdout)["included_builds"]))
 
+    def test_a_submodule_that_can_declare_the_name_keeps_the_proven_declarations(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "lib").mkdir()
+        absent = SOURCE_NOT_IMPORTED.replace('"Shop.groovy","start":8,"end":13', '"lib","start":0,"end":1')
+        refused = {**self.declarations(), "stdout": absent, "status": 10}
+        proven = self.declarations(VALUE_ROW)
+        proven["prefix"] = [*proven["prefix"][:-1], "--accepted-completeness=partial", "--retain"]
+        proven["stdout"] = with_gaps(proven["stdout"], "NOT_EXHAUSTIVE", "PARTIAL_REPLY").replace(
+            '"gaps":', '"not_imported":["lib"],"gaps":', 1)
+        result, calls = self.run_recipe([refused, {**proven, "status": 10}, self.uses_at("")], "find", "value")
+        self.assertEqual(10, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual(("PARTIAL", ["lib"]), (document["completeness"]["state"], document["not_imported"]))
+        self.assertEqual(["a.kt:1"], [declaration["at"] for declaration in document["declarations"]])
+        self.assertEqual([False, True], ["--accepted-completeness=partial" in call["argv"] for call in calls[:2]])
+
     def test_source_without_compiler_facts_keeps_the_proven_uses_and_names_its_file(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("val x = value()\n")
@@ -3021,6 +3037,22 @@ class RelationVerbTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "callees", "--name", "Box", "--file", "Box.java", "--line", "4")
         self.assertEqual(9, result.returncode)
 
+    def test_a_partial_answer_names_a_submodule_apart_from_a_file_that_kast_did_not_read(self) -> None:
+        (self.directory / "b.kt").write_text("val x = value()\n")
+        (self.directory / "lib").mkdir()
+        for unread, words in (
+            ('"lib"', "Git did not check out lib (run git submodule update --init --recursive)"),
+            ('"Shop.groovy","lib"', "Kast has no compiler facts for source that can hold more rows: Shop.groovy; "
+                                    "Git did not check out lib (run git submodule update --init --recursive)"),
+        ):
+            summary = with_gaps(COMPLETENESS, "OMISSIONS").replace('"gaps":', f'"not_imported":[{unread}],"gaps":')
+            partial = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references",
+                                  "--accepted-completeness=partial",
+                                  sites=[site("b.kt", 1, "val x = value()", 8)], completeness=summary)
+            command = ("uses", "--ref", "exact:v5:A", "--accepted-completeness=partial")
+            result, _ = self.run_recipe([{**partial, "status": 10}], *command, text=True)
+            self.assertIn(f"; {words}, 1 ", result.stdout.splitlines()[0])
+
     def test_callees_take_no_accepted_completeness(self) -> None:
         # The declaration itself holds each call, so other source cannot leave this relation open.
         result, _ = self.run_recipe([], "callees", "--ref", "exact:v5:A", "--accepted-completeness=partial")
@@ -3033,6 +3065,12 @@ class RelationVerbTest(KastRecipeCase):
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual("Not complete: 1 row is proven, and more can exist in:\n"
                          "- Shop.groovy: Kast has no compiler facts for this source.\n"
+                         "Add --accepted-completeness=partial to read the proven rows.\n", result.stdout)
+        (self.directory / "it's lib").mkdir()
+        absent = SOURCE_NOT_IMPORTED.replace('"Shop.groovy","start":8,"end":13', '"it\'s lib","start":0,"end":1')
+        result, _ = self.run_recipe([{**plan[0], "stdout": absent}], "implementations", "--ref", "exact:v5:A", text=True)
+        self.assertEqual("Not complete: 1 row is proven, and more can exist in:\n"
+                         "- it's lib: Git did not check out this submodule. Run git submodule update --init --recursive.\n"
                          "Add --accepted-completeness=partial to read the proven rows.\n", result.stdout)
         plan = [{**plan[0], "stdout": UNREADABLE_LIBRARY}]
         result, _ = self.run_recipe(plan, "implementations", "--ref", "exact:v5:A", text=True)

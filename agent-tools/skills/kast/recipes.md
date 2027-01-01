@@ -898,7 +898,7 @@ Read `.document.rejection`, `.document.failure`, and `.document.next_action`, th
 A `next_action` of `READ_RETAINED_RESULT` means that confirmed rows are available. Run the issued `next_query` and report its rows as a partial answer.
 A `next_action` of `RERUN_ACCEPTING_PARTIAL` means that Kast refused before the read, because the answer cannot be complete. `evidence.omissions` names each gap and its cause.
 To read the confirmed rows, run the same command again with `--accepted-completeness=partial`. `kast uses`, `kast find`, `kast callers` and `kast implementations` accept it. Report those rows as a partial answer.
-A gap with the reason `SOURCE_NOT_IMPORTED` names a file that Kast has no compiler facts for. Read that file, and state that Kast did not resolve its uses. The file can also be in a source folder that two projects compile: Kast then has the facts of one of them.
+A gap with the reason `SOURCE_NOT_IMPORTED` names a file that Kast has no compiler facts for. Read that file, and state that Kast did not resolve its uses. The file can also be in a source folder that two projects compile: Kast then has the facts of one of them. If the gap names a directory, that is a Git submodule that is not checked out. Run `git submodule update --init --recursive`, and ask again.
 The `omission_samples` of the original evidence summary locate omitted items without another read.
 Never repeat an identical failed call. Change an input or a prerequisite first.
 Exit `4` with `GRADLE_DISTRIBUTION_UNAVAILABLE` or `GRADLE_JVM_UNAVAILABLE` names a build setup problem for the user.
