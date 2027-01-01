@@ -169,6 +169,30 @@ class EvidenceTest(unittest.TestCase):
             evidence.accept(self.copy.root, "lists-accuracy", new, Run("2027-01-05", "1", "a" * 40, "b" * 40), "none", self.copy.repository)
         self.assertIn("lists-accuracy.not-complete.hits: 695 -> 0", printed.getvalue())
 
+    def uses_with(self, *grades: str) -> dict[str, evidence.Result]:
+        """The uses record with these grades in its first compiled rows, and NOT_COMPLETE in each other one."""
+        path = self.copy.root / "uses-accuracy/observations.tsv"
+        text = path.read_text()
+        for grade in grades:
+            text = text.replace("EXACT_COMPLETE\tEXACT_COMPLETE", f"{grade}_\t{grade}_", 1)
+        text = text.replace("EXACT_COMPLETE\tEXACT_COMPLETE", "NOT_COMPLETE\tNOT_COMPLETE")
+        for grade in grades:
+            text = text.replace(f"{grade}_\t{grade}_", f"{grade}\t{grade}")
+        path.write_text(text)
+        return evidence.compute(evidence.read_experiment(path.parent))
+
+    def test_an_incomplete_answer_is_outside_the_rate_of_wrong_lists(self) -> None:
+        found = self.uses_with("EXACT_COMPLETE", "WRONG_COMPLETE", "NO_ANSWER")
+        for wrong, unfinished in (("wrong", "not-complete"), ("wrong-module", "not-complete-module")):
+            rate, rest = found[wrong], found[unfinished]
+            assert isinstance(rate, evidence.ShareResult) and isinstance(rest, evidence.ShareResult)
+            self.assertEqual((1, 2), (rate.hits, rate.units))
+            self.assertEqual((671, 673), (rest.hits, rest.units))
+
+    def test_a_run_without_a_complete_list_has_no_rate(self) -> None:
+        with self.assertRaisesRegex(EvidenceError, "EMPTY_SAMPLE: no row of uses-accuracy is in the sample of wrong"):
+            self.uses_with("NO_ANSWER")
+
 
 if __name__ == "__main__":
     unittest.main()

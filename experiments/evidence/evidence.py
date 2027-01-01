@@ -338,6 +338,14 @@ def _count(rows: Sequence[Row], condition: Callable[[Row], bool]) -> int:
     return sum(_units(row) for row in rows if condition(row))
 
 
+def _sample(experiment: Experiment, name: str, among: Condition) -> int:
+    """The size of a sample that holds at least one unit. An empty sample has no share and no interval."""
+    units = _count(experiment.rows, among.holds)
+    if units == 0:
+        raise EvidenceError(f"EMPTY_SAMPLE: no row of {experiment.id} is in the sample of {name}")
+    return units
+
+
 def _paired_share(rows: Sequence[Row], measure: PairedShare) -> PairedShareResult:
     chosen = [row for row in rows if measure.among.holds(row)]
     treatment, baseline = measure.treatment.holds, measure.baseline.holds
@@ -380,10 +388,11 @@ def compute(experiment: Experiment) -> dict[str, Result]:
     for name, measure in experiment.measures.items():
         match measure:
             case Share(hit, among):
-                units = _count(experiment.rows, among.holds)
+                units = _sample(experiment, name, among)
                 hits = _count(experiment.rows, lambda row, hit=hit, among=among: among.holds(row) and hit.holds(row))
                 found[name] = ShareResult(hits, units, exact.clopper_pearson(hits, units))
             case PairedShare():
+                _sample(experiment, name, measure.among)
                 found[name] = _paired_share(experiment.rows, measure)
             case PairedRatio():
                 found[name] = _paired_ratio(experiment.rows, measure)

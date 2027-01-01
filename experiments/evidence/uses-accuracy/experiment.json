@@ -43,7 +43,35 @@
       "kind": "share",
       "hit": {
         "kast_project": [
-          "WRONG_COMPLETE",
+          "WRONG_COMPLETE"
+        ]
+      },
+      "among": {
+        "kast_project": [
+          "EXACT_COMPLETE",
+          "WRONG_COMPLETE"
+        ]
+      }
+    },
+    "wrong-module": {
+      "kind": "share",
+      "hit": {
+        "kast_module": [
+          "WRONG_COMPLETE"
+        ]
+      },
+      "among": {
+        "kast_module": [
+          "EXACT_COMPLETE",
+          "WRONG_COMPLETE"
+        ]
+      }
+    },
+    "not-complete": {
+      "kind": "share",
+      "hit": {
+        "kast_project": [
+          "NOT_COMPLETE",
           "NO_ANSWER"
         ]
       },
@@ -53,11 +81,11 @@
         ]
       }
     },
-    "wrong-module": {
+    "not-complete-module": {
       "kind": "share",
       "hit": {
         "kast_module": [
-          "WRONG_COMPLETE",
+          "NOT_COMPLETE",
           "NO_ANSWER"
         ]
       },
