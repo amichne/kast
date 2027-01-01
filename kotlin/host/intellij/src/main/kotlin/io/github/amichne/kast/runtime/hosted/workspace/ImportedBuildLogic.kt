@@ -158,6 +158,7 @@ internal class ImportedBuildLogic(
             )
         }
 
-        val TOOL_DIRECTORIES = setOf(".git", ".gradle", ".idea", ".kotlin")
+        /** What a tool makes again from files that count. Python writes its cache beside the scripts of a build. */
+        val TOOL_DIRECTORIES = setOf(".git", ".gradle", ".idea", ".kotlin", "__pycache__")
     }
 }

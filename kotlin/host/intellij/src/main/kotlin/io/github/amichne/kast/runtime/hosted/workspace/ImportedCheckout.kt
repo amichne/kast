@@ -44,7 +44,7 @@ internal class CheckoutReading(
  * only for the same files. A build script can read any file, and Gradle does not tell the IDE which one it read.
  *
  * Kotlin and Java source does not count, because the IDE reads it itself. The directories that hold it do. Build output
- * does not count either: [outputs] of the model, and the private directories of Gradle, Kotlin, Git and the IDE.
+ * does not count either: [outputs] of the model, and the directories of Gradle, Kotlin, Git, Python and the IDE.
  */
 internal class ImportedCheckout(
     val root: Path,
