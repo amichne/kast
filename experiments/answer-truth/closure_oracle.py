@@ -49,6 +49,7 @@ import answer_truth as truth
 import compiler_oracle as compiler
 from callsite_oracle import JvmMethod
 from compiler_oracle import tsv
+from evidence import require_planned
 
 Record = dict[str, Any]
 MODULE = "core/core"
@@ -887,6 +888,8 @@ def command_report(arguments: argparse.Namespace) -> None:
     if arguments.out:
         Path(arguments.out).write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
     if arguments.observations:
+        planned = [f"{asked.relation.value}:{asked.id}" for relation in Relation for asked in questions(expected, relation)]
+        require_planned([f"{row['relation']}:{row['id']}" for row in rows], planned)
         arguments.observations.write_text(observations(rows), encoding="utf-8")
 
 

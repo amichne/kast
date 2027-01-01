@@ -26,6 +26,7 @@ import tool_suites_freeze as freezer
 import tool_suites_provider as provider
 import tool_suites_run as runner
 import tool_suites_sandbox as sandbox
+from evidence import EvidenceError
 from tool_suites import Case, Control, Suite, Verdict, Workspace
 
 ON_LINUX = unittest.skipUnless(sys.platform == "linux", "/proc is a part of Linux")
@@ -111,6 +112,21 @@ class FrozenCasesTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_a_record_holds_each_planned_pair(self):
+        cases = suites.load()
+        planned = suites.paired_cases(cases)
+        episodes = [
+            suites.Episode(case.id, case.suite, arm, Verdict.TRUSTED, suites.Spent(1.0), 1.0, 0, 0)
+            for case in planned for arm in ("kast", "source")
+        ]
+        kept = [line.split("\t")[0] for line in suites.observations(episodes, cases).splitlines()[1:]]
+        record = Path(suites.__file__).parents[1] / "evidence/agent-answers/observations.tsv"
+        self.assertEqual(kept, [line.split("\t")[0] for line in record.read_text().splitlines()[1:]])
+        with self.assertRaisesRegex(EvidenceError, "NOT_THE_PLANNED_SAMPLE: 1 absent .*, 0 unplanned"):
+            suites.observations(episodes[2:], cases)
+        with self.assertRaisesRegex(EvidenceError, "NOT_THE_PLANNED_SAMPLE: 0 absent .*, 1 unplanned"):
+            suites.observations([*episodes, dataclasses.replace(episodes[0], case="x"), dataclasses.replace(episodes[1], case="x")], cases)
+
     def test_pairs_and_cost(self):
         episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 60 * usd, 0, 0)
         summary = suites.summarize([

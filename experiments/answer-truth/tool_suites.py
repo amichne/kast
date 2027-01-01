@@ -33,7 +33,7 @@ from typing import cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evidence"))  # The exact statistics have one copy.
 
-from evidence import tsv  # noqa: E402
+from evidence import require_planned, tsv  # noqa: E402
 from exact import sign_test  # noqa: E402
 
 
@@ -59,6 +59,10 @@ class Suite(Enum):
     UNTESTED = "untested-functions"
     RULE_BASELINE = "rule-baseline"
     CALL_REPLACEMENT = "call-replacement"
+
+
+# The suites of the planned comparison of arms `kast` and `source`.
+PAIRED_SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
 
 
 class Workspace(Enum):
@@ -421,14 +425,20 @@ def _paired(episodes: Sequence[Episode], arm: str, base_arm: str) -> Record:
     }
 
 
-def observations(episodes: Sequence[Episode]) -> str:
-    """One row for each case, with the session of arm `kast` beside the session of arm `source`."""
+def paired_cases(cases: Sequence[Case]) -> tuple[Case, ...]:
+    """The cases that each arm of the planned comparison answers."""
+    return tuple(case for case in cases if case.suite in PAIRED_SUITES)
+
+
+def observations(episodes: Sequence[Episode], cases: Sequence[Case]) -> str:
+    """One row for each planned case, with the session of arm `kast` beside the session of arm `source`."""
     by_case: dict[str, dict[str, Episode]] = {}
     for episode in episodes:
         arms = by_case.setdefault(episode.case, {})
         if episode.arm in arms:
             raise SystemExit(f"REPEATED_SESSION: {episode.case} {episode.arm}; a record holds one pair for each case")
         arms[episode.arm] = episode
+    require_planned(by_case.keys(), [case.id for case in paired_cases(cases)])
     rows: list[list[object]] = []
     for case, arms in sorted(by_case.items()):
         if arms.keys() != {"kast", "source"}:
@@ -463,7 +473,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.command == "observations":
         if failed:
             raise SystemExit("NO_ANSWER: " + "; ".join(failed))
-        arguments.out.write_text(observations([e for found, _ in read for e in found]), encoding="utf-8")
+        arguments.out.write_text(observations([e for found, _ in read for e in found], load()), encoding="utf-8")
         return 0
     print(json.dumps({"suites": summarize([e for found, _ in read for e in found]), "no_answer": failed}, indent=1))
     return 1 if failed else 0

@@ -25,7 +25,7 @@ import re
 import shutil
 import sys
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum, unique
 from pathlib import Path
@@ -605,6 +605,13 @@ def accept(root: Path, id_: str, observations: Path, run: Run, plan: str, reposi
     for key in sorted(was.keys() | now.keys()):
         if was.get(key) != now.get(key):
             print(f"{key}: {was.get(key, 'absent')} -> {now.get(key, 'absent')}")
+
+
+def require_planned(found: Collection[str], planned: Collection[str]) -> None:
+    """A record holds each planned unit and no other one. An interrupted run is another sample, so it has no record."""
+    absent, extra = sorted(set(planned) - set(found)), sorted(set(found) - set(planned))
+    if absent or extra:
+        raise EvidenceError(f"NOT_THE_PLANNED_SAMPLE: {len(absent)} absent {absent[:3]}, {len(extra)} unplanned {extra[:3]}")
 
 
 def tsv(header: Sequence[str], rows: Sequence[Sequence[object]]) -> str:

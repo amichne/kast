@@ -34,7 +34,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Verdict, Workspace, digest, grade, load, parse, read_results
+from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Verdict, Workspace, digest, grade, load, paired_cases, parse, read_results
 from tool_suites_agent import (
     BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, Place, arm_text, check_version, checkout, prove_isolation, question, skill_of,
     start_kast, task,
@@ -43,7 +43,6 @@ from tool_suites_provider import SetupError, Subject, described, program_version
 from tool_suites_sandbox import NoIsolation, System
 
 CONFIGS = Path(__file__).resolve().parent / "tool-suites"
-SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
 BLOCKS = ("before-1", "pairs", "before-2")
 # What the limit counts for a session that ended without a known cost. It is more than twice the mean of the most expensive arm so far.
 UNKNOWN_USD = 2.0
@@ -63,7 +62,7 @@ class Planned:
 
 def plan(cases: Sequence[Case], seed: int) -> dict[str, tuple[Planned, ...]]:
     """The sessions of each block, in their order."""
-    chosen = [case for case in cases if case.suite in SUITES]
+    chosen = list(paired_cases(cases))
     # No change concerns the other library cases, so the older Kast does not answer them.
     changed = [case for case in chosen if case.suite is not Suite.LIBRARY_USES or case.id in DEVELOPED_ON]
     order = random.Random(seed)
@@ -154,7 +153,7 @@ def check(arms: Sequence[Arm], subject: Subject, kast: Kast) -> None:
     """Prove each arm on each project before a session costs money."""
     records = Path(setting("TOOL_SUITES_RECORDS")).resolve()
     # The first case of each project stands for it, because the policy depends on the project and the arm only.
-    for case in {case.workspace: case for case in reversed(load()) if case.suite in SUITES}.values():
+    for case in {case.workspace: case for case in reversed(paired_cases(load()))}.values():
         for arm in arms:
             version = check_version(arm, kast)
             if arm is not Arm.SOURCE:
