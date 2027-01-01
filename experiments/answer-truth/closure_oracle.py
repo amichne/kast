@@ -848,20 +848,28 @@ GRADERS: Mapping[Relation, Callable[[Expected, Record], Verdict]] = {
 
 
 def observations(rows: Sequence[Mapping[str, object]]) -> str:
-    """One row for each question. An answer that leaves out calls says so, thus it is not a complete list."""
+    """One row for each question. An answer that leaves out calls says so, thus it is not a complete list.
 
-    def grade(value: str) -> str:
-        match Grade(value):
+    A name that has a declaration is no question about an absent name, so it has no row.
+    """
+
+    def grade(value: Grade) -> str | None:
+        match value:
             case Grade.EXACT:
                 return "EXACT"
             case Grade.WRONG:
                 return "WRONG"
             case Grade.WRONG_ROW:
                 return "NOT_COMPLETE_WRONG_ROW"
-            case Grade.NOT_COMPLETE | Grade.EXCLUDES_CALLS | Grade.DECLARED:
+            case Grade.NOT_COMPLETE | Grade.EXCLUDES_CALLS:
                 return "NOT_COMPLETE"
+            case Grade.DECLARED:
+                return None
 
-    return tsv(["id", "list", "grade"], [[f"{row['relation']}:{row['id']}", row["relation"], grade(str(row["grade"]))] for row in rows])
+    graded = [(row, grade(Grade(row["grade"]))) for row in rows]
+    return tsv(["id", "list", "grade"], [
+        [f"{row['relation']}:{row['id']}", row["relation"], kept] for row, kept in graded if kept is not None
+    ])
 
 
 def command_report(arguments: argparse.Namespace) -> None:

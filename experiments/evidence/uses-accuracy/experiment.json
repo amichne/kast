@@ -7,10 +7,10 @@
     "The compiler gives no key for a function that is already deprecated."
   ],
   "run": {
-    "date": "2026-12-31",
-    "kast": "0.0.6464",
-    "commit": "0d2e58ada5e9e08bf62ab4eff9706d6ad724c5e6",
-    "harness": "0d2e58ada5e9e08bf62ab4eff9706d6ad724c5e6"
+    "date": "2027-01-01",
+    "kast": "1.1.0",
+    "commit": "b053f7bfae4f61ce69a77214b176031d918bc261",
+    "harness": "b053f7bfae4f61ce69a77214b176031d918bc261"
   },
   "plan": "none",
   "subjects": [

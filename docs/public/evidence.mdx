@@ -35,13 +35,15 @@ A tool can print the word *complete* and be wrong. So we ask someone who doesn�
 | Question | Checked | Wrong | The true rate of wrong lists is at most |
 | --- | ---: | ---: | ---: |
 | Which lines use this function? | <span data-evidence="uses-accuracy.wrong.units">673</span> | <span data-evidence="uses-accuracy.wrong.hits">0</span> | <span data-evidence="uses-accuracy.wrong.high">0.6%</span> |
-| Callers, callees, implementations and four other lists | <span data-evidence="lists-accuracy.wrong.units">2,107</span> | <span data-evidence="lists-accuracy.wrong.hits">0</span> | <span data-evidence="lists-accuracy.wrong.high">0.2%</span> |
+| Callers, callees, implementations and four other lists | <span data-evidence="lists-accuracy.wrong.units">2,113</span> | <span data-evidence="lists-accuracy.wrong.hits">0</span> | <span data-evidence="lists-accuracy.wrong.high">0.2%</span> |
 
 For uses, we mark one function of http4k as deprecated and compile the project. The compiler then warns at each use. Kast answers the same question, and we compare the two lists. A second key, read from the class files, agreed with the compiler on each function.
 
 Text search for the name gave the exact list for <span data-evidence="uses-accuracy.search.baseline">234</span> of the <span data-evidence="uses-accuracy.search.pairs">673</span> functions. Kast was exact on <span data-evidence="uses-accuracy.search.gained">439</span> functions that search got wrong, and search on <span data-evidence="uses-accuracy.search.lost">0</span> that Kast got wrong.
 
-Kast doesn’t always finish. For uses, it gave no complete list on <span data-evidence="uses-accuracy.not-complete.hits">0</span> of <span data-evidence="uses-accuracy.not-complete.units">673</span> functions. For the other lists, it said *not complete* on <span data-evidence="lists-accuracy.not-complete.hits">695</span> of <span data-evidence="lists-accuracy.not-complete.units">2,802</span> questions. We don’t count those as right.
+Kast doesn’t always finish. For uses, it gave no complete list on <span data-evidence="uses-accuracy.not-complete.hits">0</span> of <span data-evidence="uses-accuracy.not-complete.units">673</span> functions. For the other lists, it said *not complete* on <span data-evidence="lists-accuracy.not-complete.hits">689</span> of <span data-evidence="lists-accuracy.not-complete.units">2,802</span> questions. We don’t count those as right.
+
+Our own check can be wrong too. It marked one of the other lists as wrong. We read the source, saw that Kast was right, and corrected that one result by hand.
 
 ## Does it help an agent?
 
@@ -77,8 +79,8 @@ A check computes each number on this page from the rows of the newest run, and a
 
 | Run | Kast | Date |
 | --- | --- | --- |
-| Uses | <span data-evidence="uses-accuracy.run.kast">0.0.6464</span> | <span data-evidence="uses-accuracy.run.date">31 December 2026</span> |
-| Other lists | <span data-evidence="lists-accuracy.run.kast">1.0.2</span> | <span data-evidence="lists-accuracy.run.date">28 December 2026</span> |
+| Uses | <span data-evidence="uses-accuracy.run.kast">1.1.0</span> | <span data-evidence="uses-accuracy.run.date">1 January 2027</span> |
+| Other lists | <span data-evidence="lists-accuracy.run.kast">1.1.0</span> | <span data-evidence="lists-accuracy.run.date">1 January 2027</span> |
 | Agent answers | <span data-evidence="agent-answers.run.kast">0.0.6463</span> | <span data-evidence="agent-answers.run.date">31 December 2026</span> |
 
 Try it on your own code. On a branch that you can throw away, change one call and don’t tell your agent where. Then ask what changed and what still depends on it.

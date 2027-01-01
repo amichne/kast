@@ -3,14 +3,13 @@
   "method": "The compiler and the class files give the expected list of callers, callees, implementations, overridden members, uses through an override, absent names, and references between modules.",
   "limits": [
     "The questions come from one project, http4k.",
-    "The run kept the totals of each kind of list, so the record has no row for each question.",
-    "The run used Kast 1.0.2, which is older than the other records."
+    "The harness graded one list as wrong, the callees of BasicAuth.invoke(realm, user, password). The source passes a Credentials value, so it calls the overload that Kast names. The harness took this overload for code of the compiler. We corrected this row by hand, so the record counts it as exact."
   ],
   "run": {
-    "date": "2026-12-28",
-    "kast": "1.0.2",
-    "commit": "24af03e41672f0f108771fa6446679e3b8b4d2f8",
-    "harness": "24af03e41672f0f108771fa6446679e3b8b4d2f8"
+    "date": "2027-01-01",
+    "kast": "1.1.0",
+    "commit": "b053f7bfae4f61ce69a77214b176031d918bc261",
+    "harness": "b053f7bfae4f61ce69a77214b176031d918bc261"
   },
   "plan": "none",
   "subjects": [

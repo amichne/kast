@@ -155,6 +155,10 @@ class CallersTest(unittest.TestCase):
         self.assertEqual("NOT_COMPLETE_WRONG_ROW", kept["callers:WRONG_ROW"])
         self.assertEqual(["callers:WRONG"], [id_ for id_, grade in kept.items() if grade == "WRONG"])
 
+    def test_a_name_that_exists_is_no_question_about_an_absent_name(self) -> None:
+        rows = [{"relation": "absence", "id": grade.value, "grade": grade.value} for grade in (co.Grade.DECLARED, co.Grade.EXACT)]
+        self.assertEqual("id\tlist\tgrade\nabsence:EXACT\tabsence\tEXACT\n", co.observations(rows))
+
 
 class HierarchyTest(unittest.TestCase):
     source = "package p\ninterface Base { fun f(x: Int) }\nabstract class Mid : Base\nclass Leaf : Mid() {\n    override fun f(x: Int) {}\n}\nclass Made(b: Base) : Base by b\n"

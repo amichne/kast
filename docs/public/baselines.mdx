@@ -30,7 +30,7 @@ A **baseline** holds that work. GitHub Actions prepares it once, and each new ch
 
 You need all of these:
 
-- a Kast version newer than 1.0.2
+- Kast 1.1.0 or newer, on each machine
 - Linux on x86-64, or a Mac with Apple silicon
 - a Gradle wrapper, and dependencies that download without a password
 - a build that works without Git history and without submodules
@@ -74,7 +74,7 @@ It writes `kast-baseline.json`. Complete it by hand:
 
 ## Publish from GitHub
 
-Add this workflow. Write the Kast version that your team installs in place of `VERSION`, without a `v`.
+Add this workflow. Write the Kast version that your team installs in place of `VERSION`, such as `1.1.0`.
 
 ```yaml .github/workflows/kast-baseline.yml
 name: Kast baseline
@@ -241,7 +241,7 @@ Run `kast baseline plan`. It changes nothing. Kast names a reason for each part 
 | `POLICY_INCOMPLETE` | Commit `kast-baseline.json` with `prepare` and `readiness` in the Gradle root. |
 | `BUILD_FAILED` while it verifies offline | Read the Gradle error. Add the missing task to `prepare`, or the missing tool to `packages`. |
 | `EVIDENCE_MISSING` with a number of files | Run the workflow again. If it repeats, [open an issue](https://github.com/amichne/kast/issues) with the list. |
-| `MODEL_NOT_USED` | Your build writes a file that a new clone doesn’t have. Kast names it. Stop writing it, or remove `gradleModel`. |
+| `MODEL_NOT_USED` | If Kast names files, write them into a build directory. If it says `GENERATED_SOURCES_ABSENT`, add the tasks that create source to `generate`. Otherwise remove `gradleModel`. |
 | `PACKAGE_TOO_VISIBLE` | More people can read the package than the repository. Change the package settings. |
 | `HISTORY_MISSING` | Someone replaced the history of your default branch. Delete the `latest` version of the package and run again. |
 | `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. |

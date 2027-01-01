@@ -167,7 +167,7 @@ class EvidenceTest(unittest.TestCase):
         new.write_text(rows.read_text().replace("NOT_COMPLETE", "EXACT"))
         with contextlib.redirect_stdout(io.StringIO()) as printed:
             evidence.accept(self.copy.root, "lists-accuracy", new, Run("2027-01-05", "1", "a" * 40, "b" * 40), "none", self.copy.repository)
-        self.assertIn("lists-accuracy.not-complete.hits: 695 -> 0", printed.getvalue())
+        self.assertIn("lists-accuracy.not-complete.hits: 689 -> 0", printed.getvalue())
 
     def uses_with(self, *grades: str) -> dict[str, evidence.Result]:
         """The uses record with these grades in its first compiled rows, and NOT_COMPLETE in each other one."""
