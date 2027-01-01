@@ -66,23 +66,6 @@ fun DeclarationType.render(): String =
         DeclarationType.Unresolved -> "<unresolved>"
     }
 
-/** Whether the compiler resolved each part of the type. */
-fun DeclarationType.isResolved(): Boolean =
-    when (this) {
-        is DeclarationType.OfClass ->
-            arguments.all { argument ->
-                when (argument) {
-                    DeclarationTypeArgument.Star -> true
-                    is DeclarationTypeArgument.Projected -> argument.type.isResolved()
-                }
-            }
-        is DeclarationType.Between -> lower.isResolved() && upper.isResolved()
-        is DeclarationType.OfTypeParameter,
-        DeclarationType.Dynamic,
-        DeclarationType.Unnamed -> true
-        DeclarationType.Unresolved -> false
-    }
-
 internal fun DeclarationNullability.suffix(): String =
     when (this) {
         DeclarationNullability.NOT_NULL -> ""

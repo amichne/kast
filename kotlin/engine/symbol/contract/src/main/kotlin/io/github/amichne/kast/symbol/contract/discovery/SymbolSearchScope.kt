@@ -4,7 +4,6 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.GradleProjectIdentity
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
-import io.github.amichne.kast.workspace.contract.SourceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
@@ -147,19 +146,6 @@ sealed interface SymbolSearchScope {
                         scope.libraries,
                     )
             }
-
-        fun restore(
-            root: CanonicalWorkspaceRoot,
-            sourceRoot: SourceRoot,
-            captured: SymbolSearchScopeSnapshot,
-        ): Refinement<SymbolSearchScope, SymbolSearchScopeRestorationFailure> =
-            restore(
-                root,
-                sourceRoot.owner.module,
-                sourceRoot.owner.project,
-                sourceRoot.owner.sourceSet,
-                captured,
-            )
 
         /** Restores modeled scope only through strong owner identities present in the current model. */
         fun restore(

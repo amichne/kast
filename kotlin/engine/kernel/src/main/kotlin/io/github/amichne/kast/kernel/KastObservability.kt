@@ -59,11 +59,6 @@ data class KastSpanObservation(
 
 /** One active trace span whose children retain explicit parentage across coroutine suspension. */
 interface KastTraceSpan {
-    suspend fun <Value> child(
-        name: KastSpanName,
-        operation: suspend (KastTraceSpan) -> Value,
-    ): Value
-
     fun observe(observation: KastSpanObservation)
 }
 
@@ -83,10 +78,5 @@ interface KastObservability {
 }
 
 private data object DisabledSpan : KastTraceSpan {
-    override suspend fun <Value> child(
-        name: KastSpanName,
-        operation: suspend (KastTraceSpan) -> Value,
-    ): Value = operation(this)
-
     override fun observe(observation: KastSpanObservation) = Unit
 }

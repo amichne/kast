@@ -1,6 +1,5 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.kernel.Refinement
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Path
@@ -39,12 +38,6 @@ class HostedConnectionOutcomeTest {
             observed,
         )
     }
-
-    private fun <Value> refined(value: Refinement<Value, *>): Value =
-        when (value) {
-            is Refinement.Refined -> value.value
-            is Refinement.Rejected -> error("Invalid test fixture")
-        }
 
     @Serializable private data class DescribeRequest(val type: String, val root: String)
 }

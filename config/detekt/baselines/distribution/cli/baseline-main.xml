@@ -120,6 +120,5 @@
     <ID>NamedArguments:WorkspaceSeeding.kt:cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE, WorkspaceSeedAffinity.SAME_WORKSPACE) { source, destination -> clone(source, destination, WorkspaceSeedScope.WORKSPACE) }</ID>
     <ID>NamedArguments:WorkspaceSeeding.kt:transferSeed(donor.state.resolve("system"), ContainerProfileRoot.of(staging).system, scope, clone) { WorkspaceSeedResult.Seeded(donor.id.text, it, affinity) }</ID>
     <ID>NamedArguments:WorkspaceSharingInspection.kt:admitWorkspaceCreationSettings(installation, recorded.value, configuration, environment)</ID>
-    <ID>UnusedPrivateProperty:NativeForceDaemonRuntime.kt:NativeForceDaemonRuntime$private const val SERVICE_ABSENT = 113</ID>
   </CurrentIssues>
 </SmellBaseline>

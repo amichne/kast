@@ -241,10 +241,4 @@ class QueryCheckpointReplayTest {
             is Refinement.Refined -> value
             is Refinement.Rejected -> error(failure.toString())
         }
-
-    private fun <Value, Failure> Refinement<Value, Failure>.rejected(): Failure =
-        when (this) {
-            is Refinement.Refined -> error("Expected rejection")
-            is Refinement.Rejected -> failure
-        }
 }

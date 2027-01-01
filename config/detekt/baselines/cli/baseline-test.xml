@@ -421,7 +421,6 @@
     <ID>UnsafeCallOnNullableType:LifecycleProjectionTest.kt:LifecycleProjectionTest$inspection["type"]!!</ID>
     <ID>UnsafeCallOnNullableType:PublicImpactSourceSchemaTest.kt:PublicImpactSourceSchemaTest$impact!!</ID>
     <ID>UnusedPrivateFunction:GoContractEmitterTest.kt:GoContractEmitterTest$private fun rejects</ID>
-    <ID>UnusedPrivateProperty:PublicReplayAdmission.kt:private val replayJson = Json { encodeDefaults = true }</ID>
     <ID>WildcardImport:CoordinatorOperationalCatalogueTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:GeneratedCliProjectionTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:HostCliTest.kt:import org.junit.jupiter.api.Assertions.*</ID>

@@ -294,11 +294,6 @@ class RelationServiceTest {
             names += name
             return operation(
                 object : KastTraceSpan {
-                    override suspend fun <Nested> child(
-                        name: KastSpanName,
-                        operation: suspend (KastTraceSpan) -> Nested,
-                    ): Nested = error("Relation read does not create child spans")
-
                     override fun observe(observation: KastSpanObservation) {
                         observations += observation
                     }

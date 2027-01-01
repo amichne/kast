@@ -697,9 +697,7 @@
     <ID>UnsafeCallOnNullableType:RunnerControlledWalkPageTest.kt:RunnerControlledWalkPageTest$payload.invocation!!</ID>
     <ID>UnsafeCallOnNullableType:TraceSourceRelationshipCompletionTest.kt:TraceSourceRelationshipCompletionTest$retained.evidenceWindow!!</ID>
     <ID>UnusedPrivateFunction:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
-    <ID>UnusedPrivateFunction:QueryCheckpointReplayTest.kt:QueryCheckpointReplayTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
     <ID>UnusedPrivateFunction:QueryImpactSourceRetentionTest.kt:QueryImpactSourceRetentionTest$private fun declaration</ID>
-    <ID>UnusedPrivateFunction:QueryOutputIdentityTest.kt:QueryOutputIdentityTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
     <ID>UnusedPrivateFunction:QueryOutputOwnershipTest.kt:QueryOutputOwnershipTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
     <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val afterPage: () -> Unit = {}</ID>
     <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val observedWork: Boolean = true</ID>
@@ -707,8 +705,6 @@
     <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val resultForPage: (List&lt;QuerySymbol>, Int) -> QueryResult = { rows, _ -> QueryResult(QueryRows.Symbols.of(rows), emptyList()) }</ID>
     <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val staleAfterFirst: Boolean = false</ID>
     <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val terminal: Boolean = false</ID>
-    <ID>UnusedPrivateProperty:QueryCheckpointPublicationTest.kt:QueryCheckpointPublicationTest$private val largerGrant = ExecutionBudgetDocument(maxWorkUnits = WorkUnitLimit.parse(200).refined())</ID>
-    <ID>UnusedPrivateProperty:QueryOutputOwnershipTest.kt:QueryOutputOwnershipTest$private val largerGrant = ExecutionBudgetDocument(maxWorkUnits = WorkUnitLimit.parse(200).refined())</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.query.contract.*</ID>

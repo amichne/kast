@@ -59,6 +59,22 @@ class SharedJdkStoreTest {
     }
 
     @Test
+    fun `a reader learns the shared Java home only after a workspace published it`(@TempDir temporary: Path) {
+        val store = jdkStore(temporary)
+        val runtime = containerRuntimeFixture(store, jbr = JBR)
+        val shared = SharedJdkStore(store)
+        assertNull(shared.published(runtime))
+        assertEquals(runtime.root.resolve(runtime.manifest.platform.javaHome), shared.gradleJavaHome(runtime))
+        assertTrue(Files.notExists(store.root.resolve("shared/jdks")), "a read must publish nothing")
+        val home = requireNotNull(shared.javaHome(runtime))
+        assertEquals(home, shared.published(runtime))
+        assertEquals(home, shared.gradleJavaHome(runtime))
+        val changed = containerRuntimeFixture(store, "other build", jbr = JBR + ("lib/modules" to "changed"))
+        assertNull(shared.published(changed))
+        assertNull(shared.published(containerRuntimeFixture(store, "no jbr")))
+    }
+
+    @Test
     fun `a new workspace records the shared Java home for its Host launch`(@TempDir temporary: Path) {
         val store = jdkStore(temporary)
         val runtime = containerRuntimeFixture(store, jbr = JBR)

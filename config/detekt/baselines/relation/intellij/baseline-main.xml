@@ -52,7 +52,6 @@
     <ID>LongParameterList:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead$private fun &lt;Value> confirm: Boolean</ID>
     <ID>LongParameterList:IntellijRetainedRelationRead.kt:internal fun readRelationInventory: ProviderTermination</ID>
     <ID>LongParameterList:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$private fun selected: SelectedSuppliedValues</ID>
-    <ID>LongParameterList:IntellijSemanticDependencyCapture.kt:IntellijSemanticDependencyCapture$fun capture: SemanticDependencyCapture</ID>
     <ID>LongParameterList:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$@Suppress("TooGenericExceptionCaught") internal suspend fun &lt;Result> nativeBoundary: Result</ID>
     <ID>LongParameterList:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$suspend fun resolve: ValueSiteResolution</ID>
     <ID>LongParameterList:IntellijValueFlowNative.kt:IntellijValueFlowNative</ID>

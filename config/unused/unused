@@ -1,0 +1,577 @@
+#!/usr/bin/env python3
+"""List the Kotlin declarations that production code does not reach, oldest name first.
+
+  unused [--in DIR] [--candidates]
+
+1. Read each production class file and mark what the roots reach. A root is a `main` function, or a class
+   that a plugin descriptor, a service file, a build script or a string constant of another class names.
+2. Take each unmarked class and function as a candidate. Constants and type aliases leave no trace in class
+   files, so one whose name occurs once in its scope is a candidate too: its file when it is private, or
+   all production text.
+3. Ask the installed Kast for each use of each candidate. Only a complete answer counts.
+4. Close the set: a declaration is unused when each of its uses is in an unused declaration. Its wave is the
+   round that found it. TEST_ONLY closes the same way, and also accepts a use in test source.
+
+Compile first: `./gradlew classes`. The command changes no file. It exits 0 with a list and 2 when it cannot
+read its inputs. --candidates stops after step 2 and does not start Kast.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import Any, NamedTuple
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+PRODUCT = "io/github/amichne/kast/"
+SYNTHETIC = 0x1040
+STATIC = 0x0008
+# A library can call these on each object.
+OF_EACH_OBJECT = {"toString", "hashCode", "equals", "compareTo"}
+# The compiler writes these, or a library calls them by convention.
+GENERATED = re.compile(
+    r"component\d+|copy|values|valueOf|getEntries|serializer|main"
+    r"|childSerializers|typeParametersSerializers|write\$Self.*|.*<.*|.*-impl0?"
+)
+# Java serialization reads this constant by name.
+SERIAL_VERSION = "serialVersionUID"
+
+
+class UnusedError(Exception):
+    """An input that this command cannot use. The first word names the reason."""
+
+
+class State(StrEnum):
+    UNUSED = "UNUSED"
+    TEST_ONLY = "TEST_ONLY"
+    USED = "USED"
+    UNDECIDED = "UNDECIDED"
+
+
+class Member(NamedTuple):
+    owner: str
+    name: str
+    descriptor: str
+
+
+@dataclass(frozen=True)
+class Method:
+    member: Member
+    access: int
+    line: int
+    calls: frozenset[Member]
+    types: frozenset[str]
+
+
+@dataclass(frozen=True)
+class ClassFile:
+    name: str
+    supertypes: tuple[str, ...]
+    methods: tuple[Method, ...]
+    strings: frozenset[str]
+    source: str
+    module: str
+
+
+@dataclass(frozen=True, order=True)
+class Declaration:
+    file: str
+    line: int
+    name: str
+
+
+@dataclass(frozen=True)
+class Proof:
+    """What Kast proved: the lines of the declaration, and each use. Without a complete answer, both are absent."""
+
+    declaration: Declaration
+    span: range
+    uses: frozenset[tuple[str, int]]
+    complete: bool
+
+
+# Class files
+
+
+def operand_sizes() -> list[int]:
+    sizes = [1] * 256
+    for size, opcodes in {
+        2: (16, 18, 188, 169, *range(21, 26), *range(54, 59)),
+        3: (17, 19, 20, 132, *range(153, 169), *range(178, 185), 187, 189, 192, 193, 198, 199),
+        4: (197,),
+        5: (185, 186, 200, 201),
+    }.items():
+        for opcode in opcodes:
+            sizes[opcode] = size
+    return sizes
+
+
+SIZES = operand_sizes()
+
+
+class Reader:
+    """One class file, by the format of chapter 4 of the JVM specification."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+        self.pool: list[str | tuple[int, ...]] = [""] * self.u2(8)
+        at, index = 10, 1
+        while index < len(self.pool):
+            tag = data[at]
+            if tag == 1:
+                size = self.u2(at + 1)
+                self.pool[index] = data[at + 3 : at + 3 + size].decode("utf-8", "replace")
+                at += 3 + size
+            elif tag in (7, 8, 16, 19, 20):
+                self.pool[index] = (tag, self.u2(at + 1))
+                at += 3
+            elif tag in (9, 10, 11, 12, 17, 18):
+                self.pool[index] = (tag, self.u2(at + 1), self.u2(at + 3))
+                at += 5
+            elif tag == 15:
+                self.pool[index] = (tag, data[at + 1], self.u2(at + 2))
+                at += 4
+            elif tag in (3, 4):
+                at += 5
+            elif tag in (5, 6):
+                at += 9
+                index += 1
+            else:
+                raise UnusedError(f"CLASS_FORMAT: constant tag {tag}")
+            index += 1
+        self.body = at
+
+    def u2(self, at: int) -> int:
+        return int.from_bytes(self.data[at : at + 2])
+
+    def u4(self, at: int) -> int:
+        return int.from_bytes(self.data[at : at + 4])
+
+    def text(self, index: int) -> str:
+        value = self.pool[index]
+        return value if isinstance(value, str) else self.text(value[1])
+
+    def entry(self, index: int) -> tuple[int, ...]:
+        value = self.pool[index]
+        return value if isinstance(value, tuple) else (0,)
+
+    def member(self, index: int) -> Member:
+        _, owner, pair = self.entry(index)
+        _, name, descriptor = self.entry(pair)
+        return Member(self.text(owner), self.text(name), self.text(descriptor))
+
+    def attributes(self, at: int) -> tuple[dict[str, tuple[int, int]], int]:
+        found = {}
+        count, at = self.u2(at), at + 2
+        for _ in range(count):
+            size = self.u4(at + 2)
+            found[self.text(self.u2(at))] = (at + 6, size)
+            at += 6 + size
+        return found, at
+
+    def instructions(self, start: int, end: int) -> Iterator[tuple[int, int]]:
+        at = start
+        while at < end:
+            opcode = self.data[at]
+            yield opcode, at
+            aligned = at + 1 + (start - at - 1) % 4
+            if opcode == 170:
+                at = aligned + 12 + 4 * (((self.u4(aligned + 8) - self.u4(aligned + 4)) & 0xFFFFFFFF) + 1)
+            elif opcode == 171:
+                at = aligned + 8 + 8 * self.u4(aligned + 4)
+            elif opcode == 196:
+                at += 6 if self.data[at + 1] == 132 else 4
+            else:
+                at += SIZES[opcode]
+
+    def bootstraps(self, attributes: dict[str, tuple[int, int]]) -> list[list[int]]:
+        if "BootstrapMethods" not in attributes:
+            return []
+        at = attributes["BootstrapMethods"][0]
+        count, at, found = self.u2(at), at + 2, []
+        for _ in range(count):
+            size = self.u2(at + 2)
+            found.append([self.u2(at + 4 + 2 * index) for index in range(size)])
+            at += 4 + 2 * size
+        return found
+
+
+def read_class(path: Path) -> ClassFile:
+    reader = Reader(path.read_bytes())
+    at = reader.body
+    name, parent, count = reader.text(reader.u2(at + 2)), reader.u2(at + 4), reader.u2(at + 6)
+    interfaces = [reader.text(reader.u2(at + 8 + 2 * index)) for index in range(count)]
+    at += 8 + 2 * count
+    members = []
+    for is_method in (False, True):
+        count, at = reader.u2(at), at + 2
+        for _ in range(count):
+            head = (reader.u2(at), reader.text(reader.u2(at + 2)), reader.text(reader.u2(at + 4)))
+            attributes, at = reader.attributes(at + 6)
+            if is_method:
+                members.append((head, attributes))
+    attributes, _ = reader.attributes(at)
+    bootstraps = reader.bootstraps(attributes)
+    methods = []
+    for (access, method, descriptor), body in members:
+        calls: set[Member] = set()
+        types = set(re.findall(r"L([^;]+);", descriptor))
+        line = 0
+        if "Code" in body:
+            start = body["Code"][0] + 8
+            end = start + reader.u4(start - 4)
+            for opcode, position in reader.instructions(start, end):
+                index = reader.u2(position + 1) if SIZES[opcode] > 2 else reader.data[position + 1 : position + 2]
+                operand = index if isinstance(index, int) else int.from_bytes(index)
+                if 178 <= opcode <= 181:
+                    types.add(reader.member(operand).owner)
+                elif 182 <= opcode <= 185:
+                    calls.add(reader.member(operand))
+                elif opcode == 186:
+                    for argument in bootstraps[reader.entry(operand)[1]]:
+                        entry = reader.entry(argument)
+                        if entry[0] == 15 and entry[1] > 4:
+                            calls.add(reader.member(entry[2]))
+                elif opcode in (187, 189, 192, 193, 197) or opcode in (18, 19) and reader.entry(operand)[0] == 7:
+                    types.add(reader.text(operand))
+            handlers = reader.u2(end)
+            tables, _ = reader.attributes(end + 2 + 8 * handlers)
+            if "LineNumberTable" in tables:
+                table = tables["LineNumberTable"][0]
+                line = min((reader.u2(table + 4 + 4 * row) for row in range(reader.u2(table))), default=0)
+        methods.append(Method(Member(name, method, descriptor), access, line, frozenset(calls), frozenset(types)))
+    return ClassFile(
+        name=name,
+        supertypes=(*([reader.text(parent)] if parent else []), *interfaces),
+        methods=tuple(methods),
+        strings=frozenset(reader.text(entry[1]) for entry in reader.pool if isinstance(entry, tuple) and entry[0] == 8),
+        source=reader.text(reader.u2(attributes["SourceFile"][0])) if "SourceFile" in attributes else "",
+        module=str(path).split("/build/classes/")[0],
+    )
+
+
+# Mark
+
+
+def reached(classes: dict[str, ClassFile], roots: set[str]) -> tuple[set[str], set[Member]]:
+    """The classes and methods that the roots reach. A call reaches each override in a reached class."""
+    methods = {method.member: method for file in classes.values() for method in file.methods}
+    ancestors: dict[str, list[str]] = {}
+    for name in classes:
+        found, pending = [], [name]
+        while pending:
+            if (current := pending.pop()) not in found:
+                found.append(current)
+                pending += classes[current].supertypes if current in classes else ()
+        ancestors[name] = found
+    descendants: dict[str, set[str]] = defaultdict(set)
+    for name, found in ancestors.items():
+        for ancestor in found:
+            descendants[ancestor].add(name)
+    foreign = {
+        name
+        for name, found in ancestors.items()
+        if any(item not in classes and not re.fullmatch(r"java/lang/(Object|Enum|Record)", item) for item in found)
+    }
+    live_classes: set[str] = set()
+    live: set[Member] = set()
+    work: list[Member] = []
+    followed: set[Member] = set()
+
+    def add_method(member: Member) -> None:
+        if member in methods and member not in live:
+            live.add(member)
+            work.append(member)
+            add_class(member.owner)
+
+    def add_class(name: str) -> None:
+        name = re.sub(r"^\[+L?|;$", "", name)
+        if name not in classes or name in live_classes:
+            return
+        live_classes.add(name)
+        for parent in classes[name].supertypes:
+            add_class(parent)
+        for method in classes[name].methods:
+            member = method.member
+            inherited = any(Member(item, member.name, member.descriptor) in live for item in ancestors[name][1:])
+            # A library can call each instance method of a class with a library supertype.
+            if (
+                member.name == "<clinit>"
+                or not method.access & STATIC
+                and (inherited or name in foreign or member.name in OF_EACH_OBJECT)
+            ):
+                add_method(member)
+
+    for name, file in classes.items():
+        outer = name.split("$")[0]
+        for method in file.methods:
+            if name in roots or outer in roots and name.endswith("$Companion") or method.member.name == "main":
+                add_method(method.member)
+    while work:
+        method = methods[work.pop()]
+        for name in method.types:
+            add_class(name)
+        for call in method.calls - followed:
+            followed.add(call)
+            if call.owner not in classes:
+                continue
+            add_class(call.owner)
+            related = [*ancestors[call.owner], *(descendants[call.owner] & live_classes)]
+            for owner in related:
+                add_method(Member(owner, call.name, call.descriptor))
+    return live_classes, live
+
+
+# Candidates
+
+
+def tracked() -> list[str]:
+    listed = subprocess.run(["git", "ls-files"], cwd=REPOSITORY, stdout=subprocess.PIPE, text=True, check=True)
+    return listed.stdout.splitlines()
+
+
+def production(file: str) -> bool:
+    return "/src/main/" in file and file.startswith("kotlin/") and file.endswith((".kt", ".java"))
+
+
+def text_of(file: str) -> str:
+    try:
+        return (REPOSITORY / file).read_text()
+    except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+        return ""
+
+
+def root_names(files: Iterable[str], classes: Iterable[ClassFile]) -> set[str]:
+    """Class names that a descriptor, a build script or a string constant of another class holds."""
+    named: set[str] = set()
+    for file in files:
+        # A baseline in config/ names classes and runs none.
+        if re.match(r"(kotlin|packaging|distribution)/", file) and not file.endswith((".kt", ".java", ".md")):
+            named |= set(re.findall(r"io[./]github[./]amichne[./]kast[./][\w./$]*", text_of(file)))
+    for item in classes:
+        outer = item.name.split("$")[0]
+        for value in item.strings:
+            path = value.replace(".", "/")
+            # A serializer holds the name of its own class.
+            if path.startswith(PRODUCT) and path.split("$")[0] != outer and "$$serializer" not in item.name:
+                named.add(path)
+    return {name.replace(".", "/") for name in named}
+
+
+def declarations(content: list[str]) -> dict[tuple[str, str], list[int]]:
+    """The lines that declare each class and function. An override or an operator has callers that no name shows."""
+    pattern = re.compile(r"\b(?:(?:class|interface|object)\s+(\w+)|fun\s+(?:<.*?>\s*)?(?:[^(=]*\.)?`?(\w+)`?\s*\()")
+    found: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for at, text in enumerate(content, 1):
+        if (match := pattern.search(text)) and not re.search(r"\b(override|operator)\b", text):
+            found["class" if match[1] else "fun", match[1] or match[2]].append(at)
+    return found
+
+
+def candidates(classes: dict[str, ClassFile], files: list[str]) -> list[Declaration]:
+    live_classes, live = reached(classes, root_names(files, classes.values()))
+    sources: dict[str, list[str]] = defaultdict(list)
+    for file in filter(production, files):
+        sources[file.rsplit("/", 1)[1]].append(file)
+    lines = {file: text_of(file).split("\n") for group in sources.values() for file in group}
+    declared = {file: declarations(content) for file, content in lines.items()}
+    found: set[Declaration] = set()
+
+    def locate(item: ClassFile, kind: str, name: str, line: int) -> bool:
+        located = False
+        for file in sources[item.source]:
+            if file.startswith(item.module + "/src/"):
+                hits = declared[file].get((kind, name), [])
+                # The first line of code is at the declaration or below it. A class has no such line.
+                nearest = [at for at in hits if at <= line + 1][-1:] if line else hits if len(hits) == 1 else []
+                found.update(Declaration(file, at, name) for at in nearest)
+                located = located or bool(hits)
+        return located
+
+    for item in classes.values():
+        simple = item.name.rsplit("/", 1)[1].split("$")
+        if item.name not in live_classes:
+            named = all(part[:1].isupper() for part in simple) and simple[-1] != "Companion"
+            # The class file of a Kotlin file has no declaration, so its functions are the candidates.
+            if not named or locate(item, "class", simple[-1], 0) or len(simple) > 1:
+                continue
+        for method in item.methods:
+            name = re.sub(r"-[\w-]{7}$", "", method.member.name).split("$")[0]
+            if method.member in live or method.access & SYNTHETIC or GENERATED.fullmatch(method.member.name):
+                continue
+            locate(item, "fun", name, method.line)
+    return sorted(found | untraced(files, lines))
+
+
+def untraced(files: list[str], lines: dict[str, list[str]]) -> set[Declaration]:
+    """Constants and type aliases that the text of their scope names once: one file, or all production text."""
+    words: Counter[str] = Counter()
+    for file in files:
+        if not re.match(r"(fixtures|docs|config)/", file) and not re.search(r"/src/(?!main/)\w+/|\.(md|lock)$", file):
+            words.update(re.findall(r"\w+", "\n".join(lines[file]) if file in lines else text_of(file)))
+    pattern = re.compile(r"^\s*((?:\w+\s+)*?)(?:const val|typealias)\s+(\w+)")
+    own = {file: Counter(re.findall(r"\w+", "\n".join(content))) for file, content in lines.items()}
+    return {
+        Declaration(file, at, match[2])
+        for file, content in lines.items()
+        for at, text in enumerate(content, 1)
+        if (match := pattern.match(text))
+        and match[2] != SERIAL_VERSION
+        and (own[file] if "private" in match[1].split() else words)[match[2]] == 1
+    }
+
+
+# Proof
+
+
+def ask(command: list[str]) -> dict[str, Any] | None:
+    run = subprocess.run(["kast", *command, "--json"], cwd=REPOSITORY, capture_output=True, text=True, check=False)
+    try:
+        answer = json.loads(run.stdout.splitlines()[0])
+    except (ValueError, IndexError):
+        return None
+    return answer if run.returncode == 0 and isinstance(answer, dict) else None
+
+
+def prove(declaration: Declaration) -> Proof:
+    """Two questions: the lines of the declaration, and its uses with the callable references."""
+    open_answer = Proof(declaration, range(0), frozenset(), False)
+    place = ["--name", declaration.name, "--file", declaration.file, "--line", str(declaration.line)]
+    uses = ask(["uses", *place])
+    found = ask(["find", declaration.name, "--in", declaration.file, "--max-declarations", "100"])
+    if uses is None or found is None:
+        return open_answer
+    try:
+        spans = []
+        for item in found["declarations"]:
+            first, _, last = item["at"].rpartition(":")[2].partition("-")
+            spans.append(range(int(first), int(last or first) + 1))
+        sites = frozenset((use["file"], use["line"]) for use in uses["uses"] + uses["callable_reference_sites"])
+        span = min((span for span in spans if declaration.line in span), key=len)
+    except (KeyError, TypeError, ValueError) as error:
+        raise UnusedError(f"ANSWER_SHAPE: {declaration.name}: {error!r}") from error
+    return Proof(declaration, span, sites, True)
+
+
+def close(proofs: Iterable[Proof], accepted: Callable[[str], bool]) -> dict[Declaration, int]:
+    """Each declaration whose uses are all accepted or in this same set, with the wave in which it can go.
+
+    The set is the largest one, so a cycle that nothing else enters is in it. Such a cycle has no first member:
+    it goes in one wave, with all that is left below it.
+    """
+    left = [proof for proof in proofs if proof.complete]
+
+    def covered(proof: Proof, spans: dict[str, list[range]]) -> bool:
+        return all(
+            accepted(file)
+            or (file == proof.declaration.file and line in proof.span)
+            or any(line in span for span in spans[file])
+            for file, line in proof.uses
+        )
+
+    def spans_of(group: Iterable[Proof]) -> dict[str, list[range]]:
+        spans: dict[str, list[range]] = defaultdict(list)
+        for proof in group:
+            spans[proof.declaration.file].append(proof.span)
+        return spans
+
+    while True:
+        spans = spans_of(left)
+        kept = [proof for proof in left if covered(proof, spans)]
+        if len(kept) == len(left):
+            break
+        left = kept
+    found: dict[Declaration, int] = {}
+    gone: list[Proof] = []
+    wave = 0
+    while left:
+        wave += 1
+        spans = spans_of(gone)
+        ready = [proof for proof in left if covered(proof, spans)] or left
+        found.update((proof.declaration, wave) for proof in ready)
+        gone += ready
+        left = [proof for proof in left if proof.declaration not in found]
+    return found
+
+
+def classify(proofs: list[Proof]) -> list[tuple[State, int, Declaration]]:
+    unused = close(proofs, lambda file: False)
+    test_only = close(proofs, lambda file: "/src/main/" not in file)
+    result = []
+    for proof in proofs:
+        item = proof.declaration
+        if not proof.complete:
+            result.append((State.UNDECIDED, 0, item))
+        elif item in unused:
+            result.append((State.UNUSED, unused[item], item))
+        elif item in test_only:
+            result.append((State.TEST_ONLY, test_only[item], item))
+        else:
+            result.append((State.USED, 0, item))
+    return result
+
+
+def last_named(declaration: Declaration) -> str:
+    """The date of the last commit that added or removed the name."""
+    command = ["git", "log", "-1", "--format=%cs", f"-S{declaration.name}", "--", "*.kt"]
+    return subprocess.run(command, cwd=REPOSITORY, stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+
+
+def class_files() -> list[Path]:
+    found = [
+        Path(directory, name).relative_to(REPOSITORY)
+        for directory, _, names in os.walk(REPOSITORY / "kotlin")
+        if re.search(r"/build/classes/(kotlin|java)/main(/|$)", directory)
+        for name in names
+        if name.endswith(".class")
+    ]
+    compiled = {str(path).split("/build/")[0] for path in found}
+    missing = {file.split("/src/main/")[0] for file in tracked() if re.search(r"^kotlin/.*/src/main/kotlin/", file)}
+    # Test data of a module has the same layout and is not a project.
+    missing = {module for module in missing - compiled if (REPOSITORY / module / "build.gradle.kts").is_file()}
+    if missing or not found:
+        raise UnusedError(f"NOT_COMPILED: run ./gradlew classes; no class files in {', '.join(sorted(missing))}")
+    return found
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--in", dest="directory", default="kotlin", help="report only declarations below DIR")
+    parser.add_argument("--candidates", action="store_true", help="print the candidates and do not ask Kast")
+    options = parser.parse_args()
+    os.chdir(REPOSITORY)
+    try:
+        with ProcessPoolExecutor(2) as pool:
+            classes = {item.name: item for item in pool.map(read_class, class_files(), chunksize=200)}
+        scope = options.directory.rstrip("/")
+        chosen = [item for item in candidates(classes, tracked()) if f"{item.file}/".startswith(f"{scope}/")]
+        print(f"{len(chosen)} candidates from {len(classes)} classes", file=sys.stderr)
+        if options.candidates:
+            print("\n".join(f"{item.file}:{item.line} {item.name}" for item in chosen))
+            return 0
+        with ThreadPoolExecutor(2) as threads:
+            rows = classify(list(threads.map(prove, chosen)))
+            shown = [row for row in rows if row[0] is not State.USED]
+            dates = list(threads.map(last_named, (row[2] for row in shown)))
+    except UnusedError as error:
+        print(error, file=sys.stderr)
+        return 2
+    for (state, wave, item), date in sorted(zip(shown, dates, strict=True), key=lambda row: (row[0][0], row[1])):
+        print(f"{state} wave={wave} last-named={date} {item.file}:{item.line} {item.name}")
+    counts = Counter(row[0] for row in rows)
+    print(" ".join(f"{state.lower()}={counts[state]}" for state in State), file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

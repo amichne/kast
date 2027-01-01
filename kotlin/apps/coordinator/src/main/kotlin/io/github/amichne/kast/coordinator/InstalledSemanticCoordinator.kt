@@ -30,12 +30,6 @@ private constructor(
                 .state
                 .legacyReadiness(CoordinatorHostProfile.of(home.resolve(".codex").toString()))
 
-        suspend fun observe(
-            installation: Path,
-            readiness: Path,
-        ): Refinement<InstalledSemanticCoordinator, WorkerControlFailure> =
-            observe(installation, readiness, controlRuntimeExecutable())
-
         /** Passive observation: an absent publication is [WorkerControlFailure.UNAVAILABLE]; nothing starts. */
         internal suspend fun observe(
             installation: Path,

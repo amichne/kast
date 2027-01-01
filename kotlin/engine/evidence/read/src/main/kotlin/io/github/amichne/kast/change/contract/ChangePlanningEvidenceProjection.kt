@@ -22,19 +22,6 @@ value class ChangePlanningEvidenceProjection private constructor(private val enc
 
     companion object {
         @EvidenceCodec
-        fun <Row> page(
-            header: String,
-            rows: Iterable<Row>,
-            project: (Row) -> CanonicalMaterial,
-        ): ChangePlanningEvidenceProjection {
-            val page = CanonicalMaterial.build {
-                append(header)
-                for (row in rows) utf16Field(project(row))
-            }
-            return ChangePlanningEvidenceProjection(page.text())
-        }
-
-        @EvidenceCodec
         fun diagnostics(
             root: NormalizedReadRoot,
             revision: SemanticReadRevisionKey,

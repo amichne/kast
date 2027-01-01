@@ -176,9 +176,6 @@ class DaemonManagementTest {
         }
     }
 
-    private fun encode(response: DaemonManagementResponse) =
-        DaemonManagementProtocol.json.encodeToString(DaemonManagementResponse.serializer(), response)
-
     private fun rejection(failure: DaemonManagementFailure) =
         DaemonManagementResponse.Rejected(DaemonManagementRejection.Protocol(failure))
 }

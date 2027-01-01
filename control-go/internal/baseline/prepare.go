@@ -209,7 +209,7 @@ func (i *invocation) prepare(ctx context.Context, r request) (wire.BaselinePrepa
 			return none, err
 		}
 		return wire.NewBaselinePreparation(wire.BaselineSchemaVersion, baseline.plan, wire.BaselineIndexUseNotRestored,
-			wire.BaselinePreparationGradleHome(before.GradleHome)), err
+			wire.BaselinePreparationGradleHome(before.GradleHome), wire.BaselinePreparationJavaHome(before.JavaHome)), err
 	}
 	// Generated sources are never in a baseline. An earlier query can have opened the checkout without them.
 	if err := i.gradle(ctx, before, before.Settings.Generate); err != nil {
@@ -223,8 +223,9 @@ func (i *invocation) prepare(ctx context.Context, r request) (wire.BaselinePrepa
 		return none, err
 	}
 	use := indexUse(baseline.receipt, before, after)
+	// The first Host publishes the Java of its Gradle import, so only the description after the wait names it.
 	result := wire.NewBaselinePreparation(wire.BaselineSchemaVersion, baseline.plan, use,
-		wire.BaselinePreparationGradleHome(after.GradleHome))
+		wire.BaselinePreparationGradleHome(after.GradleHome), wire.BaselinePreparationJavaHome(after.JavaHome))
 	if use == wire.BaselineIndexUseNotUsed {
 		detail := "the workspace of " + after.Root + " did not start from the restored index"
 		if r.mode == wire.BaselineModeRequired {

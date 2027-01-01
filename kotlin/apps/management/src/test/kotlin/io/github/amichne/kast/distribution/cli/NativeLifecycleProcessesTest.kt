@@ -7,7 +7,6 @@ import java.util.concurrent.TimeUnit
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import javax.tools.ToolProvider
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -141,21 +140,6 @@ class NativeLifecycleProcessesTest {
             child.destroyForcibly()
             reader.shutdownNow()
         }
-    }
-
-    private fun qualifyChildJar(fixture: LifecycleFixture, jar: Path) {
-        val manifest = (readBundledManifest(fixture.installation) as BundledManifestRead.Read).manifest
-        Files.writeString(
-            fixture.installation.resolve("installation.json"),
-            managementJson.encodeToString(
-                installationManifestFixture(
-                    fixture.installation.toString(),
-                    manifest.payloadFiles.map {
-                        if (it.path == "lib/kast.jar") it.copy(sha256 = "sha256:${sha256(jar)}") else it
-                    },
-                )
-            ),
-        )
     }
 
     private fun createChildJar(installation: Path): Path {

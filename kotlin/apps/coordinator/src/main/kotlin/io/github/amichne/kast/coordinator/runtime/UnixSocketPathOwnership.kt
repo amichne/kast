@@ -32,15 +32,4 @@ internal object UnixSocketPathOwnership {
             is Validation.Validated -> OwnedUnixSocket.capture(socket.physicalPath)
             is Validation.Rejected -> Refinement.Rejected(SocketIdentityFailure.UNPROVEN)
         }
-
-    internal fun capturePublishedAlias(
-        socket: CoordinatorSocketPath,
-        processPid: Long,
-        timeoutMillis: Long,
-    ): Refinement<OwnedUnixSocket, SocketIdentityFailure> =
-        when (socket.revalidate()) {
-            is Validation.Validated ->
-                OwnedUnixSocket.capturePublishedAlias(socket.physicalPath, processPid, timeoutMillis)
-            is Validation.Rejected -> Refinement.Rejected(SocketIdentityFailure.UNPROVEN)
-        }
 }

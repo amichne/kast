@@ -208,6 +208,3 @@ private fun refineModuleIdentity(
 
 private fun rejected(failure: ProjectFileClassificationFailure): IntellijProjectFileClassification.Rejected =
     IntellijProjectFileClassification.Rejected(failure)
-
-private const val MAX_MODULE_IDENTITY_CHARS = 512
-private const val MAX_FILE_IDENTITY_CHARS = 8_192

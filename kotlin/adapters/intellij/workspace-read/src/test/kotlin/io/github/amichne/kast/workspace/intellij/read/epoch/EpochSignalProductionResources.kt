@@ -70,7 +70,6 @@ private fun adapterEpochResources(): List<String> =
             "ProjectModelSignal.class",
             "ProjectReadEpochBoundary.class",
             "ProjectReadEpochExecution.class",
-            "ProjectReadEpochIdentityKt.class",
             "ProjectReadEpochMetadataCounter.class",
             "ProjectReadEpochObservationKt.class",
             "ProjectReadEpochObservationKt\$WhenMappings.class",

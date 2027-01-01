@@ -545,16 +545,6 @@ class RelationReadTest {
                 ),
         )
 
-    private fun emptyBatch(request: RelationRequest): io.github.amichne.kast.relation.contract.RelationBatch =
-        io.github.amichne.kast.relation.contract.RelationBatch.create(
-                request,
-                emptyList(),
-                io.github.amichne.kast.relation.contract.RelationByteCount.parse(0L).refined(),
-                io.github.amichne.kast.relation.contract.RelationWorkCount.parse(0L).refined(),
-                io.github.amichne.kast.relation.contract.RelationResultCount.parse(0).refined(),
-            )
-            .refined()
-
     private fun fuzzyRun(): SymbolDiscoveryTarget.Name =
         SymbolDiscoveryTarget.Name(
             kind = SymbolNameDiscoveryKind.SYMBOL,
