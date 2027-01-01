@@ -30,7 +30,8 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+import zlib
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -62,14 +63,27 @@ MAC_HOME = re.compile(r"/Users/Shared/[A-Za-z0-9][A-Za-z0-9_-]{0,31}")
 NAME = re.compile(r"[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*")
 DIRECTORY = re.compile(r"\.|[A-Za-z0-9_][A-Za-z0-9._-]*(?:/[A-Za-z0-9_][A-Za-z0-9._-]*)*")
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9+.-]+")
-# Gradle compresses each entry of its build cache, which would hide a secret in the output of a task.
-TASK_OUTPUT = re.compile(r"caches/build-cache-1/[0-9a-f]{32}")
+# A class in a JAR in a task output is five deep, because a compressed tar is two levels: layer, output, JAR.
+PACKED = 6
+SPOOLED = 64 << 20
+DOWNLOADS = ("caches/modules-2/files-2.1/", "wrapper/dists/")
+# What the archive modules raise for bytes that only look like an archive, or that need a password.
+UNREADABLE = (
+    zipfile.BadZipFile,
+    tarfile.TarError,
+    EOFError,
+    zlib.error,
+    gzip.BadGzipFile,
+    NotImplementedError,
+    RuntimeError,
+)
 
 
 class Failure(StrEnum):
     INPUT_REJECTED = "INPUT_REJECTED"
     LAYOUT_INVALID = "LAYOUT_INVALID"
     SECRET_FOUND = "SECRET_FOUND"
+    PUBLIC_NOT_ALLOWED = "PUBLIC_NOT_ALLOWED"
     PACKAGE_TOO_VISIBLE = "PACKAGE_TOO_VISIBLE"
     REGISTRY_FAILED = "REGISTRY_FAILED"
     DIGEST_MISMATCH = "DIGEST_MISMATCH"
@@ -242,10 +256,18 @@ def select(environment: Mapping[str, str], repository_facts: Mapping[str, object
     publish = (
         environment["GITHUB_REF"] == f"refs/heads/{branch}" and environment["GITHUB_EVENT_NAME"] in PUBLISHING_EVENTS
     )
+    readers = visibility(repository_facts, repository)
+    # GitHub gives a new package the readers of its repository. A pull request stops too, so the reason shows before the
+    # merge that would publish.
+    if readers is Visibility.PUBLIC and environment["BASELINE_PUBLIC"] != "true":
+        raise Rejection(
+            Failure.PUBLIC_NOT_ALLOWED,
+            f"{repository} is public, so everyone could read its baseline; set 'public: true' below 'with:' to allow that",
+        )
     # A run can call this workflow more than once. Each call then takes only the layouts that it produced and verifies.
     call = json.dumps([directory, image, build, sorted(item.home for item in layouts)])
     key = hashlib.sha256(call.encode()).hexdigest()[:12]
-    return Selection(image, layouts, visibility(repository_facts, repository), publish, key)
+    return Selection(image, layouts, readers, publish, key)
 
 
 class GradleModel(StrEnum):
@@ -391,56 +413,114 @@ def merge(sources: Sequence[Path], target: Path, revision: str, layouts: Sequenc
     return digest
 
 
-def contents(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
-    """Each file in one blob. A blob that is no archive is a document, and is read as it is."""
-    # The first bytes decide. A tar can hold a ZIP file near its end, and zipfile.is_zipfile then takes it for one.
-    with path.open("rb") as probe:
-        start = probe.read(4)
-    if start == b"PK\x03\x04":
-        with zipfile.ZipFile(path) as archive:
-            for entry in archive.infolist():
-                with archive.open(entry) as file:
-                    yield entry.filename, file
-        return
-    if start[:2] != b"\x1f\x8b":
-        with path.open("rb") as file:
-            yield path.name, file
-        return
-    with tarfile.open(path, "r|gz") as archive:
-        for member in archive:
-            file = archive.extractfile(member) if member.isfile() else None
-            if file is None:
-                continue
-            if TASK_OUTPUT.fullmatch(member.name):
-                with gzip.open(file) as output:
-                    yield member.name, cast(IO[bytes], output)
-            else:
-                yield member.name, file
+class Form(StrEnum):
+    """How a file packs others."""
+
+    PLAIN = "plain"
+    ZIP = "zip"
+    TAR = "tar"
+    COMPRESSED = "compressed"
 
 
-def holds(file: IO[bytes], secret: bytes) -> bool:
-    tail = b""
-    while piece := file.read(1 << 20):
-        if secret in tail + piece:
-            return True
-        tail = piece[-len(secret) :]
-    return False
+def form(head: bytes) -> Form:
+    """The first bytes decide. A tar can hold a ZIP file near its end, and zipfile.is_zipfile then takes it for one."""
+    if head[:4] == b"PK\x03\x04":
+        return Form.ZIP
+    if head[:2] == b"\x1f\x8b":
+        return Form.COMPRESSED
+    return Form.TAR if head[257:262] == b"ustar" else Form.PLAIN
 
 
-def scan(directory: Path, secret: str) -> int:
-    """Look for the planted secret in the name and bytes of each file. Return the number of files."""
+def traces(secret: str) -> tuple[bytes, ...]:
+    """The bytes that show the secret, also within a longer text that Base64 encodes, such as USER:SECRET."""
+    found = [secret.encode()]
+    for before in range(3):
+        for encode in (base64.standard_b64encode, base64.urlsafe_b64encode):
+            encoded = encode(b"\0" * before + secret.encode())
+            # The first and the last characters also depend on the bytes around the secret.
+            found.append(encoded[-(-before * 8 // 6) : (before + len(secret)) * 8 // 6])
+    return tuple(dict.fromkeys(found))
+
+
+class Scan:
+    """Looks for a secret in the name and the bytes of each file, and in the files that it packs."""
+
+    def __init__(self, secret: str) -> None:
+        self._traces = traces(secret)
+        self._longest = max(map(len, self._traces))
+        self.files = 0
+        self.unread = 0
+        """Files that look like an archive and are none. Their own bytes were read."""
+        self.found: list[str] = []
+
+    def named(self, name: str, *also: str) -> None:
+        if any(trace in text.encode(errors="surrogateescape") for text in (name, *also) for trace in self._traces):
+            self.found.append(name)
+
+    def file(self, name: str, source: IO[bytes], depth: int = 0) -> None:
+        self.files += 1
+        self.named(name)
+        head = source.read(512)
+        kind = form(head)
+        # A download has no file that the build of this run wrote.
+        if kind is Form.PLAIN or depth == PACKED or name.startswith(DOWNLOADS):
+            self._bytes(name, head, source, None)
+            return
+        with tempfile.SpooledTemporaryFile(max_size=SPOOLED) as spooled:
+            copy = cast(IO[bytes], spooled)
+            self._bytes(name, head, source, copy)
+            _ = copy.seek(0)
+            try:
+                self._packed(name, kind, copy, depth + 1)
+            except UNREADABLE as problem:
+                if depth == 0:
+                    raise Rejection(Failure.LAYOUT_INVALID, f"{name} is a damaged archive: {problem}") from None
+                self.unread += 1
+
+    def _packed(self, name: str, kind: Form, file: IO[bytes], depth: int) -> None:
+        match kind:
+            case Form.PLAIN:
+                pass
+            case Form.ZIP:
+                with zipfile.ZipFile(file) as archive:
+                    for entry in archive.infolist():
+                        with archive.open(entry) as inner:
+                            self.file(entry.filename, inner, depth)
+            case Form.TAR:
+                with tarfile.open(fileobj=file, mode="r|") as archive:
+                    for member in archive:
+                        inner = archive.extractfile(member) if member.isfile() else None
+                        if inner is None:
+                            self.named(member.name, member.linkname)
+                        else:
+                            self.file(member.name, inner, depth)
+            case Form.COMPRESSED:
+                with gzip.open(file) as unpacked:
+                    self.file(name, cast(IO[bytes], unpacked), depth)
+
+    def _bytes(self, name: str, head: bytes, source: IO[bytes], copy: IO[bytes] | None) -> None:
+        tail, piece, found = b"", head, False
+        while piece:
+            if copy is not None:
+                _ = copy.write(piece)
+            found = found or any(trace in tail + piece for trace in self._traces)
+            tail = (tail + piece)[-self._longest :]
+            piece = source.read(1 << 20)
+        if found:
+            self.found.append(name)
+
+
+def scan(directory: Path, secret: str) -> Scan:
     closed(directory)
-    wanted = secret.encode()
-    count = 0
-    found: list[str] = []
-    for path in sorted((directory / "blobs/sha256").iterdir()):
-        for name, file in contents(path):
-            count += 1
-            if secret in name or holds(file, wanted):
-                found.append(name)
-    if found:
-        raise Rejection(Failure.SECRET_FOUND, f"{len(found)} files hold the planted secret: {', '.join(found[:20])}")
-    return count
+    result = Scan(secret)
+    documents = [directory / "index.json", directory / "oci-layout"]
+    for path in (*documents, *sorted((directory / "blobs/sha256").iterdir())):
+        with path.open("rb") as file:
+            result.file(path.name, file)
+    if result.found:
+        names = ", ".join(result.found[:20])
+        raise Rejection(Failure.SECRET_FOUND, f"{len(result.found)} files hold the planted secret: {names}")
+    return result
 
 
 # --- registry and GitHub ----------------------------------------------------------------------------------------------
@@ -960,8 +1040,8 @@ def main() -> int:
             digest = merge(sources, target, revision, selected(environment), environment["GITHUB_REPOSITORY"])
             output({"digest": digest})
         case "scan":
-            count = scan(cast(Path, options.source), cast(str, options.secret))
-            print(f"baseline:scan files={count} planted=0")
+            result = scan(cast(Path, options.source), cast(str, options.secret))
+            print(f"baseline:scan files={result.files} unread={result.unread} planted=0")
         case "policy":
             source = cast(Path, options.source) / POLICY
             if not source.is_file():

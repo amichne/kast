@@ -53,3 +53,4 @@ jobs:
       kast: ${{ needs.build.outputs.kast }}
       directory: fixtures/workspace-baseline
       image: ghcr.io/amichne/kast-workspace-baseline-fixture
+      public: true
