@@ -48,18 +48,18 @@
       }
     },
     "baseline-workflow-inputs": {
-      "lines .github/workflows/workspace-baseline.yml#L17-L41": {
+      "lines .github/workflows/workspace-baseline.yml#L17-L45": {
         "algorithm": "repo-lines-v1",
         "start": 17,
-        "end": 41,
-        "contentHash": "cf9f5a4f765d6d6b65df58a69827f7afbb71e53372cfd091bec52223f84c1d05",
-        "selectedLineCount": 25,
+        "end": 45,
+        "contentHash": "1fcc83335d991c964da90dc5c93f42ae6a4c7d1c9da1a86ec34ac7016ecdca8c",
+        "selectedLineCount": 29,
         "firstSelectedLineHash": "d57fce1bd0b48436bf5e6ea1506e58cad690eba2db19484dfd395a9a5c130773",
         "lastSelectedLineHash": "338b778161c9ab578fc9099454eda048381078da4cdec827b4315708e2063d10",
         "precedingContextLineCount": 3,
         "precedingContextHash": "bdef72a10a27c6f72f1009666294d8d9182215ca63322ab3adabdcee502a9609",
         "followingContextLineCount": 3,
-        "followingContextHash": "743e9710667a360c061196e5b17c11b4c17dc2e18ea591a1e4d403a2fcb7ce89"
+        "followingContextHash": "77d354b67edbf3b4af27d0756feb2b5154655dcd6fa6cecedf61882249349be3"
       }
     },
     "call-directions": {

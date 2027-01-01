@@ -39,6 +39,14 @@ on:
         description: Allow a public repository to publish a baseline that everyone can read
         default: false
         type: boolean
+      submodules:
+        description: Check out the Git submodules too, also those inside another submodule
+        default: false
+        type: boolean
+    secrets:
+      submodules-token:
+        description: Token that can read this repository and each private submodule. People who can read the package see what these hold.
+        required: false
     outputs:
       reference:
         description: The promoted baseline with its digest. Empty when this run did not publish.
@@ -115,6 +123,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: source/repository
+          submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
+          # The checkout deletes the token again, so the build cannot read it.
+          token: ${{ secrets.submodules-token || github.token }}
           persist-credentials: false
 
       - name: Install the task runner
@@ -210,6 +221,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: source/repository
+          submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
+          # The checkout deletes the token again, so the build cannot read it.
+          token: ${{ secrets.submodules-token || github.token }}
           persist-credentials: false
 
       - name: Install the task runner
