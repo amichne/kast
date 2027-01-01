@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         # Branch seeds have commit tags. Only main can promote a seed to latest.
-        seed: [matching, baseline-same, baseline-later]
+        seed: [matching, baseline-nogenerate]
         trial: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
