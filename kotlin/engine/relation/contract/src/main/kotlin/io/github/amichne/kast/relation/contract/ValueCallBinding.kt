@@ -119,17 +119,6 @@ private constructor(
             }
     }
 
-    fun hasSameDirectProofAs(other: ValueCallFrame): Boolean {
-        if (target != ValueCallTarget.Direct || other.target != ValueCallTarget.Direct) return false
-        val first = invocation as? ValueInvocation ?: return false
-        val second = other.invocation as? ValueInvocation ?: return false
-        return first.range == second.range &&
-            first.enclosing.hasSameProofAs(second.enclosing) &&
-            first.callable.hasSameProofAs(second.callable) &&
-            first.executionOwner.hasSameProofAs(second.executionOwner) &&
-            callee.hasSameProofAs(other.callee)
-    }
-
     override fun equals(other: Any?): Boolean =
         other is ValueCallFrame && invocation == other.invocation && callee == other.callee && target == other.target
 
@@ -153,9 +142,6 @@ class ValueCallStack private constructor(val frames: List<ValueCallFrame>) {
         else Refinement.Rejected(ValueCallBindingFailure.RETURN_MISMATCH)
 
     fun matchesBasis(basis: SemanticReadIdentity): Boolean = frames.all { it.invocation.basis == basis }
-
-    fun hasSameDirectProofAs(other: ValueCallStack): Boolean =
-        frames.size == other.frames.size && frames.indices.all { frames[it].hasSameDirectProofAs(other.frames[it]) }
 
     companion object {
         const val MAX_DEPTH = 32

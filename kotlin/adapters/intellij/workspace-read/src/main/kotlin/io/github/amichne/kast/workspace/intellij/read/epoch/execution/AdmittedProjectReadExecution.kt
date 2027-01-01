@@ -1,7 +1,6 @@
 package io.github.amichne.kast.workspace.intellij.read.epoch.execution
 
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
@@ -75,35 +74,6 @@ internal class AdmittedProjectReadExecution private constructor(private val proj
                 ProjectReadExecutionState.READY ->
                     AdmittedProjectReadExecutionResult.Completed(computation.compute(project))
                 is ProjectReadExecutionState.REJECTED -> current.result
-            }
-        }
-    }
-
-    /**
-     * Proof transition: `(AdmittedProjectReadExecution, AdmittedProjectReadComputation<Value>) ->
-     * AdmittedProjectReadExecutionResult<Value>`.
-     *
-     * Establishes background-thread, open, undisposed, smart, write-priority cancellable execution against the exact
-     * admitted Project. [AdmittedProjectReadExecutionFailure] closes expected lifecycle rejection. Raw Project
-     * extraction is permitted only for [computation] during this IDEA adapter call. Every platform cancellation
-     * propagates unchanged.
-     */
-    fun <Value : Any> execute(
-        computation: AdmittedProjectReadComputation<Value>
-    ): AdmittedProjectReadExecutionResult<Value> {
-        when (val preflight = observePreflightState()) {
-            ProjectReadExecutionState.READY -> Unit
-            is ProjectReadExecutionState.REJECTED -> return preflight.result
-        }
-        return ReadAction.computeCancellable<
-            AdmittedProjectReadExecutionResult<Value>,
-            RuntimeException,
-        > {
-            ProgressManager.checkCanceled()
-            when (val insideRead = observeLifecycleState()) {
-                ProjectReadExecutionState.READY ->
-                    AdmittedProjectReadExecutionResult.Completed(computation.compute(project))
-                is ProjectReadExecutionState.REJECTED -> insideRead.result
             }
         }
     }

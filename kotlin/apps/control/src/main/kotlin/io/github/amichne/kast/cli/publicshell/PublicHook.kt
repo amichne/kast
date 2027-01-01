@@ -102,7 +102,6 @@ private val hookJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
 }
-private const val MAX_HOOK_EVENT_BYTES = 65536
 
 /**
  * A session hook grants no trust. It starts background preparation only for a root an earlier query trusted, directly

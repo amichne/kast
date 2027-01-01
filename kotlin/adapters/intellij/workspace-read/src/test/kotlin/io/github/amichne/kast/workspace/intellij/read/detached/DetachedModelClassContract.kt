@@ -226,8 +226,8 @@ internal object DetachedModelClassContract {
 
     private val REQUIRED_CLASS_REFERENCES =
         setOf(
-            "com/intellij/openapi/application/ReadAction\$CannotReadException",
             "com/intellij/openapi/progress/ProcessCanceledException",
+            "java/util/concurrent/CancellationException",
         )
 
     private val REQUIRED_MEMBERS =
@@ -239,9 +239,9 @@ internal object DetachedModelClassContract {
             ),
             member(APPLICATION, "isDispatchThread", "()Z"),
             member(
-                READ_ACTION,
-                "computeCancellable",
-                "(Lcom/intellij/openapi/util/ThrowableComputable;)Ljava/lang/Object;",
+                "com/intellij/openapi/application/CoroutinesKt",
+                "readAction",
+                "(Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             ),
             member("com/intellij/openapi/progress/ProgressManager", "checkCanceled", "()V"),
             member("com/intellij/openapi/project/Project", "isDisposed", "()Z"),
