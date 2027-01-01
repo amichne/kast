@@ -57,21 +57,13 @@ enum class ReadLimitParameter(val defaultValue: Int, val unit: ReadLimitUnit, va
     HOST_READERS(DEFAULT_HOST_READERS, ReadLimitUnit.COUNT),
     HOST_CONNECTION_MILLIS(DEFAULT_HOST_CONNECTION_MILLIS, ReadLimitUnit.MILLISECONDS),
     CLIENT_EXCHANGE_MILLIS(DEFAULT_CLIENT_EXCHANGE_MILLIS, ReadLimitUnit.MILLISECONDS),
-    HOST_FILE_CHARACTERS(262_144, ReadLimitUnit.CHARACTERS),
-    HOST_CLASS_CANDIDATES(32, ReadLimitUnit.COUNT),
     DIAGNOSTIC_SCOPE_FILES(256, ReadLimitUnit.COUNT),
     DIAGNOSTIC_SCOPE_WORK(20_000, ReadLimitUnit.COUNT),
     DIAGNOSTIC_SCOPE_MILLIS(2_000, ReadLimitUnit.MILLISECONDS),
     DIAGNOSTIC_COUNT(1_000_000_000, ReadLimitUnit.COUNT),
     DIAGNOSTIC_FAILURES(16, ReadLimitUnit.COUNT),
     DIAGNOSTIC_FRAMES(8, ReadLimitUnit.COUNT),
-    DIAGNOSTIC_TEXT_CHARACTERS(256, ReadLimitUnit.CHARACTERS),
-    PROVIDER_OUTPUT_BYTES(MAXIMUM_TRANSPORT_BYTES, ReadLimitUnit.BYTES, 256),
-    PROVIDER_INVOCATION_MILLIS(1_080_000, ReadLimitUnit.MILLISECONDS),
-    PROVIDER_GRAPH_INVOCATION_MILLIS(1_260_000, ReadLimitUnit.MILLISECONDS),
-    PROCESS_INPUT_BYTES(MAXIMUM_TRANSPORT_BYTES, ReadLimitUnit.BYTES, 256),
-    PROCESS_OUTPUT_BYTES(MAXIMUM_TRANSPORT_BYTES, ReadLimitUnit.BYTES, 256),
-    PROCESS_TIMEOUT_MILLIS(1_260_000, ReadLimitUnit.MILLISECONDS);
+    DIAGNOSTIC_TEXT_CHARACTERS(256, ReadLimitUnit.CHARACTERS);
 
     val environmentKey: String
         get() = "KAST_READ_$name"
@@ -187,23 +179,12 @@ class ReadLimits private constructor(private val limits: Map<ReadLimitParameter,
                     ReadLimitParameter.DIAGNOSTIC_SCOPE_MILLIS to ReadLimitParameter.HOST_QUERY_MILLIS,
                     ReadLimitParameter.HOST_QUERY_MILLIS to ReadLimitParameter.HOST_CONNECTION_MILLIS,
                     ReadLimitParameter.HOST_CONNECTION_MILLIS to ReadLimitParameter.CLIENT_EXCHANGE_MILLIS,
-                    ReadLimitParameter.CLIENT_EXCHANGE_MILLIS to ReadLimitParameter.PROVIDER_INVOCATION_MILLIS,
                     ReadLimitParameter.SEMANTIC_RETURNED_BYTES to ReadLimitParameter.HOST_RESPONSE_BYTES,
                     ReadLimitParameter.SOURCE_RETURNED_BYTES to ReadLimitParameter.HOST_RESPONSE_BYTES,
-                    ReadLimitParameter.HOST_RESPONSE_BYTES to ReadLimitParameter.PROVIDER_OUTPUT_BYTES,
-                    ReadLimitParameter.CLIENT_EXCHANGE_MILLIS to ReadLimitParameter.PROVIDER_GRAPH_INVOCATION_MILLIS,
-                    ReadLimitParameter.PROVIDER_OUTPUT_BYTES to ReadLimitParameter.PROCESS_OUTPUT_BYTES,
-                    ReadLimitParameter.HOST_REQUEST_BYTES to ReadLimitParameter.PROCESS_INPUT_BYTES,
-                    ReadLimitParameter.PROVIDER_INVOCATION_MILLIS to ReadLimitParameter.PROCESS_TIMEOUT_MILLIS,
-                    ReadLimitParameter.PROVIDER_GRAPH_INVOCATION_MILLIS to ReadLimitParameter.PROCESS_TIMEOUT_MILLIS,
                 )) {
                 val requiredOuterMinimum =
                     selected.getValue(inner).value.toLong() +
-                        when (inner) {
-                            ReadLimitParameter.HOST_CONNECTION_MILLIS,
-                            ReadLimitParameter.CLIENT_EXCHANGE_MILLIS -> 1L
-                            else -> 0L
-                        }
+                        if (inner == ReadLimitParameter.HOST_CONNECTION_MILLIS) 1L else 0L
                 if (requiredOuterMinimum > selected.getValue(outer).value) {
                     return Refinement.Rejected(ReadLimitFailure.InconsistentBounds(inner, outer))
                 }

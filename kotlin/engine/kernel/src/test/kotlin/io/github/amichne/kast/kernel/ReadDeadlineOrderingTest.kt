@@ -8,11 +8,7 @@ class ReadDeadlineOrderingTest {
     @Test
     fun `outer transport deadlines require positive slack beyond the inner operation`() {
         for ((inner, outer) in
-            listOf(
-                ReadLimitParameter.HOST_CONNECTION_MILLIS to ReadLimitParameter.CLIENT_EXCHANGE_MILLIS,
-                ReadLimitParameter.CLIENT_EXCHANGE_MILLIS to ReadLimitParameter.PROVIDER_INVOCATION_MILLIS,
-                ReadLimitParameter.CLIENT_EXCHANGE_MILLIS to ReadLimitParameter.PROVIDER_GRAPH_INVOCATION_MILLIS,
-            )) {
+            listOf(ReadLimitParameter.HOST_CONNECTION_MILLIS to ReadLimitParameter.CLIENT_EXCHANGE_MILLIS)) {
             val innerMillis = ReadLimits.Default[inner].value
             val equal = ReadLimits.resolve(mapOf(outer.environmentKey to innerMillis.toString()))
             val rejected = assertInstanceOf(Refinement.Rejected::class.java, equal)
