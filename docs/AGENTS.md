@@ -32,6 +32,7 @@ Every other Markdown file is a guide for agents, ships in the agent plugin, or i
 | [Start](public/index.mdx) | What does Kast do for me, and how do I set it up? |
 | [Read an answer](public/answers.mdx) | What can I do with this answer? |
 | [Commands](public/commands.mdx) | Which command answers my question? |
+| [Start new machines faster](public/baselines.mdx) | How do I skip the first wait on a new machine? |
 | [Evidence](public/evidence.mdx) | Why believe the word *complete*, and what is not proven? |
 | [Fix a problem](public/fix-problems.mdx) | What went wrong, and what do I do? |
 | [README](../README.md) | What is it, and how do I start? |

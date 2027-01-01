@@ -19,6 +19,7 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 # The docs lane checks installer examples. Generated schemas stay outside.
 DOCUMENTATION_PATHS = frozenset({
     "docs/public/answers.mdx",
+    "docs/public/baselines.mdx",
     "docs/public/commands.mdx",
     "docs/public/evidence.mdx",
     "docs/public/fix-problems.mdx",

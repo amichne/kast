@@ -39,6 +39,7 @@ Your first question in a project runs its Gradle build with your permissions, so
 - [Start](https://kast.michne.com/)
 - [Read an answer](https://kast.michne.com/answers)
 - [Commands](https://kast.michne.com/commands)
+- [Start new machines faster](https://kast.michne.com/baselines)
 - [Evidence](https://kast.michne.com/evidence)
 - [Fix a problem or report one](https://kast.michne.com/fix-problems)
 

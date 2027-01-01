@@ -34,6 +34,7 @@
           "index",
           "answers",
           "commands",
+          "baselines",
           "evidence",
           "fix-problems"
         ]
@@ -72,6 +73,10 @@
           {
             "label": "Commands",
             "href": "/commands"
+          },
+          {
+            "label": "Start new machines faster",
+            "href": "/baselines"
           }
         ]
       },
@@ -211,12 +216,8 @@
       "destination": "/commands#manage-kast"
     },
     {
-      "source": "/baselines",
-      "destination": "/commands#manage-kast"
-    },
-    {
       "source": "/reuse-index",
-      "destination": "/commands#manage-kast"
+      "destination": "/baselines"
     },
     {
       "source": "/reference",

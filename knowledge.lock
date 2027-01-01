@@ -21,6 +21,41 @@
         "sha256": "41bf5cd1fed06b8f01c7680535ec754a4928136602d8c6314524a6b80758317d"
       }
     },
+    "baseline-mismatch": {
+      "file control-go/internal/baseline/failure.go": {
+        "algorithm": "sha256",
+        "sha256": "8baf195a983f665a26205ac4b4c6d01699fb4ee3bee0f4f710e02cc025882d8f"
+      },
+      "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselineContract.kt::BaselineMismatch": {
+        "algorithm": "sha256",
+        "sha256": "2c37bf71c06f3704baedbacafcb810baf0548647457a4d836b53e6e27e606e64"
+      }
+    },
+    "baseline-policy-fields": {
+      "symbol config/workspace-baseline/publication.py::Failure": {
+        "algorithm": "sha256",
+        "sha256": "366b6b63c8a90d1bc560be7a321ad589c7d49e5355c83b2e22b4d54e55615c71"
+      },
+      "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselinePolicy.kt::BaselinePolicy": {
+        "algorithm": "sha256",
+        "sha256": "0717a297e8ce735692c75974ada7627e9e57be1dadd4ab660518ff8e93953c66"
+      }
+    },
+    "baseline-workflow-inputs": {
+      "lines .github/workflows/workspace-baseline.yml#L15-L35": {
+        "algorithm": "repo-lines-v1",
+        "start": 15,
+        "end": 35,
+        "contentHash": "bef90a34d42740d905b19795efc107d19c2a5cb015da4ecc2b47ea1fd17b80b5",
+        "selectedLineCount": 21,
+        "firstSelectedLineHash": "d57fce1bd0b48436bf5e6ea1506e58cad690eba2db19484dfd395a9a5c130773",
+        "lastSelectedLineHash": "c231c23657ce55f75b56e05ff065da2289c75de7810c200e8e2713f98d115aac",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "bdef72a10a27c6f72f1009666294d8d9182215ca63322ab3adabdcee502a9609",
+        "followingContextLineCount": 3,
+        "followingContextHash": "743e9710667a360c061196e5b17c11b4c17dc2e18ea591a1e4d403a2fcb7ce89"
+      }
+    },
     "call-directions": {
       "symbol kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt::RelationMeaning": {
         "algorithm": "sha256",

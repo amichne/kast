@@ -119,7 +119,7 @@ def edited(copy: Path, change: dict[str, object]) -> set[Kind]:
 
 
 def test_the_navigation_names_each_page(copy: Path) -> None:
-    pages = ["index", "answers", "commands", "evidence"]
+    pages = ["index", "answers", "commands", "baselines", "evidence"]
     assert edited(copy, {"navigation": {"pages": pages}}) == {Kind.PAGE_NOT_IN_NAVIGATION}
     assert edited(copy, {"navigation": {"pages": [*pages, "fix-problems", "absent"]}}) == {
         Kind.PAGE_ABSENT
