@@ -73,7 +73,9 @@ A home below `/Users/Shared` selects a hosted Mac, which has no container. Keep 
 - The home must not exist before the job. The Java releases of the runner image move away.
 - Each command starts without the environment of the runner, which holds tokens.
 - `produce` ends each newer process of the account before it checks the layout. This does not stop a build that attacks the runner on purpose, so `produce` has no permission to write.
-- `verify` blocks new connections with `pf`. One request must pass before the block, and one must fail after it.
+- `verify` blocks the network of the full machine with `pf`. launchd starts the Kast Host, so a sandbox around a command would not reach it.
+- The runner and the agent of the hosted machine keep their network, and the filter follows their addresses. GitHub loses the machine without them, and then the job ends with no log. Name lookups and the address of the machine also stay open.
+- One request must pass before the block. One must fail directly after it, and one at the end of the check, because the filter changes during the check.
 
 ## Check a change
 

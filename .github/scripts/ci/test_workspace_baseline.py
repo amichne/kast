@@ -1055,7 +1055,11 @@ class MacTest(unittest.TestCase):
             connections.write_text("p7\nn10.0.0.2:5000->192.0.2.1:443\nn127.0.0.1:1->127.0.0.1:2\n")
             for name, body in {
                 "sudo": 'exec "$@"',
-                "lsof": f'cat "{connections}"',
+                # Each program of GitHub on a hosted Mac has one connection.
+                "lsof": f'''cat "{connections}"
+                    case "$*" in *"-c Runner "*) echo "n10.0.0.2:1->192.0.2.2:443" ;; esac
+                    case "$*" in *"-c hosted-compute "*) echo "n10.0.0.2:2->192.0.2.3:443" ;; esac
+                    case "$*" in *"-c provjobd "*) echo "n10.0.0.2:3->192.0.2.4:443" ;; esac''',
                 "pfctl": f'echo "$*" >> "{commands}"; case "$*" in *"-f -") cat > "{state}/rules" ;; esac',
                 "sleep": "exec /bin/sleep 0.05",
             }.items():
@@ -1079,14 +1083,14 @@ class MacTest(unittest.TestCase):
                 timeout=30,
             )
             rules, seen = (state / "rules").read_text().splitlines(), commands.read_text().splitlines()
-        self.assertIn("table <runner> persist { 192.0.2.1 }", rules)
+        self.assertIn("table <runner> persist { 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 }", rules)
         self.assertLess(
             rules.index("pass out quick proto udp from any to any port { 53, 67 }"),
             rules.index("block return out quick proto udp from any to ! <runner>"),
         )
         # An attempt that is refused at once ends before anything can see its address.
         self.assertIn("block drop out quick proto tcp from any to ! <runner>", rules)
-        self.assertIn("-q -t runner -T add 192.0.2.1 192.0.2.9", seen)
+        self.assertIn("-q -t runner -T add 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 192.0.2.9", seen)
         self.assertEqual(seen[-1], "-q -d")
         with self.assertRaises(ProcessLookupError):
             os.kill(int(result.stdout), 0)

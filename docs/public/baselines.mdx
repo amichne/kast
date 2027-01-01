@@ -261,7 +261,7 @@ Your own Gradle commands can use the same files. Export the `GRADLE_USER_HOME` t
 
     Behind a company proxy, set `HTTPS_PROXY` first. Kast’s downloads use it. The Gradle import doesn’t. A baseline already holds the Gradle files, so the import downloads only what your checkout added.
 
-    GitHub’s Macs have 7 GB of memory. A build that is much larger than KotlinPoet can fail there, and then no baseline is published. Leave the Mac out of `homes` for such a build.
+    For a large build, use a workflow after Kast 1.2.0. With an older one, GitHub can lose the Mac during the check, and then no baseline is published. GitHub’s Macs have 7 GB of memory, and the baseline of Kast itself passes there. If your build needs more, leave the Mac out of `homes`.
   </Accordion>
 </AccordionGroup>
 

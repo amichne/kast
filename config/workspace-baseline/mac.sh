@@ -64,15 +64,17 @@ run() {
   )
 }
 
-# peers prints each address to which the runner service is connected or tries to connect.
+# peers prints each address to which a program of GitHub is connected or tries to connect: the runner (Runner.Listener and
+# Runner.Worker), and the agent of the hosted machine (hosted-compute-agent and provjobd). Without the agent, GitHub lost
+# the Mac in five of five checks of a large Kast baseline.
 peers() {
-  sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED,SYN_SENT -c Runner -c provisio -Fn |
+  sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED,SYN_SENT -c Runner -c hosted-compute -c provjobd -Fn |
     sed -nE 's/^n.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+$/\1/p' | sort -u | grep -vE '^(127\.|::1$)' | paste -s -d ' ' - || true
 }
 
 # disconnect takes the network from the full machine, because launchd starts the Kast Host, and a limit on one command
-# would not reach it. Only the runner service keeps its network, or GitHub loses the job. No Gradle daemon runs before
-# this, so none keeps an older connection.
+# would not reach it. Only the programs of GitHub keep their network, or GitHub loses the job. No Gradle daemon runs
+# before this, so none keeps an older connection.
 disconnect() {
   local open
   open=$(peers)
@@ -94,7 +96,7 @@ disconnect() {
   follower=$!
 }
 
-# follow_runner opens each new address of the runner service. In a long job the service connects to others.
+# follow_runner opens each new address of these programs. They change their addresses every few minutes.
 follow_runner() {
   local open
   while sleep 5; do
