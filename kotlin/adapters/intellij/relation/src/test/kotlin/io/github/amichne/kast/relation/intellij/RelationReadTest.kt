@@ -665,5 +665,3 @@ class RelationReadTest {
         val offset: Int,
     )
 }
-
-private const val MAX_NATIVE_RELATION_CANDIDATES = 10_000

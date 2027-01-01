@@ -1,6 +1,6 @@
 # Repository-relative Kotlin path<TAB>maximum admitted lines
 kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt	605
-kotlin/adapters/intellij/relation/src/test/kotlin/io/github/amichne/kast/relation/intellij/RelationReadTest.kt	677
+kotlin/adapters/intellij/relation/src/test/kotlin/io/github/amichne/kast/relation/intellij/RelationReadTest.kt	667
 kotlin/adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/LiveIntellijSourceRead.kt	1235
 kotlin/adapters/intellij/symbol/src/test/kotlin/io/github/amichne/kast/symbol/intellij/IntellijNativeDiscoveryTest.kt	1032
 kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/ExistingProjectAdmission.kt	512
