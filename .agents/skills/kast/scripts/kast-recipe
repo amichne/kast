@@ -143,8 +143,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       split into production and test files. Callable references are listed uses. A changed override also lists the
       uses of each member it overrides, as a call bound to that member can run the change.
       It is complete only when every declaration listing, every supers list and every use
-      list is complete, no untracked source exists and no submodule differs from REVISION, as Kast does not read the
-      changes in a submodule. It counts changed lines inside no declaration. It ends
+      list is complete, no untracked source exists and the source of no submodule differs from REVISION, as Kast does
+      not read the changes in a submodule. It counts changed lines inside no declaration. It ends
       by asking the reader to check each listed use against the diff.
       --accepted-completeness=partial applies to the use lists only: a use list that Kast cannot prove complete
       lists its confirmed uses as partial, and the answer exits 10. The declaration listings, the supers lists and

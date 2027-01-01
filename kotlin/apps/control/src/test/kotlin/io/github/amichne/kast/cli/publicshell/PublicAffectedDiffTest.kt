@@ -191,6 +191,7 @@ class PublicAffectedDiffTest {
                     exited("diff --git a/A.kt b/A.kt\n--- a/A.kt\n+++ b/A.kt\n@@ -1 +1 @@\n-a\n+b\n"),
                 untrackedArguments to exited("src/New.kt\u0000src/é.kt\u0000"),
                 stagedArguments to exited("100644 $commit 0\tA.kt\u0000${stagedSubmodule("libs/é money")}"),
+                inSubmodule("libs/é money", stagedArguments) to AffectedGitRun.Exited(128, byteArrayOf()),
                 changedEntryArguments(commit) to
                     exited(
                         ":100644 100644 1111111 0000000 M\u0000A.kt\u0000" +
@@ -211,7 +212,10 @@ class PublicAffectedDiffTest {
                         listOf(AffectedEdit("A.kt", 1, listOf("a"), listOf("b"))),
                     ),
                     listOf("src/New.kt", "src/é.kt"),
-                    AffectedSubmodules(submodules("libs/é money"), submodules("libs/gone", "libs/é money")),
+                    AffectedSubmodules(
+                        listOf(HeldSubmodule(submodule("libs/é money"), SubmoduleIndex.UNREAD)),
+                        listOf(submodule("libs/gone"), submodule("libs/é money")),
+                    ),
                 )
             ),
             changes,
@@ -271,9 +275,12 @@ class PublicAffectedDiffTest {
     }
 }
 
-internal fun submodules(vararg paths: String): List<SubmodulePath> = paths.map {
-    checkNotNull(SubmodulePath.staged(stagedSubmodule(it).removeSuffix("\u0000")))
-}
+internal fun submodule(path: String): SubmodulePath =
+    checkNotNull(SubmodulePath.staged(stagedSubmodule(path).removeSuffix("\u0000")))
+
+/** The run of git with [arguments] in the submodule at [path]. */
+internal fun inSubmodule(path: String, arguments: List<String>): List<String> =
+    listOf("-C", path, "--git-dir=.git") + arguments
 
 internal fun exited(output: String): AffectedGitRun = AffectedGitRun.Exited(0, output.toByteArray(Charsets.UTF_8))
 

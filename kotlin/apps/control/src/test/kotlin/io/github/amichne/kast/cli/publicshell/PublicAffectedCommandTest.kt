@@ -138,36 +138,62 @@ class PublicAffectedCommandTest {
     }
 
     @Test
-    fun `installed git names each submodule that it holds and each that differs from the base`(@TempDir root: Path) {
-        val library = Files.createDirectories(root.resolve("library"))
-        Files.writeString(library.resolve("A.kt"), "fun a() = 1\n")
-        runGit(library, "init", "-q")
-        runGit(library, "add", ".")
-        runGit(library, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "library")
+    fun `installed git names each submodule that it holds and each whose source differs from the base`(
+        @TempDir root: Path
+    ) {
+        val nested = repository(root.resolve("nested"), "N.kt", "data.yaml")
+        val library = repository(root.resolve("library"), "A.kt", "data.yaml")
+        submodule(library, nested, "nested")
+        commit(library)
         val top = Files.createDirectories(root.resolve("top"))
         val workspace = Files.createDirectories(top.resolve("workspace"))
         runGit(top, "init", "-q")
-        val names = listOf("edited", "extended", "same", "removed")
-        for (path in names.map { "workspace/$it" } + "beside") {
-            runGit(top, "-c", "protocol.file.allow=always", "submodule", "add", "-q", library.toString(), path)
-        }
-        runGit(top, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "top")
+        val names = listOf("absent", "edited", "extended", "inner", "removed", "resources", "same")
+        for (path in names.map { "workspace/$it" } + "beside") submodule(top, library, path)
+        runGit(top, "-c", "protocol.file.allow=always", "submodule", "update", "-q", "--init", "--recursive")
+        commit(top)
         // The setting hides each of these changes from `git status` and a plain `git diff`.
         for (path in names) runGit(top, "config", "submodule.workspace/$path.ignore", "all")
         Files.writeString(workspace.resolve("edited/A.kt"), "fun a() = 2\n")
         Files.writeString(workspace.resolve("extended/New.kt"), "fun new() = 1\n")
+        Files.writeString(workspace.resolve("inner/nested/N.kt"), "fun n() = 2\n")
+        Files.writeString(workspace.resolve("resources/data.yaml"), "a: 2\n")
+        Files.writeString(workspace.resolve("resources/new.yaml"), "a: 2\n")
+        commit(workspace.resolve("resources"))
         Files.writeString(top.resolve("beside/A.kt"), "fun a() = 2\n")
         runGit(top, "rm", "-q", "--cached", "workspace/removed")
+        runGit(top, "submodule", "deinit", "-q", "-f", "workspace/absent")
 
         val changes = affectedChanges(AffectedProcessGit(System.getenv()).at(workspace), "HEAD")
 
+        val present = listOf("edited", "extended", "inner", "resources", "same")
         assertEquals(
             AffectedSubmodules(
-                held = submodules("edited", "extended", "same"),
-                changed = submodules("edited", "extended", "removed"),
+                held =
+                    listOf(HeldSubmodule(submodule("absent"), SubmoduleIndex.UNREAD)) +
+                        present
+                            .flatMap { listOf(it, "$it/nested") }
+                            .map { HeldSubmodule(submodule(it), SubmoduleIndex.READ) },
+                changed = listOf("edited", "extended", "inner", "removed").map(::submodule),
             ),
             assertRefined(changes).submodules,
         )
+    }
+
+    private fun repository(directory: Path, vararg files: String): Path {
+        Files.createDirectories(directory)
+        for (file in files) Files.writeString(directory.resolve(file), "// $file\n")
+        runGit(directory, "init", "-q")
+        commit(directory)
+        return directory
+    }
+
+    private fun submodule(repository: Path, source: Path, path: String) =
+        runGit(repository, "-c", "protocol.file.allow=always", "submodule", "add", "-q", source.toString(), path)
+
+    private fun commit(repository: Path) {
+        runGit(repository, "add", ".")
+        runGit(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "change")
     }
 
     @Test

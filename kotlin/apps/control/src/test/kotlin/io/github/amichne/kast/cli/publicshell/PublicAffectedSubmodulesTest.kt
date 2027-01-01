@@ -28,31 +28,66 @@ class PublicAffectedSubmodulesTest {
     private val noOther = searchAction("old") to AffectedReplyFixtures.listed(file)
     private val notSpelled = spellingArguments(setOf("old")) to AffectedGitRun.Exited(1, ByteArray(0))
 
+    private val unread = AffectedGitRun.Exited(128, ByteArray(0))
+    private val spelling = spellingArguments(setOf("old"))
+
     @Test
     fun `a changed submodule leaves the answer incomplete, is listed and retains no set`() {
-        val report = collect(changed = listOf("libs/money"))
+        val report = collect(changed = listOf("libs/money"), search = AffectedGitRun.Exited(1, ByteArray(0)))
 
-        assertEquals(
-            listOf("CHANGED_SUBMODULES", "REMOVED_SUBMODULES_UNSEARCHED:old"),
-            report.completeness.reasons,
-        )
+        assertEquals(listOf("CHANGED_SUBMODULES"), report.completeness.reasons)
         assertEquals(listOf("libs/money"), report.changedSubmodules)
         assertEquals(AffectedChangedSet.Unproven, report.changedSet)
         assertEquals(PublicShellExit.SEMANTIC, presentAffected(Refinement.Refined(report)).exit)
     }
 
     @Test
-    fun `a submodule without a change can still use a removed name`() {
-        val report = collect(changed = emptyList())
+    fun `a submodule that spells no removed name leaves the answer complete`() {
+        val report = collect(changed = emptyList(), search = AffectedGitRun.Exited(1, ByteArray(0)))
 
-        assertEquals(listOf("REMOVED_SUBMODULES_UNSEARCHED:old"), report.completeness.reasons)
+        assertEquals(emptyList<String>(), report.completeness.reasons)
         assertEquals(emptyList<String>(), report.changedSubmodules)
         assertInstanceOf(AffectedChangedSet.Retained::class.java, report.changedSet)
     }
 
     @Test
-    fun `only a submodule that the relation scope meets leaves a removed name unproven`() {
-        fun meets(directory: String): Boolean {
+    fun `a submodule that git cannot search leaves a removed name unproven`() {
+        val report = collect(changed = emptyList(), search = unread)
+
+        assertEquals(listOf("REMOVED_SUBMODULES_UNSEARCHED:old"), report.completeness.reasons)
+        assertInstanceOf(AffectedChangedSet.Retained::class.java, report.changedSet)
+    }
+
+    @Test
+    fun `the text search reads the part of each submodule that the relation scope meets`() {
+        val inside = spelledIn("libs/money", "." to spelling, "libs/" to spelling, "libs/money/" to spelling)
+        val below = spelledIn("libs/money", "libs/money/src" to spellingArguments(setOf("old"), sourcesIn("src")))
+
+        assertEquals(List(3) { listOf("top.kt", "libs/money/A.kt") }, inside)
+        assertEquals(listOf(listOf("top.kt", "libs/money/A.kt")), below)
+        assertEquals(
+            listOf(listOf("top.kt"), listOf("top.kt")),
+            spelledIn("libs/money", "src" to null, "libs/mon" to null),
+        )
+    }
+
+    @Test
+    fun `a submodule whose own submodules git did not list is not searched`() {
+        val scope = AffectedRemovedScope(null, listOf(HeldSubmodule(submodule("libs/money"), SubmoduleIndex.UNREAD)))
+        val git = ScriptedGit(spelling to AffectedGitRun.Exited(1, ByteArray(0)))
+
+        val spelled = scope.spelled(git, "old", setOf("old"))
+
+        git.assertConsumed()
+        assertEquals(listOf(AffectedRemovedReason.SubmodulesUnsearched("old")), spelled.unsearched)
+        assertEquals(Refinement.Refined(emptyList<String>()), spelled.files)
+    }
+
+    private fun sourcesIn(directory: String) = listOf("--", "$directory/*.kt", "$directory/*.kts", "$directory/*.java")
+
+    /** The files that spell the name in the scope of each directory, with the run in the submodule [path] or none. */
+    private fun spelledIn(path: String, vararg runs: Pair<String, List<String>?>): List<List<String>> =
+        runs.map { (directory, run) ->
             val domain =
                 CliSourceDomain(
                     sourceSets = null,
@@ -60,25 +95,34 @@ class PublicAffectedSubmodulesTest {
                     sourcePolicy = CliSourcePolicy.PRODUCTION_AND_TEST,
                     generatedSources = CliGeneratedSources.INCLUDE,
                 )
-            return AffectedRemovedScope(domain, submodules("libs/money")).unproven("old").isNotEmpty()
+            val own = spellingArguments(setOf("old"), checkNotNull(removedPatterns(domain))) to exited("top.kt\u0000")
+            val inside = run?.let { inSubmodule(path, it) to exited("A.kt\u0000") }
+            val git = ScriptedGit(*listOfNotNull(own, inside).toTypedArray())
+            val scope = AffectedRemovedScope(domain, listOf(HeldSubmodule(submodule(path), SubmoduleIndex.READ)))
+            val spelled = scope.spelled(git, "old", setOf("old"))
+            git.assertConsumed()
+            assertEquals(emptyList<AffectedRemovedReason>(), spelled.unsearched)
+            (spelled.files as? Refinement.Refined)?.value ?: throw AssertionError("refused: ${spelled.files}")
         }
 
-        assertEquals(listOf(true, true, true), listOf(".", "libs/", "libs/money/src").map(::meets))
-        assertEquals(listOf(false, false), listOf("src", "libs/mon").map(::meets))
-        assertEquals(emptyList<AffectedRemovedReason>(), AffectedRemovedScope(null, emptyList()).unproven("old"))
-    }
-
-    /** The report for [rename] in a repository that holds one submodule, and where each of [changed] has a change. */
-    private fun collect(changed: List<String>): AffectedReport {
+    /**
+     * The report for [rename] in a repository that holds one submodule, where each of [changed] has a change of its
+     * source and git answers the [search] for the removed name.
+     */
+    private fun collect(changed: List<String>, search: AffectedGitRun): AffectedReport {
+        val entries = changed.joinToString("") { ":160000 160000 1111111 1111111 M\u0000$it\u0000" }
+        val edits = changed.map { inSubmodule(it, changedEntryArguments("1111111")) to unread }
         val git =
             ScriptedGit(
                 listOf("rev-parse", "--verify", "--quiet", "main^{commit}") to exited("$AFFECTED_COMMIT\n"),
                 diffArguments(AFFECTED_COMMIT) to exited(rename),
                 untrackedArguments to exited(""),
                 stagedArguments to exited(stagedSubmodule("libs/money")),
-                changedEntryArguments(AFFECTED_COMMIT) to
-                    exited(changed.joinToString("") { ":160000 160000 1111111 1111111 M\u0000$it\u0000" }),
+                inSubmodule("libs/money", stagedArguments) to exited("100644 $AFFECTED_COMMIT 0\tA.kt\u0000"),
+                changedEntryArguments(AFFECTED_COMMIT) to exited(entries),
+                *edits.toTypedArray(),
                 notSpelled,
+                inSubmodule("libs/money", spelling) to search,
             )
         val set = changedSetAction(listOf("exact:v5:N")) to AffectedReplyFixtures.changedSet(row)
         val calls = listOf(listed, uses, noOther) + listOf(set).filter { changed.isEmpty() }
