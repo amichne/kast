@@ -53,12 +53,19 @@ elif [[ $state == baseline ]]; then
   # shellcheck disable=SC1090
   if [[ $tools == passed ]]; then source "$profile"; fi
   # kast-baseline.json pins the baseline. Kast reports a cold start in auto, and refuses changed bytes in each mode.
-  if ./install.sh --channel preview && "$kast" workspace prepare --baseline "$mode" \
-      && "$here/../cloud-seed/kast-cloud-seed" trust-store; then
+  if ! ./install.sh --channel preview; then
+    restore=failed
+  elif "$kast" workspace prepare --baseline "$mode"; then
+    restore=baseline
+  elif [[ $mode == auto && -d $data/kast-workspaces/shared/gradle ]]; then
+    # A refusal comes before the Gradle home exists. After that, only a build or the wait ends early, and a step below
+    # waits again.
+    echo "PREPARATION_UNFINISHED: the setup continues with the state that is present" >&2
     restore=baseline
   else
     restore=failed
   fi
+  if [[ $restore == baseline ]] && ! "$here/../cloud-seed/kast-cloud-seed" trust-store; then restore=failed; fi
 elif "$here/../cloud-seed/kast-cloud-seed" restore; then
   restore=passed
 elif [[ $? == 3 && $mode == auto ]]; then

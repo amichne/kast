@@ -136,6 +136,20 @@ class EnvironmentTest(unittest.TestCase):
         self.assertIn("seed restore", self.calls.read_text().splitlines())
         self.assertNotIn("--baseline", self.calls.read_text())
 
+    def test_an_unfinished_preparation_continues_only_in_auto(self) -> None:
+        (self.home / ".config/kast").mkdir(parents=True)
+        (self.home / ".config/kast/environment.sh").touch()
+        self.command(
+            self.links / "kast",
+            'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare ]] || { mkdir -p "$HOME/.local/share/kast-workspaces/shared/gradle"; exit 4; }',
+        )
+        for mode, code, summary in (("auto", 0, "restore=baseline gradle=passed"), ("required", 1, "restore=failed")):
+            with self.subTest(mode=mode):
+                shutil.rmtree(self.data, ignore_errors=True)
+                result = self.invoke("config/cloud-session/setup", DEV_SEED=mode)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertIn(summary, result.stdout)
+
     def test_a_refused_baseline_stops_the_setup_and_an_unknown_state_starts_nothing(self) -> None:
         (self.home / ".config/kast").mkdir(parents=True)
         (self.home / ".config/kast/environment.sh").touch()
