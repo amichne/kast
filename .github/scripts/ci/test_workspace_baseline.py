@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import gzip
 import hashlib
@@ -409,32 +410,44 @@ class LayoutTest(unittest.TestCase):
         (changed / "blobs/sha256" / digest(b"layer")[7:]).write_bytes(b"other")
         self.refused(Failure.DIGEST_MISMATCH, [changed], "out")
 
-    def test_a_secret_in_a_name_a_file_or_an_index_entry_is_found(self) -> None:
+    def test_a_secret_is_found_in_each_place_that_a_build_can_write(self) -> None:
         secret = "kast-planted-1234"
 
-        def tar(name: str, content: bytes) -> bytes:
+        def tar(name: str, content: bytes, link: str = "", kind: bytes = tarfile.REGTYPE) -> bytes:
             raw = io.BytesIO()
             with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as archive:
                 entry = tarfile.TarInfo(name)
-                entry.size = len(content)
+                entry.size, entry.linkname, entry.type = len(content), link, kind
                 archive.addfile(entry, io.BytesIO(content))
             return gzip.compress(raw.getvalue())
 
-        def archived(content: bytes) -> bytes:
+        def archived(content: bytes, name: str = "index/records") -> bytes:
             raw = io.BytesIO()
             with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as archive:
-                archive.writestr("index/records", content)
+                archive.writestr(name, content)
             return raw.getvalue()
 
         # The secret crosses the boundary between two reads.
-        split = b"x" * ((1 << 20) - 5) + secret.encode() + b"x" * 10
-        clean = self.layout("clean", NEW, "/root/store", tar("caches/a.jar", b"library"))
-        self.assertGreaterEqual(publication.scan(clean, secret), 3)
+        split = b"x" * ((1 << 20) - 512 - 5) + secret.encode() + b"x" * 600
+        entry = f"caches/build-cache-1/{'0a' * 16}"
+        broken = b"PK\x03\x04 is no archive"
+        clean = self.layout("clean", NEW, "/root/store", tar("caches/a.jar", archived(archived(b"library"))))
+        self.assertGreaterEqual(publication.scan(clean, secret).files, 8)
+        odd = self.layout("odd", NEW, "/root/store", tar("caches/a.jar", broken))
+        self.assertEqual(publication.scan(odd, secret).unread, 1)
         for number, layer in enumerate(
             (
                 tar("gradle.properties", split),
                 tar(f"caches/{secret}", b""),
-                tar(f"caches/build-cache-1/{'0a' * 16}", tar("tree-main/Generated.kt", split)),
+                tar(f"caches/{secret}", b"", kind=tarfile.DIRTYPE),
+                tar("caches/link", b"", link=f"../{secret}", kind=tarfile.SYMTYPE),
+                tar(entry, tar("tree-main/Generated.kt", split)),
+                tar(entry, tar("tree-main/a.jar", archived(archived(split)))),
+                tar("caches/transforms/a.jar", archived(split)),
+                tar("caches/transforms/a.jar", archived(b"", name=f"{secret}.class")),
+                tar("caches/transforms/a.jar", broken + secret.encode()),
+                tar("caches/note.gz", gzip.compress(split)),
+                *(tar("config.json", base64.b64encode(user + secret.encode() + b"!")) for user in (b"", b"a", b"ab:")),
                 archived(split),
                 secret.encode(),
             )
@@ -442,6 +455,19 @@ class LayoutTest(unittest.TestCase):
             with self.subTest(number=number), self.assertRaises(Rejection) as caught:
                 publication.scan(self.layout(f"leak{number}", NEW, "/root/store", layer), secret)
             self.assertEqual(caught.exception.failure, Failure.SECRET_FOUND)
+        annotated = self.layout("annotated", NEW, "/root/store")
+        index = json.loads((annotated / "index.json").read_text())
+        index["manifests"][0]["annotations"]["note"] = secret
+        (annotated / "index.json").write_text(json.dumps(index))
+        with self.assertRaises(Rejection) as caught:
+            publication.scan(annotated, secret)
+        self.assertEqual(caught.exception.failure, Failure.SECRET_FOUND)
+
+    def test_a_damaged_layer_is_not_a_clean_one(self) -> None:
+        layer = gzip.compress(b"x" * 4096)[:-12]
+        with self.assertRaises(Rejection) as caught:
+            publication.scan(self.layout("cut", NEW, "/root/store", layer), "kast-planted-1234")
+        self.assertEqual(caught.exception.failure, Failure.LAYOUT_INVALID)
 
     def test_a_zip_file_near_the_end_of_a_layer_does_not_hide_the_layer(self) -> None:
         secret = "kast-planted-1234"
