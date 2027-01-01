@@ -21,10 +21,17 @@ case ${CLOUD_SESSION_CASE:-latest} in
     # A release can lag HEAD, and only recent commits of main keep a seed. Choose by ancestry, not tag order.
     repository=${CLOUD_SEED_REPOSITORY#*/}
     token=$(curl -fsSL --retry 3 "https://ghcr.io/token?scope=repository:$repository:pull" | jq -er .token)
-    tags=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" "https://ghcr.io/v2/$repository/tags/list" \
-      | jq -r --arg suffix "$CLOUD_SEED_SUFFIX" '.tags[] |
+    # The registry gives the oldest tags first, 100 at a time. After the last tag, the list is null.
+    listed='' last=''
+    while true; do
+      page=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" \
+        "https://ghcr.io/v2/$repository/tags/list?n=100&last=$last" | jq -r '.tags // [] | .[]')
+      if [[ -z $page ]]; then break; fi
+      listed+=$page$'\n' last=${page##*$'\n'}
+    done
+    tags=$(jq -rRn --arg suffix "$CLOUD_SEED_SUFFIX" 'inputs |
         if $suffix == "" then . else select(endswith($suffix)) | rtrimstr($suffix) end |
-        select(test("^[0-9a-f]{40}$"))')
+        select(test("^[0-9a-f]{40}$"))' <<< "$listed")
     from=HEAD
     if [[ $CLOUD_SESSION_CASE == earlier ]]; then from=HEAD^; fi
     seed=$(git rev-list --first-parent "$from" | grep -Fx "$tags" | sed -n '1p') \
