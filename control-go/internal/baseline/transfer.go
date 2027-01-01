@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -22,9 +23,10 @@ import (
 // observation, a signal, or a local failure; none of them changed anything that Kast or Gradle reads.
 func (i *invocation) stage(ctx context.Context, s store, seen observation, workspace wire.BaselineWorkspace) (
 	journal wire.BaselineJournal, err error) {
+	moving := seen.moving()
 	var targets []string
-	for _, candidate := range seen.plan.Candidates {
-		if !fits(candidate) || candidate.Blob.Kind == wire.BaselineComponentKindWorkspaceIndex {
+	for _, candidate := range moving {
+		if candidate.Blob.Kind == wire.BaselineComponentKindWorkspaceIndex {
 			continue
 		}
 		selected, err := selection(candidate.Blob.Kind, seen.gradleVersion)
@@ -33,7 +35,7 @@ func (i *invocation) stage(ctx context.Context, s store, seen observation, works
 		}
 		targets = append(targets, filepath.Join(workspace.GradleHome, filepath.FromSlash(selected.Root())))
 	}
-	if err := roomFor(seen.plan.Candidates, s.directory, targets); err != nil {
+	if err := roomFor(moving, s.directory, targets); err != nil {
 		return journal, err
 	}
 	staging, err := os.MkdirTemp(s.directory, stagingPrefix)
@@ -47,14 +49,9 @@ func (i *invocation) stage(ctx context.Context, s store, seen observation, works
 	}()
 	var index []wire.BaselineMove
 	var moves []wire.BaselineMove
-	var rejected []wire.BaselineCandidate
 	var transfers []func(context.Context) error
-	for _, candidate := range seen.plan.Candidates {
+	for _, candidate := range moving {
 		blob := candidate.Blob
-		if !fits(candidate) {
-			rejected = append(rejected, candidate)
-			continue
-		}
 		if blob.Kind == wire.BaselineComponentKindWorkspaceIndex {
 			path := filepath.Join(staging, "index.zip")
 			index = append(index, wire.NewBaselineMove(candidate, wire.BaselineMoveFrom(path), ""))
@@ -81,10 +78,58 @@ func (i *invocation) stage(ctx context.Context, s store, seen observation, works
 	}
 	receipt := wire.NewBaselineReceipt(wire.BaselineSchemaVersion, wire.BaselineReceiptId(randomName()),
 		wire.BaselineReceiptReference(seen.plan.Reference), wire.BaselineReceiptDigest(seen.artifact.Digest()), seen.source,
-		wire.BaselineReceiptMachine(workspace.Machine), "", []wire.BaselineRestored{}, some(rejected))
-	return wire.NewBaselineJournal(wire.BaselineSchemaVersion, wire.BaselineJournalWorkspace(workspace.Root),
+		wire.BaselineReceiptMachine(workspace.Machine), "", []wire.BaselineRestored{},
+		some(slices.DeleteFunc(slices.Clone(seen.plan.Candidates), fits)))
+	if err := seen.inherit(&receipt, moves); err != nil {
+		return journal, err
+	}
+	journal = wire.NewBaselineJournal(wire.BaselineSchemaVersion, wire.BaselineJournalWorkspace(workspace.Root),
 		wire.BaselineJournalStaging(staging), some(index),
-		some(inOrder(moves)), receipt), nil
+		some(inOrder(moves)), receipt)
+	if seen.request.replace {
+		action, retired := wire.BaselineJournalActionReplace, filepath.Join(s.directory, retiredPrefix+receipt.Id)
+		journal.Action, journal.Retired, journal.GradleVersion = &action, &retired, &seen.gradleVersion
+	}
+	return journal, nil
+}
+
+// inherit keeps what earlier restores supplied. A component that this baseline also names belongs to it, and another
+// one stays in the record while its files do.
+func (o observation) inherit(receipt *wire.BaselineReceipt, moves []wire.BaselineMove) error {
+	if o.held == nil {
+		return nil
+	}
+	named := map[string]bool{}
+	for _, move := range moves {
+		named[move.To] = true
+	}
+	for _, candidate := range o.plan.Candidates {
+		if restored, stays := o.stays[candidate.Blob.Kind]; stays {
+			receipt.Restored = append(receipt.Restored, restored)
+			named[restored.Target] = true
+			if restored.Target == "" {
+				receipt.Donor = o.held.Donor
+			}
+		}
+	}
+	var earlier []wire.BaselineRestored
+	for _, restored := range supplied(*o.held) {
+		if restored.Target == "" || named[restored.Target] {
+			continue
+		}
+		present, err := exists(restored.Target)
+		if err != nil {
+			return unwritable(err)
+		}
+		if present {
+			named[restored.Target] = true
+			earlier = append(earlier, restored)
+		}
+	}
+	if earlier != nil {
+		receipt.Earlier = &earlier
+	}
+	return nil
 }
 
 // some keeps an empty list a list, because a reader requires one.
@@ -241,9 +286,6 @@ func roomFor(candidates []wire.BaselineCandidate, staging string, targets []stri
 	}
 	var needed int64
 	for _, candidate := range candidates {
-		if !fits(candidate) {
-			continue
-		}
 		needed += candidate.Blob.ExpandedBytes
 		if candidate.Blob.Kind == wire.BaselineComponentKindWorkspaceIndex {
 			needed += candidate.Blob.Bytes

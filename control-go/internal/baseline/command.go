@@ -69,7 +69,7 @@ func Claims(arguments []string) bool {
 // option is one admitted flag. A flag without a value has the zero kind.
 type options struct {
 	mode, from, output, workspace string
-	json                          bool
+	json, replace                 bool
 }
 
 type action struct {
@@ -82,9 +82,9 @@ var actions = []action{
 	{"init", "kast baseline init [--from REF]",
 		"Write " + policyName + " at the Gradle root, and report the detected Gradle, platform and paths.",
 		[]string{"--from"}, (*invocation).initialize},
-	{"plan", "kast baseline plan [--from REF] [--baseline auto|required|off] [--json]",
+	{"plan", "kast baseline plan [--from REF] [--baseline auto|required|off] [--replace] [--json]",
 		"Report each component, whether it fits this machine, and why not. Nothing is downloaded or changed.",
-		[]string{"--from", "--baseline", "--json"}, (*invocation).showPlan},
+		[]string{"--from", "--baseline", "--replace", "--json"}, (*invocation).showPlan},
 	{"produce", "kast baseline produce --output DIR [--json]",
 		"Prepare this checkout and write its baseline to a local OCI layout. Nothing is published.",
 		[]string{"--output", "--json"}, (*invocation).produce},
@@ -93,9 +93,9 @@ var actions = []action{
 		[]string{"--from"}, (*invocation).verify},
 }
 
-var prepareAction = action{"prepare", "kast workspace prepare [--baseline auto|required|off] [--from REF] [--json]",
+var prepareAction = action{"prepare", "kast workspace prepare [--baseline auto|required|off] [--from REF] [--replace] [--json]",
 	"Restore the baseline of this repository, then wait until the workspace answers. Run it again to resume.",
-	[]string{"--from", "--baseline", "--json"}, (*invocation).showPreparation}
+	[]string{"--from", "--baseline", "--replace", "--json"}, (*invocation).showPreparation}
 
 func help(selected []action) string {
 	var text strings.Builder
@@ -109,6 +109,8 @@ func help(selected []action) string {
 	text.WriteString("Without --from, REF is " + wire.VariableBaseline + " or the \"baseline\" of " + policyName + ".\n")
 	text.WriteString("auto starts cold when no baseline fits, required refuses, and off ignores it. " + wire.VariableBaselineMode + " sets the default.\n")
 	text.WriteString("A damaged baseline is always refused.\n")
+	text.WriteString("--replace changes a machine that holds another baseline. It keeps what Gradle downloaded and the data of other\n" +
+		"projects, and it changes nothing when it finds a file of unknown origin or a process of another project.\n")
 	text.WriteString("A private registry needs " + wire.VariableBaselineHost + " and " + wire.VariableBaselineToken + ". Only that host receives the token.\n")
 	return text.String()
 }
@@ -166,11 +168,11 @@ func parse(a action, arguments []string) (parsed options, err error) {
 			return parsed, reject(UsageRejected, usage, "%s is given twice", name)
 		}
 		seen[name] = true
-		if name == "--json" {
+		if name == "--json" || name == "--replace" {
 			if joined {
-				return parsed, reject(UsageRejected, usage, "--json takes no value")
+				return parsed, reject(UsageRejected, usage, "%s takes no value", name)
 			}
-			parsed.json = true
+			parsed.json, parsed.replace = parsed.json || name == "--json", parsed.replace || name == "--replace"
 			continue
 		}
 		if !joined && index+1 < len(arguments) {
@@ -199,7 +201,10 @@ func (i *invocation) request(o options) (request, error) {
 	mode := wire.BaselineMode(first(o.mode, i.environment[wire.VariableBaselineMode], string(wire.BaselineModeAuto)))
 	switch mode {
 	case wire.BaselineModeAuto, wire.BaselineModeRequired, wire.BaselineModeOff:
-		return request{mode: mode, reference: first(o.from, i.environment[wire.VariableBaseline])}, nil
+		if o.replace && mode == wire.BaselineModeOff {
+			return request{}, reject(UsageRejected, usage, "--replace needs a baseline, and the mode is off")
+		}
+		return request{mode: mode, reference: first(o.from, i.environment[wire.VariableBaseline]), replace: o.replace}, nil
 	default:
 		return request{}, reject(UsageRejected, usage, "the mode %q is not auto, required or off", mode)
 	}

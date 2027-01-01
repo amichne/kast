@@ -3,8 +3,10 @@ package baseline
 import (
 	"context"
 	"errors"
+	"os"
 	"slices"
 
+	"github.com/amichne/kast/frontend/internal/baseline/source"
 	"github.com/amichne/kast/frontend/internal/wire"
 )
 
@@ -12,6 +14,8 @@ import (
 type settled struct {
 	plan    wire.BaselinePlan
 	receipt *wire.BaselineReceipt
+	// replacedIndex tells that the workspace of this checkout gave its place to another index.
+	replacedIndex bool
 }
 
 // restore finishes an interrupted commit, then reuses, restores or refuses. The lock covers the plan, so another
@@ -35,6 +39,10 @@ func (i *invocation) restore(ctx context.Context, r request, workspace wire.Base
 		}
 	}
 	result, err := i.admitted(ctx, s, r, workspace)
+	if result.replacedIndex {
+		// The old workspace and the old index are gone, so the next workspace is the first one of this baseline.
+		workspace.Prepared, workspace.Seedable = false, false
+	}
 	return result, workspace, err
 }
 
@@ -44,9 +52,17 @@ func (i *invocation) admitted(ctx context.Context, s store, r request, workspace
 		return reused, err
 	}
 	seen, err := i.observe(ctx, r, workspace)
-	if err != nil || seen.plan.Decision != wire.BaselineDecisionRestore {
-		return settled{plan: seen.plan}, errors.Join(err, refused(seen.plan))
+	if err != nil {
+		return settled{}, err
 	}
+	switch seen.plan.Decision {
+	case wire.BaselineDecisionRestore, wire.BaselineDecisionReplace:
+	case wire.BaselineDecisionReuse, wire.BaselineDecisionKeep:
+		return settled{plan: seen.plan, receipt: seen.held}, nil
+	case wire.BaselineDecisionCold, wire.BaselineDecisionRefuse:
+		return settled{plan: seen.plan}, refused(seen.plan)
+	}
+	r = seen.request
 	i.report(seen.plan)
 	receipt, err := i.transfer(ctx, s, seen, workspace)
 	if err != nil {
@@ -55,10 +71,16 @@ func (i *invocation) admitted(ctx context.Context, s store, r request, workspace
 			return settled{plan: seen.plan}, err
 		}
 		plan := r.plan(failure.observation, failure.detail, seen.plan.Candidates)
-		return settled{plan: plan}, refused(plan)
+		plan.Digest, plan.Change, plan.TransferBytes = seen.plan.Digest, seen.plan.Change, seen.plan.TransferBytes
+		kept := settled{plan: plan}
+		if plan.Decision == wire.BaselineDecisionKeep {
+			kept.receipt = seen.held
+		}
+		return kept, refused(plan)
 	}
 	plan := r.resumed(receipt)
-	return settled{plan, &receipt}, refused(plan)
+	_, sameIndex := seen.stays[wire.BaselineComponentKindWorkspaceIndex]
+	return settled{plan, &receipt, r.replace && receipt.Donor != "" && !sameIndex}, refused(plan)
 }
 
 func (i *invocation) transfer(ctx context.Context, s store, seen observation, workspace wire.BaselineWorkspace) (
@@ -66,6 +88,11 @@ func (i *invocation) transfer(ctx context.Context, s store, seen observation, wo
 	journal, err := i.stage(ctx, s, seen, workspace)
 	if err != nil {
 		return receipt, err
+	}
+	if seen.request.replace {
+		if err := i.cleared(ctx, seen, journal, workspace); err != nil {
+			return receipt, errors.Join(err, os.RemoveAll(journal.Staging))
+		}
 	}
 	if err := syncFiles(s.directory); err != nil {
 		return receipt, unwritable(err)
@@ -82,6 +109,9 @@ func (i *invocation) finish(ctx context.Context, s store, r request, workspace w
 	journal, finished, err := s.journal()
 	if err != nil || !finished {
 		return false, errors.Join(err, s.sweep())
+	}
+	if actionOf(journal) != wire.BaselineJournalActionRestore {
+		return true, errors.Join(i.resume(ctx, s, journal, workspace), s.sweep())
 	}
 	complete, err := whole(journal)
 	if err != nil {
@@ -150,14 +180,16 @@ func (i *invocation) owner(ctx context.Context, journal wire.BaselineJournal, r 
 		"an interrupted restore for %s used another Kast, Gradle or Gradle home", journal.Workspace)
 }
 
-// reuse answers from the receipt alone, so a resume needs no network. A receipt applies to the same reference on the
-// same machine, while everything that it restored is still there.
+// reuse answers from the receipt alone, so a resume needs no network. A receipt applies to the same reference or digest
+// on the same machine, while everything that it restored is still there. With --replace, a tag must be read again, and
+// a partial restore is not enough.
 func reuse(s store, r request, workspace wire.BaselineWorkspace) (settled, bool, error) {
 	if r.mode == wire.BaselineModeOff || r.reference == "" {
 		return settled{}, false, nil
 	}
 	receipt, found, err := s.receipt()
-	if err != nil || !found || receipt.Reference != r.reference || receipt.Machine != workspace.Machine {
+	if err != nil || !found || !r.names(receipt) || receipt.Machine != workspace.Machine ||
+		r.replace && len(receipt.Rejected) > 0 {
 		return settled{}, false, err
 	}
 	if receipt.Donor != "" && !workspace.Prepared && !workspace.Seedable {
@@ -172,7 +204,16 @@ func reuse(s store, r request, workspace wire.BaselineWorkspace) (settled, bool,
 		}
 	}
 	plan := r.resumed(receipt)
-	return settled{plan, &receipt}, true, refused(plan)
+	return settled{plan: plan, receipt: &receipt}, true, refused(plan)
+}
+
+// names reports that the request asks for the baseline of this receipt. An invalid reference names none.
+func (r request) names(receipt wire.BaselineReceipt) bool {
+	reference, err := source.Parse(r.reference)
+	if err != nil {
+		return false
+	}
+	return reference.Digest() == receipt.Digest || receipt.Reference == r.reference && !(r.replace && reference.Digest() == "")
 }
 
 // resumed is the plan of a machine that holds this receipt. A partial restore satisfies only `auto`.
@@ -201,7 +242,11 @@ func (i *invocation) prepare(ctx context.Context, r request) (wire.BaselinePrepa
 	}
 	r = r.under(before.Settings)
 	baseline, before, err := i.restore(ctx, r, before)
-	if baseline.plan.SchemaVersion != 0 {
+	switch {
+	case baseline.plan.SchemaVersion == 0:
+	case baseline.plan.Observation == wire.BaselineObservationAnotherRestored && baseline.plan.Decision == wire.BaselineDecisionKeep:
+		i.log("%s", keepLine(baseline.plan))
+	default:
 		i.report(baseline.plan)
 	}
 	if err != nil {

@@ -15,6 +15,8 @@ func decide(mode wire.BaselineMode, observation wire.BaselineObservation) wire.B
 		return automatic(mode, wire.BaselineDecisionRestore)
 	case wire.BaselineObservationDisabled:
 		return wire.BaselineDecisionCold
+	case wire.BaselineObservationAnotherRestored, wire.BaselineObservationUnknownFiles, wire.BaselineObservationInUse:
+		return automatic(mode, wire.BaselineDecisionKeep)
 	case wire.BaselineObservationNotConfigured, wire.BaselineObservationIncompatible,
 		wire.BaselineObservationUnreachable, wire.BaselineObservationNotFound, wire.BaselineObservationAccessDenied,
 		wire.BaselineObservationLayoutAbsent, wire.BaselineObservationUnsupportedVersion:
@@ -23,6 +25,27 @@ func decide(mode wire.BaselineMode, observation wire.BaselineObservation) wire.B
 		wire.BaselineObservationManifestInvalid, wire.BaselineObservationIndexRejected,
 		wire.BaselineObservationStorageUnavailable:
 		return wire.BaselineDecisionRefuse
+	}
+	return wire.BaselineDecisionRefuse
+}
+
+// decideReplacement is decide for a machine that holds something in the place of the requested baseline. It changes
+// everything or nothing, so every refusal keeps the old state, also one for damaged bytes.
+func decideReplacement(mode wire.BaselineMode, observation wire.BaselineObservation) wire.BaselineDecision {
+	switch observation {
+	case wire.BaselineObservationCompatible:
+		return wire.BaselineDecisionReplace
+	case wire.BaselineObservationAlreadyRestored:
+		return wire.BaselineDecisionReuse
+	case wire.BaselineObservationDisabled, wire.BaselineObservationPartlyCompatible,
+		wire.BaselineObservationAnotherRestored, wire.BaselineObservationUnknownFiles, wire.BaselineObservationInUse,
+		wire.BaselineObservationNotConfigured, wire.BaselineObservationIncompatible,
+		wire.BaselineObservationUnreachable, wire.BaselineObservationNotFound, wire.BaselineObservationAccessDenied,
+		wire.BaselineObservationLayoutAbsent, wire.BaselineObservationUnsupportedVersion,
+		wire.BaselineObservationUnpinned, wire.BaselineObservationDigestMismatch,
+		wire.BaselineObservationManifestInvalid, wire.BaselineObservationIndexRejected,
+		wire.BaselineObservationStorageUnavailable:
+		return automatic(mode, wire.BaselineDecisionKeep)
 	}
 	return wire.BaselineDecisionRefuse
 }
@@ -56,4 +79,9 @@ var advice = map[wire.BaselineObservation]string{
 		"Use `--baseline off` to prepare without one.",
 	wire.BaselineObservationStorageUnavailable: "Free some disk space, or correct the file system error. A start without " +
 		"a baseline needs the same space.",
+	wire.BaselineObservationAnotherRestored: "Run `kast workspace prepare --replace` to change to the requested baseline, " +
+		"or use `--baseline auto` to keep what this machine holds.",
+	wire.BaselineObservationUnknownFiles: "Move the named files out of the Gradle home, then run the same command again.",
+	wire.BaselineObservationInUse: "Stop each named process, with `kast stop` or `./gradlew --stop` in its project, " +
+		"then run the same command again.",
 }
