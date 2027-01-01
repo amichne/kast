@@ -10,9 +10,9 @@ subject = ["kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distri
 command = ["replay"]
 environment = ["SPIKE_HOST"]
 minutes = 10
-commit = "d934f2e972a923d29de3056a7fb7ef79f6516cd1"
-measured = 2026-12-31
-expires = 2027-01-30
+commit = "b053f7bfae4f61ce69a77214b176031d918bc261"
+measured = 2027-01-01
+expires = 2027-01-31
 
 [index-shards.results]
 "other-version" = "SAME"
