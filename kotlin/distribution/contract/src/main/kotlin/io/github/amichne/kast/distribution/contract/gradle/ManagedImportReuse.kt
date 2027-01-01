@@ -1,7 +1,13 @@
-package io.github.amichne.kast.runtime.hosted.lifecycle
+package io.github.amichne.kast.distribution.contract.gradle
 
-/** Whether a saved model is current, or why the import must run again. */
-internal enum class ManagedImportReuse {
+import kotlinx.serialization.Serializable
+
+/**
+ * Whether a saved model is current, or why the import must run again. The Host logs each decision, and `kast baseline
+ * verify` reads them to prove that a restored model was used.
+ */
+@Serializable
+enum class ManagedImportReuse {
     CURRENT,
     NO_IMPORTED_MODEL,
 
@@ -49,5 +55,24 @@ internal enum class ManagedImportReuse {
     SOURCE_ROOT_UNIMPORTED,
 
     /** The imported source roots could not be set against the IDE model, so no unread source can be ruled out. */
-    SOURCE_ROOTS_UNOBSERVED,
+    SOURCE_ROOTS_UNOBSERVED;
+
+    /** The line that the Host logs for this decision. */
+    val event: String
+        get() = EVENT + name
+
+    companion object {
+        private const val EVENT = "kast_managed_import_reuse outcome="
+
+        /**
+         * The decisions in the [lines] of a Host's log, in order. An unknown one ends them, so that a later decision is
+         * never taken for the first.
+         */
+        fun decisions(lines: Sequence<String>): Sequence<ManagedImportReuse> =
+            lines
+                .filter { EVENT in it }
+                .map { line -> entries.find { it.name == line.substringAfter(EVENT).trim() } }
+                .takeWhile { it != null }
+                .filterNotNull()
+    }
 }

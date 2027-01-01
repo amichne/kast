@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState

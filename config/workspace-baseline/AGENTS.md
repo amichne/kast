@@ -47,6 +47,9 @@ Only `produce` and `verify` run the caller's build. Neither can write, and `veri
 
 - The model holds repository addresses, absolute paths, compiler arguments, and the names of projects and tasks. It also holds a checksum of `gradle.properties` in the Gradle home, so a short secret in that file can be guessed.
 - `produce` refuses an address with a user name, a password or a query. It cannot see a secret in another place, such as a token in a path.
+- A baseline holds no generated source, so a build that generates source needs `generate` in the policy file.
+- `verify` starts Kast in a new worktree of the same commit and stops with `MODEL_NOT_USED` when that worktree runs the import. The usual cause is a file that the build of the producer writes and a new clone does not have. The message names up to ten of them.
+- The comparison of a checkout ignores build output, `.gradle`, `.idea`, `.kotlin`, `__pycache__`, the content of `node_modules`, and each file outside the checkout.
 - Update Kast on every machine first. An older Kast refuses a policy file with this field.
 
 ## Mac

@@ -11,9 +11,9 @@ import com.intellij.openapi.externalSystem.model.project.ProjectData
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
 import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
 import io.github.amichne.kast.distribution.contract.gradle.ImportedCheckoutRecord
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.PrivateModelContent
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.archivedModelReuse
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Files
@@ -205,6 +205,19 @@ class ImportedCheckoutTest {
         val second = Clone("second").apply { write("gradle-root/node_modules/a/index.js", "2") }
         assertEquals(ManagedImportReuse.CURRENT, reuse(first.archived(), second))
         assertEquals(ManagedImportReuse.ARCHIVED_CHECKOUT_DIFFERS, reuse(first.archived(), Clone("third")))
+    }
+
+    /** A build of the producer that runs a Python script leaves the cache, and a new clone has none. */
+    @Test
+    fun `the cache of Python does not count, and its script does`() {
+        val cache = "gradle-root/config/__pycache__/generate.cpython-312.pyc"
+        val script = "gradle-root/config/generate.py"
+        val archived = Clone("first").apply { listOf(script, cache).forEach { write(it, "1") } }.archived()
+        assertEquals(ManagedImportReuse.CURRENT, reuse(archived, Clone("second").apply { write(script, "1") }))
+        assertEquals(
+            ManagedImportReuse.ARCHIVED_CHECKOUT_DIFFERS,
+            reuse(archived, Clone("third").apply { write(script, "2") }),
+        )
     }
 
     @Test

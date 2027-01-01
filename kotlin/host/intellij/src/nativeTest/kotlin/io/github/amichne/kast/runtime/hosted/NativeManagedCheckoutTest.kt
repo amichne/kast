@@ -11,13 +11,13 @@ import com.intellij.openapi.externalSystem.model.project.ModuleData
 import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.vfs.LocalFileSystem
 import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.lifecycle.BeforeImport
 import io.github.amichne.kast.runtime.hosted.lifecycle.BuildLogicBeforeImport
 import io.github.amichne.kast.runtime.hosted.lifecycle.CheckoutBeforeImport
 import io.github.amichne.kast.runtime.hosted.lifecycle.ImportedLibraryPlaces
-import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.ModelOrigin
 import io.github.amichne.kast.runtime.hosted.lifecycle.TransformedLibraryFiles
 import io.github.amichne.kast.runtime.hosted.lifecycle.adoptArchivedModel

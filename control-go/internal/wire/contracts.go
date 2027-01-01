@@ -362,14 +362,16 @@ const (
 )
 
 type BaselineIndexing struct {
-	SchemaVersion   int          `json:"schemaVersion"`
-	Scans           int          `json:"scans"`
-	Unread          int          `json:"unread"`
-	Library         BaselineScan `json:"library"`
-	CheckoutLibrary BaselineScan `json:"checkoutLibrary"`
-	Jdk             BaselineScan `json:"jdk"`
-	Queued          []string     `json:"queued"`
-	Unknown         []string     `json:"unknown"`
+	SchemaVersion   int                  `json:"schemaVersion"`
+	Scans           int                  `json:"scans"`
+	Unread          int                  `json:"unread"`
+	Library         BaselineScan         `json:"library"`
+	CheckoutLibrary BaselineScan         `json:"checkoutLibrary"`
+	Jdk             BaselineScan         `json:"jdk"`
+	Queued          []string             `json:"queued"`
+	Unknown         []string             `json:"unknown"`
+	ModelReuse      []ManagedImportReuse `json:"modelReuse"`
+	Uncompared      []string             `json:"uncompared"`
 }
 
 type BaselineScan struct {
@@ -377,6 +379,30 @@ type BaselineScan struct {
 	Scanned   int64 `json:"scanned"`
 	Queued    int64 `json:"queued"`
 }
+
+type ManagedImportReuse string
+
+const (
+	ManagedImportReuseCurrent                   ManagedImportReuse = "CURRENT"
+	ManagedImportReuseNoImportedModel           ManagedImportReuse = "NO_IMPORTED_MODEL"
+	ManagedImportReuseRootBuildMissing          ManagedImportReuse = "ROOT_BUILD_MISSING"
+	ManagedImportReuseImportIdentityChanged     ManagedImportReuse = "IMPORT_IDENTITY_CHANGED"
+	ManagedImportReuseTrackerUnavailable        ManagedImportReuse = "TRACKER_UNAVAILABLE"
+	ManagedImportReuseInputsUnavailable         ManagedImportReuse = "INPUTS_UNAVAILABLE"
+	ManagedImportReuseGradleHomeFileUnavailable ManagedImportReuse = "GRADLE_HOME_FILE_UNAVAILABLE"
+	ManagedImportReuseDirty                     ManagedImportReuse = "DIRTY"
+	ManagedImportReuseInputsChanged             ManagedImportReuse = "INPUTS_CHANGED"
+	ManagedImportReuseBuildLogicChanged         ManagedImportReuse = "BUILD_LOGIC_CHANGED"
+	ManagedImportReuseCheckoutNotRecorded       ManagedImportReuse = "CHECKOUT_NOT_RECORDED"
+	ManagedImportReuseArchivedCheckoutUnknown   ManagedImportReuse = "ARCHIVED_CHECKOUT_UNKNOWN"
+	ManagedImportReuseArchivedCheckoutDiffers   ManagedImportReuse = "ARCHIVED_CHECKOUT_DIFFERS"
+	ManagedImportReuseGeneratedSourcesAbsent    ManagedImportReuse = "GENERATED_SOURCES_ABSENT"
+	ManagedImportReuseArchivedLibrariesUnfit    ManagedImportReuse = "ARCHIVED_LIBRARIES_UNFIT"
+	ManagedImportReuseCachedLibraryUnavailable  ManagedImportReuse = "CACHED_LIBRARY_UNAVAILABLE"
+	ManagedImportReuseModuleJdkUnresolved       ManagedImportReuse = "MODULE_JDK_UNRESOLVED"
+	ManagedImportReuseSourceRootUnimported      ManagedImportReuse = "SOURCE_ROOT_UNIMPORTED"
+	ManagedImportReuseSourceRootsUnobserved     ManagedImportReuse = "SOURCE_ROOTS_UNOBSERVED"
+)
 
 type BaselineProduction struct {
 	SchemaVersion int            `json:"schemaVersion"`
