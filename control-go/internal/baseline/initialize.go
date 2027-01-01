@@ -52,7 +52,8 @@ func (i *invocation) initialize(ctx context.Context, o options) error {
 		return unwritable(err)
 	}
 	_, err = fmt.Fprintf(i.out, "Wrote %s\nGradle root: %s\nGradle: %s\nPlatform: %s\nGradle home: %s\nJava for Gradle: %s\n"+
-		"Next: add the tasks of your usual build to \"prepare\", then run `kast baseline produce --output DIR`.\n",
+		"Next: add the tasks of your usual build to \"prepare\" and one declaration to \"readiness\". Then publish from CI, "+
+		"because a baseline that this computer makes can hold files of other projects: https://kast.michne.com/baselines\n",
 		path, workspace.Root, first(workspace.GradleVersion, "no wrapper"), workspace.Platform, workspace.GradleHome,
 		first(i.environment["JAVA_HOME"], workspace.JavaHome))
 	return err
